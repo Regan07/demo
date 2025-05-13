@@ -105,6 +105,7 @@ namespace Avalia.Urdal.API.Helpers
 
         public static async Task<string> SendMailByApiKey(ISmtpConfiguration smtpConfig, string From, List<string> To, List<string> Cc, List<string> Bcc, string subject, string body, List<AttachmentModel> attachments)
         {
+
             ILoggerManager loggerManager = new LoggerManager();
 
             // Construct payload
@@ -126,7 +127,6 @@ namespace Avalia.Urdal.API.Helpers
             }
 
             newMail.html_body = body;
-            loggerManager.LogInfo($"SendMailByApiKey: FromMailAddress: {From}, Body: {body}");
 
             if(!string.IsNullOrEmpty(body))
             {

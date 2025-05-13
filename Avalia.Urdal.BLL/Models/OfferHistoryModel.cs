@@ -12,6 +12,7 @@ namespace Avalia.Urdal.BLL.Models
     public class OfferHistoryModel : OfferHistory
     {
         public string TemplateName { get; set; }
+        public string UpdatedByCustomerName { get; set; }
     }
 
 }

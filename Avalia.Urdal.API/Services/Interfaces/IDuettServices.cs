@@ -10,6 +10,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<DuettCustomerModel> SyncCustomer(Customer customer);
         void DeleteCustomer(Customer customer);
         Task<DuettArtical> SyncProduct(Product product);
-        Task<List<DuettVoucher>> SyncVoucher(Invoice invoice);
+        Task<Invoice> SyncVoucher(Invoice invoice);
     }
 }

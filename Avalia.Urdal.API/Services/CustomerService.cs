@@ -8,13 +8,9 @@ using Newtonsoft.Json;
 using OfficeOpenXml;
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
-using Avalia.Urdal.DAL;
-using Microsoft.Extensions.Configuration;
-using AutoMapper;
 using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
 using Avalia.Urdal.DAL.ViewModels;
 
@@ -28,6 +24,8 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Translation> _translationRepository;
         private readonly IDBRepository<CustomerBuilding> _customerBuildingsRepository;
         private readonly IDBRepository<Contact> _contactRepository;
+        private readonly IDBRepository<User> _userRepository;
+        private readonly IDBRepository<CustomerPriority> _customerPriortyRepository;
         private readonly IDBRepository<DiscountGroup> _productDiscountEarningRepository;
         private readonly IDBRepository<HourWorktypeDiscountEarning> _hourDiscountEarningRepository;
         private readonly IDBRepository<CustomerEearningAndDiscount> _customerEarningAndDiscountRepository;
@@ -41,6 +39,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Building> buildingsRepository,
             IDBRepository<Translation> translationRepository,
             IDBRepository<CustomerBuilding> customerBuildingsRepository,
+            IDBRepository<CustomerPriority> customerPriortyRepository,
+            IDBRepository<User> userRepository,
             ISyncForIntegrations syncForIntegrations,
             IModuleFolderServices sharePointFolderServices,
             IDBRepository<Contact> contactRepository,
@@ -56,6 +56,8 @@ namespace Avalia.Urdal.API.Services
             _translationRepository = translationRepository;
             _customerBuildingsRepository = customerBuildingsRepository;
             _syncForIntegrations = syncForIntegrations;
+            _customerPriortyRepository = customerPriortyRepository;
+            _userRepository = userRepository;
             _contactRepository = contactRepository;
             _productDiscountEarningRepository = productDiscountEarningRepository;
             _hourDiscountEarningRepository = hourDiscountEarningRepository;
@@ -99,10 +101,12 @@ namespace Avalia.Urdal.API.Services
 
             newObj = await _customerRepository.Update(newObj);
 
+            createBuiliding = createBuiliding || newObj.CustomerType == "private" || newObj.IsPrivateCustomer == true; // #25291
+
             await CreateMainAddressAndFacilityAddress(newObj, createBuiliding);
 
             //if the customer is a private customer, create a contact for the customer with same name as mentioned in the task #19528
-            if (newObj.IsPrivateCustomer != null && (bool)newObj.IsPrivateCustomer)
+            if (newObj.IsPrivateCustomer == true)
             {
                 Contact contact = new Contact();
                 contact.Customer_Id = newObj.Id;
@@ -168,125 +172,6 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        public async Task<string> ExportCustomers(IEnumerable<CustomerPaginationModel> customers, string lang)
-        {
-            string tempDir = CommonHelper.GetTempFolderPath();
-
-            var allCompanyIds = customers.Select(x => x.Company_Id ?? 0);
-            var allCompanies = await _customerRepository.GetMultiple(x => allCompanyIds.Contains(x.Id));
-
-            var translations = await _translationRepository.GetAll();
-
-            string filePath = tempDir + "Kunder_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
-            FileInfo file = new FileInfo(filePath);
-            using (ExcelPackage package = new ExcelPackage(file))
-            {
-                // add a new worksheet to the empty workbook
-                ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("Rapport");
-                int row = 0;
-                //headers
-                row++;
-                worksheet.Cells[$"A{row}"].Value = "Id";
-                worksheet.Cells[$"A{row}"].Style.Font.Bold = true;
-
-                worksheet.Cells[$"B{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.customer.name", lang, translations);
-                worksheet.Cells[$"B{row}"].Style.Font.Bold = true;
-                
-                worksheet.Cells[$"C{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.customer.organizationNumber", lang, translations);
-                worksheet.Cells[$"C{row}"].Style.Font.Bold = true;
-                
-                worksheet.Cells[$"D{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.unimicro.customerNumber", lang, translations);
-                worksheet.Cells[$"D{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"E{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.agreementNumber", lang, translations);
-                worksheet.Cells[$"E{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"F{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.customer.category", lang, translations); ;
-                worksheet.Cells[$"F{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"G{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.customer.phone", lang, translations);
-                worksheet.Cells[$"G{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"H{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.customer.email", lang, translations);
-                worksheet.Cells[$"H{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"I{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.customer.website", lang, translations);
-                worksheet.Cells[$"I{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"J{row}"].Value = "Faktura til";
-                worksheet.Cells[$"J{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"K{row}"].Value = "Faktura e-post";
-                worksheet.Cells[$"K{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"L{row}"].Value = "Betalingsmetode";
-                worksheet.Cells[$"L{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"M{row}"].Value = "Betalingsbetingelser";
-                worksheet.Cells[$"M{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"N{row}"].Value = "Beskrivelse";
-                worksheet.Cells[$"N{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"O{row}"].Value = "Rabatt timer";
-                worksheet.Cells[$"O{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"P{row}"].Value = "Er leverandør";
-                worksheet.Cells[$"P{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"Q{row}"].Value = "Er kunde";
-                worksheet.Cells[$"Q{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"R{row}"].Value = "Er Privatkunde";
-                worksheet.Cells[$"R{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"S{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.customer.isActive", lang, translations);
-                worksheet.Cells[$"S{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"T{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.employee.address", lang, translations);
-                worksheet.Cells[$"T{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"U{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.customer.zip", lang, translations);
-                worksheet.Cells[$"U{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"V{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.customer.city", lang, translations);
-                worksheet.Cells[$"V{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"W{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.customer.country", lang, translations);
-                worksheet.Cells[$"W{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"X{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.customer.customerClub", lang, translations);
-                worksheet.Cells[$"X{row}"].Style.Font.Bold = true;
-
-                foreach (var item in customers)
-                {
-                    var phoneDialCode = !string.IsNullOrEmpty(item.Phone_Dialcode) ? item.Phone_Dialcode : Constants.DEFAULT_PHONE_DIAL_CODE;
-                    var phoneWithDialCode = string.Empty;
-                    if (!string.IsNullOrEmpty(item.Phone))
-                    {
-                        phoneWithDialCode = phoneDialCode + " " + item.Phone;
-                    }
-
-                    row++;
-                    worksheet.Cells[$"A{row}"].Value = item.Id;
-                    worksheet.Cells[$"B{row}"].Value = item.Name;
-                    worksheet.Cells[$"C{row}"].Value = item.OrganizationNumber ?? String.Empty;
-                    worksheet.Cells[$"D{row}"].Value = item.Custom_Number;
-                    worksheet.Cells[$"E{row}"].Value = item.Agreement_Number ?? String.Empty;
-                    worksheet.Cells[$"F{row}"].Value = item.Industry ?? String.Empty;
-                    worksheet.Cells[$"G{row}"].Value = phoneWithDialCode; // item.Phone;
-                    worksheet.Cells[$"H{row}"].Value = item.Email;
-                    worksheet.Cells[$"I{row}"].Value = item.Website;
-                    var companyObj = allCompanies.FirstOrDefault(x => x.Id == item.Company_Id);
-                    if (companyObj != null)
-                    {
-                        worksheet.Cells[$"J{row}"].Value = companyObj.Name; // need to set the invoice to
-                    }
-                    worksheet.Cells[$"K{row}"].Value = item.Invoice_Email ?? String.Empty;
-                    worksheet.Cells[$"L{row}"].Value = item.PaymentMethod;
-                    worksheet.Cells[$"M{row}"].Value = item.PaymentTerm;
-                    worksheet.Cells[$"N{row}"].Value = item.Description;
-                    worksheet.Cells[$"O{row}"].Value = item.Hours_Discount_Rate;
-                    worksheet.Cells[$"P{row}"].Value = item.IsSupplier;
-                    worksheet.Cells[$"Q{row}"].Value = item.IsCustomer;
-                    worksheet.Cells[$"R{row}"].Value = item.IsPrivateCustomer;
-                    worksheet.Cells[$"S{row}"].Value = item.IsActive;
-                    worksheet.Cells[$"T{row}"].Value = item.Address ?? String.Empty;
-                    worksheet.Cells[$"U{row}"].Value = item.PostCode ?? String.Empty;
-                    worksheet.Cells[$"V{row}"].Value = item.City ?? String.Empty;
-                    worksheet.Cells[$"W{row}"].Value = item.Country ?? string.Empty;
-                    worksheet.Cells[$"X{row}"].Value = item.CustomerClub;
-                }
-
-                for (int i = 1; i <= 9; i++)
-                {
-                    worksheet.Column(i).AutoFit();
-                }
-
-                package.Save(); //Save the workbook.
-            }
-            return filePath;
-        }
 
         public async Task ImportCustomers(string filePath, bool importOnlyNew)
         {
@@ -296,9 +181,10 @@ namespace Avalia.Urdal.API.Services
             await importCustomers(customers, existingCustomers, importOnlyNew);
         }
 
-        private List<Customer> ExtractDataFromXlsx(string filePath, IEnumerable<Customer> allCustomers)
+        private List<CustomerPaginationModel> ExtractDataFromXlsx(string filePath, IEnumerable<Customer> allCustomers)
         {
-            List<Customer> models = new List<Customer>();
+            
+            List<CustomerPaginationModel> models = new List<CustomerPaginationModel>();
             FileInfo file = new FileInfo(filePath);
             using (ExcelPackage package = new ExcelPackage(file))
             {
@@ -314,23 +200,37 @@ namespace Avalia.Urdal.API.Services
                     string name = cells[$"B{row}"].Text;
                     if (!string.IsNullOrEmpty(name))
                     {
-                        Customer model = new Customer();
+                        CustomerPaginationModel model = new CustomerPaginationModel();
+                        int columnIndex = 0;
 
-                        model.Id = CommonHelper.ParseStringToInt(cells[$"A{row}"].Text);
+                        model.Id = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                        columnIndex++;
 
-                        model.Name = cells[$"B{row}"].Text;
+                        model.Name = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        columnIndex++;
 
-                        model.OrganizationNumber = cells[$"C{row}"].Text;
+                        model.OrganizationNumber = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        columnIndex++;
 
-                        model.Custom_Number = CommonHelper.ParseStringToInt(cells[$"D{row}"].Text);
+                        model.Custom_Number = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                        columnIndex++;
 
-                        model.Agreement_Number = cells[$"E{row}"].Text;
+                        model.Agreement_Number = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        columnIndex++;
 
-                        model.Industry = cells[$"F{row}"].Text;
+                        model.Industry = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        columnIndex++;
 
-                        var phoneWithDialCode = cells[$"G{row}"].Text;
+                        model.ResponsibleName = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        columnIndex++;
 
-                       var phoneNumberModel = CommonHelper.SplitPhoneNumber(phoneWithDialCode);
+                        model.PriorityName = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        columnIndex++;
+
+                        var phoneWithDialCode = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        columnIndex++;
+
+                        var phoneNumberModel = CommonHelper.SplitPhoneNumber(phoneWithDialCode);
 
                         if (phoneNumberModel != null)
                         {
@@ -342,45 +242,62 @@ namespace Avalia.Urdal.API.Services
                             model.Phone = phoneWithDialCode;
                         }
 
-                        model.Email = cells[$"H{row}"].Text;
+                        model.Email = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        columnIndex++;
 
-                        model.Website = cells[$"I{row}"].Text;
+                        model.Website = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        columnIndex++;
 
                         // Customer
-                        var companyName = cells[$"J{row}"].Text;
+                        var companyName = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        columnIndex++;
                         if (!string.IsNullOrEmpty(companyName))
                         {
                             var companyObj = allCustomers.FirstOrDefault(x => x.Name == companyName);
                             model.Company_Id = companyObj != null ? companyObj.Id : 0;
                         }
 
-                        model.Invoice_Email = cells[$"K{row}"].Text;
+                        model.Invoice_Email = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        columnIndex++;
 
-                        model.PaymentMethod = CommonHelper.ParseStringToInt(cells[$"L{row}"].Text);
+                        model.PaymentMethod = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                        columnIndex++;
 
-                        model.PaymentTerm = CommonHelper.ParseStringToInt(cells[$"M{row}"].Text);
+                        model.PaymentTerm = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                        columnIndex++;
 
-                        model.Description = cells[$"N{row}"].Text;
+                        model.Description = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        columnIndex++;
 
-                        model.Hours_Discount_Rate = CommonHelper.ParseStringToDecimal(cells[$"O{row}"].Text);
+                        model.Hours_Discount_Rate = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                        columnIndex++;
 
-                        model.IsSupplier = CommonHelper.ParseStringToBoolean(cells[$"P{row}"].Text);
+                        model.IsSupplier = CommonHelper.ParseStringToBoolean(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                        columnIndex++;
 
-                        model.IsCustomer = CommonHelper.ParseStringToBoolean(cells[$"Q{row}"].Text);
+                        model.IsCustomer = CommonHelper.ParseStringToBoolean(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                        columnIndex++;
 
-                        model.IsPrivateCustomer = CommonHelper.ParseStringToBoolean(cells[$"R{row}"].Text);
+                        model.IsPrivateCustomer = CommonHelper.ParseStringToBoolean(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                        columnIndex++;
 
-                        model.IsActive = CommonHelper.ParseStringToBoolean(cells[$"S{row}"].Text);
+                        model.IsActive = CommonHelper.ParseStringToBoolean(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                        columnIndex++;
 
-                        model.Address = cells[$"T{row}"].Text;
+                        model.Address = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        columnIndex++;
 
-                        model.PostCode = cells[$"U{row}"].Text;
+                        model.PostCode = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        columnIndex++;
 
-                        model.City = cells[$"V{row}"].Text;
+                        model.City = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        columnIndex++;
 
-                        model.Country = cells[$"W{row}"].Text;
+                        model.Country = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        columnIndex++;
 
-                        model.CustomerClub = CommonHelper.ParseStringToBoolean(cells[$"X{row}"].Text);
+                        model.CustomerClub = CommonHelper.ParseStringToBoolean(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                        columnIndex++;
 
                         models.Add(model);
                     }
@@ -393,9 +310,12 @@ namespace Avalia.Urdal.API.Services
             return models;
         }
 
-        private async Task importCustomers(List<Customer> customers, IEnumerable<Customer> existingCustomers, bool importOnlyNew)
+        private async Task importCustomers(List<CustomerPaginationModel> customers, IEnumerable<Customer> existingCustomers, bool importOnlyNew)
         {
             var lastCustomNumber = await GetNextCustomerNumber();
+            var allPriorites = await _customerPriortyRepository.GetAll();
+            var allPrioritesList = allPriorites.ToList();
+            var allUsers = await _userRepository.GetAll();
             foreach (var item in customers)
             {
 
@@ -424,10 +344,51 @@ namespace Avalia.Urdal.API.Services
                         existingObj.Custom_Number = item.Custom_Number;
                     }
 
+                    if (!string.IsNullOrEmpty(item.PriorityName))
+                    {
+                        var priorityObj = allPrioritesList.FirstOrDefault(x => !string.IsNullOrEmpty(x.Name) && x.Name.ToLower() == item.PriorityName.ToLower());
+                        if (priorityObj == null)
+                        {
+                            priorityObj = new CustomerPriority()
+                            {
+                                Name = item.PriorityName,
+                                IsActive = true,
+                            };
+
+                            priorityObj = await _customerPriortyRepository.Add(priorityObj);
+                            allPrioritesList.Add(priorityObj);
+                        }
+
+                        existingObj.Priority = priorityObj.Id;
+                    }
+
+                    if (!string.IsNullOrEmpty(item.ResponsibleName))
+                    {
+                        var responsibleObj = allUsers.FirstOrDefault(x => !string.IsNullOrEmpty(x.Name) && x.Name.ToLower() == item.ResponsibleName.ToLower());
+                        if (responsibleObj != null)
+                        {
+                            existingObj.ResponsibleId = responsibleObj.Id;
+                        }
+
+                    }
+
                     existingObj.Agreement_Number = item.Agreement_Number;
                     existingObj.Industry = item.Industry;
-                    existingObj.Phone = item.Phone;
+                    
                     existingObj.Phone_Dialcode = string.IsNullOrEmpty(item.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : item.Phone_Dialcode;
+                    var phone = item.Phone;
+                    if (string.IsNullOrEmpty(phone))
+                    {
+                        existingObj.Phone = string.Empty;
+                    }
+                    else
+                    {
+                        if (CommonHelper.IsValidMobileNumber(phone))
+                        {
+                            existingObj.Phone = item.Phone;
+                        }
+                    }
+
                     existingObj.Email = item.Email;
                     existingObj.Invoice_Email = item.Invoice_Email;
                     existingObj.Website = item.Website;

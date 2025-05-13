@@ -1923,5 +1923,56 @@ END;
 
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'props' AND [Key] = 'allowFlexibleDrainAndFill')
 BEGIN
+
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'props', N'allowFlexibleDrainAndFill', N'Flexible F-gass', N'Flexible F-gass', N'Flexible F-gass', N'Flexible F-gass')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'invoicePdf' AND [Key] = 'originalInvoiceNo')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'invoicePdf', N'originalInvoiceNo', N'Original invoice', N'Kreditnota for faktura', N'Original invoice', N'Original invoice')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'inspection' AND [Key] = 'selectActionToComplete')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'inspection', N'selectActionToComplete', N'Please choose an action to complete the inspection process.', N'Please choose an action to complete the inspection process.', N'Please choose an action to complete the inspection process.', N'Please choose an action to complete the inspection process.')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'overview' AND [Key] = 'scanBatch')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'overview', N'scanBatch', N'Scan batch number', N'Scan batch number', N'Scan batch number', N'Scan batch number')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'overview' AND [Key] = 'batchExistsHere')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'overview', N'batchExistsHere', N'Batch exists here', N'Batch exists here', N'Batch exists here', N'Batch exists here')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'overview' AND [Key] = 'useIt')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'overview', N'useIt', N'Use it', N'Use it', N'Use it', N'Use it')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'whOrder' AND [Key] = 'receive')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'whOrder', N'receive', N'Receive', N'Motta', N'Receive', N'Receive')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'whOrder' AND [Key] = 'transferToMe')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'whOrder', N'transferToMe', N'Transfer to me', N'Overfør til mitt lager', N'Transfer to me', N'Transfer to me')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'whOrder' AND [Key] = 'noStockAvailable')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'whOrder', N'noStockAvailable', N'No stock available!', N'No stock available!', N'No stock available!', N'No stock available!')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'whOrder' AND [Key] = 'draftTransfer')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'whOrder', N'draftTransfer', N'Order is not completed. Would you like to cancel the transfer', N'Ordre er ikke fullført. Vil du avbryte overføring?', N'Order is not completed. Would you like to cancel the transfer', N'Order is not completed. Would you like to cancel the transfer')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'whOrder' AND [Key] = 'noLocationFound')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'whOrder', N'noLocationFound', N'No locations on my warehouse found!', N'No locations on my warehouse found', N'No locations on my warehouse found', N'No locations on my warehouse found')
 END;

@@ -165,7 +165,7 @@ namespace Avalia.Urdal.API.Controllers
             }
             var newObj = await _dBRepository.Add(obj);
 
-            await offerOrderOverviewServices.AddOrUpdateFromProduct(new List<OfferProduct> { newObj });
+            await offerOrderOverviewServices.AddOrUpdateFromProduct(new List<OfferProduct> { newObj }, null);
 
             return newObj;
         }
@@ -182,7 +182,7 @@ namespace Avalia.Urdal.API.Controllers
                 orderProduct.UserId = _authServices.GetUserId();
                 var newObj = await _dBRepository.Update(orderProduct);
 
-                await orderOverviewServices.AddOrUpdateFromProduct(new List<OfferProduct> { newObj });
+                await orderOverviewServices.AddOrUpdateFromProduct(new List<OfferProduct> { newObj }, null);
 
                 return newObj;
             }
@@ -265,7 +265,7 @@ namespace Avalia.Urdal.API.Controllers
                         list[i] = await _dBRepository.Add(list[i]);
                     }
                 }
-                await _offerOverviewServices.AddOrUpdateFromProduct(list, fromVismaLakksSync);
+                await _offerOverviewServices.AddOrUpdateFromProduct(list, null, fromVismaLakksSync);
             }
             return true;
         }

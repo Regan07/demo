@@ -17,6 +17,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using Avalia.Urdal.API.Services;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -64,97 +65,6 @@ namespace Avalia.Urdal.API.Controllers
         {
             var count = await _dBRepository.GetTotalCount(x => x.InternalEquipment_Id == equipment_id);
             return count;
-        }
-
-        [HttpGet]
-        [Route("get_checklists/{equipment_id}")]
-        public async Task<ActionResult<List<EquipmentChecklistViewModel>>> GetOrderAndEquipmentChecklists(
-            [FromServices] IDBRepository<User> usersRepository,
-            [FromServices] IDBRepository<Order> orderRepository,
-            [FromServices] IDBRepository<EquipmentModel> equipmentModelRepo,
-            [FromServices] IDBRepository<EquipmentFabricate> equipmentFabricateRepo,
-            [FromServices] IDBRepository<Equipment> equipmentsRepo,
-            [FromServices] IDBRepository<Product> productsRepository,
-            [FromServices] IMapper mapper,
-            int equipment_id, int order_id)
-        {
-            var models = await equipmentModelRepo.GetAll();
-            var fabricates = await equipmentFabricateRepo.GetAll();
-            var equipments = await equipmentsRepo.GetAllWithProjection<DTO_EquipmentSimplifiedModelWithBarcodeAndModelAndFabricateId>();
-            var allProducts = await productsRepository.GetAllWithProjection<DTO_ProductSimplifiedModel>();
-            List<EquipmentChecklistViewModel> checklists = new List<EquipmentChecklistViewModel>();
-            var orderChecklists = await _dBRepository.GetMultiple(x => x.InternalEquipment_Id == equipment_id);
-
-            var users = await usersRepository.GetAllWithProjection<DTO_UserSimplifiedModel>();
-            var orders = await orderRepository.GetAllWithProjection<DTO_OrderSimplifiedModel>();
-
-
-            foreach (var item in orderChecklists)
-            {
-                EquipmentChecklistViewModel checklist = new EquipmentChecklistViewModel();
-                checklist.Checklist_Id = item.Checklist_Id;
-                checklist.Form_Id = item.Form_Id;
-                checklist.Id = item.Id;
-                checklist.Name = item.Name;
-                checklist.Equipment_Id = item.InternalEquipment_Id;
-                checklist.IncludeFillAndDrain = item.IncludeFillAndDrain;
-                checklist.Checklist_Template_Id = item.Checklist_Template_Id;
-                var equipmentObj = equipments.FirstOrDefault(x => x.Id == item.InternalEquipment_Id);
-                if (equipmentObj != null)
-                {
-                    checklist.Equipment_Name = equipmentObj.Number;
-                    checklist.Equipment_Serial_Number = equipmentObj.Serial_Number;
-                    checklist.Equipment_Barcode = equipmentObj.Barcode;
-                    var modelObj = models.FirstOrDefault(x => x.Id == equipmentObj.Model_Id);
-                    if (modelObj != null)
-                    {
-                        checklist.Equipment_Model_Name = modelObj.Name;
-                    }
-                    var fabObj = fabricates.FirstOrDefault(x => x.Id == equipmentObj.Fabricate_Id);
-                    if (fabObj != null)
-                    {
-                        checklist.Equipment_Fabricate_Name = fabObj.Name;
-                    }
-                }
-                checklist.Status = item.Status ?? 0;
-                checklist.SharePoint_Id = item.SharePoint_Id;
-                checklist.Updated_On = item.Updated_On;
-                checklist.Updated_By = item.Updated_By ?? 0;
-                var userobj = users.FirstOrDefault(x => x.Id == item.Updated_By);
-                if (userobj != null)
-                {
-                    checklist.Updated_By_Name = userobj.Name;
-                    checklist.Updated_By_Initial = userobj.Initial;
-                }
-                checklist.Created_On = item.Created_On;
-                checklist.Created_By = item.Created_By ?? 0;
-                var createdUserobj = users.FirstOrDefault(x => x.Id == item.Created_By);
-                if (createdUserobj != null)
-                {
-                    checklist.Created_By_Name = createdUserobj.Name;
-                    checklist.Created_By_Initial = createdUserobj.Initial;
-                }
-
-                var drainAndFill = await _drainFillRepository.GetSingle(x => x.ChecklistId == checklist.Id);
-                if (drainAndFill != null)
-                {
-                    var drainAndFillView = mapper.Map<DrainFillViewModel>(drainAndFill);
-                    var drainProduct = allProducts.FirstOrDefault(x => x.Id == drainAndFill.DrainProductId);
-                    if (drainProduct != null)
-                    {
-                        drainAndFillView.DrainProductNumber = drainProduct.Number;
-                    }
-                    var fillProduct = allProducts.FirstOrDefault(x => x.Id == drainAndFill.FillProductId);
-                    if (fillProduct != null)
-                    {
-                        drainAndFillView.FillProductNumber = fillProduct.Number;
-                    }
-                    checklist.DrainFill = drainAndFillView;
-                }
-
-                checklists.Add(checklist);
-            }
-            return checklists;
         }
 
         [HttpGet]
@@ -259,12 +169,15 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         public async Task<ActionResult<InternalEquipmentChecklist>> Post(
             [FromServices] IAuthServices authServices,
+            [FromServices] IUserAccessService userAccessServices,
             InternalEquipmentChecklist obj)
         {
+            var userId = authServices.GetUserId();
             obj.Created_On = DateTime.Now;
-            obj.Created_By = authServices.GetUserId();
+            obj.Created_By = userId;
             obj.Updated_On = DateTime.Now;
-            obj.Updated_By = authServices.GetUserId();
+            obj.Updated_By = userId;
+            obj.Created_By_CertificateNumber = await userAccessServices.GetUserCertificateNumber(userId);
             var newObj = await _dBRepository.Add(obj);
             return newObj;
         }

@@ -1,4 +1,6 @@
 ﻿using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.API.Services;
+using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
@@ -9,6 +11,7 @@ using Microsoft.AspNetCore.Mvc;
 using Newtonsoft.Json;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -23,12 +26,29 @@ namespace Avalia.Urdal.API.Controllers
     {
 
         private readonly IDBRepository<ServiceContractFixedPriceAgreement> _commonManipulations;
+        private readonly IDBRepository<ServiceContractFixedPriceAgreementHistory> _commonHistoryManipulations;
+        private readonly IDBRepository<ServiceContract> _serviceContractRepository;
+        private readonly IDBRepository<ServiceContractSetting> _serviceContractSettingRepository;
         private readonly IDBRepository<Product> _productRepo;
+        private readonly IAuthServices _authServices;
+        private readonly IServiceContractServices _serviceContractService;
 
-        public ServiceContractFixedPriceAgreementController(IDBRepository<ServiceContractFixedPriceAgreement> commonManipulations, IDBRepository<Product> productRepo)
+        public ServiceContractFixedPriceAgreementController(
+            IDBRepository<ServiceContractFixedPriceAgreement> commonManipulations,
+            IDBRepository<ServiceContractFixedPriceAgreementHistory> commonHistoryManipulations,
+            IDBRepository<ServiceContract> serviceContractRepository,
+            IDBRepository<ServiceContractSetting> serviceContractSettingRepository,
+            IDBRepository<Product> productRepo,
+            IAuthServices authServices,
+            IServiceContractServices serviceContractService)
         {
             _commonManipulations = commonManipulations;
+            _commonHistoryManipulations = commonHistoryManipulations;
+            _serviceContractRepository = serviceContractRepository;
+            _serviceContractSettingRepository = serviceContractSettingRepository;
             _productRepo = productRepo;
+            _authServices = authServices;
+            _serviceContractService = serviceContractService;
         }
 
         [HttpGet]
@@ -122,6 +142,7 @@ namespace Avalia.Urdal.API.Controllers
             var obj = await _commonManipulations.GetById(id);
             if (obj != null)
             {
+                await _serviceContractService.addHistoryForFixedPriceAgreement(obj, null, "delete");
                 return await _commonManipulations.Delete(obj);
             }
             else
@@ -136,7 +157,14 @@ namespace Avalia.Urdal.API.Controllers
         {
             if (ids != null && ids.ids != null)
             {
-                return await _commonManipulations.DeleteMultiple(x => ids.ids.Contains(x.Id));
+                foreach (int id in ids.ids)
+                {
+                    var obj = await _commonManipulations.GetById(id);
+                    await _serviceContractService.addHistoryForFixedPriceAgreement(obj, null, "delete");
+                }
+
+                var ret = await _commonManipulations.DeleteMultiple(x => ids.ids.Contains(x.Id));
+                return ret;
             }
             else
             {
@@ -151,6 +179,7 @@ namespace Avalia.Urdal.API.Controllers
             var result = new List<ServiceContractFixedPriceAgreement>();
             if (list != null)
             {
+                string action = string.Empty;
                 var recordIds = list.Select(x => x.ServiceContractId).ToList();
                 var existingRecordPricings = await _commonManipulations.GetMultiple(x => recordIds.Contains(x.ServiceContractId));
 
@@ -158,18 +187,21 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     if (list[i].Id != 0)
                     {
+                        var beforeObj = await _commonManipulations.GetById(list[i].Id);
                         var obj = await _commonManipulations.Update(list[i]);
                         result.Add(obj);
+                        await _serviceContractService.addHistoryForFixedPriceAgreement(obj, beforeObj, "update");
                     }
                     else
                     {
-
+                        var beforeObj = await _commonManipulations.GetById(list[i].Id);
                         var existingObj = existingRecordPricings.FirstOrDefault(x => x.Id == list[i].Id);
 
                         if (existingObj == null)
                         {
                             var obj = await _commonManipulations.Add(list[i]);
                             result.Add(obj);
+                            await _serviceContractService.addHistoryForFixedPriceAgreement(obj, null, "create");
                         }
                         else
                         {
@@ -178,6 +210,7 @@ namespace Avalia.Urdal.API.Controllers
                             existingObj.CurrentPrice = list[i].CurrentPrice;
                             var obj = await _commonManipulations.Update(existingObj);
                             result.Add(obj);
+                            await _serviceContractService.addHistoryForFixedPriceAgreement(obj, beforeObj, "update");
                         }
                     }
                 }

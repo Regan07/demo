@@ -199,6 +199,25 @@ namespace Avalia.Urdal.DAL
             }
         }
 
+        public async Task<IEnumerable<ProductPaginationModel>> PaginateProductsSimplified(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                await _con.OpenAsync();
+                return await _con.QueryAsync<ProductPaginationModel>("P_PaginateProductsSimplified", parameters, commandType: CommandType.StoredProcedure);
+            }
+        }
+
+        public async Task<int> GetPaginateProductsCountSimplified(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                await _con.OpenAsync();
+                var orderCountResult = await _con.QueryAsync<int>("P_GetProductPaginationTotalCountSimplified", parameters, commandType: CommandType.StoredProcedure);
+                return orderCountResult.FirstOrDefault();
+            }
+        }
+
         public async Task<IEnumerable<HoursInDetail>> GetHoursWithFiltersInDetails(DynamicParameters parameters)
         {
             using (var _con = new SqlConnection(_connString))
@@ -300,12 +319,15 @@ namespace Avalia.Urdal.DAL
             }
         }
 
-        public async Task<IEnumerable<CustomerPaginationModel>> PaginateCustomers(DynamicParameters parameters)
+        public async Task<IEnumerable<CustomerPaginationModel>> PaginateCustomers(DynamicParameters parameters, bool forReports = false)
         {
             using (var _con = new SqlConnection(_connString))
             {
-               await _con.OpenAsync();
-                var results = await _con.QueryAsync<CustomerPaginationModel>("P_PaginateCustomers", parameters, commandType: CommandType.StoredProcedure);
+                await _con.OpenAsync();
+                string procedureName = "P_PaginateCustomers";
+                if (forReports) procedureName = "P_PaginateCustomersForReport";
+
+                var results = await _con.QueryAsync<CustomerPaginationModel>(procedureName, parameters, commandType: CommandType.StoredProcedure);
                 return results.ToList();
             }
         }
@@ -419,6 +441,18 @@ namespace Avalia.Urdal.DAL
                await _con.OpenAsync();
                 var orderCountResult = await _con.QueryAsync<int>("P_GetEquipmentPaginationTotalCount", parameters, commandType: CommandType.StoredProcedure);
                 return orderCountResult.FirstOrDefault();
+            }
+        }
+
+
+        public async Task UpdateEquipmentLastVisitFromInspection(int equipmentId)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                await _con.OpenAsync();
+                DynamicParameters parameters = new DynamicParameters();
+                parameters.Add("@EquipmentId", equipmentId);
+                await _con.QueryAsync($"P_UpdateEquipmentLastVisit_FromInspection", parameters, commandType: CommandType.StoredProcedure);
             }
         }
 
@@ -718,16 +752,23 @@ namespace Avalia.Urdal.DAL
             }
         }
 
-        public async Task<string> GetNextInspectionNumber()
+        public async Task<string> GetNextInspectionNumber(DateTime? inspectionDate = null)
         {
             using (var _con = new SqlConnection(_connString))
             {
+
                 string currentDate = DateTime.Now.ToString("yyyyMMdd");
+
+                if (inspectionDate != null)
+                {
+                    currentDate = inspectionDate.Value.ToString("yyyyMMdd");
+                }
+
                 int nextNumber = 1;
                await _con.OpenAsync();
                 try
                 {
-                    string query = $"SELECT MAX(CONVERT(int, SUBSTRING(ControlNumber, CHARINDEX('-', ControlNumber) + 1, LEN(ControlNumber)))) FROM Inspection WHERE ControlNumber LIKE '{currentDate}%'";
+                    string query = $"SELECT COALESCE(MAX(TRY_CONVERT(int, SUBSTRING(ControlNumber, CHARINDEX('-', ControlNumber) + 1, LEN(ControlNumber)))), 0) FROM Inspection WHERE ControlNumber LIKE '{currentDate}%'";
 
                     using (SqlCommand command = new SqlCommand(query, _con))
                     {
@@ -779,7 +820,7 @@ namespace Avalia.Urdal.DAL
             }
         }
 
-        public async Task<IEnumerable<DTO_OrderOverviewSimplifiedModelForStockListPage>> GetOrderOverviewForStockListPage(int productId = 0, List<int> warehouseIds = null, List<int> locationIds = null)
+        public async Task<IEnumerable<DTO_OrderOverviewSimplifiedModelForStockListPage>> GetOrderOverviewForStockListPage(List<int> productIds = null, List<int> warehouseIds = null, List<int> locationIds = null)
         {
             using (var _con = new SqlConnection(_connString))
             {
@@ -787,9 +828,10 @@ namespace Avalia.Urdal.DAL
 
                 string warehouses = warehouseIds != null && warehouseIds.Count > 0 ? JsonConvert.SerializeObject(warehouseIds) : string.Empty;
                 string locations = locationIds != null && locationIds.Count > 0 ? JsonConvert.SerializeObject(locationIds) : string.Empty;
+                string products = productIds != null && productIds.Count > 0 ? JsonConvert.SerializeObject(productIds) : string.Empty;
 
                 DynamicParameters parameters = new DynamicParameters();
-                parameters.Add("@productId", productId);
+                parameters.Add("@productIds", products);
                 parameters.Add("@warehouseIds", warehouses);
                 parameters.Add("@locationIds", locations);
                 return await _con.QueryAsync<DTO_OrderOverviewSimplifiedModelForStockListPage>("P_GetOrderOverviewsForStockListPage", parameters, commandType: CommandType.StoredProcedure);
@@ -873,13 +915,14 @@ namespace Avalia.Urdal.DAL
             {
                await _con.OpenAsync();
 
-                string _query = string.Empty;
-                _query = @"select ordImage.*,usr.Name  from OrderImage(nolock) as ordImage
-                    inner join
-                    [User](nolock) as usr on usr.Id = ordImage.Created_By ";
+                string _query = @"select 
+		                        Img.*,
+		                        [User].Name 
+		                    from OrderImage as Img
+		                        left join [User] on [User].Id = Img.Created_By
+                            Where Order_Id = @Order_Id";
                 DynamicParameters parameters = new DynamicParameters();
 
-                _query = _query + " and Order_Id=@Order_Id ";
                 parameters.Add("@Order_Id", filter.Record_Id);
 
                 if (!string.IsNullOrEmpty(filter.SearchText))
@@ -895,7 +938,7 @@ namespace Avalia.Urdal.DAL
                 }
                 if (filter.Created_By > 0)
                 {
-                    _query = _query + " and Created_By=@Created_By ";
+                    _query = _query + " and Created_By = @Created_By ";
                     parameters.Add("@Created_By", filter.Created_By);
                 }
                 return await _con.QueryAsync<OrderImageModel>(_query, parameters, commandType: CommandType.Text);
@@ -908,13 +951,14 @@ namespace Avalia.Urdal.DAL
             {
                await _con.OpenAsync();
 
-                string _query = string.Empty;
-                _query = @"select ordImage.*,usr.Name  from EquipmentImage(nolock) as ordImage
-                    inner join
-                    [User](nolock) as usr on usr.Id = ordImage.Created_By ";
-                DynamicParameters parameters = new DynamicParameters();
+                string _query = @"select 
+		                        Img.*,
+		                        [User].Name 
+		                    from EquipmentImage as Img
+		                        left join [User] on [User].Id = Img.Created_By
+                            Where Equipment_Id = @Equipment_Id";
 
-                _query = _query + " and Equipment_Id=@Equipment_Id ";
+                DynamicParameters parameters = new DynamicParameters();
                 parameters.Add("@Equipment_Id", filter.Record_Id);
 
                 if (!string.IsNullOrEmpty(filter.SearchText))
@@ -943,13 +987,15 @@ namespace Avalia.Urdal.DAL
             {
                await _con.OpenAsync();
 
-                string _query = string.Empty;
-                _query = @"select ordImage.*,usr.Name  from OfferImage(nolock) as ordImage
-                    inner join
-                    [User](nolock) as usr on usr.Id = ordImage.Created_By ";
-                DynamicParameters parameters = new DynamicParameters();
+                string _query = @"select 
+		                        Img.*,
+		                        [User].Name 
+		                    from OfferImage as Img
+		                        left join [User] on [User].Id = Img.Created_By
+                            Where Offer_Id = @Offer_Id";
 
-                _query = _query + " and Offer_Id=@Offer_Id ";
+
+                DynamicParameters parameters = new DynamicParameters();
                 parameters.Add("@Offer_Id", filter.Record_Id);
 
                 if (!string.IsNullOrEmpty(filter.SearchText))
@@ -959,13 +1005,14 @@ namespace Avalia.Urdal.DAL
                 }
                 if (!string.IsNullOrEmpty(filter.FromDate) && !string.IsNullOrEmpty(filter.ToDate))
                 {
-                    _query = _query + " and Created_On  between @FromDate AND @ToDate ";
+                    _query = _query + " and Created_On between @FromDate AND @ToDate ";
                     parameters.Add("@FromDate", filter.FromDate);
                     parameters.Add("@ToDate", filter.ToDate);
                 }
+
                 if (filter.Created_By > 0)
                 {
-                    _query = _query + " and Created_By=@Created_By ";
+                    _query = _query + " and Created_By = @Created_By ";
                     parameters.Add("@Created_By", filter.Created_By);
                 }
                 return await _con.QueryAsync<OfferImageModel>(_query, parameters, commandType: CommandType.Text);
@@ -1795,6 +1842,82 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
 
         #endregion
 
+        #region LowStockProposal
+        public async Task<List<DTO_WarehouseOrderItemSimplifiedModel>> GetWarehouseOrderItems()
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                await _con.OpenAsync();
+                DynamicParameters parameters = new DynamicParameters();
+                string query = @"SELECT [WarehouseOrderItem].[Id]
+                                  ,[OrderId]
+                                  ,[ProductId]
+                                  ,[ReceivedQty]
+                                  ,[UnitQty]
+                                  ,[Qty]
+                              FROM [WarehouseOrderItem]
+                              LEFT JOIN WarehouseOrder WO ON WO.Id = [WarehouseOrderItem].OrderId
+                              WHERE WO.Type = 'supplier' AND (WO.Status = 'ordered' OR WO.Status = 'ready' OR WO.Status = 'inprogress' OR WO.Status = 'partiallyreceived')";
+
+                var result = await _con.QueryAsync<DTO_WarehouseOrderItemSimplifiedModel>(query, parameters, commandType: CommandType.Text);
+                return result.ToList();
+            }
+        }
+
+        public async Task<List<DTO_ProductSupplierSimplifiedModelForLowStock>> GetAllMainProductSuppliers(int warehouseId = 0)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                await _con.OpenAsync();
+
+                DynamicParameters parameters = new DynamicParameters();
+                string query = @"SELECT [ProductSupplier].[Id]
+                                  ,ProductSupplier.[ProductId]
+                                  ,[SupplierId]
+                                  ,[ArticleNumber]
+								  ,CST.Name as SupplierName
+                                  ,CST.Custom_Number as SupplierNumber
+                                  ,WL.Name as DefaultLocation
+                                  ,[IsMain]
+                                  ,ProductSupplier.[Discounted]
+                                  ,ProductSupplier.[CurrencyId]
+                                  ,ProductSupplier.RealCostNOK
+								  ,CUR.Name as CurrencyName
+                              FROM [ProductSupplier]
+							  LEFT JOIN Customer CST ON CST.Id = [SupplierId]
+                              LEFT JOIN [ProductWarehouseLocation] PWL ON PWL.[ProductId] = ProductSupplier.[ProductId] AND PWL.WarehouseId = @warehouseId
+							  LEFT JOIN WarehouseLocation WL ON WL.Id = PWL.LocationId
+							  LEFT JOIN CurrencyList CUR ON CUR.Id = ProductSupplier.[CurrencyId]
+                              WHERE IsMain = 1";
+
+                parameters.Add("@warehouseId", warehouseId);
+                var result = await _con.QueryAsync<DTO_ProductSupplierSimplifiedModelForLowStock>(query, parameters, commandType: CommandType.Text);
+                return result.ToList();
+            }
+        }
+
+        public async Task<List<DTO_OrderOverviewSimplifiedModelForLowStock>> GetMaterialsForLowStockProposal()
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                await _con.OpenAsync();
+
+                DynamicParameters parameters = new DynamicParameters();
+                string query = @"SELECT [Id]
+                                  ,[Order_Id]
+                                  ,[Product_Id]
+                                  ,[Invoice_Id]
+                                  ,[IsPackedAndStockAdjusted]
+                                  ,[Qty]
+                              FROM [OrderOverview]
+                              WHERE Product_Id is not null AND Product_Id != 0 AND Invoice_Id is null AND (IsPackedAndStockAdjusted is null OR IsPackedAndStockAdjusted != 1)";
+
+                var list = await _con.QueryAsync<DTO_OrderOverviewSimplifiedModelForLowStock>(query, parameters, commandType: CommandType.Text);
+                return list.ToList();
+            }
+        }
+        #endregion
+
         public async Task<IEnumerable<T>> ExecuteCustomScript<T>(string _query, DynamicParameters parameters)
         {
             using (var _con = new SqlConnection(_connString))
@@ -1806,6 +1929,47 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
             }
         }
 
+        public async Task<IEnumerable<CCSheetCountHistoryModel>> GetCCSheetCountHistory(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                await _con.OpenAsync();
+                return await _con.QueryAsync<CCSheetCountHistoryModel>("P_GetCCSheetCountHistories", parameters, commandType: CommandType.StoredProcedure);
+            }
+        }
+
+        public async Task<IEnumerable<WarehouseTransactionResponse>> GetWarehouseTransactionReport(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                await _con.OpenAsync();
+                return await _con.QueryAsync<WarehouseTransactionResponse>("P_GetWarehouseTransactionRecords", parameters, commandType: CommandType.StoredProcedure);
+            }
+        }
+
+        #region TabsCount
+        public async Task<OrderTabsCountModel> GetOrderTabsCount(int orderId)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                await _con.OpenAsync();
+
+                string _query = string.Empty;
+                _query = @"SELECT
+                (SELECT COUNT(*) FROM Invoice WHERE Order_Id = @orderId) AS InvoicesCount,
+				(SELECT COUNT(*) from (select DISTINCT Order_Id, Equipment_Id FROM OrderEquipment WHERE Order_Id = @orderId) as DT) AS EquipmentsCount,
+				(SELECT COUNT(*) from (select DISTINCT Order_Id, Building_Id FROM OrderBuilding WHERE Order_Id = @orderId) as OB) AS BuildingsCount,
+				(SELECT COUNT(*) FROM OrderImage WHERE Order_Id = @orderId) AS OrderImagesCount,
+				(Select COUNT(*) from OrderRentalEquipment WHERE OrderId = @orderId) AS RentalCount,
+				(Select COUNT(*) from Todo WHERE Todo.ProjectId = @orderId) AS TasksCount;";
+                DynamicParameters parameters = new DynamicParameters();
+                parameters.Add("@orderId", orderId);
+                var result = await _con.QueryAsync<OrderTabsCountModel>(_query, parameters, commandType: CommandType.Text);
+                return result.FirstOrDefault();
+            }
+        }
+
+        #endregion
 
         #region PlaceHolder
 
@@ -1830,6 +1994,68 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
             return values;
         }
 
+        #endregion
+
+        #region ShopifyVariants
+        public async Task<List<ShopifyVariantModelWithSourceData>> GetShopifyVariantsForProduct(int productId)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                await _con.OpenAsync();
+
+                string _query = string.Empty;
+                _query = @"SELECT [ShopifyProductVariant].[Id]
+                              ,[SourceProductId]
+	                          ,SourceProduct.ShopifyId as SourceProductShopifyId
+                              ,[VariantLabel]
+                              ,[ProductId]
+	                          ,VariantProduct.SalesPrice as VariantSalesPrice
+                              ,VariantProduct.ShopifyId as VariantProductShopifyId
+                              ,[VariantId]
+                              ,[ShopifyProductVariant].[CreatedOn]
+                              ,[ShopifyProductVariant].[CreatedBy]
+                              ,[ShopifyProductVariant].[UpdatedOn]
+                              ,[ShopifyProductVariant].[UpdatedBy]
+                          FROM [Urdal].[dbo].[ShopifyProductVariant]
+                          LEFT JOIN [Product] SourceProduct ON SourceProduct.Id = [ShopifyProductVariant].[SourceProductId]
+                          LEFT JOIN [Product] VariantProduct ON VariantProduct.Id = [ShopifyProductVariant].[ProductId]
+                          WHERE [ShopifyProductVariant].ProductId = @productId";
+                DynamicParameters parameters = new DynamicParameters();
+                parameters.Add("@productId", productId);
+                var result = await _con.QueryAsync<ShopifyVariantModelWithSourceData>(_query, parameters, commandType: CommandType.Text);
+                return result.ToList();
+            }
+        }
+
+        public async Task<ShopifyVariantModelWithSourceData> GetProductForVariant(long variantId)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                await _con.OpenAsync();
+
+                string _query = string.Empty;
+                _query = @"SELECT TOP(1) [ShopifyProductVariant].[Id]
+                              ,[SourceProductId]
+	                          ,SourceProduct.ShopifyId as SourceProductShopifyId
+                              ,[VariantLabel]
+                              ,[ProductId]
+	                          ,VariantProduct.SalesPrice as VariantSalesPrice
+                              ,VariantProduct.ShopifyId as VariantProductShopifyId
+                              ,[VariantId]
+                              ,[ShopifyProductVariant].[CreatedOn]
+                              ,[ShopifyProductVariant].[CreatedBy]
+                              ,[ShopifyProductVariant].[UpdatedOn]
+                              ,[ShopifyProductVariant].[UpdatedBy]
+                          FROM [Urdal].[dbo].[ShopifyProductVariant]
+                          LEFT JOIN [Product] SourceProduct ON SourceProduct.Id = [ShopifyProductVariant].[SourceProductId]
+                          LEFT JOIN [Product] VariantProduct ON VariantProduct.Id = [ShopifyProductVariant].[ProductId]
+                          WHERE [ShopifyProductVariant].VariantId = @variantId";
+                DynamicParameters parameters = new DynamicParameters();
+                parameters.Add("@variantId", variantId);
+                var result = await _con.QueryAsync<ShopifyVariantModelWithSourceData>(_query, parameters, commandType: CommandType.Text);
+                return result.FirstOrDefault();
+            }
+        }
         #endregion
     }
 }

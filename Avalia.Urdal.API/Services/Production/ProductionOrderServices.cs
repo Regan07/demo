@@ -1334,6 +1334,7 @@ namespace Avalia.Urdal.API.Services.Production
             stock.Qty = orderItem.Produced ?? 0;
 
             stock.Date = DateTime.Now;
+            stock.ReceivedDate = DateTime.Now;
             stock.Type = Constants.PRODUCTION;
 
             stock.OrderItemId = orderItem.Id;

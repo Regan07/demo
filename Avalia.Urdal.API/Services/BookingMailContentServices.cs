@@ -62,14 +62,14 @@ namespace Avalia.Urdal.API.Services
             _mailTemplateRepository = mailTemplateRepository;
             _smsTemplateRepository = smsTemplateRepository;
         }
-        public async Task<string> GetBodyContent(BookingMailContentViewModel obj)
+        public async Task<string> GetBodyContent(BookingMailContentViewModel obj, int templateId)
         {
             var body = string.Empty;
             var booking = await _bookingRepository.GetById(obj.RecordId);
 
-            if (booking != null && booking.NotificationTemplateEmailId > 0)
+            if (booking != null && templateId > 0)
             {
-                var mailTemplateObj = await _mailTemplateRepository.GetById((int)booking.NotificationTemplateEmailId);
+                var mailTemplateObj = await _mailTemplateRepository.GetById((int)templateId);
                 if (mailTemplateObj != null)
                 {
                     body = await ReplacePlaceHoldersValues(mailTemplateObj.Body, obj);
@@ -95,14 +95,14 @@ namespace Avalia.Urdal.API.Services
 
             return body;
         }
-        public async Task<string> GetMailSubjectContent(BookingMailContentViewModel obj)
+        public async Task<string> GetMailSubjectContent(BookingMailContentViewModel obj, int templateId)
         {
             var booking = await _bookingRepository.GetById(obj.RecordId);
             var subject = string.Empty;
 
-            if (booking != null && booking.NotificationTemplateEmailId > 0)
+            if (booking != null && templateId > 0)
             {
-                var mailTemplateObj = await _mailTemplateRepository.GetById((int)booking.NotificationTemplateEmailId);
+                var mailTemplateObj = await _mailTemplateRepository.GetById((int)templateId);
                 if (mailTemplateObj != null)
                 {
                     subject = await ReplacePlaceHoldersValues(mailTemplateObj.Subject, obj);
@@ -120,14 +120,14 @@ namespace Avalia.Urdal.API.Services
             return subject;
         }
 
-        public async Task<string> GetSmsBodyContent(BookingMailContentViewModel obj)
+        public async Task<string> GetSmsBodyContent(BookingMailContentViewModel obj, int templateId)
         {
             var booking = await _bookingRepository.GetById(obj.RecordId);
             var body = string.Empty;
 
-            if (booking != null && booking.NotificationTemplateSMSId > 0)
+            if (booking != null && templateId > 0)
             {
-                var smsTemplateObj = await _smsTemplateRepository.GetById(booking.NotificationTemplateSMSId ?? 0);
+                var smsTemplateObj = await _smsTemplateRepository.GetById(templateId);
                 if (smsTemplateObj != null)
                 {
                     body = await ReplacePlaceHoldersValues(smsTemplateObj.Body, obj);

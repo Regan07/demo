@@ -1,6 +1,6 @@
 ﻿CREATE OR ALTER PROCEDURE [dbo].[P_GetOrderOverviewsForStockListPage]
 	-- Add the parameters for the stored procedure here
-	@productId int,
+	@productIds varchar(max),
 	@warehouseIds varchar(max),
 	@locationIds varchar(max)
 AS
@@ -27,9 +27,11 @@ BEGIN
 			AND (
 					OrderOverview.Order_Id IN (Select [Order].Id FROM [Order] WHERE [Order].Status NOT IN (Select OrderStatusList.Id FROM OrderStatusList Where OrderStatusList.IsClosed = 1))
 				)
-			AND ( OrderOverview.Product_Id = IIF(@productId != 0, @productId, OrderOverview.Product_Id))
+			AND (@productIds = '' OR OrderOverview.Product_Id IN (SELECT value FROM OPENJSON(@productIds)))
 			AND ( OrderOverview.IsPackedAndStockAdjusted is null OR OrderOverview.IsPackedAndStockAdjusted = 0)
 			AND ( OrderOverview.IsSupplierOrderCreatedByBackOrder is null OR OrderOverview.IsSupplierOrderCreatedByBackOrder = 0)
+			AND ( OrderOverview.Is_Excluded_From_Invoice is null OR OrderOverview.Is_Excluded_From_Invoice = 0)
+			AND ( OrderOverview.Is_Excluded is null OR OrderOverview.Is_Excluded = 0)
 			AND (@warehouseIds = '' OR OrderOverview.WarehouseId IN (SELECT value FROM OPENJSON(@warehouseIds)))
 			AND (@locationIds = '' OR OrderOverview.LocationId IN (SELECT value FROM OPENJSON(@locationIds)))
 END

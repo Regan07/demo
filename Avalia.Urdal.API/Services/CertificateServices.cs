@@ -7,6 +7,7 @@ using System.Collections.Generic;
 using System;
 using System.Threading.Tasks;
 using System.Linq;
+using Newtonsoft.Json;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -163,7 +164,24 @@ namespace Avalia.Urdal.API.Services
                 certificateProduct.CertificateId = certId;
                 certificateProduct.LineNumber = line;
                 certificateProduct.ProductId = productObj.Id;
-                certificateProduct.BatchNumber = material.BatchNumber;
+
+                if (!string.IsNullOrWhiteSpace(material.BatchNumber))
+                {
+                    try
+                    {
+                        var batchArray = JsonConvert.DeserializeObject<List<string>>(material.BatchNumber);
+                        certificateProduct.BatchNumber = batchArray != null ? string.Join(", ", batchArray) : null;
+                    }
+                    catch (Exception ex)
+                    {
+                        certificateProduct.BatchNumber = material.BatchNumber;
+                    }
+                }
+                else
+                {
+                    certificateProduct.BatchNumber = null;
+                }
+
                 await _certificateProductRepository.Add(certificateProduct);
             }
         }

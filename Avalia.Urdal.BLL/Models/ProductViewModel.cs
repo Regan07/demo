@@ -125,4 +125,10 @@ namespace Avalia.Urdal.BLL.Models
         public bool HasRate { get; set; }
         // public decimal? Rate { get; set; }
     }
+
+    public class ShopifyVariantModel : ShopifyProductVariant
+    {
+        public string ProductName { get; set; }
+        public string ProductNumber { get; set; }
+    }
 }

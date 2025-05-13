@@ -68,6 +68,32 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
+        [HttpGet]
+        [Route("load_by_module/{module}")]
+        public async Task<ActionResult<ListConfiguration>> LoadByModule(string module)
+        {
+            var obj = await _dbRepository.GetSingle(x => x.Module == module);
+            return obj;
+        }
+
+        [HttpPost]
+        [Route("post_by_module")]
+        public async Task<ActionResult<ListConfiguration>> PostByModule(ListConfiguration obj)
+        {
+            var listObj = await _dbRepository.GetSingle(x => x.Module == obj.Module);
+            if (listObj != null)
+            {
+                listObj.VisibleColumns = obj.VisibleColumns;
+                var newObj = await _dbRepository.Update(listObj);
+                return newObj;
+            }
+            else
+            {
+                var newObj = await _dbRepository.Add(obj);
+                return newObj;
+            }
+        }
+
         [HttpPut]
         public async Task<ActionResult<ListConfiguration>> Put(ListConfiguration obj)
         {

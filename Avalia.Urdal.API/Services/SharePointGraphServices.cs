@@ -30,6 +30,9 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<OpenDocument> _openDocumentsRepository;
         private readonly IDBRepository<ProductOfferAttachment> _productOfferAttachmentRepository;
         private readonly IDBRepository<ProductInvoiceAttachment> _productInvoiceAttachmentRepository;
+        private readonly IDBRepository<OfferAttachmentFile> _offerAttachmentFileRepository;
+        private readonly IDBRepository<ModuleAttachmentFile> _moduleAttachmentFileRepository;
+        private readonly IDBRepository<InvoiceAttachmentFile> _invoiceAttachmentFileRepository;
         private readonly IServiceScopeFactory _serviceScopeFactory;
 
 
@@ -43,6 +46,9 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<OpenDocument> openDocumentsRepository,
             IDBRepository<ProductOfferAttachment> productOfferAttachmentRepository,
             IDBRepository<ProductInvoiceAttachment> productInvoiceAttachmentRepository,
+            IDBRepository<OfferAttachmentFile> offerAttachmentFileRepository,
+            IDBRepository<ModuleAttachmentFile> moduleAttachmentFileRepository,
+            IDBRepository<InvoiceAttachmentFile> invoiceAttachmentFileRepository,
             IServiceScopeFactory serviceScopeFactory
             )
         {
@@ -54,6 +60,9 @@ namespace Avalia.Urdal.API.Services
             _openDocumentsRepository = openDocumentsRepository;
             _productOfferAttachmentRepository = productOfferAttachmentRepository;
             _productInvoiceAttachmentRepository = productInvoiceAttachmentRepository;
+            _offerAttachmentFileRepository = offerAttachmentFileRepository;
+            _moduleAttachmentFileRepository = moduleAttachmentFileRepository;
+            _invoiceAttachmentFileRepository = invoiceAttachmentFileRepository;
             _serviceScopeFactory = serviceScopeFactory;
         }
 
@@ -603,7 +612,7 @@ namespace Avalia.Urdal.API.Services
             return null;
         }
 
-        public async Task<List<SharePointItem>> GetFolderItems(string id, string sortColumn = "Name", string sortOrder = "ASC", bool fromCustomerPortal = false)
+        public async Task<List<SharePointItem>> GetFolderItems(string id, string sortColumn = "Name", string sortOrder = "ASC", bool fromCustomerPortal = false, bool hasParentFolderAccess = false)
         {
             var init = await initialize();
             List<SharePointItem> sharePointItems = new List<SharePointItem>();
@@ -701,10 +710,14 @@ namespace Avalia.Urdal.API.Services
                     sharePointItem.IsAutoAddToOffer = autoAddToOfferDocumentObj != null;
                 }
 
-                if (fromCustomerPortal || _authServices.IsCustomerUser())
+                if (!hasParentFolderAccess)
                 {
-                    sharePointItems = sharePointItems.Where(x => x.ShowInCustomerPortal == true).ToList();
+                    if (fromCustomerPortal || _authServices.IsCustomerUser())
+                    {
+                        sharePointItems = sharePointItems.Where(x => x.ShowInCustomerPortal == true).ToList();
+                    }
                 }
+
             }
 
             var documentIds = sharePointItems.Select(x => x.Id).ToList();
@@ -1498,6 +1511,12 @@ namespace Avalia.Urdal.API.Services
 
             //
             var autoAddToInvoiceDocumnetObj = await _productInvoiceAttachmentRepository.DeleteMultiple(x => !string.IsNullOrEmpty(x.FileStorageReference) && x.FileStorageReference == id);
+
+            var offerAttachmentObj = await _offerAttachmentFileRepository.DeleteMultiple(x => !string.IsNullOrEmpty(x.FilePath) && x.FilePath == id);
+
+            var moduleAttachmentObj = await _moduleAttachmentFileRepository.DeleteMultiple(x => !string.IsNullOrEmpty(x.FilePath) && x.FilePath == id);
+
+            var invoiceAttachmentObj = await _invoiceAttachmentFileRepository.DeleteMultiple(x => !string.IsNullOrEmpty(x.FilePath) && x.FilePath == id);
 
             return true;
         }

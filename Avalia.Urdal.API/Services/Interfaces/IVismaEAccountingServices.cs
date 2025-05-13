@@ -17,6 +17,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task DeleteCustomer(Customer customer);
         Task<VismaEAccountingArticle> SyncProduct(Product product);
         Task DeleteProduct(Product product);
-        Task<VismaEAccountingCustomerInvoice> SyncInvoice(Invoice invoice, IEnumerable<InvoiceItem> invoiceItems);
+        Task<Invoice> SyncInvoice(Invoice invoice, IEnumerable<InvoiceItem> invoiceItems);
     }
 }

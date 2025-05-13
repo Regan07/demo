@@ -11,6 +11,10 @@ using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 using Avalia.Urdal.API.Services.Integration.Shopify.Interfaces;
+using Avalia.Urdal.DAL.AdminModels;
+using Avalia.Urdal.API.Services.Integration.Shopify;
+using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
+using Microsoft.Extensions.Configuration;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -31,6 +35,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IVismaEAccountingServices _vismaEAccountingServices;
         private readonly IShopifyCustomerServices _shopifyCustomerServices;
         private readonly IShopifyProductServices _shopifyProductServices;
+        private readonly IDigiQuipServices _digiQuipServices;
 
         private readonly IDBRepository<SystemConfiguration> _systemConfigRepository;
         private readonly IDBRepository<EnabledIntegration> _enabledIntegrationsRepository;
@@ -49,7 +54,13 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Department> _departmentRepository;
         private readonly IDBRepository<InvoiceActivity> _invoiceActivityRepository;
         private readonly IDBRepository<CustomerPriority> _customerPriorityRepository;
+        private readonly IAdminDBRepository<Tenant> _tenantRepository;
+
         private readonly ILoggerManager _logger;
+        private readonly IAuthServices _authServices;
+        private readonly IConfiguration _configuration;
+        private readonly IConnectionStringProvider _connectionStringProvider;
+        private readonly IDBBackgroundActionsManager _backgroundActionsManager;
 
         public SyncForIntegrations(
             ITripletexServices tripletexServices,
@@ -68,6 +79,9 @@ namespace Avalia.Urdal.API.Services
             IShopifyCustomerServices shopifyCustomerServices,
             IShopifyProductServices shopifyProductServices,
 
+            IDigiQuipServices digiQuipServices,
+            IAuthServices authServices,
+
             IDBRepository<SystemConfiguration> systemConfigRepository,
             IDBRepository<EnabledIntegration> enabledIntegrationsRepository,
             IDBRepository<Customer> customersRepository,
@@ -85,7 +99,11 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Department> departmentRepository,
             IDBRepository<InvoiceActivity> invoiceActivityRepository,
             IDBRepository<CustomerPriority> customerPriorityRepository,
-            ILoggerManager logger)
+            IAdminDBRepository<Tenant> tenantRepository,
+            ILoggerManager logger,
+            IConfiguration configuration,
+            IConnectionStringProvider connectionStringProvider,
+            IDBBackgroundActionsManager backgroundActionsManager)
         {
 
             _enabledIntegrationsRepository = enabledIntegrationsRepository;
@@ -105,7 +123,7 @@ namespace Avalia.Urdal.API.Services
             _vismaEAccountingServices = vismaEAccountingServices;
             _shopifyCustomerServices = shopifyCustomerServices;
             _shopifyProductServices = shopifyProductServices;
-
+            _digiQuipServices = digiQuipServices;
             _systemConfigRepository = systemConfigRepository;
             _customersRepository = customersRepository;
             _productsRepository = productsRepository;
@@ -122,7 +140,13 @@ namespace Avalia.Urdal.API.Services
             _departmentRepository = departmentRepository;
             _invoiceActivityRepository = invoiceActivityRepository;
             _customerPriorityRepository = customerPriorityRepository;
+            _tenantRepository = tenantRepository;
+
             _logger = logger;
+            _authServices = authServices;
+            _configuration = configuration;
+            _connectionStringProvider = connectionStringProvider;
+            _backgroundActionsManager = backgroundActionsManager;
         }
 
         public async Task<List<string>> GetEnabledIntegrations()
@@ -808,6 +832,13 @@ namespace Avalia.Urdal.API.Services
                     try
                     {
                         await _shopifyCustomerServices.SyncCustomer(customer);
+
+                        // to get updated properties from shopify!
+                        var updatedCustomerObj = await _customersRepository.GetSingle(x => x.Id == customer.Id);
+                        if (updatedCustomerObj != null)
+                        {
+                            customer.IntegrationErrorMessage = updatedCustomerObj.IntegrationErrorMessage;
+                        }
                     }
                     catch (Exception ex)
                     {
@@ -825,6 +856,64 @@ namespace Avalia.Urdal.API.Services
             return customer;
         }
 
+        public async Task On_CustomerPriorityUpdate(long companyId, int oldCustomerPriority, int newCustomerPriority)
+        {
+            Dictionary<string, string> integrationErrors = new Dictionary<string, string>();
+            var _enabledIntegrations = await GetEnabledIntegrations();
+            if (_enabledIntegrations != null && _enabledIntegrations.Count > 0)
+            {
+                if (_enabledIntegrations.Contains(Integrations.SHOPIFY))
+                {
+                    try
+                    {
+                        var dbName = _authServices.GetDbName();
+                        Tenant tenantObj = await _tenantRepository.GetSingle(x => x.DBName == dbName);
+                        IShopifyFixedPriceFromDiscountMatrixHangfireServices _shopifyFixedPriceServices = new ShopifyFixedPriceFromDiscountMatrixHangfireServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _logger);
+
+                        string firstJobId = string.Empty;
+
+                        if (oldCustomerPriority != 0)
+                        {
+                            var catalogId = await getCustomerPriorityCatalog(oldCustomerPriority);
+                            firstJobId = Hangfire.BackgroundJob.Enqueue(() => _shopifyFixedPriceServices.AddOrRemoveCompanyLocation(dbName, companyId, catalogId, false));
+                        }
+
+                        if (newCustomerPriority != 0)
+                        {
+                            var catalogId = await getCustomerPriorityCatalog(newCustomerPriority);
+
+                            if (!string.IsNullOrEmpty(firstJobId))
+                            {
+                                Hangfire.BackgroundJob.ContinueJobWith(firstJobId, () => _shopifyFixedPriceServices.AddOrRemoveCompanyLocation(dbName, companyId, catalogId, true));
+                            }
+                            else
+                            {
+                                Hangfire.BackgroundJob.Enqueue(() => _shopifyFixedPriceServices.AddOrRemoveCompanyLocation(dbName, companyId, catalogId, true));
+                            }
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        // Since they are handled inside!
+                        _logger.LogError(ex.ToString());
+                    }
+                }
+            }
+        }
+
+        private async Task<long> getCustomerPriorityCatalog(int priorityId)
+        {
+            if (priorityId != 0)
+            {
+                var customerPriority = await _customerPriorityRepository.GetById(priorityId);
+                if (customerPriority != null)
+                {
+                    return customerPriority.ShopifyCatalogId ?? 0;
+                }
+            }
+            return 0;
+        }
+
         public async Task<CustomerAddress> On_CustomerAddressUpdate(Customer customer, CustomerAddress customerAddress)
         {
             //#23364 - if the "Dont sync to ERP" flag is true, then dont sync it to any ERP
@@ -839,12 +928,14 @@ namespace Avalia.Urdal.API.Services
             }
 
             Dictionary<string, string> integrationErrors = new Dictionary<string, string>();
-            if (!string.IsNullOrEmpty(customer.IntegrationErrorMessage))
-            {
-                integrationErrors = JsonConvert.DeserializeObject<Dictionary<string, string>>(customer.IntegrationErrorMessage);
-            }
-
             var _enabledIntegrations = await GetEnabledIntegrations();
+            if (!_enabledIntegrations.Contains(Integrations.SHOPIFY))
+            {
+                if (!string.IsNullOrEmpty(customer.IntegrationErrorMessage))
+                {
+                    integrationErrors = JsonConvert.DeserializeObject<Dictionary<string, string>>(customer.IntegrationErrorMessage);
+                }
+            }
 
             bool updateNeeded = false;
 
@@ -989,15 +1080,15 @@ namespace Avalia.Urdal.API.Services
                     }
                     catch (Exception ex)
                     {
-                        //updateNeeded = true;
-                        //if (integrationErrors.ContainsKey(Integrations.TWENTY_FOUR_SEVEN))
-                        //{
-                        //    integrationErrors[Integrations.TWENTY_FOUR_SEVEN] = ex.Message;
-                        //}
-                        //else
-                        //{
-                        //    integrationErrors.Add(Integrations.TWENTY_FOUR_SEVEN, ex.Message);
-                        //}
+                        updateNeeded = true;
+                        if (integrationErrors.ContainsKey(Integrations.SHOPIFY))
+                        {
+                            integrationErrors[Integrations.SHOPIFY] = ex.Message;
+                        }
+                        else
+                        {
+                            integrationErrors.Add(Integrations.SHOPIFY, ex.Message);
+                        }
                         _logger.LogError(ex.ToString());
                     }
                 }
@@ -1058,7 +1149,7 @@ namespace Avalia.Urdal.API.Services
             }
             if (_enabledIntegrations.Contains(Integrations.SHOPIFY))
             {
-                    await _shopifyCustomerServices.DeleteCustomerAddress(customerAddress);
+                await _shopifyCustomerServices.DeleteCustomerAddress(customerAddress);
             }
             return customerAddress;
         }
@@ -1569,6 +1660,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<Product> On_ProductCreate(Product product)
         {
+
             var _enabledIntegrations = await GetEnabledIntegrations();
             if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
             {
@@ -1676,7 +1768,14 @@ namespace Avalia.Urdal.API.Services
 
             if (_enabledIntegrations.Contains(Integrations.SHOPIFY))
             {
-                await _shopifyProductServices.AddOrUpdateProduct(product);
+                var dbName = _authServices.GetDbName();
+                Tenant tenantObj = await _tenantRepository.GetSingle(x => x.DBName == dbName);
+
+                await _shopifyProductServices.AddOrUpdateProduct(tenantObj.Name, product, false);
+
+                IShopifyFixedPriceFromDiscountMatrixHangfireServices _shopifyFixedPriceServices = new ShopifyFixedPriceFromDiscountMatrixHangfireServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _logger);
+                List<int> productIds = new List<int> { product.Id };
+                Hangfire.BackgroundJob.Enqueue(() => _shopifyFixedPriceServices.AddOrUpdateProductsToCatalog(dbName, productIds));
             }
 
             return product;
@@ -1793,11 +1892,88 @@ namespace Avalia.Urdal.API.Services
 
             if (_enabledIntegrations.Contains(Integrations.SHOPIFY))
             {
-                await _shopifyProductServices.AddOrUpdateProduct(product);
+                var dbName = _authServices.GetDbName();
+                Tenant tenantObj = await _tenantRepository.GetSingle(x => x.DBName == dbName);
+
+                await _shopifyProductServices.AddOrUpdateProduct(tenantObj.Name, product, false);
             }
 
 
             return product;
+        }
+
+        public async Task<bool> On_ProductSalePriceUpdate(List<int> productIds)
+        {
+            var _enabledIntegrations = await GetEnabledIntegrations();
+
+            if (_enabledIntegrations.Contains(Integrations.SHOPIFY))
+            {
+                var dbName = _authServices.GetDbName();
+                var batchedProductIds = productIds.Select((id, index) => new { id, index }).GroupBy(x => x.index / 100).Select(g => g.Select(x => x.id).ToList()).ToList();
+                IShopifyFixedPriceFromDiscountMatrixHangfireServices _shopifyFixedPriceServices = new ShopifyFixedPriceFromDiscountMatrixHangfireServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _logger);
+                foreach (var batch in batchedProductIds)
+                {
+                    Hangfire.BackgroundJob.Enqueue(() => _shopifyFixedPriceServices.AddOrUpdateProductsToCatalog(dbName, batch));
+                }
+            }
+            return true;
+        }
+
+        public async Task<bool> On_ProductUpdateAndSyncFixedPrice(List<int> productIds)
+        {
+            var _enabledIntegrations = await GetEnabledIntegrations();
+
+            if (_enabledIntegrations.Contains(Integrations.SHOPIFY))
+            {
+
+                var products = await _productsRepository.GetMultiple(x => productIds.Contains(x.Id));
+                if (products != null)
+                {
+                    var dbName = _authServices.GetDbName();
+                    Tenant tenantObj = await _tenantRepository.GetSingle(x => x.DBName == dbName);
+                    foreach (var product in products)
+                    {
+                        await _shopifyProductServices.AddOrUpdateProduct(tenantObj.Name, product, true);
+                    }
+
+                    var batchedProductIds = productIds.Select((id, index) => new { id, index }).GroupBy(x => x.index / 100).Select(g => g.Select(x => x.id).ToList()).ToList();
+                    IShopifyFixedPriceFromDiscountMatrixHangfireServices _shopifyFixedPriceServices = new ShopifyFixedPriceFromDiscountMatrixHangfireServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _logger);
+                    foreach (var batch in batchedProductIds)
+                    {
+                        Hangfire.BackgroundJob.Enqueue(() => _shopifyFixedPriceServices.AddOrUpdateProductsToCatalog(dbName, batch));
+                    }
+                }
+
+            }
+            return true;
+        }
+
+        public async Task<bool> On_ProductUpdateWhenGroupModified(Product product, int oldGroupId = 0)
+        {
+            var _enabledIntegrations = await GetEnabledIntegrations();
+
+            if (_enabledIntegrations.Contains(Integrations.SHOPIFY))
+            {
+                var dbName = _authServices.GetDbName();
+
+                Tenant tenantObj = await _tenantRepository.GetSingle(x => x.DBName == dbName);
+                IShopifyFixedPriceFromDiscountMatrixHangfireServices _shopifyFixedPriceServices = new ShopifyFixedPriceFromDiscountMatrixHangfireServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _logger);
+
+                // Remove from old combination!
+                if (oldGroupId != 0 && (product.EarningGroupId == null || product.EarningGroupId == 0))
+                {
+                    Hangfire.BackgroundJob.Enqueue(() => _shopifyFixedPriceServices.RemoveProductsFromOldGroup(dbName, oldGroupId, new List<int> { product.Id }));
+                }
+
+                if (product.EarningGroupId != null && product.EarningGroupId != 0)
+                {
+                    // Recalculate the product prices all the catalogs!
+                    List<int> productIds = new List<int> { product.Id };
+                    Hangfire.BackgroundJob.Enqueue(() => _shopifyFixedPriceServices.AddOrUpdateProductsToCatalog(dbName, productIds));
+                }
+            }
+
+            return true;
         }
 
         public async Task<Product> On_ProductDelete(Product product)
@@ -1911,6 +2087,17 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
+            if (_enabledIntegrations.Contains(Integrations.SHOPIFY))
+            {
+                foreach (var product in products)
+                {
+                    if (product.ShopifyId != null && product.ShopifyId != 0)
+                    {
+                        await _shopifyProductServices.DeleteProduct(product.ShopifyId ?? 0);
+                    }
+                }
+            }
+
             return products;
         }
 
@@ -1941,6 +2128,15 @@ namespace Avalia.Urdal.API.Services
             if (_enabledIntegrations.Contains(Integrations.OPENCART))
             {
                 await _opencartServices.OnStock_UpdateOpencart(productId, whsIdToSyncWithOc);
+            }
+            
+            if (_enabledIntegrations.Contains(Integrations.SHOPIFY))
+            {
+                var productObj = await _productsRepository.GetSingle(x => x.Id == productId);
+                if (productObj != null)
+                {
+                    await _shopifyProductServices.UpdateStockValue(productObj);
+                }
             }
 
             return true;
@@ -2044,6 +2240,7 @@ namespace Avalia.Urdal.API.Services
             return productCategories;
         }
         #endregion
+
         #region ProductGroup
         public async Task<ProductGroup> On_ProductGroupCreate(ProductGroup productGroup)
         {
@@ -2112,7 +2309,7 @@ namespace Avalia.Urdal.API.Services
         #endregion
 
         #region Order
-        public async Task<Order> On_OrderCreate(Order order)
+        public async Task<Order> On_OrderCreate(Order order, bool syncManually = false)
         {
             var _enabledIntegrations = await GetEnabledIntegrations();
             if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
@@ -2152,24 +2349,25 @@ namespace Avalia.Urdal.API.Services
             if (_enabledIntegrations.Contains(Integrations.VISMA_LAKKS))
             {
                 // Make sure that we can write to the live, then enable this!
-                var vismaOrder = await _vismaLakksServices.SyncOrder(order);
+                var vismaOrder = await _vismaLakksServices.SyncOrder(order, syncManually);
                 if (vismaOrder != null && vismaOrder.OrderNo > 0)
                 {
                     order.VismaBusiness_Id = vismaOrder.OrderNo.ToString();
                     order = await _ordersRepository.Update(order);
+                }
 
-                    if (order.Status == Constants.CUSTOMER_ORDER_STATUS_INVOICED || order.Status == Constants.CUSTOMER_ORDER_STATUS_COMPLETED)
-                    {
-                        // sync order lines
-                        await _vismaLakksServices.SyncOrderLines(order);
-                    }
+                //sync order lines
+                if (!string.IsNullOrEmpty(order.VismaBusiness_Id) && (order.Status == Constants.CUSTOMER_ORDER_STATUS_INVOICED || order.Status == Constants.CUSTOMER_ORDER_STATUS_COMPLETED))
+                {
+                    // sync order lines
+                    await _vismaLakksServices.SyncOrderLines(order);
                 }
             }
 
             return order;
         }
 
-        public async Task<Order> On_OrderUpdate(Order order)
+        public async Task<Order> On_OrderUpdate(Order order, bool syncManually = false)
         {
             var _enabledIntegrations = await GetEnabledIntegrations();
             if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
@@ -2214,17 +2412,17 @@ namespace Avalia.Urdal.API.Services
             if (_enabledIntegrations.Contains(Integrations.VISMA_LAKKS))
             {
                 // Make sure that we can write to the live, then enable this!
-                var vismaOrder = await _vismaLakksServices.SyncOrder(order);
+                var vismaOrder = await _vismaLakksServices.SyncOrder(order, syncManually);
                 if (vismaOrder != null && vismaOrder.OrderNo > 0)
                 {
                     order.VismaBusiness_Id = vismaOrder.OrderNo.ToString();
                     await _ordersRepository.Update(order);
+                }
 
-                    if (order.Status == Constants.CUSTOMER_ORDER_STATUS_INVOICED || order.Status == Constants.CUSTOMER_ORDER_STATUS_COMPLETED)
-                    {
-                        // sync order lines
-                        await _vismaLakksServices.SyncOrderLines(order);
-                    }
+                if (!string.IsNullOrEmpty(order.VismaBusiness_Id) && (order.Status == Constants.CUSTOMER_ORDER_STATUS_INVOICED || order.Status == Constants.CUSTOMER_ORDER_STATUS_COMPLETED))
+                {
+                    // sync order lines
+                    await _vismaLakksServices.SyncOrderLines(order);
                 }
             }
 
@@ -2241,7 +2439,7 @@ namespace Avalia.Urdal.API.Services
 
             if (await checkPowerofficeSyncEnabled(_enabledIntegrations))
             {
-
+                await _powerOfficeServices.DeleteProject(order);
             }
             if (_enabledIntegrations.Contains(Integrations.UNIMICRO))
             {
@@ -2260,6 +2458,10 @@ namespace Avalia.Urdal.API.Services
             }
             if (await checkPowerofficeSyncEnabled(_enabledIntegrations))
             {
+                foreach (var order in orders)
+                {
+                    await _powerOfficeServices.DeleteProject(order);
+                }
             }
             if (_enabledIntegrations.Contains(Integrations.UNIMICRO))
             {
@@ -2274,7 +2476,7 @@ namespace Avalia.Urdal.API.Services
 
         #region OrderMaterial
 
-        public async Task SyncOrderProducts(int orderId, List<OrderOverview> items)
+        public async Task SyncOrderProducts(Order order)
         {
             var _enabledIntegrations = await GetEnabledIntegrations();
             if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
@@ -2293,6 +2495,15 @@ namespace Avalia.Urdal.API.Services
                 //}
             }
 
+            if (_enabledIntegrations.Contains(Integrations.VISMA_LAKKS))
+            {
+                // Make sure that we can write to the live, then enable this!
+                if (!string.IsNullOrEmpty(order.VismaBusiness_Id) && (order.Status == Constants.CUSTOMER_ORDER_STATUS_INVOICED || order.Status == Constants.CUSTOMER_ORDER_STATUS_COMPLETED))
+                {
+                    // sync order lines
+                    await _vismaLakksServices.SyncOrderLines(order);
+                }
+            }
         }
 
         #endregion
@@ -2355,7 +2566,7 @@ namespace Avalia.Urdal.API.Services
                     {
                         if (!string.IsNullOrEmpty(invoice.Tripletex_Id))
                         {
-                            throw new Exception(actionNotAllowedErrorMessage);
+                            throw new Exception(alreadySyncedMessage);
                         }
                         var invoicesCount = await _invoicesRepository.GetTotalCount(x => x.Id != invoice.Id && x.Number != null && x.Number > 0 && x.Number < invoice.Number && string.IsNullOrEmpty(x.Tripletex_Id));
                         if (invoicesCount > 0)
@@ -2370,7 +2581,7 @@ namespace Avalia.Urdal.API.Services
                     {
                         if (!string.IsNullOrEmpty(invoice.External_Id))
                         {
-                            throw new Exception(actionNotAllowedErrorMessage);
+                            throw new Exception(alreadySyncedMessage);
                         }
                         var invoicesCount = await _invoicesRepository.GetTotalCount(x => x.Id != invoice.Id && x.Number != null && x.Number > 0 && x.Number < invoice.Number && string.IsNullOrEmpty(x.External_Id));
                         if (invoicesCount > 0)
@@ -2384,41 +2595,35 @@ namespace Avalia.Urdal.API.Services
                     {
                         if (invoice.UniMicro_Id != 0)
                         {
-                            throw new Exception(actionNotAllowedErrorMessage);
+                            throw new Exception(alreadySyncedMessage);
                         }
                         var invoicesCount = await _invoicesRepository.GetTotalCount(x => x.Id != invoice.Id && x.Number != null && x.Number > 0 && x.Number < invoice.Number && x.UniMicro_Id == 0);
                         if (invoicesCount > 0)
                         {
                             throw new Exception(actionNotAllowedErrorMessage);
                         }
-                        var invoiceObj = await _uniMicroServices.SyncInvoice(invoice, invoiceItems);
-                        if (invoiceObj != null)
-                        {
-                            invoice.UniMicro_Id = invoiceObj.ID;
-                            invoice.Number = invoiceObj.InvoiceNumber;
-                            await _invoicesRepository.Update(invoice);
-                        }
+                        invoice = await _uniMicroServices.SyncInvoice(invoice, invoiceItems);
                     }
 
                     if (_enabledIntegrations.Contains(Integrations.FIKEN))
                     {
                         if (!string.IsNullOrEmpty(invoice.Fiken_Id))
                         {
-                            throw new Exception(actionNotAllowedErrorMessage);
+                            throw new Exception(alreadySyncedMessage);
                         }
                         var invoicesCount = await _invoicesRepository.GetTotalCount(x => x.Id != invoice.Id && x.Number != null && x.Number > 0 && x.Number < invoice.Number && string.IsNullOrEmpty(x.Fiken_Id));
                         if (invoicesCount > 0)
                         {
                             throw new Exception(actionNotAllowedErrorMessage);
                         }
-                        string invoiceId = await _fikenServices.SyncInvoice(invoice, invoiceItems);
+                        invoice = await _fikenServices.SyncInvoice(invoice, invoiceItems);
                     }
 
                     if (_enabledIntegrations.Contains(Integrations.VISMA_BUSINESS))
                     {
                         if (!string.IsNullOrEmpty(invoice.VismaBusiness_Id))
                         {
-                            throw new Exception(actionNotAllowedErrorMessage);
+                            throw new Exception(alreadySyncedMessage);
                         }
                         var invoicesCount = await _invoicesRepository.GetTotalCount(x => x.Id != invoice.Id && x.Number != null && x.Number > 0 && x.Number < invoice.Number && string.IsNullOrEmpty(x.VismaBusiness_Id));
                         if (invoicesCount > 0)
@@ -2426,18 +2631,8 @@ namespace Avalia.Urdal.API.Services
                             throw new Exception(actionNotAllowedErrorMessage);
                         }
 
-                        Customer customerObj = null;
-                        if (invoice.CustomerData != null)
-                        {
-                            var orderCustomerObj = JsonConvert.DeserializeObject<Customer>(invoice.CustomerData);
-                            if (orderCustomerObj != null && string.IsNullOrEmpty(orderCustomerObj.VismaBusiness_Id))
-                            {
-                                // Sync the customer first! since we use customernumber as voucher Debit account number.
-                                orderCustomerObj = await _vismaBusinessServices.SyncCustomer(orderCustomerObj);
-                                customerObj = await _customersRepository.Update(orderCustomerObj);
-                            }
-                        }
-                        await _vismaBusinessServices.SyncInvoiceBatch(invoice, customerObj);
+
+                        invoice = await _vismaBusinessServices.SyncInvoiceBatch(invoice);
                     }
 
                     if (_enabledIntegrations.Contains(Integrations.VISMA))
@@ -2449,7 +2644,7 @@ namespace Avalia.Urdal.API.Services
                     {
                         if (invoice.TwentyFour7Id != null && invoice.TwentyFour7Id != 0)
                         {
-                            throw new Exception(actionNotAllowedErrorMessage);
+                            throw new Exception(alreadySyncedMessage);
                         }
                         var invoicesCount = await _invoicesRepository.GetTotalCount(x => x.Id != invoice.Id && x.Number != null && x.Number > 0 && x.Number < invoice.Number && (x.TwentyFour7Id == null || x.TwentyFour7Id == 0));
                         if (invoicesCount > 0)
@@ -2463,30 +2658,21 @@ namespace Avalia.Urdal.API.Services
                     {
                         if (invoice.Duett_Voucher_Id != null && invoice.Duett_Voucher_Id != 0)
                         {
-                            throw new Exception(actionNotAllowedErrorMessage);
+                            throw new Exception(alreadySyncedMessage);
                         }
                         var invoicesCount = await _invoicesRepository.GetTotalCount(x => x.Id != invoice.Id && x.Number != null && x.Number > 0 && x.Number < invoice.Number && (x.Duett_Voucher_Id == null || x.Duett_Voucher_Id == 0));
                         if (invoicesCount > 0)
                         {
                             throw new Exception(actionNotAllowedErrorMessage);
                         }
-                        var overAllVoucher = await _duettServices.SyncVoucher(invoice);
-                        if (overAllVoucher.Count > 0)
-                        {
-                            var validVoucherListItem = overAllVoucher[0].voucherList.Find(x => !string.IsNullOrEmpty(x.customerNumber));
-                            if (validVoucherListItem != null)
-                            {
-                                invoice.Duett_Voucher_Id = validVoucherListItem.id;
-                                await _invoicesRepository.Update(invoice);
-                            }
-                        }
+                        invoice = await _duettServices.SyncVoucher(invoice);
                     }
 
                     if (_enabledIntegrations.Contains(Integrations.VISMA_EACCOUNTING))
                     {
                         if (!string.IsNullOrEmpty(invoice.VismaBusiness_Id))
                         {
-                            throw new Exception(actionNotAllowedErrorMessage);
+                            throw new Exception(alreadySyncedMessage);
                         }
                         var invoicesCount = await _invoicesRepository.GetTotalCount(x => x.Id != invoice.Id && x.Number != null && x.Number > 0 && x.Number < invoice.Number && string.IsNullOrEmpty(x.VismaBusiness_Id));
                         if (invoicesCount > 0)
@@ -2494,13 +2680,7 @@ namespace Avalia.Urdal.API.Services
                             throw new Exception(actionNotAllowedErrorMessage);
                         }
 
-                        var invoiceObj = await _vismaEAccountingServices.SyncInvoice(invoice, invoiceItems);
-                        if (invoiceObj != null)
-                        {
-                            invoice.VismaBusiness_Id = invoiceObj.Id;
-                            invoice.Number = invoiceObj.InvoiceNumber;
-                            await _invoicesRepository.Update(invoice);
-                        }
+                        invoice = await _vismaEAccountingServices.SyncInvoice(invoice, invoiceItems);
                     }
                 }
 
@@ -2751,6 +2931,85 @@ namespace Avalia.Urdal.API.Services
 
         #endregion
 
+        #region Inspection
 
+        public async Task SyncInspectionToDigiQuip(int inspectionHistoryId, Inspection inspection, string filePath, string tenantDomain)
+        {
+            var enabledIntegrations = await GetEnabledIntegrations();
+
+            if (enabledIntegrations.Contains(Integrations.DIGIQUIP))
+            {
+                await _digiQuipServices.CreateActionAndActionDocument(tenantDomain, inspectionHistoryId, inspection, filePath);
+            }
+        }
+
+
+        #endregion
+
+        #region DiscountGroup
+        public async Task SyncAllCustomerPriorityAsCatalogs()
+        {
+            Dictionary<string, string> errorMessages = new Dictionary<string, string>();
+            var _enabledIntegrations = await GetEnabledIntegrations();
+            if (_enabledIntegrations != null && _enabledIntegrations.Count > 0)
+            {
+                if (_enabledIntegrations.Contains(Integrations.SHOPIFY))
+                {
+                    try
+                    {
+                        var dbName = _authServices.GetDbName();
+                        Tenant tenantObj = await _tenantRepository.GetSingle(x => x.DBName == dbName);
+                        IShopifyFixedPriceFromDiscountMatrixHangfireServices _shopifyFixedPriceServices = new ShopifyFixedPriceFromDiscountMatrixHangfireServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _logger);
+
+                        Hangfire.BackgroundJob.Enqueue(() => _shopifyFixedPriceServices.CreatePriceListAndCatelog(dbName));
+                    }
+                    catch (Exception ex)
+                    {
+                        errorMessages.Add(Integrations.SHOPIFY, ex.Message);
+                        _logger.LogError(ex.ToString());
+                    }
+                }
+            }
+        }
+
+        public async Task On_DiscountGroupsDiscountUpdate(List<DiscountGroup> discountGroups)
+        {
+            Dictionary<string, string> errorMessages = new Dictionary<string, string>();
+            var _enabledIntegrations = await GetEnabledIntegrations();
+            if (_enabledIntegrations != null && _enabledIntegrations.Count > 0)
+            {
+                if (_enabledIntegrations.Contains(Integrations.SHOPIFY))
+                {
+                    try
+                    {
+                        var dbName = _authServices.GetDbName();
+                        Tenant tenantObj = await _tenantRepository.GetSingle(x => x.DBName == dbName);
+                        IShopifyFixedPriceFromDiscountMatrixHangfireServices _shopifyFixedPriceServices = new ShopifyFixedPriceFromDiscountMatrixHangfireServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _logger);
+
+                        if (discountGroups.Any())
+                        {
+                            var firstJobId = Hangfire.BackgroundJob.Enqueue(() => _shopifyFixedPriceServices.CreatePriceListAndCatelog(dbName));
+
+                            List<int> modifiedIds = discountGroups.Select(x => x.Id).ToList();
+
+                            var batchedIds = modifiedIds.Select((id, index) => new { id, index }).GroupBy(x => x.index / 100).Select(g => g.Select(x => x.id).ToList()).ToList();
+
+                            string previousJobId = firstJobId;
+
+                            foreach (var batch in batchedIds)
+                            {
+                                previousJobId  = Hangfire.BackgroundJob.ContinueJobWith(previousJobId, () => _shopifyFixedPriceServices.PerformDiscountGroupUpdate(dbName, batch));
+                            }
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        errorMessages.Add(Integrations.SHOPIFY, ex.Message);
+                        _logger.LogError(ex.ToString());
+                    }
+                }
+            }
+        }
+        #endregion
     }
 }

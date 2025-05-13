@@ -2,7 +2,7 @@
 	@searchterm varchar(max),
 	@warehouseIds varchar(max),
 	@locationIds varchar(max),
-	@productid int,
+	@productIds varchar(max),
 	@offset int,
 	@limit int,
 	@sortcolumn NVARCHAR(MAX),
@@ -63,6 +63,7 @@ BEGIN
 									Product.Available,
 									ProductSupplier.ArticleNumber as SupplierArticleNumber,
 									Supplier.Name as SupplierName,
+									ProductUnit.Name as SaleUnitName,
 									0 as Reserved,
 									0 as OnOrder,
 									(Select 
@@ -81,8 +82,9 @@ BEGIN
 												Select TOP(1) ProductSupplier.Id FROM ProductSupplier WHERE ProductSupplier.ProductId = Product.Id Order By ProductSupplier.IsMain desc)
 									
 									LEFT JOIN Customer as Supplier ON ProductSupplier.SupplierId = Supplier.Id
+									LEFT JOIN ProductUnit ON ProductUnit.Id = ((Select TOP(1) UnitMatrix.UnitId FROM UnitMatrix WHERE UnitMatrix.ProductId = Product.Id AND UnitMatrix.IsSaleUnit = 1))
 									Where StockItem = 1
-									AND (@productid = 0 or Product.Id = @productid) 
+									AND (@productIds = '''' OR (Product.Id IN (SELECT value FROM OPENJSON(@productIds))))
 									AND (@groupId = 0 OR (@groupId = Product.Group_Id))
 									AND (@supplierId = 0 OR (@supplierId = Supplier.Id))
 						)
@@ -99,9 +101,9 @@ BEGIN
     -- SET @SqlQuery = @SqlQuery
 
 	--QUERY TO GET TOTAL COUNT
-	EXEC sp_executesql @SqlQuery, N'@offset int, @limit int, @searchterm NVARCHAR(255), @sortColumn NVARCHAR(50), @sortOrder NVARCHAR(4), @warehouseIds varchar(max), @productid int,
-									@locationIds varchar(max), @exclusiveSearch bit, @groupId int, @supplierId int', 
-									@offset, @limit, @searchterm, @sortColumn, @sortOrder, @warehouseIds, @productid, @locationIds, @exclusiveSearch, @groupId, @supplierId
+	EXEC sp_executesql @SqlQuery, N'@offset int, @limit int, @searchterm NVARCHAR(255), @sortColumn NVARCHAR(50), @sortOrder NVARCHAR(4), @warehouseIds varchar(max),
+									@locationIds varchar(max), @exclusiveSearch bit, @groupId int, @supplierId int, @productIds varchar(max)', 
+									@offset, @limit, @searchterm, @sortColumn, @sortOrder, @warehouseIds, @locationIds, @exclusiveSearch, @groupId, @supplierId, @productIds
 
 	EXEC sp_recompile P_GetStocksPagination
 

@@ -119,7 +119,7 @@ namespace Avalia.Urdal.BLL.Models
         public List<int> EquipmentIds { get; set; }
         public List<int> OrderIds { get; set; }
         public List<int> CustomerIds { get; set; }
-        public DateTime? RentFrom { get; set; }
-        public DateTime? RentTill { get; set; }
+        public DateTime RentFrom { get; set; }
+        public DateTime RentTill { get; set; }
     }
 }

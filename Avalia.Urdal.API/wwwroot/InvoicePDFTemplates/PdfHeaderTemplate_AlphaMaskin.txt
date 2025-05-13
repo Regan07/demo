@@ -25,13 +25,13 @@
         </script>
          <style>
              .header_logo_section {
-                height: 22mm;
+                height: 28mm;
                 margin: 0 0 5mm 0;
                 padding: 5px;
 			    overflow: hidden;
             }
             .header_logo_section_otherpages {
-                height: 22mm;
+                height: 28mm;
                 margin: 0;
                 padding: 5px;
 			    overflow: hidden;
@@ -46,6 +46,9 @@
 		<div class="container-fluid" id="firstPage">
             <div class="col-xs-6">
                 <h3>{{invoiceTxt}} {{invoice_number}}</h3>
+                <div style="margin-top: 5.5mm;">
+				  <span style='font-size: 10px;'>Retur: {{ReturnAddress}}</span>
+			    </div>
 			</div>
 			<div class="col-xs-6 text-right">
 			    <img class="header_logo" src="{{Report_Logo}}">

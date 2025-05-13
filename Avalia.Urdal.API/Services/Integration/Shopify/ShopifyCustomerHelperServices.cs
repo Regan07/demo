@@ -1,5 +1,8 @@
 ﻿using Avalia.Urdal.API.Services.Integration.Shopify.Interfaces;
+using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.BLL.Models;
+using Avalia.Urdal.DAL.AdminModels;
+using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Newtonsoft.Json;
@@ -8,6 +11,8 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Net.Http;
 using System.Threading.Tasks;
+using Microsoft.Extensions.Configuration;
+using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 
 namespace Avalia.Urdal.API.Services.Integration.Shopify
 {
@@ -16,14 +21,32 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
         private readonly IDBRepository<Contact> _contactRepository;
         private readonly IDBRepository<Customer> _customerRepository;
         private readonly IShopifyHelperServices _shopifyHelperServices;
+        private readonly IAuthServices _authServices;
+
+        private readonly ILoggerManager _loggerManager;
+        private readonly IConfiguration _configuration;
+        private readonly IConnectionStringProvider _connectionStringProvider;
+        private readonly IDBBackgroundActionsManager _backgroundActionsManager;
+
         public ShopifyCustomerHelperServices(
             IDBRepository<Contact> contactRepository,
             IDBRepository<Customer> customerRepository,
-            IShopifyHelperServices shopifyHelperServices)
+            IShopifyHelperServices shopifyHelperServices,
+            IAuthServices authServices,
+            ILoggerManager loggerManager,
+            IConfiguration configuration,
+            IConnectionStringProvider connectionStringProvider,
+            IDBBackgroundActionsManager backgroundActionsManager)
         {
             _contactRepository = contactRepository;
             _customerRepository = customerRepository;
             _shopifyHelperServices = shopifyHelperServices;
+
+            _authServices = authServices;
+            _configuration = configuration;
+            _connectionStringProvider = connectionStringProvider;
+            _backgroundActionsManager = backgroundActionsManager;
+            _loggerManager = loggerManager;
         }
 
         public async Task<Contact> CreateOrUpdateCustomerAsContact(DAL.Models.Customer nosoCustomer, bool dontUpdate = false)
@@ -101,6 +124,7 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
         {
             if (customerId > 0 && companyId > 0)
             {
+                string globalCompanyId =  $"gid://shopify/Company/{companyId}";
                 List<string> errors = new List<string>();
 
                 var mutation = @"
@@ -118,7 +142,7 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
 
                 var variables = new
                 {
-                    companyId = $"gid://shopify/Company/{companyId}",
+                    companyId = globalCompanyId,
                     customerId = $"gid://shopify/Customer/{customerId}"
                 };
 
@@ -153,12 +177,93 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
                 else
                 {
                     var companyContact = response.data.companyAssignCustomerAsContact.companyContact;
-                    //
-                }
+                    if (companyContact != null)
+                    {
+                        var companyContactRef = JsonConvert.SerializeObject(companyContact);
+                        ShopifyCompanyContactProfile shopifyCompanyContact = JsonConvert.DeserializeObject<ShopifyCompanyContactProfile>(companyContactRef);
+                        var contactObj = await _contactRepository.GetSingle(x => x.ShopifyId == customerId);
+                        if (contactObj != null)
+                        {
+                            var shopifyCompanyContactId = _shopifyHelperServices.ExtractShopifyId(shopifyCompanyContact.id);
+                            contactObj.ShopifyCompanyContactId = shopifyCompanyContactId;
+                            await _contactRepository.Update(contactObj);
 
+                            // assign company location to this contact!
+
+                            await assignLocationToCompanyContact(companyId, contactObj.ShopifyCompanyContactId ?? 0);
+                        }
+                    }
+                }
             }
 
             return false;
+        }
+
+        public async Task<bool> RemoveCustomerContactFromCompanyOnShopify(Contact contactObj)
+        {
+            if (contactObj != null && contactObj.ShopifyCompanyContactId > 0)
+            {
+                string globalCompanyId = $"gid://shopify/CompanyContact/{contactObj.ShopifyCompanyContactId}";
+                List<string> errors = new List<string>();
+
+                var mutation = @"
+                           mutation companyContactRemoveFromCompany($companyContactId: ID!) {
+                              companyContactRemoveFromCompany(companyContactId: $companyContactId) {
+                                removedCompanyContactId
+                                userErrors {
+                                  field
+                                  message
+                                }
+                              }
+                            }";
+
+                var variables = new
+                {
+                    companyContactId = globalCompanyId,
+                };
+
+                var payload = new
+                {
+                    query = mutation,
+                    variables = variables
+                };
+
+                // Create the JSON payload for the POST request
+                var jsonPayload = JsonConvert.SerializeObject(payload);
+
+                // Send the request
+                var response = await _shopifyHelperServices.SendGraphQLRequestAsync(jsonPayload);
+
+                if (response.errors != null)
+                {
+                    foreach (var error in response.errors)
+                    {
+                        var errorMessage = $"{error.message}";
+                        errors.Add(errorMessage);
+                    }
+
+                    return false;
+                } else
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        private async Task assignLocationToCompanyContact(long companyId, long companyContactId)
+        {
+            var dbName = _authServices.GetDbName();
+            var tenantObj = await getTenantByDbName(dbName);
+            IShopifyFixedPriceFromDiscountMatrixHangfireServices shopifySyncPriceMatrixServices = new ShopifyFixedPriceFromDiscountMatrixHangfireServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _loggerManager);
+            await shopifySyncPriceMatrixServices.AssignCompanyContactToCompanyLocation(tenantObj, companyId, companyContactId);
+        }
+
+        private async Task<Tenant> getTenantByDbName(string dbName)
+        {
+            IAdminDBRepository<Tenant> adminDBRepository = new AdminDBRepository<Tenant>(_configuration);
+            var tenantObj = await adminDBRepository.GetSingle(x => x.DBName.ToLower().Trim() == dbName.ToLower().Trim());
+            return tenantObj;
         }
 
         public async Task<ShopifyCustomer> ReadCustomerByIdFromShopify(long customerId)

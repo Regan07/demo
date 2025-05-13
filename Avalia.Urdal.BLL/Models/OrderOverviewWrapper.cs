@@ -42,6 +42,7 @@ namespace Avalia.Urdal.BLL.Models
         public string ProductText { get; set; }
         public string UnitName { get; set; }
         public decimal? Qty { get; set; }
+        public int? Order_Index { get; set; }
     }
 
     public class HosePackageModel
@@ -79,4 +80,5 @@ namespace Avalia.Urdal.BLL.Models
         Backlog,
         Picked
     }
+
 }

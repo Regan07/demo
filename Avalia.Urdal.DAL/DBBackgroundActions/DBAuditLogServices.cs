@@ -52,7 +52,13 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
                                             nameof(Order.Created_By),
                                             nameof(Order.Created_On),
                                             nameof(Order.Updated_On),
-                                            nameof(Order.PowerOfficeDepartmentCodeId)
+                                            nameof(Order.PowerOfficeDepartmentCodeId),
+                                            nameof(Order.PowerOfficeId),
+                                            nameof(Order.RoundTrip_Km),
+                                            nameof(Order.BalanceCost),
+                                            nameof(Order.BalanceSale),
+                                            nameof(Order.ExpectedEarning),
+                                            nameof(Order.ExpectedCost),
                                         };
                     }
                     break;

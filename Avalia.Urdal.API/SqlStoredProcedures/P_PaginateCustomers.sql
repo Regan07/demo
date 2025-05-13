@@ -8,12 +8,17 @@
     @customerTypes NVARCHAR(MAX),
     @status int,
     @customerpriority int,
+	@ids varchar(MAX),
 	@responsibleIds varchar(MAX),
 	@secondaryResponsibleIds varchar(MAX),
 	@nextVisitFrom datetime,
 	@nextVisitTill datetime,
 	@meetingstatusid int,
 	@meetingtypeid int,
+	@lastNoteAddedAtFrom datetime,
+	@lastNoteAddedAtTill datetime,
+	@zipfrom int,
+	@zipto int,
 	@havingWithPastIncompleteAppointment int,
 	@showRecordsByResponsibleFor int, -- 1-Primary or Secondary; 2-Primary; 3-Secondary
 	@showAvailable bit, -- Show available - consider primary responsible alone
@@ -91,6 +96,12 @@ BEGIN
 		)
         AND (@status = -1 OR (@status = 1 AND Customer.IsActive = 1) OR (@status = 0 AND Customer.IsActive = 0))
 		AND (@customerClub = -1 OR (@customerClub = 1 AND Customer.CustomerClub = 1) OR (@customerClub = 0 AND Customer.CustomerClub != 1))
+		AND (CustomerLastNote.CreatedOn >= @lastNoteAddedAtFrom OR @lastNoteAddedAtFrom IS NULL)
+		AND (CustomerLastNote.CreatedOn <= @lastNoteAddedAtTill OR @lastNoteAddedAtTill IS NULL)
+		AND ((@zipfrom = 0 AND @zipto = 0) OR 
+				(@zipfrom > 0 AND @zipto > 0 AND TRY_CAST(Customer.PostCode as int) >= @zipfrom AND TRY_CAST(Customer.PostCode as int) <= @zipto) OR
+				(@zipfrom > 0 AND @zipto = 0 AND TRY_CAST(Customer.PostCode as int) >= @zipfrom) OR
+				(@zipfrom = 0 AND @zipto > 0 AND TRY_CAST(Customer.PostCode as int) <= @zipto))
 		AND 
 		(
 			(@showOnlyAvailable = 1 AND (Customer.ResponsibleId IS NULL OR Customer.ResponsibleId = 0))
@@ -168,6 +179,7 @@ BEGIN
         SELECT  Customer.*,
 		CustomerLastNote.CreatedOn As LastNoteAddedAt,
         U.Name as ResponsibleName,
+        priority.Name as PriorityName,
         secondaryResponsible.Name as SecondaryResponsibleName,
 		IIF(((DATEADD(WEEK, Customer.IntervalVisit, IIF(lad.[Date] is null, NULL, lad.[Date]))) >  CAST(GETDATE() AS Date)),
 			 (DATEADD(WEEK, Customer.IntervalVisit, IIF(lad.[Date] is null, NULL, lad.[Date]))),
@@ -193,6 +205,7 @@ BEGIN
 		LEFT JOIN #NextAppointments as lad ON lad.CustomerId = Customer.Id
         LEFT JOIN [dbo].[User] AS U ON Customer.ResponsibleId = U.Id
 		LEFT JOIN [dbo].[User] AS secondaryResponsible ON Customer.SecondaryResponsibleId = secondaryResponsible.Id
+		LEFT JOIN [dbo].CustomerPriority AS priority ON Customer.Priority = priority.Id
 		LEFT JOIN #UpcomingAppointments as UpcomingAppointment ON UpcomingAppointment.CustomerId = Customer.Id
 		LEFT JOIN (SELECT Note.CustomerId, MAX(Note.CreatedOn) AS CreatedOn FROM Note GROUP BY Note.CustomerId) AS CustomerLastNote ON Customer.Id = CustomerLastNote.CustomerId
 		        ' + @CommonSearchQuery + '
@@ -209,14 +222,17 @@ BEGIN
 	) AS mailHistory ON mailHistory.RecordId = CustomersWithRowNumbers_2.Id
 
     WHERE RowNum BETWEEN (@offset + 1) AND (@limit + @offset)
+	ORDER BY RowNum
     '
 
     EXEC sp_executesql @SqlQuery, N'@offset INT, @limit INT, @search varchar(255), @SortColumn NVARCHAR(MAX), @sortOrder NVARCHAR(MAX), @customerTypes NVARCHAR(MAX), @status INT, @responsibleIds varchar(MAX), 
 									@customerpriority INT, @nextVisitFrom datetime, @nextVisitTill datetime, @meetingstatusid int, @meetingtypeid int, @havingWithPastIncompleteAppointment int, 
-									@secondaryResponsibleIds varchar(MAX), @showRecordsByResponsibleFor int, @showAvailable bit, @userId int, @showOnlyAvailable bit, @customerClub int, @globalsearchcustomername int',
+									@secondaryResponsibleIds varchar(MAX), @showRecordsByResponsibleFor int, @showAvailable bit, @userId int, @showOnlyAvailable bit, @customerClub int, @globalsearchcustomername int,
+									@lastNoteAddedAtFrom datetime, @lastNoteAddedAtTill datetime, @zipfrom int, @zipto int, @ids varchar(MAX)',
                                     @offset, @limit, @search, @SortColumn, @sortOrder, @customerTypes, @status, @responsibleIds,
 									@customerpriority, @nextVisitFrom, @nextVisitTill, @meetingstatusid, @meetingtypeid, @havingWithPastIncompleteAppointment, 
-									@secondaryResponsibleIds, @showRecordsByResponsibleFor, @showAvailable, @userId, @showOnlyAvailable, @customerClub, @globalsearchcustomername
+									@secondaryResponsibleIds, @showRecordsByResponsibleFor, @showAvailable, @userId, @showOnlyAvailable, @customerClub, @globalsearchcustomername,
+									@lastNoteAddedAtFrom, @lastNoteAddedAtTill, @zipfrom, @zipto, @ids
 
 
     EXEC sp_recompile P_PaginateCustomers

@@ -20,6 +20,7 @@ BEGIN
 	InvoiceItem.Vat,
 	InvoiceItem.Product_Id,
 	InvoiceItem.VatCode,
+	InvoiceItem.Cost,
 	SalesAccount.AccountNumber as SaleAccountNumber,
 	InvoiceItem.CostAccountId,
 	CostAccount.AccountNumber as CostAccountNumber,

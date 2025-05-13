@@ -8,6 +8,7 @@ namespace Avalia.Urdal.DAL.ViewModels
     public class CustomerPaginationModel : Customer
     {
         public string ResponsibleName { get; set; }
+        public string PriorityName { get; set; }
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? TotalSaleThisYear { get; set; }

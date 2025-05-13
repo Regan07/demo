@@ -13,5 +13,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<List<CheckList>> CopyChecklistsForms(List<int> checklistFormIds);
         Task<bool> CopyChecklistsToAnotherModule(int fromModule, int fromRecordId, int toModule, int toRecordId);
         Task<string> ExportChecklistsAsXlsx(List<RecordIdAndModuleId> checklistsSelected, IEnumerable<AllModuleChecklistPagiantionModel> checklists, string lang);
+        Task<PostCreateEquipmentModel> PreCreateUpdateEquipmentValues(PreCreateUpdateEquipmentModel model);
     }
 }

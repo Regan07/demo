@@ -21,6 +21,7 @@ using System.IO;
 using Microsoft.Extensions.Configuration;
 using System.IO.Compression;
 using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
+using Avalia.Urdal.API.Services;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -82,6 +83,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<EquipmentFabricate> equipmentFabricateRepo,
             [FromServices] IDBRepository<Product> productsRepository,
             [FromServices] IDBRepository<CheckList> checklistTemplatesRepository,
+            [FromServices] IDBRepository<SystemCertificate> systemCertificateRepository,
             int inspection_id)
         {
             List<InspectionChecklistViewModel> checklists = new List<InspectionChecklistViewModel>();
@@ -89,6 +91,7 @@ namespace Avalia.Urdal.API.Controllers
             var checklistTemplates = await checklistTemplatesRepository.GetAll();
             var inspectionChecklists = await _dBRepository.GetMultiple(x => x.Inspection_Id == inspection_id);
             var users = await usersRepository.GetAll();
+            var systemCertificates = await systemCertificateRepository.GetAll();
 
             foreach (var item in inspectionChecklists)
             {
@@ -130,6 +133,17 @@ namespace Avalia.Urdal.API.Controllers
                     checklist.IsBlikraComponent = checklistTemplate.IsBlikraComponent;
                     checklist.Checklist_Template_Id = checklistTemplate.Id;
                     checklist.UpdateOrderOverview = checklistTemplate.UpdateOrderOverview != null ? (bool)checklistTemplate.UpdateOrderOverview : false;
+                    checklist.AllowFlexibleHeaderAndFooter = checklistTemplate.AllowFlexibleHeaderAndFooter;
+                    checklist.HeaderId = checklistTemplate.HeaderId;
+                    checklist.FooterId = checklistTemplate.FooterId;
+                    checklist.CertificateId = checklistTemplate.CertificateId;
+                    checklist.CheckPointLabels = checklistTemplate.CheckPointLabels;
+
+                    var systemCertificateObj = systemCertificates.FirstOrDefault(x => x.Id == checklistTemplate.CertificateId);
+                    if (systemCertificateObj != null)
+                    {
+                        checklist.CertificateLogo = systemCertificateObj.CertificateLogo;
+                    }
                 }
 
                 checklists.Add(checklist);
@@ -178,46 +192,16 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         public async Task<ActionResult<InspectionChecklist>> Post(
-    [FromServices] IAuthServices authServices,
-    [FromServices] IDBRepository<User> userRepo,
-    [FromServices] IDBRepository<Inspection> inspectionRepo,
-    [FromServices] IDBRepository<CheckList> checklistRepo,
-    InspectionChecklist obj)
+                            [FromServices] IAuthServices authServices,
+                            [FromServices] IUserAccessService userAccessServices,
+                            InspectionChecklist obj)
         {
             var userId = authServices.GetUserId();
             obj.Created_On = DateTime.Now;
             obj.Created_By = userId;
             obj.Updated_On = DateTime.Now;
             obj.Updated_By = userId;
-
-            //string controlNumber = string.Empty;
-            //string checklistName = string.Empty;
-            //string userInitial = string.Empty;
-
-            //var userObj = await userRepo.GetById(userId);
-            //if (userObj != null && !string.IsNullOrEmpty(userObj.Initial))
-            //{
-            //    userInitial = userObj.Initial;
-            //}
-
-            //var inspectionObj = await inspectionRepo.GetById(obj.Inspection_Id);
-            //if (inspectionObj != null)
-            //{
-            //    controlNumber = inspectionObj.ControlNumber;
-            //    var checklistObj = await checklistRepo.GetById(obj.Checklist_Template_Id);
-            //    if (checklistObj != null)
-            //    {
-            //        checklistName = checklistObj.Name;
-            //    }
-            //}
-            //var nameProps = new List<string>() { controlNumber, userInitial, checklistName };
-            //var name = string.Join("-", nameProps.Where(x => !string.IsNullOrEmpty(x)));
-
-            //if (!string.IsNullOrEmpty(name))
-            //{
-            //    obj.Name = name;
-            //}
-
+            obj.Created_By_CertificateNumber = await userAccessServices.GetUserCertificateNumber(userId);
             obj.NameEdited = true; // #23456
             var newObj = await _dBRepository.Add(obj);
             return newObj;
@@ -242,11 +226,13 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet]
         [Route("get_checklists_ids_for_archive/{inspection_id}")]
         public async Task<IEnumerable<InspectionChecklistView>> GetChecklistsIdsForArchive(int inspection_id,
-            [FromServices] IDBRepository<CheckList> checklistTemplatesRepository)
+            [FromServices] IDBRepository<CheckList> checklistTemplatesRepository,
+            [FromServices] IDBRepository<SystemCertificate> systemCertificateRepository)
         {
             List<InspectionChecklistView> inspectionChecklistViews = new List<InspectionChecklistView>();
 
             var inspectionChecklists = await _dBRepository.GetMultipleWithProjection<DTO_InspectionChecklistSimplifiedModel>(x => x.Inspection_Id == inspection_id);
+            var systemCertificates = await systemCertificateRepository.GetAll();
             foreach (var checklist in inspectionChecklists)
             {
                 var checklistObj = JsonConvert.SerializeObject(checklist);
@@ -260,9 +246,20 @@ namespace Avalia.Urdal.API.Controllers
 
                     checklistWrapper.HeaderId = checklistTemplate.HeaderId;
                     checklistWrapper.FooterId = checklistTemplate.FooterId;
+                    checklistWrapper.CertificateId = checklistTemplate.CertificateId;
+
+                    var certificateObj = systemCertificates.FirstOrDefault(x => x.Id == checklistTemplate.CertificateId);
+                    if (certificateObj != null)
+                    {
+                        checklistWrapper.CertificateLogo = certificateObj.CertificateLogo;
+                    }
                     checklistWrapper.AllowFlexibleHeaderAndFooter = checklistTemplate.AllowFlexibleHeaderAndFooter;
                     checklistWrapper.EnableVersion = checklistTemplate.EnableVersion;
                     checklistWrapper.InspectionId = inspection_id;
+                    checklistWrapper.IsMachineServiceChecklist = checklistTemplate.IsMachineServiceChecklist;
+                    checklistWrapper.IsBlikraComponent = checklistTemplate.IsBlikraComponent;
+                    checklistWrapper.IncludeFillAndDrain = checklistTemplate.IncludeFillAndDrain;
+                    checklistWrapper.PdfTemplatePath = checklistTemplate.PdfTemplatePath;
                 }
 
                 inspectionChecklistViews.Add(checklistWrapper);
@@ -272,13 +269,15 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         [Route("get_multiple_checklists_ids_for_archive")]
         public async Task<IEnumerable<InspectionChecklistView>> GetMultipleChecklistsIdsForArchive(List<int> inspection_ids,
-            [FromServices] IDBRepository<CheckList> checklistTemplatesRepository)
+            [FromServices] IDBRepository<CheckList> checklistTemplatesRepository,
+            [FromServices] IDBRepository<SystemCertificate> systemCertificateRepository)
         {
             List<InspectionChecklistView> inspectionChecklistViews = new List<InspectionChecklistView>();
             foreach (var inspection_id in inspection_ids)
             {
 
                 var inspectionChecklists = await _dBRepository.GetMultipleWithProjection<DTO_InspectionChecklistSimplifiedModel>(x => x.Inspection_Id == inspection_id);
+                var systemCertificates = await systemCertificateRepository.GetAll();
                 foreach (var checklist in inspectionChecklists)
                 {
                     var checklistObj = JsonConvert.SerializeObject(checklist);
@@ -292,9 +291,19 @@ namespace Avalia.Urdal.API.Controllers
 
                         checklistWrapper.HeaderId = checklistTemplate.HeaderId;
                         checklistWrapper.FooterId = checklistTemplate.FooterId;
+                        checklistWrapper.CertificateId = checklistTemplate.CertificateId;
+                        var certificateObj = systemCertificates.FirstOrDefault(x => x.Id == checklistTemplate.CertificateId);
+                        if (certificateObj != null)
+                        {
+                            checklistWrapper.CertificateLogo = certificateObj.CertificateLogo;
+                        }
                         checklistWrapper.AllowFlexibleHeaderAndFooter = checklistTemplate.AllowFlexibleHeaderAndFooter;
                         checklistWrapper.EnableVersion = checklistTemplate.EnableVersion;
                         checklistWrapper.InspectionId = inspection_id;
+                        checklistWrapper.IsMachineServiceChecklist = checklistTemplate.IsMachineServiceChecklist;
+                        checklistWrapper.IsBlikraComponent = checklistTemplate.IsBlikraComponent;
+                        checklistWrapper.IncludeFillAndDrain = checklistTemplate.IncludeFillAndDrain;
+                        checklistWrapper.PdfTemplatePath = checklistTemplate.PdfTemplatePath;
                     }
 
                     inspectionChecklistViews.Add(checklistWrapper);
@@ -336,6 +345,8 @@ namespace Avalia.Urdal.API.Controllers
                     obj.Defect2TotalCount = checklistObj.Defect2TotalCount;
                     obj.DefectCounts = checklistObj.DefectCounts;
                     obj.DefectsApproved = checklistObj.DefectsApproved;
+                    obj.Defects1Approved = checklistObj.Defects1Approved;
+                    obj.Defects2Approved = checklistObj.Defects2Approved;
                     obj.Is_Approved = checklistObj.Is_Approved;
                     if (checklistObj.MachineServiceRadioStatus != null) obj.MachineServiceRadioStatus = checklistObj.MachineServiceRadioStatus;
                 }

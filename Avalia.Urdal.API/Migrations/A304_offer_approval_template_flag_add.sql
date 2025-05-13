@@ -1,0 +1,3 @@
+﻿Alter table SystemConfiguration
+Add
+	Offer_Acceptance_Template_File_Id int;

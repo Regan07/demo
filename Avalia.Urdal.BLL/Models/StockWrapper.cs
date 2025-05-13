@@ -10,6 +10,7 @@ namespace Avalia.Urdal.BLL.Models
     {
         public int ProductId { get; set; }
         public string ProductNumber { get; set; }
+        public string SaleUnitName { get; set; }
         public string Description { get; set; }
         
         [JsonConverter(typeof(NumericConverter<decimal>))]
@@ -101,6 +102,7 @@ namespace Avalia.Urdal.BLL.Models
         public List<int> WarehouseIds { get; set; }
         public List<int> LocationIds { get; set; }
         public int? ProductId { get; set; }
+        public List<int> ProductIds { get; set; }
         public string LocationSearchTerm { get; set; }
         public int? MainSupplier { get; set; }
         public int? GroupId { get; set; }
@@ -126,6 +128,14 @@ namespace Avalia.Urdal.BLL.Models
         public int TotalWarehouses { get; set; }
         public int TotalLocations { get; set; }
         public List<InventoryRecord> InventoryRecords { get; set; }
+    }
+
+    public class ProductUsageReportRequestModel
+    {
+        public List<int> SupplierIds { get; set; }
+        public List<int> ProductGroupIds { get; set; }
+        public DateTime FromDate { get; set; }
+        public DateTime ToDate { get; set; }
     }
 
     public class InventoryRecord
@@ -185,6 +195,7 @@ namespace Avalia.Urdal.BLL.Models
         public string ProductDescription { get; set; }
         public string ProductGroupName { get; set; }
         public string MainSupplierName { get; set; }
+        public int MainSupplierId { get; set; }
         public string WarehouseName { get; set; }
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
@@ -204,6 +215,9 @@ namespace Avalia.Urdal.BLL.Models
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal MonthsUsage { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public decimal CostPerUnit { get; set; }
     }
 
     public class WarehouseReservedStockForSaleOrder
@@ -228,5 +242,18 @@ namespace Avalia.Urdal.BLL.Models
         public string BatchNumber { get; set; }
         public decimal Qty { get; set; }
         public int SupplierId { get; set; }
+    }
+
+    public class NonNegativeProductInfo
+    {
+        public int OrderOverviewId { get; set; }
+        public int OrderOverviewIndex { get; set; }
+        public int ProductId { get; set; }
+        public string ProductNumber { get; set; }
+        public string ProductDescription { get; set; }
+        public decimal? Qty { get; set; }
+        public decimal? OnStock { get; set; }
+        public string Warehouse { get; set; }
+        public string Location { get; set; }
     }
 }

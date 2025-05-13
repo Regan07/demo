@@ -147,40 +147,40 @@ namespace Avalia.Urdal.BLL.Models
 
     public class UniMicroProduct
     {
-        [JsonConverter(typeof(NumericConverter<double>))]
-        public double ListPrice { get; set; }
+       // [JsonConverter(typeof(NumericConverter<double>))]
+       // public double? ListPrice { get; set; }
         public bool CalculateGrossPriceBasedOnNetPrice { get; set; }
         public string ExternalProductNumber { get; set; }
         public string Unit { get; set; }
         public string Name { get; set; }
         public DateTime? UpdatedAt { get; set; }
         public string Type { get; set; }
-        public int VatTypeID { get; set; }
+        public int? VatTypeID { get; set; }
         public int? StatusCode { get; set; }
-        public int DimensionsID { get; set; }
+       // public int? DimensionsID { get; set; }
         public string PartName { get; set; }
         public DateTime? CreatedAt { get; set; }
         public bool Deleted { get; set; }
 
         [JsonConverter(typeof(NumericConverter<double>))]
-        public double PriceExVat { get; set; }
+        public double? PriceExVat { get; set; }
         public int ID { get; set; }
-        public int ImageFileID { get; set; }
+       // public int? ImageFileID { get; set; }
         public string UpdatedBy { get; set; }
         public int? AccountID { get; set; }
 
         [JsonConverter(typeof(NumericConverter<double>))]
-        public double CostPrice { get; set; }
+        public double? CostPrice { get; set; }
 
         [JsonConverter(typeof(NumericConverter<double>))]
-        public double PriceIncVat { get; set; }
+        public double? PriceIncVat { get; set; }
         public string CreatedBy { get; set; }
-        public int VariansParentID { get; set; }
-        public int DefaultProductCategoryID { get; set; }
+       // public int? VariansParentID { get; set; }
+       // public int? DefaultProductCategoryID { get; set; }
         public string Description { get; set; }
 
         [JsonConverter(typeof(NumericConverter<double>))]
-        public double AverageCost { get; set; }
+        public double? AverageCost { get; set; }
         public UniMicroDimensions Dimensions { get; set; }
         public Dictionary<string, object> _validationResults { get; set; }
     }

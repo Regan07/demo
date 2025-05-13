@@ -24,10 +24,22 @@ namespace Avalia.Urdal.DTO.Projections
         public virtual decimal? Qty { get; set; }
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? Vat { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Sum_Ex_Vat { get; set; }
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Cost { get; set; }
+    }
+
+    public class DTO_OrderOverviewSimplifiedModelWithQtyAndCostAndSumExVatWithRentalId : DTO_OrderOverviewSimplifiedModelWithQtyAndCostAndSumExVat
+    {
+        public virtual int? EquipmentRentalId { get; set; }
+        public virtual int? EquipmentRentalProductId { get; set; }
+        public virtual DateTime? Created_On { get; set; }
+        public virtual bool? Is_Excluded { get; set; }
+        public virtual bool? Is_Excluded_From_Invoice { get; set; }
     }
 
     public class DTO_OrderOverviewSimplifiedModelWithModifiedOn : DTO_IdEntity
@@ -139,5 +151,40 @@ namespace Avalia.Urdal.DTO.Projections
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Qty { get; set; }
+    }
+
+    public class DTO_OrderOverviewSimplifiedModelForLowStock : DTO_IdEntity
+    {
+        public virtual int Order_Id { get; set; }
+        public virtual int? Product_Id { get; set; }
+        public virtual int? Invoice_Id { get; set; }
+        public virtual bool? IsPackedAndStockAdjusted { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? Qty { get; set; }
+    }
+
+    public class DTO_OrderOverviewForProductUsage : DTO_IdEntity
+    {
+        public virtual int Order_Id { get; set; }
+        public virtual int? Product_Id { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? Qty { get; set; }
+        public virtual int? Order_Index { get; set; }
+        public virtual int? Invoice_Id { get; set; }
+        public virtual DateTime? Created_On { get; set; }
+        public virtual string Number { get; set; }
+        public virtual string Description { get; set; }
+        public virtual int? Created_By { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? Net_Price { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? Base_Price { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? DB { get; set; }
     }
 }

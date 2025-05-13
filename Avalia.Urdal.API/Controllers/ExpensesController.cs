@@ -30,6 +30,8 @@ using System.Linq;
 using System.Net.Http.Headers;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
+using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
+using Avalia.Urdal.API.Services.HangfireJobs;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -49,6 +51,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<SalesAccount> _saleAccountRepo;
         private readonly IDBRepository<ExpensePaymentType> _expensePaymentTypeManipulations;
         private readonly IConfiguration _configuration;
+        private readonly IMailShareHangfireServices _mailShareHangfireServices;
         private readonly ISharePointGraphServices _sharePointGraphServices;
 
         public ExpensesController(IDBRepository<Expense> commonManipulations,
@@ -61,6 +64,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<User> usersRepository,
             IDBRepository<SalesAccount> saleAccountRepo,
             ISharePointGraphServices sharePointGraphServices,
+            IMailShareHangfireServices mailShareHangfireServices,
             IConfiguration configuration)
         {
             _configuration = configuration;
@@ -73,6 +77,7 @@ namespace Avalia.Urdal.API.Controllers
             _orderRepository = orderRepository;
             _usersRepository = usersRepository;
             _saleAccountRepo = saleAccountRepo;
+            _mailShareHangfireServices = mailShareHangfireServices;
             _expensePaymentTypeManipulations = expensePaymentTypeManipulations;
             _sharePointGraphServices = sharePointGraphServices;
         }
@@ -257,9 +262,18 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@projectId", paginationRequest.ProjectId);
             parameters.Add("@orderId", paginationRequest.OrderId);
 
+            var paymentTypeIds = string.Empty;
+            if (paginationRequest.PaymentTypeIds != null && paginationRequest.PaymentTypeIds.Any())
+            {
+                paymentTypeIds = JsonConvert.SerializeObject(paginationRequest.PaymentTypeIds);
+            }
+            parameters.Add("@paymentTypeIds", paymentTypeIds);
+
+            var bookedStatus = paginationRequest.BookedStatus == null ? 0 : paginationRequest.BookedStatus;
+            parameters.Add("@bookedStatus", bookedStatus);
 
             orderPaginationResult.items = await dBProcedureRepository.PaginateExpenses(parameters);
-            orderPaginationResult.total = orderPaginationResult.items != null && orderPaginationResult.items.Count() > 0 ? (int)orderPaginationResult.items.FirstOrDefault().Total : 0;
+            orderPaginationResult.total = orderPaginationResult.items != null && orderPaginationResult.items.Any() ? (int)orderPaginationResult.items.FirstOrDefault().Total : 0;
             return orderPaginationResult;
         }
 
@@ -519,11 +533,17 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("generate_report_pdf")]
-        public async Task<ActionResult<string>> GeneratePdf(
-            [FromServices] IBackgroundJobServices backgroundJobServices,
+        public ActionResult<string> GeneratePdf(
+            [FromServices] IAuthServices authServices,
+            // [FromServices] IBackgroundJobServices backgroundJobServices,
             BackgroundJobExpensesReportShareModel model)
         {
-            var backgroundJob = await backgroundJobServices.AddNewJob(new BackgroundJobDetailModel() { Action = Constants.BG_JOB_ACTION_EXPENSE_REPORT_SHARE, ExpensesReportShareObj = model });
+            var dbName = authServices.GetDbName();
+            var userId = authServices.GetUserId();
+
+            Hangfire.BackgroundJob.Enqueue(() => _mailShareHangfireServices.CreateExpenseReportPdfAndSend(dbName, userId, model));
+
+            // var backgroundJob = await backgroundJobServices.AddNewJob(new BackgroundJobDetailModel() { Action = Constants.BG_JOB_ACTION_EXPENSE_REPORT_SHARE, ExpensesReportShareObj = model });
 
             return Ok("We are preparing your report and it will be sent to your email when ready");
         }
