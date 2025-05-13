@@ -2105,3 +2105,43 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'admin
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'admin', N'showProductNumberByDefault', N'Show product number on packing slip by default', N'Vis produktnummer på pakkseddel som standard', N'Show product number on packing slip by default', N'Show product number on packing slip by default')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'admin' AND [Key] = 'certificateLogo')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'admin', N'certificateLogo', N'Certificate logo', N'Certificate logo', N'Certificate logo', N'Certificate logo')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'checklist' AND [Key] = 'certificate')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'checklist', N'certificate', N'Certificate', N'Certificate', N'Certificate', N'Certificate')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'product' AND [Key] = 'negativeStockNotAllowed')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'product', N'negativeStockNotAllowed', N'Negative stock is not allowed', N'Ikke tillat negativ beholdning', N'Negative stock is not allowed', N'Negative stock is not allowed')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'product' AND [Key] = 'negativeStockNotAllowedTooltip')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'product', N'negativeStockNotAllowedTooltip', N'The positive stock will be required when picking the stock.', N'Kan plukkes kun ved positiv beholdning.', N'The positive stock will be required when picking the stock.', N'The positive stock will be required when picking the stock.')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'product' AND [Key] = 'negativeStockProductFound')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'product', N'negativeStockProductFound', N'Negative stock not allowed for below products', N'Negative stock not allowed for below products', N'Negative stock not allowed for below products', N'Negative stock not allowed for below products')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'overview' AND [Key] = 'packingProcessed')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'overview', N'packingProcessed', N'All other items have been processed, except for the ones mentioned above.', N'All other items have been processed, except for the ones mentioned above.', N'All other items have been processed, except for the ones mentioned above.', N'All other items have been processed, except for the ones mentioned above.')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'ccsheet' AND [Key] = 'defaultLocation')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'ccsheet', N'defaultLocation', N'The product has different default location: {locationName}', N'Standard location er {locationName}', N'The product has different default location: {locationName}', N'The product has different default location: {locationName}')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'ccsheet' AND [Key] = 'availableInMultipleLocations')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'ccsheet', N'availableInMultipleLocations', N'Product has stock in multiple locations', N'Produktet finnes i flere lokasjoner', N'Product has stock in multiple locations', N'Product has stock in multiple locations')
+END;
