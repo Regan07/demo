@@ -424,8 +424,8 @@ namespace Avalia.Urdal.API.Controllers
             var orderEquipments = await orderEquipmentRepository.GetMultiple(x => x.Order_Id == order_id);
             if (orderEquipments != null && orderEquipments.Count() > 0)
             {
-                var equipmentChecklists = await equipmentChecklistRepository.GetMultiple(x => x.Order_Id == order_id);
                 var orderEquipmentIds = orderEquipments.Select(x => x.Equipment_Id).ToList();
+                var equipmentChecklists = await equipmentChecklistRepository.GetMultiple(x => orderEquipmentIds.Contains(x.Equipment_Id));
                 var equipments = await equipmentRepository.GetMultiple(x => orderEquipmentIds.Contains(x.Id));
                 foreach (var equipment in equipments)
                 {
