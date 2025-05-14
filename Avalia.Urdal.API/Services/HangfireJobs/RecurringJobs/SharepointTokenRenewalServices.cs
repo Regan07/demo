@@ -82,14 +82,14 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                         }
                                         else
                                         {
-                                            newErrorMessage = "Something went wrong when trying to renew sharepoint token!";
+                                            newErrorMessage = "SharePoint setting tokens expired — user action required.";
                                             _loggerManager.LogError($"Tenant {tenant.DBName}: {newErrorMessage}");
                                         }
                                     }
                                     catch (Exception ex)
                                     {
-                                        newErrorMessage = $"Error: {ex.Message}, {ex.ToString()}";
-                                        _loggerManager.LogError($"sharepoint token renewl failed for the tenant {tenant.Name} -> {newErrorMessage}");
+                                        newErrorMessage = "SharePoint setting tokens expired — user action required.";
+                                        _loggerManager.LogError($"sharepoint token renewl failed for the tenant {tenant.Name} -> Error: {ex.Message}, {ex.ToString()}");
                                     }
 
 
@@ -102,7 +102,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                 }
                                 else
                                 {
-                                    sharePointSetting.ErrorMessage = "Sharepoint setting refresh token missing!";
+                                    sharePointSetting.ErrorMessage = "SharePoint setting tokens expired — user action required.";
                                     await sharePointSettingRepository.Update(sharePointSetting);
                                 }
                             }
