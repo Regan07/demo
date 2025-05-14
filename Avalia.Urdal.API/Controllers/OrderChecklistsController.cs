@@ -334,7 +334,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<Event> eventsRepository,
             [FromServices] IDBRepository<SystemCertificate> systemCertificateRepository,
             [FromServices] IMapper mapper,
-            int order_id)
+            int order_id, bool for_invoice_attachment = false)
         {
             List<OrderEquipmentChecklist> checklists = new List<OrderEquipmentChecklist>();
             /*Take all checklist template items*/
@@ -425,7 +425,23 @@ namespace Avalia.Urdal.API.Controllers
             if (orderEquipments != null && orderEquipments.Count() > 0)
             {
                 var orderEquipmentIds = orderEquipments.Select(x => x.Equipment_Id).ToList();
-                var equipmentChecklists = await equipmentChecklistRepository.GetMultiple(x => orderEquipmentIds.Contains(x.Equipment_Id));
+                List<EquipmentChecklist> equipmentChecklists = new List<EquipmentChecklist>();
+                if(for_invoice_attachment)
+                {
+                    var equipmentChecklistsEnum = await equipmentChecklistRepository.GetMultiple(x => orderEquipmentIds.Contains(x.Equipment_Id));
+                    if(equipmentChecklistsEnum != null)
+                    {
+                        equipmentChecklists = equipmentChecklistsEnum.ToList();
+                    }
+                }
+                else
+                {
+                    var equipmentChecklistsEnum = await equipmentChecklistRepository.GetMultiple(x => x.Order_Id == order_id);
+                    if(equipmentChecklistsEnum != null)
+                    {
+                        equipmentChecklists = equipmentChecklistsEnum.ToList();
+                    }
+                }
                 var equipments = await equipmentRepository.GetMultiple(x => orderEquipmentIds.Contains(x.Id));
                 foreach (var equipment in equipments)
                 {
