@@ -2181,7 +2181,7 @@ namespace Avalia.Urdal.API.Services
                         var equipment = await _equipmentRepository.GetSingle(x => x.Id == orderEquipmentObj.Equipment_Id);
                         if (equipment != null)
                         {
-                            var dimensionCode = await MakSureCustomDimensionExists(equipment);
+                            var dimensionCode = await MakSureCustomDimensionExists(equipment, _powerOfficeConfiguration.DimensionOrdinal);
                             if (!string.IsNullOrEmpty(dimensionCode))
                             {
                                 var dimensionOrdinal = _powerOfficeConfiguration.DimensionOrdinal ?? 1;
