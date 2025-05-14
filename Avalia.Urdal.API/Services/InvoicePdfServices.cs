@@ -245,6 +245,10 @@ namespace Avalia.Urdal.API.Services
                     }
                 }
             }
+            if (!fileName.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase))
+            {
+                fileName += ".pdf";
+            }
             return fileName;
         }
 

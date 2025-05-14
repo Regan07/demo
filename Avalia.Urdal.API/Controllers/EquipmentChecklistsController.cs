@@ -502,31 +502,39 @@ namespace Avalia.Urdal.API.Controllers
                     var equipmentObj = await equipmentRepository.GetById(obj.Equipment_Id);
                     var orderObj = await orderRepository.GetById(obj.Order_Id ?? 0);
 
-                    if (equipmentObj != null && orderObj != null)
+                    if (equipmentObj != null)
                     {
-                        string filename = $"{orderObj.Number}-{DateTime.Now.ToString("dd.MM.yyyy HH:mm")}";
+                        string filename = string.Empty;
                         var userObj = await userRepository.GetById(obj.Updated_By ?? 0);
-
-                        //add to orderoverview
-                        if (newObj.IncludeFillAndDrain == true)
+                        if (orderObj != null)
                         {
-                            var drainFillObjs = await _drainFillRepository.GetMultiple(x => x.ChecklistId == newObj.Id && x.ModuleId != null && x.ModuleId == (int)ModuleIdConstants.EQUIPMENT);
-                            foreach (var drainFillObj in drainFillObjs)
-                            {
-                                if (drainFillObj != null && newObj.Order_Id != null)
-                                {
-                                    if (userObj == null)
-                                    {
-                                        userObj = new User();
-                                    }
-                                    // Drain and fill!
-                                    var drainFillObjForQty = orderOverviewServices.ConstructProductsForDrainAndFill(drainFillObj, 0, false, false);
-                                    decimal drainFillQty = drainFillObjForQty != null ? drainFillObjForQty.Qty : 0;
+                            filename = $"{orderObj.Number}-{DateTime.Now.ToString("dd.MM.yyyy HH:mm")}";
 
-                                    var fixedSalePriceItems = await _orderHourPricingRepository.GetMultiple(x => x.OrderId == newObj.Order_Id);
-                                    await orderOverviewServices.AddOrUpdateFromDrainFill(drainFillObj, drainFillQty, userObj.Initial, equipmentObj.Id, equipmentObj.Number, orderObj, fixedSalePriceItems);
+                            //add to orderoverview
+                            if (newObj.IncludeFillAndDrain == true)
+                            {
+                                var drainFillObjs = await _drainFillRepository.GetMultiple(x => x.ChecklistId == newObj.Id && x.ModuleId != null && x.ModuleId == (int)ModuleIdConstants.EQUIPMENT);
+                                foreach (var drainFillObj in drainFillObjs)
+                                {
+                                    if (drainFillObj != null && newObj.Order_Id != null)
+                                    {
+                                        if (userObj == null)
+                                        {
+                                            userObj = new User();
+                                        }
+                                        // Drain and fill!
+                                        var drainFillObjForQty = orderOverviewServices.ConstructProductsForDrainAndFill(drainFillObj, 0, false, false);
+                                        decimal drainFillQty = drainFillObjForQty != null ? drainFillObjForQty.Qty : 0;
+
+                                        var fixedSalePriceItems = await _orderHourPricingRepository.GetMultiple(x => x.OrderId == newObj.Order_Id);
+                                        await orderOverviewServices.AddOrUpdateFromDrainFill(drainFillObj, drainFillQty, userObj.Initial, equipmentObj.Id, equipmentObj.Number, orderObj, fixedSalePriceItems);
+                                    }
                                 }
                             }
+                        }
+                        else
+                        {
+                            filename = $"{equipmentObj.Number ?? string.Empty}-{DateTime.Now.ToString("dd.MM.yyyy HH:mm")}";
                         }
 
                         if (!string.IsNullOrEmpty(checklistSaveModel.ReportFileName))
