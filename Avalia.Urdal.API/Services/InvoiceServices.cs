@@ -27,6 +27,7 @@ using System.Reflection;
 using System.Threading.Tasks;
 using Avalia.Urdal.DAL;
 using Microsoft.AspNetCore.Mvc;
+using System.Net.Http;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -554,12 +555,13 @@ namespace Avalia.Urdal.API.Services
             return obj;
         }
 
-        public async Task<ActionResult<List<string>>> ValidateStralfors(int order_id)
+        public async Task<ActionResult<StralforsValidationErrorList>> ValidateStralfors(int order_id)
         {
             var lang = _authServices.GetSystemLang();
             var translations = await _translationRepository.GetAll();
 
-            List<string> result = new List<string>();
+            StralforsValidationErrorList result = new StralforsValidationErrorList();
+
             Order order = await _orderRepository.GetById(order_id);
 
             if (order != null)
@@ -573,7 +575,12 @@ namespace Avalia.Urdal.API.Services
                 string t_custAddress = TranslationHelper.GetTextByTranslationKey("message.employee.address", lang, translations);
                 string t_custZip = TranslationHelper.GetTextByTranslationKey("message.customer.zip", lang, translations);
                 string t_custCity= TranslationHelper.GetTextByTranslationKey("message.customer.city", lang, translations);
+
                 string t_errCustomerDetails = TranslationHelper.GetTextByTranslationKey("message.stralfors.errCustomerDetails", lang, translations);
+                string t_errValidEmail = TranslationHelper.GetTextByTranslationKey("message.stralfors.errValidEmail", lang, translations);
+                string t_errOrgNotExist = TranslationHelper.GetTextByTranslationKey("message.stralfors.ehfNotAvailable", lang, translations);
+
+                bool fieldDisabled = false;
 
                 if (customerData != null)
                 {
@@ -581,39 +588,131 @@ namespace Avalia.Urdal.API.Services
 
                     if (eInvoice)
                     {
-                        if (string.IsNullOrEmpty(customerAddressData.Address1)) customerDetailfields.Add(t_custAddress);
-                        if (string.IsNullOrEmpty(customerAddressData.City)) customerDetailfields.Add(t_custCity);
-                        if (string.IsNullOrEmpty(customerAddressData.PostCode)) customerDetailfields.Add(t_custZip);
-                    }
-                    else
-                    {
-                        if (string.IsNullOrEmpty(customerData.Address)) customerDetailfields.Add(t_custAddress);
-                        if (string.IsNullOrEmpty(customerData.City)) customerDetailfields.Add(t_custCity);
-                        if (string.IsNullOrEmpty(customerData.PostCode)) customerDetailfields.Add(t_custZip);
-                    }
+                        // eFaktura - check valid address
+                        if (string.IsNullOrEmpty(customerAddressData.Address1))
+                        {
+                            customerDetailfields.Add(formatValidationErrorMessage(t_errCustomerDetails, t_custAddress, customerData));
+                            fieldDisabled = true;
+                        }
 
-                    string customerEmail = customerData.Invoice_Email;
-                    if (string.IsNullOrEmpty(customerEmail) || string.IsNullOrWhiteSpace(customerEmail))
-                    {
-                        customerEmail = customerData.Email;
+                        // eFaktura - check valid city
+                        if (string.IsNullOrEmpty(customerAddressData.City))
+                        {
+                            customerDetailfields.Add(formatValidationErrorMessage(t_errCustomerDetails, t_custCity, customerData));
+                            fieldDisabled = true;
+                        }
+
+                        // eFaktura - check valid postcode
+                        if (string.IsNullOrEmpty(customerAddressData.PostCode))
+                        {
+                            customerDetailfields.Add(formatValidationErrorMessage(t_errCustomerDetails, t_custZip, customerData));
+                            fieldDisabled = true;
+                        }
+
+                        // eFaktura - check valid email
+                        string customerEmail = customerData.Invoice_Email;
+                        if (string.IsNullOrEmpty(customerEmail) || string.IsNullOrWhiteSpace(customerEmail))
+                        {
+                            customerEmail = customerData.Email;
+                        }
+                        if (string.IsNullOrEmpty(customerEmail))
+                        {
+                            customerDetailfields.Add(formatValidationErrorMessage(t_errValidEmail, string.Empty, customerData));
+                        }
+                        else
+                        {
+                            var validEmail = CommonHelper.IsValidEmail(customerEmail);
+                            if (!validEmail)
+                            {
+                                customerDetailfields.Add(formatValidationErrorMessage(t_errValidEmail, string.Empty, customerData));
+                            }
+                        }
                     }
-                    if (string.IsNullOrEmpty(customerEmail)) customerDetailfields.Add(t_custEmail);
                     else
                     {
-                        var validEmail = CommonHelper.IsValidEmail(customerEmail);
-                        if (!validEmail) customerDetailfields.Add(t_custEmail);
+                        // Edi - check valid organisation
+                        var org = await CheckOrganizationExists(customerData.OrganizationNumber);
+                        if (org == null || (org != null && org.Value == null))
+                        {
+                            customerDetailfields.Add(formatValidationErrorMessage(t_errOrgNotExist, string.Empty, customerData));
+                            fieldDisabled = true;
+                        }
+
+                        // Edi - check valid address
+                        if (string.IsNullOrEmpty(customerData.Address))
+                        {
+                            customerDetailfields.Add(formatValidationErrorMessage(t_errCustomerDetails, t_custAddress, customerData));
+                            fieldDisabled = true;
+                        }
+
+                        // Edi - check valid city
+                        if (string.IsNullOrEmpty(customerData.City))
+                        {
+                            customerDetailfields.Add(formatValidationErrorMessage(t_errCustomerDetails, t_custCity, customerData));
+                            fieldDisabled = true;
+                        }
+
+                        // Edi - check valid postcode
+                        if (string.IsNullOrEmpty(customerData.PostCode))
+                        {
+                            customerDetailfields.Add(formatValidationErrorMessage(t_errCustomerDetails, t_custZip, customerData));
+                            fieldDisabled = true;
+                        }
                     }
 
                     if (customerDetailfields.Count() > 0)
                     {
-                        t_errCustomerDetails = t_errCustomerDetails.Replace("{customer_name}", customerData.Name);
-                        t_errCustomerDetails = t_errCustomerDetails.Replace("{fields}", string.Join(", ", customerDetailfields));
-                        result.Add(t_errCustomerDetails);
+                        result.Messages = customerDetailfields;
+                        result.Disabled = fieldDisabled;
                     }
                 }
             }
 
             return result;
+        }
+
+        private string formatValidationErrorMessage(string message, string field, Customer customerData)
+        {
+            message = message.Replace("{customer_name}", customerData.Name);
+            message = message.Replace("{fields}", string.Join(", ", field));
+            return message;
+        }
+
+        private async Task<ActionResult<PeppolLookupMatch>> CheckOrganizationExists(string orgNumber)
+        {
+            var httpClient = new HttpClient();
+            var requestUri = new Uri($"https://directory.peppol.eu/search/1.0/json?q={orgNumber}");
+
+            var response = await httpClient.GetAsync(requestUri);
+
+            if (response.IsSuccessStatusCode)
+            {
+                var result = await response.Content.ReadAsStringAsync();
+                if (!string.IsNullOrEmpty(result))
+                {
+                    var responseObj = JsonConvert.DeserializeObject<PeppolLookupModel>(result);
+                    if (responseObj != null && responseObj.matches != null && responseObj.matches.Any())
+                    {
+                        foreach (var matchobj in responseObj.matches)
+                        {
+                            if (matchobj.docTypes != null && matchobj.docTypes.Any())
+                            {
+                                if (matchobj.docTypes.Any(x => !string.IsNullOrEmpty(x.value) && x.value.ToLower().Contains("poacc:billing")))//if only this term is available in the doctype value, we can consider this.
+                                {
+                                    var match = responseObj.matches.FirstOrDefault(x => !string.IsNullOrEmpty(x.participantID?.value) &&
+                                                x.participantID.value.Contains(':') &&
+                                                x.participantID.value.Split(':').Length == 2 &&
+                                                x.participantID.value.Split(':')[1] == orgNumber);
+
+                                    return match;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            return null;
         }
 
         private async Task splitNewRowFromUnPacked(Order order, OrderOverview orderLine, decimal restQty, decimal exchangeRate)

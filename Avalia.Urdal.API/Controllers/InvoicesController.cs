@@ -1129,7 +1129,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("validate_stralfors/{order_id}")]
-        public async Task<ActionResult<List<string>>> ValidateStralfors(int order_id)
+        public async Task<ActionResult<StralforsValidationErrorList>> ValidateStralfors(int order_id)
         {
             return await _invoiceServices.ValidateStralfors(order_id);
         }

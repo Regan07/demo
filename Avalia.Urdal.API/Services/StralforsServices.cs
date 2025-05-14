@@ -7,6 +7,7 @@ using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
 using Hangfire.Storage;
 using HtmlAgilityPack;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
 using Microsoft.IdentityModel.Tokens;
 using Newtonsoft.Json;
@@ -411,11 +412,17 @@ namespace Avalia.Urdal.API.Services
 
                 // AccountingCustomerParty
                 StralforsParty acpparty = new StralforsParty();
-                string customerEmail = !string.IsNullOrEmpty(customer.Invoice_Email) ? customer.Invoice_Email.Trim() : null;
+
+                string customerEmail = customer.Invoice_Email;
                 if (string.IsNullOrEmpty(customerEmail) || string.IsNullOrWhiteSpace(customerEmail))
                 {
-                    customerEmail = !string.IsNullOrEmpty(customer.Email) ? customer.Email.Trim() : null;
+                    customerEmail = customer.Email;
                 }
+                if (!string.IsNullOrEmpty(customerEmail))
+                {
+                    customerEmail = customerEmail.Trim().Replace(" ", "");
+                }
+
                 if (invoiceParams.IsEinvoice)
                 {
                     List<StralforsPartyIdentification> accpis = new List<StralforsPartyIdentification>();
@@ -701,13 +708,13 @@ namespace Avalia.Urdal.API.Services
                     if (invoiceParams.IsEinvoice)
                     {
                         if (channels.Contains("eInvoice")) allowedChannels.Add("eInvoice");
-                        if (channels.Contains("eMail")) allowedChannels.Add("eMail");
+                        if (!string.IsNullOrEmpty(customerEmail) && channels.Contains("eMail")) allowedChannels.Add("eMail");
                         if (channels.Contains("WeMailNO")) allowedChannels.Add("WeMailNO");
                     }
                     else
                     {
                         if (channels.Contains("EDI")) allowedChannels.Add("EDI");
-                        if (channels.Contains("eMail")) allowedChannels.Add("eMail");
+                        if (!string.IsNullOrEmpty(customerEmail) && channels.Contains("eMail")) allowedChannels.Add("eMail");
                         if (channels.Contains("WeMailNO")) allowedChannels.Add("WeMailNO");
                     }
                 }
