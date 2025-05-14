@@ -1539,9 +1539,15 @@ namespace Avalia.Urdal.API.Services
 
         #region CustomDimension
 
-        public async Task<string> MakSureCustomDimensionExists(Equipment equipment)
+        public async Task<string> MakSureCustomDimensionExists(Equipment equipment, int? dimensionOrdinal, bool multipleDimAllowed = false)
         {
             var _powerOfficeConfiguration = await getPowerOfficeConfiguration();
+            if (dimensionOrdinal == null || dimensionOrdinal == 0)
+            {
+                dimensionOrdinal = _powerOfficeConfiguration.DimensionOrdinal ?? 1;
+            }
+
+            
             if (_powerOfficeConfiguration.DoSyncDimension != null && (bool)_powerOfficeConfiguration.DoSyncDimension)
             {
                 string equipmentNumber = equipment.Number;
@@ -1554,27 +1560,30 @@ namespace Avalia.Urdal.API.Services
                 {
                     var api = await Authenticate();
 
-
-                    if (equipment.PowerOffice_Dimension_Id != null && equipment.PowerOffice_Dimension_Id != 0)
+                    if(!multipleDimAllowed)//DO this only when multi DIM setting is not setup
                     {
-                        //check if the dimension exists
-                        try
+                        if (equipment.PowerOffice_Dimension_Id != null && equipment.PowerOffice_Dimension_Id != 0)
                         {
-                            var dimensionObj = api.CustomDimensionValues.Get((long)equipment.PowerOffice_Dimension_Id);
-                            if (dimensionObj != null)
+                            //check if the dimension exists
+                            try
                             {
-                                return dimensionObj.Code;
+                                var dimensionObj = api.CustomDimensionValues.Get((long)equipment.PowerOffice_Dimension_Id);
+                                if (dimensionObj != null)
+                                {
+                                    return dimensionObj.Code;
+                                }
+                            }
+                            catch (Exception ex)
+                            {
+                                //if it throws error it means the dimension must be missing
+
                             }
                         }
-                        catch (Exception ex)
-                        {
-                            //if it throws error it means the dimension must be missing
-
-                        }
                     }
+                    
 
                     //check if the dimension already exists, if yes take it
-                    var existingDimensionObj = api.CustomDimensionValues.Get().FirstOrDefault(x => x.Name == equipmentNumber);
+                    var existingDimensionObj = api.CustomDimensionValues.Get().FirstOrDefault(x => x.Name == equipmentNumber && x.CustomDimensionOrdinal == (int)dimensionOrdinal);
                     if (existingDimensionObj != null)
                     {
                         //save the dimension id on the equipment
@@ -1587,7 +1596,7 @@ namespace Avalia.Urdal.API.Services
                     //if above code did not return the code, then create the dimension
                     CustomDimensionValue customDimensionValue = new CustomDimensionValue();
                     customDimensionValue.Name = equipmentNumber;
-                    customDimensionValue.CustomDimensionOrdinal = _powerOfficeConfiguration.DimensionOrdinal ?? 1;
+                    customDimensionValue.CustomDimensionOrdinal = (int)dimensionOrdinal;
                     customDimensionValue.IsActive = true;
                     customDimensionValue.Code = equipment.Id.ToString();
                     customDimensionValue = api.CustomDimensionValues.Save(customDimensionValue);
@@ -1672,32 +1681,77 @@ namespace Avalia.Urdal.API.Services
                 //set equipment references
                 if (_powerOfficeConfiguration.DoSyncDimension != null && (bool)_powerOfficeConfiguration.DoSyncDimension)
                 {
-                    var orderEquipmentObj = await _orderEquipmentsRepository.GetSingle(x => x.Order_Id == invoiceObj.Order_Id);
-                    if (orderEquipmentObj != null)
+                    if(_powerOfficeConfiguration.SyncMultipleEquipments != null && _powerOfficeConfiguration.SyncMultipleEquipments == true)
                     {
-                        var equipment = await _equipmentRepository.GetSingle(x => x.Id == orderEquipmentObj.Equipment_Id);
-                        if (equipment != null)
+                        //sync equipments in all 3 Dims as mentioned in #25743
+
+                        // Sync up to the first 3 equipments
+                        var orderEquipments = await _orderEquipmentsRepository.GetMultiple(x => x.Order_Id == invoiceObj.Order_Id);
+                        if (orderEquipments != null && orderEquipments.Any())
                         {
-                            var dimensionCode = await MakSureCustomDimensionExists(equipment);
-                            if (!string.IsNullOrEmpty(dimensionCode))
+                            var equipmentIds = orderEquipments
+                                .Select(x => x.Equipment_Id)
+                                .ToList();
+
+                            int index = 1;
+
+                            var equipments = await _equipmentRepository.GetMultiple(x => equipmentIds.Contains(x.Id));
+
+                            foreach (var equipment in equipments)
                             {
-                                var dimensionOrdinal = _powerOfficeConfiguration.DimensionOrdinal ?? 1;
-                                if (dimensionOrdinal == 1)
+                                if (index > 3) break; // Only assign up to 3 dimension codes
+
+                                var dimensionCode = await MakSureCustomDimensionExists(equipment, index, true);
+                                if (string.IsNullOrEmpty(dimensionCode)) continue;
+
+                                if (index == 1)
                                 {
                                     outgoingInvoice.Dim1Code = dimensionCode;
                                 }
-                                else if (dimensionOrdinal == 2)
+                                else if (index == 2)
                                 {
                                     outgoingInvoice.Dim2Code = dimensionCode;
                                 }
-                                else if (dimensionOrdinal == 3)
+                                else if (index == 3)
                                 {
                                     outgoingInvoice.Dim3Code = dimensionCode;
                                 }
 
+                                index++;
                             }
                         }
                     }
+                    else
+                    {
+                        //sync only the first equipment
+                        var orderEquipmentObj = await _orderEquipmentsRepository.GetSingle(x => x.Order_Id == invoiceObj.Order_Id);
+                        if (orderEquipmentObj != null)
+                        {
+                            var equipment = await _equipmentRepository.GetSingle(x => x.Id == orderEquipmentObj.Equipment_Id);
+                            if (equipment != null)
+                            {
+                                var dimensionCode = await MakSureCustomDimensionExists(equipment, _powerOfficeConfiguration.DimensionOrdinal);
+                                if (!string.IsNullOrEmpty(dimensionCode))
+                                {
+                                    var dimensionOrdinal = _powerOfficeConfiguration.DimensionOrdinal ?? 1;
+                                    if (dimensionOrdinal == 1)
+                                    {
+                                        outgoingInvoice.Dim1Code = dimensionCode;
+                                    }
+                                    else if (dimensionOrdinal == 2)
+                                    {
+                                        outgoingInvoice.Dim2Code = dimensionCode;
+                                    }
+                                    else if (dimensionOrdinal == 3)
+                                    {
+                                        outgoingInvoice.Dim3Code = dimensionCode;
+                                    }
+
+                                }
+                            }
+                        }
+                    }
+                    
                 }
 
                 var contactObj = await _customerManipulations.GetSingle(x => x.Id == invoiceObj.Customer_Id); // contactId changed into customerId
@@ -2546,7 +2600,7 @@ namespace Avalia.Urdal.API.Services
                         var equipment = await _equipmentRepository.GetSingle(x => x.Id == orderEquipmentObj.Equipment_Id);
                         if (equipment != null)
                         {
-                            var dimensionCode = await MakSureCustomDimensionExists(equipment);
+                            var dimensionCode = await MakSureCustomDimensionExists(equipment, _powerOfficeConfiguration.DimensionOrdinal);
                             if (!string.IsNullOrEmpty(dimensionCode))
                             {
                                 var dimensionOrdinal = _powerOfficeConfiguration.DimensionOrdinal ?? 1;

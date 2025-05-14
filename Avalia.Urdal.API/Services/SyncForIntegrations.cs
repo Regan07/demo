@@ -2568,7 +2568,7 @@ namespace Avalia.Urdal.API.Services
             var _enabledIntegrations = await GetEnabledIntegrations();
             if (_enabledIntegrations.Contains(Integrations.POWEROFFICE))
             {
-                await _powerOfficeServices.MakSureCustomDimensionExists(equipment);
+                await _powerOfficeServices.MakSureCustomDimensionExists(equipment, null);
             }
         }
         #endregion

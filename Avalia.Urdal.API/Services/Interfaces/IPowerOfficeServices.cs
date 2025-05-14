@@ -36,7 +36,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         //Task<bool> DeleteInvoiceItem(Invoice invoice, long itemId);
         //Task<bool> AddJournal(Invoice invoice, string reportContent);
 
-        Task<string> MakSureCustomDimensionExists(Equipment equipment);
+        Task<string> MakSureCustomDimensionExists(Equipment equipment, int? dimensionOrdinal, bool multipleDimAllowed = false);
         Task<Invoice> SyncInvoice(Invoice invoice, IEnumerable<InvoiceItem> invoiceItems);
 
         Task<int> GetLastInvoiceNumber(int lastInvoiceNumberInDigitool);
