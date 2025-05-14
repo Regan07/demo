@@ -39,6 +39,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task PutBackWarehouseQtiesOnDeletionOrCreditNoteCreation(Invoice invoice, List<int> invoiceItemsIds);
         bool TestFunc(string num);
         Task<InvoiceAndInvoiceItems> BulkSaveForCreditNote(int id, InvoiceItemBulkSave items);
-        Task<ActionResult<List<string>>> ValidateStralfors(int order_id);
+        Task<ActionResult<StralforsValidationErrorList>> ValidateStralfors(int order_id);
     }
 }

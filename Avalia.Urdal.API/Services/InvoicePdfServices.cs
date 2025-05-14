@@ -54,6 +54,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Building> _buildingRepository;
         private readonly IDBRepository<Shipment> _shipmentRepository;
         private readonly IDBRepository<ServiceContract> _serviceContractRepository;
+        private readonly IDBRepository<DocumentFileName> _documentFileNameRepository;
 
         private readonly IPdfMergerServices _pdfMergerServices;
         private readonly IDocumentManagementServices _documentManagementServices;
@@ -101,6 +102,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Shipment> shipmentRepository,
             IDBRepository<PaymentMethod> paymentMethodRepository,
             IDBRepository<ServiceContract> serviceContractRepository,
+            IDBRepository<DocumentFileName> documentFileNameRepository,
             IPdfMergerServices pdfMergerServices,
             IDocumentManagementServices documentManagementServices,
             IPricesCalculationServices pricesCalculationServices,
@@ -141,6 +143,7 @@ namespace Avalia.Urdal.API.Services
             _paymentMethodRepository = paymentMethodRepository;
             _serviceContractRepository = serviceContractRepository;
             _pricesCalculationServices = pricesCalculationServices;
+            _documentFileNameRepository = documentFileNameRepository;
 
             _mapper = mapper;
             _configuration = configuration;
@@ -198,6 +201,7 @@ namespace Avalia.Urdal.API.Services
             _rentalAttachmentFileRepository = new DBRepository<RentalApprovalAttachment_File>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _orderBuildingRepository = new DBRepository<OrderBuilding>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _buildingRepository = new DBRepository<Building>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _documentFileNameRepository = new DBRepository<DocumentFileName>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
             _pricesCalculationServices = new PricesCalculationServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _logger, tenant);
             _currencyServices = new CurrencyServices(configuration, _connectionStringProvider, _backgroundActionsManager, tenant);
@@ -207,13 +211,33 @@ namespace Avalia.Urdal.API.Services
         }
 
         //24890 as per this task appending the tenant name in front of filename
-        private async Task<string> AppendTenantNameToInvoiceFileName(string fileName)
+        public async Task<string> AppendTenantNameToInvoiceFileName(string fileName, Invoice invoiceObj)
         {
             if (!string.IsNullOrEmpty(_tenantDomain) && !string.IsNullOrEmpty(fileName))
             {
                 var tenantObj = await _tenantsRepository.GetSingle(x => x.Domain == _tenantDomain);
                 if (tenantObj != null && !string.IsNullOrEmpty(tenantObj.Name))
                 {
+                    string invoiceNumberText = string.Empty;
+                    int? invoiceNumber = invoiceObj.Number;
+                    if (invoiceNumber == null || invoiceNumber == 0)
+                    {
+                        invoiceNumberText = DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss");
+                    } else
+                    {
+                        invoiceNumberText = invoiceNumber.ToString();
+                    }
+
+                    int? documentNameType = getDocumentNameType(invoiceObj);
+                    if (documentNameType != null)
+                    {
+                        var invoiceDocumentObj = await _documentFileNameRepository.GetSingle(x => x.Type == documentNameType); // for Invoice
+                        if (invoiceDocumentObj != null && !string.IsNullOrEmpty(invoiceDocumentObj.DocumentName))
+                        {
+                            fileName = $"{invoiceDocumentObj.DocumentName}_{invoiceNumberText}";
+                        }
+                    }
+
                     var tenantNameForFilePath = CommonHelper.getSafeName(tenantObj.Name);
                     if (!fileName.StartsWith(tenantNameForFilePath))
                     {
@@ -224,15 +248,22 @@ namespace Avalia.Urdal.API.Services
             return fileName;
         }
 
+        private int? getDocumentNameType(Invoice invoice)
+        {
+            if (invoice.Type == Constants.INVOICE_TYPE_INVOICE || invoice.Type == Constants.INVOICE_TYPE_VIPPS_INVOICE) return -1;
+            else if (invoice.Type == Constants.INVOICE_TYPE_CREDITNOTE || invoice.Type == Constants.INVOICE_TYPE_VIPPS_CREDITNOTE) return -2;
+            return null;
+        }
+
         public async Task<string> Test_AppendTenantNameToInvoiceFileName(string fileName)
         {
-            return await AppendTenantNameToInvoiceFileName(fileName);
+            return await AppendTenantNameToInvoiceFileName(fileName, new Invoice());
         }
 
         public async Task<InvoiceHTMLWithHeaderFooter> GenerateInvoicePdf(Invoice invoiceObj, string fileName, InvoiceAndInvoiceItems invoiceAndInvoiceItems = null, string locale = null, bool isReminderInvoice = false)
         {
             //24890 as per this task appending the tenant name in front of filename
-            fileName = await AppendTenantNameToInvoiceFileName(fileName);
+            fileName = await AppendTenantNameToInvoiceFileName(fileName, invoiceObj);
 
             int invoiceId = 0;
             if (invoiceObj != null && invoiceAndInvoiceItems == null)//DOING THIS LOGIC FOR THE CALL FOR RENTAL PREVIEW

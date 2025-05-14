@@ -2096,32 +2096,12 @@ BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'customerNotes', N'Customer notes', N'Customer notes', N'Customer notes', N'Customer notes')
 END;
 
-IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'admin' AND [Key] = 'certificateLogo')
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'reports' AND [Key] = 'costPerUnit')
 BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'admin', N'certificateLogo', N'Certificate logo', N'Certificate logo', N'Certificate logo', N'Certificate logo')
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'reports', N'costPerUnit', N'Cost per unit', N'Cost per unit', N'Cost per unit', N'Cost per unit')
 END;
 
-IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'checklist' AND [Key] = 'certificate')
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'admin' AND [Key] = 'autoSendCertificate')
 BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'checklist', N'certificate', N'Certificate', N'Certificate', N'Certificate', N'Certificate')
-END;
-
-IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'product' AND [Key] = 'negativeStockNotAllowed')
-BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'product', N'negativeStockNotAllowed', N'Negative stock is not allowed', N'Ikke tillat negativ beholdning', N'Negative stock is not allowed', N'Negative stock is not allowed')
-END;
-
-IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'product' AND [Key] = 'negativeStockNotAllowedTooltip')
-BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'product', N'negativeStockNotAllowedTooltip', N'The positive stock will be required when picking the stock.', N'Kan plukkes kun ved positiv beholdning.', N'The positive stock will be required when picking the stock.', N'The positive stock will be required when picking the stock.')
-END;
-
-IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'product' AND [Key] = 'negativeStockProductFound')
-BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'product', N'negativeStockProductFound', N'Negative stock not allowed for below products', N'Negative stock not allowed for below products', N'Negative stock not allowed for below products', N'Negative stock not allowed for below products')
-END;
-
-IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'overview' AND [Key] = 'packingProcessed')
-BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'overview', N'packingProcessed', N'All other items have been processed, except for the ones mentioned above.', N'All other items have been processed, except for the ones mentioned above.', N'All other items have been processed, except for the ones mentioned above.', N'All other items have been processed, except for the ones mentioned above.')
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'admin', N'autoSendCertificate', N'Send certificate when invoice is created', N'Send sertifikat ved fakturaopprettelse', N'Send certificate when invoice is created', N'Send certificate when invoice is created')
 END;

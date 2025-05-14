@@ -32,12 +32,45 @@ BEGIN
 	Product.BatchRequired as ProductHasBatch,
 	ProductUnit.Name as ProductUnit,
 	WarehouseLocation.Name as LocationName,
+	CASE 
+        WHEN EXISTS (
+            SELECT 1 
+            FROM ProductWarehouseLocation 
+            WHERE 
+                ProductId = CCSheetItem.ProductId AND 
+                WarehouseId = CCSheet.WarehouseId AND 
+                LocationId = CCSheetItem.LocationId
+        ) THEN CAST(1 AS BIT)
+        ELSE CAST(0 AS BIT)
+    END AS IsSameAsDefaultLocation,
+	CASE 
+		WHEN EXISTS (
+			SELECT 1 
+			FROM Stock 
+			WHERE 
+				Stock.OnStock > 0 AND
+				Stock.ProductId = CCSheetItem.ProductId AND 
+				Stock.WarehouseId = CCSheet.WarehouseId AND 
+				Stock.LocationId <> CCSheetItem.LocationId
+		) THEN CAST(1 AS BIT)
+		ELSE CAST(0 AS BIT)
+	END AS IsStockExistsInOtherLocation,
+	DefaultPWL.DefaultLocationName as ProductDefaultLocation,
 	(Select TOP(1) ProductSupplier.Id FROM ProductSupplier WHERE ProductSupplier.ProductId = CCSheetItem.ProductId Order By ProductSupplier.IsMain desc) as ProductSupplierId,
 	IIF(@get_only_mismatching = 1, IIF(CCSheetItem.OnStock - CCSheetItem.Counted = 0, 0, 1), 0) AS CountedFilter
 	FROM CCSheetItem
 	LEFT JOIN Product ON CCSheetItem.ProductId = Product.Id
+	LEFT JOIN CCSheet ON CCSheet.Id = CCSheetItem.CCSheetId
 	LEFT JOIN ProductUnit On ProductUnit.Id = Product.UnitId
 	LEFT JOIN WarehouseLocation ON WarehouseLocation.Id = CCSheetItem.LocationId
+	OUTER APPLY (
+		SELECT TOP 1 DefaultLocation.Name as DefaultLocationName
+			FROM ProductWarehouseLocation 
+			LEFT JOIN WarehouseLocation DefaultLocation ON DefaultLocation.Id = ProductWarehouseLocation.LocationId
+			WHERE 
+				ProductWarehouseLocation.ProductId = CCSheetItem.ProductId AND
+				ProductWarehouseLocation.WarehouseId = CCSheet.WarehouseId
+		) AS DefaultPWL
 	WHERE CCSheetItem.CCSheetId = @ccsheet_id 
 	AND ( @location_id = 0 or CCSheetItem.LocationId = @location_id) 
 	)
@@ -79,6 +112,9 @@ BEGIN
 		Records.ProductHasBatch,
 		Records.ProductUnit,
 		Records.LocationName,
+		Records.IsSameAsDefaultLocation,
+		Records.IsStockExistsInOtherLocation,
+		Records.ProductDefaultLocation,
 		Records.Updated_On,
 		ProductSupplier.AlternativeProductNumber_1,
 		ProductSupplier.AlternativeProductNumber_2,
