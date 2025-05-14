@@ -55,13 +55,9 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                             var sharePointSetting = await sharePointSettingRepository.GetSingle(x => x.Id != 0);
                             if (sharePointSetting != null)
                             {
+                                var isTokenExpired = false;
                                 if (!string.IsNullOrEmpty(sharePointSetting.RefreshToken))
                                 {
-                                    // renew the existing sharepoint setting
-                                    if (string.IsNullOrEmpty(sharePointSetting.ErrorMessage)) sharePointSetting.ErrorMessage = string.Empty;
-                                    var oldErrorMessage = sharePointSetting.ErrorMessage;
-                                    var newErrorMessage = string.Empty;
-
                                     try
                                     {
                                         string clientId = _graphAPIConfiguration.ClientId;
@@ -82,28 +78,26 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                         }
                                         else
                                         {
-                                            newErrorMessage = "SharePoint setting tokens expired — user action required.";
-                                            _loggerManager.LogError($"Tenant {tenant.DBName}: {newErrorMessage}");
+                                            isTokenExpired = true;
+                                            _loggerManager.LogError($"Tenant {tenant.DBName}: sharepoint setting token renewl failed.");
                                         }
                                     }
                                     catch (Exception ex)
                                     {
-                                        newErrorMessage = "SharePoint setting tokens expired — user action required.";
-                                        _loggerManager.LogError($"sharepoint token renewl failed for the tenant {tenant.Name} -> Error: {ex.Message}, {ex.ToString()}");
-                                    }
-
-
-                                    if (oldErrorMessage != newErrorMessage)
-                                    {
-                                        var updatedSharepointSettingObj = await sharePointSettingRepository.GetSingle(x => x.Id != 0);
-                                        updatedSharepointSettingObj.ErrorMessage = newErrorMessage;
-                                        await sharePointSettingRepository.Update(updatedSharepointSettingObj);
+                                        isTokenExpired = true;
+                                        _loggerManager.LogError($"Tenant {tenant.DBName}: sharepoint setting token renewl failed. Error: {ex.Message}, {ex.ToString()}");
                                     }
                                 }
                                 else
                                 {
-                                    sharePointSetting.ErrorMessage = "SharePoint setting tokens expired — user action required.";
-                                    await sharePointSettingRepository.Update(sharePointSetting);
+                                    isTokenExpired = true;
+                                }
+
+                                if (isTokenExpired)
+                                {
+                                    var updatedSharepointSettingObj = await sharePointSettingRepository.GetSingle(x => x.Id != 0);
+                                    updatedSharepointSettingObj.ErrorMessage = "SharePoint setting tokens expired — user action required.";
+                                    await sharePointSettingRepository.Update(updatedSharepointSettingObj);
                                 }
                             }
                             else
