@@ -18,45 +18,7 @@ namespace Avalia.Urdal.API.Helpers
                 numStarts = 12000;
             }
 
-            if (tenantDomain == "scanlift" || tenantDomain == "scanliftmaskin_no" || tenantDomain == "alphamaskin_no")
-            {
-                numStarts = 16000;
-            }
-
-            if(tenantDomain == "powermec_no")
-            {
-                numStarts = 31000;
-            }
-
-            if(tenantDomain == "urdklima_no")
-            {
-                numStarts = 10000;
-            }
-
-            if(tenantDomain == "wollbergservice_no")
-            {
-                numStarts = 10000;
-            }
-
-            if(tenantDomain == "ave_no")
-            {
-                numStarts = 10000;
-            }
-
-            if(tenantDomain == "tpn_as")
-            {
-                numStarts = 50000;
-            }
-
-            if(tenantDomain == "utstyrsleverandoren_no")
-            {
-                numStarts = 10001;
-            }
-
-            if(tenantDomain == "rsservice_no")
-            {
-                numStarts = 9999;
-            }
+            numStarts = getStartNumberByDomain(numStarts, tenantDomain);
 
             int maxNumber = 0;
             if (allRecords != null && allRecords.Any())
@@ -83,6 +45,37 @@ namespace Avalia.Urdal.API.Helpers
             }
 
             return maxNumber;
+        }
+
+        public static int getStartNumberByDomain(int numStarts, string tenantDomain)
+        {
+            switch (tenantDomain)
+            {
+                case "scanlift":
+                case "scanliftmaskin_no":
+                case "alphamaskin_no":
+                    numStarts = 16000;
+                    break;
+                case "powermec_no":
+                    numStarts = 31000;
+                    break;
+                case "urdklima_no":
+                case "wollbergservice_no":
+                case "ave_no":
+                    numStarts = 10000;
+                    break;
+                case "tpn_as":
+                    numStarts = 50000;
+                    break;
+                case "utstyrsleverandoren_no":
+                    numStarts = 10001;
+                    break;
+                case "rsservice_no":
+                    numStarts = 9999;
+                    break;
+            }
+
+            return numStarts;
         }
 
         public static List<string> GetParsedEnabledIntegrations(EnabledIntegration integrationsObj)
