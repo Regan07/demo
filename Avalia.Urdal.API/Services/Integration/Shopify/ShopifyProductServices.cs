@@ -216,29 +216,42 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
 
         public async Task CheckIfProductsShouldBeSyncedToCollections(int oldGroupId, int updatedGroupId, long? shopifyId)
         {
+            List<string> updatedProductIds = new List<string>();
+
+            if (updatedGroupId != 0)
+            {
+                var addProducts = await _productRepository.GetMultipleWithProjection<DTO_ProductSimplifiedWithShopify_Id>(
+                    x => x.Group_Id == updatedGroupId && x.ShopifyId != null && x.ShopifyId != 0);
+
+                if (addProducts?.Any() == true)
+                {
+                    updatedProductIds = addProducts
+                        .Select(x => $"gid://shopify/Product/{x.ShopifyId}")
+                        .ToList();
+                }
+            }
+
             if (oldGroupId != updatedGroupId && oldGroupId != 0)
             {
-                var removableProducts = await _productRepository.GetMultipleWithProjection<DTO_ProductSimplifiedWithShopify_Id>(x => x.Group_Id == oldGroupId && x.ShopifyId != null && x.ShopifyId != 0);
+                var removableProducts = await _productRepository.GetMultipleWithProjection<DTO_ProductSimplifiedWithShopify_Id>(
+                    x => x.Group_Id == oldGroupId && x.ShopifyId != null && x.ShopifyId != 0);
 
                 if (removableProducts?.Any() == true)
                 {
-                    var listOfProductIds = removableProducts.Select(x => $"gid://shopify/Product/{x.ShopifyId}").ToList();
+                    var listOfProductIds = removableProducts
+                        .Select(x => $"gid://shopify/Product/{x.ShopifyId}")
+                        .ToList();
+
                     await removeProductsFromCollection(shopifyId, listOfProductIds);
                 }
             }
 
-            if (updatedGroupId != 0)
+            if (updatedProductIds.Any())
             {
-                var addProducts = await _productRepository.GetMultipleWithProjection<DTO_ProductSimplifiedWithShopify_Id>(x => x.Group_Id == updatedGroupId && x.ShopifyId != null && x.ShopifyId != 0);
-
-                if (addProducts?.Any() == true)
-                {
-                    var listOfProductIds = addProducts.Select(x => $"gid://shopify/Product/{x.ShopifyId}").ToList();
-                    await addProductsToCollection(shopifyId, listOfProductIds);
-                }
+                await removeProductsFromCollection(shopifyId, updatedProductIds);
+                await addProductsToCollection(shopifyId, updatedProductIds);
             }
         }
-
 
         private async Task addProductsToCollection(long? shopifyId, List<string> listOfProductIds)
         {
