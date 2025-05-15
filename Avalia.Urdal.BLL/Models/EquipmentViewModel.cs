@@ -79,6 +79,7 @@ namespace Avalia.Urdal.BLL.Models
 
     public class EquipmentViewWithBuilding : Equipment
     {
+        public Equipment ParentEquipment { get; set; }
         public Building Building { get; set; }
         public User UpdatedByUser { get; set; }
         public bool IsDailyChecklistCreated { get; set; }

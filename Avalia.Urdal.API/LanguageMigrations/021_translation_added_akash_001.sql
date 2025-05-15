@@ -15,6 +15,12 @@ BEGIN
 END;
 
 
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'equipment' AND [Key] = 'canRelateToEquipment')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'equipment', N'canRelateToEquipment', N'Can relate to equipment', N'Can relate to equipment', N'Can relate to equipment', N'Can relate to equipment')
+END;
+
+
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'notFound')
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'notFound', N'Not found', N'Not found', N'Not found', N'Not found')

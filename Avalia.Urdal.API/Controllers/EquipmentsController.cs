@@ -334,6 +334,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<EquipmentViewWithBuilding>> GetWithBuilding(
             [FromServices] IDBRepository<Building> _buildingRepository,
             [FromServices] IDBRepository<InspectionControlType> inspectionControlTypeRepository,
+            [FromServices] IDBRepository<RelatedEquipmentParts> relatedEquipmentPartRepo,
             [FromServices] IDBRepository<User> userRepository,
             int id)
         {
@@ -367,6 +368,17 @@ namespace Avalia.Urdal.API.Controllers
                         model.CustomerEmail = customerObj.Email;
                         model.CustomerName = customerObj.Name;
                     }
+                }
+
+                var relatedEquipmentPartObj = await relatedEquipmentPartRepo.GetSingle(x => x.ChildEquipmentId == obj.Id);
+                if (relatedEquipmentPartObj != null)
+                {
+                    var parentEquipmentObj = _dBRepository.GetById(relatedEquipmentPartObj.EquipmentId);
+                    if (parentEquipmentObj != null)
+                    {
+
+                    }
+
                 }
 
                 model.InspectionDetails = await _inspectionServices.ReadEquipmentInspectionDetails(obj.Id);
