@@ -87,7 +87,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                         }
 
                         //copy it on checklist api
-                        string url = $"{_checklistApiConfiguration.Url}tenants/update_azure_config";
+                        string url = $"{_checklistApiConfiguration.Url}api/tenants/update_azure_config";
                         var httpClient = new System.Net.Http.HttpClient();
                         httpClient.DefaultRequestHeaders.Add("x-auth-token", _checklistApiConfiguration.SuperAdminAuthToken);
                         httpClient.DefaultRequestHeaders.Add("X-AccessToken", checklistApiSetting.AccessToken);
