@@ -53,6 +53,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<ChemicalList> chemicalListTargetRepo = new DBRepository<ChemicalList>(_configuration, _backgroundActionsManager, _connectionStringProvider, toTenant);
             IDBRepository<Customer> suppliersTargetRepo = new DBRepository<Customer>(_configuration, _backgroundActionsManager, _connectionStringProvider, toTenant);
             IDBRepository<EnabledIntegration> _enabledIntegrationsRepository = new DBRepository<EnabledIntegration>(_configuration, _backgroundActionsManager, _connectionStringProvider, toTenant);
+            IDBRepository<AutoGenerateNumber> _autoGenerateNumberRepository = new DBRepository<AutoGenerateNumber>(_configuration, _backgroundActionsManager, _connectionStringProvider, toTenant);
 
             var allChemicalList = await chemicalListTemplateRepo.GetAll();
 
@@ -64,22 +65,13 @@ namespace Avalia.Urdal.API.Services
             var allSuppliers = await suppliersTemplateRepo.GetAll();
 
             var allSuppliersFromTargetDBEnum = await suppliersTargetRepo.GetAll();
-
             var allSuppliersFromTargetDB = allSuppliersFromTargetDBEnum.ToList();
-
+            
             var allSupplierNumbersFromTargetDB = suppliersTargetRepo.GetAllWithProjection<DTO_CustomerSimplifiedModelWithCustomNumber>().Result.ToList();
-
             var integrationsObj = await _enabledIntegrationsRepository.GetSingle(x => x.Id != 0);
-            List<string> _enabledIntegrations = new List<string>();
-            if (integrationsObj != null && !string.IsNullOrEmpty(integrationsObj.Integrations))
-            {
-                _enabledIntegrations = JsonConvert.DeserializeObject<List<string>>(integrationsObj.Integrations);
-            }
-
-            if (_enabledIntegrations == null)
-            {
-                _enabledIntegrations = new List<string>();
-            }
+            var _enabledIntegrations = CustomerHelper.GetParsedEnabledIntegrations(integrationsObj);
+            var autoGenerateNumberObj = await _autoGenerateNumberRepository.GetSingle(x => x.Id != 0);
+            if (autoGenerateNumberObj == null) autoGenerateNumberObj = new AutoGenerateNumber() { LastUsedCustomerNumber = 0 };
 
             foreach (var chemical in allChemicalList)
             {
@@ -96,11 +88,18 @@ namespace Avalia.Urdal.API.Services
                     {
                         var clonedSupplierObj = CommonHelper.Clone(supplierObj);
                         clonedSupplierObj.Id = 0;
-                        clonedSupplierObj.Custom_Number = CustomerHelper.GetNextCustomerNumber(toTenant.Domain, _enabledIntegrations, allSupplierNumbersFromTargetDB);
                         clonedSupplierObj.SharePoint_Id = null;
                         clonedSupplierObj.SharePoint_Link = null;
                         clonedSupplierObj.AzureSharePath = null;
+
+                        clonedSupplierObj.Custom_Number = CustomerHelper.GetNextCustomerNumber(toTenant.Domain, _enabledIntegrations, allSupplierNumbersFromTargetDB, autoGenerateNumberObj);
                         targetSupplier = await suppliersTargetRepo.Add(clonedSupplierObj);
+                        
+                        //
+                        autoGenerateNumberObj.LastUsedCustomerNumber = targetSupplier.Custom_Number;
+                        if (autoGenerateNumberObj.Id == 0) autoGenerateNumberObj = await _autoGenerateNumberRepository.Add(autoGenerateNumberObj);
+                        else autoGenerateNumberObj = await _autoGenerateNumberRepository.Update(autoGenerateNumberObj);
+
                         allSuppliersFromTargetDB.Add(targetSupplier);
 
                         allSupplierNumbersFromTargetDB.Add(new DTO_CustomerSimplifiedModelWithCustomNumber() { Id = targetSupplier.Id, Custom_Number = targetSupplier.Custom_Number });
