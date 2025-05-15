@@ -65,6 +65,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     IDBRepository<ChecklistApiSetting> _checklistApiSettingRepository = new DBRepository<ChecklistApiSetting>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                     IDBRepository<AzureStorageSetting> azureStorageSettingRepository = new DBRepository<AzureStorageSetting>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                     var checklistApiSetting = await _checklistApiSettingRepository.GetSingle(x => x.Id != 0);
+                    _loggerManager.LogInfo($"Tenant: {tenant.Name}, AccessToken: {checklistApiSetting.AccessToken ?? ""}");
                     if (checklistApiSetting != null && !string.IsNullOrEmpty(checklistApiSetting.AccessToken))
                     {
                         ChecklistApiTenant checklistApiTenant = new ChecklistApiTenant()
@@ -84,6 +85,8 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                             string containerName = CommonHelper.GetAzureBlobContainerName(dbNamePrefix, tenant.Domain);
 
                             checklistApiTenant.AzureBlob_ContainerName = containerName;
+
+                            _loggerManager.LogInfo($"Tenant: {tenant.Name}, containerName: {containerName}");
                         }
 
                         //copy it on checklist api
@@ -99,7 +102,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
                         if (result.IsSuccessStatusCode)
                         {
-                            //
+                            _loggerManager.LogInfo($"Tenant: {tenant.Name}, azure setting synced");
                         }
                     }
                 }
