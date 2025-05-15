@@ -10,13 +10,15 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
         private readonly IInspectionRecurringHangfireServices _inspectionRecurringJobServices;
         private readonly IEquipmentRecurringHangfireServices _equipmentRecurringHangfireServices;
         private readonly IProductsToBePickedHangfireServices _productsToBePickedHangfireServices;
+        private readonly IChecklistBackgroundJobHangfireServices _checklistBackgroundJobHangfireServices;
 
         public RecurringJobServices(IBoligmappaTokenServices boligmappaTokenServices, 
                                     ISharepointTokenRenewalServices sharepointTokenRenewalServices, 
                                     IBookingRecurringJobServices bookingRecurringJobServices,
                                     IInspectionRecurringHangfireServices inspectionRecurringJobServices,
                                     IEquipmentRecurringHangfireServices equipmentRecurringHangfireServices,
-                                    IProductsToBePickedHangfireServices productsToBePickedHangfireServices)
+                                    IProductsToBePickedHangfireServices productsToBePickedHangfireServices,
+                                    IChecklistBackgroundJobHangfireServices checklistBackgroundJobHangfireServices)
         {
             _boligmappaTokenServices = boligmappaTokenServices;
             _sharepointTokenRenewalServices = sharepointTokenRenewalServices;
@@ -24,6 +26,14 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             _inspectionRecurringJobServices = inspectionRecurringJobServices;
             _equipmentRecurringHangfireServices = equipmentRecurringHangfireServices;
             _productsToBePickedHangfireServices = productsToBePickedHangfireServices;
+            _checklistBackgroundJobHangfireServices = checklistBackgroundJobHangfireServices;
+        }
+
+        // This method will be called by Hangfire at the specified interval
+        public void SyncAllTenantAzureConfigeOnChecklistApiUsingHangfire()
+        {
+            // Call the RenewTokensUsingHangfire method with the necessary parameters
+            _checklistBackgroundJobHangfireServices.SyncAzureConfigOnChecklistTenant();
         }
 
         // This method will be called by Hangfire at the specified interval

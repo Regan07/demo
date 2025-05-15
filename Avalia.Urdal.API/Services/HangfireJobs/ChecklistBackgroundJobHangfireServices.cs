@@ -17,6 +17,9 @@ using System.Linq;
 using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 using Avalia.Urdal.DAL.AdminModels;
 using Microsoft.SqlServer.Management.XEvent;
+using Azure.Core;
+using System.Net.Http;
+using System.Text;
 
 namespace Avalia.Urdal.API.Services.HangfireJobs
 {
@@ -26,21 +29,80 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
         private readonly IDBBackgroundActionsManager _backgroundActionsManager;
         private readonly IConnectionStringProvider _connectionStringProvider;
         private readonly ISmtpConfiguration _smtpConfiguration;
+        private readonly IChecklistApiConfiguration _checklistApiConfiguration;
         private readonly ILoggerManager _loggerManager;
 
         public ChecklistBackgroundJobHangfireServices(IConfiguration configuration,
                                             IDBBackgroundActionsManager backgroundActionsManager,
                                             IConnectionStringProvider connectionStringProvider,
                                             ISmtpConfiguration smtpConfiguration,
+                                            IChecklistApiConfiguration checklistApiConfiguration,
                                             ILoggerManager loggerManager)
         {
             _configuration = configuration;
             _backgroundActionsManager = backgroundActionsManager;
             _connectionStringProvider = connectionStringProvider;
+            _checklistApiConfiguration = checklistApiConfiguration;
             _smtpConfiguration = smtpConfiguration;
             _loggerManager = loggerManager;
         }
 
+        [AutomaticRetry(Attempts = 0)]
+        public async Task<int> SyncAzureConfigOnChecklistTenant()
+        {
+            IAdminDBRepository<Tenant> adminDBRepository = new AdminDBRepository<Tenant>(_configuration);
+            var tenants = await adminDBRepository.GetAll();
+            if (tenants != null && tenants.Any())
+            {
+                foreach (var tenant in tenants)
+                {
+                    IDBRepository<ChecklistApiSetting> _checklistApiSettingRepository = new DBRepository<ChecklistApiSetting>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                    IDBRepository<AzureStorageSetting> azureStorageSettingRepository = new DBRepository<AzureStorageSetting>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                    var checklistApiSetting = await _checklistApiSettingRepository.GetSingle(x => x.Id != 0);
+                    if (checklistApiSetting != null && !string.IsNullOrEmpty(checklistApiSetting.AccessToken))
+                    {
+                        ChecklistApiTenant checklistApiTenant = new ChecklistApiTenant()
+                        {
+                            AccessToken = checklistApiSetting.AccessToken,
+                            AzureBlob_ConnectionString = string.Empty,
+                            AzureBlob_ContainerName = string.Empty,
+                        };
+
+                        var azureSetting = await azureStorageSettingRepository.GetSingle(x => x.Id != 0);
+                        if (azureSetting != null)
+                        {
+                            checklistApiTenant.AzureBlob_ConnectionString = azureSetting.ConnectionString;
+
+
+                            string dbNamePrefix = _configuration["DBNamePrefix"];
+                            string containerName = CommonHelper.GetAzureBlobContainerName(dbNamePrefix, tenant.Domain);
+
+                            checklistApiTenant.AzureBlob_ContainerName = containerName;
+                        }
+
+                        //copy it on checklist api
+                        string url = $"{_checklistApiConfiguration.Url}tenants/update_azure_config";
+                        var httpClient = new System.Net.Http.HttpClient();
+                        httpClient.DefaultRequestHeaders.Add("x-auth-token", _checklistApiConfiguration.SuperAdminAuthToken);
+                        httpClient.DefaultRequestHeaders.Add("X-AccessToken", checklistApiSetting.AccessToken);
+
+                        var json = JsonConvert.SerializeObject(checklistApiTenant);
+                        var data = new StringContent(json, Encoding.UTF8, "application/json");
+
+                        var result = await httpClient.PutAsync(url, data);
+
+                        if (result.IsSuccessStatusCode)
+                        {
+                            //
+                        }
+                    }
+                }
+
+            }
+            return 0;
+        }
+
+        [AutomaticRetry(Attempts = 0)]
         public async Task<int> EnqueueBackgroundJob(ChecklistBackgroundJobScheduleModel view, int userId, string dbName)
         {
             IAdminDBRepository<Tenant> adminDBRepository = new AdminDBRepository<Tenant>(_configuration);
