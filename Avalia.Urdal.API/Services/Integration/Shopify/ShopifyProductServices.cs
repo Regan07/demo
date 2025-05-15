@@ -216,13 +216,11 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
 
         public async Task CheckIfProductsShouldBeSyncedToCollections(int oldGroupId, int updatedGroupId, long? shopifyId)
         {
-            if (oldGroupId == updatedGroupId) return;
-
-            if (oldGroupId != 0)
+            if (oldGroupId != updatedGroupId && oldGroupId != 0)
             {
-                // Remove old products from the collection
                 var removableProducts = await _productRepository.GetMultipleWithProjection<DTO_ProductSimplifiedWithShopify_Id>(x => x.Group_Id == oldGroupId && x.ShopifyId != null && x.ShopifyId != 0);
-                if (removableProducts != null)
+
+                if (removableProducts?.Any() == true)
                 {
                     var listOfProductIds = removableProducts.Select(x => $"gid://shopify/Product/{x.ShopifyId}").ToList();
                     await removeProductsFromCollection(shopifyId, listOfProductIds);
@@ -231,9 +229,9 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
 
             if (updatedGroupId != 0)
             {
-                // Add new set of products to the updated group collection
                 var addProducts = await _productRepository.GetMultipleWithProjection<DTO_ProductSimplifiedWithShopify_Id>(x => x.Group_Id == updatedGroupId && x.ShopifyId != null && x.ShopifyId != 0);
-                if (addProducts != null)
+
+                if (addProducts?.Any() == true)
                 {
                     var listOfProductIds = addProducts.Select(x => $"gid://shopify/Product/{x.ShopifyId}").ToList();
                     await addProductsToCollection(shopifyId, listOfProductIds);
@@ -472,7 +470,7 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
                 ProductVariant defaultProductVariant = await getProductDefaultVarient(productId);
                 if (defaultProductVariant != null)
                 {
-                    digitoolProduct.ShopifyVarientId = await addOrUpdateVariantProps(productId, defaultProductVariant, digitoolProduct, "Standard", false);
+                    digitoolProduct.ShopifyVarientId = await addOrUpdateVariantProps(productId, defaultProductVariant, digitoolProduct, digitoolProduct.Number, false);
                 }
 
                 List<ShopifyVariantModel> shopifyProductVariants = await GetShopifyProductVariants(digitoolProduct.Id);
@@ -543,7 +541,7 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
                     var defaultVariant = existingVariants.Items.FirstOrDefault(x => x.Option1 == "Default Title");
                     if (defaultVariant != null)
                     {
-                        defaultVariant.Option1 = "Standard";
+                        defaultVariant.Option1 = digitoolProduct.Number; // The default variant is main product!
                         await productVariantService.UpdateAsync(defaultVariant.Id ?? 0, defaultVariant);
                     }
 

@@ -1526,14 +1526,10 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
-            //if (_enabledIntegrations.Contains(Integrations.VISMA_LAKKS))
-            //{
-            //    var contactObj = await _vismaLakksServices.SyncContact(contact);
-            //    if (contactObj != null && contactObj.AssociateNo > 0)
-            //    {
-            //        contact.VismaBusiness_Id = contactObj.AssociateNo.ToString();
-            //    }
-            //}
+            if (_enabledIntegrations.Contains(Integrations.VISMA_LAKKS))
+            {
+                contact = await _vismaLakksServices.SyncContact(contact);
+            }
 
             if (_enabledIntegrations.Contains(Integrations.DUETT))
             {
@@ -1609,15 +1605,10 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
-            //if (_enabledIntegrations.Contains(Integrations.VISMA_LAKKS))
-            //{
-            //    var contactObj = await _vismaLakksServices.SyncContact(contact);
-            //    if (contactObj != null && contactObj.AssociateNo > 0)
-            //    {
-            //        updateNeeded = true;
-            //        contact.VismaBusiness_Id = contactObj.AssociateNo.ToString();
-            //    }
-            //}
+            if (_enabledIntegrations.Contains(Integrations.VISMA_LAKKS))
+            {
+                contact = await _vismaLakksServices.SyncContact(contact);
+            }
 
             if (_enabledIntegrations.Contains(Integrations.DUETT))
             {

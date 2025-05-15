@@ -33,6 +33,9 @@ using System.Threading.Tasks;
 using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
 using Avalia.Urdal.API.Services.HangfireJobs;
 using Avalia.Urdal.API.Services;
+using Avalia.Urdal.DAL.DBBackgroundActions;
+using Avalia.Urdal.DAL;
+using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -166,6 +169,9 @@ namespace Avalia.Urdal.API.Controllers
         [Route("upload_to_dms/{expense_id}")]
         public async Task<ActionResult<bool>> UploadRepotToDMS(
             [FromServices] IDocumentManagementServices documentManagementServices,
+            [FromServices] IConnectionStringProvider _connectionStringProvider,
+            [FromServices] IDBBackgroundActionsManager _backgroundActionsManager,
+            [FromServices] ILoggerManager _logger,
             int expense_id)
         {
             var expenseObj = await _commonManipulations.GetById(expense_id);
@@ -204,6 +210,20 @@ namespace Avalia.Urdal.API.Controllers
                 }
                 if (!string.IsNullOrEmpty(pathOrSharePointId))
                 {
+                    //Do compression of the file
+                    try
+                    {
+                        if (CommonHelper.IsValidImageFile(filePath))
+                        {
+                            var imageHangeFireServices = new ModuleImageHangfireServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _logger);
+                            filePath = imageHangeFireServices.CompressImage(filePath, true);
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        //ignore the error
+                    }
+
                     var doc = await documentManagementServices.UploadFile(pathOrSharePointId, filePath, new Dictionary<string, object>());
 
                     if (doc != null)

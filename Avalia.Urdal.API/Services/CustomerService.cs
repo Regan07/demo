@@ -504,7 +504,8 @@ namespace Avalia.Urdal.API.Services
             var enabledIntegrations = await _syncForIntegrations.GetEnabledIntegrations();
             var allRecords = await _customerRepository.GetAllWithProjection<DTO_CustomerSimplifiedModelWithCustomNumber>();
             var autoGenerateNumberObj = await _autoGenerateNumberRepository.GetSingle(x => x.Id != 0);
-            return CustomerHelper.GetNextCustomerNumber(_authServices.GetDomain(), enabledIntegrations, allRecords, autoGenerateNumberObj);
+            var domain = _authServices.GetDomain();
+            return CustomerHelper.GetNextCustomerNumber(domain, enabledIntegrations, allRecords, autoGenerateNumberObj);
         }
 
         public async Task<AutoGenerateNumber> UpdateLastCustomerNumberOnAutoGenerateNumberTable(int customerNumber)
