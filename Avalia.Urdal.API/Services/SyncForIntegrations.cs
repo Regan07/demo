@@ -1495,7 +1495,7 @@ namespace Avalia.Urdal.API.Services
 
             if (_enabledIntegrations.Contains(Integrations.VISMA_LAKKS))
             {
-                var contactObj = await _vismaLakksServices.SyncContacts(new List<Contact> { contact });
+                contact = await _vismaLakksServices.SyncContact(contact);
             }
 
             if (_enabledIntegrations.Contains(Integrations.DUETT))
