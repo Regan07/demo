@@ -48,10 +48,16 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
         }
 
         [AutomaticRetry(Attempts = 0)]
-        public async Task<int> SyncAzureConfigOnChecklistTenant()
+        public async Task<int> SyncAzureConfigOnChecklistTenant(string dbName = "")
         {
             IAdminDBRepository<Tenant> adminDBRepository = new AdminDBRepository<Tenant>(_configuration);
             var tenants = await adminDBRepository.GetAll();
+
+            if (!string.IsNullOrEmpty(dbName))
+            {
+                tenants = tenants.Where(x => !string.IsNullOrEmpty(x.DBName) && x.DBName.ToLower() == dbName.ToLower());
+            }
+
             if (tenants != null && tenants.Any())
             {
                 foreach (var tenant in tenants)

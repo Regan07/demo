@@ -33,7 +33,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
         public void SyncAllTenantAzureConfigeOnChecklistApiUsingHangfire()
         {
             // Call the RenewTokensUsingHangfire method with the necessary parameters
-            _checklistBackgroundJobHangfireServices.SyncAzureConfigOnChecklistTenant();
+            _checklistBackgroundJobHangfireServices.SyncAzureConfigOnChecklistTenant(null);
         }
 
         // This method will be called by Hangfire at the specified interval
