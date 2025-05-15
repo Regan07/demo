@@ -1219,7 +1219,10 @@ namespace Avalia.Urdal.API.Services
 
                 HttpClient httpClient = new HttpClient();
                 httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", $"{accessToken}");
-                httpClient.DefaultRequestHeaders.Add("companykey", $"{companyKey}");
+                if(companyKey != null)
+                {
+                    httpClient.DefaultRequestHeaders.Add("companykey", $"{companyKey}");
+                }
 
                 HttpResponseMessage response = new HttpResponseMessage();
                 var uri = new Uri(baseUrl + url);
@@ -1244,7 +1247,14 @@ namespace Avalia.Urdal.API.Services
                         await httpClient.DeleteAsync(uri);
                         break;
                 }
-                return await response.Content.ReadAsStringAsync();
+                if(response.IsSuccessStatusCode)
+                {
+                    return await response.Content.ReadAsStringAsync();
+                }
+                else
+                {
+                    throw new Exception($"Failed with status code {response.StatusCode}");
+                }
             }
             catch (WebException ex)
             {
