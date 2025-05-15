@@ -209,8 +209,11 @@ namespace Avalia.Urdal.API.Controllers
                     //Do compression of the file
                     try
                     {
-                        var imageHangeFireServices = new ModuleImageHangfireServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _logger);
-                        filePath = imageHangeFireServices.CompressImage(filePath, true);
+                        if (CommonHelper.IsValidImageFile(filePath))
+                        {
+                            var imageHangeFireServices = new ModuleImageHangfireServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _logger);
+                            filePath = imageHangeFireServices.CompressImage(filePath, true);
+                        }
                     }
                     catch (Exception ex)
                     {
