@@ -60,6 +60,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IDBRepository<CustomerChecklist>, DBRepository<CustomerChecklist>>();
             services.AddScoped<IPDOData<CustomerChecklist>, PDOData<CustomerChecklist>>();
 
+            services.AddScoped<IDBRepository<ProductHistory>, DBRepository<ProductHistory>>();
+            services.AddScoped<IPDOData<ProductHistory>, PDOData<ProductHistory>>();
+
 
             services.AddScoped<IDBRepository<OpenDocument>, DBRepository<OpenDocument>>();
             services.AddScoped<IPDOData<OpenDocument>, PDOData<OpenDocument>>();
