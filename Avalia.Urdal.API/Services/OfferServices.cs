@@ -23,6 +23,7 @@ using System.Threading.Tasks;
 using Spire.Doc;
 using System.Text;
 using Shark.PdfConvert;
+using System.Text.RegularExpressions;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -341,6 +342,11 @@ namespace Avalia.Urdal.API.Services
             if (generalSetting == null)
             {
                 generalSetting = new CommonSetting();
+            }
+
+            if (!string.IsNullOrEmpty(generalSetting.Post_Address))
+            {
+                generalSetting.Post_Address = Regex.Replace(generalSetting.Post_Address, @"\r\n?|\n", "<br />");
             }
 
             footerText = footerText.Replace("{{phone}}", generalSetting.ContactTelephone);
