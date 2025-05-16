@@ -10,7 +10,7 @@
     @absenceTypes varchar(MAX),
     @employees varchar(MAX),
 	@departmentIds varchar(MAX),
-	@employeeDepartmentIds varchar(MAX)
+	@employeeDepartmentIds varchar(MAX) = ''
 AS
 BEGIN
     SET NOCOUNT ON;

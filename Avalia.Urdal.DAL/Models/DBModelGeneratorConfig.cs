@@ -1763,6 +1763,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? Offer_Acceptance_Template_File_Id { get; set; }
         public virtual bool? HideProjBookedLinkInExprtsRpt { get; set; }
         public virtual bool? AllowMailSending { get; set; }
+        public virtual bool? RequireFacilityInterval { get; set; }
     }
 
     /// <summary>

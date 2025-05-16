@@ -37,6 +37,8 @@ namespace Avalia.Urdal.BLL.Models
         public DateTime? To_Date { get; set; }
         public int? ZipFrom { get; set; }
         public int? ZipTo { get; set; }
+        public int? ServiceIntervalFrom { get; set; }
+        public int? ServiceIntervalTo { get; set; }
     }
 
     public class SmsSentTrackPaginationRequest : PaginationRequest
