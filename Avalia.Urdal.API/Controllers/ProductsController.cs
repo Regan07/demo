@@ -191,6 +191,35 @@ namespace Avalia.Urdal.API.Controllers
             return result;
         }
 
+
+        [HttpGet("get_history/{id}")]
+        public async Task<ActionResult<List<ProductHistoryWrapper>>> GetHistoryForProduct(int id,
+            [FromServices] IDBRepository<User> _usersRepo,
+            [FromServices] IDBRepository<ProductHistory> _productHistoryRepository
+            )
+        {
+            List<ProductHistoryWrapper> histories = new List<ProductHistoryWrapper>();
+            if (id > 0)
+            {
+                var alUsers = await _usersRepo.GetAll();
+                var lists = (await _productHistoryRepository.GetMultiple(x => x.ProductId == id)).ToList();
+                if (lists != null)
+                {
+                    foreach (var obj in lists)
+                    {
+                        ProductHistoryWrapper historyRecord = new ProductHistoryWrapper();
+                        var stringObj = JsonConvert.SerializeObject(obj);
+                        historyRecord = JsonConvert.DeserializeObject<ProductHistoryWrapper>(stringObj);
+
+                        User createdBy = alUsers.FirstOrDefault(x => x.Id == obj.CreatedBy);
+                        historyRecord.CreatedByName = createdBy != null ? createdBy.Name : string.Empty;
+                        histories.Add(historyRecord);
+                    }
+                }
+            }
+            return histories;
+        }
+
         [HttpPost]
         [Route("paginate_filter")]
         public async Task<ActionResult<PaginationResponse<ProductPaginationModel>>> PaginateAndFilter(
