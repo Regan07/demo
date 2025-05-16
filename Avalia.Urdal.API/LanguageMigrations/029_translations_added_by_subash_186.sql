@@ -2128,7 +2128,7 @@ END;
 
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'openOrder' AND [Key] = 'updatePrice')
 BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'openOrder', N'updatePrice', N'Update prices in open orders', N'Oppdater priser i åpne ordre', N'Update prices in open orders', N'Update prices in open orders')
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'openOrder', N'updatePrice', N'Update prices in open sales orders', N'Oppdater priser i åpne salgs ordre', N'Update prices in open sales orders', N'Update prices in open sales orders')
 END;
 
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'openOrder' AND [Key] = 'costPrice')
