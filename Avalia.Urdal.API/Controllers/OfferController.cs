@@ -44,6 +44,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBProcedureRepository _dBProcedureRepository;
         private readonly IDocumentManagementServices _documentManagementServices;
         private readonly IOrderServices _orderServices;
+        private readonly IAzureBlobServices _azureBlobServices;
 
         private readonly IAuthServices _authServices;
         private readonly IWebHostEnvironment _hostingEnvironment;
@@ -79,6 +80,7 @@ namespace Avalia.Urdal.API.Controllers
             IDocumentManagementServices documentManagementServices,
             ICurrencyServices currencyServices,
             IOrderServices orderServices,
+            IAzureBlobServices azureBlobServices,
 
             IAuthServices authServices,
             IWebHostEnvironment hostingEnvironment,
@@ -113,6 +115,7 @@ namespace Avalia.Urdal.API.Controllers
             _sharePointFolderServices = sharePointFolderServices;
             _documentManagementServices = documentManagementServices;
             _orderServices = orderServices;
+            _azureBlobServices = azureBlobServices;
 
             _configuration = configuration;
             _authServices = authServices;
@@ -563,6 +566,9 @@ namespace Avalia.Urdal.API.Controllers
                 obj.StatusUpdatedOn = DateTime.Now;
             }
 
+            obj.Description = await _azureBlobServices.ReplaceBase64ImagesByBlobUrl(obj.Description);
+            obj.Comments = await _azureBlobServices.ReplaceBase64ImagesByBlobUrl(obj.Comments);
+
             var newObj = await _offerRepository.Add(obj);
 
             // clone the earnings and discounts from customer
@@ -713,6 +719,9 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     newObj.StatusUpdatedOn = DateTime.Now;
                 }
+
+                newObj.Description = await _azureBlobServices.ReplaceBase64ImagesByBlobUrl(newObj.Description);
+                newObj.Comments = await _azureBlobServices.ReplaceBase64ImagesByBlobUrl(newObj.Comments);
 
                 newObj = await _offerRepository.Update(newObj);
 
