@@ -49,6 +49,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<OrderEearningAndDiscount> _orderEarningAndDiscountRepository;
         private readonly IDBRepository<OfferEarningAndDiscount> _offerEarningAndDiscountRepository;
         private readonly IDBRepository<ProductWorkFlow> _productWorkflowRepository;
+        private readonly IDBRepository<ProductHistory> _productHistoryRepository;
         private readonly IDBRepository<SystemConfiguration_V2> _systemConfigV2Repository;
         private readonly IConfiguration _configuration;
         private readonly IAuthServices _authServices;
@@ -63,6 +64,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<OrderEearningAndDiscount> orderEarningAndDiscountRepository,
             IDBRepository<OfferEarningAndDiscount> offerEarningAndDiscountRepository,
             IDBRepository<ProductWorkFlow> productWorkflowRepository,
+            IDBRepository<ProductHistory> productHistoryRepository,
             ISyncForIntegrations syncForIntegrations,
             IDBRepository<SystemConfiguration_V2> systemConfigV2Repository,
             IConfiguration configuration,
@@ -78,6 +80,7 @@ namespace Avalia.Urdal.API.Controllers
             _orderOverviewRepository = orderOverviewRepository;
             _productSupplierRepository = productSupplierRepository;
             _currencyListRepository = currencyListRepository;
+            _productHistoryRepository = productHistoryRepository;
             _unitMatrixRepository = unitMatrixRepository;
             _syncForIntegrations = syncForIntegrations;
             _productWorkflowRepository = productWorkflowRepository;
@@ -189,6 +192,46 @@ namespace Avalia.Urdal.API.Controllers
         {
             var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), tenantProvider.GetConnectionStringId(), query));
             return result;
+        }
+
+
+        [HttpGet("get_history/{id}")]
+        public async Task<ActionResult<List<ProductHistoryWrapper>>> GetHistoryForProduct(int id,
+            [FromServices] IDBRepository<User> _usersRepo
+            )
+        {
+            List<ProductHistoryWrapper> histories = new List<ProductHistoryWrapper>();
+            if (id > 0)
+            {
+                var alUsers = await _usersRepo.GetAll();
+                var lists = (await _productHistoryRepository.GetMultiple(x => x.ProductId == id)).ToList();
+                if (lists != null)
+                {
+                    foreach (var obj in lists)
+                    {
+                        ProductHistoryWrapper historyRecord = new ProductHistoryWrapper();
+                        var stringObj = JsonConvert.SerializeObject(obj);
+                        historyRecord = JsonConvert.DeserializeObject<ProductHistoryWrapper>(stringObj);
+
+                        User createdBy = alUsers.FirstOrDefault(x => x.Id == obj.CreatedBy);
+                        historyRecord.CreatedByName = createdBy != null ? createdBy.Name : string.Empty;
+                        histories.Add(historyRecord);
+                    }
+                }
+            }
+            return histories;
+        }
+
+        private async Task AddCustomerHistory(int customerId, string type)
+        {
+            ProductHistory historyObj = new ProductHistory();
+            historyObj.ProductId = customerId;
+            historyObj.Type = type;
+            if (type == Constants.CUSTOMER_CREATED) historyObj.Comments = "product.productCreated";
+            else if (type == Constants.CUSTOMER_UPDATED) historyObj.Comments = "product.productUpdated";
+            historyObj.CreatedOn = DateTime.Now;
+            historyObj.CreatedBy = _authServices.GetUserId();
+            await _productHistoryRepository.Add(historyObj);
         }
 
         [HttpPost]
@@ -374,6 +417,9 @@ namespace Avalia.Urdal.API.Controllers
             }
             // sync to integrations
             var newObj = await _dBRepository.Add(obj);
+            
+            await AddCustomerHistory(newObj.Id, Constants.CUSTOMER_CREATED);
+
             newObj = await _syncForIntegrations.On_ProductCreate(newObj);
 
             return newObj;
@@ -400,6 +446,7 @@ namespace Avalia.Urdal.API.Controllers
                     parameters[nameof(obj.ShopifyVarientId)] = obj.ShopifyVarientId;
                 }
                 var newObj = await _dBRepository.Update(obj, parameters);
+                await AddCustomerHistory(newObj.Id, Constants.CUSTOMER_UPDATED);
                 // updating price history
                 await productServices.HandlePriceHistoryUpdateOnProductOrSupplierUpdate(oldObj, newObj, null);
                 //sync for integrations
