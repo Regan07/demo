@@ -227,8 +227,8 @@ namespace Avalia.Urdal.API.Controllers
             ProductHistory historyObj = new ProductHistory();
             historyObj.ProductId = customerId;
             historyObj.Type = type;
-            if (type == Constants.CUSTOMER_CREATED) historyObj.Comments = "customer.customerCreated";
-            else if (type == Constants.CUSTOMER_UPDATED) historyObj.Comments = "customer.customerUpdated";
+            if (type == Constants.CUSTOMER_CREATED) historyObj.Comments = "product.productCreated";
+            else if (type == Constants.CUSTOMER_UPDATED) historyObj.Comments = "product.productUpdated";
             historyObj.CreatedOn = DateTime.Now;
             historyObj.CreatedBy = _authServices.GetUserId();
             await _productHistoryRepository.Add(historyObj);
