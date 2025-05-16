@@ -2,10 +2,9 @@
 	[Id] [int] IDENTITY(1,1) NOT NULL,
 	[ProductId] [int] NOT NULL,
 	[Comments] [varchar](max) NULL,
-	[Type] [varchar](25) NULL,
 	[CreatedOn] [datetime] NULL,
 	[CreatedBy] [int] NULL,
-	[Type] [varchar](10) NULL,
+	[Type] [varchar](25) NULL,
 	[Content] [varchar](max) NULL,
 	[MailSentId] [int] NULL,
  CONSTRAINT [PK_ProductHistory] PRIMARY KEY CLUSTERED 
