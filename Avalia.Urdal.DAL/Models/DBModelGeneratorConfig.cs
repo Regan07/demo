@@ -7708,6 +7708,25 @@ namespace Avalia.Urdal.DAL.Models
     /// <summary>
     /// A class which represents the Lead table.
     /// </summary>
+    [Table("ProductHistory", Schema = "dbo")]
+    public partial class ProductHistory
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int ProductId { get; set; }
+        public virtual string Comments { get; set; }
+        public virtual string Type { get; set; }
+        public virtual string Content { get; set; }
+        public virtual int? MailSentId { get; set; }
+        public virtual int? NoteId { get; set; }
+        public virtual DateTime? CreatedOn { get; set; }
+        public virtual int? CreatedBy { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the Lead table.
+    /// </summary>
     [Table("DashboardChart", Schema = "dbo")]
     public partial class DashboardChart
     {
