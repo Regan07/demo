@@ -219,7 +219,9 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
             }
-            return histories;
+
+            // histories = histories.OrderByDescending(x => x.CreatedOn).ToList();
+            return histories.OrderByDescending(x => x.CreatedOn).ToList();
         }
 
         private async Task AddCustomerHistory(int customerId, string type)
