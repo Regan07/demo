@@ -486,6 +486,12 @@ namespace Avalia.Urdal.BLL.Models
         public const string CUSTOMER_CREATED = "customer_created";
         public const string CUSTOMER_UPDATED = "customer_updated";
 
+        // Customer history types
+        public const string PRODUCT_CREATED = "product_created";
+        public const string PRODUCT_UPDATED = "product_updated";
+        public const string PRODUCT_CREATED_FROM_EXCEL_IMPORT = "product_created_from_excel_import";
+        public const string PRODUCT_UPDATED_FROM_EXCEL_IMPORT = "product_updated_from_excel_import";
+
         // Appointment Recurrent type
         public const string THIS_EVENT_ONLY = "this_event_only";
         public const string UPCOMING_EVENTS = "upcoming_events";

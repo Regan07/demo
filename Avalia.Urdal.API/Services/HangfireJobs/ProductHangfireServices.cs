@@ -1133,6 +1133,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
             IDBRepository<ProductUnit> _productUnitsRepository = new DBRepository<ProductUnit>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             IDBRepository<ProductPriceHistory> _productPriceHistoryRepository = new DBRepository<ProductPriceHistory>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            IDBRepository<ProductHistory> _productHistoryRepository = new DBRepository<ProductHistory>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             IShopifyHelperServices _shopifyHelperServices = new ShopifyHelperServices(_configuration, _connectionStringProvider, _backgroundActionsManager, tenant);
             IProductPriceHistoryServices productPriceHistoryServices = new ProductPriceHistoryServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _logger, _shopifyHelperServices, tenant);
             IShopifyFixedPriceFromDiscountMatrixHangfireServices shopifyPriceSyncServices = new ShopifyFixedPriceFromDiscountMatrixHangfireServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _logger);
@@ -1272,6 +1273,14 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                         existingObj.SalesPriceIncVat = product.SalesPriceIncVat != null ? product.SalesPriceIncVat : existingObj.SalesPriceIncVat; //  && product.SalesPriceIncVat != 0
                     }
 
+                    ProductHistory historyObj = new ProductHistory()
+                    {
+                        Type = "",
+                        CreatedOn = DateTime.Now,
+                        CreatedBy = userId
+                    };
+
+
                     // SAVE NEW OR UPDATE EXISTING
                     if (existingObj.Id == 0)
                     {
@@ -1280,13 +1289,25 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                         existingObj.UpdatedAt = DateTime.Now;
                         existingObj.UpdatedBy = userId;
                         existingObj = await _productRepository.Add(existingObj);
+                        
+                        historyObj.Type = Constants.PRODUCT_CREATED_FROM_EXCEL_IMPORT;   
                     }
                     else
                     {
                         existingObj.UpdatedAt = DateTime.Now;
                         existingObj.UpdatedBy = userId;
                         existingObj = await _productRepository.Update(existingObj);
+
+                        historyObj.Type = Constants.PRODUCT_UPDATED_FROM_EXCEL_IMPORT;
                     }
+
+
+                    //
+                    historyObj.ProductId = existingObj.Id;
+                    if (historyObj.Type == Constants.PRODUCT_CREATED_FROM_EXCEL_IMPORT) historyObj.Comments = "product.productCreatedFromExcelImport";
+                    else if (historyObj.Type == Constants.PRODUCT_UPDATED_FROM_EXCEL_IMPORT) historyObj.Comments = "product.productUpdatedFromExcelImport";
+                    
+                    await _productHistoryRepository.Add(historyObj);
 
                     importedProducts.Add(existingObj);
 
@@ -1419,6 +1440,11 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
                 await SyncPricesToShopify(tenant, importedProducts, shopifyPriceSyncServices);
             }
+        }
+
+        private async Task AddProductHistory(Tenant tenant, int customerId, string type, int userId)
+        {
+           
         }
 
         public async Task SyncPricesToShopify(Tenant tenant, List<Product> allProducts, IShopifyFixedPriceFromDiscountMatrixHangfireServices shopifyPriceSyncServices)

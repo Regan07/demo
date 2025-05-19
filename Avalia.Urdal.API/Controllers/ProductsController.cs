@@ -224,13 +224,13 @@ namespace Avalia.Urdal.API.Controllers
             return histories.OrderByDescending(x => x.CreatedOn).ToList();
         }
 
-        private async Task AddCustomerHistory(int customerId, string type)
+        private async Task AddProductHistory(int productId, string type)
         {
             ProductHistory historyObj = new ProductHistory();
-            historyObj.ProductId = customerId;
+            historyObj.ProductId = productId;
             historyObj.Type = type;
-            if (type == Constants.CUSTOMER_CREATED) historyObj.Comments = "product.productCreated";
-            else if (type == Constants.CUSTOMER_UPDATED) historyObj.Comments = "product.productUpdated";
+            if (type == Constants.PRODUCT_CREATED) historyObj.Comments = "product.productCreated";
+            else if (type == Constants.PRODUCT_UPDATED) historyObj.Comments = "product.productUpdated";
             historyObj.CreatedOn = DateTime.Now;
             historyObj.CreatedBy = _authServices.GetUserId();
             await _productHistoryRepository.Add(historyObj);
@@ -420,7 +420,7 @@ namespace Avalia.Urdal.API.Controllers
             // sync to integrations
             var newObj = await _dBRepository.Add(obj);
             
-            await AddCustomerHistory(newObj.Id, Constants.CUSTOMER_CREATED);
+            await AddProductHistory(newObj.Id, Constants.PRODUCT_CREATED);
 
             newObj = await _syncForIntegrations.On_ProductCreate(newObj);
 
@@ -448,7 +448,7 @@ namespace Avalia.Urdal.API.Controllers
                     parameters[nameof(obj.ShopifyVarientId)] = obj.ShopifyVarientId;
                 }
                 var newObj = await _dBRepository.Update(obj, parameters);
-                await AddCustomerHistory(newObj.Id, Constants.CUSTOMER_UPDATED);
+                await AddProductHistory(newObj.Id, Constants.PRODUCT_UPDATED);
                 // updating price history
                 await productServices.HandlePriceHistoryUpdateOnProductOrSupplierUpdate(oldObj, newObj, null);
                 //sync for integrations
