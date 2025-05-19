@@ -1764,6 +1764,12 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? HideProjBookedLinkInExprtsRpt { get; set; }
         public virtual bool? AllowMailSending { get; set; }
         public virtual bool? RequireFacilityInterval { get; set; }
+        public virtual bool? OrderCopyOptionProduct { get; set; }
+        public virtual bool? OrderCopyOptionDocument { get; set; }
+        public virtual bool? OrderCopyOptionImage { get; set; }
+        public virtual bool? OrderCopyOptionEquipment { get; set; }
+        public virtual bool? OrderCopyOptionFacilityAddress { get; set; }
+        public virtual bool? OrderCopyOptionChecklist { get; set; }
     }
 
     /// <summary>
