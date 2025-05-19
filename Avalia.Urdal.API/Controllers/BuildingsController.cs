@@ -276,6 +276,9 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@zipfrom", paginationRequest.ZipFrom != null && paginationRequest.ZipFrom > 0 ? paginationRequest.ZipFrom : 0);
             parameters.Add("@zipto", paginationRequest.ZipTo != null && paginationRequest.ZipTo > 0 ? paginationRequest.ZipTo : 0);
 
+            parameters.Add("@serviceintervalfrom", paginationRequest.ServiceIntervalFrom != null && paginationRequest.ServiceIntervalFrom > 0 ? paginationRequest.ServiceIntervalFrom : 0);
+            parameters.Add("@serviceintervalto", paginationRequest.ServiceIntervalTo != null && paginationRequest.ServiceIntervalTo > 0 ? paginationRequest.ServiceIntervalTo : 0);
+
             productsPaginationResult.items = await dBProcedureRepository.PaginateBuildings(parameters);
             productsPaginationResult.total = productsPaginationResult.items != null && productsPaginationResult.items.Any() ? (int)productsPaginationResult.items.FirstOrDefault().Total : 0;
             return productsPaginationResult;
@@ -424,6 +427,22 @@ namespace Avalia.Urdal.API.Controllers
             }
             await _dBRepository.AddMultiple(dummyBuildings);
             return true;
+        }
+
+        [HttpPut]
+        [Route("update_specific_properties/{id}")]
+        public async Task<ActionResult<Building>> UpdateSpecific(int id, Dictionary<string, object> parameters)
+        {
+            var obj = await _dBRepository.GetById(id);
+            if (obj != null)
+            {
+                var newObj = await _dBRepository.Update(obj, parameters);
+                return newObj;
+            }
+            else
+            {
+                return NotFound();
+            }
         }
 
         #region Private_Method
