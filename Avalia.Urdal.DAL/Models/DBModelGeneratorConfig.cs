@@ -1766,6 +1766,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? OrderCopyOptionEquipment { get; set; }
         public virtual bool? OrderCopyOptionFacilityAddress { get; set; }
         public virtual bool? OrderCopyOptionChecklist { get; set; }
+        public virtual bool? OrderCopyOptionSetCost { get; set; }
     }
 
     /// <summary>
