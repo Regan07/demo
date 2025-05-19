@@ -2288,30 +2288,48 @@ namespace Avalia.Urdal.API.Services
                         existingObj.Status = Constants.CUSTOMER_ORDER_STATUS_ON_GOING;
                     }
                 }
-                else if (existingObj.Status == Constants.CUSTOMER_ORDER_STATUS_COMPLETED)
+                else
                 {
-                    if ((existingObj.Responsible_Id != null && existingObj.Responsible_Id != 0) || !string.IsNullOrEmpty(existingObj.Participant))
-                    {
-                        existingObj.Status = Constants.CUSTOMER_ORDER_STATUS_ON_GOING;
-                    }
-                }
-                else if (existingObj.Status != Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED || existingObj.Status == null)
-                {
-                    if ((existingObj.Responsible_Id == null || existingObj.Responsible_Id == 0) && string.IsNullOrEmpty(existingObj.Participant))
+                    if ((existingObj.Status == null || existingObj.Status == 0) 
+                        && (existingObj.Responsible_Id == null || existingObj.Responsible_Id == 0) 
+                        && string.IsNullOrEmpty(existingObj.Participant))
                     {
                         existingObj.Status = Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED;
                     }
                 }
 
-                else if (existingObj.Status == Constants.CUSTOMER_ORDER_STATUS_ON_GOING && existingObj.Responsible_Id != null && existingObj.Responsible_Id != 0)
+                
+                if (existingObj.Responsible_Id != null && existingObj.Responsible_Id != 0)
                 {
                     OrderStateModel orderStateModel = new OrderStateModel();
+                    if (!string.IsNullOrEmpty(existingObj.Responsible_Status))
+                    {
+                        try
+                        {
+                            orderStateModel = JsonConvert.DeserializeObject<OrderStateModel>(existingObj.Responsible_Status);
+                        }
+                        catch (Exception ex)
+                        {
+                            orderStateModel = new OrderStateModel();
+                        }
+                    }
+                    if (orderStateModel == null)
+                    {
+                        orderStateModel = new OrderStateModel();
+                    }
                     orderStateModel.userid = order.Responsible_Id ?? 0;
-                    orderStateModel.state = Constants.CUSTOMER_ORDER_STATUS_ON_GOING;
+                    
+                    if (orderStateModel.state == 0)
+                    {
+                        orderStateModel.state = Constants.CUSTOMER_ORDER_STATUS_ON_GOING;
+                    }
                     existingObj.Responsible_Status = JsonConvert.SerializeObject(orderStateModel);
+                } else
+                {
+                    existingObj.Responsible_Status = null;
                 }
 
-                
+
 
                 if (existingObj.Id == 0)
                 {
