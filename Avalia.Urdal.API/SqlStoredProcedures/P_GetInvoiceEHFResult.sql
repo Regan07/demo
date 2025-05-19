@@ -11,6 +11,7 @@ SET NOCOUNT ON;
 -- Insert statements for procedure here
 SELECT Invoice.Id, Invoice.Customer_Id, Invoice.Number, Invoice.Invoice_Date, Invoice.Your_Reference, Invoice.Your_Contact,
 Invoice.Due_Date, Invoice.Completed_Date, Invoice.Payment_Term, Invoice.Total_Sum, Invoice.Rounding_Value, Invoice.Comments,
+Invoice.Tasks_Performed,
 Invoice.ReferenceComment,
 Invoice.CustomerData as CustomerData,
 Invoice.CustomerAddressData as CustomerAddressData,
