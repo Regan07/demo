@@ -1170,6 +1170,8 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                         existingObj = new Product();
                         existingObj.IsActive = true;
                     }
+                    Product oldProductCloneObj = CommonHelper.Clone(existingObj);
+
                     existingObj.Number = string.IsNullOrEmpty(product.Number) ? existingObj.Number : product.Number;
                     existingObj.Name = string.IsNullOrEmpty(product.Name) ? existingObj.Name : product.Name;
                     existingObj.ShortName = string.IsNullOrEmpty(product.ShortName) ? existingObj.ShortName : product.ShortName;
@@ -1278,7 +1280,9 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                         existingObj.CostPrice = product.CostPrice != null && product.CostPrice != 0 ? product.CostPrice : existingObj.CostPrice ?? 0;
                         existingObj.GrosMargin = product.GrosMargin != null && product.GrosMargin != 0 ? product.GrosMargin : existingObj.GrosMargin ?? 0;
                         existingObj.SalesPrice = product.SalesPrice != null ? product.SalesPrice : existingObj.SalesPrice ?? 0;
-                        existingObj.SalesPriceIncVat = product.SalesPriceIncVat != null ? product.SalesPriceIncVat : existingObj.SalesPriceIncVat; //  && product.SalesPriceIncVat != 0
+                        // existingObj.SalesPriceIncVat = product.SalesPriceIncVat != null ? product.SalesPriceIncVat : existingObj.SalesPriceIncVat; //  && product.SalesPriceIncVat != 0
+                        
+                        existingObj.SalesPriceIncVat = existingObj.SalesPrice * (existingObj.VATId + 100) / 100;
                     }
 
                     ProductHistory historyObj = new ProductHistory()
@@ -1355,63 +1359,58 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                             productPriceHistory.RealCost = productSupplier.RealCost;
                             productPriceHistory.RealCostNOK = productSupplier.RealCostNOK;
 
-                            //calculate the CostPrice and SalePrice 
-                            // Prices values will be used from Excel unless it is empty, so we don't have to calculate again if prices exists (asked by Vitali 20.10.2022)
-                            if (existingObj.CostPrice == null || existingObj.CostPrice == 0)
-                            {
-                                var unitMatrixObj = allUnitMatrices.FirstOrDefault(x => x.Id == productSupplier.UnitId);
-                                if (unitMatrixObj != null && productSupplier.RealCostNOK != null && unitMatrixObj.Qty != null && unitMatrixObj.Qty != 0)
-                                {
-                                    existingObj.CostPrice = Math.Round((productSupplier.RealCostNOK ?? 0) / (unitMatrixObj.Qty ?? 0), 2, MidpointRounding.AwayFromZero);
-                                }
-                                else
-                                {
-                                    existingObj.CostPrice = productSupplier.RealCostNOK;
-                                }
-                            }
-
-                            decimal? grossMargin = existingObj.GrosMargin;
-                            if (existingObj.GrosMargin == null || existingObj.GrosMargin == 0)
-                            {
-                                var grossMarginObj = await _grossMarginRepository.GetSingle(x => x.Group_Id == existingObj.Group_Id
-                                        && x.Supplier_Id == productSupplier.SupplierId);
-                                if (grossMarginObj != null)
-                                {
-                                    existingObj.GrosMargin = grossMarginObj.Gross_Margin;
-                                    grossMargin = grossMarginObj.Gross_Margin;
-                                }
-                            }
-
-                            if (existingObj.SalesPrice == null)
-                            {
-                                var salesPrice = existingObj.CostPrice;
-
-                                if (existingObj.GrosMargin != null)
-                                {
-                                    existingObj.SalesPrice = (existingObj.CostPrice * (existingObj.GrosMargin / 100)) + (existingObj.CostPrice ?? 0);
-                                }
-                                else existingObj.SalesPrice = salesPrice;
-                            }
-
-                            if (existingObj.SalesPriceIncVat == null || existingObj.SalesPriceIncVat == 0)
-                            {
-                                existingObj.SalesPriceIncVat = existingObj.SalesPrice * (existingObj.VATId + 100) / 100;
-                            }
-
-                            //round the values
-                            if (existingObj.SalesPrice != null)
-                            {
-                                existingObj.SalesPrice = Math.Round(existingObj.SalesPrice ?? 0, 2, MidpointRounding.AwayFromZero);
-                            }
-                            if (existingObj.SalesPriceIncVat != null)
-                            {
-                                existingObj.SalesPriceIncVat = Math.Round(existingObj.SalesPriceIncVat ?? 0, 2, MidpointRounding.AwayFromZero);
-                            }
 
                             if (canDoThePricesUpdateNow)
                             {
-                                existingObj = await _productRepository.Update(existingObj);
+                                // The product already updated inside, saveWithMainSupplierForProduct method.
+                                existingObj = await _productRepository.GetById(existingObj.Id);
+                                if (existingObj != null)
+                                {
+                                    //calculate the CostPrice and SalePrice 
+                                    // Prices values will be used from Excel unless it is empty, so we don't have to calculate again if prices exists (asked by Vitali 20.10.2022)
+                                    if (existingObj.CostPrice == null || existingObj.CostPrice == 0)
+                                    {
+                                        var unitMatrixObj = allUnitMatrices.FirstOrDefault(x => x.Id == productSupplier.UnitId);
+                                        if (unitMatrixObj != null && productSupplier.RealCostNOK != null && unitMatrixObj.Qty != null && unitMatrixObj.Qty != 0)
+                                        {
+                                            existingObj.CostPrice = Math.Round((productSupplier.RealCostNOK ?? 0) / (unitMatrixObj.Qty ?? 0), 2, MidpointRounding.AwayFromZero);
+                                        }
+                                        else
+                                        {
+                                            existingObj.CostPrice = productSupplier.RealCostNOK;
+                                        }
+                                    }
+
+                                    decimal? grossMargin = existingObj.GrosMargin;
+                                    if (existingObj.GrosMargin == null || existingObj.GrosMargin == 0)
+                                    {
+                                        var grossMarginObj = await _grossMarginRepository.GetSingle(x => x.Group_Id == existingObj.Group_Id
+                                                && x.Supplier_Id == productSupplier.SupplierId);
+                                        if (grossMarginObj != null)
+                                        {
+                                            existingObj.GrosMargin = grossMarginObj.Gross_Margin;
+                                            grossMargin = grossMarginObj.Gross_Margin;
+                                        }
+                                    }
+
+                                    if (existingObj.SalesPrice == null)
+                                    {
+                                        var salesPrice = existingObj.CostPrice;
+
+                                        if (existingObj.GrosMargin != null)
+                                        {
+                                            existingObj.SalesPrice = (existingObj.CostPrice * (existingObj.GrosMargin / 100)) + (existingObj.CostPrice ?? 0);
+                                        }
+                                        else existingObj.SalesPrice = salesPrice;
+                                    }
+                            
+                                    existingObj.SalesPriceIncVat = existingObj.SalesPrice * (existingObj.VATId + 100) / 100;
+
+                                    existingObj = await _productRepository.Update(existingObj);
+                                }
+
                             }
+
                             productPriceHistory.CostPrice = existingObj.CostPrice;
                             productPriceHistory.GrosMargin = existingObj.GrosMargin;
                             productPriceHistory.SalePrice = existingObj.SalesPrice;
@@ -1424,8 +1423,31 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     //add productprice history , if only pricevalidfrom value is set
                     if (productPriceHistory.PriceValidFrom != DateTime.MinValue)
                     {
-                        productPriceHistory.CreatedAt = DateTime.Now;
-                        productPriceHistory = await _productPriceHistoryRepository.Add(productPriceHistory);
+                        // add condition to check the product price get modified or not.
+                        if (canDoThePricesUpdateNow)
+                        {
+                            var productId = oldProductCloneObj.Id;
+                            // check the product's price get modified or not
+                            if (productId > 0)
+                            {
+                                var newProductObj = await _productRepository.GetById(productId);
+                                if (HasPriceChanged(oldProductCloneObj, newProductObj))
+                                {
+                                    productPriceHistory.CreatedAt = DateTime.Now;
+                                    productPriceHistory = await _productPriceHistoryRepository.Add(productPriceHistory);
+                                }
+
+                            } else
+                            {
+                                productPriceHistory.CreatedAt = DateTime.Now;
+                                productPriceHistory = await _productPriceHistoryRepository.Add(productPriceHistory);
+                            }
+                        }
+                        else
+                        {
+                            productPriceHistory.CreatedAt = DateTime.Now;
+                            productPriceHistory = await _productPriceHistoryRepository.Add(productPriceHistory);
+                        }
                     }
                 }
                 catch (Exception ex)
@@ -1450,9 +1472,47 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             }
         }
 
-        private async Task AddProductHistory(Tenant tenant, int customerId, string type, int userId)
+        private bool HasPriceChanged(Product oldProductObj, Product newProductObj)
         {
-           
+            var priceChanged = false;
+            if (oldProductObj.Id == 0)
+            {
+                return true;
+            }
+            else
+            {
+                if ((oldProductObj.CostPrice ?? 0) != (newProductObj.CostPrice ?? 0))
+                {
+                    // PriceValidFrom date has changed
+                    return true;
+                }
+                
+                if ((oldProductObj.GrosMargin ?? 0) != (newProductObj.GrosMargin ?? 0))
+                {
+                    // PriceValidFrom date has changed
+                    return true;
+                }
+
+                if ((oldProductObj.SalesPrice ?? 0) != (newProductObj.SalesPrice ?? 0))
+                {
+                    // PriceValidFrom date has changed
+                    return true;
+                }
+
+                if ((oldProductObj.SalesPriceIncVat ?? 0) != (newProductObj.SalesPriceIncVat ?? 0))
+                {
+                    // PriceValidFrom date has changed
+                    return true;
+                }
+
+                if ((oldProductObj.PriceValidFrom?.Date ?? DateTime.MinValue) != (newProductObj.PriceValidFrom?.Date ?? DateTime.MinValue))
+                {
+                    // PriceValidFrom date has changed
+                    return true;
+                }
+            }
+
+            return priceChanged;
         }
 
         public async Task SyncPricesToShopify(Tenant tenant, List<Product> allProducts, IShopifyFixedPriceFromDiscountMatrixHangfireServices shopifyPriceSyncServices)
@@ -2101,44 +2161,45 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 {
                     // Just removed this (&& supplier.SupplierPrice != 0) condition, so that, it will reflect from the excel file #20205
                     productSupplier.SupplierPrice = (supplier.SupplierPrice != null) ? supplier.SupplierPrice : existingSupplier.SupplierPrice ?? 0; //  && supplier.SupplierPrice != 0
-                    productSupplier.Discounted = (supplier.Discounted != null) ? supplier.Discounted : existingSupplier.Discounted ?? 0; //  && supplier.Discounted != 0
+                    // productSupplier.Discounted = (supplier.Discounted != null) ? supplier.Discounted : existingSupplier.Discounted ?? 0; //  && supplier.Discounted != 0
 
-                    if (productSupplier.Discounted == null || productSupplier.Discounted == 0)
-                    {
-                        decimal supplierPrice = productSupplier.SupplierPrice ?? 0;
-                        decimal supplierDiscount = productSupplier.SupplierDiscount ?? 0;
-                        var calculatedDiscount = supplierPrice * (100 - supplierDiscount) / 100;
-                        productSupplier.Discounted = Math.Round(calculatedDiscount, 2, MidpointRounding.AwayFromZero);
-                    }
+                    decimal supplierPrice = productSupplier.SupplierPrice ?? 0;
+                    decimal supplierDiscount = productSupplier.SupplierDiscount ?? 0;
+                    var calculatedDiscount = supplierPrice * (100 - supplierDiscount) / 100;
+                    productSupplier.Discounted = Math.Round(calculatedDiscount, 2, MidpointRounding.AwayFromZero);
+                    //if (productSupplier.Discounted == null || productSupplier.Discounted == 0)
+                    //{
+                    //}
 
-                    if (supplier.RealCost != null && supplier.RealCost != 0)
+                    //if (supplier.RealCost != null && supplier.RealCost != 0)
+                    //{
+                    //    productSupplier.RealCost = supplier.RealCost;
+                    //}
+                    //else
+                    //{
+                    //}
+
+                    decimal discounted = productSupplier.Discounted ?? 0;
+                    decimal shipmentAddon = productSupplier.ShipmentAddon ?? 0;
+                    decimal other = productSupplier.Other ?? 0;
+                    var total = discounted * (other + 100) / 100 * (shipmentAddon + 100) / 100;
+                    productSupplier.RealCost = total;
+                    
+                    //if (supplier.RealCostNOK != null && supplier.RealCostNOK != 0)
+                    //{
+                    //    productSupplier.RealCostNOK = supplier.RealCostNOK;
+                    //}
+                    //else
+                    //{
+                    //}
+
+                    decimal getExchangeRate = 0;
+                    if (getRealCurrency != null)
                     {
-                        productSupplier.RealCost = supplier.RealCost;
+                        getExchangeRate = getRealCurrency.ExchangeRate;
                     }
-                    else
-                    {
-                        decimal discounted = productSupplier.Discounted ?? 0;
-                        decimal shipmentAddon = productSupplier.ShipmentAddon ?? 0;
-                        decimal other = productSupplier.Other ?? 0;
-                        var total = discounted * (other + 100) / 100 * (shipmentAddon + 100) / 100;
-                        productSupplier.RealCost = total;
-                    }
-                    if (supplier.RealCostNOK != null && supplier.RealCostNOK != 0)
-                    {
-                        productSupplier.RealCostNOK = supplier.RealCostNOK;
-                    }
-                    else
-                    {
-                        decimal getExchangeRate = 0;
-                        //var getList = currencyHistories.Where(x => x.CurrencyId == productSupplier.CurrencyId).OrderByDescending(x => x.ValidFrom).ToList();
-                        //var getRate = getList.Find(x => x.ValidFrom <= DateTime.Today);
-                        if (getRealCurrency != null)
-                        {
-                            getExchangeRate = getRealCurrency.ExchangeRate;
-                        }
-                        decimal realCost = productSupplier.RealCost ?? 0;
-                        productSupplier.RealCostNOK = realCost * getExchangeRate;
-                    }
+                    decimal realCost = productSupplier.RealCost ?? 0;
+                    productSupplier.RealCostNOK = realCost * getExchangeRate;
                 }
             }
             else
@@ -2152,14 +2213,14 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 decimal other = productSupplier.Other ?? 0;
                 var total = discounted * (other + 100) / 100 * (shipmentAddon + 100) / 100;
                 productSupplier.RealCost = total;
+
                 // calculate exchange rate
                 decimal getExchangeRate = 0;
-                //var getList = currencyHistories.Where(x => x.CurrencyId == productSupplier.CurrencyId).OrderByDescending(x => x.ValidFrom).ToList();
-                //var getRate = getList.Find(x => x.ValidFrom <= DateTime.Today);
                 if (getRealCurrency != null)
                 {
                     getExchangeRate = getRealCurrency.ExchangeRate;
                 }
+
                 productSupplier.RealCostNOK = productSupplier.RealCost * getExchangeRate;
             }
             var existingObj = allProductSuppliers.FirstOrDefault(x => x.ProductId == productSupplier.ProductId && x.SupplierId == productSupplier.SupplierId);
@@ -2168,17 +2229,17 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 productSupplier.Active = true;
                 productSupplier = await _productSupplierRepository.Add(productSupplier);
                 allProductSuppliers.Add(productSupplier);
-
-                if (productSupplier.IsMain) await updateMainSupplierItem(_productRepository, _grossMarginRepository, _productSupplierRepository, productPriceHistoryServices, shopifyPriceSyncServices, tenant, userId, allProductSuppliers, productSupplier, canAddPriceHistory);
-
             }
             else
             {
                 productSupplier.Id = existingObj.Id;
                 productSupplier.Active = true; // existingObj.Active
                 productSupplier = await _productSupplierRepository.Update(productSupplier);
+            }
 
-                if (productSupplier.IsMain) await updateMainSupplierItem(_productRepository, _grossMarginRepository, _productSupplierRepository, productPriceHistoryServices, shopifyPriceSyncServices, tenant, userId, allProductSuppliers, productSupplier, canAddPriceHistory);
+            if (productSupplier.IsMain)
+            {
+                await updateMainSupplierItem(_productRepository, _grossMarginRepository, _productSupplierRepository, productPriceHistoryServices, shopifyPriceSyncServices, tenant, userId, allProductSuppliers, productSupplier, canAddPriceHistory);
             }
 
             if (replaceMainSupplierWithNewAndDeactivateExisting)
@@ -2251,10 +2312,10 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 var getProduct = await _productRepository.GetSingle(x => x.Id == obj.ProductId && !x.IsPackage);
                 if (getProduct != null && getProduct.Group_Id != null)
                 {
-                    var oldObject = CommonHelper.Clone<Product>(getProduct);
+                    var oldObject = CommonHelper.Clone(getProduct);
 
-                    var grossMarginObj = await _grossMarginRepository.GetSingle(x => x.Group_Id == getProduct.Group_Id
-                                        && x.Supplier_Id == obj.SupplierId);
+                    var grossMarginObj = await _grossMarginRepository.GetSingle(x => x.Group_Id == getProduct.Group_Id && x.Supplier_Id == obj.SupplierId);
+                    
                     if (grossMarginObj != null)
                     {
                         getProduct.GrosMargin = grossMarginObj.Gross_Margin;
@@ -2263,14 +2324,21 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     {
                         getProduct.GrosMargin = getProduct.GrosMargin ?? null;
                     }
+
                     getProduct.CostPrice = obj.RealCostNOK;
                     var salesPrice = obj.RealCostNOK;
 
-                    if (getProduct.GrosMargin != null)
+                    getProduct.SalesPrice = salesPrice;
+
+                    if (getProduct.GrosMargin != null && getProduct.GrosMargin > 0)
                     {
                         getProduct.SalesPrice = (obj.RealCostNOK * (getProduct.GrosMargin / 100)) + (obj.RealCostNOK ?? 0);
                     }
-                    else getProduct.SalesPrice = salesPrice;
+
+                    getProduct.VATId = getProduct.VATId ?? 0;
+
+                    getProduct.SalesPriceIncVat = (getProduct.SalesPrice ?? 0) * (getProduct.VATId + 100) / 100;
+
                     getProduct = await _productRepository.Update(getProduct);
 
                     //need to update the price history
