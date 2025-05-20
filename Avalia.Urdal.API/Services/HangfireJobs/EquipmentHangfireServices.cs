@@ -2337,11 +2337,11 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             }
             IDBRepository<Equipment> _equipmentsRepository = new DBRepository<Equipment>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
-            IDBRepository<Inspection> _inspectionsRepository = new DBRepository<Inspection>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+           // IDBRepository<Inspection> _inspectionsRepository = new DBRepository<Inspection>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
-            var notApprovedInspections = await _inspectionsRepository.GetMultiple(x => x.Status == Constants.INSPECTION_STATUS_NOT_APPROVED);
-            var notApprovedInspectionsEquipmentIds = notApprovedInspections.Where(x => x.EquipmentId != null && x.EquipmentId != 0).Select(x => x.EquipmentId);
-            var allEquipments = await _equipmentsRepository.GetMultipleWithProjection<DTO_EquipmentSimplifiedModel>(x => !string.IsNullOrEmpty(x.Barcode) && notApprovedInspectionsEquipmentIds.Contains(x.Id)
+           // var notApprovedInspections = await _inspectionsRepository.GetMultiple(x => x.Status == Constants.INSPECTION_STATUS_NOT_APPROVED);
+           // var notApprovedInspectionsEquipmentIds = notApprovedInspections.Where(x => x.EquipmentId != null && x.EquipmentId != 0).Select(x => x.EquipmentId);
+            var allEquipments = await _equipmentsRepository.GetMultipleWithProjection<DTO_EquipmentSimplifiedModel>(x => !string.IsNullOrEmpty(x.Barcode)
                                                                                                                             && x.SensorId == null);
             var allEquipmentIds = allEquipments.Where(x => !string.IsNullOrEmpty(x.Barcode) && x.Barcode.Length == 7).Select(x => x.Id).ToList();
             // Process 10 items at a time
