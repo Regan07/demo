@@ -6118,7 +6118,7 @@ namespace Avalia.Urdal.API.Services
                         List<string> batches = new List<string>();
                         if (!string.IsNullOrEmpty(priceModel.BatchNumber))
                         {
-                            batches = JsonConvert.DeserializeObject<List<string>>(priceModel.BatchNumber);
+                            batches = JsonConvert.DeserializeObject<List<string>>(priceModel.BatchNumber)?.Select(x => x.Trim()).Where(x => !string.IsNullOrEmpty(x)).ToList();
                         }
                         List<WarehouseReceivedOrder> allStockTransactions = new List<WarehouseReceivedOrder>();
                         if (productObj.BatchRequired)
@@ -6130,12 +6130,9 @@ namespace Avalia.Urdal.API.Services
                                                                                     x.WarehouseId == priceModel.WarehouseId &&
                                                                                     x.LocationId == priceModel.LocationId &&
                                                                                     (((x.ReceivedQty + (x.AdjustedQty ?? 0)) > 0) || (x.ReceivedQty == 0 && x.AdjustedQty != 0)) &&
-                                                                                    (x.SupplierId == null || x.SupplierId == 0 || (priceModel.SupplierId > 0 ? x.SupplierId == priceModel.SupplierId : true)) &&
                                                                                     batches.Contains(x.BatchNumber));
                                 allStockTransactions = result.ToList();
                             }
-
-
                         }
                         else
                         {
