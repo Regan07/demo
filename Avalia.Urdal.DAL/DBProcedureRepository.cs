@@ -2016,7 +2016,7 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
                               ,[ShopifyProductVariant].[CreatedBy]
                               ,[ShopifyProductVariant].[UpdatedOn]
                               ,[ShopifyProductVariant].[UpdatedBy]
-                          FROM [Urdal].[dbo].[ShopifyProductVariant]
+                          FROM [ShopifyProductVariant]
                           LEFT JOIN [Product] SourceProduct ON SourceProduct.Id = [ShopifyProductVariant].[SourceProductId]
                           LEFT JOIN [Product] VariantProduct ON VariantProduct.Id = [ShopifyProductVariant].[ProductId]
                           WHERE [ShopifyProductVariant].ProductId = @productId";
@@ -2046,7 +2046,7 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
                               ,[ShopifyProductVariant].[CreatedBy]
                               ,[ShopifyProductVariant].[UpdatedOn]
                               ,[ShopifyProductVariant].[UpdatedBy]
-                          FROM [Urdal].[dbo].[ShopifyProductVariant]
+                          FROM [ShopifyProductVariant]
                           LEFT JOIN [Product] SourceProduct ON SourceProduct.Id = [ShopifyProductVariant].[SourceProductId]
                           LEFT JOIN [Product] VariantProduct ON VariantProduct.Id = [ShopifyProductVariant].[ProductId]
                           WHERE [ShopifyProductVariant].VariantId = @variantId";
