@@ -46,6 +46,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDocumentManagementServices _documentManagementServices;
         private readonly IDBRepository<Currency> _currencyRepository;
         private readonly IDefaultMailContentServices _defaultMailContentServices;
+        private readonly IDBRepository<InvoiceItem> _invoiceItemRepository;
         private string _accessToken;
 
         public StralforsServices(
@@ -64,7 +65,8 @@ namespace Avalia.Urdal.API.Services
             ILoggerManager logger,
             IDocumentManagementServices documentManagementServices,
             IPricesCalculationServices pricesCalculationServices,
-            IDefaultMailContentServices defaultMailContentServices)
+            IDefaultMailContentServices defaultMailContentServices,
+            IDBRepository<InvoiceItem> invoiceItemRepository)
         {
             _authServices = authServices;
             _configuration = configuration;
@@ -83,6 +85,7 @@ namespace Avalia.Urdal.API.Services
             _currencyRepository = currencyRepository;
             _accessToken = null;
             _defaultMailContentServices = defaultMailContentServices;
+            _invoiceItemRepository = invoiceItemRepository;
         }
         public async Task<List<string>> GetInvoiceChannels()
         {
@@ -639,8 +642,14 @@ namespace Avalia.Urdal.API.Services
                     lineQty = Math.Round(lineQty, 2, MidpointRounding.AwayFromZero);
                     lineQty = invoiceParams.IsEinvoice ? Math.Abs(lineQty) : lineQty;
 
-                    var baseQty = Math.Abs(invoiceItem.Qty ?? 0);
-                    baseQty = baseQty < 1 ? 1 : baseQty;
+                    var baseQty = 1;
+
+                    var basePrice = (decimal)0;
+                    var invoiceItemObj = await _invoiceItemRepository.GetById(invoiceItem.InvoiceItem_Id);
+                    if (invoiceItemObj != null)
+                    {
+                        basePrice = (decimal)(invoiceItemObj.Base_Price);
+                    }
 
                     var vat = invoiceItem.Vat ?? 0;
                     vat = invoiceParams.IsEinvoice ? Math.Abs(vat) : vat;
@@ -686,7 +695,7 @@ namespace Avalia.Urdal.API.Services
                     };
                     line.Price = new StralforsPrice()
                     {
-                        PriceAmount = new StralforsPriceAmount() { CurrencyId = currency, Value = Math.Abs(lineSumExVat) },
+                        PriceAmount = new StralforsPriceAmount() { CurrencyId = currency, Value = Math.Abs(basePrice) },
                         BaseQuantity = new StralforsBaseQuantity() { Value = Math.Abs(baseQty), UnitCode = !string.IsNullOrEmpty(invoiceItem.UnitName) ? GetUnitValue(invoiceItem.UnitName) : "STK" }
                     };
                     line.TaxExclusiveAmount = new StralforsTaxExclusiveAmount() { CurrencyId = currency, Value = lineSumExVat };
