@@ -55,6 +55,7 @@ BEGIN
 			Select [Product].Id
       ,[Product].Number
       ,[Product].Name
+	  ,[Product].Description
       ,[ShortName]
       ,[Type]
       ,[Group_Id]
