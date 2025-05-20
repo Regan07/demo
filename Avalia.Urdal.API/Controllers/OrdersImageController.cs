@@ -25,6 +25,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
+using Microsoft.AspNetCore.Http;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -310,33 +311,69 @@ namespace Avalia.Urdal.API.Controllers
             return base64content;
         }
 
+        //[HttpPost, DisableRequestSizeLimit]
+        //[Route("saveeditedimage/{orderid}")]
+        //public async Task<ActionResult<OrderImage>> SaveEditedImage(EditImageModel orderEditImage)
+        //{
+        //    var orderImage = await _orderImage.GetById(orderEditImage.id);
+        //    if (orderImage != null)
+        //    {
+
+        //        // delete the existing file
+        //        await _azureBlobServices.DeleteFile(orderImage.File_Path);
+
+        //        var filePath = ModuleImagesHelper.SaveImageFromBase64(orderEditImage.base64content);
+
+        //        var rootDirectory = _configuration["FilesStorageLocation"];
+        //        string finalFileName = $"{Guid.NewGuid()}.jpg";
+        //        string uploadImagePath = ModuleImagesHelper.GetModuleImageFolderPath(_authServices.GetDomain(), rootDirectory, finalFileName);
+        //        CommonHelper.CopyFile(filePath, uploadImagePath, true);
+        //        orderImage.File_Path = uploadImagePath.Replace(rootDirectory, "");
+        //        orderImage = await _orderImage.Update(orderImage);
+
+        //        var dbName = _authServices.GetDbName();
+        //        var domain = _authServices.GetDomain();
+        //        var imageHangeFireServices = new ModuleImageHangfireServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _logger);
+        //        Hangfire.BackgroundJob.Enqueue(() => imageHangeFireServices.ProcessModuleImages(dbName, domain, (int)ModuleIdConstants.ORDER, orderImage.Id, false));
+
+        //    }
+        //    return orderImage;
+        //}
+
         [HttpPost, DisableRequestSizeLimit]
-        [Route("saveeditedimage")]
-        public async Task<ActionResult<OrderImage>> SaveEditedImage(EditImageModel orderEditImage)
+        [Route("saveeditedimage/{id}")]
+        public async Task<ActionResult<OrderImage>> SaveEditedImage(int id, [FromForm] IFormFile imageFile)
         {
-            var orderImage = await _orderImage.GetById(orderEditImage.id);
-            if (orderImage != null)
+            var imageObj = await _orderImage.GetById(id);
+            if (imageObj != null)
             {
 
                 // delete the existing file
-                await _azureBlobServices.DeleteFile(orderImage.File_Path);
+                await _azureBlobServices.DeleteFile(imageObj.File_Path);
 
-                var filePath = ModuleImagesHelper.SaveImageFromBase64(orderEditImage.base64content);
+                // var filePath = ModuleImagesHelper.SaveImageFromBase64(orderEditImage.base64content);
 
                 var rootDirectory = _configuration["FilesStorageLocation"];
                 string finalFileName = $"{Guid.NewGuid()}.jpg";
                 string uploadImagePath = ModuleImagesHelper.GetModuleImageFolderPath(_authServices.GetDomain(), rootDirectory, finalFileName);
-                CommonHelper.CopyFile(filePath, uploadImagePath, true);
-                orderImage.File_Path = uploadImagePath.Replace(rootDirectory, "");
-                orderImage = await _orderImage.Update(orderImage);
+
+                // Save the IFormFile stream to local file
+                using (var stream = new FileStream(uploadImagePath, FileMode.Create))
+                {
+                    await imageFile.CopyToAsync(stream);
+                }
+
+                // CommonHelper.CopyFile(filePath, uploadImagePath, true);
+                imageObj.File_Path = uploadImagePath.Replace(rootDirectory, "");
+                imageObj = await _orderImage.Update(imageObj);
 
                 var dbName = _authServices.GetDbName();
                 var domain = _authServices.GetDomain();
                 var imageHangeFireServices = new ModuleImageHangfireServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _logger);
-                Hangfire.BackgroundJob.Enqueue(() => imageHangeFireServices.ProcessModuleImages(dbName, domain, (int)ModuleIdConstants.ORDER, orderImage.Id, false));
+                Hangfire.BackgroundJob.Enqueue(() => imageHangeFireServices.ProcessModuleImages(dbName, domain, (int)ModuleIdConstants.ORDER, id, false));
 
             }
-            return orderImage;
+            return imageObj;
         }
 
         [HttpPost]

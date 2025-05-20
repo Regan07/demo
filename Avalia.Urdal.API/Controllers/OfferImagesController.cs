@@ -23,6 +23,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
+using Microsoft.AspNetCore.Http;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -311,33 +312,67 @@ namespace Avalia.Urdal.API.Controllers
             return base64content;
         }
 
+        //[HttpPost, DisableRequestSizeLimit]
+        //[Route("saveeditedimage")]
+        //public async Task<ActionResult<OfferImage>> SaveEditedImage(EditImageModel offerEditImage)
+        //{
+        //    var offerImage = await _offerImageRepository.GetById(offerEditImage.id);
+        //    if (offerImage != null)
+        //    {
+        //        // delete the existing file
+        //        await _azureBlobServices.DeleteFile(offerImage.File_Path);
+
+
+        //        var filePath = ModuleImagesHelper.SaveImageFromBase64(offerEditImage.base64content);
+
+        //        var rootDirectory = _configuration["FilesStorageLocation"];
+        //        string finalFileName = $"{Guid.NewGuid()}.jpg";
+        //        string uploadImagePath = ModuleImagesHelper.GetModuleImageFolderPath(_authServices.GetDomain(), rootDirectory, finalFileName);
+        //        CommonHelper.CopyFile(filePath, uploadImagePath, true);
+
+        //        offerImage.File_Path = uploadImagePath.Replace(rootDirectory, "");
+        //        offerImage = await _offerImageRepository.Update(offerImage);
+                
+        //        var dbName = _authServices.GetDbName();
+        //        var domain = _authServices.GetDomain();
+        //        var imageHangeFireServices = new ModuleImageHangfireServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _logger);
+        //        Hangfire.BackgroundJob.Enqueue(() => imageHangeFireServices.ProcessModuleImages(dbName, domain, (int)ModuleIdConstants.OFFER, offerImage.Id, false));
+        //    }
+        //    return offerImage;
+        //}
+
         [HttpPost, DisableRequestSizeLimit]
-        [Route("saveeditedimage")]
-        public async Task<ActionResult<OfferImage>> SaveEditedImage(EditImageModel offerEditImage)
+        [Route("saveeditedimage/{id}")]
+        public async Task<ActionResult<OfferImage>> SaveEditedImage(int id, [FromForm] IFormFile imageFile)
         {
-            var offerImage = await _offerImageRepository.GetById(offerEditImage.id);
-            if (offerImage != null)
+            var imageObj = await _offerImageRepository.GetById(id);
+            if (imageObj != null)
             {
+
                 // delete the existing file
-                await _azureBlobServices.DeleteFile(offerImage.File_Path);
-
-
-                var filePath = ModuleImagesHelper.SaveImageFromBase64(offerEditImage.base64content);
+                await _azureBlobServices.DeleteFile(imageObj.File_Path);
 
                 var rootDirectory = _configuration["FilesStorageLocation"];
                 string finalFileName = $"{Guid.NewGuid()}.jpg";
                 string uploadImagePath = ModuleImagesHelper.GetModuleImageFolderPath(_authServices.GetDomain(), rootDirectory, finalFileName);
-                CommonHelper.CopyFile(filePath, uploadImagePath, true);
 
-                offerImage.File_Path = uploadImagePath.Replace(rootDirectory, "");
-                offerImage = await _offerImageRepository.Update(offerImage);
-                
+                // Save the IFormFile stream to local file
+                using (var stream = new FileStream(uploadImagePath, FileMode.Create))
+                {
+                    await imageFile.CopyToAsync(stream);
+                }
+
+                // CommonHelper.CopyFile(filePath, uploadImagePath, true);
+                imageObj.File_Path = uploadImagePath.Replace(rootDirectory, "");
+                imageObj = await _offerImageRepository.Update(imageObj);
+
                 var dbName = _authServices.GetDbName();
                 var domain = _authServices.GetDomain();
                 var imageHangeFireServices = new ModuleImageHangfireServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _logger);
-                Hangfire.BackgroundJob.Enqueue(() => imageHangeFireServices.ProcessModuleImages(dbName, domain, (int)ModuleIdConstants.OFFER, offerImage.Id, false));
+                Hangfire.BackgroundJob.Enqueue(() => imageHangeFireServices.ProcessModuleImages(dbName, domain, (int)ModuleIdConstants.OFFER, id, false));
+
             }
-            return offerImage;
+            return imageObj;
         }
 
         [HttpPost]
@@ -345,11 +380,6 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<string>> UploadRepotToDMS(
             [FromServices] IHtmlToPdfConverter htmlToPdfConverter,
             [FromServices] IDBRepository<Offer> offerRepository,
-            //[FromServices] IDBRepository<Customer> customerRepository,
-            //[FromServices] IDBRepository<Contact> contactRepository,
-            //[FromServices] IDBRepository<CustomerAddress> customerAddressRepository,
-            //[FromServices] IDBRepository<CommonSetting> commonSettingRepository,
-            //[FromServices] IDBRepository<Translation> translationRepository,
             [FromServices] IDocumentManagementServices documentManagementServices,
             int record_id,
             [FromBody] HtmlContentModel htmlContent,
@@ -360,44 +390,6 @@ namespace Avalia.Urdal.API.Controllers
             {
                 return null;
             }
-
-            //var images = await _dBProcedureRepository.GetOfferImages(new ModuleImageSearchFilter() {  Record_Id = record_id });
-            //if (htmlContent.Ids != null && htmlContent.Ids.Any())
-            //{
-            //    images = images.Where(x => htmlContent.Ids.Contains(x.Id));
-            //}
-
-            //var imagesModel = new List<CommonImageProps>();
-            //foreach (var image in images) 
-            //{
-            //    imagesModel.Add(new CommonImageProps()
-            //    {
-            //        Image_Url = image.Image_Url,
-            //        File_Path = image.File_Path,
-            //        File_Name = image.File_Name,
-            //        Comment = image.Comment,
-            //        UploadedBy = image.Name,
-            //        Created_On = image.Created_On,
-            //        Taken_Date = image.Taken_Date,
-            //        Taken_With = image.Taken_With,
-            //    });
-            //}
-
-            //var customerObj = await customerRepository.GetById(recordObj.Customer_Id ?? 0);
-            //var customerName = customerObj != null ? (customerObj.Name ?? string.Empty) : string.Empty;
-
-            //var commonSettingObj = await commonSettingRepository.GetSingle(x => x.Id != 0);
-            //var contactObj = await contactRepository.GetById(recordObj.Contact_Id ?? 0);
-            //var customerAddressObj = await customerAddressRepository.GetSingle(x => x.Customer_Id == (recordObj.Customer_Id ?? 0));
-
-            //var allTranslations = await translationRepository.GetAll();
-
-            //var lang = _authServices.GetSystemLang();
-
-            //string apiUrl = _configuration["WebAPIUrl"];
-
-            // var content = ModuleImagesHelper.GeneratePdfContent(imagesModel, customerName, customerAddressObj, contactObj, commonSettingObj, lang, allTranslations, apiUrl);
-            // string pdfFile = await htmlToPdfConverter.GeneratePdfReport(CommonHelper.Base64Encode(content), htmlContent.IsLandscape, htmlContent.FileName);
 
             string pdfFile = await htmlToPdfConverter.GeneratePdfReport(htmlContent.Content, htmlContent.IsLandscape, htmlContent.FileName);
 
