@@ -502,9 +502,21 @@ namespace Avalia.Urdal.API.Services
         public async Task<int> GetNextCustomerNumber()
         {
             var enabledIntegrations = await _syncForIntegrations.GetEnabledIntegrations();
-            var allRecords = await _customerRepository.GetAllWithProjection<DTO_CustomerSimplifiedModelWithCustomNumber>();
-            var autoGenerateNumberObj = await _autoGenerateNumberRepository.GetSingle(x => x.Id != 0);
             var domain = _authServices.GetDomain();
+            IEnumerable<DTO_CustomerSimplifiedModelWithCustomNumber> allRecords = null;
+            if (domain == "holtenmontasje_no")
+            {
+                allRecords = await _customerRepository.GetMultipleWithProjection<DTO_CustomerSimplifiedModelWithCustomNumber>(x => (
+                                                                                                                                        (x.IsCustomer != null && x.IsCustomer == true) || 
+                                                                                                                                        (x.IsPrivateCustomer != null && x.IsPrivateCustomer == true)
+                                                                                                                                    )
+                                                                                                                                    && (x.IsSupplier == null || x.IsSupplier == false));
+            }
+            else
+            {
+                allRecords = await _customerRepository.GetAllWithProjection<DTO_CustomerSimplifiedModelWithCustomNumber>();
+            }
+            var autoGenerateNumberObj = await _autoGenerateNumberRepository.GetSingle(x => x.Id != 0);
             return CustomerHelper.GetNextCustomerNumber(domain, enabledIntegrations, allRecords, autoGenerateNumberObj);
         }
 
