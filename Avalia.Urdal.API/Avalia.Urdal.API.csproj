@@ -20,8 +20,8 @@
     <PackageReference Include="dbup" Version="5.0.8" />
     <PackageReference Include="EPPlus" Version="4.5.2.1" />
     <PackageReference Include="GenFu" Version="1.6.0" />
-    <PackageReference Include="Hangfire.AspNetCore" Version="1.8.12" />
-    <PackageReference Include="Hangfire.SqlServer" Version="1.8.12" />
+    <PackageReference Include="Hangfire" Version="1.8.20" />
+    <PackageReference Include="Hangfire.SqlServer" Version="1.8.20" />
     <PackageReference Include="HtmlAgilityPack" Version="1.11.46" />
     <PackageReference Include="MediatR" Version="12.5.0" />
     <PackageReference Include="Microsoft.AspNet.WebApi.Client" Version="5.2.9" />
@@ -59,6 +59,7 @@
   </ItemGroup>
   
   <ItemGroup>
+    <ProjectReference Include="..\..\DigitoolWorkerService\DigitoolWorkerService\DigitoolWorkerService.csproj" />
     <ProjectReference Include="..\Avalia.Urdal.BLL\Avalia.Urdal.BLL.csproj" />
     <ProjectReference Include="..\Avalia.Urdal.Cache\Avalia.Urdal.Cache.csproj" />
     <ProjectReference Include="..\Avalia.Urdal.DAL\Avalia.Urdal.DAL.csproj" />

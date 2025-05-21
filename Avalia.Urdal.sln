@@ -17,6 +17,10 @@ Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Avalia.Urdal.Cache", "Avali
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Avalia.Urdal.Extensions", "Avalia.Urdal.Extensions\Avalia.Urdal.Extensions.csproj", "{D12D9C9C-A30E-4DA5-A334-05B014DE2303}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DigitoolWorkerService", "..\DigitoolWorkerService\DigitoolWorkerService\DigitoolWorkerService.csproj", "{14D984EE-7960-1A22-6B6A-859925012C88}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DigitoolWorkerService.Lib", "..\DigitoolWorkerService\DigitoolWorkerService.Lib\DigitoolWorkerService.Lib.csproj", "{B9E9F4D4-8B2C-3993-E5C7-FA83EEDE28BA}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -51,6 +55,14 @@ Global
 		{D12D9C9C-A30E-4DA5-A334-05B014DE2303}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{D12D9C9C-A30E-4DA5-A334-05B014DE2303}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{D12D9C9C-A30E-4DA5-A334-05B014DE2303}.Release|Any CPU.Build.0 = Release|Any CPU
+		{14D984EE-7960-1A22-6B6A-859925012C88}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{14D984EE-7960-1A22-6B6A-859925012C88}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{14D984EE-7960-1A22-6B6A-859925012C88}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{14D984EE-7960-1A22-6B6A-859925012C88}.Release|Any CPU.Build.0 = Release|Any CPU
+		{B9E9F4D4-8B2C-3993-E5C7-FA83EEDE28BA}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{B9E9F4D4-8B2C-3993-E5C7-FA83EEDE28BA}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{B9E9F4D4-8B2C-3993-E5C7-FA83EEDE28BA}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{B9E9F4D4-8B2C-3993-E5C7-FA83EEDE28BA}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
