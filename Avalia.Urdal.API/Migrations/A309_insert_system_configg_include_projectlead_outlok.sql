@@ -1,0 +1,1 @@
+﻿Insert into SystemConfiguration_V2  ([KeyName],[Value]) values ('include_projectleadr_in_order_outlook_event', 'false');

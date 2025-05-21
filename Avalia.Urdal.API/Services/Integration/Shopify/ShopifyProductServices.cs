@@ -311,57 +311,6 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
             var response = await _shopifyHelperServices.SendGraphQLRequestAsync(jsonPayload);
         }
 
-        private async Task SetProductCollection(DAL.Models.Product nosoProduct)
-        {
-            if (nosoProduct == null || nosoProduct.ShopifyId == null || nosoProduct.ShopifyId == 0)
-            {
-                return;
-            }
-
-            var config = await _shopifyHelperServices.GetConfiguration();
-            CollectService collectService = new CollectService(config.ShopUrl, config.AccessToken);
-
-            var productExistingCollectionsList = await collectService.ListAsync(new CollectListFilter { ProductId = nosoProduct.ShopifyId });
-            var existingCollections = productExistingCollectionsList?.Items?.ToList() ?? new List<Collect>();
-            var existingCollectionIds = existingCollections.Select(c => c.CollectionId).ToList();
-
-            if (string.IsNullOrEmpty(nosoProduct.ShopifyCollectionIds) || string.IsNullOrWhiteSpace(nosoProduct.ShopifyCollectionIds))
-            {
-                foreach (var collect in existingCollections)
-                {
-                    await collectService.DeleteAsync(collect.Id.Value);
-                }
-                return;
-            }
-
-            List<int> selectedCollectionIds = JsonConvert.DeserializeObject<List<int>>(nosoProduct.ShopifyCollectionIds) ?? new List<int>();
-
-            var selectedShopifyCollections = await _shopifyCollectionRepository.GetMultiple(x => selectedCollectionIds.Contains(x.Id));
-
-            var selectedShopifyCollectionIds = selectedShopifyCollections.Where(c => c.ShopifyId != null && c.ShopifyId > 0).Select(c => (long)c.ShopifyId).ToList();
-
-            foreach (var collect in existingCollections)
-            {
-                if (!selectedShopifyCollectionIds.Contains(collect.CollectionId ?? 0))
-                {
-                    await collectService.DeleteAsync(collect.Id.Value);
-                }
-            }
-
-            foreach (var shopifyCollectionId in selectedShopifyCollectionIds)
-            {
-                if (!existingCollectionIds.Contains(shopifyCollectionId))
-                {
-                    var collect = new Collect
-                    {
-                        CollectionId = shopifyCollectionId,
-                        ProductId = nosoProduct.ShopifyId
-                    };
-                    await collectService.CreateAsync(collect);
-                }
-            }
-        }
-
         public async Task<ShopifySharp.Product> AddOrUpdateProduct(string tenantName, Product nosoProduct, bool updateVariant)
         {
             List<string> errors = new List<string>();

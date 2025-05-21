@@ -599,6 +599,8 @@ namespace Avalia.Urdal.API.Services
             //   }
 
             tripletexCustomer.phoneNumber = customer.Phone;
+            tripletexCustomer.phoneNumberMobile = customer.Phone;
+
             string physicalAddressCountryName = string.Empty;
             var contactAddresses = await _customerAddressRepository.GetMultiple(x => x.Customer_Id == customer.Id);
             if (contactAddresses != null && contactAddresses.Any())
