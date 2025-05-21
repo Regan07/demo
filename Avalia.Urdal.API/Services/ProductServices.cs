@@ -888,6 +888,8 @@ namespace Avalia.Urdal.API.Services
                                 supplierProduct.SalesPrice = salesPrice;
                             }
 
+                            supplierProduct.SalesPriceIncVat = supplierProduct.SalesPrice * (supplierProduct.VATId + 100) / 100;
+
                             var newProductObj = await _productRepository.Update(supplierProduct);
                             listOfProductIds.Add(newProductObj);
 
