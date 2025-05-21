@@ -1760,6 +1760,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? HideProjBookedLinkInExprtsRpt { get; set; }
         public virtual bool? AllowMailSending { get; set; }
         public virtual bool? RequireFacilityInterval { get; set; }
+        public virtual string InvoiceStralforsActionId { get; set; }
     }
 
     /// <summary>

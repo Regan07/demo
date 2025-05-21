@@ -91,7 +91,7 @@ namespace Avalia.Urdal.API.Services
         {
             var config = _stralforsAPIConfiguration;
 
-            string actionId = config.ActionId;
+            string actionId = await GetActionId();
             string url = $"outputmanagement/apiomni/v1/invoices/channels/{actionId}";
 
             var result = new List<string>();
@@ -111,7 +111,7 @@ namespace Avalia.Urdal.API.Services
             {
                 var config = _stralforsAPIConfiguration;
 
-                string actionId = config.ActionId;
+                string actionId = await GetActionId();
                 Boolean isTest = config.isTest;
                 string swiftCode = config.SwiftCode;
                 string url = $"outputmanagement/apiomni/v1/invoices{(isTest ? "/true" : "")}";
@@ -170,7 +170,7 @@ namespace Avalia.Urdal.API.Services
                 }
 
                 StralforsRoot root = new StralforsRoot();
-                root.ActionId = config.ActionId;
+                root.ActionId = actionId;
 
                 StralforsDocument document = new StralforsDocument();
 
@@ -1161,6 +1161,20 @@ namespace Avalia.Urdal.API.Services
             text = Regex.Replace(text, @"\n{2,}", "\n\n");
 
             return text.Trim();
+        }
+
+        private async Task<string> GetActionId()
+        {
+            var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
+            var config = _stralforsAPIConfiguration;
+
+            string actionId = config.ActionId;
+            if (systemConfig != null && !string.IsNullOrEmpty(systemConfig.InvoiceStralforsActionId))
+            {
+                actionId = systemConfig.InvoiceStralforsActionId.Trim();
+            }
+
+            return actionId;
         }
     }
 }
