@@ -1445,6 +1445,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 bool isDefaultInspection = systemConfig != null && systemConfig.InspectionBy == Constants.EQUIPMENT_DEFAULT_INSPECTION;
 
                 var allEquipmentDetails = await _equipmentDetailRepository.GetAll();
+                allEquipmentDetails = allEquipmentDetails.OrderBy(x => x.Name).ToList();
                 var allEquipmentDetailTypes = await _equipmentDetailTypeRepository.GetAll();
 
                 var allEquipmentInspectionTypes = await _equipmentInspectionTypesRepository.GetAll();
