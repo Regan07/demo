@@ -248,6 +248,8 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             var allRefrigerents = await _equipmentRefrigerentRepository.GetAll();
 
             var equipmentDetails = await _equipmentDetailRepository.GetAll();
+            equipmentDetails = equipmentDetails.OrderBy(x => x.Name).ToList();
+            
             var equipmentDetailTypes = await _equipmentDetailTypeRepository.GetAll();
 
             var equipmentInspectionTypes = await _equipmentInspectionTypesRepository.GetAll();
@@ -1084,6 +1086,10 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                 if (selectedOption != null)
                                 {
                                     value = selectedOption.label;
+                                }
+                                else
+                                {
+                                    value = string.Empty;
                                 }
                             }
                         }
