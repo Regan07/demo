@@ -1712,19 +1712,22 @@ namespace Avalia.Urdal.API.Controllers
             if (orderEquipment != null)
             {
                 var equipment = await _dBRepository.GetById(orderEquipment.Equipment_Id);
-                EquipmentViewModel model = new EquipmentViewModel();
-                model = _mapper.Map<EquipmentViewModel>(equipment);
-                var modelObj = await equipmentModelRepo.GetSingle(x => x.Id == equipment.Model_Id);
-                if (modelObj != null)
+                if (equipment != null)
                 {
-                    model.Model_Name = modelObj.Name;
+                    EquipmentViewModel model = new EquipmentViewModel();
+                    model = _mapper.Map<EquipmentViewModel>(equipment);
+                    var modelObj = await equipmentModelRepo.GetSingle(x => x.Id == equipment.Model_Id);
+                    if (modelObj != null)
+                    {
+                        model.Model_Name = modelObj.Name;
+                    }
+                    var fabObj = await equipmentFabricateRepo.GetSingle(x => x.Id == equipment.Fabricate_Id);
+                    if (fabObj != null)
+                    {
+                        model.Fabricate_Name = fabObj.Name;
+                    }
+                    return model;
                 }
-                var fabObj = await equipmentFabricateRepo.GetSingle(x => x.Id == equipment.Fabricate_Id);
-                if (fabObj != null)
-                {
-                    model.Fabricate_Name = fabObj.Name;
-                }
-                return model;
             }
             return null;
         }
