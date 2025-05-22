@@ -322,6 +322,10 @@ namespace Avalia.Urdal.API.Services
                 {
                     offerTemplateFooterFileName = "/OrderPDFTemplates/NosoConfimationReportFooterTemplate.txt";
                 }
+                else if (systemConfig.Offer_Report_Pdf_Template_File_Id == 12)
+                {
+                    offerTemplateFooterFileName = "/InvoicePDFTemplates/PdfFooterTemplate_UrdKlima.txt";
+                }
             }
 
             var domain = _authServices.GetDomain();

@@ -21,7 +21,7 @@
     		  font-size: 13px;
     		}
             p {
-            	font-weight: 550;
+            	font-weight: 700;
                 margin-bottom: 0px;
                 line-height: 18px;
                 margin-top: 0px;
