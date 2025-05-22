@@ -1,0 +1,15 @@
+[
+  {
+    "Name": "New Profile",
+    "Projects": [
+      {
+        "Path": "Avalia.Urdal.API\\Avalia.Urdal.API.csproj",
+        "Action": "Start"
+      },
+      {
+        "Path": "DigitoolWorkerService\\DigitoolWorkerService.csproj",
+        "Action": "Start"
+      }
+    ]
+  }
+]
