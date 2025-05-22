@@ -643,13 +643,15 @@ namespace Avalia.Urdal.API.Services
                     lineQty = invoiceParams.IsEinvoice ? Math.Abs(lineQty) : lineQty;
 
                     var baseQty = 1;
+                    var basePrice = Math.Abs(lineSumExVat) / Math.Abs(lineQty);
+                    basePrice = Math.Round(basePrice, 2, MidpointRounding.AwayFromZero);
 
-                    var basePrice = (decimal)0;
-                    var invoiceItemObj = await _invoiceItemRepository.GetById(invoiceItem.InvoiceItem_Id);
-                    if (invoiceItemObj != null)
-                    {
-                        basePrice = (decimal)(invoiceItemObj.Base_Price);
-                    }
+                    //var basePrice = (decimal)0;
+                    //var invoiceItemObj = await _invoiceItemRepository.GetById(invoiceItem.InvoiceItem_Id);
+                    //if (invoiceItemObj != null)
+                    //{
+                    //    basePrice = (decimal)(invoiceItemObj.Base_Price);
+                    //}
 
                     var vat = invoiceItem.Vat ?? 0;
                     vat = invoiceParams.IsEinvoice ? Math.Abs(vat) : vat;

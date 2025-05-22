@@ -42,6 +42,7 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
         private readonly IConnectionStringProvider _connectionStringProvider;
         private readonly IDBBackgroundActionsManager _backgroundActionsManager;
         private readonly ILoggerManager _logger;
+        private string _dbName;
 
         public ShopifyProductServices(IDBRepository<DAL.Models.Product> productRepository,
             IDBRepository<ShopifyCollection> shopifyCollectionRepository,
@@ -73,6 +74,7 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
             _connectionStringProvider = connectionStringProvider;
             _backgroundActionsManager = backgroundActionsManager;
             _logger = logger;
+            _dbName = _authServices.GetDbName();
         }
 
         public ShopifyProductServices(Tenant tenant,
@@ -96,6 +98,7 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
             _mapper = mapper;
             _connectionStringProvider = connectionStringProvider;
             _backgroundActionsManager = backgroundActionsManager;
+            _dbName = tenant.DBName;
         }
 
         public async Task<DAL.Models.Product> SyncProductFromShopify(ShopifySharp.Product shopifyProduct)
@@ -462,8 +465,7 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
             List<int> toBeUpdatedProductIds = variantProductIds;
             if (toBeUpdatedProductIds != null && toBeUpdatedProductIds.Count() > 0)
             {
-                var dbName = _authServices.GetDbName();
-                Hangfire.BackgroundJob.Enqueue(() => _shopifyFixedPriceServices.AddOrUpdateProductsToCatalog(dbName, toBeUpdatedProductIds));
+                Hangfire.BackgroundJob.Enqueue(() => _shopifyFixedPriceServices.AddOrUpdateProductsToCatalog(_dbName, toBeUpdatedProductIds));
             }
 
             return await _productRepository.Update(digitoolProduct);
