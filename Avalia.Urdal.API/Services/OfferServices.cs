@@ -325,7 +325,7 @@ namespace Avalia.Urdal.API.Services
             }
 
             var domain = _authServices.GetDomain();
-            if (domain == "urdklima.no" || domain == "urdklima_no")
+            // if (domain == "urdklima.no" || domain == "urdklima_no")
             {
                 offerTemplateFooterFileName = "/InvoicePDFTemplates/PdfFooterTemplate_UrdKlima.txt";
             }
@@ -350,7 +350,9 @@ namespace Avalia.Urdal.API.Services
             }
 
             footerText = footerText.Replace("{{phone}}", generalSetting.ContactTelephone);
-            footerText = footerText.Replace("{{company_information}}", generalSetting.Company_Information);
+            string companyInformation = (!string.IsNullOrEmpty(generalSetting.Company_Information) ? generalSetting.Company_Information.Replace("\n", "<br />") : "");
+
+            footerText = footerText.Replace("{{company_information}}", companyInformation);
             footerText = footerText.Replace("{{post_address}}", generalSetting.Post_Address);
             footerText = footerText.Replace("{{email}}", generalSetting.ContactEmail);
             footerText = footerText.Replace("{{vat}}", generalSetting.VAT);
