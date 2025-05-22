@@ -1,0 +1,1477 @@
+﻿using DigitoolService.Lib;
+using DigitoolService.Lib.DAL;
+using DigitoolService.Lib.DAL.AdminModels;
+using DigitoolService.Lib.DAL.Interfaces;
+using DigitoolService.Lib.DAL.Models;
+using DigitoolService.Lib.Helper;
+using DigitoolService.Lib.Model;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Graph;
+using Newtonsoft.Json;
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Net.Http;
+using System.Net.Http.Headers;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace Avalia.Urdal.API.Services
+{
+    public class SharePointGraphServices
+    {
+        private readonly IConfiguration _configuration;
+        private readonly GraphAPIConfiguration _graphAPIConfiguration;
+        private readonly IAdminDBRepository<SharePointCredential> _sharePointCredentialsRepository;
+        private readonly IDBRepository<SharePointSetting> _sharePointSettingRepository;
+
+
+        private string _field_Name = "FileLeafRef";
+
+        public SharePointGraphServices(
+            IConfiguration configuration,
+            Tenant tenant)
+        {
+            _configuration = configuration;
+
+            _graphAPIConfiguration = new GraphAPIConfiguration()
+            {
+                ClientId = _configuration["GraphAPI_ClientId"],
+                SecretKey = _configuration["GraphAPI_SecretKey"],
+                SharePointPrincipal = _configuration["GraphAPI_SharePointPrincipal"],
+                Scopes = _configuration["GraphAPI_Scopes"],
+                MSLoginUrl = _configuration["GraphAPI_MSLoginUrl"],
+                MSTokenCreationUrl = _configuration["GraphAPI_MSTokenCreationUrl"],
+                GraphUrlToGetSite = _configuration["GraphAPI_GraphUrlToGetSite"],
+                CallbackUrl = _configuration["GraphAPI_CallbackUrl"],
+                CallbackUrlPWA = _configuration["GraphAPI_CallbackUrlPWA"],
+                CallbackSharePointConfig = _configuration["GraphAPI_CallbackSharePointConfig"],
+            };
+
+            _sharePointCredentialsRepository = new AdminDBRepository<SharePointCredential>(_configuration);
+            _sharePointSettingRepository = new DBRepository<SharePointSetting>(_configuration, tenant);
+        }
+
+        private async Task<SharePointInitializeModel> initialize()
+        {
+            SharePointInitializeModel initModel = new SharePointInitializeModel();
+
+            // var userId = _authServices.GetUserId();
+            // var isSharePointUser = true; // _authServices.IsSharePointUser();
+            // var isSharePointUserFromAnotherDomain = false; // _authServices.IsSharePointUserFromAnotherDomain();
+
+            var sharePointSetting = _sharePointSettingRepository.GetSingle(x => x.Id != 0);
+            if (sharePointSetting != null)
+            {
+                initModel._siteId = sharePointSetting.SiteId;
+                initModel._listId = sharePointSetting.List_Name;
+                initModel._userListId = sharePointSetting.UserListId;
+                initModel._baseFolderId = sharePointSetting.Crm_Base_Folder_Id;
+            }
+            else
+            {
+                throw new Exception("No SharePoint Setting is found!");
+            }
+
+            //string userName = null;
+
+            //SharePointCredential currentUserTokenObj = null;
+
+            //if(!string.IsNullOrEmpty(userName))
+            //{
+            //    currentUserTokenObj = _sharePointCredentialsRepository.GetSingle(x => !string.IsNullOrEmpty(x.Username) && x.Username.ToLower() == userName.ToLower());
+            //}
+
+            //if (currentUserTokenObj != null)
+            //{
+
+            //    bool needToCreateNewToken = false;
+            //    if (currentUserTokenObj.AccessTokenExpiresAt <= DateTime.Now)
+            //    {
+            //        needToCreateNewToken = true;
+            //    }
+            //    else
+            //    {
+            //        initModel._accessToken = currentUserTokenObj.AccessToken;
+            //    }
+            //    if (needToCreateNewToken)
+            //    {
+            //        string clientId = _graphAPIConfiguration.ClientId;
+            //        string secretKey = _graphAPIConfiguration.SecretKey;
+            //        string callBackUrl = _graphAPIConfiguration.CallbackUrl;
+            //        string refreshToken = currentUserTokenObj.RefreshToken;
+            //        string scopes = _graphAPIConfiguration.Scopes;
+            //        string url = _graphAPIConfiguration.MSTokenCreationUrl;
+
+            //        var authResult = await GraphTokenHelper.GetAccessTokenWithRefreshToken(url, clientId, secretKey, refreshToken, callBackUrl, scopes);
+            //        if (authResult != null && !string.IsNullOrEmpty(authResult.AccessToken))
+            //        {
+
+            //            var expiresIn = DateTime.Now.AddSeconds(authResult.ExpiresIn).AddMinutes(-5); // adding -5 mins for safety
+            //            currentUserTokenObj.AccessToken = authResult.AccessToken;
+            //            currentUserTokenObj.RefreshToken = authResult.RefreshToken;
+            //            currentUserTokenObj.AccessTokenExpiresAt = expiresIn;
+
+            //            initModel._accessToken = currentUserTokenObj.AccessToken;
+
+            //            _sharePointCredentialsRepository.Update(currentUserTokenObj);
+            //        }
+            //    }
+
+            //}
+            //else
+            {
+                //he must be either a normal user or sharepoint user from another domain so user the system admin credentials for him
+
+                if (sharePointSetting.AccessTokenExpiresAt == null || sharePointSetting.AccessTokenExpiresAt <= DateTime.Now)
+                {
+                    if (string.IsNullOrEmpty(sharePointSetting.RefreshToken))
+                    {
+                        Log.Error("System admin's refresh token is missing! Please contact your admin.");
+                        throw new Exception("System admin's refresh token is missing! Please contact your admin.");
+                    }
+
+                    string clientId = _graphAPIConfiguration.ClientId;
+                    string secretKey = _graphAPIConfiguration.SecretKey;
+                    string callBackUrl = _graphAPIConfiguration.CallbackUrl;
+                    string refreshToken = sharePointSetting.RefreshToken;
+                    string scopes = _graphAPIConfiguration.Scopes;
+                    string url = _graphAPIConfiguration.MSTokenCreationUrl;
+                    var authResult = await GraphTokenHelper.GetAccessTokenWithRefreshToken(url, clientId, secretKey, refreshToken, callBackUrl, scopes);
+                    if (authResult != null && !string.IsNullOrEmpty(authResult.AccessToken))
+                    {
+                        initModel._accessToken = authResult.AccessToken;
+
+                        sharePointSetting.AccessToken = authResult.AccessToken;
+                        sharePointSetting.AccessTokenExpiresAt = DateTime.Now.AddSeconds(authResult.ExpiresIn).AddMinutes(-5);//adding -5 mins for safety
+                        sharePointSetting.RefreshToken = authResult.RefreshToken;
+                        sharePointSetting.RefreshTokenValidFrom = DateTime.Now;
+                        _sharePointSettingRepository.Update(sharePointSetting);
+                    }
+                    else
+                    {
+                        Log.Error("Something went wrong when trying to generate sharepoint access token!");
+                        throw new Exception("Something went wrong when trying to generate sharepoint access token!");
+                    }
+                }
+                else
+                {
+                    initModel._accessToken = sharePointSetting.AccessToken;
+                }
+
+
+                var authProvider = new DelegateAuthenticationProvider(
+                (requestMessage) =>
+                {
+                    requestMessage.Headers.Authorization = new AuthenticationHeaderValue("bearer", initModel._accessToken);
+                    return Task.FromResult(0);
+                });
+                initModel._graphClient = new GraphServiceClient(authProvider);
+                return initModel;
+            }
+        }
+
+        public async Task<Microsoft.Graph.User> GetCurrentUser()
+        {
+            var init = await initialize();
+            var user = await init._graphClient.Me.Request().GetAsync();
+            return user;
+        }
+
+
+        public async Task<List<SharePointUser>> GetUsers()
+        {
+            var init = await initialize();
+            List<SharePointUser> sharePointUsers = new List<SharePointUser>();
+
+            //var userItems = await init._graphClient.Sites[init._siteId].Lists["User Information List"].Items.Request(queryOptions).Select("id,name").GetAsync();
+
+            var users = await init._graphClient.Users.Request().GetAsync();
+            foreach (var item in users)
+            {
+                //_logger.LogInfo($"User: {item.Title}, username : {item.Email}" );//, namedid = {item.UserId.NameIdIssuer} 
+                SharePointUser sharePointUser = new SharePointUser();
+                sharePointUser.Id = item.Id;
+                sharePointUser.Email = item.UserPrincipalName;//item.Mail;
+                sharePointUser.Name = item.DisplayName;
+                sharePointUsers.Add(sharePointUser);
+            }
+
+            return sharePointUsers;
+        }
+
+        public async Task<List<SharePointUserLookup>> GetSiteUsers()
+        {
+            var init = await initialize();
+            List<SharePointUserLookup> sharePointUsers = new List<SharePointUserLookup>();
+
+            if (!string.IsNullOrEmpty(init._userListId))
+            {
+                var queryOptions = new List<QueryOption>()
+            {
+                new QueryOption("expand", "fields")
+            };
+                var users = await init._graphClient.Sites[init._siteId].Lists[init._userListId].Items.Request(queryOptions).Select("id,name").GetAsync();
+                foreach (var item in users)
+                {
+                    if (item.Fields != null && item.Fields.AdditionalData != null && item.Fields.AdditionalData.Count > 0)
+                    {
+                        var fieldData = item.Fields.AdditionalData;
+                        if (fieldData.ContainsKey("ContentType") && fieldData["ContentType"] != null && fieldData["ContentType"].ToString() == "Person")
+                        {
+                            SharePointUserLookup sharePointUser = new SharePointUserLookup();
+                            sharePointUser.Id = item.Id;
+                            if (fieldData.ContainsKey("Title") && fieldData["Title"] != null)
+                            {
+                                sharePointUser.Name = fieldData["Title"].ToString();
+                            }
+                            sharePointUsers.Add(sharePointUser);
+                        }
+                    }
+
+                }
+            }
+
+            return sharePointUsers;
+        }
+
+        public async Task<List<SharePointSite>> GetSites()
+        {
+            var init = await initialize();
+            List<SharePointSite> result = new List<SharePointSite>();
+            var sites = await init._graphClient.Sites.Request().GetAsync();
+            if (sites != null)
+            {
+                foreach (var item in sites)
+                {
+                    SharePointSite sharePointSite = new SharePointSite();
+                    sharePointSite.Id = item.Id;
+                    sharePointSite.Title = item.DisplayName;
+                    sharePointSite.Url = item.WebUrl;
+                    result.Add(sharePointSite);
+                }
+            }
+            return result;
+        }
+
+        public async Task GetCurrentUserMemberOf()
+        {
+            var init = await initialize();
+            var memberOf = await init._graphClient.Me.MemberOf.Request().GetAsync();
+        }
+
+        public async Task<SharePointFolder> GetFolder(string id)
+        {
+            try
+            {
+                var init = await initialize();
+                var item = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[id].Request().GetAsync();
+                return mapFolderToModel(item);
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
+        public async Task<List<SharePointFolder>> GetRootFolders()
+        {
+            var init = await initialize();
+            List<SharePointFolder> sharePointFolders = new List<SharePointFolder>();
+            var results = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Root.Children.Request().GetAsync();
+            var rootItems = results.Where(x => x.Folder != null);
+            if (rootItems != null)
+            {
+                foreach (var item in rootItems)
+                {
+                    if (item.Folder != null)
+                    {
+                        sharePointFolders.Add(mapFolderToModel(item));
+                    }
+                }
+            }
+            return sharePointFolders;
+        }
+
+        public async Task<List<SharePointFolder>> GetChildrenFolders(string id)
+        {
+            var init = await initialize();
+            List<SharePointFolder> sharePointFolders = new List<SharePointFolder>();
+            var results = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[id].Children.Request().GetAsync();
+            var items = results.Where(x => x.Folder != null);
+            if (items != null)
+            {
+                foreach (var item in items)
+                {
+                    if (item.Folder != null)
+                    {
+                        sharePointFolders.Add(mapFolderToModel(item));
+                    }
+                }
+            }
+            return sharePointFolders;
+        }
+
+        public async Task<List<SharePointDocument>> GetChildrenDocuments(string id)
+        {
+            var init = await initialize();
+            List<SharePointDocument> sharePointDocuments = new List<SharePointDocument>();
+            var result = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[id].Children.Request().GetAsync();
+            var items = result.Where(x => x.File != null);
+            if (items != null)
+            {
+                foreach (var item in items)
+                {
+                    if (item.File != null)
+                    {
+                        SharePointDocument document = new SharePointDocument();
+
+                        document.Id = item.Id;
+                        if (item.File != null)
+                        {
+                            document.Mimetype = item.File.MimeType;
+                        }
+                        document.Name = item.Name;
+                        document.Path = item.WebUrl;
+                        document.WebUrl = item.WebUrl;
+                        document.Properties = new List<SharePointProperty>();
+                        sharePointDocuments.Add(document);
+                    }
+                }
+            }
+            return sharePointDocuments;
+        }
+
+        public async Task<List<SharePointDocument>> GetDocumentsFromAllFolderLayers(string parentId, List<SharePointDocument> sharePointDocuments)
+        {
+            var init = await initialize();
+            var items = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[parentId].Children.Request().GetAsync();
+            if (items != null)
+            {
+                foreach (var item in items)
+                {
+
+                    if (item.File != null)
+                    {
+                        SharePointDocument document = new SharePointDocument();
+
+                        document.Id = item.Id;
+                        if (item.File != null)
+                        {
+                            document.Mimetype = item.File.MimeType;
+                        }
+                        document.Name = item.Name;
+                        document.Path = item.WebUrl;
+                        document.WebUrl = item.WebUrl;
+                        document.Properties = new List<SharePointProperty>();
+                        sharePointDocuments.Add(document);
+                    }
+                    else
+                    {
+                        //if it is a folder, then call it in recursive
+                        await GetDocumentsFromAllFolderLayers(item.Id, sharePointDocuments);
+                    }
+                }
+            }
+            return sharePointDocuments;
+        }
+
+        public async Task<SharePointMultiFolderItems> GetMultiFoldersItems(string id, List<string> childrenIds)
+        {
+            var init = await initialize();
+            if (string.IsNullOrEmpty(id) || id == "null")
+            {
+                return new SharePointMultiFolderItems();
+            }
+
+            SharePointMultiFolderItems result = new SharePointMultiFolderItems();
+
+            List<string> properties = new List<string>();
+            var settings = _sharePointSettingRepository.GetSingle(x => x.Id != 0);
+            if (settings != null && !string.IsNullOrEmpty(settings.Properties))
+            {
+                properties = JsonConvert.DeserializeObject<List<string>>(settings.Properties);
+            }
+            result.ParentFolderItems = await GetFolderItems(id);
+            result.ChildrenFolderItems = new List<SharePointFolderItems>();
+            foreach (var childrenId in childrenIds)
+            {
+                var item = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[childrenId].Request().GetAsync();
+                if (item != null)
+                {
+                    SharePointFolderItems sharePointFolderItems = new SharePointFolderItems();
+                    sharePointFolderItems.Folder_Id = item.Id;
+                    sharePointFolderItems.Folder_Name = item.Name;
+                    sharePointFolderItems.Items = await GetFolderItems(item.Id);
+                    result.ChildrenFolderItems.Add(sharePointFolderItems);
+                }
+
+            }
+            return result;
+        }
+
+
+        public async Task<string> GetFilePath(string id)
+        {
+            try
+            {
+                var init = await initialize();
+                var item = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[id].Request().GetAsync();
+
+                string dskFilePath = System.IO.Path.Combine(CommonHelper.GetTempFolderPath(), item.Name);
+                return dskFilePath;
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
+        public async Task<SharePointFolder> FindFolder(string parent_id, string name)
+        {
+            var init = await initialize();
+            name = getSafeName(name);
+
+            if (string.IsNullOrEmpty(parent_id))
+            {
+                parent_id = init._baseFolderId;
+            }
+            var result = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[parent_id].Children.Request().GetAsync();
+            var items = result.Where(x => x.Folder != null);
+            if (items != null)
+            {
+                if (items.Count() > 0)
+                {
+                    var folder = items.FirstOrDefault(x => x.Name == name);
+                    return mapFolderToModel(folder);
+                }
+                return null;
+            }
+            return null;
+        }
+
+        public async Task<SharePointFolder> GetBaseFolder()
+        {
+            var init = await initialize();
+            var item = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[init._baseFolderId].Request().GetAsync();
+            if (item != null)
+            {
+                return mapFolderToModel(item);
+            }
+            return null;
+        }
+
+        public async Task<List<SharePointItem>> ReadAllItemsFromRootFolder(string id)
+        {
+            List<SharePointItem> sharePointItems = await GetFolderItems(id);
+
+            var result = CommonHelper.Clone(sharePointItems);
+
+            foreach(var sharePointItem in sharePointItems)
+            {
+                if (!sharePointItem.Is_Document && sharePointItem.ChildCount > 0)
+                {
+                    var childItems = await ReadAllItemsFromRootFolder(sharePointItem.Id);
+                    result.AddRange(childItems);
+                }
+            }
+
+            return result;
+        }
+
+        public async Task<List<SharePointItem>> GetFolderItems(string id)
+        {
+            var init = await initialize();
+            List<SharePointItem> sharePointItems = new List<SharePointItem>();
+            if (string.IsNullOrEmpty(id) || id == "null")
+            {
+                return sharePointItems;
+            }
+            List<string> properties = new List<string>();
+            var sharePointSetting = _sharePointSettingRepository.GetSingle(x => x.Id != 0);
+            if (sharePointSetting != null && !string.IsNullOrEmpty(sharePointSetting.Properties))
+            {
+                properties = JsonConvert.DeserializeObject<List<string>>(sharePointSetting.Properties);
+            }
+
+            var queryOptions = new List<QueryOption>()
+            {
+                new QueryOption("expand", "listItem")
+            };
+
+            var items = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[id].Children.Request(queryOptions).GetAsync();
+            if (items != null)
+            {
+                foreach (var item in items)
+                {
+                    SharePointItem sharePointItem = new SharePointItem();
+                    sharePointItem.Id = item.Id;
+                    sharePointItem.Name = item.Name;
+                    sharePointItem.WebUrl = item.WebUrl;
+
+                    if (item.Folder != null)
+                    {
+                        sharePointItem.Is_Document = false;
+                        sharePointItem.ChildCount = item.Folder.ChildCount ?? 0;
+
+                    }
+                    else if (item.File != null)
+                    {
+                        sharePointItem.Is_Document = true;
+                        sharePointItem.Mimetype = item.File.MimeType;
+
+                        if (item.AdditionalData != null && item.AdditionalData.ContainsKey("@microsoft.graph.downloadUrl"))
+                        {
+                            sharePointItem.DownloadUrl = item.AdditionalData["@microsoft.graph.downloadUrl"].ToString();
+                        }
+                    }
+
+                    if (item.ListItem != null && item.ListItem.Fields != null && item.ListItem.Fields.AdditionalData != null)
+                    {
+                        sharePointItem.Properties = new List<SharePointProperty>();
+                        foreach (var property in properties)
+                        {
+                            SharePointProperty sharePointProperty = new SharePointProperty();
+                            sharePointProperty.Name = property;
+                            if (item.ListItem.Fields.AdditionalData.ContainsKey(property))
+                            {
+                                sharePointProperty.Value = item.ListItem.Fields.AdditionalData[property];
+                            }
+                            sharePointItem.Properties.Add(sharePointProperty);
+                        }
+                    }
+
+                    if (item.ParentReference != null) //
+                    {
+                        sharePointItem.ParentFolderId = item.ParentReference.Id;
+                    }
+
+                    sharePointItems.Add(sharePointItem);
+                }
+            }
+            return sharePointItems;
+        }
+
+        public async Task<List<SharePointIdAndNameModel>> GetLists()
+        {
+            var init = await initialize();
+            List<SharePointIdAndNameModel> listsResult = new List<SharePointIdAndNameModel>();
+            var lists = await init._graphClient.Sites[init._siteId].Lists.Request().GetAsync();
+            if (lists != null)
+            {
+                foreach (var item in lists)
+                {
+                    SharePointIdAndNameModel list = new SharePointIdAndNameModel();
+                    list.Id = item.Id;
+                    list.Name = item.Name;
+                    listsResult.Add(list);
+                }
+            }
+            return listsResult;
+        }
+
+        public async Task<SharePointFolder> CreateFolder(string parent_id, string name)
+        {
+            var init = await initialize();
+            name = getSafeName(name);
+            if (string.IsNullOrEmpty(parent_id))
+            {
+                parent_id = init._baseFolderId;
+            }
+            var driveItem = new DriveItem
+            {
+                Name = name,
+                Folder = new Folder
+                {
+                },
+                AdditionalData = new Dictionary<string, object>()
+                {
+                    {"@microsoft.graph.conflictBehavior", "replace"}
+                }
+            };
+            var newFolder = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[parent_id].Children.Request().AddAsync(driveItem);
+            return mapFolderToModel(newFolder);
+        }
+
+        public async Task<List<SharePointDocument>> UploadFile(string parent_id, List<string> filePaths,
+            Dictionary<string, object> properties)//incomplete
+        {
+            var init = await initialize();
+            List<SharePointDocument> sharePointDocuments = new List<SharePointDocument>();
+            if (properties == null)
+            {
+                properties = new Dictionary<string, object>();
+            }
+            List<string> uploadedDocNames = new List<string>();
+            foreach (var filePath in filePaths)
+            {
+                if (uploadedDocNames != null && uploadedDocNames.Count > 0)
+                {
+                    string fileExtension = Path.GetExtension(filePath);
+                    properties = makeSureUniqueNameInProperties(uploadedDocNames, properties, fileExtension);
+                }
+
+                DriveItem item = null;
+                long length = new System.IO.FileInfo(filePath).Length;
+                if (length < 4 * 1024)
+                {
+                    //this is a small size file
+                    item = await uploadSmallFile(parent_id, filePath);
+                }
+                else
+                {
+                    //this is a big size file
+                    item = await uploadBigFile(parent_id, filePath);
+                }
+
+                if (item == null)
+                {
+                    throw new Exception("Unable to upload! Something went wrong.");
+                }
+
+                var fieldValueSet = new FieldValueSet
+                {
+                    AdditionalData = properties
+                };
+
+                SharePointDocument sharePointDocument = new SharePointDocument();
+                sharePointDocument.Id = item.Id;
+                sharePointDocument.Mimetype = item.File.MimeType;
+                sharePointDocument.Name = item.Name;
+                sharePointDocument.Path = item.WebUrl;
+                sharePointDocument.WebUrl = item.WebUrl;
+                //sharePointDocument.Properties = item.
+                sharePointDocuments.Add(sharePointDocument);
+                try
+                {
+                    string docGuid = getItemGuid(item);
+                    var docUpdated = await init._graphClient.Sites[init._siteId].Lists[init._listId].Items[docGuid].Fields.Request().UpdateAsync(fieldValueSet);
+                    if (docUpdated != null && docUpdated.AdditionalData != null
+                        && docUpdated.AdditionalData.ContainsKey(_field_Name)
+                        && docUpdated.AdditionalData[_field_Name] != null)
+                    {
+                        uploadedDocNames.Add(docUpdated.AdditionalData[_field_Name].ToString());
+                    }
+                }
+                catch
+                {
+                    //handling the issue for same name issue
+                }
+
+
+            }
+            return sharePointDocuments;
+        }
+
+        private async Task<DriveItem> uploadSmallFile(string parent_id, string filePath)
+        {
+            var init = await initialize();
+            using (var fileStream = System.IO.File.OpenRead(filePath))
+            {
+                var item = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[parent_id]
+                                .ItemWithPath(Path.GetFileName(filePath)).Content.Request()
+                                .PutAsync<DriveItem>(fileStream);
+                return item;
+            }
+        }
+
+        private async Task<DriveItem> uploadBigFile(string parent_id, string filePath)
+        {
+            var init = await initialize();
+            using (var fileStream = System.IO.File.OpenRead(filePath))
+            {
+                // Use properties to specify the conflict behavior
+                // in this case, replace
+                var uploadProps = new DriveItemUploadableProperties
+                {
+                    ODataType = null,
+                    AdditionalData = new Dictionary<string, object>
+                    {
+                        { "@microsoft.graph.conflictBehavior", "rename" }
+                    }
+                };
+
+                // Create the upload session
+                // itemPath does not need to be a path to an existing item
+                var uploadSession = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[parent_id]
+                                .ItemWithPath(Path.GetFileName(filePath))
+                    .CreateUploadSession(uploadProps)
+                    .Request()
+                    .PostAsync();
+
+                // Max slice size must be a multiple of 320 KiB
+                int maxSliceSize = 320 * 1024;
+                var fileUploadTask = new LargeFileUploadTask<DriveItem>(uploadSession, fileStream, maxSliceSize);
+
+                // Create a callback that is invoked after each slice is uploaded
+                //IProgress<long> progress = new Progress<long>(prog =>
+                //{
+                //    Console.WriteLine($"Uploaded {prog} bytes of {fileStream.Length} bytes");
+                //});
+
+                try
+                {
+                    // Upload the file
+                    var uploadResult = await fileUploadTask.UploadAsync();
+
+                    if (uploadResult.UploadSucceeded)
+                    {
+                        // Console.WriteLine($"Upload complete, item ID: {uploadResult.ItemResponse.Id}");
+                        return uploadResult.ItemResponse;
+                    }
+                    else
+                    {
+                        Console.WriteLine("Upload failed");
+                    }
+                }
+                catch (ServiceException ex)
+                {
+                    Console.WriteLine($"Error uploading: {ex.ToString()}");
+                }
+            }
+            return null;
+        }
+        private async Task<DriveItem> uploadBigFileCoBuilder(string parent_id, MemoryStream fileStream, string fileName)
+        {
+            var init = await initialize();
+            // Use properties to specify the conflict behavior
+            // in this case, replace
+            var uploadProps = new DriveItemUploadableProperties
+            {
+                ODataType = null,
+                AdditionalData = new Dictionary<string, object>
+                    {
+                        { "@microsoft.graph.conflictBehavior", "rename" }
+                    }
+            };
+
+            // Create the upload session
+            // itemPath does not need to be a path to an existing item
+            var uploadSession = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[parent_id]
+                            .ItemWithPath(fileName)
+                .CreateUploadSession(uploadProps)
+                .Request()
+                .PostAsync();
+
+            // Max slice size must be a multiple of 320 KiB
+            int maxSliceSize = 320 * 1024;
+            var fileUploadTask =
+                new LargeFileUploadTask<DriveItem>(uploadSession, fileStream, maxSliceSize);
+
+            // Create a callback that is invoked after each slice is uploaded
+            //IProgress<long> progress = new Progress<long>(prog =>
+            //{
+            //    Console.WriteLine($"Uploaded {prog} bytes of {fileStream.Length} bytes");
+            //});
+
+            try
+            {
+                // Upload the file
+                var uploadResult = await fileUploadTask.UploadAsync();
+
+                if (uploadResult.UploadSucceeded)
+                {
+                    // Console.WriteLine($"Upload complete, item ID: {uploadResult.ItemResponse.Id}");
+                    return uploadResult.ItemResponse;
+                }
+                else
+                {
+                    Console.WriteLine("Upload failed");
+                }
+            }
+            catch (ServiceException ex)
+            {
+                Console.WriteLine($"Error uploading: {ex.ToString()}");
+            }
+            return null;
+        }
+
+        private string getUniqueFileName(List<string> availableNames, string fileName, string ext, int count)
+        {
+            string existingObj = availableNames.FirstOrDefault(x => x.Equals(fileName + ext));
+
+            if (existingObj != null)
+            {
+                count++;
+                string newName = Path.GetFileNameWithoutExtension(existingObj);
+                if (newName.Contains($"({count - 1})"))
+                {
+                    newName = newName.Replace($"({count - 1})", $"({count})") + Path.GetExtension(fileName);
+                }
+                else
+                {
+                    newName = $"{newName} ({count}){Path.GetExtension(fileName)}";
+                }
+                fileName = getUniqueFileName(availableNames, newName, ext, count);
+            }
+            return fileName;
+        }
+
+        private Dictionary<string, object> makeSureUniqueNameInProperties(List<string> trackedNames, Dictionary<string, object> properties, string ext)
+        {
+            if (properties.ContainsKey(_field_Name) && properties[_field_Name] != null)
+            {
+                var value = properties[_field_Name].ToString();
+                if (!string.IsNullOrEmpty(value))
+                {
+                    value = getUniqueFileName(trackedNames, value, ext, 0);
+                    properties[_field_Name] = value;
+                }
+            }
+            return properties;
+        }
+
+        //public void CopyFolder(string sourceFolderId, string destFolderId)
+        //{
+        //    var drive = _graphClient.Sites[_siteId].Lists[_listId].Drive.Request().GetAsync().Result;
+        //    var parentReference = new ItemReference
+        //    {
+        //        DriveId = drive.Id,
+        //        Id = destFolderId
+        //    };
+        //    _graphClient.Sites[_siteId].Lists[_listId].Drive.Items[sourceFolderId].Copy(null, parentReference);
+        //}
+
+        public async Task CopyFolder(string sourceFolderId, string destFolderId)
+        {
+            var init = await initialize();
+            if (init._graphClient == null)
+            {
+                return;
+            }
+            var drive = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Request().GetAsync();
+            var parentReference = new ItemReference
+            {
+                DriveId = drive.Id,
+                Id = destFolderId
+            };
+
+            var items = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[sourceFolderId].Children.Request().GetAsync();
+            if (items != null && items.Count > 0)
+            {
+                foreach (var item in items)
+                {
+                    var copyEventRequest = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[item.Id].Copy(null, parentReference).Request().PostAsync();//.GetHttpRequestMessage();
+                }
+            }
+        }
+
+        public async Task CopyFile(string sourceFileId, string destFolderId, bool isReplace = false)
+        {
+            var init = await initialize();
+            if (init._graphClient == null)
+            {
+                return;
+            }
+
+
+            var drive = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Request().GetAsync();
+            var parentReference = new ItemReference
+            {
+                DriveId = drive.Id,
+                Id = destFolderId
+            };
+
+            string conflictBehaviour = isReplace ? "replace" : "rename";
+
+            List<QueryOption> options = new List<QueryOption>
+            {
+                new QueryOption("@microsoft.graph.conflictBehavior", conflictBehaviour)
+            };
+
+            var copyEventRequest = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[sourceFileId].Copy(null, parentReference).Request(options).PostAsync();
+        }
+
+        public async Task CopyFolderAndDocuments(string destFolderId, List<SharePointCopyFolderAndDocModel> models)
+        {
+            var init = await initialize();
+            if (init._graphClient == null)
+            {
+                return;
+            }
+            var drive = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Request().GetAsync();
+            var parentReference = new ItemReference
+            {
+                DriveId = drive.Id,
+                Id = destFolderId
+            };
+            foreach (var item in models)
+            {
+                await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[item.Id].Copy(null, parentReference).Request().PostAsync();
+            }
+        }
+
+        public async Task<SharePointFolder> FindOrCreateFolder(string parent_id, string name)
+        {
+            var init = await initialize();
+            name = getSafeName(name);
+
+            if (string.IsNullOrEmpty(parent_id))
+            {
+                parent_id = init._baseFolderId;
+            }
+
+            return await CreateFolder(parent_id, name);
+        }
+
+        public async Task FindOrCreateFolders(string parent_id, List<string> names)
+        {
+            var init = await initialize();
+            if (init._graphClient == null)
+            {
+                return;
+            }
+            List<string> safeNames = new List<string>();
+            foreach (var item in names)
+            {
+                var name = getSafeName(item);
+                safeNames.Add(name);
+            }
+
+            if (string.IsNullOrEmpty(parent_id))
+            {
+                parent_id = init._baseFolderId;
+            }
+
+
+            if (safeNames.Count > 20)
+            {
+                int limit = 20;
+                var totalPages = (safeNames.Count / limit);
+                for (int i = 0; i <= totalPages; i++)
+                {
+                    var skip = i == 0 ? i : i * limit;
+                    var namesListWithRange = safeNames.Skip(skip).Take(limit).ToList();
+                    if (namesListWithRange.Count > 0)
+                    {
+                        // Build the batch
+                        var batchRequestContent = new BatchRequestContent();
+
+                        foreach (var name in namesListWithRange)
+                        {
+                            var driveItem = new DriveItem
+                            {
+                                Name = name,
+                                Folder = new Folder
+                                {
+                                },
+                                AdditionalData = new Dictionary<string, object>()
+                                {
+                                    {"@microsoft.graph.conflictBehavior", "replace"}
+                                }
+                            };
+                            var addEventRequest = init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[parent_id].Children.Request().GetHttpRequestMessage();
+
+                            var jsonContent = init._graphClient.HttpProvider.Serializer.SerializeAsJsonContent(driveItem);
+                            addEventRequest.Method = HttpMethod.Post;
+                            addEventRequest.Content = jsonContent;
+
+                            var addEventRequestId = batchRequestContent.AddBatchRequestStep(addEventRequest);
+                        }
+
+
+                        var returnedResponse = await init._graphClient.Batch.Request().PostAsync(batchRequestContent);
+                    }
+                }
+
+            }
+            else
+            {
+                // Build the batch
+                var batchRequestContent = new BatchRequestContent();
+
+                foreach (var name in safeNames)
+                {
+                    var driveItem = new DriveItem
+                    {
+                        Name = name,
+                        Folder = new Folder
+                        {
+                        },
+                        AdditionalData = new Dictionary<string, object>()
+                    {
+                        {"@microsoft.graph.conflictBehavior", "replace"}
+                    }
+                    };
+                    var addEventRequest = init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[parent_id].Children.Request().GetHttpRequestMessage();
+
+                    var jsonContent = init._graphClient.HttpProvider.Serializer.SerializeAsJsonContent(driveItem);
+                    addEventRequest.Method = HttpMethod.Post;
+                    addEventRequest.Content = jsonContent;
+
+                    var addEventRequestId = batchRequestContent.AddBatchRequestStep(addEventRequest);
+                }
+
+                var returnedResponse = await init._graphClient.Batch.Request().PostAsync(batchRequestContent);
+            }
+
+        }
+
+        public async Task<bool> RenameFolder(string id, string name)
+        {
+            var init = await initialize();
+            var driveItem = new DriveItem
+            {
+                Name = name
+            };
+            var updatedFolder = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[id].Request().UpdateAsync(driveItem);
+            return true;
+        }
+
+        public async Task<SharePointDocument> UpdateDocumentMetaData(string id, Dictionary<string, object> properties)
+        {
+            var init = await initialize();
+            var item = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[id].Request().GetAsync();
+            var docGuid = getItemGuid(item);
+            var fieldValueSet = new FieldValueSet
+            {
+                AdditionalData = properties
+            };
+            var docUpdated = await init._graphClient.Sites[init._siteId].Lists[init._listId].Items[docGuid].Fields.Request().UpdateAsync(fieldValueSet);
+            SharePointDocument sharePointDocument = new SharePointDocument();
+            sharePointDocument.Id = item.Id;
+            sharePointDocument.Mimetype = item.File.MimeType;
+            sharePointDocument.Name = item.Name;
+            sharePointDocument.Path = item.WebUrl;
+            sharePointDocument.WebUrl = item.WebUrl;
+            return sharePointDocument;
+        }
+
+        public async Task<SharePointDocument> GetDocument(string id)//incomplete
+        {
+            var init = await initialize();
+            SharePointDocument document = new SharePointDocument();
+
+            var item = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[id].Request().GetAsync();
+            document.Id = item.Id;
+            if (item.File != null)
+            {
+                document.Mimetype = item.File.MimeType;
+            }
+            document.Name = item.Name;
+            document.Path = item.WebUrl;
+            document.WebUrl = item.WebUrl;
+            document.Properties = new List<SharePointProperty>();
+
+            return document;
+        }
+
+        public async Task<SharePointFolder> GetParentFolderOfDocument(string id)
+        {
+            var init = await initialize();
+            SharePointFolder folder = new SharePointFolder();
+            var item = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[id].Request().GetAsync();
+            if (item.ParentReference != null)
+            {
+                folder.Id = item.ParentReference.Id;
+                folder.Name = item.ParentReference.Name;
+                var path = item.ParentReference.Path.Split(new string[] { "root:" }, StringSplitOptions.None);
+                if (path.Count() > 1) folder.ParentPath = path[1];
+            }
+            return folder;
+        }
+
+        public async Task<string> DownloadFile(string id, string downloadPath = null, string fileNamePrefix = null)
+        {
+            var init = await initialize();
+            var item = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[id].Request().GetAsync();
+            var itemContent = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[id].Content.Request().GetAsync();
+            if (item == null) return null;
+            if (string.IsNullOrEmpty(downloadPath))
+            {
+                downloadPath = CommonHelper.GetTempFolderPath();
+            }
+            if (!System.IO.Directory.Exists(downloadPath))
+            {
+                System.IO.Directory.CreateDirectory(downloadPath);
+            }
+            var fileName = string.IsNullOrEmpty(fileNamePrefix) ? item.Name : $"{fileNamePrefix}{item.Name}";
+            string dskFilePath = Path.Combine(downloadPath, fileName);
+            using (FileStream Local_stream = System.IO.File.Open(dskFilePath, FileMode.Create, FileAccess.ReadWrite))
+            {
+                var Sp_Stream = itemContent;
+                //open the file stream and write the file 
+                Sp_Stream.CopyTo(Local_stream);
+            }
+
+            return dskFilePath;
+        }
+
+        public async Task<Stream> DownloadFile_GetStream(string id, string downloadPath = null)
+        {
+            var init = await initialize();
+            var item = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[id].Request().GetAsync();
+            var itemContent = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[id].Content.Request().GetAsync();
+            Stream _fileData = null;
+            if (item == null) return null;
+            if (string.IsNullOrEmpty(downloadPath))
+            {
+                downloadPath = CommonHelper.GetTempFolderPath();
+            }
+            string dskFilePath = System.IO.Path.Combine(downloadPath, item.Name);
+            using (System.IO.FileStream Local_stream = System.IO.File.Open(dskFilePath, System.IO.FileMode.Create, System.IO.FileAccess.ReadWrite))
+            {
+                _fileData = Local_stream;
+            }
+            return _fileData;
+        }
+
+        public async Task<SharePointDocument> UploadFileVersion(string document_id, string filePath, Dictionary<string, object> properties)
+        {
+            if (properties == null)
+            {
+                properties = new Dictionary<string, object>();
+            }
+
+            var init = await initialize();
+            SharePointDocument sharePointDocument = new SharePointDocument();
+            if (properties == null)
+            {
+                properties = new Dictionary<string, object>();
+            }
+            List<string> uploadedDocNames = new List<string>();
+            if (uploadedDocNames != null && uploadedDocNames.Count > 0)
+            {
+                string fileExtension = Path.GetExtension(filePath);
+                properties = makeSureUniqueNameInProperties(uploadedDocNames, properties, fileExtension);
+            }
+
+                        try
+            {
+                var stream = new System.IO.MemoryStream(System.IO.File.ReadAllBytes(filePath));
+
+                DriveItem item = init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[document_id].Content
+                    .Request()
+                    .PutAsync<DriveItem>(stream).Result;
+
+                if (item == null)
+                {
+                    throw new Exception("Unable to upload! Something went wrong.");
+                }
+                var fieldValueSet = new FieldValueSet
+                {
+                    AdditionalData = properties
+                };
+                sharePointDocument.Id = item.Id;
+                sharePointDocument.Mimetype = item.File.MimeType;
+                sharePointDocument.Name = item.Name;
+                sharePointDocument.Path = item.WebUrl;
+                sharePointDocument.WebUrl = item.WebUrl;
+                //sharePointDocument.Properties = item.
+                try
+                {
+                    string docGuid = getItemGuid(item);
+                    var docUpdated = await init._graphClient.Sites[init._siteId].Lists[init._listId].Items[docGuid].Fields.Request().UpdateAsync(fieldValueSet);
+                    if (docUpdated != null && docUpdated.AdditionalData != null
+                        && docUpdated.AdditionalData.ContainsKey(_field_Name)
+                        && docUpdated.AdditionalData[_field_Name] != null)
+                    {
+                        uploadedDocNames.Add(docUpdated.AdditionalData[_field_Name].ToString());
+                    }
+                }
+                catch
+                {
+                    //handling the issue for same name issue
+                }
+            } catch (Exception ex)
+            {
+                throw new Exception(ex.ToString());
+            }
+
+            return sharePointDocument;
+        }
+
+        public async Task<bool> Delete(string id)
+        {
+            var init = await initialize();
+            await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[id].Request().DeleteAsync();
+            return true;
+        }
+
+        public async Task<bool> DeleteMultiple(List<string> ids)
+        {
+            var init = await initialize();
+            foreach (var id in ids)
+            {
+                await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[id].Request().DeleteAsync();
+            }
+            return true;
+        }
+
+        public async Task<List<SharePointDocumentVersion>> GetDocumentVersions(string id)
+        {
+            var init = await initialize();
+            List<SharePointDocumentVersion> versions = new List<SharePointDocumentVersion>();
+
+            var docVersions = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[id].Versions.Request().GetAsync();
+            if (docVersions != null)
+            {
+                foreach (var item in docVersions)
+                {
+                    SharePointDocumentVersion version = new SharePointDocumentVersion();
+                    if (item.LastModifiedBy != null && item.LastModifiedBy.User != null)
+                    {
+                        version.ModifiedBy = item.LastModifiedBy.User.DisplayName;
+                    }
+                    if (item.LastModifiedDateTime != null)
+                    {
+                        version.Modified_On = item.LastModifiedDateTime.Value.DateTime;
+                    }
+
+                    version.Size = item.Size ?? 0;
+                    version.VersionLabel = item.Id;
+                    version.Version_Number = item.Id;
+                    versions.Add(version);
+                }
+            }
+            return versions;
+        }
+
+        public async Task<List<SharePointSearchResult>> Search(string term, string id, bool onlyDocument)
+        {
+            var init = await initialize();
+            List<SharePointSearchResult> searchResults = new List<SharePointSearchResult>();
+
+            IDriveItemSearchCollectionPage results = null;
+            if (!string.IsNullOrEmpty(id))
+            {
+                results = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[id].Search(term).Request().GetAsync();
+            }
+            else
+            {
+                results = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Root.Search(term).Request().GetAsync();
+            }
+
+
+            if (results != null)
+            {
+
+                //results.NextPageRequest.t
+                foreach (var item in results)
+                {
+                    SharePointSearchResult result = new SharePointSearchResult();
+                    if (item.File != null)
+                    {
+                        result.IsDocument = true;
+                        result.Mimetype = item.File.MimeType;
+
+                    }
+                    result.LastModifiedTime = item.LastModifiedDateTime != null ? item.LastModifiedDateTime.Value.DateTime : DateTime.MinValue;
+
+                    result.Path = item.WebUrl;
+                    result.WebUrl = item.WebUrl;
+                    result.Title = item.Name;
+                    if (item.ParentReference != null)
+                    {
+                        result.ParentFolderId = item.ParentReference.Id;
+                        result.ParentFolderName = item.ParentReference.Name;
+                        // result.ParentFolderUrl = item.ParentReference.
+                    }
+                    searchResults.Add(result);
+                }
+            }
+            if (onlyDocument)
+            {
+                searchResults = searchResults.Where(x => x.IsDocument).ToList();
+            }
+            return searchResults;
+        }
+
+        public async Task<List<SharePointSearchResult>> GetRecentlyEditedDocuments(int limit)
+        {
+            var init = await initialize();
+            List<SharePointSearchResult> searchResults = new List<SharePointSearchResult>();
+            string filter = $"fields/Modified ge '{DateTime.Now.AddDays(-7).ToString("yyyy-MM-ddT00:00:00Z")}' and fields/ContentType eq 'Document'";
+            List<Option> options = new List<Option>
+            {
+                //Creating header
+                new HeaderOption("Prefer","HonorNonIndexedQueriesWarningMayFailRandomly")
+            };
+            if (limit == 0)
+            {
+                limit = 20;
+            }
+
+            var results = await init._graphClient.Sites[init._siteId].Lists[init._listId].Items.Request(options).Expand("fields").Filter(filter).OrderBy("fields/Modified desc").Top(limit).GetAsync();
+
+            if (results != null)
+            {
+
+                //results.NextPageRequest.t
+                foreach (var item in results)
+                {
+                    SharePointSearchResult result = new SharePointSearchResult();
+                    result.LastModifiedTime = item.LastModifiedDateTime != null ? item.LastModifiedDateTime.Value.DateTime : DateTime.MinValue;
+
+                    result.Path = item.WebUrl;
+                    result.WebUrl = item.WebUrl;
+                    if (item.Fields != null && item.Fields.AdditionalData != null)
+                    {
+                        if (item.Fields.AdditionalData.ContainsKey(_field_Name))
+                        {
+                            result.Title = item.Fields.AdditionalData[_field_Name].ToString();
+                        }
+                    }
+                    result.Mimetype = MimeTypeMap.GetMimeType(Path.GetExtension(result.Title));
+                    if (item.ParentReference != null)
+                    {
+                        result.ParentFolderId = item.ParentReference.Id;
+                        result.ParentFolderName = item.ParentReference.Name;
+                        // result.ParentFolderUrl = item.ParentReference.
+                    }
+                    result.IsDocument = true;
+
+                    searchResults.Add(result);
+                }
+            }
+
+            return searchResults;
+        }
+
+        public async Task<SharePointDocument> UploadFile_FromStream(string parent_id, MemoryStream fileStream, string fileName)//incomplete
+        {
+            DriveItem item = await uploadBigFileCoBuilder(parent_id, fileStream, fileName);
+            SharePointDocument sharePointDocument = new SharePointDocument();
+            sharePointDocument.Id = item.Id;
+            sharePointDocument.Mimetype = item.File.MimeType;
+            sharePointDocument.Name = item.Name;
+            sharePointDocument.Path = item.WebUrl;
+            sharePointDocument.WebUrl = item.WebUrl;
+            if (item == null)
+            {
+                throw new Exception("Unable to upload! Something went wrong.");
+            }
+            return sharePointDocument;
+        }
+
+        public async Task<List<SharePointField>> GetAllFields()//incomplete
+        {
+            var init = await initialize();
+            List<SharePointField> fields = new List<SharePointField>();
+            List<SharePointUserLookup> users = new List<SharePointUserLookup>();
+            var columns = await init._graphClient.Sites[init._siteId].Lists[init._listId].Columns.Request().GetAsync();
+            if (columns != null)
+            {
+                foreach (var item in columns)
+                {
+                    if ((item.Hidden == null || !(bool)item.Hidden))//(item.ReadOnly == null || !(bool)item.ReadOnly) && 
+                    {
+                        SharePointField field = new SharePointField();
+                        field.Name = item.Name;
+                        field.Title = item.DisplayName;
+                        field.Required = item.Required ?? false;
+                        field.ReadOnly = item.ReadOnly ?? false;
+                        if (field.Name == _field_Name)
+                        {
+                            field.Type = (int)SharePointFieldType.Text;
+                        }
+                        if (item.Choice != null && item.Choice.Choices != null)
+                        {
+                            field.Type = (int)SharePointFieldType.Choice;
+                            field.Choices = item.Choice.Choices.ToList();
+                        }
+                        if (item.Boolean != null)
+                        {
+                            field.Type = (int)SharePointFieldType.Boolean;
+                        }
+                        else if (item.Number != null)
+                        {
+                            field.Type = (int)SharePointFieldType.Number;
+                        }
+                        else if (item.PersonOrGroup != null)
+                        {
+                            field.Name = field.Name + "LookupId";//need to add this for user type fields
+
+                            field.Type = (int)SharePointFieldType.User;
+
+                            if (users.Count == 0)
+                            {
+                                users = await GetSiteUsers();
+                            }
+                            field.Users = users;
+                        }
+                        else if (item.Text != null)
+                        {
+                            field.Type = (int)SharePointFieldType.Text;
+                        }
+                        else if (item.Lookup != null)
+                        {
+                            field.Type = (int)SharePointFieldType.Lookup;
+                        }
+                        else if (item.DateTime != null)
+                        {
+                            field.Type = (int)SharePointFieldType.DateTime;
+                        }
+                        if (field.Type != 0)
+                        {
+                            fields.Add(field);
+                        }
+                    }
+
+                }
+            }
+            return fields;
+        }
+
+        public async Task<List<SharePointField>> GetSelectedFields()
+        {
+            var init = await initialize();
+            List<SharePointField> fields = new List<SharePointField>();
+            var allFields = await GetAllFields();
+            var sharePointSetting = _sharePointSettingRepository.GetSingle(x => x.Id != 0);
+            if (sharePointSetting != null && !string.IsNullOrEmpty(sharePointSetting.Properties))
+            {
+                List<string> properties = JsonConvert.DeserializeObject<List<string>>(sharePointSetting.Properties);
+                fields = allFields.Where(x => properties.Contains(x.Name)).ToList();
+            }
+            return fields;
+        }
+
+        private SharePointFolder mapFolderToModel(DriveItem folder)
+        {
+            SharePointFolder sharePointFolder = new SharePointFolder();
+            if (folder == null)
+            {
+                return null;
+            }
+            sharePointFolder.Id = folder.Id;
+            sharePointFolder.Name = folder.Name;
+            sharePointFolder.WebUrl = folder.WebUrl;
+            if (folder.Folder != null)
+            {
+                sharePointFolder.ChildCount = folder.Folder.ChildCount ?? 0;
+            }
+            return sharePointFolder;
+        }
+
+        private string getItemGuid(DriveItem item)
+        {
+            return CommonHelper.ExtractTextBetweenTwoString(item.ETag, "{", "}");
+        }
+
+        private string getSafeName(string name)
+        {
+            string invalidChars = new string(Path.GetInvalidFileNameChars()) + new string(Path.GetInvalidPathChars());
+            foreach (char c in invalidChars)
+            {
+                name = name.Replace(c.ToString(), "_");
+            }
+            char[] defInvalidChars = new char[] { '~', '#', '%', '&', '*', '{', '}', '\\', ':', '<', '>', '?', '+', '/', '|', '“' };
+            foreach (char c in defInvalidChars)
+            {
+                name = name.Replace(c.ToString(), "_");
+            }
+            while (new List<string> { ".", "/", "*", "|", ":" }.Contains(name.Last().ToString()))
+            {
+                name = name.Remove(name.Length - 1);
+            }
+
+            name = name.Trim(); // if whitespaces exists on folder name end, throws error.
+
+            return name;
+        }
+
+
+    }
+}

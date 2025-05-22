@@ -10,6 +10,8 @@ namespace Avalia.Urdal.BLL.Models
         public const string SYSTEM_LANG_PO = "po";
         public const string SYSTEM_LANG_SW = "sw";
 
+        public const string HANGFIRE_API_QUEUE_NAME = "api-queue";
+
         // Netowrk header constants
         public const string NETWORK_HEADER_WEB_VERSION = "x-web-version";
         public const string NETWORK_HEADER_PWA_VERSION = "x-pwa-version";

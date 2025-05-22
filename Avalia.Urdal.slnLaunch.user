@@ -7,7 +7,7 @@
         "Action": "Start"
       },
       {
-        "Path": "..\\DigitoolWorkerService\\DigitoolWorkerService\\DigitoolWorkerService.csproj",
+        "Path": "DigitoolWorkerService\\DigitoolWorkerService.csproj",
         "Action": "Start"
       }
     ]

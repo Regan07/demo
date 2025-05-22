@@ -59,12 +59,12 @@
   </ItemGroup>
   
   <ItemGroup>
-    <ProjectReference Include="..\..\DigitoolWorkerService\DigitoolWorkerService\DigitoolWorkerService.csproj" />
     <ProjectReference Include="..\Avalia.Urdal.BLL\Avalia.Urdal.BLL.csproj" />
     <ProjectReference Include="..\Avalia.Urdal.Cache\Avalia.Urdal.Cache.csproj" />
     <ProjectReference Include="..\Avalia.Urdal.DAL\Avalia.Urdal.DAL.csproj" />
     <ProjectReference Include="..\Avalia.Urdal.DTO\Avalia.Urdal.DTO.csproj" />
     <ProjectReference Include="..\Avalia.Urdal.Extensions\Avalia.Urdal.Extensions.csproj" />
+    <ProjectReference Include="..\DigitoolWorkerService\DigitoolWorkerService.csproj" />
   </ItemGroup>
 
   <ItemGroup>

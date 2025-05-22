@@ -1,0 +1,34 @@
+﻿using System;
+
+namespace DigitoolService.Lib.Model
+{
+    public class SmsWrapper
+    {
+
+    }
+
+    public class SmsViewModel
+    {
+        public string Body { get; set; }
+        public DateTime DateSent { get; set; }
+        public string From { get; set; }
+        public string Status { get; set; }
+        public string To { get; set; }
+    }
+
+    public class SmsSentTrackModuleRef
+    {
+        public int ModuleId { get; set; }
+        public int RecordId { get; set; }
+    }
+
+    public class SmsSendModel
+    {
+        public int? ModuleId { get; set; }
+        public int? RecordId { get; set; }
+        public string From { get; set; }
+        public string To { get; set; }
+        public string SmsContent { get; set; }
+    }
+
+}
