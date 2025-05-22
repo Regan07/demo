@@ -73,6 +73,9 @@ namespace Avalia.Urdal.API.Helpers
                 case "rsservice_no":
                     numStarts = 9999;
                     break;
+                case "holtenmontasje_no":
+                    numStarts = 1000;
+                    break;
             }
 
             return numStarts;
