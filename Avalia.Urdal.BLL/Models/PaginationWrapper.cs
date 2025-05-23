@@ -300,6 +300,13 @@ namespace Avalia.Urdal.BLL.Models
 
         public DateTime? LastNoteAddedAt_From { get; set; }
         public DateTime? LastNoteAddedAt_To { get; set; }
+        public DateTime? LastInvoiceDateFrom { get; set; }
+        public DateTime? LastInvoiceDateTo { get; set; }
+        public DateTime? LastServiceDateFrom { get; set; }
+        public DateTime? LastServiceDateTo { get; set; }
+        public DateTime? NextServiceDateFrom { get; set; }
+        public DateTime? NextServiceDateTo { get; set; }
+        public List<int> LatestBookingStatus { get; set; }
 
     }
 
