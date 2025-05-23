@@ -265,6 +265,10 @@ namespace Avalia.Urdal.API.Services
             {
                 offerTemplateHeaderFileName = "offerHeader_Ejwiig.txt";
             }
+            else if (systemConfig != null && systemConfig.Offer_Report_Pdf_Template_File_Id == 12)
+            {
+                offerTemplateHeaderFileName = "offerHeader_UrdKlima.txt";
+            }
             var headerTemplatepath = _hostingEnvironment.WebRootPath + "/HeaderTemplates/" + offerTemplateHeaderFileName;
             string headerString = string.Empty;
             if (System.IO.File.Exists(headerTemplatepath))
@@ -321,6 +325,10 @@ namespace Avalia.Urdal.API.Services
                 else if (systemConfig.Offer_Report_Pdf_Template_File_Id == 11) // NOSO
                 {
                     offerTemplateFooterFileName = "/OrderPDFTemplates/NosoConfimationReportFooterTemplate.txt";
+                }
+                else if (systemConfig.Offer_Report_Pdf_Template_File_Id == 12)
+                {
+                    offerTemplateFooterFileName = "/InvoicePDFTemplates/PdfFooterTemplate_UrdKlima.txt";
                 }
             }
 
