@@ -1574,6 +1574,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             if (existingObj == null) existingObj = new Equipment();
 
             existingObj.Customer_Id = item.Customer_Id;
+            existingObj.Building_Id = item.Building_Id;
             existingObj.Number = item.Number;
             existingObj.Machine = item.Machine;
             existingObj.Type_Id = item.Type_Id;
@@ -1822,6 +1823,9 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
             IDBRepository<FieldCustomization> _fieldCustomizationRepository = new DBRepository<FieldCustomization>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
+            IDBRepository<Building> buildingRepository = new DBRepository<Building>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            IDBRepository<CustomerBuilding> customerBuildingRepository = new DBRepository<CustomerBuilding>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+
             var equipmentFields = await _fieldCustomizationRepository.GetMultiple(x => x.Module == nameof(Equipment).ToLower() && x.Type == "field");
             var activeFieldNames = equipmentFields.Select(x => x.FieldName.ToLower());
 
@@ -1909,7 +1913,56 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                         columnIndex++;
 
                         // G
-                        var builidingName = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        var buildingName = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        if(!string.IsNullOrEmpty(buildingName) && !string.IsNullOrWhiteSpace(buildingName) && model.Customer_Id != null && model.Customer_Id > 0)
+                        {
+                            string address = buildingName;
+                            string shortName = buildingName;
+
+                            if(buildingName.Contains(","))
+                            {
+                                var addressParts = buildingName.Split(',');
+                                if (addressParts != null && addressParts.Length > 0)
+                                {
+                                    shortName = addressParts[0];
+                                    address = addressParts[1];
+                                }
+                            }
+
+                            if (model.Building_Id == null || model.Building_Id == 0)
+                            {
+                                var relatedCustomerBuildings = await customerBuildingRepository.GetMultiple(x => x.Customer_Id == model.Customer_Id);
+                                if(relatedCustomerBuildings != null && relatedCustomerBuildings.Count() > 0)
+                                {
+                                    var relatedCustomerBuildingIds = relatedCustomerBuildings.Select(x => x.Building_Id).Distinct().ToList();
+                                    if(relatedCustomerBuildingIds != null)
+                                    {
+                                        var relatedBuildings = await buildingRepository.GetMultiple(x => relatedCustomerBuildingIds.Contains(x.Id));
+                                        var relatedBuilding = relatedBuildings.FirstOrDefault(x => (x.Address != null && x.Address.ToLower() == address.ToLower())
+                                                                            || (x.Short_Name != null && x.Short_Name.ToLower() == shortName.ToLower()));
+                                        if (relatedBuilding != null)
+                                        {
+                                            model.Building_Id = relatedBuilding.Id;
+                                        }
+                                    }
+                                }
+                            }
+                            
+                            if(model.Building_Id == null || model.Building_Id == 0)
+                            {
+                                Building building = new Building();
+                                building.Address = address;
+                                building.Short_Name = shortName;
+                                building = await buildingRepository.Add(building);
+
+                                CustomerBuilding customerBuilding = new CustomerBuilding();
+                                customerBuilding.Customer_Id = (int)model.Customer_Id;
+                                customerBuilding.Building_Id = building.Id;
+                                customerBuilding = await customerBuildingRepository.Add(customerBuilding);
+
+                                model.Building_Id = building.Id;
+                            }
+                        }
                         columnIndex++;
                     }
 
