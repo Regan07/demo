@@ -122,7 +122,7 @@ namespace Avalia.Urdal.API.Helpers
 
             newMail.subject = subject;
 
-            if(string.IsNullOrEmpty(body))
+            if(string.IsNullOrEmpty(body) || string.IsNullOrWhiteSpace(body))
             {
                 body = "<p></p>";
                 body = CommonHelper.CreateValidHtmlStructure(body);
