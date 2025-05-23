@@ -3553,7 +3553,8 @@ namespace Avalia.Urdal.API.Services
                                                 orderNotifyTime = orderDateWithTime.AddHours((double)setting.HourValue * -1);
                                             }
 
-                                            if (orderNotifyTime < DateTime.Now.AddMinutes(-5))
+                                            bool sendSms = orderNotifyTime > DateTime.Now;
+                                            if (sendSms)
                                             {
                                                 //
                                                 var jobId = Hangfire.BackgroundJob.Schedule(() => _notificationHangfireServices.SendOrderNotification(dbName, order.Id, setting.Id), orderNotifyTime);
