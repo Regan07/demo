@@ -2374,7 +2374,7 @@ namespace Avalia.Urdal.API.Services
             using (ExcelPackage package = new ExcelPackage(file))
             {
 
-                _logger.LogInfo("Sheets Count =" + package.Workbook.Worksheets.Count);
+                _logger.LogInfo($"Tenant :{ _authServices.GetDomain()}, Sheets Count =" + package.Workbook.Worksheets.Count);
                 var workSheet = package.Workbook.Worksheets[0];
                 var cells = workSheet.Cells;
                 bool read = true;
@@ -2461,9 +2461,11 @@ namespace Avalia.Urdal.API.Services
                     columnIndex++;
 
                     order.Responsible_Id = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                    _logger.LogError($"Row = {row}, Responsible Id = {order.Responsible_Id}, original val= {cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text}");
                     columnIndex++;
 
                     order.ProjectLead_Id = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                    _logger.LogError($"Row = {row}, ProjectLead Id = {order.ProjectLead_Id}, original val= {cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text}");
                     columnIndex++;
 
                     order.Payment_Term = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
