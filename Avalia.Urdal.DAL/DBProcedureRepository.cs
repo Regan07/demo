@@ -2056,6 +2056,26 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
                 return result.FirstOrDefault();
             }
         }
+
+        public async Task<List<ProductStockSummary>> GetTotalStockByProduct(List<int> productIds)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                await _con.OpenAsync();
+
+                string query = @"
+                SELECT ProductId, SUM(OnStock) AS TotalStock
+                FROM [Stock]
+                WHERE ProductId IN @productIds
+                GROUP BY ProductId";
+
+                DynamicParameters parameters = new DynamicParameters();
+                parameters.Add("@productIds", productIds); // productIds is List<int>
+
+                var result = await _con.QueryAsync<ProductStockSummary>(query, parameters);
+                return result.ToList();
+            }
+        }
         #endregion
     }
 }

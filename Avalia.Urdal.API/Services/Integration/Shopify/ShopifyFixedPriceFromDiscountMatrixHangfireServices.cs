@@ -262,7 +262,6 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
                                     decimal salePrice = calculateSalePrice(product.SalesPrice ?? 0, discountValue);
 
                                     string shopifyProductVarientId = $"gid://shopify/ProductVariant/{product.ShopifyVarientId}";
-                                    string shopifyProductId = $"gid://shopify/Product/{product.ShopifyId}";
                                     productsWithPrice.Add((shopifyProductVarientId, salePrice));
 
                                     var productVariantLists = await dBProcedureRepository.GetShopifyVariantsForProduct(product.Id);
@@ -283,6 +282,12 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
                                 await syncProductFixedPriceListToShopify(customerType, productsWithPrice, null, tenant);
                             }
                         }
+                    }
+
+                    // get all the list, where this product is added as variant and update the price!
+                    foreach (var product in allProducts)
+                    {
+                       await updateVariantPrice(tenant, product);
                     }
                 }
             }
@@ -611,7 +616,6 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
                     decimal salePrice = calculateSalePrice(product.SalesPrice ?? 0, discountValue);
 
                     string shopifyProductVarientId = $"gid://shopify/ProductVariant/{product.ShopifyVarientId}";
-                    // string shopifyProductId = $"gid://shopify/Product/{product.ShopifyId}";
                     productsWithPrice.Add((shopifyProductVarientId, salePrice));
                 }
             }
@@ -752,6 +756,38 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
                     {
                         _loggerManager.LogError($"Shopify: assignCompanyContactToCompanyLocation() {JsonConvert.SerializeObject(response.error)}");
                     }
+                }
+            }
+        }
+
+        private async Task updateVariantPrice(Tenant tenant, DTO_ProductSimplifiedWithShopify_Id product)
+        {
+            IDBRepository<ShopifyProductVariant> _shopifyProductVariantRepository = new DBRepository<ShopifyProductVariant>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            var listOfVariants = await _shopifyProductVariantRepository.GetMultiple(x => x.ProductId == product.Id);
+
+            IShopifyHelperServices _shopifyHelperServices = new ShopifyHelperServices(_configuration, _connectionStringProvider, _backgroundActionsManager, tenant);
+            var config = await _shopifyHelperServices.GetConfiguration();
+            var productVariantService = new ShopifySharp.ProductVariantService(config.ShopUrl, config.AccessToken);
+
+            if (listOfVariants != null && listOfVariants.Any())
+            {
+                foreach (var variant in listOfVariants)
+                {
+                    var variantObj = await productVariantService.GetAsync(variant.VariantId ?? 0);
+                    if (variantObj != null)
+                    {
+                        variantObj.Price = product.SalesPrice;
+                        await productVariantService.UpdateAsync(variant.VariantId ?? 0, variantObj);
+                    }
+                }
+            }
+            if (product.ShopifyVarientId != null && product.ShopifyVarientId != 0)
+            {
+                var variantObj = await productVariantService.GetAsync(product.ShopifyVarientId ?? 0);
+                if (variantObj != null)
+                {
+                    variantObj.Price = product.SalesPrice;
+                    await productVariantService.UpdateAsync(product.ShopifyVarientId ?? 0, variantObj);
                 }
             }
         }

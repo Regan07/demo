@@ -15,6 +15,7 @@ using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.API.Services.Integration.Shopify;
 using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 using Microsoft.Extensions.Configuration;
+using Avalia.Urdal.Cache.Interfaces;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -36,6 +37,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IShopifyCustomerServices _shopifyCustomerServices;
         private readonly IShopifyProductServices _shopifyProductServices;
         private readonly IDigiQuipServices _digiQuipServices;
+        private readonly IShopifyStockHangfireServices _shopifyStockServices;
 
         private readonly IDBRepository<SystemConfiguration> _systemConfigRepository;
         private readonly IDBRepository<EnabledIntegration> _enabledIntegrationsRepository;
@@ -61,6 +63,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IConfiguration _configuration;
         private readonly IConnectionStringProvider _connectionStringProvider;
         private readonly IDBBackgroundActionsManager _backgroundActionsManager;
+        private readonly IRedisConnectionManager _redisConnectionManager;
 
         public SyncForIntegrations(
             ITripletexServices tripletexServices,
@@ -103,7 +106,9 @@ namespace Avalia.Urdal.API.Services
             ILoggerManager logger,
             IConfiguration configuration,
             IConnectionStringProvider connectionStringProvider,
-            IDBBackgroundActionsManager backgroundActionsManager)
+            IDBBackgroundActionsManager backgroundActionsManager,
+            IRedisConnectionManager redisConnectionManager,
+            IShopifyStockHangfireServices shopifyStockServices)
         {
 
             _enabledIntegrationsRepository = enabledIntegrationsRepository;
@@ -147,6 +152,8 @@ namespace Avalia.Urdal.API.Services
             _configuration = configuration;
             _connectionStringProvider = connectionStringProvider;
             _backgroundActionsManager = backgroundActionsManager;
+            _redisConnectionManager = redisConnectionManager;
+            _shopifyStockServices = shopifyStockServices;
         }
 
         public async Task<List<string>> GetEnabledIntegrations()
@@ -1914,7 +1921,7 @@ namespace Avalia.Urdal.API.Services
                     Tenant tenantObj = await _tenantRepository.GetSingle(x => x.DBName == dbName);
                     foreach (var product in products)
                     {
-                        await _shopifyProductServices.AddOrUpdateProduct(tenantObj.Name, product, true);
+                        await _shopifyProductServices.AddOrUpdateProduct(tenantObj.Name, product, false);
                     }
 
                     var batchedProductIds = productIds.Select((id, index) => new { id, index }).GroupBy(x => x.index / 100).Select(g => g.Select(x => x.id).ToList()).ToList();
@@ -2113,10 +2120,20 @@ namespace Avalia.Urdal.API.Services
             
             if (_enabledIntegrations.Contains(Integrations.SHOPIFY))
             {
-                var productObj = await _productsRepository.GetSingle(x => x.Id == productId);
-                if (productObj != null)
+                var userId = _authServices.GetUserId();
+                var dbName = _authServices.GetDbName();
+                var cache = _redisConnectionManager.GetDatabase();
+
+                string redisJobKey = $"stock:shopify:job:scheduled:{dbName}:{userId}";
+                string redisListKey = $"stock:shopify:productIds:{dbName}:{userId}";
+
+                await cache.ListRightPushAsync(redisListKey, productId.ToString());
+
+                if (!await cache.KeyExistsAsync(redisJobKey))
                 {
-                    await _shopifyProductServices.UpdateStockValue(productObj);
+                    // Pass tenant/user identifiers to job
+                    Hangfire.BackgroundJob.Schedule(() => _shopifyStockServices.GetProductFromRedisAndUpdateStockOnShopify(dbName, userId), TimeSpan.FromMinutes(5));
+                    await cache.StringSetAsync(redisJobKey, "1", TimeSpan.FromMinutes(6));
                 }
             }
 
