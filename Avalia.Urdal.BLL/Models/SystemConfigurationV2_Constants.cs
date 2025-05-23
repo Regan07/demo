@@ -12,7 +12,7 @@ namespace Avalia.Urdal.BLL.Models
         public const string ENABLE_SIMPLIFIED_PRODUCT_PAGINATION = "EnableSimplifiedProductPagination";
 
         public const string MAKE_TIMETELLER_CUSTOMER_REFNR_REQUIRED_IN_CHECKLIST = "Make_Timeteller_Customer_Refnr_Required_In_Checklist";
-        public const string MAKE_TIMETELLER_REQUIRED_IN_CHECKLIST = "Make_Timeteller_Required_In_Checklist";
+        public const string LEAVE_TIMETELLER_EMPTY_AND_REQUIRED_IN_CHECKLIST = "leave_timeteller_empty_and_required_in_checklist";
 
         public const string CONSIDER_ORDER_AS_OFFER = "Consider_Order_As_Offer";
         public const string ALLOW_TO_SET_OWN_CONTROL_NUMBER = "Allow_To_Set_Own_Control_Number";
