@@ -16,16 +16,17 @@
         </script>
         <style>
         	html {
-              margin-top: 50px !important;
-              margin-top: 50px !important;
+              margin-top: 30px !important;
               font-family: 'Roboto', sans-serif;
     		  font-size: 13px;
     		}
             p {
-                margin-bottom: 2px;
+            	font-weight: 700;
+                margin-bottom: 0px;
+                line-height: 18px;
                 margin-top: 0px;
                 word-break: break-word;
-                color: #bdb9b9;
+                color: #a5a1a1;
             }
             .borderbottom {
               border-bottom: 1px solid !important;
@@ -43,9 +44,10 @@
             .footer_logo1 {
                 border: 0 !important;
             	max-width: 100%;
-			    max-height: 14mm;
+			    max-height: 25mm;
             }
             .footer_logo3 {
+                margin-top: 15px;
                 border: 0 !important;
 			    max-width: 100%;
 			    max-height: 9mm;
@@ -53,9 +55,8 @@
             .footer_logo4 {
                 border: 0 !important;
 			    max-width: 100%;
-			    max-height: 30mm;
+			    max-height: 28mm;
                 display: block;
-                margin-top: -50px !important;
 		    }
             .footer-sections {
             	color: #bdb9b9;
@@ -65,28 +66,28 @@
     <body onload="setFooter()">
         <hr style="margin: 1px;">
         <form id="firstPage">
-            <table align="center" border="0" cellpadding="1" cellspacing="0" width="100%" style="margin-top: 52px;">
+            <table align="center" border="0" cellpadding="1" cellspacing="0" width="100%">
                 <tbody class="align-top-vertically">
                     <tr width="100%" >
                       <td width="12%" style="vertical-align: middle;">
-                        <img class="footer_logo1" src="https://api.novapdigital.no//system_logos/e243b91d-89f1-4bdc-ba40-92280687728e.png">
+                        <img class="footer_logo1" src="https://api.novapdigital.no//system_logos/fe1bc02d-86d9-4ef2-a3d5-5b6aa00f738f.png">
                       </td>
                       <td width="25%" style="vertical-align: middle;">
-                        <p>{{company_name}}</p>
+                      <p>{{company_name}}</p>
                         <p>{{company_information}}</p>
                         <p>NO {{organization_number}} {{organization_number_postfix}}</p>
                       </td>
                       <td width="22%" style="vertical-align: middle;">
-                        <p>&nbsp;</p>
+                      <p>&nbsp;</p>
                         <p>{{lang_telePhone}} {{phone}}</p>
                         <p>{{email}}</p>
                         <p>{{website}}</p>
                       </td>
                       <td width="28%" style="vertical-align: middle;">
-                        <img class="footer_logo3" src="https://api.novapdigital.no//system_logos/80b58ca5-1755-4d59-8c94-a31468f95906.png">
+                        <img class="footer_logo3" src="https://api.novapdigital.no//system_logos/4a7e9107-43f0-4d1b-b39b-5abdd7e01f18.png">
                       </td>
                       <td width="12%" style="text-align: end;">
-                         <img class="footer_logo4" src="https://api.novapdigital.no//system_logos/0aa65302-2415-4003-acb1-4e80f831ee33.jpg">
+                         <img class="footer_logo4" src="https://api.novapdigital.no//system_logos/088b522b-8c59-409d-b027-b0d93429708f.png">
                       </td>
                     </tr>
                 </tbody>
