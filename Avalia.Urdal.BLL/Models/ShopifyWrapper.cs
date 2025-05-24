@@ -340,4 +340,17 @@ namespace Avalia.Urdal.BLL.Models
         public string CustomerName { get; set; }
     }
 
+    public class ShopifyOrderItemPricing
+    {
+        public decimal SalePrice { get; set; }
+        public decimal VATPercent { get; set; }
+    }
+
+    public class ShopifyShippingPricing
+    {
+        public decimal PriceIncVat { get; set; }
+        public decimal VATPercent { get; set; }
+        public decimal NetAmount { get; set; }
+    }
+
 }

@@ -1275,7 +1275,9 @@ namespace Avalia.Urdal.API.Services
                     }
                 }
 
-                if (orderProduct.Vat != null && orderProduct.Vat != 0)
+                bool allowVatZeroFromShopify = orderProduct.ShopifyId != null && orderProduct.ShopifyId > 0;
+                bool vatProvided = orderProduct.Vat != null && (orderProduct.Vat != 0 || allowVatZeroFromShopify);
+                if (vatProvided)
                 {
                     orderOverview.Vat = orderProduct.Vat;
                     orderOverview.VatCode = (int?)orderProduct.VatCode;
@@ -1285,7 +1287,6 @@ namespace Avalia.Urdal.API.Services
                     orderOverview.Vat = productObj.VATId;
                     orderOverview.VatCode = productObj.VatCode;
                 }
-
 
                 if (orderOverview.Vat == null)
                 {

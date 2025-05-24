@@ -24,6 +24,7 @@ using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.API.Services.Integration.Shopify.Interfaces;
 using Avalia.Urdal.API.Services.Integration.Shopify;
 using Microsoft.AspNetCore.Hosting;
+using Avalia.Urdal.Cache.Interfaces;
 
 namespace Avalia.Urdal.API.Services.HangfireJobs
 {
@@ -37,6 +38,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
         private readonly IMapper _mapper;
         private readonly IAuthServices _authServices;
         private readonly IWebHostEnvironment _webHostEnvironment;
+        private readonly IRedisConnectionManager _redisConnectionManager;
         public ProductHangfireServices(ILoggerManager logger,
             ISmtpConfiguration smtpConfiguration,
             IConfiguration configuration,
@@ -44,7 +46,8 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             IDBBackgroundActionsManager backgroundActionsManager,
             IWebHostEnvironment webHostEnvironment,
             IMapper mapper,
-            IAuthServices authServices)
+            IAuthServices authServices,
+            IRedisConnectionManager redisConnectionManager)
         {
             _logger = logger;
             _smtpConfiguration = smtpConfiguration;
@@ -54,6 +57,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             _webHostEnvironment = webHostEnvironment;
             _mapper = mapper;
             _authServices = authServices;
+            _redisConnectionManager = redisConnectionManager;
         }
 
         private async Task<Tenant> getTenantByDbName(string dbName)
@@ -1521,11 +1525,11 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             if (_enabledIntegrations.Contains(Integrations.SHOPIFY))
             {
                 IShopifyHelperServices shopifyHelperServices = new ShopifyHelperServices(_configuration, _connectionStringProvider, _backgroundActionsManager, tenant);
-                IShopifyProductServices shopifyProductServices = new ShopifyProductServices(tenant, _connectionStringProvider, _backgroundActionsManager, _configuration, _webHostEnvironment, _mapper, shopifyHelperServices);
+                IShopifyProductServices shopifyProductServices = new ShopifyProductServices(tenant, _connectionStringProvider, _backgroundActionsManager, _configuration, _webHostEnvironment, _mapper, shopifyHelperServices, _redisConnectionManager);
 
                 foreach (var product in allProducts)
                 {
-                    await shopifyProductServices.AddOrUpdateProduct(tenant.Name, product, true);
+                    await shopifyProductServices.AddOrUpdateProduct(tenant.Name, product, false);
                 }
 
                 var productIds = allProducts.Select(x => x.Id).ToList();

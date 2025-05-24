@@ -1042,6 +1042,23 @@ namespace Avalia.Urdal.DAL
             }
         }
 
+        public async Task<int> UpsertOrderForShopify(long shopifyId, int orderNumber)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                await _con.OpenAsync();
+                string _query = string.Empty;
+                _query = @"BEGIN IF NOT EXISTS (SELECT * FROM [Order] WHERE ShopifyId = @shopifyId) 
+                                BEGIN INSERT INTO [Order] (Number, ShopifyId, CustomerId) OUTPUT Inserted.Id VALUES (@orderNumber, @shopifyId, 0) END ELSE SELECT [Order].Id FROM [Order] WHERE ShopifyId = @shopifyId END";
+                DynamicParameters parameters = new DynamicParameters();
+
+                parameters.Add("@shopifyId", shopifyId);
+                parameters.Add("@orderNumber", orderNumber);
+                var result = await _con.QueryAsync<int>(_query, parameters, commandType: CommandType.Text);
+                return result.FirstOrDefault();
+            }
+        }
+
         public async Task<int> UpsertProductForTripletex(string tripletexId)
         {
             using (var _con = new SqlConnection(_connString))
@@ -2054,6 +2071,26 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
                 parameters.Add("@variantId", variantId);
                 var result = await _con.QueryAsync<ShopifyVariantModelWithSourceData>(_query, parameters, commandType: CommandType.Text);
                 return result.FirstOrDefault();
+            }
+        }
+
+        public async Task<List<ProductStockSummary>> GetTotalStockByProduct(List<int> productIds)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                await _con.OpenAsync();
+
+                string query = @"
+                SELECT ProductId, SUM(OnStock) AS TotalStock
+                FROM [Stock]
+                WHERE ProductId IN @productIds
+                GROUP BY ProductId";
+
+                DynamicParameters parameters = new DynamicParameters();
+                parameters.Add("@productIds", productIds); // productIds is List<int>
+
+                var result = await _con.QueryAsync<ProductStockSummary>(query, parameters);
+                return result.ToList();
             }
         }
         #endregion
