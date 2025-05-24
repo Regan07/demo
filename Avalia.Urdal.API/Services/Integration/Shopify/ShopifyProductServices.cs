@@ -514,6 +514,7 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
             IShopifyFixedPriceFromDiscountMatrixHangfireServices _shopifyFixedPriceServices = new ShopifyFixedPriceFromDiscountMatrixHangfireServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _logger);
             IShopifyStockHangfireServices _shopifyStockServices = new ShopifyStockHangfireServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _redisConnectionManager, _logger);
             List<int> toBeUpdatedProductIds = variantProductIds;
+            _logger.LogError("Shopify: " + JsonConvert.SerializeObject(toBeUpdatedProductIds));
             if (toBeUpdatedProductIds != null && toBeUpdatedProductIds.Count() > 0)
             {
                 Hangfire.BackgroundJob.Enqueue(() => _shopifyFixedPriceServices.AddOrUpdateProductsToCatalog(_dbName, toBeUpdatedProductIds));
