@@ -200,5 +200,6 @@ namespace Avalia.Urdal.DAL.Interfaces
         Task<List<ShopifyVariantModelWithSourceData>> GetShopifyVariantsForProduct(int productId);
         Task<ShopifyVariantModelWithSourceData> GetProductForVariant(long variantId);
         Task<List<ProductStockSummary>> GetTotalStockByProduct(List<int> productIds);
+        Task<int> UpsertOrderForShopify(long shopifyId, int orderNumber);
     }
 }
