@@ -203,7 +203,7 @@ namespace DigitoolService.Lib
                         var currentTime = DateTime.Now;
 
 
-                        var username = _configuration["Username"];
+                        var username = _configuration["Digitool_Username"];
                         var password = _configuration["Password"];
                         string accessToken = DigitoolAuthTokenHelper.AuthenticateForLakks(baseUrl, tenant.CustomerSubDomain, username, password);
                         if (!string.IsNullOrEmpty(accessToken))

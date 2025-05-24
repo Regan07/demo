@@ -36,7 +36,7 @@ namespace DigitoolService.Lib
             // Call Digitool Api to sync the orderoverview rows!
             baseUrl = _configuration["APIUrl"];
             openApiSecret = _configuration["OpenAPISecret"];
-            username = _configuration["Username"];
+            username = _configuration["Digitool_Username"];
             password = _configuration["Password"];
         }
 
@@ -69,6 +69,8 @@ namespace DigitoolService.Lib
                     userModel.UserName = username;
                     userModel.Password = password;
                     userModel.CustomerDomain = tenant.CustomerSubDomain;
+
+                    Log.Info("Uer creds : " + JsonConvert.SerializeObject(userModel));
 
                     ServiceCallHelper<AuthResponse> authResponse = new ServiceCallHelper<AuthResponse>(baseUrl, $"api/auth", null, userModel, false);
                     if (authResponse.Response != null)
