@@ -144,7 +144,7 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
                     var customerName = string.Empty;
 
                     // order customer id and contact id updated inside sync customer from shopify
-                    await _shopifyIncomingCustomerServices.SyncCustomerFromShopify(digitoolOrder, shopifyOrder.Customer, shopifyOrder.BillingAddress);
+                    await _shopifyIncomingCustomerServices.SyncCustomerFromShopify(digitoolOrder, shopifyOrder);
 
                     digitoolOrder = await _orderRepository.GetById(digitoolOrder.Id);
 

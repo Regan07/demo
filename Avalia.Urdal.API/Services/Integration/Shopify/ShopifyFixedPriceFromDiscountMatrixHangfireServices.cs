@@ -176,7 +176,16 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
                                 decimal discountValue = item.Discount ?? 0;
                                 foreach (var product in allProducts)
                                 {
-                                    decimal salePrice = calculateSalePrice(product.SalesPrice ?? 0, discountValue);
+                                    // check if it has VAT!
+                                    decimal salePrice = 0;
+                                    if (product.VATId != null && product.VATId != 0)
+                                    {
+                                        salePrice = calculateSalePrice(product.SalesPriceIncVat ?? 0, discountValue);
+                                    }
+                                    else
+                                    {
+                                        salePrice = calculateSalePrice(product.SalesPrice ?? 0, discountValue);
+                                    }
 
                                     string shopifyProductVarientId = $"gid://shopify/ProductVariant/{product.ShopifyVarientId}";
                                     string shopifyProductId = $"gid://shopify/Product/{product.ShopifyId}";
@@ -259,7 +268,16 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
                                 {
                                     decimal discountValue = matrixObj.Discount ?? 0;
 
-                                    decimal salePrice = calculateSalePrice(product.SalesPrice ?? 0, discountValue);
+                                    // check if it has VAT!
+                                    decimal salePrice = 0;
+                                    if (product.VATId != null && product.VATId != 0)
+                                    {
+                                        salePrice = calculateSalePrice(product.SalesPriceIncVat ?? 0, discountValue);
+                                    }
+                                    else
+                                    {
+                                        salePrice = calculateSalePrice(product.SalesPrice ?? 0, discountValue);
+                                    }
 
                                     string shopifyProductVarientId = $"gid://shopify/ProductVariant/{product.ShopifyVarientId}";
                                     productsWithPrice.Add((shopifyProductVarientId, salePrice));
@@ -613,7 +631,16 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
 
                 foreach (var product in productsByGroup)
                 {
-                    decimal salePrice = calculateSalePrice(product.SalesPrice ?? 0, discountValue);
+                    // check if it has VAT!
+                    decimal salePrice = 0;
+                    if (product.VATId != null && product.VATId != 0)
+                    {
+                        salePrice = calculateSalePrice(product.SalesPriceIncVat ?? 0, discountValue);
+                    }
+                    else
+                    {
+                        salePrice = calculateSalePrice(product.SalesPrice ?? 0, discountValue);
+                    }
 
                     string shopifyProductVarientId = $"gid://shopify/ProductVariant/{product.ShopifyVarientId}";
                     productsWithPrice.Add((shopifyProductVarientId, salePrice));
@@ -776,7 +803,18 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
                     var variantObj = await productVariantService.GetAsync(variant.VariantId ?? 0);
                     if (variantObj != null)
                     {
-                        variantObj.Price = product.SalesPrice;
+                        // check if it has VAT!
+                        decimal salePrice = 0;
+                        if (product.VATId != null && product.VATId != 0)
+                        {
+                            salePrice = product.SalesPriceIncVat ?? 0;
+                        }
+                        else
+                        {
+                            salePrice = product.SalesPrice ?? 0;
+                        }
+
+                        variantObj.Price = salePrice;
                         await productVariantService.UpdateAsync(variant.VariantId ?? 0, variantObj);
                     }
                 }
@@ -786,7 +824,18 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
                 var variantObj = await productVariantService.GetAsync(product.ShopifyVarientId ?? 0);
                 if (variantObj != null)
                 {
-                    variantObj.Price = product.SalesPrice;
+                    // check if it has VAT!
+                    decimal salePrice = 0;
+                    if (product.VATId != null && product.VATId != 0)
+                    {
+                        salePrice = product.SalesPriceIncVat ?? 0;
+                    }
+                    else
+                    {
+                        salePrice = product.SalesPrice ?? 0;
+                    }
+
+                    variantObj.Price = salePrice;
                     await productVariantService.UpdateAsync(product.ShopifyVarientId ?? 0, variantObj);
                 }
             }
