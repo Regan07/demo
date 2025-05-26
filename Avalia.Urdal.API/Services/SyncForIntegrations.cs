@@ -2197,7 +2197,7 @@ namespace Avalia.Urdal.API.Services
                 {
                     // Pass tenant/user identifiers to job
                     Hangfire.BackgroundJob.Schedule(() => _shopifyStockServices.GetProductFromRedisAndUpdateStockOnShopify(dbName, userId), TimeSpan.FromMinutes(5));
-                    await cache.StringSetAsync(redisJobKey, "1", TimeSpan.FromMinutes(6));
+                    await cache.StringSetAsync(redisJobKey, "1", TimeSpan.FromMinutes(5));
                 }
             }
 

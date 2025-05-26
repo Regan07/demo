@@ -72,8 +72,11 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
             _configuration = configuration;
         }
 
-        public async Task<DAL.Models.Customer> SyncCustomerFromShopify(DAL.Models.Order digitoolOrder, ShopifySharp.Customer customer, Address billingAddress)
+        public async Task<DAL.Models.Customer> SyncCustomerFromShopify(DAL.Models.Order digitoolOrder, ShopifySharp.Order shopifyOrder)
         {
+            ShopifySharp.Customer customer = shopifyOrder.Customer;
+            Address billingAddress = shopifyOrder.BillingAddress;
+            Address shippingAddress = shopifyOrder.ShippingAddress;
             if (customer != null && customer.Id != null && customer.Id > 0)
             {
                 ShopifyCustomer shopifyCustomer = await _shopifyCustomerHelperServices.ReadCustomerByIdFromShopify(customer.Id ?? 0);
@@ -112,19 +115,25 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
                             // the customer is guest, if yes sync it to configured company!
                             string customerName = customer.FirstName + " " + customer.LastName;
                             string customerEmail = customer.Email;
-                            string customerAddress = customer.DefaultAddress?.Address1;
-                            string customerAddress2 = customer.DefaultAddress?.Address2;
-                            string customerCity = customer.DefaultAddress?.City;
-                            string customerZip = customer.DefaultAddress?.Zip;
-                            string customerCountry = customer.DefaultAddress?.Country;
 
                             string customerInfo =
-                                $"Name: {customer.FirstName} {customer.LastName}\n" +
-                                $"Email: {customer.Email}\n" +
-                                $"Address: {customer.DefaultAddress.Address1} {customer.DefaultAddress.Address2}\n" +
-                                $"City: {customer.DefaultAddress.City}\n" +
-                                $"ZIP: {customer.DefaultAddress.Zip}\n" +
-                                $"Country: {customer.DefaultAddress.Country}";
+                                $"<strong>Shopify Order Information</strong><br/>" +
+                                $"Name: {customerName}<br/>" +
+                                $"Email: {customerEmail}<br/><br/>" +
+
+                                $"<strong>Shipping Address</strong><br/>" +
+                                $"Name: {shippingAddress?.Name}<br/>" +
+                                $"Address: {shippingAddress?.Address1} {shippingAddress?.Address2}<br/>" +
+                                $"ZIP: {shippingAddress?.Zip}<br/>" +
+                                $"City: {shippingAddress?.City}<br/>" +
+                                $"Country: {shippingAddress?.Country}<br/><br/>" +
+
+                                $"<strong>Billing Address</strong><br/>" +
+                                $"Name: {billingAddress?.Name}<br/>" +
+                                $"Address: {billingAddress?.Address1} {billingAddress?.Address2}<br/>" +
+                                $"ZIP: {billingAddress?.Zip}<br/>" +
+                                $"City: {billingAddress?.City}<br/>" +
+                                $"Country: {billingAddress?.Country}";
 
                             digitoolOrder.Description = customerInfo;
 

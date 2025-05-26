@@ -563,7 +563,6 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
             shopifyProductVariant.Title = digitoolProduct.Name;
             shopifyProductVariant.Barcode = digitoolProduct.Barcode;
             shopifyProductVariant.Weight = (decimal)(digitoolProduct.Weight ?? 0);
-            shopifyProductVariant.Price = (decimal)(digitoolProduct.SalesPrice ?? 0);
 
             shopifyProductVariant.InventoryQuantity = null;
             shopifyProductVariant.InventoryManagement = null;
@@ -572,6 +571,17 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
             if (digitoolProduct.VATId != null && digitoolProduct.VATId != 0)
             {
                 shopifyProductVariant.Taxable = true;
+                shopifyProductVariant.Price = digitoolProduct.SalesPriceIncVat ?? 0;
+            }
+            else
+            {
+                shopifyProductVariant.Taxable = false;
+                shopifyProductVariant.Price = digitoolProduct.SalesPrice ?? 0;
+            }
+
+            if (shopifyProductVariant.Price == null)
+            {
+                shopifyProductVariant.Price = digitoolProduct.SalesPrice ?? 0;
             }
 
             if (shopifyProductVariant.Id != null && shopifyProductVariant.Id > 0)
