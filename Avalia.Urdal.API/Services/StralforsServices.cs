@@ -711,6 +711,7 @@ namespace Avalia.Urdal.API.Services
 
                         StralforsAllowanceCharge allowanceCharge = new StralforsAllowanceCharge();
                         allowanceCharge.ChargeIndicator = true;
+                        allowanceCharge.AllowanceChargeReason = "RoundingAdjustment";
                         allowanceCharge.Amount = new StralforsAmount() { CurrencyId = currency, Value = chargeAmount };
 
                         line.AllowanceCharge = new List<StralforsAllowanceCharge>() { allowanceCharge };
