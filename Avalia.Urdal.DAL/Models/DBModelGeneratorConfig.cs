@@ -784,6 +784,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? PrivateContactId { get; set; }
         public virtual string Location { get; set; }
         public bool? IsBlacklisted { get; set; }
+        public virtual DateTime? LastServiceDate { get; set; }
+        public virtual DateTime? NextServiceDate { get; set; }
 
     }
 
