@@ -65,13 +65,13 @@ namespace DigitoolWorkerService
             {
                 string domain = tenant.Domain;
 
-                //Daily jobs - per day - Run once per day
-                //RecurringJob.AddOrUpdate<ITenantJobService>(
-                //    recurringJobId: $"daily_jobs_{domain}",
-                //    queue: HangfireQueue.DailyJobQueueName,
-                //    methodCall: x => x.RunDailyJobAsync(domain),
-                //    cronExpression: Cron.Daily()
-                //);
+                // Daily jobs -per day - Run once per day
+                RecurringJob.AddOrUpdate<ITenantJobService>(
+                    recurringJobId: $"{dailyJobIdPrefix}{domain}",
+                    queue: HangfireQueue.DailyJobQueueName,
+                    methodCall: x => x.RunDailyJobAsync(domain),
+                    cronExpression: Cron.Daily()
+                );
 
                 //Rental Jobs - Per tenant - Need to run per 1 MIN
                 if (tenant.Domain == "avalia_no"

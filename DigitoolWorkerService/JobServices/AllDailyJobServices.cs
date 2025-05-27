@@ -26,12 +26,23 @@ namespace DigitoolWorkerService.JobServices
             NotificationServices smsNotificationSenderServices = new NotificationServices(_configuration);
             IIntegrationsServices integrationsServices = new IntegrationsServices(_configuration);
             EquipmentServices equipmentServices = new EquipmentServices(_configuration);
+            BackgroundJobServices backgroundJobServices = new BackgroundJobServices(_configuration);
 
             var tenant = adminDBRepository.GetSingle(x => x.Domain == domain);
             if(tenant == null)
             {
                 throw new Exception($"Tenant {domain} is not found!");
             }
+
+            try
+            {
+                backgroundJobServices.SendMonthlyExpenseReportPerEmployee(tenant);
+            }
+            catch (Exception ex)
+            {
+                Log.Error("backgroundJobServices.ExecuteBackgroundJobs : " + ex.ToString());
+            }
+
 
             try
             {

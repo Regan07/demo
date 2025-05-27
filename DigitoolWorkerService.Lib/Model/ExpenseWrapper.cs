@@ -42,6 +42,18 @@ namespace DigitoolService.Lib.Model
         public string CreatedBy_Name { get; set; }
         public string ExpensePaymentType_Name { get; set; }
         public string ReceiptLink { get; set; }
+
+        public int SaleAccount_Number { get; set; }
+        public string SaleAccount_Name { get; set; }
+        public int? SaleAccount_Id { get; set; }
+    }
+
+
+
+    public class BackgroundJobExpensesAttachementSectionWorkerModel
+    {
+        public string HtmlContent { get; set; }
+        public List<string> PdfAttachments { get; set; }
     }
 
 }

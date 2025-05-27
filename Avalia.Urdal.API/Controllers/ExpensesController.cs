@@ -660,8 +660,7 @@ namespace Avalia.Urdal.API.Controllers
                         var projectObj = allProjects.FirstOrDefault(x => x.Id == expense.Project_Id);
                         if (projectObj != null)
                         {
-                            string projectName = !string.IsNullOrEmpty(projectObj.Name) ? " - " + projectObj.Name : string.Empty;
-                            reportItem.Project_Name = $"{projectObj.Number} {projectName}";
+                            reportItem.Project_Name = string.Join(" - ", new List<string>() { projectObj.Number.ToString(), projectObj.Name }.Where(x => !string.IsNullOrEmpty(x)));
                         }
                     }
                     reportItem.Order_Id = expense.Order_Id;
@@ -670,8 +669,7 @@ namespace Avalia.Urdal.API.Controllers
                         var orderObj = allOrders.FirstOrDefault(x => x.Id == expense.Order_Id);
                         if (orderObj != null)
                         {
-                            string orderName = !string.IsNullOrEmpty(orderObj.Name) ? " - " + orderObj.Name : string.Empty;
-                            reportItem.Order_Name = $"{orderObj.Number} {orderName}";
+                            reportItem.Order_Name = string.Join(" - ", new List<string>() { orderObj.Number != null ? orderObj.Number.ToString() : string.Empty, orderObj.Name }.Where(x => !string.IsNullOrEmpty(x)));
                         }
                     }
                     reportItem.CreatedBy = expense.CreatedBy ?? 0;
@@ -704,7 +702,7 @@ namespace Avalia.Urdal.API.Controllers
                     }
 
                     // atleast one expense must be there
-                    if (expenseItems != null && expenseItems.Count() > 0)
+                    if (expenseItems != null && expenseItems.Any())
                     {
                         reportItem.TotalPrice = expenseItems.Sum(x => x.Price ?? 0);
                         var expenseItemWithSaleAccount = expenseItems.FirstOrDefault(x => x.SalesAccountId != null && x.SalesAccountId > 0);
@@ -721,7 +719,6 @@ namespace Avalia.Urdal.API.Controllers
 
                         results.Add(reportItem);
                     }
-
                 }
             }
 

@@ -959,6 +959,11 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Default_Map_Navigation { get; set; }
         public virtual string WorkPhone { get; set; }
         public virtual string WorkPhone_Dialcode { get; set; }
+        //
+
+        public virtual bool? SendMonthlyExpenseReport { get; set; }
+        public virtual DateTime? LastMonthlyExpenseReportSentAt { get; set; }
+        public virtual string RecipientsMonthlyExpenseReport { get; set; }
     }
 
     /// <summary>
@@ -974,7 +979,6 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Signature { get; set; }
         public virtual string SignatureUrl { get; set; }
     }
-
 
     /// <summary>
     /// A class which represents the Appointment table.
