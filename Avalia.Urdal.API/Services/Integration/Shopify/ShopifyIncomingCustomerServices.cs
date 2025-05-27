@@ -88,6 +88,29 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
 
                     ShopifyCompany shopifyCompany = await getShopifyCompanyCustomerFromShopifyCustomer(shopifyCustomer, billingAddress);
 
+                    string customerName = customer.FirstName + " " + customer.LastName;
+                    string customerEmail = customer.Email;
+                    string customerInfo =
+                        $"<strong>Shopify Order Information</strong><br/>" +
+                        $"Name: {customerName}<br/>" +
+                        $"Email: {customerEmail}<br/><br/>" +
+
+                        $"<strong>Shipping Address</strong><br/>" +
+                        $"Name: {shippingAddress?.Name}<br/>" +
+                        $"Address: {shippingAddress?.Address1} {shippingAddress?.Address2}<br/>" +
+                        $"ZIP: {shippingAddress?.Zip}<br/>" +
+                        $"City: {shippingAddress?.City}<br/>" +
+                        $"Country: {shippingAddress?.Country}<br/><br/>" +
+
+                        $"<strong>Billing Address</strong><br/>" +
+                        $"Name: {billingAddress?.Name}<br/>" +
+                        $"Address: {billingAddress?.Address1} {billingAddress?.Address2}<br/>" +
+                        $"ZIP: {billingAddress?.Zip}<br/>" +
+                        $"City: {billingAddress?.City}<br/>" +
+                        $"Country: {billingAddress?.Country}";
+
+                    digitoolOrder.Description = customerInfo;
+
                     // ordered from company's customer
                     if (shopifyCompany != null)
                     {
@@ -113,30 +136,6 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
                         if (digitoolCustomer == null)
                         {
                             // the customer is guest, if yes sync it to configured company!
-                            string customerName = customer.FirstName + " " + customer.LastName;
-                            string customerEmail = customer.Email;
-
-                            string customerInfo =
-                                $"<strong>Shopify Order Information</strong><br/>" +
-                                $"Name: {customerName}<br/>" +
-                                $"Email: {customerEmail}<br/><br/>" +
-
-                                $"<strong>Shipping Address</strong><br/>" +
-                                $"Name: {shippingAddress?.Name}<br/>" +
-                                $"Address: {shippingAddress?.Address1} {shippingAddress?.Address2}<br/>" +
-                                $"ZIP: {shippingAddress?.Zip}<br/>" +
-                                $"City: {shippingAddress?.City}<br/>" +
-                                $"Country: {shippingAddress?.Country}<br/><br/>" +
-
-                                $"<strong>Billing Address</strong><br/>" +
-                                $"Name: {billingAddress?.Name}<br/>" +
-                                $"Address: {billingAddress?.Address1} {billingAddress?.Address2}<br/>" +
-                                $"ZIP: {billingAddress?.Zip}<br/>" +
-                                $"City: {billingAddress?.City}<br/>" +
-                                $"Country: {billingAddress?.Country}";
-
-                            digitoolOrder.Description = customerInfo;
-
                             int guestMapingId = Int32.Parse(_configuration["ShopifyGuestMappingCustomerId"]);
                             var guestMappingCustomer = await _customerRepository.GetSingle(x => x.Id == guestMapingId);
                             digitoolOrder.CustomerId = guestMappingCustomer.Id;
