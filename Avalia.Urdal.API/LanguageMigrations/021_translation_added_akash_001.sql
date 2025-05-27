@@ -185,3 +185,15 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'includeProductsFromEquipment', N'Include products from equipment on this order.', N'Ta med produkter fra anlegget til ordre.', N'Include products from equipment on this order.', N'Include products from equipment on this order.')
 END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'user' AND [Key] = 'sendMonthlyExpenseReport')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'user', N'sendMonthlyExpenseReport', N'Send monthly expense report', N'Send monthly expense report', N'Send monthly expense report', N'Send monthly expense report')
+END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'user' AND [Key] = 'expenseReportRecipients')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'user', N'expenseReportRecipients', N'Expense report recipients', N'Expense report recipients', N'Expense report recipients', N'Expense report recipients')
+END;

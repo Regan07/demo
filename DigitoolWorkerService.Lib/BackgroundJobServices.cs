@@ -40,7 +40,7 @@ namespace DigitoolService.Lib
                 DBRepository<User> userRepo = new DBRepository<User>(_configuration, tenant);
                 DBRepository<Expense> expenseRepo = new DBRepository<Expense>(_configuration, tenant);
                 DBRepository<ExpenseItem> expenseItemRepo = new DBRepository<ExpenseItem>(_configuration, tenant);
-                var allUsers = userRepo.GetMultiple(x => x.SendMonthlyExpenseReport == null);
+                var allUsers = userRepo.GetMultiple(x => x.SendMonthlyExpenseReport == true);
                 foreach (var user in allUsers)
                 {
                     // bool canSendReport = false;
