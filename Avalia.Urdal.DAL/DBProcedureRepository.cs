@@ -1929,6 +1929,16 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
             }
         }
 
+        public async Task<int> ExecuteCustomNonQuery(string _query, DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                await _con.OpenAsync();
+                var affectedRows = await _con.ExecuteAsync(_query, parameters, commandType: CommandType.Text);
+                return affectedRows;
+            }
+        }
+
         public async Task<IEnumerable<CCSheetCountHistoryModel>> GetCCSheetCountHistory(DynamicParameters parameters)
         {
             using (var _con = new SqlConnection(_connString))

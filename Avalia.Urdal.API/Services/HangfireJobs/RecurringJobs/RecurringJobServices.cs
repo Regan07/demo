@@ -10,13 +10,15 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
         private readonly IInspectionRecurringHangfireServices _inspectionRecurringJobServices;
         private readonly IEquipmentRecurringHangfireServices _equipmentRecurringHangfireServices;
         private readonly IProductsToBePickedHangfireServices _productsToBePickedHangfireServices;
+        private readonly IOrderRecurringJobServices _orderRecurringJobServices;
 
         public RecurringJobServices(IBoligmappaTokenServices boligmappaTokenServices, 
                                     ISharepointTokenRenewalServices sharepointTokenRenewalServices, 
                                     IBookingRecurringJobServices bookingRecurringJobServices,
                                     IInspectionRecurringHangfireServices inspectionRecurringJobServices,
                                     IEquipmentRecurringHangfireServices equipmentRecurringHangfireServices,
-                                    IProductsToBePickedHangfireServices productsToBePickedHangfireServices)
+                                    IProductsToBePickedHangfireServices productsToBePickedHangfireServices,
+                                    IOrderRecurringJobServices orderRecurringJobServices)
         {
             _boligmappaTokenServices = boligmappaTokenServices;
             _sharepointTokenRenewalServices = sharepointTokenRenewalServices;
@@ -24,6 +26,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             _inspectionRecurringJobServices = inspectionRecurringJobServices;
             _equipmentRecurringHangfireServices = equipmentRecurringHangfireServices;
             _productsToBePickedHangfireServices = productsToBePickedHangfireServices;
+            _orderRecurringJobServices = orderRecurringJobServices;
         }
 
         // This method will be called by Hangfire at the specified interval
@@ -31,6 +34,12 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
         {
             // Call the RenewTokensUsingHangfire method with the necessary parameters
             _boligmappaTokenServices.RenewAllTenantTokensUsingHangfire();
+        }
+
+        public void UpdateUnInvoicedRowsCountOnAllOrders()
+        {
+            // Call the RenewTokensUsingHangfire method with the necessary parameters
+            _orderRecurringJobServices.UpdateUnInvoicedRowsCountOnAllOrders();
         }
 
         public void RenewAllTenantSystemSharepointTokensUsingHangfire()
