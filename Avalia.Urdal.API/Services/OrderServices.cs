@@ -2190,9 +2190,13 @@ namespace Avalia.Urdal.API.Services
         public async Task ImportOrders(string filePath, int userId)
         {
             var orders = await extractValuesFromXlsx(filePath);
-            if (orders != null && orders.Any())
+            if (orders != null && orders.Count > 0)
             {
                 await importOrders(orders, userId);
+            }
+            else
+            {
+                throw new Exception("No records found for importing!");
             }
         }
 
@@ -2377,16 +2381,16 @@ namespace Avalia.Urdal.API.Services
                 _logger.LogInfo($"Tenant :{ _authServices.GetDomain()}, Sheets Count =" + package.Workbook.Worksheets.Count);
                 var workSheet = package.Workbook.Worksheets[0];
                 var cells = workSheet.Cells;
-                bool read = true;
                 var allOrderStatuses = await _orderStatusRepo.GetAll();
                 var statusTranslations = await _translationRepo.GetMultiple(x => x.SectionKey == "orderStatus" && Constants.DEFAULT_STATUS_TRANSLATION_KEYS.Contains(x.Key));
+                int lastRow = workSheet.Dimension.End.Row;
 
                 int row = 1;//start from the 2nd row
-                while (read)
+                while (row < lastRow)//!! DON'T do <= , because if it is reaching let's the last row, it means it is already read, and doing = will read one more empty row
                 {
                     row++;
                     int columnIndex = 0;
-                  Order order = new Order();
+                    Order order = new Order();
 
                     order.Id = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                     columnIndex++;
@@ -2503,14 +2507,7 @@ namespace Avalia.Urdal.API.Services
                     var totalInclVatNok = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                     columnIndex++;
 
-                    if (order.Number > 0)
-                    {
-                        orders.Add(order);
-                    }
-                    else
-                    {
-                        read = false;
-                    }
+                    orders.Add(order);
                 }
             }
             return orders;
