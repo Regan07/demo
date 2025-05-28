@@ -16,6 +16,11 @@ using DigitoolService.Lib.Services;
 using System.Security.Cryptography.Xml;
 using DigitoolWorkerService.Lib.Interface;
 using Microsoft.Extensions.Configuration;
+using Spire.Doc;
+using Spire.Doc.Interface;
+using System.ComponentModel;
+using Azure.Core;
+using Spire.Xls;
 
 namespace DigitoolService.Lib
 {
@@ -25,6 +30,203 @@ namespace DigitoolService.Lib
         public BackgroundJobServices(IConfiguration configuration)
         {
             _configuration = configuration;
+        }
+
+
+        public void SendMonthlyExpenseReportPerEmployee(Tenant tenant)
+        {
+            try
+            {
+                DBRepository<User> userRepo = new DBRepository<User>(_configuration, tenant);
+                DBRepository<Expense> expenseRepo = new DBRepository<Expense>(_configuration, tenant);
+                DBRepository<ExpenseItem> expenseItemRepo = new DBRepository<ExpenseItem>(_configuration, tenant);
+                var allUsers = userRepo.GetMultiple(x => x.SendMonthlyExpenseReport == true);
+                foreach (var user in allUsers)
+                {
+                    // bool canSendReport = false;
+                    var todaysDate = DateTime.Now.Date;
+                    var thisMonth = todaysDate.Month;
+                    var thisYear = todaysDate.Year;
+                    if (user.LastMonthlyExpenseReportSentAt == null ||
+                        (user.LastMonthlyExpenseReportSentAt != null && user.LastMonthlyExpenseReportSentAt.Value.Month != thisMonth && user.LastMonthlyExpenseReportSentAt.Value.Month != thisMonth))
+                    {
+                        // user.RecipientsMonthlyExpenseReport = JsonConvert.SerializeObject(new List<string>() { "moses@processdrive.com" });
+
+                        if (!string.IsNullOrEmpty(user.RecipientsMonthlyExpenseReport))
+                        {
+                            var recepients = new List<string>();
+                            try
+                            {
+                                recepients = JsonConvert.DeserializeObject<List<string>>(user.RecipientsMonthlyExpenseReport);
+                            }
+                            catch
+                            {
+                                recepients = new List<string>();
+                            }
+
+                            if (recepients != null && recepients.Any())
+                            {
+                                // Get all expenses for this user for the current month
+                                var getAllUserExpenses = expenseRepo.GetMultiple(x => x.CreatedBy == user.Id && (x.Booked == null || x.Booked == false));
+
+                                if (getAllUserExpenses != null && getAllUserExpenses.Any())
+                                {
+                                    List<ExpensesReportResult> results = constructExpensesForReportPdf(tenant, getAllUserExpenses);
+
+                                    string reportTempDir = Path.Combine(CommonHelper.GetTempFolderPath(), Guid.NewGuid().ToString());
+                                    if (!Directory.Exists(reportTempDir))
+                                    {
+                                        Directory.CreateDirectory(reportTempDir);
+                                    }
+
+                                    string fileName = $"Expense_report_{user.Name}_{DateTime.Now.ToString("dd.MM.yyyy")}.pdf";
+                                    string filePath = Path.Combine(reportTempDir, fileName);
+
+                                    string htmlContent = getHtmlContentForExpensesList(tenant, user, results, reportTempDir).Result;
+
+
+                                    PdfConvert.Convert(new PdfConversionSettings
+                                    {
+                                        Title = $"Rapport Utlegg",
+                                        Content = htmlContent,
+                                        OutputPath = filePath,
+                                        PdfToolPath = _configuration["WkHtmlExePath"],
+                                        PageHeaderHtml = string.Empty,
+                                        PageFooterHtml = string.Empty
+                                    });
+
+                                    string body = getFileShareMailTemplate($"Hi, <br/> Please find attached the expense report of {user.Name} generated on {DateTime.Now.ToString("dd.MM.yyyy")}");
+                                    string subject = $"Rapport Utlegg - {user.Name}";
+
+                                    AttachmentModel attachment = new AttachmentModel();
+                                    attachment.OriginalFileName = Path.GetFileName(filePath);
+                                    attachment.PhysicalPath = filePath;
+
+                                    SmtpMailboxServices smtpMailboxServices = new SmtpMailboxServices(_configuration);
+
+                                    var smtpConfiguration = smtpMailboxServices.GetSmtpConfiguration(tenant);
+
+                                    MailSender.SendMailAsync(smtpConfiguration, smtpConfiguration.From, recepients, null, null, subject, body, new List<AttachmentModel>() { attachment });
+
+
+                                    // update user last sent date
+                                    user.LastMonthlyExpenseReportSentAt = todaysDate;
+                                    userRepo.Update(user);
+
+                                    // mark all expenses as booked
+                                    foreach (var expense in getAllUserExpenses)
+                                    {
+                                        expense.Booked = true;
+                                        expenseRepo.Update(expense);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Log.Error("SendMonthlyExpenseReportPerEmployee() - " + ex.ToString());
+            }
+        }
+
+        private List<ExpensesReportResult> constructExpensesForReportPdf(Tenant tenant, List<Expense> expenses)
+        {
+            List<ExpensesReportResult> results = new List<ExpensesReportResult>();
+            
+            DBRepository<Project> _projectRepository = new DBRepository<Project>(_configuration, tenant);
+            DBRepository<User> _usersRepository = new DBRepository<User>(_configuration, tenant);
+            DBRepository<Order> _orderRepository = new DBRepository<Order>(_configuration, tenant);
+            DBRepository<ExpensePaymentType> _expensePaymentTypeManipulations = new DBRepository<ExpensePaymentType>(_configuration, tenant);
+            DBRepository<SalesAccount> _saleAccountRepo = new DBRepository<SalesAccount>(_configuration, tenant);
+            DBRepository<ExpenseItem> expenseItemRepo = new DBRepository<ExpenseItem>(_configuration, tenant);
+
+            if (expenses != null && expenses.Any())
+            {
+                var allUsers = _usersRepository.GetAll();
+                var allExpensePaymentTypes = _expensePaymentTypeManipulations.GetAll();
+                var allSaleAccounts = _saleAccountRepo.GetAll();
+
+                var expenseIds = expenses.Select(x => x.Id).ToList();
+                var allExpenseItems = expenseItemRepo.GetMultiple(x => expenseIds.Contains(x.Expense_Id));
+
+                var orderIds = expenses.Select(x => x.Order_Id).Where(x => x > 0).Distinct().ToList();
+                var allOrders = _orderRepository.GetMultiple(x => orderIds.Contains(x.Id));
+
+                var projectIds = expenses.Select(x => x.Project_Id).Where(x => x != null && x > 0).Distinct().ToList();
+                var allProjects = _projectRepository.GetMultiple(x => projectIds.Contains(x.Id));
+
+                foreach (var expense in expenses)
+                {
+                    ExpensesReportResult reportItem = new ExpensesReportResult();
+                    reportItem.Id = expense.Id;
+                    reportItem.Sharepoint_Id = expense.Sharepoint_Id;
+                    reportItem.Title = expense.Title;
+                    reportItem.Project_Id = expense.Project_Id ?? 0;
+                    if (expense.Project_Id != null)
+                    {
+                        var projectObj = allProjects.FirstOrDefault(x => x.Id == expense.Project_Id);
+                        if (projectObj != null)
+                        {
+                            reportItem.Project_Name = string.Join(" - ", new List<string>() { projectObj.Number.ToString(), projectObj.Name }.Where(x => !string.IsNullOrEmpty(x)));
+                        }
+                    }
+                    reportItem.Order_Id = expense.Order_Id;
+                    if (expense.Order_Id > 0)
+                    {
+                        var orderObj = allOrders.FirstOrDefault(x => x.Id == expense.Order_Id);
+                        if (orderObj != null)
+                        {
+                            reportItem.Order_Name = string.Join(" - ", new List<string>() { orderObj.Number != null ? orderObj.Number.ToString() : string.Empty, orderObj.Name }.Where(x => !string.IsNullOrEmpty(x)));
+                        }
+                    }
+                    reportItem.CreatedBy = expense.CreatedBy ?? 0;
+                    var userObj = allUsers.FirstOrDefault(x => x.Id == expense.CreatedBy);
+                    if (userObj != null)
+                    {
+                        reportItem.CreatedBy_Name = userObj.Name;
+                    }
+                    reportItem.PaidWith = expense.PaidWith;
+                    reportItem.Booked = expense.Booked;
+                    if (expense.ExpensePaymentTypeId != null && expense.ExpensePaymentTypeId > 0)
+                    {
+                        reportItem.ExpensePaymentTypeId = expense.ExpensePaymentTypeId ?? 0;
+
+                        var expenseTypeObj = allExpensePaymentTypes.First(x => x.Id == expense.ExpensePaymentTypeId);
+                        if (expenseTypeObj != null)
+                        {
+                            reportItem.ExpensePaymentType_Name = expenseTypeObj.Name;
+                        }
+                    }
+                    reportItem.ReceiptLink = expense.Sharepoint_Link;
+                    reportItem.Date = expense.Date;
+                    reportItem.TotalPrice = 0;
+
+                    var expenseItems = allExpenseItems.Where(x => x.Expense_Id == expense.Id);
+
+                    // atleast one expense must be there
+                    if (expenseItems != null && expenseItems.Any())
+                    {
+                        reportItem.TotalPrice = expenseItems.Sum(x => x.Price ?? 0);
+                        var expenseItemWithSaleAccount = expenseItems.FirstOrDefault(x => x.SalesAccountId != null && x.SalesAccountId > 0);
+                        if (expenseItemWithSaleAccount != null)
+                        {
+                            var saleAccountObj = allSaleAccounts.FirstOrDefault(x => x.Id == expenseItemWithSaleAccount.SalesAccountId);
+                            if (saleAccountObj != null)
+                            {
+                                reportItem.SaleAccount_Id = saleAccountObj.Id;
+                                reportItem.SaleAccount_Name = saleAccountObj.Name;
+                                reportItem.SaleAccount_Number = saleAccountObj.AccountNumber;
+                            }
+                        }
+
+                        results.Add(reportItem);
+                    }
+                }
+            }
+           
+            return results;
         }
 
         public void ExecuteBackgroundJobs(Tenant tenant)
@@ -386,57 +588,6 @@ namespace DigitoolService.Lib
             }
 
             return results;
-            
-            //else
-            //{
-
-            //    // this will work only which are the reports are created before 16-11-2023
-            //    getAllExpenses = expenseRepo.GetAll();
-
-            //    if (request != null)
-            //    {
-            //        if (request.StartDate != null)
-            //        {
-            //            getAllExpenses = getAllExpenses.FindAll(x => x.Date != null && x.Date >= request.StartDate);
-            //        }
-            //        if (request.EndDate != null)
-            //        {
-            //            getAllExpenses = getAllExpenses.FindAll(x => x.Date != null && x.Date <= request.EndDate);
-            //        }
-
-            //        if (request.Employees != null && request.Employees.Count() > 0)
-            //        {
-            //            getAllExpenses = getAllExpenses.FindAll(x => x.CreatedBy != null && request.Employees.Contains((int)x.CreatedBy));
-            //        }
-
-            //        if (request.Projects != null && request.Projects.Count() > 0)
-            //        {
-            //            getAllExpenses = getAllExpenses.FindAll(x => x.Project_Id != null && x.Project_Id > 0 && request.Projects.Contains((int)x.Project_Id));
-            //        }
-
-            //        if (request.Order_Id != null && request.Order_Id != 0)
-            //        {
-            //            getAllExpenses = getAllExpenses.FindAll(x => x.Order_Id != 0 && x.Order_Id == request.Order_Id);
-            //        }
-
-            //        if (request.ExpensePaymentTypeId != null && request.ExpensePaymentTypeId != 0)
-            //        {
-            //            getAllExpenses = getAllExpenses.FindAll(x => x.ExpensePaymentTypeId != 0 && x.ExpensePaymentTypeId == request.ExpensePaymentTypeId);
-            //        }
-
-            //        var expenseIds = getAllExpenses.Select(x => x.Id).ToList();
-            //        allExpenseItems = expenseItemRepo.GetMultiple(x => expenseIds.Contains(x.Expense_Id));
-
-            //        if (request.SaleAccountId != null && request.SaleAccountId > 0)
-            //        {
-            //            allExpenseItems = allExpenseItems.FindAll(x => x.SalesAccountId == request.SaleAccountId);
-            //        }
-
-            //    }
-            //}
-
-
-
         }
 
         private async Task<ExpensesAttachementSection> constructReceiptSection(Tenant tenant, string userName, List<ExpensesReportResult> expenses, string reportTempDir)
@@ -504,6 +655,170 @@ namespace DigitoolService.Lib
                       + @"</div> </div>";
 
             return htmlContent;
+        }
+
+
+        private string getHtmlForExployeeExpense(Tenant tenant, List<ExpensesReportResult> results, User user)
+        {
+            string lang = "no";
+            DBRepository<DAL.Models.Translation> translationRepo = new DBRepository<DAL.Models.Translation>(_configuration, tenant);
+            var allTranslations = translationRepo.GetAll();
+
+            string htmlContent = string.Empty;
+            string webUrl = _configuration["WebUrl"];
+
+            var clickHereText = TranslationHelper.GetTextByTranslationKey("message.common.clickHere", lang, allTranslations);
+            var yesTranslationText = TranslationHelper.GetTextByTranslationKey("message.common.yes", lang, allTranslations);
+            var noTranslationText = TranslationHelper.GetTextByTranslationKey("message.common.no", lang, allTranslations);
+
+            if (results != null && results.Any())
+            {
+                htmlContent = @$"
+                    <div class='container-fluid'>
+                      <table class='table table-bordered' style='width: 100%; margin-bottom: 10px;'>
+                        <thead>
+                          <tr>
+                            <th class='text-left'>{TranslationHelper.GetTextByTranslationKey("message.timer.employee", lang, allTranslations)}:</th>
+                            <th class='text-left' colspan='8'>{user.Name}</th>
+                          </tr>
+                          <tr>
+                            <th class='fontsize-12' width='100px'>{TranslationHelper.GetTextByTranslationKey("message.contact.title", lang, allTranslations)}</th>
+                            <th class='fontsize-12' width='300px'>{TranslationHelper.GetTextByTranslationKey("message.common.project", lang, allTranslations)}</th>
+                            <th class='fontsize-12' width='300px'>{TranslationHelper.GetTextByTranslationKey("message.common.order", lang, allTranslations)}</th>
+                            <th class='fontsize-12' width='220px'>{TranslationHelper.GetTextByTranslationKey("message.common.date", lang, allTranslations)}</th>
+                            <th class='fontsize-12' width='250px'>{TranslationHelper.GetTextByTranslationKey("message.product.salesAccount", lang, allTranslations)}</th>
+                            <th class='text-right fontsize-12' width='250px'>To{TranslationHelper.GetTextByTranslationKey("message.common.total", lang, allTranslations)}tal</th>
+                            <th class='fontsize-12' width='250px'>{TranslationHelper.GetTextByTranslationKey("message.expenses.paidWith", lang, allTranslations)}</th>
+                            <th class='fontsize-12' width='5%'>{TranslationHelper.GetTextByTranslationKey("message.expenses.booked", lang, allTranslations)}</th>
+                            <th class='fontsize-12' width='5%'></th>
+                          </tr>
+                        </thead>
+                        <tbody>";
+                string rowsSection = string.Empty;
+                foreach (ExpensesReportResult result in results)
+                {
+                    var saleAccountInfo = string.Join(" - ", new List<string>() { result.SaleAccount_Number.ToString(), result.SaleAccount_Name }.Where(x => !string.IsNullOrEmpty(x)));
+
+                    var url = $"{webUrl}expenses/actions/{result.Id}";
+
+                    htmlContent += @$"<tr>
+                            <td class='fontsize-12'>{result.Title ?? string.Empty}</td>
+                            <td class='fontsize-12'>{result.Project_Name ?? string.Empty}</td>
+                            <td class='fontsize-12'>{result.Order_Name ?? string.Empty}</td>
+                            <td class='fontsize-12'>{(result.Date != null ? result.Date.Value.ToString("dd.MM.yyyy") : string.Empty)}</td>
+                            <td class='fontsize-12'>{saleAccountInfo}</td>
+                            <td class='text-right fontsize-12'>{result.TotalPrice}</td>
+                            <td class='fontsize-12'>{result.ExpensePaymentType_Name}</td>
+                            <td class='fontsize-12'>{(result.Booked == true ? "yes" : "no")}</td>
+                            <td class='fontsize-12'><a href='{url}' target='_blank'>{clickHereText}</a></td>
+                          </tr>";
+                }
+
+                // htmlContent = htmlContent.Replace("{{rows_section}}", rowsSection);
+
+                htmlContent += @"</tbody>
+                      </table>
+                    </div>
+                    ";
+            }
+
+            return htmlContent;
+        }
+
+        private async Task<string> getHtmlContentForExpensesList(Tenant tenant, User user, List<ExpensesReportResult> results, string reportTempDir)
+        {
+            var fullHtml = @"
+                <!DOCTYPE html>
+                <html>
+                  <head>
+                    <meta name='viewport' content='width=device-width' />
+                    <meta charset='utf-8'/>
+                    <link href='https://maxcdn.bootstrapcdn.com/bootstrap/3.3.7/css/bootstrap.min.css' rel='stylesheet' />
+                    <style>
+                      .report_header{background: #354759 !important;color: white;}
+                      .table{font-family: initial;}
+                      .padding-remove { padding: 0 }
+                      .no--border { border: none !important }
+                      tbody tr    { page-break-inside:avoid;}
+                      tbody tr td { text-align: justify;word-break: break-word;}
+                      .filter-per-activity tbody tr:nth-child(1), .filter-per-customer tbody tr:nth-child(1){
+                        background: #5bc0de;
+                        color: white;
+                      }
+                      .hideColumn {
+                        display:none;
+                      }
+                      .fontsize-12 {
+                        font-size: 12px;
+                      }
+                      .mb {
+                        margin-bottom: 30px;
+                      }
+                      .mb1{
+                        margin-bottom: 10px;
+                      }
+                      .imgp {
+                        width: 350px;
+                        height: 466px;
+                        object-fit: cover;
+                      }
+                      .header-font {
+                        line-height: 1;
+                      }.text-primary {
+                        color: #007eff !important;
+                        cursor: pointer;
+                      }
+                      .font14 {
+                        font-size: 10px
+                      }
+                      .mt-20{
+                        margin-top: 20px;
+                      }
+                      .my-1 {
+                        margin-top: 10px;
+                        margin-bottom: 10px;
+                      }
+                      .custom-border {
+                        border: 1px solid #ccc;
+                        border-radius: 5px;
+                        padding: 5px;
+                      }
+                      .img-custom-styles {
+                        width: 100%;
+                        height: 95% !important;
+                        object-fit: scale-down;
+                        background-size: contain;
+                        background-repeat: no-repeat;
+                        background-position: center;
+                      }
+                      .img-row-custom-height {
+                        height: 550px;
+                      }
+                      .pa-1 {
+                        padding: 3px !important;
+                      }
+                      .table-bordered > tbody > tr > td {
+                        padding: 2px;
+                      }
+                    </style>
+                  </head>
+                  <body>
+                    <div class='container-fluid'>
+                        {{user_expenses}}
+                    </div>
+                        {{attachments_section}}
+                  </body>
+                </html>";
+
+            var attachmentSection = await constructReceiptSection(tenant, user.UserName, results, reportTempDir);
+
+            var userExpensesHtml = getHtmlForExployeeExpense(tenant, results, user);
+
+            fullHtml = fullHtml.Replace("{{user_expenses}}", userExpensesHtml);
+            
+            fullHtml = fullHtml.Replace("{{attachments_section}}", attachmentSection.HtmlContent);
+
+            return fullHtml;
         }
 
         public async Task<BackgroundJobDocItem> UpdateDocMeta(Tenant tenant, string userName, BackgroundJobDocItem item,

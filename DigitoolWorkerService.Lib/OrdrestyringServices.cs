@@ -34,7 +34,7 @@ namespace DigitoolService.Lib
             try
             {
 
-                var username = _configuration["Username"];
+                var username = _configuration["Digitool_Username"];
                 var password = _configuration["Password"];
                 string accessToken = DigitoolAuthTokenHelper.Authenticate(tenant.CustomerSubDomain, _digitoolBaseUrl, username, password);
                 if (!string.IsNullOrEmpty(accessToken))

@@ -120,7 +120,7 @@ namespace DigitoolService.Lib
             {
                 Log.Info("PO: Syncing all customers to digitool...");
                 var api = Authenticate(powerofficeConfigObj).Result;
-                var username = _configuration["Username"];
+                var username = _configuration["Digitool_Username"];
                 var password = _configuration["Password"];
                 string accessToken = DigitoolAuthTokenHelper.Authenticate(tenant.CustomerSubDomain, baseUrl, username, password);
                 if (!string.IsNullOrEmpty(accessToken))
@@ -167,7 +167,7 @@ namespace DigitoolService.Lib
 
                 IQueryable<GoApi.Party.Supplier> suppliersList = null;
 
-                var username = _configuration["Username"];
+                var username = _configuration["Digitool_Username"];
                 var password = _configuration["Password"];
                 string accessToken = DigitoolAuthTokenHelper.Authenticate(tenant.CustomerSubDomain, baseUrl, username, password);
                 if (!string.IsNullOrEmpty(accessToken))
