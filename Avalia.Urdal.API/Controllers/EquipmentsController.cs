@@ -2398,9 +2398,9 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("sync_eqs_to_erp")]
-        public ActionResult<bool> SyncEquipmentToErp()//
+        public ActionResult<bool> SyncEquipmentToErp(bool sync_only_failed = false)//
         {
-            Hangfire.BackgroundJob.Enqueue(() => _equipmentHangfireServices.BulkSyncAllEquipmentToErp(_authServices.GetDbName()));
+            Hangfire.BackgroundJob.Enqueue(() => _equipmentHangfireServices.BulkSyncAllEquipmentToErp(_authServices.GetDbName(), sync_only_failed));
             return true;
         }
 
