@@ -2388,7 +2388,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
         #region Equipment_ERP_Syncing
         [AutomaticRetry(Attempts = 0)]
-        public async Task BulkSyncAllEquipmentToErp(string dbName)
+        public async Task BulkSyncAllEquipmentToErp(string dbName, bool sync_only_failed)
         {
             var tenant = await getTenantByDbName(dbName);
             if (tenant == null)
@@ -2403,6 +2403,11 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
            // var notApprovedInspectionsEquipmentIds = notApprovedInspections.Where(x => x.EquipmentId != null && x.EquipmentId != 0).Select(x => x.EquipmentId);
             var allEquipments = await _equipmentsRepository.GetMultipleWithProjection<DTO_EquipmentSimplifiedModel>(x => !string.IsNullOrEmpty(x.Barcode)
                                                                                                                             && x.SensorId == null);
+            if(sync_only_failed)
+            {
+                allEquipments = await _equipmentsRepository.GetMultipleWithProjection<DTO_EquipmentSimplifiedModel>(x => !string.IsNullOrEmpty(x.Barcode)
+                                                                                                                            && !string.IsNullOrEmpty(x.IntegrationErrorMessage));
+            }
             var allEquipmentIds = allEquipments.Where(x => !string.IsNullOrEmpty(x.Barcode) && x.Barcode.Length == 7).Select(x => x.Id).ToList();
             // Process 10 items at a time
             int chunkSize = 10;
