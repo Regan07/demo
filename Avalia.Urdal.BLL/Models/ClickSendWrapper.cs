@@ -82,4 +82,19 @@ namespace Avalia.Urdal.BLL.Models
         public string authToken { get; set; }
         public string sender { get; set; }
     }
+
+    public class ApiClickSendResponse
+    {
+        [JsonProperty("id")]
+        public string VerificationId { get; set; }
+
+        [JsonProperty("own_number_id")]
+        public string OwnNumberId { get; set; }
+
+        [JsonProperty("status")]
+        public string Status { get; set; }
+
+        [JsonProperty("verified_timestamp")]
+        public DateTime? VerifiedAt { get; set; }
+    }
 }
