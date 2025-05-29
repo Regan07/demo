@@ -11,6 +11,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
         private readonly IEquipmentRecurringHangfireServices _equipmentRecurringHangfireServices;
         private readonly IProductsToBePickedHangfireServices _productsToBePickedHangfireServices;
         private readonly IChecklistBackgroundJobHangfireServices _checklistBackgroundJobHangfireServices;
+        private readonly IOrderRecurringJobServices _orderRecurringJobServices;
 
         public RecurringJobServices(IBoligmappaTokenServices boligmappaTokenServices, 
                                     ISharepointTokenRenewalServices sharepointTokenRenewalServices, 
@@ -18,7 +19,8 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                     IInspectionRecurringHangfireServices inspectionRecurringJobServices,
                                     IEquipmentRecurringHangfireServices equipmentRecurringHangfireServices,
                                     IProductsToBePickedHangfireServices productsToBePickedHangfireServices,
-                                    IChecklistBackgroundJobHangfireServices checklistBackgroundJobHangfireServices)
+                                    IChecklistBackgroundJobHangfireServices checklistBackgroundJobHangfireServices,
+                                    IOrderRecurringJobServices orderRecurringJobServices)
         {
             _boligmappaTokenServices = boligmappaTokenServices;
             _sharepointTokenRenewalServices = sharepointTokenRenewalServices;
@@ -27,6 +29,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             _equipmentRecurringHangfireServices = equipmentRecurringHangfireServices;
             _productsToBePickedHangfireServices = productsToBePickedHangfireServices;
             _checklistBackgroundJobHangfireServices = checklistBackgroundJobHangfireServices;
+            _orderRecurringJobServices = orderRecurringJobServices;
         }
 
         // This method will be called by Hangfire at the specified interval
@@ -41,6 +44,12 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
         {
             // Call the RenewTokensUsingHangfire method with the necessary parameters
             _boligmappaTokenServices.RenewAllTenantTokensUsingHangfire();
+        }
+
+        public void UpdateUnInvoicedRowsCountOnAllOrders()
+        {
+            // Call the RenewTokensUsingHangfire method with the necessary parameters
+            _orderRecurringJobServices.UpdateUnInvoicedRowsCountOnAllOrders();
         }
 
         public void RenewAllTenantSystemSharepointTokensUsingHangfire()

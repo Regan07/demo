@@ -37,6 +37,7 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddTransient<IMailShareHangfireServices, MailShareHangfireServices>();
             services.AddTransient<ISharepointTokenRenewalServices, SharepointTokenRenewalServices>();
             services.AddTransient<IBookingRecurringJobServices, BookingRecurringJobServices>();
+            services.AddTransient<IOrderRecurringJobServices, OrderRecurringJobServices>();
             services.AddTransient<IEquipmentRecurringHangfireServices, EquipmentRecurringHangfireServices>();
             services.AddTransient<IInspectionRecurringHangfireServices, InspectionRecurringHangfireServices>();
 

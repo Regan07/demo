@@ -189,6 +189,9 @@ namespace Avalia.Urdal.DAL.Interfaces
         Task<OrderTabsCountModel> GetOrderTabsCount(int orderId);
 
         Task<IEnumerable<T>> ExecuteCustomScript<T>(string _query, DynamicParameters parameters);
+
+        Task<int> ExecuteCustomNonQuery(string _query, DynamicParameters parameters);
+
         #region Leads
         Task<IEnumerable<CustomerCallHistoryReportResult>> GetLeadCallHistoryForChart(ViewTypeDatePeriodFilterModel filter);
         Task<IEnumerable<MailHistoryByMailTemplatesReportResult>> GetMailHistoryForChart(ViewTypeDatePeriodFilterModel filter);

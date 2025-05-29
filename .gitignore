@@ -26,7 +26,7 @@
 /Avalia.Urdal.API/Logs
 /Avalia.Urdal.API/wwwroot/InvoicePreview/
 /Avalia.Urdal.API/my.tokenstore
-/DigitoolWorkerService/obj
-/DigitoolWorkerService/bin
-/DigitoolWorkerService.Lib/obj
 /DigitoolWorkerService.Lib/bin
+/DigitoolWorkerService.Lib/obj
+/DigitoolWorkerService/bin
+/DigitoolWorkerService/obj
