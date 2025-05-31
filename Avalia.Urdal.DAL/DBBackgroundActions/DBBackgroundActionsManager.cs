@@ -5,6 +5,7 @@ using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
 using Dapper;
 using Microsoft.Extensions.Configuration;
+using Microsoft.VisualBasic;
 using Newtonsoft.Json.Linq;
 using StackExchange.Redis;
 using System;
@@ -12,6 +13,7 @@ using System.Collections.Generic;
 using System.Data;
 using System.Data.SqlClient;
 using System.Linq;
+using System.Reflection.Metadata;
 using System.Text;
 using System.Threading.Tasks;
 using System.Xml.Linq;
@@ -122,37 +124,15 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
                             }
 
                             {
-                                Hangfire.BackgroundJob.Enqueue(() => orderDBActionsServices.UpdateProjectStatusWhenOrderStatusIsUpdated(dbName, connectionStringId, orderId));//update project status!
+                                //update project status!
+                                Hangfire.BackgroundJob.Enqueue(() => orderDBActionsServices.UpdateProjectStatusWhenOrderStatusIsUpdated(dbName, connectionStringId, orderId));
                             }
-                        }
-                    }
-                    break;
-                case nameof(ProductStockHistory):
-                    {
-                        int historyId = GetIntPropertyValue(obj, nameof(ProductStockHistory.Id));
-                        int productId = GetIntPropertyValue(obj, nameof(ProductStockHistory.ProductId));
-                        DateTime dateVal = GetDateTimePropertyValue(obj, nameof(ProductStockHistory.Date));
-                        if (historyId != 0 && productId != 0)
-                        {
-                            Hangfire.BackgroundJob.Enqueue(() => stockDBActionsServices.AddStockTransaction(dbName, connectionStringId, productId, dateVal));
-                        }
-                    }
-                    break;
-                case nameof(OrderOverview):
-                    {
-                        int orderId = GetIntPropertyValue(obj, nameof(OrderOverview.Order_Id));
-                        if (orderId > 0)
-                        {
-                            IDatabase cache = _redisConnectionManager.GetDatabase();
+
+                            int orderStatus = GetIntPropertyValue(obj, nameof(DAL.Models.Order.Status));
+                            if (orderStatus == 5) // invoiced
                             {
-                                string keyName = $"Update_UnInvoicedRowsCount_OnOrderOrderOverview_{orderId}";
-                                keyName = constructKeyName(dbName, keyName);
-                                var keyExists = await cache.KeyExistsAsync(keyName);
-                                if (!keyExists)
-                                {
-                                    Hangfire.BackgroundJob.Schedule(() => orderDBActionsServices.UpdateUnInvoicedRowsCountWhenOrderOverviewModified(dbName, connectionStringId, orderId), TimeSpan.FromSeconds(7));
-                                    await cache.StringSetAsync(keyName, true, TimeSpan.FromSeconds(7));
-                                }
+                                // update invoiced
+                                Hangfire.BackgroundJob.Enqueue(() => orderDBActionsServices.UpdateUnInvoicedRowsCountWhenOrderOverviewModified(dbName, connectionStringId, orderId));
                             }
                         }
                     }
@@ -186,6 +166,17 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
                             }
                         }
 
+                    }
+                    break;
+                case nameof(ProductStockHistory):
+                    {
+                        int historyId = GetIntPropertyValue(obj, nameof(ProductStockHistory.Id));
+                        int productId = GetIntPropertyValue(obj, nameof(ProductStockHistory.ProductId));
+                        DateTime dateVal = GetDateTimePropertyValue(obj, nameof(ProductStockHistory.Date));
+                        if (historyId != 0 && productId != 0)
+                        {
+                            Hangfire.BackgroundJob.Enqueue(() => stockDBActionsServices.AddStockTransaction(dbName, connectionStringId, productId, dateVal));
+                        }
                     }
                     break;
                 case nameof(DAL.Models.Inspection)://Inspection table
