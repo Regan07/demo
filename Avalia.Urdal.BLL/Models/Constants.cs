@@ -557,6 +557,7 @@ namespace Avalia.Urdal.BLL.Models
         public static string PRINT_ONLY_PACKAGE_FOR_PACKING = "PrintOnlyPackageForPacking";
         public static string AUTO_SEND_CERTIFICATE_WHEN_INVOICED = "AutoSendCertificateWhenInvoiced";
         public static string ENABLE_CERTIFICATE_GENERATION = "EnableCertificateGeneration";
+        public static string INCLUDE_TASK_PERFORMED_IN_EHF = "IncludeTasksPerformedInEHF";
         public static string SHOULD_STOP_COSTANDSALEPRICE_CALCULATION_FOR_OPENSTRUCTURE_PACKAGE = "ShouldStopCostAndSalePriceCalculationForOpenStructure";
         public static string SENDNOTIFICATION_ABOUT_SALEORDER = "SendNotificationAboutSaleOrderPicking";
         public static List<string> HOSE_CODE_TYPES = new List<string>() { "hose", "sleeve", "coupling" };
