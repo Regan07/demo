@@ -2150,3 +2150,8 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'shopi
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'shopify', N'defaultProductVariant', N'Default variant name', N'Default variant name', N'Default variant name', N'Default variant name')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'admin' AND [Key] = 'includeTasksPerformedInEHF')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'admin', N'includeTasksPerformedInEHF', N'Include Tasks performed in EHF', N'Include Tasks performed in EHF', N'Include Tasks performed in EHF', N'Include Tasks performed in EHF')
+END;
