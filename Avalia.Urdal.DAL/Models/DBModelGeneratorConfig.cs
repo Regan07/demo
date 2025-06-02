@@ -7927,6 +7927,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Type { get; set; }
         public virtual string DefaultValue { get; set; }
         public virtual string FieldType { get; set; }
+        public virtual bool? IsSection { get; set; }
+        public virtual int? SectionId { get; set; }
 
     }
 
