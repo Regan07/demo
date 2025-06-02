@@ -38,6 +38,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<WarehouseOrder> _warehouseOrderRepository;
         private readonly IDBRepository<Inspection> _inspectionRepository;
         private readonly IDBRepository<EnabledIntegration> _enabledIntegrationsRepository;
+        private readonly IDBProcedureRepository _dbRepositoryProcedure;
 
         public SharePointFolderServices(ISharePointGraphServices sharePointGraphServices,
             ISharePointFolderNames sharePointFolderNames,
@@ -60,7 +61,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Product> productsRepository,
             IDBRepository<WarehouseOrder> warehouseOrderRepository,
             IDBRepository<Inspection> inspectionRepository,
-            IDBRepository<EnabledIntegration> enabledIntegrationsRepository
+            IDBRepository<EnabledIntegration> enabledIntegrationsRepository,
+            IDBProcedureRepository dbRepositoryProcedure
             )
         {
             _sharePointGraphServices = sharePointGraphServices;
@@ -86,6 +88,7 @@ namespace Avalia.Urdal.API.Services
             _warehouseOrderRepository = warehouseOrderRepository;
             _inspectionRepository = inspectionRepository;
             _enabledIntegrationsRepository = enabledIntegrationsRepository;
+            _dbRepositoryProcedure = dbRepositoryProcedure;
         }
 
         public async Task<string> GetRecordsSharePoinFoldertId(int module, int recordId)
@@ -627,14 +630,22 @@ namespace Avalia.Urdal.API.Services
             {
                 customerObj = await SyncCustomerFolder(customerObj);
 
+                string defaultFolderName = string.Empty;
                 switch (moduleId)
                 {
                     case (int)ModuleIdConstants.ORDER:
-                        moduleBaseFolder = await _sharePointGraphServices.FindOrCreateFolder(customerObj.SharePoint_Id, _sharePointFolderNames.OrderFolder);
+                        defaultFolderName = _sharePointFolderNames.OrderFolder;
                         break;
                     case (int)ModuleIdConstants.OFFER:
-                        moduleBaseFolder = await _sharePointGraphServices.FindOrCreateFolder(customerObj.SharePoint_Id, _sharePointFolderNames.OfferFolder);
+                        defaultFolderName = _sharePointFolderNames.OfferFolder;
                         break;
+                }
+
+                if (!string.IsNullOrEmpty(defaultFolderName))
+                {
+                    var resolvedFolderName = await _dbRepositoryProcedure.GetFolderNameForDMSByModule(moduleId) ?? defaultFolderName;
+
+                    moduleBaseFolder = await _sharePointGraphServices.FindOrCreateFolder(customerObj.SharePoint_Id, resolvedFolderName);
                 }
             }
 
@@ -738,7 +749,8 @@ namespace Avalia.Urdal.API.Services
                     {
                         customerObj = await SyncCustomerFolder(customerObj);
 
-                        var orderRootFolder = await _sharePointGraphServices.FindOrCreateFolder(customerObj.SharePoint_Id, _sharePointFolderNames.OfferFolder);//create order folder inside of customer folder and create current order folder
+                        var offerFolderName = await _dbRepositoryProcedure.GetFolderNameForDMSByModule((int)ModuleIdConstants.OFFER) ?? _sharePointFolderNames.OfferFolder;
+                        var orderRootFolder = await _sharePointGraphServices.FindOrCreateFolder(customerObj.SharePoint_Id, offerFolderName);//create order folder inside of customer folder and create current order folder
                         if (orderRootFolder != null)
                         {
                             var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(orderRootFolder.Id, name);
@@ -757,7 +769,9 @@ namespace Avalia.Urdal.API.Services
                     {
                         leadObj = await SyncLeadFolder(leadObj);
 
-                        var orderRootFolder = await _sharePointGraphServices.FindOrCreateFolder(leadObj.SharePoint_Id, _sharePointFolderNames.OfferFolder);//create order folder inside of customer folder and create current order folder
+                        var offerFolderName = await _dbRepositoryProcedure.GetFolderNameForDMSByModule((int)ModuleIdConstants.OFFER) ?? _sharePointFolderNames.OfferFolder;
+
+                        var orderRootFolder = await _sharePointGraphServices.FindOrCreateFolder(leadObj.SharePoint_Id, offerFolderName);//create order folder inside of customer folder and create current order folder
                         if (orderRootFolder != null)
                         {
                             var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(orderRootFolder.Id, name);
@@ -794,7 +808,8 @@ namespace Avalia.Urdal.API.Services
                 {
                     equipmentObj = await SyncEquipmentFolder(equipmentObj);
 
-                    var inspectionFolder = await _sharePointGraphServices.FindOrCreateFolder(equipmentObj.SharePoint_Id, _sharePointFolderNames.InspectionFolder);//create inspection folder inside of equipment folder and create current inspection folder
+                    var inspectionFolderName = await _dbRepositoryProcedure.GetFolderNameForDMSByModule((int)ModuleIdConstants.INSPECTION) ?? _sharePointFolderNames.InspectionFolder;
+                    var inspectionFolder = await _sharePointGraphServices.FindOrCreateFolder(equipmentObj.SharePoint_Id, inspectionFolderName);//create inspection folder inside of equipment folder and create current inspection folder
                     var moduleFolderId = inspectionFolder.Id;
                     string name = ModuleFolderNamingHelper.GetInspectionFolderName(obj);
                     var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(moduleFolderId, name);
@@ -1563,7 +1578,8 @@ namespace Avalia.Urdal.API.Services
 
             if (string.IsNullOrEmpty(setting.Customer_Base_Folder_Id))
             {
-                var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(null, _sharePointFolderNames.CustomerFolder);
+                var customerFolderName = await _dbRepositoryProcedure.GetFolderNameForDMSByModule((int)ModuleIdConstants.CUSTOMER) ?? _sharePointFolderNames.CustomerFolder;
+                var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(null, customerFolderName);
                 if (sPFolder != null)
                 {
                     setting.Customer_Base_Folder_Id = sPFolder.Id;
@@ -1580,7 +1596,8 @@ namespace Avalia.Urdal.API.Services
 
             if (string.IsNullOrEmpty(setting.Lead_Base_Folder_Id))
             {
-                var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(null, _sharePointFolderNames.LeadFolder);
+                var leadFolderName = await _dbRepositoryProcedure.GetFolderNameForDMSByModule((int)ModuleIdConstants.LEAD) ?? _sharePointFolderNames.LeadFolder;
+                var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(null, leadFolderName);
                 if (sPFolder != null)
                 {
                     setting.Lead_Base_Folder_Id = sPFolder.Id;
@@ -1597,7 +1614,8 @@ namespace Avalia.Urdal.API.Services
 
             if (string.IsNullOrEmpty(setting.Production_Base_Folder_Id))
             {
-                var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(null, _sharePointFolderNames.ProductionFolder);
+                var productionFolderName = await _dbRepositoryProcedure.GetFolderNameForDMSByModule((int)ModuleIdConstants.PRODUCTION_ORDER) ?? _sharePointFolderNames.ProductionFolder;
+                var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(null, productionFolderName);
                 if (sPFolder != null)
                 {
                     setting.Production_Base_Folder_Id = sPFolder.Id;
@@ -1614,7 +1632,8 @@ namespace Avalia.Urdal.API.Services
 
             if (string.IsNullOrEmpty(setting.Employee_Base_Folder_Id))
             {
-                var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(null, _sharePointFolderNames.EmployeeFolder);
+                var employeeFolderName = await _dbRepositoryProcedure.GetFolderNameForDMSByModule((int)ModuleIdConstants.EMPLOYEE) ?? _sharePointFolderNames.EmployeeFolder;
+                var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(null, employeeFolderName);
                 if (sPFolder != null)
                 {
                     setting.Employee_Base_Folder_Id = sPFolder.Id;
@@ -1630,7 +1649,8 @@ namespace Avalia.Urdal.API.Services
 
             if (string.IsNullOrEmpty(setting.Project_Base_Folder_Id))
             {
-                var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(null, _sharePointFolderNames.ProjectFolder);
+                var projectFolderName = await _dbRepositoryProcedure.GetFolderNameForDMSByModule((int)ModuleIdConstants.PROJECT) ?? _sharePointFolderNames.ProjectFolder;
+                var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(null, projectFolderName);
                 if (sPFolder != null)
                 {
                     setting.Project_Base_Folder_Id = sPFolder.Id;
@@ -1691,8 +1711,8 @@ namespace Avalia.Urdal.API.Services
         {
             if (string.IsNullOrEmpty(obj.ExpenseSharepoint_Id))
             {
-                string attachmentFolderName = _sharePointFolderNames.ExpenseFolder;
-                var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(obj.SharePoint_Id, attachmentFolderName);
+                var expenseFolderName = await _dbRepositoryProcedure.GetFolderNameForDMSByModule((int)ModuleIdConstants.EXPENSE) ?? _sharePointFolderNames.ExpenseFolder;
+                var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(obj.SharePoint_Id, expenseFolderName);
                 if (sPFolder != null)
                 {
                     obj.ExpenseSharepoint_Id = sPFolder.Id;
@@ -1714,7 +1734,8 @@ namespace Avalia.Urdal.API.Services
 
             if (string.IsNullOrEmpty(setting.Hse_Base_Folder_Id))
             {
-                var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(null, _sharePointFolderNames.HseFolder);
+                var hseFolderName = await _dbRepositoryProcedure.GetFolderNameForDMSByModule((int)ModuleIdConstants.HSE) ?? _sharePointFolderNames.HseFolder;
+                var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(null, hseFolderName);
                 if (sPFolder != null)
                 {
                     setting.Hse_Base_Folder_Id = sPFolder.Id;
@@ -1732,7 +1753,8 @@ namespace Avalia.Urdal.API.Services
             if (string.IsNullOrEmpty(setting.Events_Base_Folder_Id))
             {
                 var parentId = await getHseBaseFolder();
-                var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(parentId, _sharePointFolderNames.EventsFolder);
+                var eventFolderName = await _dbRepositoryProcedure.GetFolderNameForDMSByModule((int)ModuleIdConstants.EVENT) ?? _sharePointFolderNames.EventsFolder;
+                var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(parentId, eventFolderName);
                 if (sPFolder != null)
                 {
                     setting.Events_Base_Folder_Id = sPFolder.Id;
@@ -1750,7 +1772,8 @@ namespace Avalia.Urdal.API.Services
             if (string.IsNullOrEmpty(setting.ChemicalList_Base_Folder_Id))
             {
                 var parentId = await getHseBaseFolder();
-                var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(parentId, _sharePointFolderNames.ChemicalListFolder);
+                var chemicalFolderName = await _dbRepositoryProcedure.GetFolderNameForDMSByModule((int)ModuleIdConstants.CHEMICALLIST) ?? _sharePointFolderNames.ChemicalListFolder;
+                var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(parentId, chemicalFolderName);
                 if (sPFolder != null)
                 {
                     setting.ChemicalList_Base_Folder_Id = sPFolder.Id;
@@ -1768,7 +1791,8 @@ namespace Avalia.Urdal.API.Services
             if (string.IsNullOrEmpty(setting.Expertise_Base_Folder_Id))
             {
                 var parentId = await getHseBaseFolder();
-                var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(parentId, _sharePointFolderNames.ExpertiseFolder);
+                var expertiseFolderName = await _dbRepositoryProcedure.GetFolderNameForDMSByModule((int)ModuleIdConstants.EXPERTISE) ?? _sharePointFolderNames.ExpertiseFolder;
+                var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(parentId, expertiseFolderName);
                 if (sPFolder != null)
                 {
                     setting.Expertise_Base_Folder_Id = sPFolder.Id;
@@ -1803,7 +1827,8 @@ namespace Avalia.Urdal.API.Services
 
             if (string.IsNullOrEmpty(setting.Todo_Base_Folder_Id))
             {
-                var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(null, _sharePointFolderNames.TodoFolder);
+                var taskFolderName = await _dbRepositoryProcedure.GetFolderNameForDMSByModule((int)ModuleIdConstants.TASK) ?? _sharePointFolderNames.TodoFolder;
+                var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(null, taskFolderName);
                 if (sPFolder != null)
                 {
                     setting.Todo_Base_Folder_Id = sPFolder.Id;
@@ -1820,7 +1845,8 @@ namespace Avalia.Urdal.API.Services
 
             if (string.IsNullOrEmpty(setting.Equipment_Base_Folder_Id))
             {
-                var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(null, _sharePointFolderNames.EquipmentFolder);
+                var equipmentFolderName = await _dbRepositoryProcedure.GetFolderNameForDMSByModule((int)ModuleIdConstants.EQUIPMENT) ?? _sharePointFolderNames.EquipmentFolder;
+                var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(null, equipmentFolderName);
                 if (sPFolder != null)
                 {
                     setting.Equipment_Base_Folder_Id = sPFolder.Id;
@@ -1837,7 +1863,8 @@ namespace Avalia.Urdal.API.Services
 
             if (string.IsNullOrEmpty(setting.InternalEquipment_Base_Folder_Id))
             {
-                var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(null, _sharePointFolderNames.InternalEquipmentFolder);
+                var internalEquipmentFolderName = await _dbRepositoryProcedure.GetFolderNameForDMSByModule((int)ModuleIdConstants.INTERNAL_EQUIPMENT) ?? _sharePointFolderNames.InternalEquipmentFolder;
+                var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(null, internalEquipmentFolderName);
                 if (sPFolder != null)
                 {
                     setting.InternalEquipment_Base_Folder_Id = sPFolder.Id;
@@ -1854,7 +1881,8 @@ namespace Avalia.Urdal.API.Services
 
             if (string.IsNullOrEmpty(setting.Product_Base_Folder_Id))
             {
-                var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(null, _sharePointFolderNames.ProductFolder);
+                var productFolderName = await _dbRepositoryProcedure.GetFolderNameForDMSByModule((int)ModuleIdConstants.PRODUCT) ?? _sharePointFolderNames.ProductFolder;
+                var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(null, productFolderName);
                 if (sPFolder != null)
                 {
                     setting.Product_Base_Folder_Id = sPFolder.Id;
@@ -1871,7 +1899,8 @@ namespace Avalia.Urdal.API.Services
 
             if (string.IsNullOrEmpty(setting.FacilityAddress_Base_Folder))
             {
-                var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(null, _sharePointFolderNames.FacilityAddressFolder);
+                var buildingFolderName = await _dbRepositoryProcedure.GetFolderNameForDMSByModule((int)ModuleIdConstants.BUILDING) ?? _sharePointFolderNames.FacilityAddressFolder;
+                var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(null, buildingFolderName);
                 if (sPFolder != null)
                 {
                     setting.FacilityAddress_Base_Folder = sPFolder.Id;
@@ -1888,7 +1917,8 @@ namespace Avalia.Urdal.API.Services
 
             if (string.IsNullOrEmpty(setting.ServiceContract_Base_Folder))
             {
-                var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(null, _sharePointFolderNames.ServiceContractFolder);
+                var serviceFolderName = await _dbRepositoryProcedure.GetFolderNameForDMSByModule((int)ModuleIdConstants.SERVICECONTRACT) ?? _sharePointFolderNames.ServiceContractFolder;
+                var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(null, serviceFolderName);
                 if (sPFolder != null)
                 {
                     setting.ServiceContract_Base_Folder = sPFolder.Id;
