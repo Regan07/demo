@@ -40,6 +40,6 @@ VALUES
 
 GO
 
-INSERT [dbo].[WebPage] ([Name_EN], [Name_NO], [IsEnabled], [Path], [ModuleId], [Url], [Icon], [Order_No], [Is_Mobile_Page], [Parent_Id], [Is_Setting_Page]) VALUES (N'DMS foldernames', N'DMS foldernames', 1, N'/dms_foldernames', NULL, NULL, N'mdi-folder-edit-outline', 58, 0, (select Parent_Id from [WebPage] where Path = '/system_config'), 1)
+INSERT [dbo].[WebPage] ([Name_EN], [Name_NO], [IsEnabled], [Path], [ModuleId], [Url], [Icon], [Order_No], [Is_Mobile_Page], [Parent_Id], [Is_Setting_Page]) VALUES (N'Sharepoint foldernames', N'Sharepoint foldernames', 1, N'/dms_foldernames', NULL, NULL, N'mdi-folder-edit-outline', 58, 0, (select Parent_Id from [WebPage] where Path = '/system_config'), 1)
 
 GO
