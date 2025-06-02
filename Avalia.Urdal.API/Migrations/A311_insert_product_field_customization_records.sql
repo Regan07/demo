@@ -44,66 +44,67 @@ GO
 
 INSERT INTO [dbo].[FieldCustomization] ([Module], [FieldName], [Label], [OrderIndex], [IsVisible], [IsVisibleInPwa], [IsRequired], [Type], [SectionId])
 VALUES 
-    ('product', 'codetype', 'message.product.typeForCode', 26, 1, 1, 1, 'field', (Select Id From [FieldCustomization] Where [Module] = 'product' AND [FieldName] = 'hoseconfig_section' And IsSection = 1)),
-    ('product', 'code', 'message.product.code', 27, 1, 1, 1, 'field', (Select Id From [FieldCustomization] Where [Module] = 'product' AND [FieldName] = 'hoseconfig_section' And IsSection = 1)),
+    ('product', 'codetype', 'message.product.typeForCode', 26, 1, 1, 0, 'field', (Select Id From [FieldCustomization] Where [Module] = 'product' AND [FieldName] = 'hoseconfig_section' And IsSection = 1)),
+    ('product', 'code', 'message.product.code', 27, 1, 1, 0, 'field', (Select Id From [FieldCustomization] Where [Module] = 'product' AND [FieldName] = 'hoseconfig_section' And IsSection = 1)),
     ('product', 'dim', 'message.materialSetting.dim', 28, 1, 1, 0, 'field', (Select Id From [FieldCustomization] Where [Module] = 'product' AND [FieldName] = 'hoseconfig_section' And IsSection = 1)),
     ('product', 'carbonsleeveproductid', 'message.materialSetting.carbonSleeve', 29, 1, 1, 1, 'field', (Select Id From [FieldCustomization] Where [Module] = 'product' AND [FieldName] = 'hoseconfig_section' And IsSection = 1)),
-    ('product', 'materialid', 'message.materialSetting.selectMaterial', 30, 1, 1, 1, 'field', (Select Id From [FieldCustomization] Where [Module] = 'product' AND [FieldName] = 'hoseconfig_section' And IsSection = 1)),
-    ('product', 'ishosepackage', 'message.products.isHosePackage', 31, 1, 1, 1, 'field', (Select Id From [FieldCustomization] Where [Module] = 'product' AND [FieldName] = 'hoseconfig_section' And IsSection = 1));
+    ('product', 'stainlesssleeveproductid', 'message.materialSetting.stainlessSleeve', 30, 1, 1, 1, 'field', (Select Id From [FieldCustomization] Where [Module] = 'product' AND [FieldName] = 'hoseconfig_section' And IsSection = 1)),
+    ('product', 'materialid', 'message.materialSetting.selectMaterial', 31, 1, 1, 1, 'field', (Select Id From [FieldCustomization] Where [Module] = 'product' AND [FieldName] = 'hoseconfig_section' And IsSection = 1)),
+    ('product', 'ishosepackage', 'message.products.isHosePackage', 32, 1, 1, 0, 'field', (Select Id From [FieldCustomization] Where [Module] = 'product' AND [FieldName] = 'hoseconfig_section' And IsSection = 1));
 
 
 GO
 
 INSERT INTO [dbo].[FieldCustomization] ([Module], [FieldName], [Label], [OrderIndex], [IsVisible], [IsVisibleInPwa], [IsRequired], [Type])
 VALUES 
-    ('product', 'supplier_section', 'message.layout.supplier', 32, 1, 1, 1, 'field');
+    ('product', 'supplier_section', 'message.layout.supplier', 32, 1, 1, 0, 'field');
 GO
 
 INSERT INTO [dbo].[FieldCustomization] ([Module], [FieldName], [Label], [OrderIndex], [IsVisible], [IsVisibleInPwa], [IsRequired], [Type], [IsSection])
 VALUES 
-    ('product', 'prices_section', 'message.product.prices', 33, 1, 1, 1, 'field', 1);
+    ('product', 'prices_section', 'message.product.prices', 33, 1, 1, 0, 'field', 1);
 
 GO
 
 INSERT INTO [dbo].[FieldCustomization] ([Module], [FieldName], [Label], [OrderIndex], [IsVisible], [IsVisibleInPwa], [IsRequired], [Type], [SectionId])
 VALUES 
-    ('product', 'costprice', 'message.product.costPrice', 34, 1, 1, 1, 'field', (Select Id From [FieldCustomization] Where [Module] = 'product' AND [FieldName] = 'prices_section' And IsSection = 1)),
-    ('product', 'grosmargin', 'message.product.grossMargin', 35, 1, 1, 1, 'field', (Select Id From [FieldCustomization] Where [Module] = 'product' AND [FieldName] = 'prices_section' And IsSection = 1)),
+    ('product', 'costprice', 'message.product.costPrice', 34, 1, 1, 0, 'field', (Select Id From [FieldCustomization] Where [Module] = 'product' AND [FieldName] = 'prices_section' And IsSection = 1)),
+    ('product', 'grosmargin', 'message.product.grossMargin', 35, 1, 1, 0, 'field', (Select Id From [FieldCustomization] Where [Module] = 'product' AND [FieldName] = 'prices_section' And IsSection = 1)),
     ('product', 'salesprice', 'message.product.salePriceExVat', 36, 1, 1, 0, 'field', (Select Id From [FieldCustomization] Where [Module] = 'product' AND [FieldName] = 'prices_section' And IsSection = 1)),
     ('product', 'vatcodeid', 'message.customer.vatId', 37, 1, 1, 1, 'field', (Select Id From [FieldCustomization] Where [Module] = 'product' AND [FieldName] = 'prices_section' And IsSection = 1)),
 
-    ('product', 'salespriceincvat', 'message.product.salePriceIncVat', 38, 1, 1, 1, 'field', (Select Id From [FieldCustomization] Where [Module] = 'product' AND [FieldName] = 'prices_section' And IsSection = 1)),
-    ('product', 'akontovalue', 'message.production.akonto', 39, 1, 1, 1, 'field', (Select Id From [FieldCustomization] Where [Module] = 'product' AND [FieldName] = 'prices_section' And IsSection = 1)),
+    ('product', 'salespriceincvat', 'message.product.salePriceIncVat', 38, 1, 1, 0, 'field', (Select Id From [FieldCustomization] Where [Module] = 'product' AND [FieldName] = 'prices_section' And IsSection = 1)),
+    ('product', 'akontovalue', 'message.production.akonto', 39, 1, 1, 0, 'field', (Select Id From [FieldCustomization] Where [Module] = 'product' AND [FieldName] = 'prices_section' And IsSection = 1)),
     ('product', 'pricevalidfrom', 'message.product.priceValidFrom', 40, 1, 1, 1, 'field', (Select Id From [FieldCustomization] Where [Module] = 'product' AND [FieldName] = 'prices_section' And IsSection = 1)),
     ('product', 'salesaccountid', 'message.product.salesAccount', 41, 1, 1, 1, 'field', (Select Id From [FieldCustomization] Where [Module] = 'product' AND [FieldName] = 'prices_section' And IsSection = 1)),
-    ('product', 'costaccountid', 'message.product.costAccount', 42, 1, 1, 1, 'field', (Select Id From [FieldCustomization] Where [Module] = 'product' AND [FieldName] = 'prices_section' And IsSection = 1)),
+    ('product', 'costaccountid', 'message.product.costAccount', 42, 1, 1, 0, 'field', (Select Id From [FieldCustomization] Where [Module] = 'product' AND [FieldName] = 'prices_section' And IsSection = 1)),
     
-	('product', 'costaccount2id', 'message.product.costAccount2', 43, 1, 1, 1, 'field', (Select Id From [FieldCustomization] Where [Module] = 'product' AND [FieldName] = 'prices_section' And IsSection = 1));
+	('product', 'costaccount2id', 'message.product.costAccount2', 43, 1, 1, 0, 'field', (Select Id From [FieldCustomization] Where [Module] = 'product' AND [FieldName] = 'prices_section' And IsSection = 1));
 GO
 
 
 INSERT INTO [dbo].[FieldCustomization] ([Module], [FieldName], [Label], [OrderIndex], [IsVisible], [IsVisibleInPwa], [IsRequired], [Type])
 VALUES 
-    ('product', 'unitmatrix_section', 'message.product.unit', 44, 1, 1, 1, 'field');
+    ('product', 'unitmatrix_section', 'message.product.unit', 44, 1, 1, 0, 'field');
 GO
 
 INSERT INTO [dbo].[FieldCustomization] ([Module], [FieldName], [Label], [OrderIndex], [IsVisible], [IsVisibleInPwa], [IsRequired], [Type])
 VALUES 
-    ('product', 'available', 'message.product.availableLabel2', 45, 1, 1, 1, 'field');
+    ('product', 'available', 'message.product.availableLabel2', 45, 1, 1, 0, 'field');
 GO
 
 INSERT INTO [dbo].[FieldCustomization] ([Module], [FieldName], [Label], [OrderIndex], [IsVisible], [IsVisibleInPwa], [IsRequired], [Type])
 VALUES 
-    ('product', 'warehouselocationsetting_section', 'message.product.defaultLocation', 46, 1, 1, 1, 'field');
+    ('product', 'warehouselocationsetting_section', 'message.product.defaultLocation', 46, 1, 1, 0, 'field');
 GO
 
 INSERT INTO [dbo].[FieldCustomization] ([Module], [FieldName], [Label], [OrderIndex], [IsVisible], [IsVisibleInPwa], [IsRequired], [Type])
 VALUES 
-    ('product', 'provision_section', 'message.product.provision', 47, 1, 1, 1, 'field');
+    ('product', 'provision_section', 'message.product.provision', 47, 1, 1, 0, 'field');
 GO
 
 
 INSERT INTO [dbo].[FieldCustomization] ([Module], [FieldName], [Label], [OrderIndex], [IsVisible], [IsVisibleInPwa], [IsRequired], [Type])
 VALUES 
-    ('product', 'shopify_section', 'message.layout.shopify', 48, 1, 1, 1, 'field');
+    ('product', 'shopify_section', 'message.layout.shopify', 48, 1, 1, 0, 'field');
 GO
