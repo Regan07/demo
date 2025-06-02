@@ -1747,7 +1747,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                       <tbody>
                                         <tr>
                                           <td style=""padding-top:16px; font-size:10px; color:#6e6d6d"">
-                                            <div style=""font-size:10px; color:#6e6d6d"">©Avalia 2023
+                                            <div style=""font-size:10px; color:#6e6d6d"">©Avalia 2025
                                                 <br aria-hidden=""true"">
                                                 <!-- Read our 
                                                 <a href=""https://processdrive.com/privacy-policy"" target=""_blank"" rel=""noopener noreferrer""
