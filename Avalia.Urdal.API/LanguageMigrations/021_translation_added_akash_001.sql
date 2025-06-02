@@ -227,3 +227,10 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'user'
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'user', N'expenseReportRecipients', N'Expense report recipients', N'Expense report recipients', N'Expense report recipients', N'Expense report recipients')
 END;
+
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'inspection' AND [Key] = 'finalizing')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'inspection', N'finalizing', N'Finalizing', N'Finalizing', N'Finalizing', N'Finalizing')
+END;

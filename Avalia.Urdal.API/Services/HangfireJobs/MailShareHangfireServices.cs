@@ -979,7 +979,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
         //}
 
         [AutomaticRetry(Attempts = 0)]
-        public async Task CreateExpenseReportPdfAndSend(string dbName, int userId, BackgroundJobExpensesReportShareModel model)
+        public async Task CreateExpenseReportPdfAndSend(string dbName, int userId, BackgroundJobExpensesReportShareModel model, MsgFileInfo message)
         {
             var tenant = await getTenantByDbName(dbName);
             if (tenant != null)
@@ -1031,8 +1031,10 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                         var finalPdfPath = _pdfMergerServices.MergeDocuments(reportTempDir, fileName);
 
 
-                        string body = getFileShareMailTemplate($"Hi {user.Name}, <br/> Please find attached the expense report generated on {DateTime.Now.ToString("dd.MM.yyyy HH:mm")}");
-                        string subject = "Rapport Utlegg";
+                        //string body = getFileShareMailTemplate($"Hi {user.Name}, <br/> Please find attached the expense report generated on {DateTime.Now.ToString("dd.MM.yyyy HH:mm")}");
+                        //string subject = "Rapport Utlegg";
+                        string body = getFileShareMailTemplate(message.Body);
+                        string subject = message.Subject;
 
                         AttachmentModel attachment = new AttachmentModel();
                         attachment.OriginalFileName = Path.GetFileName(finalPdfPath);
@@ -1747,7 +1749,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                       <tbody>
                                         <tr>
                                           <td style=""padding-top:16px; font-size:10px; color:#6e6d6d"">
-                                            <div style=""font-size:10px; color:#6e6d6d"">©Avalia 2023
+                                            <div style=""font-size:10px; color:#6e6d6d"">©Avalia " + DateTime.Now.ToString("yyyy") + @"
                                                 <br aria-hidden=""true"">
                                                 <!-- Read our 
                                                 <a href=""https://processdrive.com/privacy-policy"" target=""_blank"" rel=""noopener noreferrer""

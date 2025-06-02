@@ -516,6 +516,9 @@ namespace Avalia.Urdal.BLL.Models
         public const int BOOKING_STATUS_CANCELLED = 3;
         public const int BOOKING_STATUS_CLOSED = 2;
 
+        // expense constants
+        public const string EXPENSE_SENDPDF_NOTIFICATION = "expense_sendpdf_email";
+
         //notification status
         public const int NOTIFICATION_STATUS_INFO = 1;
         public const int NOTIFICATION_STATUS_DOWNLOAD_READY = 2;
