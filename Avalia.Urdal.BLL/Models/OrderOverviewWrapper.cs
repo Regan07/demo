@@ -1,4 +1,5 @@
-﻿using Avalia.Urdal.Extensions;
+﻿using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.Extensions;
 using System;
 using System.Collections.Generic;
 using System.Text.Json.Serialization;
@@ -81,4 +82,9 @@ namespace Avalia.Urdal.BLL.Models
         Picked
     }
 
+    public class OrderOverviewForPriceUpdate
+    {
+        public int OrderId { get; set; }
+        public List<OrderOverview> OrderOverviews { get; set; }
+    }
 }

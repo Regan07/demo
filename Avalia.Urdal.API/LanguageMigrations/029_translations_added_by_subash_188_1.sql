@@ -2145,3 +2145,8 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'ccshe
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'ccsheet', N'availableInMultipleLocations', N'Product has stock in multiple locations', N'Produktet finnes i flere lokasjoner', N'Product has stock in multiple locations', N'Product has stock in multiple locations')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'shopify' AND [Key] = 'defaultProductVariant')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'shopify', N'defaultProductVariant', N'Default variant name', N'Default variant name', N'Default variant name', N'Default variant name')
+END;

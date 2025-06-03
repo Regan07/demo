@@ -108,12 +108,25 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet("{id}")]
-        public async Task<ActionResult<CheckList>> Get(int id)
+        public async Task<ActionResult<ChecklistTemplateViewModel>> Get(
+            [FromServices] IDBRepository<SystemCertificate> systemCertificateRepository,
+            int id)
         {
             var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
-                return obj;
+                var result = JsonConvert.DeserializeObject<ChecklistTemplateViewModel>(JsonConvert.SerializeObject(obj));
+                if (obj.CertificateId != null && obj.CertificateId > 0)
+                {
+                    var systemCertificateObj = await systemCertificateRepository.GetById(obj.CertificateId ?? 0);
+                    if (systemCertificateObj != null)
+                    {
+                        result.CertificateLogo = systemCertificateObj.CertificateLogo;
+                    }
+
+                }
+
+                return result;
             }
             else
             {

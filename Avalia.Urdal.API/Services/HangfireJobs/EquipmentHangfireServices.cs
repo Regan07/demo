@@ -248,6 +248,8 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             var allRefrigerents = await _equipmentRefrigerentRepository.GetAll();
 
             var equipmentDetails = await _equipmentDetailRepository.GetAll();
+            equipmentDetails = equipmentDetails.OrderBy(x => x.Name).ToList();
+            
             var equipmentDetailTypes = await _equipmentDetailTypeRepository.GetAll();
 
             var equipmentInspectionTypes = await _equipmentInspectionTypesRepository.GetAll();
@@ -1085,6 +1087,10 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                 {
                                     value = selectedOption.label;
                                 }
+                                else
+                                {
+                                    value = string.Empty;
+                                }
                             }
                         }
                         catch
@@ -1132,6 +1138,24 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             parameters.Add("@search", searchTerm);
             parameters.Add("@offset", offset);
             parameters.Add("@limit", rowsPerPage + 1);
+
+
+            if (string.IsNullOrEmpty(paginationRequest.sortBy)) paginationRequest.sortBy = "number";
+
+            int insoectionTypeColumnIdForSort = 0;
+            string insoectionTypeColumnNameForSort = "";
+            if (paginationRequest.sortBy.StartsWith("inspectionControlType_"))
+            {
+                var controlTypeSortingInfo = paginationRequest.sortBy.Split("_");
+                if (controlTypeSortingInfo.Length == 3)
+                {
+                    insoectionTypeColumnIdForSort = CommonHelper.ParseStringToInt(controlTypeSortingInfo[1]);
+                    insoectionTypeColumnNameForSort = controlTypeSortingInfo[2];
+                    paginationRequest.sortBy = "controltype_sort_date";
+                }
+            }
+            parameters.Add("@inspectionTypeColumnIdForSort", insoectionTypeColumnIdForSort);
+            parameters.Add("@inspectionTypeColumnNameForSort", insoectionTypeColumnNameForSort);
 
             parameters.Add("@sortcolumn", paginationRequest.sortBy);
             parameters.Add("@sortOrder", sortOrder);
@@ -1439,6 +1463,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 bool isDefaultInspection = systemConfig != null && systemConfig.InspectionBy == Constants.EQUIPMENT_DEFAULT_INSPECTION;
 
                 var allEquipmentDetails = await _equipmentDetailRepository.GetAll();
+                allEquipmentDetails = allEquipmentDetails.OrderBy(x => x.Name).ToList();
                 var allEquipmentDetailTypes = await _equipmentDetailTypeRepository.GetAll();
 
                 var allEquipmentInspectionTypes = await _equipmentInspectionTypesRepository.GetAll();
@@ -1549,6 +1574,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             if (existingObj == null) existingObj = new Equipment();
 
             existingObj.Customer_Id = item.Customer_Id;
+            existingObj.Building_Id = item.Building_Id;
             existingObj.Number = item.Number;
             existingObj.Machine = item.Machine;
             existingObj.Type_Id = item.Type_Id;
@@ -1797,6 +1823,9 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
             IDBRepository<FieldCustomization> _fieldCustomizationRepository = new DBRepository<FieldCustomization>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
+            IDBRepository<Building> buildingRepository = new DBRepository<Building>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            IDBRepository<CustomerBuilding> customerBuildingRepository = new DBRepository<CustomerBuilding>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+
             var equipmentFields = await _fieldCustomizationRepository.GetMultiple(x => x.Module == nameof(Equipment).ToLower() && x.Type == "field");
             var activeFieldNames = equipmentFields.Select(x => x.FieldName.ToLower());
 
@@ -1884,7 +1913,56 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                         columnIndex++;
 
                         // G
-                        var builidingName = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        var buildingName = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        if(!string.IsNullOrEmpty(buildingName) && !string.IsNullOrWhiteSpace(buildingName) && model.Customer_Id != null && model.Customer_Id > 0)
+                        {
+                            string address = buildingName;
+                            string shortName = buildingName;
+
+                            if(buildingName.Contains(","))
+                            {
+                                var addressParts = buildingName.Split(',');
+                                if (addressParts != null && addressParts.Length > 0)
+                                {
+                                    shortName = addressParts[0];
+                                    address = addressParts[1];
+                                }
+                            }
+
+                            if (model.Building_Id == null || model.Building_Id == 0)
+                            {
+                                var relatedCustomerBuildings = await customerBuildingRepository.GetMultiple(x => x.Customer_Id == model.Customer_Id);
+                                if(relatedCustomerBuildings != null && relatedCustomerBuildings.Count() > 0)
+                                {
+                                    var relatedCustomerBuildingIds = relatedCustomerBuildings.Select(x => x.Building_Id).Distinct().ToList();
+                                    if(relatedCustomerBuildingIds != null)
+                                    {
+                                        var relatedBuildings = await buildingRepository.GetMultiple(x => relatedCustomerBuildingIds.Contains(x.Id));
+                                        var relatedBuilding = relatedBuildings.FirstOrDefault(x => (x.Address != null && x.Address.ToLower() == address.ToLower())
+                                                                            || (x.Short_Name != null && x.Short_Name.ToLower() == shortName.ToLower()));
+                                        if (relatedBuilding != null)
+                                        {
+                                            model.Building_Id = relatedBuilding.Id;
+                                        }
+                                    }
+                                }
+                            }
+                            
+                            if(model.Building_Id == null || model.Building_Id == 0)
+                            {
+                                Building building = new Building();
+                                building.Address = address;
+                                building.Short_Name = shortName;
+                                building = await buildingRepository.Add(building);
+
+                                CustomerBuilding customerBuilding = new CustomerBuilding();
+                                customerBuilding.Customer_Id = (int)model.Customer_Id;
+                                customerBuilding.Building_Id = building.Id;
+                                customerBuilding = await customerBuildingRepository.Add(customerBuilding);
+
+                                model.Building_Id = building.Id;
+                            }
+                        }
                         columnIndex++;
                     }
 
@@ -2310,7 +2388,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
         #region Equipment_ERP_Syncing
         [AutomaticRetry(Attempts = 0)]
-        public async Task BulkSyncAllEquipmentToErp(string dbName)
+        public async Task BulkSyncAllEquipmentToErp(string dbName, bool sync_only_failed)
         {
             var tenant = await getTenantByDbName(dbName);
             if (tenant == null)
@@ -2319,12 +2397,17 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             }
             IDBRepository<Equipment> _equipmentsRepository = new DBRepository<Equipment>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
-            IDBRepository<Inspection> _inspectionsRepository = new DBRepository<Inspection>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+           // IDBRepository<Inspection> _inspectionsRepository = new DBRepository<Inspection>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
-            var notApprovedInspections = await _inspectionsRepository.GetMultiple(x => x.Status == Constants.INSPECTION_STATUS_NOT_APPROVED);
-            var notApprovedInspectionsEquipmentIds = notApprovedInspections.Where(x => x.EquipmentId != null && x.EquipmentId != 0).Select(x => x.EquipmentId);
-            var allEquipments = await _equipmentsRepository.GetMultipleWithProjection<DTO_EquipmentSimplifiedModel>(x => !string.IsNullOrEmpty(x.Barcode) && notApprovedInspectionsEquipmentIds.Contains(x.Id)
+           // var notApprovedInspections = await _inspectionsRepository.GetMultiple(x => x.Status == Constants.INSPECTION_STATUS_NOT_APPROVED);
+           // var notApprovedInspectionsEquipmentIds = notApprovedInspections.Where(x => x.EquipmentId != null && x.EquipmentId != 0).Select(x => x.EquipmentId);
+            var allEquipments = await _equipmentsRepository.GetMultipleWithProjection<DTO_EquipmentSimplifiedModel>(x => !string.IsNullOrEmpty(x.Barcode)
                                                                                                                             && x.SensorId == null);
+            if(sync_only_failed)
+            {
+                allEquipments = await _equipmentsRepository.GetMultipleWithProjection<DTO_EquipmentSimplifiedModel>(x => !string.IsNullOrEmpty(x.Barcode)
+                                                                                                                            && !string.IsNullOrEmpty(x.IntegrationErrorMessage));
+            }
             var allEquipmentIds = allEquipments.Where(x => !string.IsNullOrEmpty(x.Barcode) && x.Barcode.Length == 7).Select(x => x.Id).ToList();
             // Process 10 items at a time
             int chunkSize = 10;
