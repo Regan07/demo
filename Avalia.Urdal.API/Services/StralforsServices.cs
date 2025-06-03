@@ -567,11 +567,7 @@ namespace Avalia.Urdal.API.Services
                         getPrice = Math.Round((decimal)getPrice, 2, MidpointRounding.AwayFromZero);
                         getPrice = invoiceParams.IsEinvoice ? Math.Abs(getPrice) : getPrice;
 
-                        var getMVAAmount = 0m;
-                        foreach (var taxItem in taxTag)
-                        {
-                            getMVAAmount += Math.Round((decimal)(taxItem.Sum_Ex_Vat * taxTag.Key) / 100, 2, MidpointRounding.AwayFromZero);
-                        }
+                        var getMVAAmount = (getPrice * taxTag.Key) / 100;
                         getMVAAmount = Math.Round((decimal)getMVAAmount, 2, MidpointRounding.AwayFromZero);
                         getMVAAmount = invoiceParams.IsEinvoice ? Math.Abs((decimal)getMVAAmount) : getMVAAmount;
 
