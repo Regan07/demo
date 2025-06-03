@@ -2155,3 +2155,8 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'admin
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'admin', N'includeTasksPerformedInEHF', N'Include Tasks performed in EHF', N'Include Tasks performed in EHF', N'Include Tasks performed in EHF', N'Include Tasks performed in EHF')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'confirmationAboutCustomerOrInvoiceToPrice')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'confirmationAboutCustomerOrInvoiceToPrice', N'Invoiceto was changed, would like to update the settings Earning/Discount and CustomerSaleType based on newly selected customer?', N'Invoiceto was changed, would like to update the settings Earning/Discount and CustomerSaleType based on newly selected customer?', N'Invoiceto was changed, would like to update the settings Earning/Discount and CustomerSaleType based on newly selected customer?', N'Invoiceto was changed, would like to update the settings Earning/Discount and CustomerSaleType based on newly selected customer?')
+END;
