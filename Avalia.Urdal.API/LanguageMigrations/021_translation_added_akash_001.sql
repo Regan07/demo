@@ -191,3 +191,9 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'includeProductsFromEquipment', N'Include products from equipment on this order.', N'Ta med produkter fra anlegget til ordre.', N'Include products from equipment on this order.', N'Include products from equipment on this order.')
 END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'parent')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'parent', N'Parent', N'Parent', N'Parent', N'Parent')
+END;

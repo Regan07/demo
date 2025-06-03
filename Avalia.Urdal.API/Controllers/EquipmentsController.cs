@@ -330,6 +330,32 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
+        [Route("get_parent")]
+        public async Task<ActionResult<ParentEquipment>> GetParent(
+            [FromServices] IDBRepository<RelatedEquipmentParts> relatedEquipmentPartRepo,
+            int equipmentid)
+        {
+            var relatedEquipmentPartObj = await relatedEquipmentPartRepo.GetSingle(x => x.ChildEquipmentId == equipmentid);
+            if (relatedEquipmentPartObj != null)
+            {
+                var parentEquipmentObj = await _dBRepository.GetById(relatedEquipmentPartObj.EquipmentId);
+                if (parentEquipmentObj != null)
+                {
+                    var parentEquipment = new ParentEquipment()
+                    {
+                        Id = parentEquipmentObj.Id,
+                        Machine = parentEquipmentObj.Machine,
+                        Number = parentEquipmentObj.Number,
+                        Serial_Number = parentEquipmentObj.Serial_Number
+                    };
+
+                    return parentEquipment;
+                }
+            }
+            return null;
+        }
+
+        [HttpGet]
         [Route("get_with_building/{id}")]
         public async Task<ActionResult<EquipmentViewWithBuilding>> GetWithBuilding(
             [FromServices] IDBRepository<Building> _buildingRepository,
