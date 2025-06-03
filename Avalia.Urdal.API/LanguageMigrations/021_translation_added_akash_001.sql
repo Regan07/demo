@@ -26,6 +26,11 @@ BEGIN
 END;
 
 
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'integration' AND [Key] = 'syncMultipleEquipments')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'integration', N'syncMultipleEquipments', N'Sync multiple equipments', N'Sync multiple equipments', N'Sync multiple equipments', N'Sync multiple equipments')
+END;
+
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'dialCode')
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'dialCode', N'Dial code', N'Dial code', N'Dial code', N'Dial code')
@@ -179,4 +184,23 @@ END;
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'includeProductsFromEquipment')
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'includeProductsFromEquipment', N'Include products from equipment on this order.', N'Ta med produkter fra anlegget til ordre.', N'Include products from equipment on this order.', N'Include products from equipment on this order.')
+END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'user' AND [Key] = 'sendMonthlyExpenseReport')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'user', N'sendMonthlyExpenseReport', N'Send monthly expense report', N'Send monthly expense report', N'Send monthly expense report', N'Send monthly expense report')
+END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'user' AND [Key] = 'expenseReportRecipients')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'user', N'expenseReportRecipients', N'Expense report recipients', N'Expense report recipients', N'Expense report recipients', N'Expense report recipients')
+END;
+
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'inspection' AND [Key] = 'finalizing')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'inspection', N'finalizing', N'Finalizing', N'Finalizing', N'Finalizing', N'Finalizing')
 END;

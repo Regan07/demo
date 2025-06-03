@@ -12,5 +12,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<bool> SyncOrderLines(Order order);
 
         Task<VismaContactSyncStatus> SyncContacts(List<Contact> contacts);
+        Task<Contact> SyncContact(Contact contact);
     }
 }

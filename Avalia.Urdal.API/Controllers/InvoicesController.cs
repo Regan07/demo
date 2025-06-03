@@ -1129,7 +1129,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("validate_stralfors/{order_id}")]
-        public async Task<ActionResult<List<string>>> ValidateStralfors(int order_id)
+        public async Task<ActionResult<StralforsValidationErrorList>> ValidateStralfors(int order_id)
         {
             return await _invoiceServices.ValidateStralfors(order_id);
         }
@@ -2018,6 +2018,8 @@ namespace Avalia.Urdal.API.Controllers
             }
             string invoiceOrCreditNoteName = (invoiceObj.Type == Constants.INVOICE_TYPE_CREDITNOTE || invoiceObj.Type == Constants.INVOICE_TYPE_VIPPS_CREDITNOTE) ? "kreditnota" : "faktura";
             string fileName = $"{invoiceOrCreditNoteName}{(invoiceObj.Number != null ? ("_" + invoiceObj.Number) : string.Empty)}.pdf";
+
+            fileName = await _invoicePdfServices.AppendTenantNameToInvoiceFileName(fileName, invoiceObj);
 
             var fileWithPath = await _invoicePdfServices.GenerateInvoicePdf(invoiceObj, fileName, null, locale, isReminderInvoice);
             string pdfPath = string.Empty;

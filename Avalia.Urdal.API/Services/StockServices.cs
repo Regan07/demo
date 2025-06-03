@@ -1420,6 +1420,8 @@ namespace Avalia.Urdal.API.Services
                             {
                                 OpenOrder openOrder = new OpenOrder();
                                 openOrder.OrderId = orderObj.Id;
+                                openOrder.IsSaleOrder = true;
+                                openOrder.OrderOverviewIds = groupedByOrder.Select(x => x.Id).ToList();
                                 openOrder.Type = Constants.CUSTOMER_ORDER_TYPE_ORDER;
                                 openOrder.OrderNumber = orderObj.Number.ToString();
                                 var getCustomer = getAllCustomers.FirstOrDefault(x => x.Id == orderObj.CustomerId);
@@ -1430,6 +1432,8 @@ namespace Avalia.Urdal.API.Services
                                 openOrder.Qty = qty;
                                 openOrder.OrderDate = orderObj.StartDate;
                                 openOrder.EstimateDeliveryDate = orderObj.EndDate;
+                                openOrder.ProductCostPrice = productObj.CostPrice;
+                                openOrder.ProductSalesPrice = productObj.SalesPrice;
 
                                 openOrders.Add(openOrder);
                             }
@@ -1462,6 +1466,8 @@ namespace Avalia.Urdal.API.Services
                                 openOrder.OrderDate = orderObj.OrderDate;
                                 openOrder.EstimateDeliveryDate = orderObj.Estimated_Date;
                                 openOrder.Type = orderObj.Type;
+                                openOrder.ProductCostPrice = productObj.CostPrice;
+                                openOrder.ProductSalesPrice = productObj.SalesPrice;
 
                                 openOrders.Add(openOrder);
                             }
@@ -3777,7 +3783,7 @@ namespace Avalia.Urdal.API.Services
                     {
                         draftInvoices = invoicesInDraft.Select(x => x.Id).ToList();
                     }
-                    var getAllOrderMaterials = await _orderMaterialManipulations.GetMultipleWithProjection<DTO_OrderOverviewSimplifiedModelForStockListPage>(x => x.Id != orderoverview_id && x.Product_Id == product_id && x.WarehouseId != null && x.WarehouseId == warehouse_id
+                    var getAllOrderMaterials = await _orderMaterialManipulations.GetMultipleWithProjection<DTO_OrderOverviewSimplifiedModelForStockListPage>(x => x.Product_Id == product_id && x.WarehouseId != null && x.WarehouseId == warehouse_id
                                                                                 && ((x.Invoice_Id == null || x.Invoice_Id == 0)
                                                                                     || (x.Invoice_Id != null && draftInvoices.Contains((int)x.Invoice_Id)))
                                                                                 && (x.IsPackedAndStockAdjusted == null || x.IsPackedAndStockAdjusted == false));
@@ -3788,7 +3794,7 @@ namespace Avalia.Urdal.API.Services
                         var orderOverviewIds = warehouseReservedStockForSaleOrders.Where(x => x.OrderOverviewId != 0).Select(x => x.OrderOverviewId);
                         if (orderOverviewIds.Count() > 0)
                         {
-                            getAllOrderMaterials = getAllOrderMaterials.Where(x => !orderOverviewIds.Contains(x.Id));
+                            getAllOrderMaterials = getAllOrderMaterials.Where(x => x.Id != orderoverview_id && !orderOverviewIds.Contains(x.Id));
                         }
                     }
 
