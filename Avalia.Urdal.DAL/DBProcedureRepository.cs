@@ -2104,5 +2104,23 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
             }
         }
         #endregion
+
+        #region Sharepoint/Azure_Document_Name
+        public async Task<string> GetFolderNameForDMSByModule(int moduleId)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                await _con.OpenAsync();
+
+                const string query = @"SELECT [FolderName] FROM [ModuleFoldersForDMS] WHERE Module_Id = @moduleId";
+
+                var parameters = new DynamicParameters();
+                parameters.Add("@moduleId", moduleId);
+
+                var result = await _con.QueryAsync<string>(query, parameters, commandType: CommandType.Text);
+                return result.FirstOrDefault();
+            }
+        }
+        #endregion
     }
 }
