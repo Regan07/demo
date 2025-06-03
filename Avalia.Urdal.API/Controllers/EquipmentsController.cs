@@ -373,10 +373,41 @@ namespace Avalia.Urdal.API.Controllers
                 var relatedEquipmentPartObj = await relatedEquipmentPartRepo.GetSingle(x => x.ChildEquipmentId == obj.Id);
                 if (relatedEquipmentPartObj != null)
                 {
-                    var parentEquipmentObj = _dBRepository.GetById(relatedEquipmentPartObj.EquipmentId);
+                    var parentEquipmentObj = await _dBRepository.GetById(relatedEquipmentPartObj.EquipmentId);
                     if (parentEquipmentObj != null)
                     {
+                        model.ParentEquipment = new ParentEquipment()
+                        {
+                            Id = parentEquipmentObj.Id,
+                            Machine = parentEquipmentObj.Machine,
+                            Number = parentEquipmentObj.Number,
+                            Serial_Number = parentEquipmentObj.Serial_Number
+                        };
 
+                        if (parentEquipmentObj.Model_Id != 0 && parentEquipmentObj.Model_Id != null)
+                        {
+                            var modelObj = await _equipmentModelRepository.GetById(parentEquipmentObj.Model_Id ?? 0);
+                            if (modelObj != null)
+                            {
+                                model.ParentEquipment.Model_Name = modelObj.Name;
+                            }
+                        }
+                        if (parentEquipmentObj.Fabricate_Id != 0 && parentEquipmentObj.Fabricate_Id != null)
+                        {
+                            var fabricateObj = await _equipmentFabricateRepository.GetById(parentEquipmentObj.Fabricate_Id ?? 0);
+                            if (fabricateObj != null)
+                            {
+                                model.ParentEquipment.Fabricate_Name = fabricateObj.Name;
+                            }
+                        }
+                        if (model.Customer_Id != 0 && model.Customer_Id != null)
+                        {
+                            var customerObj = await _customersRepository.GetById(parentEquipmentObj.Customer_Id ?? 0);
+                            if (customerObj != null)
+                            {
+                                model.ParentEquipment.CustomerName = customerObj.Name;
+                            }
+                        }
                     }
 
                 }
