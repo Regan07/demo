@@ -8258,7 +8258,7 @@ namespace Avalia.Urdal.DAL.Models
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
         public virtual int Id { get; set; }
         public virtual int EquipmentId { get; set; }
-        public virtual int ChildEquipmentId { get; set; }
+        public virtual int? ChildEquipmentId { get; set; }
         public virtual int RelatedEquipmentTypeId { get; set; }
         public virtual string ColumnValues { get; set; }
     }
