@@ -6222,6 +6222,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? SetEquipmentSerialNumberForDimSetting { get; set; }
         public virtual bool? SyncEquipmentAsProject { get; set; }
         public virtual bool? SyncMultipleEquipments { get; set; }
+        public virtual bool? SyncEQDimOnCreation { get; set; }
     }
 
     /// <summary>
