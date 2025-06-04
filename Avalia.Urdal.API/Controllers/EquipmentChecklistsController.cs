@@ -35,12 +35,14 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<DrainFill> _drainFillRepository;
         private readonly ILoggerManager _logger;
         private readonly IChecklistServices _checklistServices;
+        private readonly IDBProcedureRepository _dbRepositoryProcedure;
         public EquipmentChecklistsController(IDBRepository<EquipmentChecklist> dBRepository,
             IConfiguration configuration,
             IDBRepository<DrainFill> drainFillRepository,
             IDBRepository<EquipmentRefrigerantDetail> equipmentRefrigerantRepository,
             ILoggerManager logger,
-            IChecklistServices checklistServices)
+            IChecklistServices checklistServices,
+            IDBProcedureRepository dbRepositoryProcedure)
         {
             _dBRepository = dBRepository;
             _configuration = configuration;
@@ -48,6 +50,7 @@ namespace Avalia.Urdal.API.Controllers
             _logger = logger;
             _equipmentRefrigerantRepository = equipmentRefrigerantRepository;
             _checklistServices = checklistServices;
+            _dbRepositoryProcedure = dbRepositoryProcedure;
         }
 
         [HttpGet]
@@ -560,7 +563,7 @@ namespace Avalia.Urdal.API.Controllers
                             if (System.IO.File.Exists(pdfFile))
                             {
                                 equipmentObj = await sharePointFolderServices.SyncEquipmentFolder(equipmentObj);
-                                string subFolderName = "Checklists";
+                                string subFolderName = await _dbRepositoryProcedure.GetFolderNameForDMSByModule((int)ModuleIdConstants.CHECKLIST) ?? "Checklists";
                                 var checklistFolderPath = await documentManagementServices.FindOrCreateFolder(equipmentObj.SharePoint_Id, equipmentObj.AzureSharePath, subFolderName);
                                 if (!string.IsNullOrEmpty(checklistFolderPath))
                                 {

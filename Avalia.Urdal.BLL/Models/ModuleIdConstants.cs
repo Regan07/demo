@@ -32,6 +32,7 @@
         CONTACT = 27,
         SERVICECONTRACT = 28,
         //
-        FOOTER = 999
+        FOOTER = 999,
+        CHECKLIST = 1000 // common to be used for Sharepoint foldername renaming!
     }
 }

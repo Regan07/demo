@@ -2255,3 +2255,8 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'folde
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'folderName', N'configFolderName', N'Config DMS folder names', N'Config DMS folder names', N'Config DMS folder names', N'Config DMS folder names')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'folderName' AND [Key] = 'checklists')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'folderName', N'checklists', N'Checklists folder', N'Checklists folder', N'Checklists folder', N'Checklists folder')
+END;
