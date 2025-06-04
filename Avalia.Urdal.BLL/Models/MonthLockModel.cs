@@ -10,8 +10,16 @@ namespace Avalia.Urdal.BLL.Models
     {
         public int Month { get; set; }
         public int Year { get; set; }
+        public DateTime? UntilDate { get; set; }
+        public DateTime? SpecificDate { get; set; }
         public bool For_All { get; set; }
         public List<int> Users { get; set; }
         public bool IsLock { get; set; }
+    }
+
+    public class SingleMonthLockModel
+    {
+        public int UserId { get; set; }
+        public DateTime? SpecificDate { get; set; }
     }
 }
