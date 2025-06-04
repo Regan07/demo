@@ -6247,6 +6247,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Month { get; set; }
         public virtual bool For_All { get; set; }
         public virtual int? User_Id { get; set; }
+        public virtual DateTime? UntilDate { get; set; }
     }
 
     /// <summary>
@@ -9182,6 +9183,22 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string CertificateLogo { get; set; }
         public virtual string Certificate_Info { get; set; }
         public virtual bool IsDefault { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the DBAuditLogArchive table.
+    /// </summary>
+    [Table("DBAuditLogArchive", Schema = "dbo")]
+    public partial class DBAuditLogArchive
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string TableName { get; set; }
+        public virtual int RecordId { get; set; }
+        public virtual string FileName { get; set; }
+        public virtual DateTime DateOn { get; set; }
+
     }
 
     /// <summary>

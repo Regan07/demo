@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.Graph;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -93,97 +94,154 @@ namespace Avalia.Urdal.API.Controllers
 
         private async Task addNewMonthLock(MonthLockModel monthLockModel, int userId)
         {
-            MonthLock monthLock = new MonthLock();
-            monthLock.For_All = userId == 0 ? monthLockModel.For_All : false;
-            monthLock.Month = monthLockModel.Month;
-            monthLock.Year = monthLockModel.Year;
-            monthLock.User_Id = userId;
-            await _dBRepository.Add(monthLock);
+            bool exist = true;
+            var obj = await _dBRepository.GetSingle(x => x.User_Id == userId);
+            if (obj == null)
+            {
+                obj = new MonthLock();
+                exist = false;
+            }
+            obj.For_All = false;
+            obj.User_Id = userId;
+            obj.UntilDate = monthLockModel.UntilDate;
+
+            if (!exist) await _dBRepository.Add(obj);
+            else await _dBRepository.Update(obj);
         }
 
-        private async Task deleteRecords(MonthLockModel monthLockModel)
+        private async Task deleteMonthLock(int userId)
         {
-            var allRecords = await _dBRepository.GetMultiple(x => x.Year == monthLockModel.Year && x.Month == monthLockModel.Month);
-            foreach (var item in allRecords)
+            var obj = await _dBRepository.GetSingle(x => x.User_Id == userId);
+            if (obj != null)
             {
-                await _dBRepository.Delete(item);
+                await _dBRepository.Delete(obj);
             }
         }
 
-        private async Task addUsers(List<int> users, MonthLockModel monthLockModel)
+        private async Task addNewDayLock(DateTime specificDate)
         {
-            var existingObjs = await _dBRepository.GetMultiple(x => x.Year == monthLockModel.Year && x.Month == monthLockModel.Month && x.User_Id != null && x.User_Id != 0);
-            foreach (var user in users)
+            int day = (int)specificDate.DayOfWeek + 1;
+            int userId = day * -1;
+
+            bool exist = true;
+            var obj = await _dBRepository.GetSingle(x => x.User_Id == userId && x.UntilDate == specificDate);
+            if (obj == null)
             {
-                if (!existingObjs.Any(x => x.User_Id == user))
+                obj = new MonthLock();
+                exist = false;
+            }
+            obj.For_All = false;
+            obj.User_Id = userId;
+            obj.UntilDate = specificDate;
+
+            if (!exist) await _dBRepository.Add(obj);
+            else await _dBRepository.Update(obj);
+        }
+
+        private async Task deleteDayLock(DateTime specificDate)
+        {
+            int day = (int)specificDate.DayOfWeek + 1;
+            int userId = day * -1;
+
+            var obj = await _dBRepository.GetSingle(x => x.User_Id == userId && x.UntilDate == specificDate);
+            if (obj != null)
+            {
+                await _dBRepository.Delete(obj);
+            }
+        }
+
+        private async Task<bool> shouldAddOrRemoveMonthLock(int userId, DateTime untilDate)
+        {
+            // Return true if lock, false if unlock
+            var obj = await _dBRepository.GetSingle(x => x.User_Id == userId);
+            if (obj != null && obj.UntilDate != null)
+            {
+                if (untilDate.Date == obj.UntilDate.Value.AddDays(-1).Date)
                 {
-                    await addNewMonthLock(monthLockModel, user);
+                    return false;
                 }
             }
+            return true;
         }
 
+        private async Task<bool> shouldAddOrRemoveDayLock(DateTime specificDate)
+        {
+            // - 1 = Monday, -2 = Tuesday, and so on...
+            int day = (int)specificDate.DayOfWeek + 1;
+            int userId = day * -1;
+            var obj = await _dBRepository.GetSingle(x => x.User_Id == userId);
+            if (obj != null && obj.UntilDate != null)
+            {
+                if (specificDate.Date == obj.UntilDate.Value.Date)
+                {
+                    return false;
+                }
+            }
+            return true;
+        }
 
         [HttpPost]
         [Route("lock_or_unlock_for_users")]
-        public async Task<IEnumerable<MonthLock>> LockForUsers(MonthLockModel monthLockModel)
+        public async Task<MonthLockModel> LockForUsers(MonthLockModel monthLockModel)
         {
-            if (monthLockModel.IsLock)
-            {
-                if (monthLockModel.For_All)
-                {
-                    // Add new entry for all
-                    await addNewMonthLock(monthLockModel, 0);
+            List<int> userIds = new List<int>();
 
-                    var allUsers = await _usersRepository.GetMultiple(x => x.Is_Active == true && x.IsCustomerUser != true && x.IsSystemUser != true);
-                    // we have to lock for others except this current users
-                    if (allUsers != null && allUsers.Any())
-                    {
-                        List<int> userIds = allUsers.Select(x => x.Id).ToList();
-                        await addUsers(userIds, monthLockModel);
-                    }
-                }
-                else
+            if (monthLockModel.For_All || monthLockModel.SpecificDate != null)
+            {
+                var allUsers = await _usersRepository.GetMultiple(x => x.Is_Active == true && x.IsCustomerUser != true && x.IsSystemUser != true);
+                if (allUsers != null && allUsers.Any())
                 {
-                    if (monthLockModel.Users != null && monthLockModel.Users.Any())
-                    {
-                        await addUsers(monthLockModel.Users, monthLockModel);
-                    }
+                    userIds = allUsers.Select(x => x.Id).ToList();
                 }
             }
             else
             {
-                // When unlocking!
-                if (monthLockModel.For_All)
+                if (monthLockModel.Users != null && monthLockModel.Users.Any())
                 {
-                    await deleteRecords(monthLockModel);
-                } else
-                {
-                    if (monthLockModel.Users != null && monthLockModel.Users.Any())
-                    {
-                        // Delete for_all record
-                        var existingObjs = await _dBRepository.GetMultiple(x => x.Year == monthLockModel.Year && x.Month == monthLockModel.Month && x.For_All);
-                        if (existingObjs != null && existingObjs.Any())
-                        {
-                            foreach (var item in existingObjs)
-                            {
-                                await _dBRepository.Delete(item);
-                            }
-                        }
+                    userIds = monthLockModel.Users;
+                }
+            }
 
-                        // Remove users when unlocking
-                        var toBeRemovedUsers = await _dBRepository.GetMultiple(x => monthLockModel.Users.Contains(x.User_Id ?? 0));
-                        if (toBeRemovedUsers != null && toBeRemovedUsers.Any())
+            if (userIds.Any())
+            {
+                if (monthLockModel.UntilDate != null)
+                {
+                    foreach (int userId in userIds)
+                    {
+
+                        bool shouldLock = await shouldAddOrRemoveMonthLock(userId, (DateTime)monthLockModel.UntilDate);
+                        monthLockModel.IsLock = shouldLock;
+
+                        if (shouldLock)
                         {
-                            foreach (var item in toBeRemovedUsers)
-                            {
-                                await _dBRepository.Delete(item);
-                            }
+                            await addNewMonthLock(monthLockModel, userId);
+                        }
+                        else
+                        {
+                            await deleteMonthLock(userId);
+                        }
+                    }
+                }
+                else
+                {
+                    if (monthLockModel.SpecificDate != null)
+                    {
+                        bool shouldLock = await shouldAddOrRemoveDayLock((DateTime)monthLockModel.SpecificDate);
+                        monthLockModel.IsLock = shouldLock;
+
+                        if (shouldLock)
+                        {
+                            await addNewDayLock((DateTime)monthLockModel.SpecificDate);
+                        }
+                        else
+                        {
+                            await deleteDayLock((DateTime)monthLockModel.SpecificDate);
                         }
                     }
                 }
             }
 
-            return await _dBRepository.GetMultiple(x => x.Year == monthLockModel.Year && x.Month == monthLockModel.Month);
+            return monthLockModel;
         }
 
         [HttpDelete]

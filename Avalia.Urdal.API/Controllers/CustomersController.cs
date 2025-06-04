@@ -337,14 +337,33 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet("get_history/{id}")]
         public async Task<ActionResult<List<CustomerHistoryWrapper>>> GetHistoryForLead(int id,
-            [FromServices] IDBRepository<User> _usersRepo)
+            [FromServices] IDBRepository<User> _usersRepo,
+            [FromServices] IDBRepository<DBAuditLogArchive> _dbAuditLogArchiveRepository,
+            [FromServices] IAzureBlobServices _azureBlobServices)
         {
             if (id > 0)
             {
                 var alUsers = await _usersRepo.GetAll();
                 List<CustomerHistoryWrapper> leadHistories = new List<CustomerHistoryWrapper>();
                 var lists = (await _customerHistoryRepository.GetMultiple(x => x.CustomerId == id)).ToList();
-                var orderDbAuditLog = await _dbAuditLogRepo.GetMultiple(x => x.TableName == "Customer" && x.RecordId == id);
+                var orderDbAuditLog = await _dbAuditLogRepo.GetMultiple(x => x.TableName == nameof(Customer) && x.RecordId == id);
+
+                //read the archived dbauditlogs as well
+                var archivedLogs = await _dbAuditLogArchiveRepository.GetSingle(x => x.TableName == nameof(Customer) && x.RecordId == id);
+                if (archivedLogs != null)
+                {
+                    var archivedAuditLogs = await _azureBlobServices.GetDBAuditLogArchiveAsync(nameof(Customer), id);
+                    if (archivedAuditLogs != null && archivedAuditLogs.Any())
+                    {
+                        //make sure the orderDbAuditLog is not null and concat the archived logs
+                        if (orderDbAuditLog == null || !orderDbAuditLog.Any())
+                        {
+                            orderDbAuditLog = new List<DBAuditLog>();
+                        }
+                        orderDbAuditLog = orderDbAuditLog.Concat(archivedAuditLogs).ToList();
+                    }
+                }
+
                 if (orderDbAuditLog != null && orderDbAuditLog.Any())
                 {
                     foreach (var auditLog in orderDbAuditLog)
