@@ -8,6 +8,7 @@ using Avalia.Urdal.DTO;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.IdentityModel.Tokens;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
 using Spire.Doc.Interface;
@@ -27,7 +28,8 @@ namespace Avalia.Urdal.API.Controllers
     {
         private readonly IDBRepository<EquipmentInspectionDetail> _commonManipulations;
         private readonly IDBRepository<InspectionControlType> _inspectionControlTypeRepo;
-        public EquipmentInspectionTypesController(IDBRepository<EquipmentInspectionDetail> commonManipulations, IDBRepository<InspectionControlType> inspectionControlTypeRepo)
+        public EquipmentInspectionTypesController(IDBRepository<EquipmentInspectionDetail> commonManipulations,
+                                                IDBRepository<InspectionControlType> inspectionControlTypeRepo)
         {
             _commonManipulations = commonManipulations;
             _inspectionControlTypeRepo = inspectionControlTypeRepo;
@@ -89,10 +91,22 @@ namespace Avalia.Urdal.API.Controllers
             var result = new List<EquipmentInspectionDetail>();
             if (list != null)
             {
+                var controlTypes = await _inspectionControlTypeRepo.GetAll();
+
                 for (int i = 0; i < list.Count; i++)
                 {
                     if (list[i].EquipmentId != 0)
                     {
+                        // set the interval type if it is not set
+                        if (string.IsNullOrEmpty(list[i].IntervalType))
+                        {
+                            var controlType = controlTypes.FirstOrDefault(x => x.Id == list[i].ControlTypeId);
+                            if (controlType != null)
+                            {
+                                list[i].IntervalType = controlType.IntervalType;
+                            }
+                        }
+
                         list[i].EquipmentId = id;
                         var obj = new EquipmentInspectionDetail();
                         if (list[i].Id != 0)

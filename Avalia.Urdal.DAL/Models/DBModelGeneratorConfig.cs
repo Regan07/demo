@@ -8347,6 +8347,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Id { get; set; }
          public virtual string Name { get; set; }
         public virtual string ControlType { get; set; }
+        public virtual string IntervalType { get; set; }
         public virtual int? Interval { get; set; }
         public virtual bool? SetDueDateToEndOfMonth { get; set; }
         public virtual bool? IsDefault { get; set; }
@@ -8365,6 +8366,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int ControlTypeId { get; set; }
         public virtual int? ChecklistId { get; set; }
         public virtual int? ServiceInterval { get; set; }
+        public virtual string IntervalType { get; set; }
         public virtual DateTime? CalculatedLastVisitDate { get; set; }
         public virtual DateTime? CalculatedNextVisitDate { get; set; }
         public virtual DateTime? SummaryMailSentAt { get; set; }
