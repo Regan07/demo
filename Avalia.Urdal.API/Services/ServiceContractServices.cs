@@ -11,6 +11,7 @@ using Dapper;
 using Newtonsoft.Json;
 using OfficeOpenXml;
 using OfficeOpenXml.FormulaParsing.Excel.Functions.Text;
+using ProcessDrive.Libs.PDOData.Models;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -44,6 +45,8 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Product> _productRepository;
         private readonly IDBRepository<OrderType> _orderTypeRepository;
         private readonly IDBRepository<DBAuditLog> _dbAuditLogRepo;
+        private readonly IDBRepository<DBAuditLogArchive> _dbAuditLogArchiveRepository;
+        private readonly IAzureBlobServices _azureBlobServices;
 
         private readonly IAuthServices _authServices;
         private readonly IDBProcedureRepository _dBProcedureRepository;
@@ -59,6 +62,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Product> productRepository,
             IDBRepository<OrderType> orderTypeRepository,
             IDBRepository<DBAuditLog> dbAuditLogRepo,
+            IDBRepository<DBAuditLogArchive> dbAuditLogArchiveRepository,
             IDBRepository<ServiceContractSetting> serviceContractSettingRepository,
             IDBRepository<ServiceContractEarningAndDiscount> serviceContractEarningAndDiscountManipulations,
             IDBRepository<ServiceContractEarningAndDiscountHistory> serviceContractEarningAndDiscountHistoryManipulations,
@@ -67,7 +71,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<ServiceContractFixedPriceAgreement> serviceContractFixedPriceAgreementManipulations,
             IDBRepository<ServiceContractFixedPriceAgreementHistory> serviceContractFixedPriceAgreementHistoryManipulations,
             IAuthServices authServices,
-            IDBProcedureRepository dBProcedureRepository)
+            IDBProcedureRepository dBProcedureRepository,
+            IAzureBlobServices azureBlobServices)
         {
             _serviceContractRepository = serviceContractRepository;
             _equipmentRepository = equipmentRepository;
@@ -91,9 +96,11 @@ namespace Avalia.Urdal.API.Services
             _orderTypeRepository = orderTypeRepository;
             _dBProcedureRepository = dBProcedureRepository;
             _dbAuditLogRepo = dbAuditLogRepo;
+            _dbAuditLogArchiveRepository = dbAuditLogArchiveRepository;
 
             _authServices = authServices;
             _dBProcedureRepository = dBProcedureRepository;
+            _azureBlobServices = azureBlobServices;
         }
 
         public async Task<List<ServiceContractHistory>> GetServiceContractHisory(int id)
@@ -128,7 +135,22 @@ namespace Avalia.Urdal.API.Services
             List<ServiceContractHistory> histories = new List<ServiceContractHistory>();
             if (id > 0)
             {
-                var dbAuditLog = await _dbAuditLogRepo.GetMultiple(x => x.TableName == "ServiceContract" && x.RecordId == id);
+                var dbAuditLog = await _dbAuditLogRepo.GetMultiple(x => x.TableName == nameof(ServiceContract) && x.RecordId == id);
+                //read the archived dbauditlogs as well
+                var archivedLogs = await _dbAuditLogArchiveRepository.GetSingle(x => x.TableName == nameof(ServiceContract) && x.RecordId == id);
+                if (archivedLogs != null)
+                {
+                    var archivedAuditLogs = await _azureBlobServices.GetDBAuditLogArchiveAsync(nameof(ServiceContract), id);
+                    if (archivedAuditLogs != null && archivedAuditLogs.Any())
+                    {
+                        //make sure the dbAuditLog is not null and concat the archived logs
+                        if (dbAuditLog == null || !dbAuditLog.Any())
+                        {
+                            dbAuditLog = new List<DBAuditLog>();
+                        }
+                        dbAuditLog = dbAuditLog.Concat(archivedAuditLogs).ToList();
+                    }
+                }
                 if (dbAuditLog != null && dbAuditLog.Any())
                 {
                     // From Earning and Discount History
