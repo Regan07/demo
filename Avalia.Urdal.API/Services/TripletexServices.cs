@@ -846,36 +846,28 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
-            if (isNew)
-            {
-                customerObj = await _customerRepository.Update(customerObj);
-                await CreateMainAddressAndFacilityAddress(customerObj, postalAddress);
+            customerObj = await _customerRepository.Update(customerObj);
+            await CreateMainAddressAndFacilityAddress(customerObj, postalAddress);
 
-                //sync the addresses
-                if (tripletexObj.physicalAddress != null)
+            //sync the addresses
+            if (tripletexObj.physicalAddress != null)
+            {
+                var address = await getEntity<TripletexCustomerAddress>(tripletexObj.physicalAddress.url);
+                if (address != null && address.value != null && !string.IsNullOrEmpty(address.value.addressLine1))
                 {
-                    var address = await getEntity<TripletexCustomerAddress>(tripletexObj.physicalAddress.url);
-                    if (address != null && address.value != null && !string.IsNullOrEmpty(address.value.addressLine1))
-                    {
-                        var customerAddressId = await _dBProcedureRepository.UpsertCustomerAddressForTripletex(customerObj.Id, address.value.id.ToString());
-                        CustomerAddress customerAddress = await _customerAddressRepository.GetById(customerAddressId);
-                        customerAddress.Customer_Id = customerObj.Id;
-                        customerAddress.Address1 = address.value.addressLine1;
-                        customerAddress.City = address.value.city;
-                        customerAddress.PostCode = address.value.postalCode;
-                        customerAddress.Type = Constants.CUSTOMER_VISITING_ADDRESS;
-                        customerAddress.Address2 = address.value.addressLine2;
-                        customerAddress.Tripletex_Id = address.value.id.ToString();
-                        customerAddress.Tripletex_Url = address.value.url;
-                        await _customerAddressRepository.Update(customerAddress);
-                    }
+                    var customerAddressId = await _dBProcedureRepository.UpsertCustomerAddressForTripletex(customerObj.Id, address.value.id.ToString());
+                    CustomerAddress customerAddress = await _customerAddressRepository.GetById(customerAddressId);
+                    customerAddress.Customer_Id = customerObj.Id;
+                    customerAddress.Address1 = address.value.addressLine1;
+                    customerAddress.City = address.value.city;
+                    customerAddress.PostCode = address.value.postalCode;
+                    customerAddress.Type = Constants.CUSTOMER_VISITING_ADDRESS;
+                    customerAddress.Address2 = address.value.addressLine2;
+                    customerAddress.Tripletex_Id = address.value.id.ToString();
+                    customerAddress.Tripletex_Url = address.value.url;
+                    await _customerAddressRepository.Update(customerAddress);
                 }
             }
-            else
-            {
-                customerObj = await _customerRepository.Update(customerObj);
-            }
-
             await SyncAllContactFromTripletextByCustomer(customerObj.Id, customerObj.Tripletex_Id);
 
         }
