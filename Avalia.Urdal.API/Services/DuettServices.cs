@@ -369,7 +369,6 @@ namespace Avalia.Urdal.API.Services
         public async Task<DuettArtical> mapDuettProduct(DuettArtical duettArtical, Product product)
         {
             duettArtical.articleNumber = product.Number;
-            duettArtical.description = product.Description;
             duettArtical.articleType = "normal"; // Required. Enum: normal, amount, serial, hour
             duettArtical.name = product.Name;
             duettArtical.salesPrice = (double)product.SalesPrice;
