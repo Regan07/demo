@@ -36,6 +36,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<MailTemplate> _dBRepository;
         private readonly IDBRepository<Lead> _leadRepo;
         private readonly IDBRepository<Customer> _customerRepository;
+        private readonly IDBRepository<Contact> _contactRepository;
         private readonly IDBRepository<Order> _orderRepository;
         private readonly IDBRepository<Equipment> _equipmentRepository;
         private readonly IDBRepository<MailSentHistory> _mailSentHistoryRepo;
@@ -55,6 +56,7 @@ namespace Avalia.Urdal.API.Controllers
         public MailSenderController(IDBRepository<MailTemplate> dBRepository,
             IDBRepository<Lead> leadRepo,
             IDBRepository<Customer> customerRepository,
+            IDBRepository<Contact> contactRepository,
             IDBRepository<Order> orderRepository,
             IDBRepository<Equipment> equipmentRepository,
             IDBRepository<MailSentHistory> mailSentHistoryRepo,
@@ -74,6 +76,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             _dBRepository = dBRepository;
             _leadRepo = leadRepo;
+            _contactRepository = contactRepository;
             _customerRepository = customerRepository;
             _orderRepository = orderRepository;
             _leadHistoryRepo = leadHistoryRepo;
@@ -186,6 +189,24 @@ namespace Avalia.Urdal.API.Controllers
             {
                 var records = await _customerRepository.GetMultiple(x => recordIds.Contains(x.Id));
                 foreach(var record in records)
+                {
+                    var recpient = new ModuleReceordAndRecepients()
+                    {
+                        RecordId = record.Id,
+                        Emails = new List<string>()
+                    };
+                    if (!string.IsNullOrEmpty(record.Email))
+                    {
+                        recpient.Emails.Add(record.Email);
+                    }
+
+                    recepients.Add(recpient);
+                }
+            }
+            else if (moduleId == (int)ModuleIdConstants.CONTACT)
+            {
+                var records = await _contactRepository.GetMultiple(x => recordIds.Contains(x.Id));
+                foreach (var record in records)
                 {
                     var recpient = new ModuleReceordAndRecepients()
                     {

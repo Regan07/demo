@@ -170,6 +170,8 @@ namespace Avalia.Urdal.BLL.Models
     public class OpenOrder
     {
         public int OrderId { get; set; }
+        public List<int> OrderOverviewIds { get; set; }
+        public bool IsSaleOrder { get; set; }
         public string OrderNumber { get; set; }
         public string CustomerName { get; set; }
 
@@ -178,6 +180,12 @@ namespace Avalia.Urdal.BLL.Models
         public DateTime? OrderDate { get; set; }
         public DateTime? EstimateDeliveryDate { get; set; }
         public string Type { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public decimal? ProductCostPrice { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public decimal? ProductSalesPrice { get; set; }
     }
 
     public class OpenOrderData
@@ -242,5 +250,18 @@ namespace Avalia.Urdal.BLL.Models
         public string BatchNumber { get; set; }
         public decimal Qty { get; set; }
         public int SupplierId { get; set; }
+    }
+
+    public class NonNegativeProductInfo
+    {
+        public int OrderOverviewId { get; set; }
+        public int OrderOverviewIndex { get; set; }
+        public int ProductId { get; set; }
+        public string ProductNumber { get; set; }
+        public string ProductDescription { get; set; }
+        public decimal? Qty { get; set; }
+        public decimal? OnStock { get; set; }
+        public string Warehouse { get; set; }
+        public string Location { get; set; }
     }
 }

@@ -137,6 +137,7 @@ namespace Avalia.Urdal.API.Controllers
                     checklist.HeaderId = checklistTemplate.HeaderId;
                     checklist.FooterId = checklistTemplate.FooterId;
                     checklist.CertificateId = checklistTemplate.CertificateId;
+                    checklist.CheckPointLabels = checklistTemplate.CheckPointLabels;
 
                     var systemCertificateObj = systemCertificates.FirstOrDefault(x => x.Id == checklistTemplate.CertificateId);
                     if (systemCertificateObj != null)
@@ -259,6 +260,7 @@ namespace Avalia.Urdal.API.Controllers
                     checklistWrapper.IsBlikraComponent = checklistTemplate.IsBlikraComponent;
                     checklistWrapper.IncludeFillAndDrain = checklistTemplate.IncludeFillAndDrain;
                     checklistWrapper.PdfTemplatePath = checklistTemplate.PdfTemplatePath;
+                    checklistWrapper.IsPdfLandscape = checklistTemplate.IsPdfLandscape;
                 }
 
                 inspectionChecklistViews.Add(checklistWrapper);
@@ -303,6 +305,7 @@ namespace Avalia.Urdal.API.Controllers
                         checklistWrapper.IsBlikraComponent = checklistTemplate.IsBlikraComponent;
                         checklistWrapper.IncludeFillAndDrain = checklistTemplate.IncludeFillAndDrain;
                         checklistWrapper.PdfTemplatePath = checklistTemplate.PdfTemplatePath;
+                        checklistWrapper.IsPdfLandscape = checklistTemplate.IsPdfLandscape;
                     }
 
                     inspectionChecklistViews.Add(checklistWrapper);

@@ -10,6 +10,7 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string CustomerName { get; set; }
         public string BuildingName { get; set; }
         public string TypeName { get; set; }
+        public string Responsible { get; set; }
         public int? Total { get; set; }
         public virtual DateTime? LastOrderStartDate { get; set; }
         public virtual int? LastOrderResponsible { get; set; }

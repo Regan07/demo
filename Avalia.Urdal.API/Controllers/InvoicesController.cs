@@ -735,6 +735,9 @@ namespace Avalia.Urdal.API.Controllers
             }
             parameters.Add("@projectLeadIds", projectLeadIds);
 
+            //var domainValue = _authServices.GetDomain();
+            //parameters.Add("@tenantDomain", domainValue);
+
             return parameters;
         }
 
@@ -1129,7 +1132,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("validate_stralfors/{order_id}")]
-        public async Task<ActionResult<List<string>>> ValidateStralfors(int order_id)
+        public async Task<ActionResult<StralforsValidationErrorList>> ValidateStralfors(int order_id)
         {
             return await _invoiceServices.ValidateStralfors(order_id);
         }
@@ -1186,7 +1189,14 @@ namespace Avalia.Urdal.API.Controllers
                 if (recordsCount.InvoiceEHF != null)
                 {
                     string subject = $"FakturaNr.:{recordsCount.InvoiceEHF.Number}";
-                    await _invoiceServices.AddInvoiceSendActivity(invoiceObj, Constants.INVOICE_COMPLETION_TYPE_SAVE_AND_EHF, subject, null, Path.GetFileName(pdfPath));
+
+                    var type = Constants.INVOICE_COMPLETION_TYPE_SAVE_AND_EHF;
+                    if (useStralforsApi)
+                    {
+                        type = invoiceParams.IsEinvoice ? Constants.INVOICE_COMPLETION_TYPE_STRALFORS_EFAKTURA : Constants.INVOICE_COMPLETION_TYPE_STRALFORS_EHF;
+                    }
+
+                    await _invoiceServices.AddInvoiceSendActivity(invoiceObj, type, subject, null, Path.GetFileName(pdfPath));
                 }
 
                 if (invoiceObj != null)
@@ -2006,6 +2016,8 @@ namespace Avalia.Urdal.API.Controllers
             }
             string invoiceOrCreditNoteName = (invoiceObj.Type == Constants.INVOICE_TYPE_CREDITNOTE || invoiceObj.Type == Constants.INVOICE_TYPE_VIPPS_CREDITNOTE) ? "kreditnota" : "faktura";
             string fileName = $"{invoiceOrCreditNoteName}{(invoiceObj.Number != null ? ("_" + invoiceObj.Number) : string.Empty)}.pdf";
+
+            fileName = await _invoicePdfServices.AppendTenantNameToInvoiceFileName(fileName, invoiceObj);
 
             var fileWithPath = await _invoicePdfServices.GenerateInvoicePdf(invoiceObj, fileName, null, locale, isReminderInvoice);
             string pdfPath = string.Empty;

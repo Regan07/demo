@@ -915,13 +915,14 @@ namespace Avalia.Urdal.DAL
             {
                await _con.OpenAsync();
 
-                string _query = string.Empty;
-                _query = @"select ordImage.*,usr.Name  from OrderImage(nolock) as ordImage
-                    inner join
-                    [User](nolock) as usr on usr.Id = ordImage.Created_By ";
+                string _query = @"select 
+		                        Img.*,
+		                        [User].Name 
+		                    from OrderImage as Img
+		                        left join [User] on [User].Id = Img.Created_By
+                            Where Order_Id = @Order_Id";
                 DynamicParameters parameters = new DynamicParameters();
 
-                _query = _query + " and Order_Id=@Order_Id ";
                 parameters.Add("@Order_Id", filter.Record_Id);
 
                 if (!string.IsNullOrEmpty(filter.SearchText))
@@ -937,7 +938,7 @@ namespace Avalia.Urdal.DAL
                 }
                 if (filter.Created_By > 0)
                 {
-                    _query = _query + " and Created_By=@Created_By ";
+                    _query = _query + " and Created_By = @Created_By ";
                     parameters.Add("@Created_By", filter.Created_By);
                 }
                 return await _con.QueryAsync<OrderImageModel>(_query, parameters, commandType: CommandType.Text);
@@ -950,13 +951,14 @@ namespace Avalia.Urdal.DAL
             {
                await _con.OpenAsync();
 
-                string _query = string.Empty;
-                _query = @"select ordImage.*,usr.Name  from EquipmentImage(nolock) as ordImage
-                    inner join
-                    [User](nolock) as usr on usr.Id = ordImage.Created_By ";
-                DynamicParameters parameters = new DynamicParameters();
+                string _query = @"select 
+		                        Img.*,
+		                        [User].Name 
+		                    from EquipmentImage as Img
+		                        left join [User] on [User].Id = Img.Created_By
+                            Where Equipment_Id = @Equipment_Id";
 
-                _query = _query + " and Equipment_Id=@Equipment_Id ";
+                DynamicParameters parameters = new DynamicParameters();
                 parameters.Add("@Equipment_Id", filter.Record_Id);
 
                 if (!string.IsNullOrEmpty(filter.SearchText))
@@ -985,13 +987,15 @@ namespace Avalia.Urdal.DAL
             {
                await _con.OpenAsync();
 
-                string _query = string.Empty;
-                _query = @"select ordImage.*,usr.Name  from OfferImage(nolock) as ordImage
-                    inner join
-                    [User](nolock) as usr on usr.Id = ordImage.Created_By ";
-                DynamicParameters parameters = new DynamicParameters();
+                string _query = @"select 
+		                        Img.*,
+		                        [User].Name 
+		                    from OfferImage as Img
+		                        left join [User] on [User].Id = Img.Created_By
+                            Where Offer_Id = @Offer_Id";
 
-                _query = _query + " and Offer_Id=@Offer_Id ";
+
+                DynamicParameters parameters = new DynamicParameters();
                 parameters.Add("@Offer_Id", filter.Record_Id);
 
                 if (!string.IsNullOrEmpty(filter.SearchText))
@@ -1001,13 +1005,14 @@ namespace Avalia.Urdal.DAL
                 }
                 if (!string.IsNullOrEmpty(filter.FromDate) && !string.IsNullOrEmpty(filter.ToDate))
                 {
-                    _query = _query + " and Created_On  between @FromDate AND @ToDate ";
+                    _query = _query + " and Created_On between @FromDate AND @ToDate ";
                     parameters.Add("@FromDate", filter.FromDate);
                     parameters.Add("@ToDate", filter.ToDate);
                 }
+
                 if (filter.Created_By > 0)
                 {
-                    _query = _query + " and Created_By=@Created_By ";
+                    _query = _query + " and Created_By = @Created_By ";
                     parameters.Add("@Created_By", filter.Created_By);
                 }
                 return await _con.QueryAsync<OfferImageModel>(_query, parameters, commandType: CommandType.Text);
@@ -1859,7 +1864,7 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
             }
         }
 
-        public async Task<List<DTO_ProductSupplierSimplifiedModelForLowStock>> GetAllMainProductSuppliers()
+        public async Task<List<DTO_ProductSupplierSimplifiedModelForLowStock>> GetAllMainProductSuppliers(int warehouseId = 0)
         {
             using (var _con = new SqlConnection(_connString))
             {
@@ -1867,9 +1872,12 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
 
                 DynamicParameters parameters = new DynamicParameters();
                 string query = @"SELECT [ProductSupplier].[Id]
-                                  ,[ProductId]
+                                  ,ProductSupplier.[ProductId]
                                   ,[SupplierId]
+                                  ,[ArticleNumber]
 								  ,CST.Name as SupplierName
+                                  ,CST.Custom_Number as SupplierNumber
+                                  ,WL.Name as DefaultLocation
                                   ,[IsMain]
                                   ,ProductSupplier.[Discounted]
                                   ,ProductSupplier.[CurrencyId]
@@ -1877,9 +1885,12 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
 								  ,CUR.Name as CurrencyName
                               FROM [ProductSupplier]
 							  LEFT JOIN Customer CST ON CST.Id = [SupplierId]
+                              LEFT JOIN [ProductWarehouseLocation] PWL ON PWL.[ProductId] = ProductSupplier.[ProductId] AND PWL.WarehouseId = @warehouseId
+							  LEFT JOIN WarehouseLocation WL ON WL.Id = PWL.LocationId
 							  LEFT JOIN CurrencyList CUR ON CUR.Id = ProductSupplier.[CurrencyId]
                               WHERE IsMain = 1";
 
+                parameters.Add("@warehouseId", warehouseId);
                 var result = await _con.QueryAsync<DTO_ProductSupplierSimplifiedModelForLowStock>(query, parameters, commandType: CommandType.Text);
                 return result.ToList();
             }
@@ -1915,6 +1926,16 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
 
                 var result = await _con.QueryAsync<T>(_query, parameters, commandType: CommandType.Text);
                 return result;
+            }
+        }
+
+        public async Task<int> ExecuteCustomNonQuery(string _query, DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                await _con.OpenAsync();
+                var affectedRows = await _con.ExecuteAsync(_query, parameters, commandType: CommandType.Text);
+                return affectedRows;
             }
         }
 
@@ -1983,6 +2004,68 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
             return values;
         }
 
+        #endregion
+
+        #region ShopifyVariants
+        public async Task<List<ShopifyVariantModelWithSourceData>> GetShopifyVariantsForProduct(int productId)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                await _con.OpenAsync();
+
+                string _query = string.Empty;
+                _query = @"SELECT [ShopifyProductVariant].[Id]
+                              ,[SourceProductId]
+	                          ,SourceProduct.ShopifyId as SourceProductShopifyId
+                              ,[VariantLabel]
+                              ,[ProductId]
+	                          ,VariantProduct.SalesPrice as VariantSalesPrice
+                              ,VariantProduct.ShopifyId as VariantProductShopifyId
+                              ,[VariantId]
+                              ,[ShopifyProductVariant].[CreatedOn]
+                              ,[ShopifyProductVariant].[CreatedBy]
+                              ,[ShopifyProductVariant].[UpdatedOn]
+                              ,[ShopifyProductVariant].[UpdatedBy]
+                          FROM [ShopifyProductVariant]
+                          LEFT JOIN [Product] SourceProduct ON SourceProduct.Id = [ShopifyProductVariant].[SourceProductId]
+                          LEFT JOIN [Product] VariantProduct ON VariantProduct.Id = [ShopifyProductVariant].[ProductId]
+                          WHERE [ShopifyProductVariant].ProductId = @productId";
+                DynamicParameters parameters = new DynamicParameters();
+                parameters.Add("@productId", productId);
+                var result = await _con.QueryAsync<ShopifyVariantModelWithSourceData>(_query, parameters, commandType: CommandType.Text);
+                return result.ToList();
+            }
+        }
+
+        public async Task<ShopifyVariantModelWithSourceData> GetProductForVariant(long variantId)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                await _con.OpenAsync();
+
+                string _query = string.Empty;
+                _query = @"SELECT TOP(1) [ShopifyProductVariant].[Id]
+                              ,[SourceProductId]
+	                          ,SourceProduct.ShopifyId as SourceProductShopifyId
+                              ,[VariantLabel]
+                              ,[ProductId]
+	                          ,VariantProduct.SalesPrice as VariantSalesPrice
+                              ,VariantProduct.ShopifyId as VariantProductShopifyId
+                              ,[VariantId]
+                              ,[ShopifyProductVariant].[CreatedOn]
+                              ,[ShopifyProductVariant].[CreatedBy]
+                              ,[ShopifyProductVariant].[UpdatedOn]
+                              ,[ShopifyProductVariant].[UpdatedBy]
+                          FROM [ShopifyProductVariant]
+                          LEFT JOIN [Product] SourceProduct ON SourceProduct.Id = [ShopifyProductVariant].[SourceProductId]
+                          LEFT JOIN [Product] VariantProduct ON VariantProduct.Id = [ShopifyProductVariant].[ProductId]
+                          WHERE [ShopifyProductVariant].VariantId = @variantId";
+                DynamicParameters parameters = new DynamicParameters();
+                parameters.Add("@variantId", variantId);
+                var result = await _con.QueryAsync<ShopifyVariantModelWithSourceData>(_query, parameters, commandType: CommandType.Text);
+                return result.FirstOrDefault();
+            }
+        }
         #endregion
     }
 }

@@ -37,6 +37,8 @@ namespace Avalia.Urdal.API.Helpers
                 string Username = smtpConfig.UserName;
                 string MailPassword = smtpConfig.Password;
 
+                body = addMissingAltAttributesToImages(body);
+
                 var smtp = new SmtpClient
                 {
                     Host = smtpConfig.Server,
@@ -120,11 +122,13 @@ namespace Avalia.Urdal.API.Helpers
 
             newMail.subject = subject;
 
-            if(string.IsNullOrEmpty(body))
+            if(string.IsNullOrEmpty(body) || string.IsNullOrWhiteSpace(body))
             {
                 body = "<p></p>";
                 body = CommonHelper.CreateValidHtmlStructure(body);
             }
+
+            body = addMissingAltAttributesToImages(body);
 
             newMail.html_body = body;
 
@@ -237,6 +241,8 @@ namespace Avalia.Urdal.API.Helpers
                 string Username = smtpConfig.UserName;
                 string MailPassword = smtpConfig.Password;
 
+                body = addMissingAltAttributesToImages(body);
+
                 var smtp = new SmtpClient
                 {
                     Host = smtpConfig.Server,
@@ -332,6 +338,26 @@ namespace Avalia.Urdal.API.Helpers
             if (!node.HasChildNodes) return string.Empty;
 
             return string.Join("", node.ChildNodes.Select(ProcessNode));
+        }
+
+        private static string addMissingAltAttributesToImages(string html)
+        {
+            var doc = new HtmlDocument();
+            doc.LoadHtml(html);
+
+            var imgNodes = doc.DocumentNode.SelectNodes("//img");
+            if (imgNodes != null)
+            {
+                foreach (var img in imgNodes)
+                {
+                    if (!img.Attributes.Contains("alt"))
+                    {
+                        img.Attributes.Add("alt", "logoimage");
+                    }
+                }
+            }
+
+            return doc.DocumentNode.OuterHtml;
         }
     }
 }

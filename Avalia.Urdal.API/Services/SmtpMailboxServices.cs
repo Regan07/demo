@@ -10,6 +10,7 @@ using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 using Avalia.Urdal.DAL.AdminModels;
 using Microsoft.IdentityModel.Tokens;
 using Avalia.Urdal.DAL.DBBackgroundActions;
+using System;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -63,6 +64,11 @@ namespace Avalia.Urdal.API.Services
             {
                 var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
 
+                //as per #25213
+                if (systemConfig != null && (systemConfig.AllowMailSending == null || systemConfig.AllowMailSending == false))
+                {
+                    throw new Exception("Epost kan ikke sendes. Mangelful oppsett. Ta kontakt med support support@avalia.no");
+                }
                 // Commenting this since we handle mail sending with SMTP2GO API!
 
                 //if (systemConfig != null && systemConfig.UseOwnSmtp == true)

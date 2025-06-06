@@ -186,6 +186,86 @@ namespace Avalia.Urdal.API.Services
             return status;
         }
 
+        public async Task<Contact> SyncContact(Contact contact)
+        {
+            if (contact != null)
+            {
+                VismaLakksApiConfiguration vismaConfig = await getVismaLakksConfiguration();
+
+                if (vismaConfig != null)
+                {
+                    try
+                    {
+                        var customerObj = await _customerRepository.GetById(contact.Customer_Id);
+                        if (customerObj != null && customerObj.VismaBusiness_Associate_Id != null && customerObj.VismaBusiness_Associate_Id > 0)
+                        {
+                            VismaLakksContact lakksContact = new VismaLakksContact();
+                            lakksContact.ContactFor = customerObj.VismaBusiness_Associate_Id;
+
+                            var nameProps = new List<string>() { contact.FirstName, contact.LastName };
+                            lakksContact.Name = string.Join(" ", nameProps.Where(x => !string.IsNullOrEmpty(x)));
+
+                            lakksContact.EmailAddress = contact.Email;
+                            lakksContact.Title = contact.Title;
+
+                            lakksContact.MobilePhone = contact.MobilePhone ?? contact.Telephone;
+                            lakksContact.Phone = contact.Telephone ?? contact.MobilePhone;
+
+                            var url = "api/Contact";
+                            var method = "POST";
+                            if (!string.IsNullOrEmpty(contact.VismaBusiness_Id)) // Associate number
+                            {
+                                url = $"{url}/{contact.VismaBusiness_Id}";
+                                method = "PUT";
+                            }
+
+                            string responseString = await MakeAPIRequest(vismaConfig, method, url, lakksContact);
+                            var response = JsonConvert.DeserializeObject<VismaLakksPaginationResponse<VismaLakksContact>>(responseString);
+
+                            if (response.Item != null && response.Item.Any())
+                            {
+                                var vismaContact = response.Item[0];
+                                if (vismaContact != null)
+                                {
+                                    contact.SyncStatus = Constants.VISMA_LAKKS_CONTACT_SYNC_STATUS_APPROVED;
+                                    contact.VismaBusiness_Id = vismaContact.AssociateNo.ToString();
+
+                                    if(contact.Id > 0)
+                                    {
+                                        //if only the record exists, update it, otherwise don't update
+                                        await _contactRepository.Update(contact);
+                                    }
+                                }
+                            }
+                            else
+                            {
+                                throw new Exception($"Visma response: {responseString}");
+                            }
+                        }
+                        else
+                        {
+                            throw new Exception("Respective customer is not in sync with Visma!");
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        string errorMessage = ex.Message;
+                        if (errorMessage.Length > 999)
+                        {
+                            errorMessage = errorMessage.Substring(0, 999);
+                        }
+
+                        contact.SyncStatus = Constants.VISMA_LAKKS_CONTACT_SYNC_STATUS_FAILED;
+                        contact.ErrorMessage = errorMessage;
+                        if(contact.Id > 0)
+                        {
+                            await _contactRepository.Update(contact);
+                        }
+                    }
+                }
+            }
+            return contact;
+        }
 
         public async Task<VismaLakksOrder> SyncOrder(Order order, bool createManually)
         {
@@ -337,7 +417,7 @@ namespace Avalia.Urdal.API.Services
 
                     var productIds = orderOverviews.Select(x => x.Product_Id ?? 0).Where(x => x > 0).ToList();
 
-                    if(productIds == null)
+                    if (productIds == null)
                     {
                         productIds = new List<int>();
                     }
@@ -374,7 +454,7 @@ namespace Avalia.Urdal.API.Services
                                     if (orderOverview.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_HOUR)
                                     {
                                         var hourproductMappedObj = _lakksVismaSyncOrderlinesConfig.HoursProductsMapping.FirstOrDefault(x => x.WorkTypeId == productId);
-                                        if(hourproductMappedObj != null)
+                                        if (hourproductMappedObj != null)
                                         {
                                             productId = hourproductMappedObj.ProductId;
                                         }
@@ -390,7 +470,7 @@ namespace Avalia.Urdal.API.Services
                                     productId = _lakksVismaSyncOrderlinesConfig.ExpesnseProductId;
                                 }
 
-                                if(productId == 0)
+                                if (productId == 0)
                                 {
                                     throw new Exception($"Line '{orderOverview.Description}' is not a valid product!");
                                 }

@@ -49,41 +49,61 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 {
                     foreach (var tenant in allTenants)
                     {
-                        try
+                        if (getDMSType(tenant) == Constants.DMS_TYPE_SHAREPOINT)
                         {
                             IDBRepository<SharePointSetting> sharePointSettingRepository = new DBRepository<SharePointSetting>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-
                             var sharePointSetting = await sharePointSettingRepository.GetSingle(x => x.Id != 0);
                             if (sharePointSetting != null)
                             {
+                                var isTokenExpired = false;
                                 if (!string.IsNullOrEmpty(sharePointSetting.RefreshToken))
                                 {
-                                    string clientId = _graphAPIConfiguration.ClientId;
-                                    string secretKey = _graphAPIConfiguration.SecretKey;
-                                    string callBackUrl = _graphAPIConfiguration.CallbackUrl;
-                                    string refreshToken = sharePointSetting.RefreshToken;
-                                    string scopes = _graphAPIConfiguration.Scopes;
-                                    string url = _graphAPIConfiguration.MSTokenCreationUrl;
-                                    var authResult = await GraphTokenHelper.GetAccessTokenWithRefreshToken(url, clientId, secretKey, refreshToken, callBackUrl, scopes);
-                                    if (authResult != null && !string.IsNullOrEmpty(authResult.AccessToken))
+                                    try
                                     {
-                                        sharePointSetting.AccessToken = authResult.AccessToken;
-                                        sharePointSetting.AccessTokenExpiresAt = DateTime.Now.AddSeconds(authResult.ExpiresIn).AddMinutes(-5);//adding -5 mins for safety
-                                        sharePointSetting.RefreshToken = authResult.RefreshToken;
-                                        sharePointSetting.RefreshTokenValidFrom = DateTime.Now;
-                                        await sharePointSettingRepository.Update(sharePointSetting);
+                                        string clientId = _graphAPIConfiguration.ClientId;
+                                        string secretKey = _graphAPIConfiguration.SecretKey;
+                                        string callBackUrl = _graphAPIConfiguration.CallbackUrl;
+                                        string refreshToken = sharePointSetting.RefreshToken;
+                                        string scopes = _graphAPIConfiguration.Scopes;
+                                        string url = _graphAPIConfiguration.MSTokenCreationUrl;
+                                        var authResult = await GraphTokenHelper.GetAccessTokenWithRefreshToken(url, clientId, secretKey, refreshToken, callBackUrl, scopes);
+                                        if (authResult != null && !string.IsNullOrEmpty(authResult.AccessToken))
+                                        {
+                                            sharePointSetting.AccessToken = authResult.AccessToken;
+                                            sharePointSetting.AccessTokenExpiresAt = DateTime.Now.AddSeconds(authResult.ExpiresIn).AddMinutes(-5);//adding -5 mins for safety
+                                            sharePointSetting.RefreshToken = authResult.RefreshToken;
+                                            sharePointSetting.RefreshTokenValidFrom = DateTime.Now;
+                                            sharePointSetting.ErrorMessage = string.Empty;
+                                            await sharePointSettingRepository.Update(sharePointSetting);
+                                        }
+                                        else
+                                        {
+                                            isTokenExpired = true;
+                                            _loggerManager.LogError($"Tenant {tenant.DBName}: sharepoint setting token renewl failed.");
+                                        }
                                     }
-                                    else
+                                    catch (Exception ex)
                                     {
-                                        _loggerManager.LogError($"Tenant {tenant.DBName}: Something went wrong when trying to renew sharepoint token!");
+                                        isTokenExpired = true;
+                                        _loggerManager.LogError($"Tenant {tenant.DBName}: sharepoint setting token renewl failed. Error: {ex.Message}, {ex.ToString()}");
                                     }
                                 }
-                            }
+                                else
+                                {
+                                    isTokenExpired = true;
+                                }
 
-                        } 
-                        catch (Exception ex)
-                        {
-                            _loggerManager.LogError($"sharepoint token renewl failed for the tenant {tenant.Name} -> Error: {ex.Message}, {ex.ToString()}");
+                                if (isTokenExpired)
+                                {
+                                    var updatedSharepointSettingObj = await sharePointSettingRepository.GetSingle(x => x.Id != 0);
+                                    updatedSharepointSettingObj.ErrorMessage = "SharePoint setting tokens expired — user action required.";
+                                    await sharePointSettingRepository.Update(updatedSharepointSettingObj);
+                                }
+                            }
+                            else
+                            {
+                                // there is no sharepoint setting configuration
+                            }
                         }
                     }
                 }
@@ -93,6 +113,16 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 _loggerManager.LogError($"SharepointTokenRenewalServices: RenewAllTenantTokensUsingHangfire() -> Error: {ex.Message}, {ex.ToString()}");
             }
 
+        }
+
+        private int getDMSType(Tenant tenant)
+        {
+            int type = Constants.DMS_TYPE_SHAREPOINT;
+            if (tenant.NotUsingSharePoint != null && (bool)tenant.NotUsingSharePoint)
+            {
+                type = Constants.DMS_TYPE_AZURE_SHARE;
+            }
+            return type;
         }
     }
 }

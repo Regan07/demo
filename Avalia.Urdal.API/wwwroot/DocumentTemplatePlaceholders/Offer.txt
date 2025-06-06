@@ -28,5 +28,8 @@
 {"title":"Payment term","name":"Payment_Term"},
 {"title":"Declined comments","name":"DeclinedComments"},
 {"title":"Your reference","name":"Your_Reference"},
-{"title":"Overviews","name":"overviewItems"}
+{"title":"Overviews","name":"overviewItems"},
+{"title":"Building address","name":"building_address"},
+{"title":"Building city","name":"building_city"},
+{"title":"Building zip","name":"building_zip"}
 ]

@@ -296,5 +296,26 @@ namespace Avalia.Urdal.Test
             var method = typeof(InvoiceHelper).GetMethod("createKid_CustomerNum6_InvoiceNum7_CheckDigit_14Digits", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
             return (string)method.Invoke(null, new object[] { invoiceNumber, customerAccNo });
         }
+
+        [Fact]
+        public void CreateKid_For_GronnEnergy_template()
+        {
+            // Arrange
+            var invoiceNumber = "31143";
+            var customerAccNo = "32037";
+
+            // Act
+            var result = Invoke_GronnEnergi_KID_Template(invoiceNumber, customerAccNo);
+
+            // Assert
+            Assert.Equal("0790320370311439", result); // Expected result with check digit
+        }
+
+        private string Invoke_GronnEnergi_KID_Template(string invoiceNumber, string customerAccNo)
+        {
+            // Use reflection to invoke the private method
+            var method = typeof(InvoiceHelper).GetMethod("createKidForGronnEnergiTemplate", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
+            return (string)method.Invoke(null, new object[] { invoiceNumber, customerAccNo });
+        }
     }
 }

@@ -944,6 +944,13 @@ namespace Avalia.Urdal.API.Helpers
             }
         }
 
+        public static bool IsValidImageFile(string filePath)
+        {
+            var imageExtensions = new[] { ".jpg", ".jpeg", ".png", ".gif", ".bmp", ".tiff", ".webp" };
+            string ext = Path.GetExtension(filePath).ToLowerInvariant();
+            return imageExtensions.Contains(ext);
+        }
+
         public static string getSafeNameForSharepoint(string name)
         {
             var invalidChars = new char[] { '~', '#', '%', '&', '*', '{', '}', ':', '<', '>', '?', '/', '|', '“', '\\' };
