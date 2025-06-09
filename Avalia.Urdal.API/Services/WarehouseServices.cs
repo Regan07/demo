@@ -69,7 +69,7 @@ namespace Avalia.Urdal.API.Services
         private readonly ILoggerManager _logger;
         private readonly IConfiguration _configuration;
         private readonly ISmtpMailboxServices _smtpMailboxServices;
-        private readonly ISmtpConfiguration _smtpConfiguration;
+        private readonly IMailServices _mailServices;
         private readonly IAuthServices _authServices;
         private readonly IDBProcedureRepository _dbProcedureRepository;
         private readonly Object _lockObject = new object();
@@ -119,6 +119,7 @@ namespace Avalia.Urdal.API.Services
              ILoggerManager logger,
              IConfiguration configuration,
              ISmtpMailboxServices smtpMailboxServices,
+             IMailServices mailServices,
              ISmtpConfiguration smtpConfiguration,
              IAuthServices authServices)
         {
@@ -162,7 +163,7 @@ namespace Avalia.Urdal.API.Services
             _logger = logger;
             _mapper = mapper;
             _smtpMailboxServices = smtpMailboxServices;
-            _smtpConfiguration = smtpConfiguration;
+            _mailServices = mailServices;
             _authServices = authServices;
             _dbProcedureRepository = dbProcedureRepository;
         }

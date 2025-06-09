@@ -43,6 +43,8 @@ using Avalia.Urdal.DAL.CustomerPortalModels;
 using Microsoft.IdentityModel.Protocols.WsTrust;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.SqlServer.Server;
+using Hangfire.Storage;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -79,16 +81,41 @@ namespace Avalia.Urdal.API.Controllers
             _cookieConfiguration = cookieConfiguration;
         }
 
-        [HttpPost]
+        [HttpGet]
         //[Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
         [Route("test")]
-        public async Task<ActionResult<bool>> Test(AirParserOrderCreationModel model)//
+        public async Task<ActionResult<bool>> Test()//
         {
             try
             {
 
                 var val = EncryptDecryptHelper.Decrypt("gPJ3K/x91BD9Rh8TXGcgnuM+evdiCAS8y4cE9DEKSys=");
 
+                HttpClient httpClient = new HttpClient();
+                httpClient.DefaultRequestHeaders.Add("X-api-integration-key", $"216405CB-10EA-4F4E-A8B5-E7067E3F6ACA");
+                httpClient.DefaultRequestHeaders.Add("X-api-client-key", $"93E06F17-A4D1-4348-B834-235FDF5CEEEB");
+
+                HttpResponseMessage response = new HttpResponseMessage();
+                var uri = new Uri("https://api.duett.no/Article/V2/5086?extend=Metadata");
+
+                response = await httpClient.GetAsync(uri);
+
+                var responseContent = await response.Content.ReadAsStringAsync();
+                var obj = JsonConvert.DeserializeObject<DuettArtical>(responseContent);
+                obj.metadata.supplierArticleNumber = "0105012000";
+                obj.articleCarriers = null;
+                obj.groupAffiliations = null;
+                obj.accounting = null;
+                obj.hourRegistrations = null;
+
+                object formData = obj;
+
+                var jsonData = JsonConvert.SerializeObject(formData);
+
+                StringContent content = new StringContent(jsonData, Encoding.UTF8, "application/json");
+                uri = new Uri("https://api.duett.no/Article/V2/5086");
+                response = await httpClient.PutAsync(uri, content);
+                responseContent = await response.Content.ReadAsStringAsync();
                 // var nextInspectionDate = await inspectionServices.CalculateNextInspectionDate(new Equipment() { Id = 1 }, new InspectionControlType() { Interval = 12, ControlType = "yearly", Id = 1, SetDueDateToEndOfMonth = true }, new DateTime(2024, 10, 16));
 
 
@@ -102,11 +129,6 @@ namespace Avalia.Urdal.API.Controllers
                 //            SecurityAlgorithms.HmacSha256)
                 //);
 
-                string content = " ";
-                if (!string.IsNullOrEmpty(content) && !string.IsNullOrWhiteSpace(content))
-                {
-                    var content1 = content;
-                }
 
 
                 string mailcontent = $@"<p>test</p>";

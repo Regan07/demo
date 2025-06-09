@@ -1556,6 +1556,13 @@ namespace Avalia.Urdal.API.Services
                 {
                     equipmentNumber = equipment.Serial_Number;
                 }
+
+                //for #26417
+                if (_authServices != null && _authServices.GetDomain() == "seabrokers_no")
+                {
+                    equipmentNumber = $"{equipment.Number ?? string.Empty}-{equipment.Machine ?? string.Empty}";
+                }
+
                 if (!string.IsNullOrEmpty(equipmentNumber))
                 {
                     var api = await Authenticate();
