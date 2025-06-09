@@ -345,16 +345,16 @@ namespace Avalia.Urdal.API.Controllers
                 worksheet.Cells[$"C{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.hse.expertiseType", lang, translations);
                 worksheet.Cells[$"C{row}"].Style.Font.Bold = true;
                 //
-                worksheet.Cells[$"D{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.employee.certificateNumber", lang, translations);
+                worksheet.Cells[$"D{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.hse.expires", lang, translations);
                 worksheet.Cells[$"D{row}"].Style.Font.Bold = true;
                 //
-                worksheet.Cells[$"E{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.hse.expires", lang, translations);
+                worksheet.Cells[$"E{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.customer.description", lang, translations);
                 worksheet.Cells[$"E{row}"].Style.Font.Bold = true;
                 //
-                worksheet.Cells[$"F{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.customer.description", lang, translations);
+                worksheet.Cells[$"F{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.hse.expertiseProgress", lang, translations);
                 worksheet.Cells[$"F{row}"].Style.Font.Bold = true;
                 //
-                worksheet.Cells[$"G{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.hse.expertiseProgress", lang, translations);
+                worksheet.Cells[$"G{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.employee.certificateNumber", lang, translations);
                 worksheet.Cells[$"G{row}"].Style.Font.Bold = true;
 
 
@@ -369,14 +369,14 @@ namespace Avalia.Urdal.API.Controllers
                         worksheet.Cells[$"B{row}"].Value = expertise.User_Name ?? string.Empty;
 
                         worksheet.Cells[$"C{row}"].Value = expertise.Type_Name ?? string.Empty;
-                        
-                        worksheet.Cells[$"D{row}"].Value = expertise.CertificateNumber ?? string.Empty;
 
-                        worksheet.Cells[$"E{row}"].Value = expertise.Expires != null ? expertise.Expires.Value.ToString("dd.MM.yyyy") : string.Empty;
+                        worksheet.Cells[$"D{row}"].Value = expertise.Expires != null ? expertise.Expires.Value.ToString("dd.MM.yyyy") : string.Empty;
 
-                        worksheet.Cells[$"F{row}"].Value = expertise.Description ?? string.Empty;
+                        worksheet.Cells[$"E{row}"].Value = expertise.Description ?? string.Empty;
 
-                        worksheet.Cells[$"G{row}"].Value = expertise.Progress_Name ?? string.Empty;
+                        worksheet.Cells[$"F{row}"].Value = expertise.Progress_Name ?? string.Empty;
+
+                        worksheet.Cells[$"G{row}"].Value = expertise.CertificateNumber ?? string.Empty;
                     }
                 }
 
