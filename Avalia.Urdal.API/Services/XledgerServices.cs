@@ -25,7 +25,6 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<PaymentMethod> _paymentMethodRepository;
         private readonly IDBRepository<XledgerConfiguration> _xledgerRepository;
         private readonly ISmtpConfiguration _smtpConfiguration;
-        private readonly IMailServices _mailServices;
 
         public XledgerServices(IDBRepository<Invoice> invoicesRepository,
             IDBRepository<InvoiceItem> invoiceItemsRepository,
@@ -33,8 +32,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Order> orderRepository,
             IDBRepository<PaymentMethod> paymentMethodRepository,
             IDBRepository<XledgerConfiguration> xledgerRepository,
-            ISmtpConfiguration smtpConfiguration,
-            IMailServices mailServices)
+            ISmtpConfiguration smtpConfiguration)
         {
             _invoicesRepository = invoicesRepository;
             _invoiceItemsRepository = invoiceItemsRepository;
@@ -43,7 +41,6 @@ namespace Avalia.Urdal.API.Services
             _smtpConfiguration = smtpConfiguration;
             _paymentMethodRepository = paymentMethodRepository;
             _xledgerRepository = xledgerRepository;
-            _mailServices = mailServices;
         }
 
         public void CreateInvoice()
@@ -305,7 +302,7 @@ namespace Avalia.Urdal.API.Services
             }
             string subject = xledgerConfig.InvoiceXledgerMail_Subject;
             string body = xledgerConfig.InvoiceXledgerMail_Body;
-            await _mailServices.SendMail(_smtpConfiguration, _smtpConfiguration.From, model.To, null, null, subject, body, attachments);
+            MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, model.To, null, null, subject, body, attachments);
 
             //set the invoices as exported
             if (model.InvoiceIds != null && model.InvoiceIds.Count > 0)

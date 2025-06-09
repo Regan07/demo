@@ -506,7 +506,6 @@ namespace Avalia.Urdal.API.Controllers
         [Route("share")]
         public async Task<ActionResult<bool>> ShareReport(
             [FromServices] ISmtpMailboxServices smtpMailboxServices,
-            [FromServices] IMailServices mailServices,
             ShareOrderReportModel shareReportModel)
         {
             List<AttachmentModel> attachments = new List<AttachmentModel>();
@@ -542,7 +541,7 @@ namespace Avalia.Urdal.API.Controllers
                 attachments.Add(attachment2);
             }
             var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
-            await mailServices.SendMail(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, $"{_configuration["SystemName"]} Prosjektoversikt", string.Empty, attachments);
+            MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, $"{_configuration["SystemName"]} Prosjektoversikt", string.Empty, attachments);
             return true;
         }
 

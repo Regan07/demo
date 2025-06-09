@@ -24,17 +24,14 @@ namespace Avalia.Urdal.API.Controllers
     {
         private readonly IUniMicroReportServices _unimicroReportServices;
         private readonly ISmtpMailboxServices _smtpMailboxServices;
-        private readonly IMailServices _mailServices;
         private readonly IConfiguration _configuration;
 
         public UniMicroReportsController(IUniMicroReportServices unimicroReportServices,
              ISmtpMailboxServices smtpMailboxServices,
-             IMailServices mailServices,
             IConfiguration configuration)
         {
             _unimicroReportServices = unimicroReportServices;
             _smtpMailboxServices = smtpMailboxServices;
-            _mailServices = mailServices;
             _configuration = configuration;
 
             //delete temp files
@@ -89,7 +86,7 @@ namespace Avalia.Urdal.API.Controllers
             if (integrationSetting != null) to.Add(integrationSetting.SystemEmailAddress);
 
             var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
-            await _mailServices.SendMail(_smtpConfiguration, _smtpConfiguration.From, to, null, null, $"{_configuration["SystemName"]} Timerrapport", string.Empty, attachments);
+            MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, to, null, null, $"{_configuration["SystemName"]} Timerrapport", string.Empty, attachments);
 
             //update reportObj 
             var reportObj = await externalReports.GetById(id);
@@ -157,7 +154,7 @@ namespace Avalia.Urdal.API.Controllers
             attachments.Add(attachment);
 
             var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
-            await _mailServices.SendMail(_smtpConfiguration, _smtpConfiguration.From, model.To, null, null, $"{_configuration["SystemName"]} Timerrapport", string.Empty, attachments);
+            MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, model.To, null, null, $"{_configuration["SystemName"]} Timerrapport", string.Empty, attachments);
             return true;
         }
 

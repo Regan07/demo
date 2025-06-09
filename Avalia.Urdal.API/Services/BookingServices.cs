@@ -41,7 +41,6 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<DAL.Models.Translation> _translationRepository;
         private readonly IBookingMailContentServices _bookingMailContentServices;
         private readonly ISmtpMailboxServices _smtpMailboxServices;
-        private readonly IMailServices _mailServices;
         private readonly ISmsServices _smsServices;
         private readonly IDBProcedureRepository _dbProcedureRepository;
         private readonly IAuthServices _authServices;
@@ -64,7 +63,6 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<DAL.Models.Translation> translationRepository,
             IBookingMailContentServices bookingMailContentServices,
             ISmtpMailboxServices smtpMailboxServices,
-            IMailServices mailServices,
             ISmsServices smsServices,
             IDBProcedureRepository dbProcedureRepository,
             IAuthServices authServices,
@@ -87,7 +85,6 @@ namespace Avalia.Urdal.API.Services
             _translationRepository = translationRepository;
             _bookingMailContentServices = bookingMailContentServices;
             _smtpMailboxServices = smtpMailboxServices;
-            _mailServices = mailServices;
             _smsServices = smsServices;
             _dbProcedureRepository = dbProcedureRepository;
             _authServices = authServices;
@@ -453,7 +450,7 @@ namespace Avalia.Urdal.API.Services
             var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
             List<string> emails = new List<string>();
             emails.Add(notificationView.CustomerEmail);
-            await _mailServices.SendMail(_smtpConfiguration, _smtpConfiguration.From, emails, null, null, notificationView.Subject, notificationView.Body, null);
+            MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, emails, null, null, notificationView.Subject, notificationView.Body, null);
         }
 
         public async Task<BookingNotificationView> SmsForBooking(Booking booking, CustomerBooking customerBooking, Customer customer, string action, int templateId)

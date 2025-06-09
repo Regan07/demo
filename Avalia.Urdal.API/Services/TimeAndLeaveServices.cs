@@ -16,19 +16,16 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Translation> _translationsRepository;
         private readonly IDBRepository<AbsenceType> _absencesRepository;
         private readonly ISmtpMailboxServices _smtpMailboxServices;
-        private readonly IMailServices _mailServices;
 
         public TimeAndLeaveServices(IDBRepository<User> usersRepository,
             IDBRepository<Translation> translationsRepository,
             IDBRepository<AbsenceType> absencesRepository,
-            ISmtpMailboxServices smtpMailboxServices,
-            IMailServices mailServices)
+            ISmtpMailboxServices smtpMailboxServices)
         {
             _usersRepository = usersRepository;
             _translationsRepository = translationsRepository;
             _absencesRepository = absencesRepository;
             _smtpMailboxServices = smtpMailboxServices;
-            _mailServices = mailServices;
         }
 
         public async Task NotifyOnLeaveApply(Hour hourObj)
@@ -78,7 +75,7 @@ namespace Avalia.Urdal.API.Services
                 }
                 body = string.Format(body, userName, startDate, endDate, type, hourObj.Comments ?? string.Empty);
                 var smtpConfig = await _smtpMailboxServices.GetSmtpConfiguration();
-                await _mailServices.SendMail(smtpConfig, smtpConfig.From, hrEmails, null, null, subject, body, null);
+                MailSender.SendMailAsync(smtpConfig, smtpConfig.From, hrEmails, null, null, subject, body, null);
             }
         }
 
