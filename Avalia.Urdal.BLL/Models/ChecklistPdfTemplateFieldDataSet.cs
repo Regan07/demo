@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using Avalia.Urdal.DAL.Models;
+using System.Collections.Generic;
 
 namespace Avalia.Urdal.BLL.Models
 {
@@ -15,6 +16,11 @@ namespace Avalia.Urdal.BLL.Models
         public string ModuleName { get; set; }
         public int ModuleId { get; set; }
         public int ModuleChecklistId { get; set; }
+    }
+
+    public class ChecklistTemplateViewModel : CheckList
+    {
+        public string CertificateLogo { get; set; }
     }
 
 

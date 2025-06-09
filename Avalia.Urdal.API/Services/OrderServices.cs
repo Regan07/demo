@@ -2190,9 +2190,13 @@ namespace Avalia.Urdal.API.Services
         public async Task ImportOrders(string filePath, int userId)
         {
             var orders = await extractValuesFromXlsx(filePath);
-            if (orders != null && orders.Any())
+            if (orders != null && orders.Count > 0)
             {
                 await importOrders(orders, userId);
+            }
+            else
+            {
+                throw new Exception("No records found for importing!");
             }
         }
 
@@ -2285,30 +2289,48 @@ namespace Avalia.Urdal.API.Services
                         existingObj.Status = Constants.CUSTOMER_ORDER_STATUS_ON_GOING;
                     }
                 }
-                else if (existingObj.Status == Constants.CUSTOMER_ORDER_STATUS_COMPLETED)
+                else
                 {
-                    if ((existingObj.Responsible_Id != null && existingObj.Responsible_Id != 0) || !string.IsNullOrEmpty(existingObj.Participant))
-                    {
-                        existingObj.Status = Constants.CUSTOMER_ORDER_STATUS_ON_GOING;
-                    }
-                }
-                else if (existingObj.Status != Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED || existingObj.Status == null)
-                {
-                    if ((existingObj.Responsible_Id == null || existingObj.Responsible_Id == 0) && string.IsNullOrEmpty(existingObj.Participant))
+                    if ((existingObj.Status == null || existingObj.Status == 0) 
+                        && (existingObj.Responsible_Id == null || existingObj.Responsible_Id == 0) 
+                        && string.IsNullOrEmpty(existingObj.Participant))
                     {
                         existingObj.Status = Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED;
                     }
                 }
 
-                else if (existingObj.Status == Constants.CUSTOMER_ORDER_STATUS_ON_GOING && existingObj.Responsible_Id != null && existingObj.Responsible_Id != 0)
+                
+                if (existingObj.Responsible_Id != null && existingObj.Responsible_Id != 0)
                 {
                     OrderStateModel orderStateModel = new OrderStateModel();
+                    if (!string.IsNullOrEmpty(existingObj.Responsible_Status))
+                    {
+                        try
+                        {
+                            orderStateModel = JsonConvert.DeserializeObject<OrderStateModel>(existingObj.Responsible_Status);
+                        }
+                        catch (Exception ex)
+                        {
+                            orderStateModel = new OrderStateModel();
+                        }
+                    }
+                    if (orderStateModel == null)
+                    {
+                        orderStateModel = new OrderStateModel();
+                    }
                     orderStateModel.userid = order.Responsible_Id ?? 0;
-                    orderStateModel.state = Constants.CUSTOMER_ORDER_STATUS_ON_GOING;
+                    
+                    if (orderStateModel.state == 0)
+                    {
+                        orderStateModel.state = Constants.CUSTOMER_ORDER_STATUS_ON_GOING;
+                    }
                     existingObj.Responsible_Status = JsonConvert.SerializeObject(orderStateModel);
+                } else
+                {
+                    existingObj.Responsible_Status = null;
                 }
 
-                
+
 
                 if (existingObj.Id == 0)
                 {
@@ -2356,19 +2378,19 @@ namespace Avalia.Urdal.API.Services
             using (ExcelPackage package = new ExcelPackage(file))
             {
 
-                _logger.LogInfo("Sheets Count =" + package.Workbook.Worksheets.Count);
+                _logger.LogInfo($"Tenant :{ _authServices.GetDomain()}, Sheets Count =" + package.Workbook.Worksheets.Count);
                 var workSheet = package.Workbook.Worksheets[0];
                 var cells = workSheet.Cells;
-                bool read = true;
                 var allOrderStatuses = await _orderStatusRepo.GetAll();
                 var statusTranslations = await _translationRepo.GetMultiple(x => x.SectionKey == "orderStatus" && Constants.DEFAULT_STATUS_TRANSLATION_KEYS.Contains(x.Key));
+                int lastRow = workSheet.Dimension.End.Row;
 
                 int row = 1;//start from the 2nd row
-                while (read)
+                while (row < lastRow)//!! DON'T do <= , because if it is reaching let's the last row, it means it is already read, and doing = will read one more empty row
                 {
                     row++;
                     int columnIndex = 0;
-                  Order order = new Order();
+                    Order order = new Order();
 
                     order.Id = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                     columnIndex++;
@@ -2443,9 +2465,11 @@ namespace Avalia.Urdal.API.Services
                     columnIndex++;
 
                     order.Responsible_Id = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                    _logger.LogError($"Row = {row}, Responsible Id = {order.Responsible_Id}, original val= {cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text}");
                     columnIndex++;
 
                     order.ProjectLead_Id = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                    _logger.LogError($"Row = {row}, ProjectLead Id = {order.ProjectLead_Id}, original val= {cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text}");
                     columnIndex++;
 
                     order.Payment_Term = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
@@ -2483,14 +2507,7 @@ namespace Avalia.Urdal.API.Services
                     var totalInclVatNok = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                     columnIndex++;
 
-                    if (order.Number > 0)
-                    {
-                        orders.Add(order);
-                    }
-                    else
-                    {
-                        read = false;
-                    }
+                    orders.Add(order);
                 }
             }
             return orders;
@@ -3535,7 +3552,8 @@ namespace Avalia.Urdal.API.Services
                                                 orderNotifyTime = orderDateWithTime.AddHours((double)setting.HourValue * -1);
                                             }
 
-                                            if (orderNotifyTime < DateTime.Now.AddMinutes(-5))
+                                            bool sendSms = orderNotifyTime > DateTime.Now;
+                                            if (sendSms)
                                             {
                                                 //
                                                 var jobId = Hangfire.BackgroundJob.Schedule(() => _notificationHangfireServices.SendOrderNotification(dbName, order.Id, setting.Id), orderNotifyTime);

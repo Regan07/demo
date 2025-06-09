@@ -152,17 +152,7 @@ namespace Avalia.Urdal.API.Services
         public async Task<List<string>> GetEnabledIntegrations()
         {
             var integrationsObj = await _enabledIntegrationsRepository.GetSingle(x => x.Id != 0);
-
-            List<string> _enabledIntegrations = new List<string>();
-            if (integrationsObj != null && !string.IsNullOrEmpty(integrationsObj.Integrations))
-            {
-                _enabledIntegrations = JsonConvert.DeserializeObject<List<string>>(integrationsObj.Integrations);
-            }
-
-            if (_enabledIntegrations == null)
-            {
-                _enabledIntegrations = new List<string>();
-            }
+            List<string> _enabledIntegrations = CustomerHelper.GetParsedEnabledIntegrations(integrationsObj);
             return _enabledIntegrations;
         }
 
@@ -1493,14 +1483,10 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
-            //if (_enabledIntegrations.Contains(Integrations.VISMA_LAKKS))
-            //{
-            //    var contactObj = await _vismaLakksServices.SyncContact(contact);
-            //    if (contactObj != null && contactObj.AssociateNo > 0)
-            //    {
-            //        contact.VismaBusiness_Id = contactObj.AssociateNo.ToString();
-            //    }
-            //}
+            if (_enabledIntegrations.Contains(Integrations.VISMA_LAKKS))
+            {
+                contact = await _vismaLakksServices.SyncContact(contact);
+            }
 
             if (_enabledIntegrations.Contains(Integrations.DUETT))
             {
@@ -1571,15 +1557,10 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
-            //if (_enabledIntegrations.Contains(Integrations.VISMA_LAKKS))
-            //{
-            //    var contactObj = await _vismaLakksServices.SyncContact(contact);
-            //    if (contactObj != null && contactObj.AssociateNo > 0)
-            //    {
-            //        updateNeeded = true;
-            //        contact.VismaBusiness_Id = contactObj.AssociateNo.ToString();
-            //    }
-            //}
+            if (_enabledIntegrations.Contains(Integrations.VISMA_LAKKS))
+            {
+                contact = await _vismaLakksServices.SyncContact(contact);
+            }
 
             if (_enabledIntegrations.Contains(Integrations.DUETT))
             {
@@ -2514,7 +2495,7 @@ namespace Avalia.Urdal.API.Services
             var _enabledIntegrations = await GetEnabledIntegrations();
             if (_enabledIntegrations.Contains(Integrations.POWEROFFICE))
             {
-                await _powerOfficeServices.MakSureCustomDimensionExists(equipment);
+                await _powerOfficeServices.MakSureCustomDimensionExists(equipment, null);
             }
         }
         #endregion

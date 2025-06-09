@@ -266,6 +266,7 @@ namespace Avalia.Urdal.DAL.Models
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
         public virtual int Id { get; set; }
         public virtual int? MachineChecklistControlNumber { get; set; }
+        public virtual int? LastUsedCustomerNumber { get; set; }
     }
 
     /// <summary>
@@ -783,6 +784,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? PrivateContactId { get; set; }
         public virtual string Location { get; set; }
         public bool? IsBlacklisted { get; set; }
+        public virtual DateTime? LastServiceDate { get; set; }
+        public virtual DateTime? NextServiceDate { get; set; }
 
     }
 
@@ -1756,6 +1759,16 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool SetCustomerContactOnSupplierOrder { get; set; }
         public virtual bool? ShowPlacementInOrdersEquipment { get; set; }
         public virtual int? Offer_Acceptance_Template_File_Id { get; set; }
+        public virtual bool? HideProjBookedLinkInExprtsRpt { get; set; }
+        public virtual bool? AllowMailSending { get; set; }
+        public virtual bool? RequireFacilityInterval { get; set; }
+        public virtual bool? OrderCopyOptionProduct { get; set; }
+        public virtual bool? OrderCopyOptionDocument { get; set; }
+        public virtual bool? OrderCopyOptionImage { get; set; }
+        public virtual bool? OrderCopyOptionEquipment { get; set; }
+        public virtual bool? OrderCopyOptionFacilityAddress { get; set; }
+        public virtual bool? OrderCopyOptionChecklist { get; set; }
+        public virtual bool? OrderCopyOptionSetCost { get; set; }
     }
 
     /// <summary>
@@ -6204,6 +6217,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? SyncCostAccountOnInvoice { get; set; }
         public virtual bool? SetEquipmentSerialNumberForDimSetting { get; set; }
         public virtual bool? SyncEquipmentAsProject { get; set; }
+        public virtual bool? SyncMultipleEquipments { get; set; }
     }
 
     /// <summary>
@@ -7158,6 +7172,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string ShopifyDescription { get; set; }
         public virtual bool? IsActiveOnShopify { get; set; }
         public virtual bool? IsNegativeStockNotAllowed { get; set; }
+        public virtual string ProductVariantName { get; set; }
     }
 
     /// <summary>
@@ -8997,6 +9012,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Id { get; set; }
         public virtual string DocumentKey { get; set; }
         public virtual string DocumentName { get; set; }
+        public virtual string Prefix { get; set; }
         public virtual int Type { get; set; }
         public virtual DateTime? UpdatedOn { get; set; }
         public virtual int? UpdatedBy { get; set; }

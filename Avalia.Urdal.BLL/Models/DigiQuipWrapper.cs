@@ -42,6 +42,11 @@ namespace Avalia.Urdal.BLL.Models
         public string serial_number { get; set; }
     }
 
+    public class DigiQuipFindAsset
+    {
+        public string serial_number { get; set; }
+    }
+
     public class DigiQuipAssetType
     {
         public string id { get; set; }

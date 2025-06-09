@@ -1,4 +1,10 @@
-﻿IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'file' AND [Key] = 'offer')
+﻿
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'settings' AND [Key] = 'doNotAllowEmailSendingFromDomain')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'settings', N'doNotAllowEmailSendingFromDomain', N'Do not allow email sending from domain', N'Ikke tillatt epostutsending fra domene', N'Do not allow email sending from domain', N'Do not allow email sending from domain')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'file' AND [Key] = 'offer')
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'file', N'offer', N'Offer', N'Tilbud', N'Offer', N'Offer')
 END;
@@ -19,6 +25,11 @@ BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'hideCheckpointIfNoLabelSet', N'Hide checkpoint if no label set', N'Hide checkpoint if no label set', N'Hide checkpoint if no label set', N'Hide checkpoint if no label set')
 END;
 
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'integration' AND [Key] = 'syncMultipleEquipments')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'integration', N'syncMultipleEquipments', N'Sync multiple equipments', N'Sync multiple equipments', N'Sync multiple equipments', N'Sync multiple equipments')
+END;
 
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'dialCode')
 BEGIN

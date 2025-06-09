@@ -734,6 +734,18 @@ namespace Avalia.Urdal.API.Services
                                             }
                                         }
                                         break;
+                                    case (int)ModuleIdConstants.INSPECTION:
+                                        {
+                                            var inspectionObj = await getPlaceholdersForInspection(parentRecordId);
+                                            if (inspectionObj != null)
+                                            {
+                                                moduleFieldValues["Inspection_ControlNumber"] = inspectionObj.Inspection_ControlNumber;
+                                                moduleFieldValues["Inspection_Date"] = inspectionObj.Inspection_Date;
+                                                moduleFieldValues["Inspection_InspectedbyName"] = inspectionObj.Inspection_InspectedbyName;
+                                                moduleFieldValues["Inspection_ContactName"] = inspectionObj.Inspection_ContactName;
+                                            }
+                                        }
+                                        break;
                                 }
                             }
 
@@ -1784,7 +1796,34 @@ namespace Avalia.Urdal.API.Services
             return kidNumberObject;
         }
 
-       
+        private async Task<CustomQuery_SpecificInspectionWithPlacholders> getPlaceholdersForInspection(int recordId)
+        {
+            var obj = await _inspectionRepository.GetById(recordId);
+            DynamicParameters parameters = new DynamicParameters();
+            var query = @"Select 
+	                        Inspection.[ControlNumber] AS Inspection_ControlNumber,
+                            Inspection.[Date] AS Inspection_Date,
+	                        Customer.Name As CustomerName,
+	                        InspectedBy.Name As Inspection_InspectedbyName,
+                            CONCAT(Contact.[Firstname], ' ', Contact.[LastName]) AS Inspection_ContactName
+                        From  Inspection 
+                        LEFT JOIN Customer On Customer.Id = Inspection.CustomerId
+                        LEFT JOIN Contact On Contact.Id = Inspection.ContactId
+                        LEFT JOIN [User] As InspectedBy On InspectedBy.Id = Inspection.InspectedBy
+                        where Inspection.Id = @recordId"
+            ;
+
+            parameters.Add("@recordId", recordId);
+
+            var recordObj = await _dbProcedureRepository.ExecuteCustomScript<CustomQuery_SpecificInspectionWithPlacholders>(query, parameters);
+
+            if (recordObj != null && recordObj.Any())
+            {
+                var inspectionObj = recordObj.FirstOrDefault();
+                return inspectionObj;
+            }
+            return null;
+        }
 
         private async Task<string> getOrderStatusTextById(int status)
         {
