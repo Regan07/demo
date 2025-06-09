@@ -27,7 +27,6 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Contact> _contactRepository;
         private readonly IDBRepository<Lead> _leadRepository;
         private readonly IAuthServices _authServices;
-        private readonly IMailServices _mailServices;
 
         public CalendarServices(ISmsServices smsServices,
             IDefaultMailContentServices defaultMailContentServices,
@@ -39,8 +38,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Customer> customerRepository,
             IDBRepository<LeadContact> leadContactRepository,
             IDBRepository<Contact> contactRepository,
-            IDBRepository<Lead> leadRepository,
-            IMailServices mailServices)
+            IDBRepository<Lead> leadRepository)
         {
             _smsServices = smsServices;
             _authServices = authServices;
@@ -53,7 +51,6 @@ namespace Avalia.Urdal.API.Services
             _leadRepository = leadRepository;
             _contactRepository = contactRepository;
             _leadContactRepository = leadContactRepository;
-            _mailServices = mailServices;
         }
 
         public async Task<AppointmentNotificationView> GetNotificationOfAppointmentContentAndSend(Appointment appointment, string action)
@@ -233,7 +230,7 @@ namespace Avalia.Urdal.API.Services
         private async Task SendMail(AppointmentNotificationView notificationView)
         {
             var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
-            await _mailServices.SendMail(_smtpConfiguration, _smtpConfiguration.From, notificationView.Attendees, null, null, notificationView.Subject, notificationView.Body, null);
+            MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, notificationView.Attendees, null, null, notificationView.Subject, notificationView.Body, null);
         }
 
         private async Task<AppointmentNotificationView> SmsForAppointment(Appointment appointment, string action)

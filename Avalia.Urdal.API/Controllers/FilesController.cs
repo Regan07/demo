@@ -143,7 +143,6 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDocumentManagementServices documentManagementServices,
             [FromServices] IDefaultMailContentServices _defaultMailContentServices,
             [FromServices] IDBRepository<ModuleAttachmentFile> moduleAttachmentFileRepo,
-            [FromServices] IMailServices mailServices,
             ShareAttachment share)
         {
             string tempDir = CommonHelper.GetTempFolderPath();
@@ -194,7 +193,7 @@ namespace Avalia.Urdal.API.Controllers
                 attachments.AddRange(await documentManagementServices.GetModuleAttachmentFiles(share.ModuleId ?? 0, share.RecordId ?? 0));
             }
 
-            var mailId = await mailServices.SendMail(_smtpConfiguration, fromUser, share.To, share.Cc, share.Bcc, share.Subject, body, attachments, true);
+            var mailId = await MailSender.SendMailByApiKey(_smtpConfiguration, fromUser, share.To, share.Cc, share.Bcc, share.Subject, body, attachments);
 
             if (share.ModuleId != null && share.ModuleId > 0 && share.RecordId != null && share.RecordId > 0)
             {
