@@ -123,6 +123,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IInspectionServices _inspectionServices;
         private readonly ISmsServices _smsServices;
         private readonly IMailHistoryTrackingServices _mailHistoryTrackingServices;
+        private readonly IMailServices _mailServices;
 
 
         private readonly IMapper _mapper;
@@ -218,6 +219,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<EquipmentInspectionDetail> equipmentInspectionRepository,
             IDBRepository<PackingListItem> packingListItemRepository,
             IDBRepository<WarehouseLocation> locationsRepository,
+            IMailServices mailServices,
             IMapper mapper)
         {
             _checklistApiConfiguration = checklistApiConfiguration;
@@ -313,7 +315,7 @@ namespace Avalia.Urdal.API.Services
             _checklistApiServices = checklistApiServices;
             _packingListItemRepository = packingListItemRepository;
             _currencyRepository = currencyRepository;
-            _orderNotificationBackgroundJobRepo = orderNotificationBackgroundJobRepo;
+            _mailServices = mailServices;
             _mapper = mapper;
             userId = _authServices.GetUserId();
         }
@@ -3520,9 +3522,9 @@ namespace Avalia.Urdal.API.Services
                                         {
                                             // delete the existing jobs
                                             var existingJobs = await _orderNotificationBackgroundJobRepo.GetMultiple(x => x.NotificationSettingId == setting.Id && x.OrderId == order.Id);
-                                            if (existingJobs != null && existingJobs.Any()) 
+                                            if (existingJobs != null && existingJobs.Any())
                                             {
-                                                foreach(var job in existingJobs)
+                                                foreach (var job in existingJobs)
                                                 {
                                                     Hangfire.BackgroundJob.Delete(job.HangfireJobId);
                                                     await _orderNotificationBackgroundJobRepo.Delete(job);
@@ -3570,11 +3572,11 @@ namespace Avalia.Urdal.API.Services
                                         }
                                     }
                                     break;
-                                }
-
                             }
 
                         }
+
+                    }
                 }
             }
         }
@@ -5617,7 +5619,7 @@ namespace Avalia.Urdal.API.Services
 
                             body = constructOrderUpdateNotificationContent(body, newOrderObj.Id);
 
-                            var mailId = await MailSender.SendMailByApiKey(_smtpConfiguration, _smtpConfiguration.From, new List<string>() { projectLeader.Email }, null, null, subject, body, null);
+                            var mailId = await _mailServices.SendMail(_smtpConfiguration, _smtpConfiguration.From, new List<string>() { projectLeader.Email }, null, null, subject, body, null, true);
                         }
                     }
                 }
