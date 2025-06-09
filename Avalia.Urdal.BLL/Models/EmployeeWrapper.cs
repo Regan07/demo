@@ -32,6 +32,5 @@ namespace Avalia.Urdal.BLL.Models
     public class UserWithSignature : User
     {
         public string UserSignature { get; set; }
-        public virtual bool? SendMailWithO365 { get; set; }
     }
 }

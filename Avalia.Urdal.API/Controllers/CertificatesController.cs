@@ -127,7 +127,6 @@ namespace Avalia.Urdal.API.Controllers
             return Path.GetFileName(certificateServices.GeneratePdfReport(htmlContent, orderNumber));
         }
 
-
         [HttpPost]
         [Route("share/{order_id}")]
         public async Task<ActionResult<bool>> Share(int order_id, ShareCertificate share,
@@ -135,6 +134,5 @@ namespace Avalia.Urdal.API.Controllers
         {
             return await certificateServices.ShareCertificate(order_id, share);
         }
-
     }
 }
