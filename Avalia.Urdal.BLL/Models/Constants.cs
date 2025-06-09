@@ -480,7 +480,7 @@ namespace Avalia.Urdal.BLL.Models
         public const string LAKK_SPESIALISTEN_AS_FIRST_PAGE_TEMPLATE = "LAKK_SPESIALISTEN_AS_FIRST_PAGE_TEMPLATE";
 
         //MS consents
-        public const string MS_CONSENTS = "all_basics,outlook_sync,mail";
+        public const string MS_CONSENTS = "all_basics,outlook_sync,mail,mail_send";
 
         // Customer history types
         public const string CUSTOMER_CREATED = "customer_created";
@@ -506,6 +506,9 @@ namespace Avalia.Urdal.BLL.Models
         public const int BOOKING_STATUS_OPEN = 1;
         public const int BOOKING_STATUS_CANCELLED = 3;
         public const int BOOKING_STATUS_CLOSED = 2;
+
+        // expense constants
+        public const string EXPENSE_SENDPDF_NOTIFICATION = "expense_sendpdf_email";
 
         //notification status
         public const int NOTIFICATION_STATUS_INFO = 1;
