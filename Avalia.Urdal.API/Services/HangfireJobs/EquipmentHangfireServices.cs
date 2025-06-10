@@ -1618,7 +1618,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
             if (existingObj.Id == 0)
             {
-                existingObj.IsActive = true;
+                // existingObj.IsActive = true;
                 existingObj = await _equipmentRepository.Add(existingObj, true);
             }
             else
