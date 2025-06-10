@@ -1,4 +1,4 @@
-﻿ALTER   PROCEDURE [dbo].[P_GetProductPaginationTotalCount]
+﻿CREATE OR ALTER PROCEDURE [dbo].[P_GetProductPaginationTotalCount]
 	-- Add the parameters for the stored procedure here
 	@groupId int,
 	@whatToShow int,
