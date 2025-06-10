@@ -110,7 +110,14 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
                     existingErrors = new Dictionary<string, List<string>>();
                 }
 
-                existingErrors["shopify"] = allShopifyErrors;
+                if (allShopifyErrors != null && allShopifyErrors.Any())
+                {
+                    existingErrors["shopify"] = allShopifyErrors;
+                }
+                else if (existingErrors.ContainsKey("shopify") && (!existingErrors["shopify"]?.Any() ?? true))
+                {
+                    existingErrors.Remove("shopify");
+                }
 
                 customer.IntegrationErrorMessage = JsonConvert.SerializeObject(existingErrors);
                 await _customerRepository.Update(customer);
