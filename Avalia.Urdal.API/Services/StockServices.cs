@@ -71,7 +71,6 @@ namespace Avalia.Urdal.API.Services
         private readonly ISyncForIntegrations _syncForIntegrations;
         private readonly IWarehouseServices _warehouseServices;
         private readonly IFIFOCostCalculationServices _fifoCostCalculationServices;
-        private readonly IMailServices _mailServices;
 
         public StockServices(IDBRepository<WarehouseOrder> orderManipulations,
             IDBRepository<WarehouseOrderItem> orderItemsManipulations,
@@ -153,7 +152,6 @@ namespace Avalia.Urdal.API.Services
             _fifoCostCalculationServices = fifoCostCalculationServices;
             _productWorkFlowRepository = productWorkFlowRepository;
             _systemConfigSettings = systemConfigSettings;
-            _mailServices = mailServices;
             _fifoCostCalculationServices = fifoCostCalculationServices;
         }
 

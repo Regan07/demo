@@ -312,7 +312,6 @@ namespace Avalia.Urdal.API.Services
             _checklistApiServices = checklistApiServices;
             _packingListItemRepository = packingListItemRepository;
             _currencyRepository = currencyRepository;
-            _mailServices = mailServices;
 
             _orderNotificationBackgroundJobRepo = orderNotificationBackgroundJobRepo;
             _mapper = mapper;
