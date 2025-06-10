@@ -75,6 +75,7 @@ namespace Avalia.Urdal.BLL.Models
         public int? SellerOrBuyer { get; set; }
         public string OurReference { get; set; }
         public string YourReference { get; set; }
+        public string FactoringNo { get; set; }
         public int? Group1 { get; set; }
         public string RequisitionNo { get; set; }
         public string Information1 { get; set; }

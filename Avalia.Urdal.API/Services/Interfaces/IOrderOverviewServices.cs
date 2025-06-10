@@ -32,7 +32,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task HandleOrderMaterialDeletionAndAdjustStocks(List<OrderOverview> orderMaterials, bool isPartial, bool isReverse, List<PackingListItemModel> packedItems = null);
         Task AddProductsToOrderFromEquipment(int equipmentId, int orderId, List<DTO_ProductSimplifiedModelWithPriceAndSupplierId> allProducts, int userId, bool isFromEquipmentRental = false);
         Task<List<OrderOverview>> AddProductsToOrderFromServiceContract(int serviceContractId, int orderId, List<DTO_ProductSimplifiedModelWithPriceAndSupplierId> allProducts, int userId);
-        Task<PackingList> SavePackingList(int orderId, int packedId, List<PackingListSaveModel> models);
+        Task<PackingListResponse> SavePackingList(int orderId, int packedId, List<PackingListSaveModel> models);
 
         DynamicParameters GetOrderOverviewProcedureParams(int order_id, OrderOverviewGetViewFilter filter);
         Task<bool> CopyOrderOverviewsToNewOrder(Order parentOrder, Order newOrder);
@@ -76,5 +76,8 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<bool> QuickPickHandler(QuickPickModel quickPickModel);
         bool IsWINPackage(SystemConfiguration systemConfig, DTO_ProductSimplifiedModelWithPriceAndVat productObj, List<ProductWorkFlow> allWorkflows);
         Task<bool> ShouldStopPriceCalculationForOpenPackage();
+        Task SyncHourEntries(List<OrderOverview> items);
+        Task SyncDeviationEntries(List<OrderOverview> items);
+        Task<List<OrderOverview>> BulkAddOrUpdateOrderOverview(int order_id, List<OrderOverview> items, bool singleRecordUpdate);
     }
 }

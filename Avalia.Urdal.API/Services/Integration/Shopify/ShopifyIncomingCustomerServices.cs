@@ -10,6 +10,7 @@ using Newtonsoft.Json;
 using System.Net.Http;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.API.Services.Integration.Shopify.Interfaces;
+using Microsoft.Extensions.Configuration;
 
 namespace Avalia.Urdal.API.Services.Integration.Shopify
 {
@@ -32,6 +33,7 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
         private readonly ICustomerService _customerServices;
         private readonly IShopifyHelperServices _shopifyHelperServices;
         private readonly IShopifyCustomerHelperServices _shopifyCustomerHelperServices;
+        private readonly IConfiguration _configuration;
         public ShopifyIncomingCustomerServices(IDBRepository<DAL.Models.Order> orderRepository,
                 IDBRepository<CustomerShipment> customerShipmentRepository,
                 IDBRepository<DAL.Models.Customer> customerRepository,
@@ -47,7 +49,8 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
 
                 ICustomerService customerServices,
                 IShopifyHelperServices shopifyHelperServices,
-                IShopifyCustomerHelperServices shopifyCustomerHelperServices)
+                IShopifyCustomerHelperServices shopifyCustomerHelperServices,
+                IConfiguration configuration)
         {
             _orderRepository = orderRepository;
             _customerShipmentRepository = customerShipmentRepository;
@@ -66,9 +69,10 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
             _customerServices = customerServices;
             _shopifyHelperServices = shopifyHelperServices;
             _shopifyCustomerHelperServices = shopifyCustomerHelperServices;
+            _configuration = configuration;
         }
 
-        public async Task<DAL.Models.Customer> SyncCustomerFromShopify(DAL.Models.Order nosoOrder, ShopifySharp.Customer customer, Address billingAddress)
+        public async Task<DAL.Models.Customer> SyncCustomerFromShopify(DAL.Models.Order digitoolOrder, ShopifySharp.Customer customer, Address billingAddress)
         {
             if (customer != null && customer.Id != null && customer.Id > 0)
             {
@@ -76,8 +80,8 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
                 if (shopifyCustomer != null)
                 {
                     var shopifyCustomerId = _shopifyHelperServices.ExtractShopifyId(shopifyCustomer.id);
-                    var nosoCustomerId = 0;
-                    var nosoContactId = 0;
+                    var digitoolCustomerId = 0;
+                    var digitoolContactId = 0;
 
                     ShopifyCompany shopifyCompany = await getShopifyCompanyCustomerFromShopifyCustomer(shopifyCustomer, billingAddress);
 
@@ -87,49 +91,57 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
                         // gettting customer
                         var shopifyCompanyId = _shopifyHelperServices.ExtractShopifyId(shopifyCompany.id);
 
-                        var nosoCompany = await _customerRepository.GetSingle(x => x.ShopifyId == shopifyCompanyId);
-                        nosoCompany = await SyncCustomerFromShopifyCompany(shopifyCompany, nosoCompany);
-
-                        nosoCustomerId = nosoCompany.Id;
-
-                        // gettting contact
-                        var nosoContact = await _contactRepository.GetSingle(x => x.ShopifyId == shopifyCustomerId);
-                        if (nosoContact == null)
+                        var digitoolCompany = await _customerRepository.GetSingle(x => x.ShopifyId == shopifyCompanyId);
+                        if (digitoolCompany != null)
                         {
-                            nosoContact = await CreateContactFromShopifyCustomer(shopifyCustomer, nosoContact, nosoCustomerId);
+                            digitoolCustomerId = digitoolCompany.Id;
                         }
 
-                        nosoContactId = nosoContact.Id;
+                        // gettting contact
+                        var digitoolContact = await _contactRepository.GetSingle(x => x.ShopifyId == shopifyCustomerId);
+                        if (digitoolContact != null)
+                        {
+                            digitoolContactId = digitoolContact.Id;
+                        }
                     }
                     else
                     {
-                        // gettting contact
-                        var nosoContact = await _contactRepository.GetSingle(x => x.ShopifyId == shopifyCustomerId);
-
-                        DAL.Models.Customer nosoCustomer = null;
-
-                        if (nosoContact != null)
+                        var digitoolCustomer = await _customerRepository.GetSingle(x => x.ShopifyId == customer.Id);
+                        if (digitoolCustomer == null)
                         {
-                            nosoCustomer = await _customerRepository.GetSingle(x => x.Id == nosoContact.Customer_Id);
+                            // the customer is guest, if yes sync it to configured company!
+                            string customerName = customer.FirstName + " " + customer.LastName;
+                            string customerEmail = customer.Email;
+                            string customerAddress = customer.DefaultAddress?.Address1;
+                            string customerAddress2 = customer.DefaultAddress?.Address2;
+                            string customerCity = customer.DefaultAddress?.City;
+                            string customerZip = customer.DefaultAddress?.Zip;
+                            string customerCountry = customer.DefaultAddress?.Country;
+
+                            string customerInfo =
+                                $"Name: {customer.FirstName} {customer.LastName}\n" +
+                                $"Email: {customer.Email}\n" +
+                                $"Address: {customer.DefaultAddress.Address1} {customer.DefaultAddress.Address2}\n" +
+                                $"City: {customer.DefaultAddress.City}\n" +
+                                $"ZIP: {customer.DefaultAddress.Zip}\n" +
+                                $"Country: {customer.DefaultAddress.Country}";
+
+                            digitoolOrder.Description = customerInfo;
+
+                            int guestMapingId = Int32.Parse(_configuration["ShopifyGuestMappingCustomerId"]);
+                            var guestMappingCustomer = await _customerRepository.GetSingle(x => x.Id == guestMapingId);
+                            digitoolOrder.CustomerId = guestMappingCustomer.Id;
+                            digitoolOrder = await _orderRepository.Update(digitoolOrder);
+
+                            digitoolCustomerId = guestMapingId;
                         }
-
-                        nosoCustomer = await SyncCustomerFromShopifyCustomer(shopifyCustomer, nosoCustomer);
-
-                        if (nosoContact == null)
-                        {
-                            nosoContact = await _shopifyCustomerHelperServices.CreateOrUpdateCustomerAsContact(nosoCustomer);
-                        }
-
-                        nosoContactId = nosoContact.Id;
-                        nosoCustomerId = nosoCustomer.Id;
                     }
 
-                    nosoOrder.CustomerId = nosoCustomerId;
-                    nosoOrder.Contact_Id = nosoContactId;
+                    digitoolOrder.CustomerId = digitoolCustomerId;
+                    digitoolOrder.Contact_Id = digitoolContactId;
 
-                    await syncCustomerAddressesFromShopify(shopifyCustomer, nosoContactId, nosoCustomerId);
-
-                    nosoOrder = await _orderRepository.Update(nosoOrder);
+                    // await syncCustomerAddressesFromShopify(shopifyCustomer, digitoolContactId, digitoolCustomerId);
+                    digitoolOrder = await _orderRepository.Update(digitoolOrder);
                 }
             }
 
@@ -317,24 +329,6 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
                         }
                     }
                 }
-
-                // Remove addresses that are no longer present in Shopify
-                //foreach (var localAddress in customerAddresses)
-                //{
-                //    var addressRelationExists = contactAddressRelations.Any(x => x.CustomerAddressId == localAddress.Id);
-                //    if (!shopifyAddressIds.Contains(contactAddressRelations.FirstOrDefault(x => x.CustomerAddressId == localAddress.Id)?.ShopifyId))
-                //    {
-                //        // Delete related contact-address relations
-                //        var relationsToRemove = contactAddressRelations.Where(x => x.CustomerAddressId == localAddress.Id).ToList();
-                //        foreach (var relation in relationsToRemove)
-                //        {
-                //            _contactAddressRelationRepository.Delete(relation);
-                //        }
-
-                //        // Delete the address from the database
-                //        _customerAddressRepository.Delete(localAddress);
-                //    }
-                //}
             }
 
             return true;

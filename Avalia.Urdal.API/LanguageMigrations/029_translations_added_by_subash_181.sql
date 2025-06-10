@@ -1956,7 +1956,172 @@ BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'notValidBatch', N'Batchnumber is not valid!', N'Batchnummer er ugyldig!', N'Batchnumber is not valid!', N'Batchnumber is not valid!')
 END;
 
-IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'whOrder' AND [Key] = 'reverseReceived')
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'orderOverview' AND [Key] = 'packAll')
 BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'whOrder', N'reverseReceived', N'Are you sure to reverse received qty?', N'Are you sure to reverse received qty?', N'Are you sure to reverse received qty?', N'Are you sure to reverse received qty?')
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'orderOverview', N'packAll', N'Pack all', N'Pack all', N'Pack all', N'Pack all')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'orderOverview' AND [Key] = 'returnAll')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'orderOverview', N'returnAll', N'Return all', N'Return all', N'Return all', N'Return all')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'admin' AND [Key] = 'printOnlyPackageForPacking')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'admin', N'printOnlyPackageForPacking', N'Show only package for packing report', N'Show only package for packing report', N'Show only package for packing report', N'Show only package for packing report')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'admin' AND [Key] = 'enableCommercialInvoice')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'admin', N'enableCommercialInvoice', N'Enable commercial invoice', N'Enable commercial invoice', N'Enable commercial invoice', N'Enable commercial invoice')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'overview' AND [Key] = 'commercialInvoice')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'overview', N'commercialInvoice', N'Commercial Invoice', N'Commercial Inv.', N'Commercial Invoice', N'Commercial Invoice')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'product' AND [Key] = 'by_gross_margin')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'product', N'by_gross_margin', N'By gross margin', N'By gross margin', N'By gross margin', N'By gross margin')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'product' AND [Key] = 'printWithSalePrice')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'product', N'printWithSalePrice', N'With sales price', N'Med salgspris', N'With sales price', N'With sales price')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'orderOverview' AND [Key] = 'excludeFromPackage')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'orderOverview', N'excludeFromPackage', N'Exclude from Package', N'Exclude from Package', N'Exclude from Package', N'Exclude from Package')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'checklist' AND [Key] = 'configComments')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'checklist', N'configComments', N'Comments configuration', N'Comments configuration', N'Comments configuration', N'Comments configuration')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'checklist' AND [Key] = 'checkpoints')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'checklist', N'checkpoints', N'Checkpoints', N'Checkpoints', N'Checkpoints', N'Checkpoints')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'checklist' AND [Key] = 'noCheckpointsFound')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'checklist', N'noCheckpointsFound', N'No checkpoints found', N'No checkpoints found', N'No checkpoints found', N'No checkpoints found')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'admin' AND [Key] = 'stopPriceCalculationForPackage')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'admin', N'stopPriceCalculationForPackage', N'Stop price calculation for open structure when overwritten', N'Stop price calculation for open structure when overwritten', N'Stop price calculation for open structure when overwritten', N'Stop price calculation for open structure when overwritten')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'productUnit' AND [Key] = 'addAtleastOneUnit')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'productUnit', N'addAtleastOneUnit', N'Add atleast one unit and one supplier/sale unit', N'Legg til minst én enhet og én leverandør/sale enhet', N'Add atleast one unit and one supplier/sale unit', N'Add atleast one unit and one supplier/sale unit')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'orderOverview' AND [Key] = 'copyRowComments')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'orderOverview', N'copyRowComments', N'Do you want to copy product comments to the supplier order?', N'Vil du kopiere produkt kommentarer til leverandørordre?', N'Do you want to copy product comments to the supplier order?', N'Do you want to copy product comments to the supplier order?')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'product' AND [Key] = 'shopifyDescription')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'product', N'shopifyDescription', N'Shopify description', N'Shopify description', N'Shopify description', N'Shopify description')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'checklist' AND [Key] = 'skipPrint')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'checklist', N'skipPrint', N'Skip print', N'Skjul print', N'Skip print', N'Skip print')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'product' AND [Key] = 'activeInShopify')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'product', N'activeInShopify', N'Active in shopify', N'Active in shopify', N'Active in shopify', N'Active in shopify')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'shopifySync' AND [Key] = 'syncingHasStarted')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'shopifySync', N'syncingHasStarted', N'Syncing has been started to add catalogs.', N'Syncing has been started to add catalogs.', N'Syncing has been started to add catalogs.', N'Syncing has been started to add catalogs.')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'settings' AND [Key] = 'syncToShopify')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'settings', N'syncToShopify', N'Sync to shopify', N'Sync to shopify', N'Sync to shopify', N'Sync to shopify')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'orderOverview' AND [Key] = 'downloadAllProducts')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'orderOverview', N'downloadAllProducts', N'Download slip for all products', N'Download slip for all products', N'Download slip for all products', N'Download slip for all products')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'admin' AND [Key] = 'showdownloadalloptiononpackinglist')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'admin', N'showdownloadalloptiononpackinglist', N'Enable option to download all products on packing slip', N'Enable option to download all products on packing slip', N'Enable option to download all products on packing slip', N'Enable option to download all products on packing slip')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'contact' AND [Key] = 'emailDuplicateInfo')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'contact', N'emailDuplicateInfo', N'This email is already linked to another company {companyName} on Shopify.', N'This email is already linked to another company {companyName} on Shopify.', N'This email is already linked to another company {companyName} on Shopify.', N'This email is already linked to another company {companyName} on Shopify.')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'contact' AND [Key] = 'transferContact')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'contact', N'transferContact', N'Would you like to reassign this contact to the current company instead?', N'Would you like to reassign this contact to the current company instead?.', N'Would you like to reassign this contact to the current company instead?', N'Would you like to reassign this contact to the current company instead?')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'contact' AND [Key] = 'transferContactAdditionalInfo')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'contact', N'transferContactAdditionalInfo', N'This will remove the existing association from the previous company in Shopify and link it to this one.', N'This will remove the existing association from the previous company in Shopify and link it to this one.', N'This will remove the existing association from the previous company in Shopify and link it to this one.', N'This will remove the existing association from the previous company in Shopify and link it to this one.')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'contact' AND [Key] = 'transfer')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'contact', N'transfer', N'Transfer', N'Transfer', N'Transfer', N'Transfer')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'contact' AND [Key] = 'shopifyCompany')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'contact', N'shopifyCompany', N'Shopify company', N'Shopify company', N'Shopify company', N'Shopify company')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'orderNotes')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'orderNotes', N'Order notes', N'Order notes', N'Order notes', N'Order notes')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'customerNotes')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'customerNotes', N'Customer notes', N'Customer notes', N'Customer notes', N'Customer notes')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'reports' AND [Key] = 'costPerUnit')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'reports', N'costPerUnit', N'Cost per unit', N'Cost per unit', N'Cost per unit', N'Cost per unit')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'reports' AND [Key] = 'costPerUnit')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'reports', N'costPerUnit', N'Cost per unit', N'Cost per unit', N'Cost per unit', N'Cost per unit')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'shopify' AND [Key] = 'shopifyVariants')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'shopify', N'shopifyVariants', N'Shopify variants', N'Shopify variants', N'Shopify variants', N'Shopify variants')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'shopify' AND [Key] = 'shopifyVariants')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'shopify', N'shopifyVariants', N'Shopify variants', N'Shopify variants', N'Shopify variants', N'Shopify variants')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'shopify' AND [Key] = 'variantLabel')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'shopify', N'variantLabel', N'Variant label', N'Variant label', N'Variant label', N'Variant label')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'shopify' AND [Key] = 'variantProduct')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'shopify', N'variantProduct', N'Variant product', N'Variant product', N'Variant product', N'Variant product')
 END;

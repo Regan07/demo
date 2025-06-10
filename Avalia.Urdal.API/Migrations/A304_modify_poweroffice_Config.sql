@@ -1,0 +1,2 @@
+﻿Alter table PowerOfficeConfiguration
+	Add SyncEquipmentAsProject bit;

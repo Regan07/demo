@@ -57,5 +57,6 @@ namespace Avalia.Urdal.BLL.Models
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal ToInvoice { get; set; }
+        public bool ExcludeFromTimeBank { get; set; }
     }
 }

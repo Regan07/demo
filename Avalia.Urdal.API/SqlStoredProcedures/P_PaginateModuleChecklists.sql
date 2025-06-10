@@ -110,9 +110,14 @@ BEGIN
 		[CheckList].VersionDocumentNumber,
 		[CheckList].CertificateNumber,
 		[CheckList].AllowFlexibleHeaderAndFooter,
+		[CheckList].CheckPointLabels,
 		[CheckList].HeaderId,
 		[CheckList].FooterId,
+		[CheckList].CertificateId,
+		[SystemCertificate].CertificateLogo,
+		[CheckList].IsPdfLandscape,
 		[Equipment].Machine as Equipment_Name,
+		[Equipment].Pnr as Equipment_Pnr,
 		[Equipment].Number as Equipment_Number,
 		[Equipment].Serial_Number as Equipment_Serial_Number,
 		[Equipment].Barcode as Equipment_Barcode,
@@ -120,10 +125,13 @@ BEGIN
 		[Equipment].HourMeter as Equipment_HourMeter,
 		[EquipmentModel].Name as Equipment_Model_Name,
 		[EquipmentFabricate].Name as Equipment_Fabricate_Name,
-		 IIF(Results.ChecklistModule = 1, [Order].CustomerId, 
-				IIF(Results.ChecklistModule = 2, Results.Customer_Id, 
-										IIF(Results.ChecklistModule = 3, [Equipment].Customer_Id,
-											IIF(Results.ChecklistModule = 4, [Offer].Customer_Id, 0)))) As Customer_Id,
+		CASE 
+			WHEN Results.ChecklistModule = 1 THEN [Order].CustomerId
+			WHEN Results.ChecklistModule = 2 THEN Results.Customer_Id
+			WHEN Results.ChecklistModule = 3 THEN [Equipment].Customer_Id
+			WHEN Results.ChecklistModule = 4 THEN [Offer].Customer_Id
+			ELSE 0
+		END AS Customer_Id,
 		[Order].Name AS Order_Name,
 		[Order].Number AS Order_Number,
 		[Offer].Name AS Offer_Name,
@@ -429,6 +437,7 @@ BEGIN
 			LEFT JOIN [User] as AssignedToUser on AssignedToUser.Id = Results.Assigned_To
 			LEFT JOIN [Event] as Deviation on Deviation.Id = Results.DeviationId
 			LEFT JOIN [CheckList] on [CheckList].Id = Results.Checklist_Template_Id
+			LEFT JOIN [SystemCertificate] on [SystemCertificate].Id = [CheckList].CertificateId
 			LEFT JOIN [Order] on [Order].Id = Results.Order_Id
 			LEFT JOIN [Offer] on [Offer].Id = Results.Offer_Id
 			LEFT JOIN [Equipment] on [Equipment].Id = Results.Equipment_Id
@@ -466,7 +475,7 @@ BEGIN
 		Where 
 			(@customerId = 0 OR Results2.Customer_Id = @customerId)
 			AND (@controlTypeIds = '''' OR Results2.ControlTypeId In (SELECT value FROM OPENJSON(@controlTypeIds)))
-			AND @inspectionFilterApplied = 0 OR (@inspectionFilterApplied = 1 AND Results2.Inspection_Id In (SELECT value FROM OPENJSON(@inspectionIds)))
+			AND (@inspectionFilterApplied = 0 OR (@inspectionFilterApplied = 1 AND Results2.Inspection_Id In (SELECT value FROM OPENJSON(@inspectionIds))))
 		ORDER BY ' + QUOTENAME(@sortcolumn) + N' ' + @sortOrder + N'
 		OFFSET @offset ROWS  
 		FETCH NEXT @limit ROWS ONLY'

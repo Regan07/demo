@@ -28,22 +28,14 @@ namespace Avalia.Urdal.API.Services
 
         private readonly IDBRepository<Order> _orderRepository;
         private readonly IDBRepository<Customer> _customerRepository;
+        private readonly IDBRepository<Contact> _contactsRepository;
         private readonly IDBRepository<CustomerAddress> _customerAddressRepository;
+        private readonly IDBRepository<AutoGenerateNumber> _autoGenerateNumberRepository;
         private readonly IDBRepository<OrderHistory> _orderHistoryRepository;
         private readonly IDBRepository<OrderProduct> _orderProductRepository;
-        private readonly IDBRepository<OrderOverview> _orderOverviewRepository;
-        private readonly IDBRepository<ProductUnit> _productUnitRepository;
-        private readonly IDBRepository<User> _userRepository;
-        private readonly IDBRepository<UnitMatrix> _unitMatrixRepository;
-        private readonly IDBRepository<Product> _productRepository;
-        private readonly IDBRepository<SalesAccount> _salesAccountRepository;
         private readonly IDBRepository<Warehouse> _warehouseRepository;
         private readonly IDBRepository<WarehouseLocation> _warehouseLocationRepository;
-        private readonly IDBRepository<ProductWarehouseLocation> _productDefaultWarehouseRepository;
-        private readonly IDBRepository<ProductGroup> _productGroupRepository;
-        private readonly IDBRepository<CustomerSaleType> _customerSalesTypeRepository;
         private readonly IDBRepository<SystemConfiguration> _systemConfigRepository;
-        private readonly IDBRepository<OrderCategory> _orderCategoryRepository;
         private readonly IDBRepository<OrderType> _orderTypeRepository;
         private readonly IDBRepository<EnabledIntegration> _enabledIntegrationsRepository;
         private readonly IDBRepository<CurrencyList> _currencyListRepository;
@@ -67,23 +59,15 @@ namespace Avalia.Urdal.API.Services
 
             _orderRepository = new DBRepository<Order>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _customerRepository = new DBRepository<Customer>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _autoGenerateNumberRepository = new DBRepository<AutoGenerateNumber>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _contactsRepository = new DBRepository<Contact>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant); 
             _customerAddressRepository = new DBRepository<CustomerAddress>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _orderHistoryRepository = new DBRepository<OrderHistory>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _orderProductRepository = new DBRepository<OrderProduct>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-            _orderOverviewRepository = new DBRepository<OrderOverview>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-            _productUnitRepository = new DBRepository<ProductUnit>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _warehouseRepository = new DBRepository<Warehouse>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _warehouseLocationRepository = new DBRepository<WarehouseLocation>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-            _productDefaultWarehouseRepository = new DBRepository<ProductWarehouseLocation>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-            _unitMatrixRepository = new DBRepository<UnitMatrix>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-            _productRepository = new DBRepository<Product>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-            _productGroupRepository = new DBRepository<ProductGroup>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-            _customerSalesTypeRepository = new DBRepository<CustomerSaleType>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _systemConfigRepository = new DBRepository<SystemConfiguration>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-            _orderCategoryRepository = new DBRepository<OrderCategory>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _orderTypeRepository = new DBRepository<OrderType>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-            _salesAccountRepository = new DBRepository<SalesAccount>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-            _userRepository = new DBRepository<User>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _enabledIntegrationsRepository = new DBRepository<EnabledIntegration>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _currencyListRepository = new DBRepository<CurrencyList>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
@@ -131,6 +115,7 @@ namespace Avalia.Urdal.API.Services
             }
 
             var systemConfig = await _systemConfigRepository.GetSingle(x => x.Id != 0);
+            CustomerAddress customerMainAddress = null;
             if (customerObj == null)
             {
                 //if customer obj is null, then create it
@@ -154,14 +139,7 @@ namespace Avalia.Urdal.API.Services
                     }
                 }
 
-                if (customerObj.IsPrivateCustomer != null && (bool)customerObj.IsPrivateCustomer)
-                {
-                    customerObj.CustomerType = "private";
-                }
-                else
-                {
-                    customerObj.CustomerType = "company";
-                }
+                customerObj.CustomerType = customerObj.IsPrivateCustomer ==  true ? "private" : "company";
 
                 if (!string.IsNullOrEmpty(customerObj.OrganizationNumber) || (!string.IsNullOrEmpty(customerObj.Name) && customerObj.Name.ToLower().EndsWith(" as")))
                 {
@@ -169,28 +147,92 @@ namespace Avalia.Urdal.API.Services
                 }
 
 
-                var allCustomers = await _customerRepository.GetAllWithProjection<DTO_CustomerSimplifiedModelWithCustomNumber>();
 
                 var integrationsObj = await _enabledIntegrationsRepository.GetSingle(x => x.Id != 0);
-                List<string> _enabledIntegrations = new List<string>();
-                if (integrationsObj != null && !string.IsNullOrEmpty(integrationsObj.Integrations))
-                {
-                    _enabledIntegrations = JsonConvert.DeserializeObject<List<string>>(integrationsObj.Integrations);
-                }
-
-                if (_enabledIntegrations == null)
-                {
-                    _enabledIntegrations = new List<string>();
-                }
-                customerObj.Custom_Number = CustomerHelper.GetNextCustomerNumber(tenantDomain, _enabledIntegrations, allCustomers);
-
+                var _enabledIntegrations = CustomerHelper.GetParsedEnabledIntegrations(integrationsObj);
+                var autoGenerateNumberObj = await _autoGenerateNumberRepository.GetSingle(x => x.Id != 0);
+                var allCustomers = await _customerRepository.GetAllWithProjection<DTO_CustomerSimplifiedModelWithCustomNumber>();
+                customerObj.Custom_Number = CustomerHelper.GetNextCustomerNumber(tenantDomain, _enabledIntegrations, allCustomers, autoGenerateNumberObj);
                 customerObj = await _customerRepository.Add(customerObj);
-                await createMainAddressAndFacilityAddress(customerObj);
+                autoGenerateNumberObj = await UpdateLastCustomerNumberOnAutoGenerateNumberTable(customerObj.Custom_Number ?? 0);
+
+                customerMainAddress = await createMainAddressAndFacilityAddress(customerObj);
+            } 
+            else
+            {
+                var customerFromAirParser = model.Customer;
+
+                customerObj.Name = customerFromAirParser.Name;
+                customerObj.Email = customerFromAirParser.Email;
+                customerObj.Phone = customerFromAirParser.Phone;
+                customerObj.Phone_Dialcode = customerFromAirParser.Phone_Dialcode;
+                customerObj.Website = customerFromAirParser.Website;
+                
+                customerObj.Address = customerFromAirParser.Address;
+                customerObj.PostCode = customerFromAirParser.PostCode;
+                customerObj.City = customerFromAirParser.City;
+                customerObj.Country = customerFromAirParser.Country;
+
+                customerObj = await _customerRepository.Update(customerObj);
+
+                if (!string.IsNullOrEmpty(customerObj.Address))
+                {
+                    var customerAddresses = await _customerAddressRepository.GetMultiple(x => x.Customer_Id == customerObj.Id);
+                    if  (customerAddresses != null && customerAddresses.Any())
+                    {
+                        customerMainAddress = customerAddresses.FirstOrDefault(x => !string.IsNullOrEmpty(x.Address1) && x.Address1 == customerObj.Address);
+                    }
+
+                    if (customerMainAddress == null)
+                    {
+                        customerMainAddress = await createMainAddressAndFacilityAddress(customerObj);
+                    }
+                }
+            }
+
+            
+
+            Contact contactObj = null;
+            //create contact
+            if(customerObj != null && customerObj.Id > 0 && model.Contact != null && !string.IsNullOrEmpty(model.Contact.FirstName))
+            {
+                contactObj = await _contactsRepository.GetSingle(x => x.Customer_Id == customerObj.Id
+                                                                        && !string.IsNullOrEmpty(x.FirstName) 
+                                                                        && x.FirstName.ToLower().Trim() == model.Contact.FirstName.ToLower().Trim());
+                if(contactObj == null)
+                {
+                    contactObj = model.Contact;
+                    contactObj.Id = 0;
+                    contactObj.Customer_Id = customerObj.Id;
+                    contactObj = await _contactsRepository.Add(contactObj);
+                } 
+                else
+                {
+                    var contactFromAirParser = model.Contact;
+
+                    contactObj.FirstName = contactFromAirParser.FirstName;
+                    contactObj.LastName = contactFromAirParser.LastName;
+                    contactObj.Email = contactFromAirParser.Email;
+                    contactObj.MobilePhone = contactFromAirParser.MobilePhone;
+
+                    contactObj = await _contactsRepository.Update(contactObj);
+                }
             }
 
             //create order
             Order order = model.Order;
             order.CustomerId = customerObj.Id;
+            
+            if (customerMainAddress != null)
+            {
+                order.DeliveryAddress = customerMainAddress.Id;
+            }
+
+            if (contactObj != null)
+            {
+                order.Contact_Id = contactObj.Id;
+            }
+
             order.CustomerEmail = customerObj.Email;
             order.CustomerPhone = customerObj.Phone;
             order.Created_By = -1;
@@ -270,8 +312,27 @@ namespace Avalia.Urdal.API.Services
             return true;
         }
 
+        public async Task<AutoGenerateNumber> UpdateLastCustomerNumberOnAutoGenerateNumberTable(int customerNumber)
+        {
+            var autoGenerateNumberObj = await _autoGenerateNumberRepository.GetSingle(x => x.Id != 0);
 
-        private async Task createMainAddressAndFacilityAddress(Customer customer)
+            if (autoGenerateNumberObj == null) autoGenerateNumberObj = new AutoGenerateNumber() { LastUsedCustomerNumber = 0 };
+
+            autoGenerateNumberObj.LastUsedCustomerNumber = customerNumber;
+
+            if (autoGenerateNumberObj.Id == 0)
+            {
+                autoGenerateNumberObj = await _autoGenerateNumberRepository.Add(autoGenerateNumberObj);
+            }
+            else
+            {
+                autoGenerateNumberObj = await _autoGenerateNumberRepository.Update(autoGenerateNumberObj);
+            }
+
+            return autoGenerateNumberObj;
+        }
+
+        private async Task<CustomerAddress> createMainAddressAndFacilityAddress(Customer customer)
         {
             if (!string.IsNullOrEmpty(customer.Address))
             {
@@ -286,8 +347,12 @@ namespace Avalia.Urdal.API.Services
                 customerAddress.Customer_Id = customer.Id;
                 customerAddress.UniMicro_Id = customer.UniMicro_Id;
                 customerAddress.Type = Constants.CUSTOMER_POSTAL_ADDRESS;
-                await _customerAddressRepository.Add(customerAddress);
+                customerAddress = await _customerAddressRepository.Add(customerAddress);
+
+                return customerAddress;
             }
+
+            return null;
         }
 
     }

@@ -9,7 +9,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
     {
         Task<List<OfferOverviewModel>> GetOverView(int offer_id, List<string> zones);
         //List<ProductViewModel> GetView(int order_id);
-        Task AddOrUpdateFromProduct(List<OfferProduct> orderProducts, bool fromVismaLakksSync = false);
+        Task AddOrUpdateFromProduct(List<OfferProduct> orderProducts, HoseModel hoseModel, bool fromVismaLakksSync = false);
         void AddOrUpdateFromDrainFill(DrainFill orderProduct, string userInitial, int sysNr, string equipmentNumber, int offer_id);
         void AdddOrUpdateFromHour(List<Hour> hours);
         void AddFromInvoiceItems(List<InvoiceItem> invoiceItems);

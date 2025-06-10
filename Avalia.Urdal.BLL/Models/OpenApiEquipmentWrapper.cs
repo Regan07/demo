@@ -21,6 +21,11 @@ namespace Avalia.Urdal.BLL.Models
         public string Domain { get; set; }
     }
 
+    public class SharePointParentIdsWithOpenApiAuthorizationModel : OpenApiAuthorizationModel
+    {
+        public List<string> ParentIds { get; set; }
+    }
+
     public class OpenApiEquipmentRequestModel : OpenApiAuthorizationModel
     {
         public string Barcode { get; set; }
@@ -44,6 +49,7 @@ namespace Avalia.Urdal.BLL.Models
         public IEnumerable<EquipmentInspectionDetailViewModelWithLastReportLink> InspectionDetails { get; set; }
         public string InspectionCompanyName { get; set; }
         public string InspectionCompanyLogo { get; set; }
+        public string CommonSetting_CertificationBody { get; set; }
     }
 
     public class RentalEquipmentModelView : OpenApiEquipmentRequestModel

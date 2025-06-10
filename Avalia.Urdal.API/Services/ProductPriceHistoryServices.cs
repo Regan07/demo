@@ -11,6 +11,10 @@ using System.Linq;
 using System.Threading.Tasks;
 using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 using Avalia.Urdal.DAL.AdminModels;
+using Avalia.Urdal.API.Services.Integration.Shopify.Interfaces;
+using Avalia.Urdal.API.Services.Integration.Shopify;
+using System.Collections.Generic;
+using Newtonsoft.Json;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -22,13 +26,17 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Product> _productRepository;
         private readonly IDBBackgroundActionsManager _backgroundActionsManager;
         private readonly IConnectionStringProvider _connectionStringProvider;
+        private readonly IShopifyFixedPriceFromDiscountMatrixHangfireServices _shopifyPriceUpdateServices;
+        private readonly IConfiguration _configuration;
 
         public ProductPriceHistoryServices(IDBRepository<ProductSupplier> productSupplierRepository, 
             IDBRepository<ProductPriceHistory> productPriceHistoryRepository, 
             IDBRepository<ProductPackage> productPackageRepository, 
             IDBRepository<Product> productRepository, 
             IDBBackgroundActionsManager backgroundActionsManager, 
-            IConnectionStringProvider connectionStringProvider)
+            IConnectionStringProvider connectionStringProvider,
+            IShopifyFixedPriceFromDiscountMatrixHangfireServices shopifyPriceUpdateServices,
+            IConfiguration configuration)
         {
             _productSupplierRepository = productSupplierRepository;
             _productPriceHistoryRepository = productPriceHistoryRepository;
@@ -36,23 +44,28 @@ namespace Avalia.Urdal.API.Services
             _productRepository = productRepository;
             _backgroundActionsManager = backgroundActionsManager;
             _connectionStringProvider = connectionStringProvider;
+            _shopifyPriceUpdateServices = shopifyPriceUpdateServices;
+            _configuration = configuration;
         }
 
         public ProductPriceHistoryServices(IConfiguration configuration,
                                             IConnectionStringProvider connectionStringProvider,
                                             IDBBackgroundActionsManager backgroundActionsManager, 
+                                            ILoggerManager loggerManager,
+                                            IShopifyHelperServices shopifyHelperServices,
                                             Tenant tenant)
         {
+            _configuration = configuration;
             _backgroundActionsManager = backgroundActionsManager;
             _connectionStringProvider = connectionStringProvider;
             _productRepository = new DBRepository<Product>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _productSupplierRepository = new DBRepository<ProductSupplier>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _productPriceHistoryRepository = new DBRepository<ProductPriceHistory>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _productPackageRepository = new DBRepository<ProductPackage>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _shopifyPriceUpdateServices = new ShopifyFixedPriceFromDiscountMatrixHangfireServices(configuration, _connectionStringProvider, _backgroundActionsManager, loggerManager);
         }
 
-        public async Task<Product> HandlePriceHistoryUpdateOnProductOrSupplierUpdate(Product oldObject, Product newObject, string wayOfUpdate,
-            int userId)
+        public async Task<Product> HandlePriceHistoryUpdateOnProductOrSupplierUpdate(Tenant tenant, Product oldObject, Product newObject, string wayOfUpdate, int userId)
         {
 
             var singleRecord = await _productPriceHistoryRepository.GetSingle(x => x.Id != 0 && x.ProductId == newObject.Id);
@@ -182,6 +195,25 @@ namespace Avalia.Urdal.API.Services
             productObj.SalesPriceIncVat = salesPriceIncVat;
             await _productRepository.Update(productObj);
             return productObj;
+        }
+
+        private async Task<List<string>> getEnabledIntegrations(Tenant tenant)
+        {
+            IDBRepository<EnabledIntegration> _enabledIntegrationsRepository = new DBRepository<EnabledIntegration>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+
+            var integrationsObj = await _enabledIntegrationsRepository.GetSingle(x => x.Id != 0);
+
+            List<string> _enabledIntegrations = new List<string>();
+            if (integrationsObj != null && !string.IsNullOrEmpty(integrationsObj.Integrations))
+            {
+                _enabledIntegrations = JsonConvert.DeserializeObject<List<string>>(integrationsObj.Integrations);
+            }
+
+            if (_enabledIntegrations == null)
+            {
+                _enabledIntegrations = new List<string>();
+            }
+            return _enabledIntegrations;
         }
     }
 }

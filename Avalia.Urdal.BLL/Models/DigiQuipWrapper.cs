@@ -28,7 +28,10 @@ namespace Avalia.Urdal.BLL.Models
         public string status { get; set; }
         public string asset_type_id { get; set; }
         public string responsible_person_id { get; set; }
+    }
 
+    public class DigiQuipAssetWithIdentifiers : DigiQuipAsset
+    {
         public List<DigiQuipIdentifier> identifiers { get; set; }
     }
 
@@ -36,6 +39,11 @@ namespace Avalia.Urdal.BLL.Models
     {
         public string brand { get; set; }
         public string model { get; set; }
+        public string serial_number { get; set; }
+    }
+
+    public class DigiQuipFindAsset
+    {
         public string serial_number { get; set; }
     }
 

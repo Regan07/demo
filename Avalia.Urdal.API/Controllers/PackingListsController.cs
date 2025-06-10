@@ -32,7 +32,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("save_packing/{order_id}")]
-        public async Task<PackingList> SavePacking(int order_id, [FromBody] List<PackingListSaveModel> models)
+        public async Task<PackingListResponse> SavePacking(int order_id, [FromBody] List<PackingListSaveModel> models)
         {
             return await _orderOverviewServices.SavePackingList(order_id, 0, models);
         }
@@ -81,21 +81,44 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<ProductUnit> unitRepository,
             [FromServices] IDBRepository<SystemConfiguration_V2> systemConfigV2,
             [FromServices] IDBRepository<Product> productRepository,
-            int id)
+            int id, int orderId = 0, bool downloadAll = false)
         {
             List<PackingListItemReportModel> list = new List<PackingListItemReportModel>();
 
-            var packedObj = await packingListRepository.GetSingle(x => x.Id == id);
-            if (packedObj == null) return list;
+            List<int> packingListIds = new List<int>();
+            var packedObj = new PackingList();
+            if (!downloadAll)
+            {
+                packedObj = await packingListRepository.GetSingle(x => x.Id == id);
+                packingListIds.Add(packedObj.Id);
+                if (packedObj == null) return list;
+            } else
+            {
+                packedObj.OrderId = orderId;
+                var allPackedForOrders = await packingListRepository.GetMultiple(x => x.OrderId == orderId);
+                if (allPackedForOrders != null && allPackedForOrders.Any())
+                {
+                    packingListIds.AddRange(allPackedForOrders.Select(x => x.Id));
+                }
+            }
+
+            // Fetch related data
+            var packListItemObjs = await packingListItemRepository.GetMultiple(x => packingListIds.Contains(x.PackingListId));
+            var allMaterialIds = packListItemObjs.Select(x => x.OrderOverviewId).ToList();
 
             var systemConfig = await systemConfigV2.GetSingle(x => x.KeyName == Constants.PRINT_ONLY_PACKAGE_FOR_PACKING);
             bool showOnlyPackage = bool.TryParse(systemConfig?.Value, out var parsed) && parsed;
 
-            // Fetch related data
-            var packListItemObjs = await packingListItemRepository.GetMultiple(x => x.PackingListId == packedObj.Id);
-            var allMaterialIds = packListItemObjs.Select(x => x.OrderOverviewId).ToList();
+            var materials = new List<OrderOverview>();
+            if (downloadAll)
+            {
+                materials = (await orderOverviewRepository.GetMultiple(x => x.Order_Id == packedObj.OrderId)).ToList();
+            }
+            else
+            {
+                materials = (await orderOverviewRepository.GetMultiple(x => allMaterialIds.Contains(x.Id))).ToList();
+            }
 
-            var materials = await orderOverviewRepository.GetMultiple(x => allMaterialIds.Contains(x.Id));
             var alreadyPackedItems = await packingListItemRepository.GetMultiple(x => allMaterialIds.Contains(x.OrderOverviewId)) ?? new List<PackingListItem>();
 
             var packedIds = alreadyPackedItems.Select(x => x.PackingListId).ToList();
@@ -116,6 +139,21 @@ namespace Avalia.Urdal.API.Controllers
                 var packedQty = packListItemObjs.Where(x => x.OrderOverviewId == material.Id).Sum(x => x.PackedQty ?? 0);
                 var restQty = material.Qty - (alreadyPackedQty + packedQty) ?? 0;
 
+                DateTime? packedOnValue = packedObj.DateOn;
+                if (packedQty > 0 && packedOnValue == null)
+                {
+                    var firstPackedItem = packListItemObjs.FirstOrDefault(x => x.OrderOverviewId == material.Id);
+                    if (firstPackedItem != null)
+                    {
+                        var firstPackedObj = await packingListRepository.GetSingle(x => x.Id == firstPackedItem.PackingListId);
+                        if (firstPackedObj != null)
+                        {
+                            packedOnValue = firstPackedObj.DateOn;
+                        }
+                    }
+
+                }
+
                 var packingListItem = new PackingListItemReportModel
                 {
                     Id = packedObj.Id,
@@ -127,8 +165,9 @@ namespace Avalia.Urdal.API.Controllers
                     OrderOverview_UnitId = material.Unit_Id,
                     PackinglistId = packedObj.Id,
                     PackageId = material.PackageId,
+                    IsPackage = material.IsPackage ?? false,
                     MainPackageId = material.MainPackageId,
-                    Packinglist_DateOn = packedObj.DateOn,
+                    Packinglist_DateOn = packedOnValue,
                     Qty = material.Qty ?? 0,
                     PackedQty = packedQty,
                     RestQty = restQty,
@@ -156,7 +195,21 @@ namespace Avalia.Urdal.API.Controllers
                     var productIds = allMaterials.Select(x => x.Product_Id).ToList();
                     var productList = await productRepository.GetMultipleWithProjection<DTO_ProductSimplifiedModelWithUnit>(x => productIds.Contains(x.Id) && x.StockItem == true);
 
-                    var relatedPacked = await packingListRepository.GetMultiple(x => x.OrderId == packedObj.OrderId);
+                    var relatedPacked = new List<PackingList>();
+                    if (downloadAll)
+                    {
+                        relatedPacked = (await packingListRepository.GetMultiple(x => x.OrderId == packedObj.OrderId)).ToList();
+                    }
+                    else
+                    {
+                        relatedPacked = (await packingListRepository.GetMultiple(x => x.Id == id)).ToList();
+                        var getAlreadyPackedList = relatedPacked.FirstOrDefault();
+                        if (getAlreadyPackedList != null)
+                        {
+                            var getRelatedPacked = (await packingListRepository.GetMultiple(x => x.Id != id && x.OrderId == getAlreadyPackedList.OrderId && x.DateOn < getAlreadyPackedList.DateOn)).ToList();
+                            relatedPacked.AddRange(getRelatedPacked);
+                        }
+                    }
                     if (relatedPacked != null)
                     {
                         var allPackedIds = relatedPacked.Select(x => x.Id).Distinct().ToList();
@@ -211,10 +264,11 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     var packedObj = new PackingList();
                     var packedItemObj = orderPackedItems.FirstOrDefault(x => x.OrderOverviewId == item.Id);
+                    var totalPacked = orderPackedItems.Where(x => x.OrderOverviewId == item.Id)?.Sum(x => x.PackedQty) ?? 0;
                     decimal packedQty = 0;
                     if (packedItemObj != null)
                     {
-                        packedQty = packedItemObj.PackedQty ?? 0;
+                        packedQty = totalPacked;
                         packedObj = packingList.FirstOrDefault(x => x.Id == packedItemObj.PackingListId);
                     }
                     convertedMaterialList.Add(new PackingListItemReportModel() { OrderOverviewId = item.Id, PackedQty = packedQty, OrderOverview_Number = item.Number, OrderOverview_Description = item.Description, Qty = item.Qty ?? 0, PackageId = item.PackageId, MainPackageId = item.MainPackageId, IsPackage = item.IsPackage ?? false, OrderOverview_Comments = item.Comments, Packinglist_DateOn = packedObj != null ? packedObj.DateOn : null, OrderOverview_UnitId = item.Unit_Id });

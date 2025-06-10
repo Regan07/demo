@@ -2,6 +2,7 @@
 using Avalia.Urdal.API.Services;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.BLL.Models;
+using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
@@ -141,6 +142,7 @@ namespace Avalia.Urdal.API.Controllers
             var obj = await _commonManipulations.GetById(id);
             if (obj != null)
             {
+                await _serviceContractService.addHistoryForHourPricing(obj, null, "delete");
                 return await _commonManipulations.Delete(obj);
             }
             else
@@ -155,7 +157,14 @@ namespace Avalia.Urdal.API.Controllers
         {
             if (ids != null && ids.ids != null)
             {
-                return await _commonManipulations.DeleteMultiple(x => ids.ids.Contains(x.Id));
+                foreach (int id in ids.ids)
+                {
+                    var obj = await _commonManipulations.GetById(id);
+                    await _serviceContractService.addHistoryForHourPricing(obj, null, "delete");
+                }
+
+                var ret = await _commonManipulations.DeleteMultiple(x => ids.ids.Contains(x.Id));
+                return ret;
             }
             else
             {

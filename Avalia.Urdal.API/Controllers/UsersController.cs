@@ -301,7 +301,14 @@ namespace Avalia.Urdal.API.Controllers
 
                 if (userSignature != null)
                 {
-                    userWithSignature.UserSignature = userSignature.Signature;
+                    if (!string.IsNullOrEmpty(userSignature.SignatureUrl))
+                    {
+                        userWithSignature.UserSignature = userSignature.SignatureUrl;
+                    }
+                    else
+                    {
+                        userWithSignature.UserSignature = userSignature.Signature;
+                    }
                 }
 
                 return userWithSignature;

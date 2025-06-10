@@ -9,7 +9,8 @@
 	@workTypes varchar(MAX),
     @absenceTypes varchar(MAX),
     @employees varchar(MAX),
-	@departmentIds varchar(MAX)
+	@departmentIds varchar(MAX),
+	@employeeDepartmentIds varchar(MAX) = ''
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -99,6 +100,7 @@ BEGIN
         FROM Hour
 		LEFT JOIN [Order] ON Hour.Order_Id = [Order].Id
 		LEFT JOIN [Customer] ON Customer.Id = [Order].CustomerId
+        LEFT JOIN [User] ON [User].Id = Hour.User_Id
         WHERE
 		(@type = '' OR @type = Hour.Type) 
 		AND (@state = '' OR (Hour.State IN (SELECT value FROM OPENJSON(@state))))
@@ -115,6 +117,7 @@ BEGIN
 		AND (@employees = '' OR (Hour.User_Id IN (SELECT value FROM OPENJSON(@employees))))
 		AND (@customers = '' OR ([Order].CustomerId IN (SELECT value FROM OPENJSON(@customers))))
 		AND (@departmentIds = '' OR ([Order].DepartmentId IN (SELECT value FROM OPENJSON(@departmentIds))))
+		AND (@employeeDepartmentIds = '' OR ([User].Employee_DepartmentId IN (SELECT value FROM OPENJSON(@employeeDepartmentIds))))
         AND (
                 (Hour.Type = 'working' AND Hour.Start_Date >= @fromdateDT AND Hour.End_Date <= @tilldateDT)
                 OR
@@ -176,6 +179,7 @@ BEGIN
 	WorkType.Number as WorkTypeNumber,
 	WorkType.Ext_Salary_Code as WorkType_Ext_Salary_Code,
 	WorkType.IsOvertime,
+	WorkType.ExcludeFromTimeBank AS WorkTypeExcludeFromTimeBank,
     AbsenceType.Name AS AbsenceTypeName,
 	AbsenceType.Ext_Salary_Code AS AbsenceType_Ext_Salary_Code,
     [User].Name AS EmployeeName,

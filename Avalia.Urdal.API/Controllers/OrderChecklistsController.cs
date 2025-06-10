@@ -332,8 +332,9 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<Product> productsRepository,
             [FromServices] IDBRepository<CheckList> checklistTemplatesRepository,
             [FromServices] IDBRepository<Event> eventsRepository,
+            [FromServices] IDBRepository<SystemCertificate> systemCertificateRepository,
             [FromServices] IMapper mapper,
-            int order_id)
+            int order_id, bool for_invoice_attachment = false)
         {
             List<OrderEquipmentChecklist> checklists = new List<OrderEquipmentChecklist>();
             /*Take all checklist template items*/
@@ -344,6 +345,7 @@ namespace Avalia.Urdal.API.Controllers
             var fabricates = await equipmentFabricateRepo.GetAll();
             var allProducts = await productsRepository.GetAllWithProjection<DTO_ProductSimplifiedModel>();
             var allDeviations = await eventsRepository.GetAll();
+            var systemCertificates = await systemCertificateRepository.GetAll();
 
             foreach (var item in orderChecklists)
             {
@@ -392,6 +394,17 @@ namespace Avalia.Urdal.API.Controllers
                     checklist.AllowCustomizedChecklistDownloadName = checklistTemplate.AllowCustomizedChecklistDownloadName;
                     checklist.CustomizedChecklistDownloadName = checklistTemplate.CustomizedChecklistDownloadName;
                     checklist.Checklist_Template_Id = checklistTemplate.Id;
+                    checklist.AllowFlexibleHeaderAndFooter = checklistTemplate.AllowFlexibleHeaderAndFooter;
+                    checklist.HeaderId = checklistTemplate.HeaderId;
+                    checklist.FooterId = checklistTemplate.FooterId;
+                    checklist.CertificateId = checklistTemplate.CertificateId;
+                    checklist.CheckPointLabels = checklistTemplate.CheckPointLabels;
+
+                    var systemCertificateObj = systemCertificates.FirstOrDefault(x => x.Id == checklistTemplate.CertificateId);
+                    if (systemCertificateObj != null)
+                    {
+                        checklist.CertificateLogo = systemCertificateObj.CertificateLogo;
+                    }
                 }
 
                 if (item.DeviationId != null && item.DeviationId != 0)
@@ -411,8 +424,24 @@ namespace Avalia.Urdal.API.Controllers
             var orderEquipments = await orderEquipmentRepository.GetMultiple(x => x.Order_Id == order_id);
             if (orderEquipments != null && orderEquipments.Count() > 0)
             {
-                var equipmentChecklists = await equipmentChecklistRepository.GetMultiple(x => x.Order_Id == order_id);
                 var orderEquipmentIds = orderEquipments.Select(x => x.Equipment_Id).ToList();
+                List<EquipmentChecklist> equipmentChecklists = new List<EquipmentChecklist>();
+                if(for_invoice_attachment)
+                {
+                    var equipmentChecklistsEnum = await equipmentChecklistRepository.GetMultiple(x => orderEquipmentIds.Contains(x.Equipment_Id));
+                    if(equipmentChecklistsEnum != null)
+                    {
+                        equipmentChecklists = equipmentChecklistsEnum.ToList();
+                    }
+                }
+                else
+                {
+                    var equipmentChecklistsEnum = await equipmentChecklistRepository.GetMultiple(x => x.Order_Id == order_id);
+                    if(equipmentChecklistsEnum != null)
+                    {
+                        equipmentChecklists = equipmentChecklistsEnum.ToList();
+                    }
+                }
                 var equipments = await equipmentRepository.GetMultiple(x => orderEquipmentIds.Contains(x.Id));
                 foreach (var equipment in equipments)
                 {
@@ -508,6 +537,17 @@ namespace Avalia.Urdal.API.Controllers
                             checklist.AllowCustomizedChecklistDownloadName = checklistTemplate.AllowCustomizedChecklistDownloadName;
                             checklist.CustomizedChecklistDownloadName = checklistTemplate.CustomizedChecklistDownloadName;
                             checklist.Checklist_Template_Id = checklistTemplate.Id;
+                            checklist.AllowFlexibleHeaderAndFooter = checklistTemplate.AllowFlexibleHeaderAndFooter;
+                            checklist.HeaderId = checklistTemplate.HeaderId;
+                            checklist.FooterId = checklistTemplate.FooterId;
+                            checklist.CertificateId = checklistTemplate.CertificateId;
+                            checklist.CheckPointLabels = checklistTemplate.CheckPointLabels;
+
+                            var systemCertificateObj = systemCertificates.FirstOrDefault(x => x.Id == checklistTemplate.CertificateId);
+                            if (systemCertificateObj != null)
+                            {
+                                checklist.CertificateLogo = systemCertificateObj.CertificateLogo;
+                            }
                         }
 
                         checklists.Add(checklist);

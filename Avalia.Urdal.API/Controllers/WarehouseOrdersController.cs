@@ -27,6 +27,8 @@ using System.Text;
 using Microsoft.AspNetCore.Hosting;
 using System.Text.RegularExpressions;
 using AutoMapper;
+using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
+using Spire.Pdf.Graphics;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -551,10 +553,15 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         [Route("generate_picking_report")]
         public async Task<ActionResult<List<StockPickReport>>> CreateBulkSupplierOrders(
-            [FromServices] IWarehouseServices warehouseServices,
+            [FromServices] IProductsToBePickedHangfireServices warehouseServices,
             [FromBody] StockPickFilter filter)
         {
-            return await warehouseServices.GenerateReportToBePickedFromBackOrder(filter, false);
+            var dbName = _authServices.GetDbName();
+            if (string.IsNullOrEmpty(dbName))
+            {
+                return new List<StockPickReport>();
+            }
+            return await warehouseServices.GenerateReportToBePickedFromBackOrder(dbName, filter, false);
         }
         
 
@@ -856,9 +863,11 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("generate_report")]
-        public async Task<ActionResult<string>> CreateReport(
+        public async Task<ActionResult<WarehouseOrderReportResponseModel>> CreateReport(
+            [FromServices] IAuthServices authServices,
             WarehouseOrderReportRequestModel requestModel)
         {
+            var response = new WarehouseOrderReportResponseModel();
             var orderObj = await _commonManipulations.GetSingle(x => x.Id == requestModel.Id);
             if (orderObj == null)
             {
@@ -867,15 +876,36 @@ namespace Avalia.Urdal.API.Controllers
 
             if (requestModel.FileType == "pdf")
             {
-                return Path.GetFileName(await GeneratePdfReport(requestModel.PdfContent.Content, orderObj));
+                string pdfTempFilePath = await GeneratePdfReport(requestModel.PdfContent.Content, orderObj);
+
+                var supplierOrderPdfpreviewFilePath = $"{_configuration["FilesStorageLocation"]}SupplierOrderPreview/{authServices.GetDomain()}/";
+
+                // Delete 2 days before created files
+                CommonHelper.DeleteTempFiles(supplierOrderPdfpreviewFilePath, DateTime.Now.AddDays(-2), null);
+
+                if (!Directory.Exists(supplierOrderPdfpreviewFilePath))
+                {
+                    Directory.CreateDirectory(supplierOrderPdfpreviewFilePath);
+                }
+                supplierOrderPdfpreviewFilePath = supplierOrderPdfpreviewFilePath + Path.GetFileName(pdfTempFilePath);
+
+                if (System.IO.File.Exists(supplierOrderPdfpreviewFilePath))
+                {
+                    System.IO.File.Delete(supplierOrderPdfpreviewFilePath);
+                }
+                System.IO.File.Copy(pdfTempFilePath, supplierOrderPdfpreviewFilePath, true);
+
+                response.Filename = Path.GetFileName(pdfTempFilePath);
+                response.Domain = authServices.GetDomain();
             }
             if (requestModel.FileType == "excel")
             {
                 var tempPath = await _warehouseServices.ExportWarehouseOrderXLSXReport(orderObj, requestModel);
-                return Path.GetFileName(tempPath);
+                response.Filename = Path.GetFileName(tempPath);
 
             }
-            return null;
+
+            return response;
         }
 
         private async Task<string> GeneratePdfReport(string content, WarehouseOrder warehouseOrder)
@@ -1137,10 +1167,35 @@ namespace Avalia.Urdal.API.Controllers
                     reportInfo.Contact = contact;
                 }
 
-                var deliverAddress = await _customerAddressRepository.GetById(warehouseOrderObj.DeliveryAddress ?? 0);
-                if (deliverAddress != null)
+                var customerContact = await _contactRepository.GetById(warehouseOrderObj.CustomerContactId ?? 0);
+                if (customerContact != null)
                 {
-                    reportInfo.Delivery_Address = deliverAddress;
+                    reportInfo.CustomerContact = customerContact;
+                }
+
+                if (warehouseOrderObj.DeliverTo != null && warehouseOrderObj.DeliverTo > 0)
+                {
+                    var deliverAddress = await _customerAddressRepository.GetById(warehouseOrderObj.DeliveryAddress ?? 0);
+                    if (deliverAddress != null)
+                    {
+                        reportInfo.Delivery_Address = deliverAddress;
+                    }
+                    else
+                    {
+                        var customerAddress = await _customerAddressRepository.GetMultiple(x => x.Customer_Id == warehouseOrderObj.DeliverTo);
+                        if (customerAddress != null)
+                        {
+                            var defaultAddress = customerAddress.FirstOrDefault(x => x.IsDefault != null && (bool)x.IsDefault);
+                            if (defaultAddress != null)
+                            {
+                                reportInfo.Delivery_Address = defaultAddress;
+                            }
+                            else
+                            {
+                                reportInfo.Delivery_Address = customerAddress.FirstOrDefault();
+                            }
+                        }
+                    }
                 }
 
                 var ourConttact = await _userRepo.GetById(warehouseOrderObj.Responsible ?? 0);
@@ -1394,6 +1449,20 @@ namespace Avalia.Urdal.API.Controllers
             var result = await _warehouseServices.GetTypeOfOrderOrProduct(value);
             if (!string.IsNullOrEmpty(result)) return result;
             else return string.Empty;
+        }
+
+        [HttpPost("get_warehouse_transactions")]
+        public async Task<List<WarehouseTransactionResponse>> GetWarehouseTransactions([FromBody] WarehouseTransactionRequest request)
+        {
+            var result = await _warehouseServices.GetTransactionDataFromHistory(request);
+            return result;
+        }
+
+        [HttpPost]
+        [Route("generate_xlsx_report_for_warehouse_transaction")]
+        public async Task<ActionResult<string>> GenerateXlsxReportLocationWitnNoStock(WarehouseTransactionRequest request)
+        {
+            return await _warehouseServices.GenerateXlsxReportForWarehouseTransaction(request);
         }
 
         private string getSupplierOrderTempLocation(int orderId, string type)

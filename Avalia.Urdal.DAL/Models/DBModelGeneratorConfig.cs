@@ -266,6 +266,7 @@ namespace Avalia.Urdal.DAL.Models
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
         public virtual int Id { get; set; }
         public virtual int? MachineChecklistControlNumber { get; set; }
+        public virtual int? LastUsedCustomerNumber { get; set; }
     }
 
     /// <summary>
@@ -370,6 +371,38 @@ namespace Avalia.Urdal.DAL.Models
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? PercentageValue { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the ChecklistBackgroundJob table.
+    /// </summary>
+    [Table("ChecklistBackgroundJob", Schema = "dbo")]
+    public partial class ChecklistBackgroundJob
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string ChecklistId { get; set; }
+        public virtual string FieldUniqueId { get; set; }
+        public virtual string Action { get; set; }
+        public virtual string HangfireJobId { get; set; }
+
+    }
+
+
+
+    /// <summary>
+    /// A class which represents the OrderNotificationScheduledJob table.
+    /// </summary>
+    [Table("OrderNotificationScheduledJob", Schema = "dbo")]
+    public partial class OrderNotificationScheduledJob
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int OrderId { get; set; }
+        public virtual int NotificationSettingId { get; set; }
+        public virtual string HangfireJobId { get; set; }
     }
 
     /// <summary>
@@ -488,6 +521,9 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string CustomerFolderProperty { get; set; }
         public virtual string Lead_Base_Folder_Id { get; set; }
         public virtual string ServiceContract_Base_Folder { get; set; }
+        public virtual int? UpdatedBy { get; set; }
+        public virtual DateTime? UpdatedOn { get; set; }
+        public virtual string ErrorMessage { get; set; }
     }
 
     /// <summary>
@@ -621,6 +657,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string TranslationKey { get; set; }
         public virtual string Name_PO { get; set; }
         public virtual string Name_SW { get; set; }
+        public virtual bool? Is_Custom { get; set; }
     }
 
     /// <summary>
@@ -747,6 +784,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? PrivateContactId { get; set; }
         public virtual string Location { get; set; }
         public bool? IsBlacklisted { get; set; }
+        public virtual DateTime? LastServiceDate { get; set; }
+        public virtual DateTime? NextServiceDate { get; set; }
 
     }
 
@@ -900,6 +939,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? Cordel_Id { get; set; }
         public virtual string HR_ResponsibleIds { get; set; }
         public virtual bool? VisibleForResourcePlanner { get; set; }
+        public virtual bool? DoNotShowInDropdown { get; set; }
         public virtual bool? IsSystemUser { get; set; }
         public virtual string Default_Dashboard { get; set; }
         public virtual string VismaBusiness_Id { get; set; }
@@ -919,6 +959,12 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string EquipmentCategoryIds { get; set; }
         public virtual string DigiQuipId { get; set; }
         public virtual string Default_Map_Navigation { get; set; }
+        public virtual string WorkPhone { get; set; }
+        public virtual string WorkPhone_Dialcode { get; set; }//
+
+        public virtual bool? SendMonthlyExpenseReport { get; set; }
+        public virtual DateTime? LastMonthlyExpenseReportSentAt { get; set; }
+        public virtual string RecipientsMonthlyExpenseReport { get; set; }
     }
 
     /// <summary>
@@ -1111,6 +1157,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Recipients { get; set; }
         public virtual string MailId { get; set; }
         public virtual string MailStatus { get; set; }
+        public int? UpdatedByCustomerId { get; set; }
     }
 
     /// <summary>
@@ -1198,6 +1245,25 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsDefault { get; set; }
     }
 
+
+    /// <summary>
+    /// A class which represents the ShiftSetting table.
+    /// </summary>
+    [Table("ShiftSetting", Schema = "dbo")]
+    public partial class ShiftSetting
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual bool? IsActive { get; set; }
+        public virtual bool? IsDefault { get; set; }
+        public virtual bool IsLocked { get; set; }
+        public virtual bool IsPreviousDayLocked { get; set; }
+        public virtual string From { get; set; }
+        public virtual string To { get; set; }
+    }
+
     /// <summary>
     /// A class which represents the OutlookEventReference table.
     /// </summary>
@@ -1236,6 +1302,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsFollowup { get; set; }
         public string Type { get; set; }
         public int? TemplateId { get; set; }
+        public int? UpdatedByCustomerId { get; set; }
     }
 
     /// <summary>
@@ -1272,6 +1339,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Tripletex_Id { get; set; }
         public virtual string Tripletex_Url { get; set; }
         public virtual string CostAccountNumber { get; set; }
+        public virtual bool? ExcludeFromTimeBank { get; set; }
+        public virtual int? ProductId { get; set; }
     }
 
     /// <summary>
@@ -1610,7 +1679,6 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? Equipment_As_Machine { get; set; }
         public virtual bool Get_Hour_Cost_From_Employee { get; set; }
         public virtual bool HasEquipmentRentals { get; set; }
-        public virtual string Certification_Logo { get; set; }
         public virtual string Membership_Logo { get; set; }
         public virtual int? Invoice_Pdf_Template_File_Id { get; set; }
         public virtual string DashboardColumns { get; set; }
@@ -1689,10 +1757,23 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? ShowEmployeeKickback { get; set; }
         public virtual bool? EnableLoggedHours { get; set; }
         public virtual bool? UseOfferSenderSystemEmail { get; set; }
-        public virtual string Certificate_Info { get; set; }
         public virtual bool? SetLoggedInUserInResponsibleAndProjectLeader { get; set; }
         public virtual bool? ShowPrefixForOrderComments { get; set; }
         public virtual bool? InvoiceUseStralforsAPI { get; set; }
+        public virtual bool SetCustomerContactOnSupplierOrder { get; set; }
+        public virtual bool? ShowPlacementInOrdersEquipment { get; set; }
+        public virtual int? Offer_Acceptance_Template_File_Id { get; set; }
+        public virtual bool? HideProjBookedLinkInExprtsRpt { get; set; }
+        public virtual bool? AllowMailSending { get; set; }
+        public virtual bool? RequireFacilityInterval { get; set; }
+        public virtual bool? OrderCopyOptionProduct { get; set; }
+        public virtual bool? OrderCopyOptionDocument { get; set; }
+        public virtual bool? OrderCopyOptionImage { get; set; }
+        public virtual bool? OrderCopyOptionEquipment { get; set; }
+        public virtual bool? OrderCopyOptionFacilityAddress { get; set; }
+        public virtual bool? OrderCopyOptionChecklist { get; set; }
+        public virtual bool? OrderCopyOptionSetCost { get; set; }
+        public virtual string InvoiceStralforsActionId { get; set; }
     }
 
     /// <summary>
@@ -2391,6 +2472,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? CommercialInvoiceId { get; set; }
         public virtual bool? UserEditedCostPrice { get; set; }
         public virtual bool UserEditedSalePrice { get; set; }
+        public virtual bool? NotifiedUserForPicking { get; set; }
 
     }
 
@@ -2541,6 +2623,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string GeneratedCode { get; set; }
         public virtual long? ShopifyId { get; set; }
         public virtual int? OrderChecklistId { get; set; }
+        public virtual int? FieldOfExpertiseId { get; set; }
     }
 
     /// <summary>
@@ -2673,8 +2756,11 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? AllowFlexibleHeaderAndFooter { get; set; }
         public virtual int? HeaderId { get; set; }
         public virtual int? FooterId { get; set; }
+        public virtual int? CertificateId { get; set; }
+        public virtual string CheckPointLabels { get; set; }
+        public virtual bool? HideMachineServiceCheckpointIfNoLabelSet { get; set; }
         public virtual bool? IsPdfLandscape { get; set; }
-        public virtual string? PdfPageSize { get; set; }
+        public virtual string PdfPageSize { get; set; }
 
     }
 
@@ -2792,6 +2878,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? CurrencyId { get; set; }
         public virtual string SaleOrderIds { get; set; }
         public virtual decimal? CurrencyExchangeRate { get; set; }
+        public virtual string DeliveryTerm { get; set; }
+        public virtual int? CustomerContactId { get; set; }
     }
 
     /// <summary>
@@ -2851,14 +2939,9 @@ namespace Avalia.Urdal.DAL.Models
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Default_Break_Hour { get; set; }
-        public virtual string CaseBusiness { get; set; }
-        public virtual string CaseBusinessDepartment { get; set; }
-        public virtual string CertificationBody { get; set; }
         public virtual string Swift { get; set; }
         public virtual string Swift_English { get; set; }
         public virtual string OrganizationNumberPostFix { get; set; }
-        public virtual string CertificateCategory { get; set; }
-        public virtual string CertificateNumber { get; set; }
         public virtual string Responsible { get; set; }
         public virtual string Admin_Message_For_Deviation { get; set; }
         public virtual string Standard_Invoice_Text_English { get; set; }
@@ -2874,8 +2957,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? Default_Sender_Email_For_Inspection_And_Checklist { get; set; }
         public virtual string Email_For_Inspection_And_Checklist { get; set; }
         public virtual bool? Show_Last_Inspection_Report_On_QrDetailPage { get; set; }
-
-
+        public virtual bool? Show_All_Files_To_CustomerPortal { get; set; }
     }
 
     /// <summary>
@@ -3021,6 +3103,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual long? ShopifyId { get; set; }
         public virtual string IntegrationErrorMessage { get; set; }
         public virtual string Building_Ids { get; set; }
+        public virtual long? ShopifyCompanyContactId { get; set; }
+        public virtual string ShopifyCompanyContactErrorMessage { get; set; }
 
     }
 
@@ -3139,6 +3223,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? CreatedOn { get; set; }
         public virtual int? ModifiedBy { get; set; }
         public virtual DateTime? ModifiedOn { get; set; }
+        public virtual string SupplierArticleNumber { get; set; }
     }
 
     /// <summary>
@@ -3295,6 +3380,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? SyncedOn { get; set; }
         public virtual decimal? AmountInCurrency { get; set; }
         public virtual string CurrencyCode { get; set; }
+        public virtual int? FieldOfExpertiseId { get; set; }
     }
 
     /// <summary>
@@ -3594,6 +3680,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string CheckListRowId { get; set; }
         public virtual int? OfferChecklistId { get; set; }
         public virtual string ProductNumber { get; set; }
+        public virtual string GeneratedCode { get; set; }
     }
 
     /// <summary>
@@ -4042,6 +4129,12 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsActive { get; set; }
         public virtual bool? IsDefault { get; set; }
         public virtual bool? Dont_Sync_To_Erp { get; set; }
+        public virtual long? ShopifyPriceListId { get; set; }
+        public virtual string PriceListErrorMessage { get; set; }
+        public virtual long? ShopifyCatalogId { get; set; }
+        public virtual string CatalogErrorMessage { get; set; }
+        public virtual long? ShopifyPublicationId { get; set; }
+        public virtual string PublicationErrorMessage { get; set; }
     }
 
     /// <summary>
@@ -4848,6 +4941,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string IntegrationErrorMessage { get; set; }
         public virtual string DigiQuipId { get; set; }
         public virtual string QrCodeSource { get; set; }
+        public virtual bool? SyncToPO { get; set; }
+        public virtual string PowerOfficeProjectId { get; set; }
     }
 
     /// <summary>
@@ -5402,6 +5497,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsDefault { get; set; }
         public virtual string Columns { get; set; }
         public virtual bool? LockedField { get; set; }
+        public virtual bool? CanRelateEquipment { get; set; }
     }
 
     /// <summary>
@@ -6124,6 +6220,10 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? DoSyncDimension { get; set; }
         public virtual int? DimensionOrdinal { get; set; }
         public virtual bool? SyncCostAccountOnInvoice { get; set; }
+        public virtual bool? SetEquipmentSerialNumberForDimSetting { get; set; }
+        public virtual bool? SyncEquipmentAsProject { get; set; }
+        public virtual bool? SyncMultipleEquipments { get; set; }
+        public virtual bool? SyncEQDimOnCreation { get; set; }
     }
 
     /// <summary>
@@ -6339,6 +6439,9 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string ShopifyOrderName { get; set; }
         public virtual string ShopifyShippingMethod { get; set; } // "Shop location", "Standard", "Bring", "PostNord"
         public virtual int? OrderBudgetType { get; set; }
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? Progress { get; set; }
+        public virtual int? UnInvoicedRowsCount { get; set; }
     }
 
     /// <summary>
@@ -6854,6 +6957,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? ChecklistDefaultId { get; set; }
         public virtual int? DefaultDeliveryTermId { get; set; }
         public virtual int? InspectionControlTypeId { get; set; }
+        public virtual bool? SetEndDateAsEmpty { get; set; }
 
     }
 
@@ -7069,10 +7173,12 @@ namespace Avalia.Urdal.DAL.Models
         public virtual long? ShopifyVarientId { get; set; }
         public virtual string ShopifyCollectionIds { get; set; }
         public virtual string IntegrationErrorMessage { get; set; }
-        public virtual string ShopifyMetaFieldsData { get; set; }
         public virtual bool? IsHosePackage { get; set; }
         public virtual string OrderLineDescription { get; set; }
         public virtual string ShopifyDescription { get; set; }
+        public virtual bool? IsActiveOnShopify { get; set; }
+        public virtual bool? IsNegativeStockNotAllowed { get; set; }
+        public virtual string ProductVariantName { get; set; }
     }
 
     /// <summary>
@@ -7385,6 +7491,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Type { get; set; }
         public virtual string Content { get; set; }
         public virtual int? MailSentId { get; set; }
+        public virtual int? NoteId { get; set; }
         public virtual DateTime? CreatedOn { get; set; }
         public virtual int? CreatedBy { get; set; }
     }
@@ -7609,6 +7716,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Type { get; set; }
         public virtual string Content { get; set; }
         public virtual int? MailSentId { get; set; }
+        public virtual int? NoteId { get; set; }
         public virtual DateTime? CreatedOn { get; set; }
         public virtual int? CreatedBy { get; set; }
     }
@@ -7787,6 +7895,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsVisibleInPwa { get; set; }
         public virtual string Type { get; set; }
         public virtual string DefaultValue { get; set; }
+        public virtual string FieldType { get; set; }
 
     }
 
@@ -7851,6 +7960,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string ReasonForChange { get; set; }
         public virtual string RepairedBySignature { get; set; }
         public virtual int? RepairedBy { get; set; }
+        public virtual bool? IsHidden { get; set; }
     }
     /// <summary>
     /// A class which represents the InspectionChecklist table.
@@ -8496,29 +8606,11 @@ namespace Avalia.Urdal.DAL.Models
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
         public virtual int Id { get; set; }
         public virtual string Title { get; set; }
+        public virtual int? ProductGroupId { get; set; }
         public virtual bool? IsPublished { get; set; }
         public virtual DateTime? PublishedAt { get; set; }
         public virtual string ImagePath { get; set; }
         public virtual long? ShopifyId { get; set; }
-    }
-
-
-    /// <summary>
-    /// A class which represents the MaterialSetting table.
-    /// </summary>
-    [Table("ShopifyCustomField", Schema = "dbo")]
-    public partial class ShopifyCustomField
-    {
-        [Key]
-        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-        public virtual int Id { get; set; }
-        public virtual string Module { get; set; }
-        public virtual string Key { get; set; }
-        public virtual string Name { get; set; }
-        public virtual string Ref { get; set; }
-        public virtual string Type { get; set; }
-        public virtual string Validations { get; set; }
-        public virtual int? SortOrder { get; set; }
     }
 
     /// <summary>
@@ -8535,7 +8627,6 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int CustomerAddressId { get; set; }
         public virtual long? ShopifyId { get; set; }
         public virtual string IntegrationErrorMessage { get; set; }
-
     }
 
     /// <summary>
@@ -8593,6 +8684,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Id { get; set; }
         public virtual int StartingNumber { get; set; }
         public virtual int? AdjustmentBy { get; set; }
+        public virtual int? OrderDateToShow { get; set; }
     }
 
     /// <summary>
@@ -8631,6 +8723,9 @@ namespace Avalia.Urdal.DAL.Models
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? CurrentIndex { get; set; }
         public virtual int? ContractPercentage { get; set; }
+        public virtual string OrderDescription { get; set; }
+        public virtual DateTime? CreatedOn { get; set; }
+        public virtual int? CreatedBy { get; set; }
     }
 
     /// <summary>
@@ -8651,6 +8746,7 @@ namespace Avalia.Urdal.DAL.Models
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? OriginalPrice { get; set; }
+        public virtual bool? Addon { get; set; }
     }
 
     /// <summary>
@@ -8800,6 +8896,9 @@ namespace Avalia.Urdal.DAL.Models
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? BeforeOriginalPrice { get; set; }
         public virtual decimal? OriginalPrice { get; set; }
+
+        public virtual bool? BeforeAddon { get; set; }
+        public virtual bool? Addon { get; set; }
         public virtual string Action { get; set; }
         public virtual int? UserId { get; set; }
         public virtual DateTime? DateTime { get; set; }
@@ -8850,6 +8949,30 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? ContractPercentage { get; set; }
     }
 
+    /// <summary>
+    /// A class which represents the ServiceContractHourPricing table.
+    /// </summary>
+    [Table("ServiceContractEarningAndDiscountHistory", Schema = "dbo")]
+    public partial class ServiceContractEarningAndDiscountHistory
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int ServiceContractId { get; set; }
+        public virtual int ServiceContractEarningAndDiscountHistoryId { get; set; }
+        public virtual string ModuleType { get; set; }
+        public virtual string EarningOrDiscountType { get; set; }
+        public virtual string BeforeGroupIds { get; set; }
+        public virtual string GroupIds { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? BeforePercentageValue { get; set; }
+        public virtual decimal? PercentageValue { get; set; }
+        public virtual string Action { get; set; }
+        public virtual int? UserId { get; set; }
+        public virtual DateTime? DateTime { get; set; }
+    }
+
     [Table("OrderEmployeeBudget", Schema = "dbo")]
     public partial class OrderEmployeeBudget
     {
@@ -8887,6 +9010,20 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? UpdatedBy { get; set; }
     }
 
+    [Table("DocumentFileName", Schema = "dbo")]
+    public partial class DocumentFileName
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string DocumentKey { get; set; }
+        public virtual string DocumentName { get; set; }
+        public virtual string Prefix { get; set; }
+        public virtual int Type { get; set; }
+        public virtual DateTime? UpdatedOn { get; set; }
+        public virtual int? UpdatedBy { get; set; }
+    }
+
 
     [Table("StockSnapshotPrice", Schema = "dbo")]
     public partial class StockSnapshotPrice
@@ -8898,5 +9035,76 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int ProductStockHistoryId { get; set; }
         public virtual decimal Qty { get; set; }
         public virtual decimal CostPrice { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the ChecklistReading table.
+    /// </summary>
+    [Table("ChecklistReading", Schema = "dbo")]
+    public partial class ChecklistReading
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Module { get; set; }
+        public virtual int ShiftId { get; set; }
+        public virtual int ChecklistId  { get; set; }
+        public virtual string CheckpointId { get; set; }
+        public virtual DateTime CreatedAt { get; set; }
+        public virtual decimal ReadingValue { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the ShopifyProductVariant table.
+    /// </summary>
+    [Table("ShopifyProductVariant", Schema = "dbo")]
+    public partial class ShopifyProductVariant
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int SourceProductId { get; set; }
+        public virtual string VariantLabel { get; set; }
+        public virtual int ProductId { get; set; }
+        public virtual long? VariantId { get; set; }
+        public virtual DateTime CreatedOn { get; set; }
+        public virtual int CreatedBy { get; set; }
+        public virtual DateTime UpdatedOn { get; set; }
+        public virtual int UpdatedBy { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the SystemCertificate table.
+    /// </summary>
+    [Table("SystemCertificate", Schema = "dbo")]
+    public partial class SystemCertificate
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string CaseBusiness { get; set; }
+        public virtual string CaseBusinessDepartment { get; set; }
+        public virtual string CertificationBody { get; set; }
+        public virtual string CertificateCategory { get; set; }
+        public virtual string CertificateNumber { get; set; }
+        public virtual string CertificateLogo { get; set; }
+        public virtual string Certificate_Info { get; set; }
+        public virtual bool IsDefault { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the DBAuditLogArchive table.
+    /// </summary>
+    [Table("DBAuditLogArchive", Schema = "dbo")]
+    public partial class DBAuditLogArchive
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string TableName { get; set; }
+        public virtual int RecordId { get; set; }
+        public virtual string FileName { get; set; }
+        public virtual DateTime DateOn { get; set; }
+
     }
 }

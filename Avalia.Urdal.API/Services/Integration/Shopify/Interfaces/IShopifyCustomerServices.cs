@@ -24,5 +24,7 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify.Interfaces
         Task<bool> DeleteCustomerAddress(CustomerAddress customerAddress);
         Task SyncContact(Contact contact);
         Task<bool> DeleteContact(Contact nosoContact);
+        Task<bool> ReassignContactToNewCompany(Contact existingContact, Contact newContact);
+        bool CheckForEmailConflictOnShopify(string errorJson);
     }
 }

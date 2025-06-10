@@ -13,6 +13,7 @@ namespace Avalia.Urdal.DTO
         public bool ShowOnlySum { get; set; }
         public bool ShowOnlySumWithoutOrders { get; set; }
         public List<int> Employees { get; set; }
+        public List<int> EmployeeDepartmentIds { get; set; }
         public DateTime? From { get; set; }
         public DateTime? Till { get; set; }
         public List<int> WorkTypes { get; set; }
@@ -30,5 +31,6 @@ namespace Avalia.Urdal.DTO
         public bool IsForOrderOverviewReport { get; set; }
         public string SortBy { get; set; }
         public bool? SortDesc { get; set; }
+        public bool? IncludeProjectInReport { get; set; }
     }
 }

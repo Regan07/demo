@@ -1,6 +1,7 @@
 ﻿using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
+using Avalia.Urdal.DTO.Projections;
 using ProcessDrive.Libs.PDOData.Models;
 using System.Collections.Generic;
 using System.Threading.Tasks;
@@ -23,6 +24,10 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<List<PackageProductWithSupplierName>> GetProductsForBackOrder(List<int> supplierIds);
         Task ReverseReceivedQtyFromSupplierOrder(int receivedId);
         Task<bool> TransferOrderToMyWarehouse(TransferToOwnWarehouse payload);
+        Task<List<StockWrapper>> GetStockDataForProducts(StockListFilter paginationRequest);
+        decimal GetOnCustomerStockValuePerProduct(int productId, IEnumerable<DTO_OrderOverviewSimplifiedModelForLowStock> orderMaterials);
+        Task<List<PackageProductWithSupplierName>> GetLowStockProposalData(List<int> supplierIds, int warehouseId);
+        string ConstructLowStockProposalXlsx(List<PackageProductWithSupplierName> lowStockProposal);
         // Task<bool> UpdateAvailableQtyOnExistingProducts(List<int> productId, List<Product> products);
         // bool checkIsProductionOrder(List<Order> orders, OrderOverview material);
     }

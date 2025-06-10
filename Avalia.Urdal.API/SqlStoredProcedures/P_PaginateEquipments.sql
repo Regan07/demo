@@ -1,4 +1,4 @@
-﻿CREATE OR ALTER PROCEDURE [dbo].[P_PaginateEquipments]
+﻿CREATE OR ALTER   PROCEDURE [dbo].[P_PaginateEquipments]
     -- Add the parameters for the stored procedure here
     @offset int,
     @limit int,
@@ -42,7 +42,10 @@
     @latestbookingstatus varchar(MAX),
 	@equipmentareaid int,
 	@servicecontractid int,
-	@customerpriorityid int
+	@customerpriorityid int,
+	@number varchar(100),
+	@inspectionTypeColumnIdForSort int,
+	@inspectionTypeColumnNameForSort varchar(max)
 AS
 BEGIN
     
@@ -50,7 +53,29 @@ BEGIN
     DECLARE @CommonSearchQuery_1 NVARCHAR(MAX)
     DECLARE @CommonSearchQuery_2 NVARCHAR(MAX)
 
- 
+	-- Step 1: Always create the temp table structure
+	IF OBJECT_ID('tempdb..#SortControlTypeDate') IS NOT NULL
+		DROP TABLE #SortControlTypeDate;
+
+	CREATE TABLE #SortControlTypeDate (
+		Id INT,
+		EquipmentId INT,
+		[Date] DATETIME
+	);
+
+	-- Step 2: Conditionally fill the temp table
+	IF @inspectionTypeColumnIdForSort IS NOT NULL AND @inspectionTypeColumnIdForSort > 0
+	BEGIN
+		INSERT INTO #SortControlTypeDate (Id, EquipmentId, [Date])
+		SELECT 
+			Id,
+			EquipmentId,
+			IIF (@inspectionTypeColumnNameForSort = 'lastvisit', CalculatedLastVisitDate, CalculatedNextVisitDate)
+		FROM 
+			[EquipmentInspectionDetail]
+		WHERE 
+			[ControlTypeId] = @inspectionTypeColumnIdForSort;
+	END
 
     SET NOCOUNT ON;
     -- Insert statements for procedure here
@@ -83,6 +108,8 @@ BEGIN
 		EquipmentPaginationView.Location,
 		EquipmentPaginationView.Info,
 		EquipmentPaginationView.IsActive,
+
+		EquipmentPaginationView.Unit_Placement,
 
 		EquipmentPaginationView.IsServiceAgreement,
 		EquipmentPaginationView.AirVolume_Supply,
@@ -145,6 +172,8 @@ BEGIN
         OrderCustomer.Name as RentedOrderCustomerName,
 		OrderCustomer.Id as RentedOrderCustomerId,
 
+		#SortControlTypeDate.[Date] as controltype_sort_date,
+
 		EquipmentStatusList.Id AS EquipmentStatusId,
 		EquipmentStatusList.Name AS EquipmentStatus,
 		-- IIF(EC.Equipment_Id IS NOT NULL, 1, 0)  AS IsChecklistCreated,
@@ -171,7 +200,7 @@ BEGIN
 		ServiceContract.Name AS ServiceContractName
 
     FROM EquipmentPaginationView
-    
+    LEFT JOIN #SortControlTypeDate ON #SortControlTypeDate.EquipmentId = EquipmentPaginationView.EquipmentId
 	LEFT JOIN EquipmentStatusList ON EquipmentStatusList.Id = (CASE WHEN @order_id = 0 THEN 0 ELSE (Select TOP(1) OrderEquipment.StatusId FROM OrderEquipment Where OrderEquipment.Order_Id = @order_id AND OrderEquipment.Equipment_Id = EquipmentPaginationView.EquipmentId) END)
     LEFT JOIN Refrigerant ON Refrigerant.Id = (
 		Select TOP(1) EquipmentRefrigerantDetail.Refrigerant_Id FROM EquipmentRefrigerantDetail WHERE
@@ -243,6 +272,7 @@ BEGIN
         Machine,
         Comment,
 		IsActive,
+		Unit_Placement,
 		Location,
 		Info,
         Refrigerant_Name,
@@ -289,6 +319,8 @@ BEGIN
 		EquipmentAreaName,
 		EquipmentAreaId,
 		ServiceContractId,
+
+		controltype_sort_date,
 
         IIF((Select COUNT(*) FROM [Order] where [Order].CustomerId = EquipmentRecords.Customer_Id AND [Order].StartDate >= CONVERT(DATETIME, @fromdate, 102) AND [Order].StartDate <= CONVERT(DATETIME, @tilldate, 102)) > 0, 2,
         IIF((Select COUNT(*) FROM [Order] where [Order].Id IN (Select OrderBuilding.Order_Id FROM OrderBuilding Where OrderBuilding.Building_Id = Building_Id) AND [Order].StartDate >= CONVERT(DATETIME, @fromdate, 102) AND [Order].StartDate <= CONVERT(DATETIME, @tilldate, 102)) > 0, 2,
@@ -353,7 +385,10 @@ BEGIN
 	) AS InspectionTypes
 	 FROM 
      (
-        SELECT *, ROW_NUMBER() OVER (ORDER BY ' + QUOTENAME(@sortcolumn) + N' ' + @sortOrder + N') AS RowNum FROM 
+        SELECT *, 
+		ROW_NUMBER() OVER (ORDER BY '+ QUOTENAME(@sortcolumn) + N' ' + @sortOrder + N') AS RowNum
+		
+		FROM 
             (SELECT
                 Records.Id,
                 Number,
@@ -374,6 +409,7 @@ BEGIN
                 Machine,
                 Comment,
 				IsActive,
+				Unit_Placement,
 				Location,
 				Info,
                 Refrigerant_Name,
@@ -424,6 +460,7 @@ BEGIN
 				EquipmentAreaId,
 				ServiceContractId,
                 BookingId,
+				controltype_sort_date,
                 CustomerBookingId,
                 LatestBookingStatus,
 				ServiceContractNumber,
@@ -439,6 +476,7 @@ BEGIN
             AND (@hasnodefaultchecklistonly = 0 OR (@hasnodefaultchecklistonly = 1 AND (Records.Checklist_Id is null Or Records.Checklist_Id = 0)))
             AND (@districtSearchTerm = ''''  OR Customer_District_Address LIKE ''%''+@districtSearchTerm+''%'')
             AND (@latestbookingstatus = '''' OR (LatestBookingStatus in (SELECT value FROM OPENJSON(@latestbookingstatus))))  -- booking status filter (multiple)
+			AND (@number = '''' OR Number LIKE ''%''+@number+''%'')
             AND (
                 Id LIKE ''%''+@search+''%''
 				OR Number LIKE ''%''+@search+''%''
@@ -502,11 +540,11 @@ EXEC sp_executesql @SqlQuery,
         @followupFrom varchar(50), @followupTo varchar(50), @districtSearchTerm varchar(255), @customer_id int, @customer_customfieldid int,  @customer_ids_for_cp varchar(255), @order_id int, @offer_id int, @typeId int, @typeIds varchar(MAX), @ids varchar(MAX), 
 		@fabricateId int, @fabricateIds varchar(MAX), @modelId int, @modelIds varchar(MAX), @orderEquipmentStatusId int, @categoryId int,
         @availableForRental bit, @inspectionStatuses NVARCHAR(max), @status int, @ownStatusIds varchar(max), @detailFilterApplied int, @inspectionFilterApplied int, @responsibleIds varchar(max), @latestbookingstatus varchar(MAX),
-		@equipmentareaid int, @servicecontractid int, @customerpriorityid int',
+		@equipmentareaid int, @servicecontractid int, @customerpriorityid int, @number varchar(100)',
         @offset, @limit, @search, @sortcolumn, @sortOrder, @fromdate, @tilldate, @lastVisitFromDate, @lastVisitToDate, @buildingid, @plannedfilter, @serviceagreement, @hasnodefaultchecklistonly, @zipfrom, @zipto,
         @followupFrom, @followupTo, @districtSearchTerm, @customer_id, @customer_customfieldid, @customer_ids_for_cp, @order_id, @offer_id, @typeId, @typeIds, @ids, 
 		@fabricateId, @fabricateIds, @modelId, @modelIds, @orderEquipmentStatusId, @categoryId,
-        @availableForRental, @inspectionStatuses, @status, @ownStatusIds, @detailFilterApplied, @inspectionFilterApplied, @responsibleIds, @latestbookingstatus, @equipmentareaid, @servicecontractid, @customerpriorityid;
+        @availableForRental, @inspectionStatuses, @status, @ownStatusIds, @detailFilterApplied, @inspectionFilterApplied, @responsibleIds, @latestbookingstatus, @equipmentareaid, @servicecontractid, @customerpriorityid, @number;
 
 EXEC sp_recompile P_PaginateEquipments
 

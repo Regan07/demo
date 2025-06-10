@@ -5,19 +5,25 @@ using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
+using Hangfire.Storage;
+using HtmlAgilityPack;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
 using Microsoft.IdentityModel.Tokens;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
 using System.Linq;
 using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
+using System.Web;
 using System.Xml.Linq;
 
 namespace Avalia.Urdal.API.Services
@@ -39,6 +45,8 @@ namespace Avalia.Urdal.API.Services
         private readonly ILoggerManager _logger;
         private readonly IDocumentManagementServices _documentManagementServices;
         private readonly IDBRepository<Currency> _currencyRepository;
+        private readonly IDefaultMailContentServices _defaultMailContentServices;
+        private readonly IDBRepository<InvoiceItem> _invoiceItemRepository;
         private string _accessToken;
 
         public StralforsServices(
@@ -56,7 +64,9 @@ namespace Avalia.Urdal.API.Services
             ISmtpMailboxServices smtpMailboxServices,
             ILoggerManager logger,
             IDocumentManagementServices documentManagementServices,
-            IPricesCalculationServices pricesCalculationServices)
+            IPricesCalculationServices pricesCalculationServices,
+            IDefaultMailContentServices defaultMailContentServices,
+            IDBRepository<InvoiceItem> invoiceItemRepository)
         {
             _authServices = authServices;
             _configuration = configuration;
@@ -74,13 +84,14 @@ namespace Avalia.Urdal.API.Services
             _documentManagementServices = documentManagementServices;
             _currencyRepository = currencyRepository;
             _accessToken = null;
-
+            _defaultMailContentServices = defaultMailContentServices;
+            _invoiceItemRepository = invoiceItemRepository;
         }
         public async Task<List<string>> GetInvoiceChannels()
         {
             var config = _stralforsAPIConfiguration;
 
-            string actionId = config.ActionId;
+            string actionId = await GetActionId();
             string url = $"outputmanagement/apiomni/v1/invoices/channels/{actionId}";
 
             var result = new List<string>();
@@ -100,8 +111,9 @@ namespace Avalia.Urdal.API.Services
             {
                 var config = _stralforsAPIConfiguration;
 
-                string actionId = config.ActionId;
+                string actionId = await GetActionId();
                 Boolean isTest = config.isTest;
+                string swiftCode = config.SwiftCode;
                 string url = $"outputmanagement/apiomni/v1/invoices{(isTest ? "/true" : "")}";
 
                 string nameSpace = string.Empty;
@@ -116,7 +128,7 @@ namespace Avalia.Urdal.API.Services
                 {
                     throw new Exception("No EHF content found!");
                 }
-                
+
                 if (getInvoice.InvoiceEHF.InvoiceCurrencyId != null && getInvoice.InvoiceEHF.InvoiceCurrencyId != 0)
                 {
                     var currencyListObj = await _currencyListRepository.GetById((int)getInvoice.InvoiceEHF.InvoiceCurrencyId);
@@ -150,15 +162,15 @@ namespace Avalia.Urdal.API.Services
                     var ourReferenceUserObj = await _usersRepository.GetById((int)getInvoice.InvoiceEHF.Our_Reference);
                     if (ourReferenceUserObj != null)
                     {
-                        ourReferenceDialCode = string.IsNullOrEmpty(ourReferenceUserObj.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : ourReferenceUserObj.Phone_Dialcode;
-                        ourReferenceName = ourReferenceUserObj.Name;
-                        ourReferenceEmail = ourReferenceUserObj.Email;
-                        ourReferencePhone = !string.IsNullOrEmpty(ourReferenceUserObj.Mobile) ? $"{ourReferenceDialCode}{ourReferenceUserObj.Mobile}" : null;
+                        ourReferenceDialCode = string.IsNullOrEmpty(ourReferenceUserObj.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : ourReferenceUserObj.Phone_Dialcode.Trim().Replace(" ", "");
+                        ourReferenceName = !string.IsNullOrEmpty(ourReferenceUserObj.Name) ? ourReferenceUserObj.Name.Trim() : null;
+                        ourReferenceEmail = !string.IsNullOrEmpty(ourReferenceUserObj.Email) ? ourReferenceUserObj.Email.Trim() : null;
+                        ourReferencePhone = !string.IsNullOrEmpty(ourReferenceUserObj.Mobile) ? $"{ourReferenceDialCode}{ourReferenceUserObj.Mobile.Trim().Replace(" ", "")}" : null;
                     }
                 }
 
                 StralforsRoot root = new StralforsRoot();
-                root.ActionId = config.ActionId;
+                root.ActionId = actionId;
 
                 StralforsDocument document = new StralforsDocument();
 
@@ -175,7 +187,7 @@ namespace Avalia.Urdal.API.Services
                     rootNode = "Invoice";
                     typeCode = "InvoiceTypeCode";
                     typeCodeValue = "380";
-                    paymentCode = "31";
+                    paymentCode = "30";
                 }
                 else if (invoiceParams.Type == 2)
                 {
@@ -188,13 +200,22 @@ namespace Avalia.Urdal.API.Services
 
                 decimal sumExVat = (decimal)getInvoice.GetInvoiceSumExVat;
                 sumExVat = Math.Round(sumExVat, 2, MidpointRounding.AwayFromZero);
+                sumExVat = invoiceParams.IsEinvoice ? Math.Abs(sumExVat) : sumExVat;
+
                 decimal sumMva = getInvoice.GetInvoiceMVA.Value;
                 sumMva = Math.Round(sumMva, 2, MidpointRounding.AwayFromZero);
+                sumMva = invoiceParams.IsEinvoice ? Math.Abs(sumMva) : sumMva;
+
                 var getTotalAmount = Math.Round(sumExVat + sumMva, 2, MidpointRounding.AwayFromZero);
 
                 var invoiceTotalAndRoundValue = _pricesCalculationServices.CalculateInvoiceGrandTotalAndRound(getInvoice.InvoiceEHF.DontDoTotalRounding, getTotalAmount);
+
                 decimal totalSumRoundedValue = invoiceTotalAndRoundValue.GrandTotal;// Math.Round(getTotalAmount, MidpointRounding.AwayFromZero);
+                totalSumRoundedValue = Math.Round(totalSumRoundedValue, 2, MidpointRounding.AwayFromZero);
+                totalSumRoundedValue = invoiceParams.IsEinvoice ? Math.Abs(totalSumRoundedValue) : totalSumRoundedValue;
+
                 decimal roundValue = invoiceTotalAndRoundValue.RoundingValue;// Math.Round(totalSumRoundedValue - getTotalAmount, 2, MidpointRounding.AwayFromZero);
+                roundValue = Math.Round(roundValue, 2, MidpointRounding.AwayFromZero);
 
                 var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
                 string paymentAutoCode = InvoiceHelper.CreateInvoiceKIDNumber(getInvoice.InvoiceEHF.Number, customer.Custom_Number != null ? customer.Custom_Number.ToString() : null, systemConfig);
@@ -229,8 +250,8 @@ namespace Avalia.Urdal.API.Services
                 invoice.Id = getInvoice.InvoiceEHF.Number.ToString();
                 invoice.IssueDate = getInvoice.InvoiceEHF.Invoice_Date != null ? getInvoice.InvoiceEHF.Invoice_Date.Value.ToString("yyyy-MM-dd") : null;
                 invoice.Note = (!string.IsNullOrEmpty(getInvoice.InvoiceEHF.Comments) && !string.IsNullOrWhiteSpace(getInvoice.InvoiceEHF.Comments)) ? getInvoice.InvoiceEHF.Comments : null;
-                invoice.AccountingCost = getInvoice.InvoiceEHF.Your_Contact;
-                invoice.BuyerReference = getInvoice.InvoiceEHF.Your_Reference ?? "-";
+                invoice.AccountingCost = !string.IsNullOrEmpty(getInvoice.InvoiceEHF.Your_Contact) ? getInvoice.InvoiceEHF.Your_Contact.Trim() : null;
+                invoice.BuyerReference = !string.IsNullOrEmpty(getInvoice.InvoiceEHF.Your_Reference) ? getInvoice.InvoiceEHF.Your_Reference.Trim() : "-";
                 invoice.InvoiceTypeCode = typeCodeValue;
                 //invoice.TaxExchangeRate = new StralforsTaxExchangeRate() { CalculationRate = exchangerate, SourceCurrencyCode = currency, TargetCurrencyCode = currency, Date = DateTime.Now.AddDays(1).ToString("yyyy-MM-ddTHH:mm:ssZ") };
                 invoice.DocumentCurrencyCode = currency;
@@ -273,7 +294,7 @@ namespace Avalia.Urdal.API.Services
                 {
                     // InvoiceDocumentReference
                     StralforsInvoiceDocumentReference idr = new StralforsInvoiceDocumentReference();
-                    idr.Id = getInvoice.InvoiceEHF.Ref_Invoice_Number;
+                    idr.Id = !string.IsNullOrEmpty(getInvoice.InvoiceEHF.Ref_Invoice_Number) ? getInvoice.InvoiceEHF.Ref_Invoice_Number : "NA";
                     StralforsBillingReference br = new StralforsBillingReference();
                     br.InvoiceDocumentReference = idr;
                     invoice.BillingReference = new List<StralforsBillingReference>() { br };
@@ -310,29 +331,36 @@ namespace Avalia.Urdal.API.Services
 
                     if (resposeContentType != null)
                     {
-                        var _docPDF = await _documentManagementServices.GetFilePath(item.FileId);
-                        if (_docPDF != null)
+                        string attachmentContent = String.Empty;
+
+                        if (item.StorageType == 3) // 3 = Image
                         {
-                            var filePath = await _documentManagementServices.DownloadFile(item.FileId, item.FileId);
-                            string attachmentContent = await CommonHelper.ConvertFileToBase64(filePath);
-
-                            StralforsAdditionalDocumentReference attadr = new StralforsAdditionalDocumentReference();
-                            attadr.Id = new StralforsId() { Value = item.FileName };
-                            attadr.DocumentType = "layout";
-
-                            if (!string.IsNullOrEmpty(attachmentContent))
+                            attachmentContent = await CommonHelper.ConvertFileToBase64FromUrl(item.FileId);
+                        } else
+                        {
+                            var _docPDF = await _documentManagementServices.GetFilePath(item.FileId);
+                            if (_docPDF != null)
                             {
-                                StralforsEmbeddedDocumentBinaryObject attedbo = new StralforsEmbeddedDocumentBinaryObject();
-                                attedbo.MimeCode = resposeContentType;
-                                attedbo.Filename = item.FileName;
-                                attedbo.Value = attachmentContent;
-
-                                StralforsAttachment att = new StralforsAttachment() { EmbeddedDocumentBinaryObject = attedbo };
-                                attadr.Attachment = att;
-                                invoiceAttachments.Add(attadr);
+                                var filePath = await _documentManagementServices.DownloadFile(item.FileId, item.FileId);
+                                attachmentContent = await CommonHelper.ConvertFileToBase64(filePath);
                             }
                         }
 
+                        StralforsAdditionalDocumentReference attadr = new StralforsAdditionalDocumentReference();
+                        attadr.Id = new StralforsId() { Value = item.FileName };
+                        attadr.DocumentType = "layout";
+
+                        if (!string.IsNullOrEmpty(attachmentContent))
+                        {
+                            StralforsEmbeddedDocumentBinaryObject attedbo = new StralforsEmbeddedDocumentBinaryObject();
+                            attedbo.MimeCode = resposeContentType;
+                            attedbo.Filename = item.FileName;
+                            attedbo.Value = attachmentContent;
+
+                            StralforsAttachment att = new StralforsAttachment() { EmbeddedDocumentBinaryObject = attedbo };
+                            attadr.Attachment = att;
+                            invoiceAttachments.Add(attadr);
+                        }
                     }
                 }
 
@@ -350,21 +378,17 @@ namespace Avalia.Urdal.API.Services
                 StralforsPartyName asppn = !string.IsNullOrEmpty(commonSetting.PartyName) ? new StralforsPartyName() { Name = commonSetting.PartyName } : null;
 
                 StralforsPostalAddress asppa = new StralforsPostalAddress();
-                asppa.StreetName = commonSetting.StreetName ?? null;
-                asppa.CityName = commonSetting.CityName ?? null;
-                asppa.PostalZone = commonSetting.PostalZone ?? null;
+                asppa.StreetName = !string.IsNullOrEmpty(commonSetting.StreetName) ? commonSetting.StreetName.Trim() : null;
+                asppa.CityName = !string.IsNullOrEmpty(commonSetting.CityName) ? commonSetting.CityName.Trim() : null;
+                asppa.PostalZone = !string.IsNullOrEmpty(commonSetting.PostalZone) ? commonSetting.PostalZone.Trim() : null;
                 asppa.Country = new StralforsCountry() { IdentificationCode = "NO" };
 
                 StralforsPartyTaxScheme asppts = new StralforsPartyTaxScheme();
-                asppts.CompanyId = !string.IsNullOrEmpty(commonSetting.OrganizationNumber) ? new StralforsCompanyId() { Value = $"NO{commonSetting.OrganizationNumber.Trim()}MVA" } : null;
+                asppts.CompanyId = !string.IsNullOrEmpty(commonSetting.OrganizationNumber) ? new StralforsCompanyId() { Value = $"NO{commonSetting.OrganizationNumber.Trim()}MVA", SchemeId = "9909" } : null;
                 asppts.TaxScheme = new StralforsTaxScheme() { Id = "VAT" };
 
-                StralforsPartyTaxScheme asppts2 = new StralforsPartyTaxScheme();
-                asppts2.CompanyId = new StralforsCompanyId() { Value = "Foretaksregisteret" };
-                asppts2.TaxScheme = new StralforsTaxScheme() { Id = "TAX" };
-
                 StralforsPartyLegalEntity aspple = new StralforsPartyLegalEntity();
-                aspple.RegistrationName = commonSetting.PartyName ?? null;
+                aspple.RegistrationName = !string.IsNullOrEmpty(commonSetting.PartyName) ? commonSetting.PartyName.Trim() : null;
                 aspple.CompanyId = !string.IsNullOrEmpty(commonSetting.OrganizationNumber) ? new StralforsCompanyId() { SchemeId = "0192", Value = commonSetting.OrganizationNumber.Trim() } : null;
 
                 StralforsContact asppc = new StralforsContact();
@@ -378,7 +402,6 @@ namespace Avalia.Urdal.API.Services
                 aspparty.PartyName = !string.IsNullOrEmpty(commonSetting.PartyName) ? new List<StralforsPartyName> { asppn } : null;
                 aspparty.PostalAddress = asppa;
                 aspparty.PartyTaxScheme = asppts;
-                aspparty.PartyTaxScheme = asppts2;
                 aspparty.PartyLegalEntity = aspple;
                 aspparty.Contact = asppc;
 
@@ -392,36 +415,33 @@ namespace Avalia.Urdal.API.Services
 
                 // AccountingCustomerParty
                 StralforsParty acpparty = new StralforsParty();
+
                 string customerEmail = customer.Invoice_Email;
                 if (string.IsNullOrEmpty(customerEmail) || string.IsNullOrWhiteSpace(customerEmail))
                 {
                     customerEmail = customer.Email;
                 }
+                if (!string.IsNullOrEmpty(customerEmail))
+                {
+                    customerEmail = customerEmail.Trim().Replace(" ", "");
+                }
+
                 if (invoiceParams.IsEinvoice)
                 {
                     List<StralforsPartyIdentification> accpis = new List<StralforsPartyIdentification>();
-                    string customerPhone = !string.IsNullOrEmpty(customer.Phone) ? $"{(string.IsNullOrEmpty(customer.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : customer.Phone_Dialcode)}{customer.Phone}" : null;
-                    if (!string.IsNullOrEmpty(customerPhone))
-                    {
-                        // accpis.Add(new StralforsPartyIdentification() { Id = new StralforsId() { Value = "phone:" + customerPhone, SchemeId = "ZZZ" } });
-                    }
+                    string customerPhone = !string.IsNullOrEmpty(customer.Phone) ? $"{(string.IsNullOrEmpty(customer.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : customer.Phone_Dialcode.Trim().Replace(" ", ""))}{customer.Phone.Trim().Replace(" ", "")}" : null;
 
-                    if (!string.IsNullOrEmpty(customerEmail))
-                    {
-                        // accpis.Add(new StralforsPartyIdentification() { Id = new StralforsId() { Value = "email:" + customerEmail, SchemeId = "ZZZ" } });
-                    }
-
-                    StralforsPartyName acppn = !string.IsNullOrEmpty(customer.Name) ? new StralforsPartyName() { Name = customer.Name } : null;
+                    StralforsPartyName acppn = !string.IsNullOrEmpty(customer.Name) ? new StralforsPartyName() { Name = customer.Name.Trim() } : null;
 
                     StralforsPostalAddress acppa = new StralforsPostalAddress();
-                    acppa.StreetName = customerAddress.Address1 ?? null;
-                    acppa.CityName = customerAddress.City ?? null;
-                    acppa.PostalZone = customerAddress.PostCode ?? null;
+                    acppa.StreetName = !string.IsNullOrEmpty(customerAddress.Address1) ? customerAddress.Address1.Trim() : null;
+                    acppa.CityName = !string.IsNullOrEmpty(customerAddress.City) ? customerAddress.City.Trim() : null;
+                    acppa.PostalZone = !string.IsNullOrEmpty(customerAddress.PostCode) ? customerAddress.PostCode.Trim() : null;
                     acppa.Country = new StralforsCountry() { IdentificationCode = "NO" };
 
                     StralforsContact acppc = new StralforsContact();
-                    acppc.Name = customer.Name ?? null;
-                    acppc.Telephone = !string.IsNullOrEmpty(customer.Phone) ? $"{(string.IsNullOrEmpty(customer.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : customer.Phone_Dialcode)}{customer.Phone}" : null;
+                    acppc.Name = !string.IsNullOrEmpty(customer.Name) ? customer.Name.Trim() : null;
+                    acppc.Telephone = customerPhone;
                     acppc.ElectronicMail = customerEmail ?? null;
 
                     // acpparty.EndPointId = acpei;
@@ -436,41 +456,32 @@ namespace Avalia.Urdal.API.Services
                 else
                 {
                     List<StralforsPartyIdentification> accpis = new List<StralforsPartyIdentification>();
-                    if (!string.IsNullOrEmpty(commonSetting.OrganizationNumber))
+                    if (!string.IsNullOrEmpty(customer.OrganizationNumber))
                     {
-                        accpis.Add(new StralforsPartyIdentification() { Id = new StralforsId() { Value = commonSetting.OrganizationNumber.Trim(), SchemeId = "0192" } });
+                        accpis.Add(new StralforsPartyIdentification() { Id = new StralforsId() { Value = customer.OrganizationNumber.Trim(), SchemeId = "0192" } });
                     }
-                    string customerPhone = !string.IsNullOrEmpty(customer.Phone) ? $"{(string.IsNullOrEmpty(customer.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : customer.Phone_Dialcode)}{customer.Phone}" : null;
-                    if (!string.IsNullOrEmpty(customerPhone))
-                    {
-                        // accpis.Add(new StralforsPartyIdentification() { Id = new StralforsId() { Value = "phone:" + customerPhone, SchemeId = "ZZZ" } });
-                    }
+                    string customerPhone = !string.IsNullOrEmpty(customer.Phone) ? $"{(string.IsNullOrEmpty(customer.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : customer.Phone_Dialcode.Trim().Replace(" ", ""))}{customer.Phone.Trim().Replace(" ", "")}" : null;
 
-                    if (!string.IsNullOrEmpty(customerEmail))
-                    {
-                        // accpis.Add(new StralforsPartyIdentification() { Id = new StralforsId() { Value = "email:" + customerEmail, SchemeId = "ZZZ" } });
-                    }
-
-                    StralforsEndPointId acpei = !string.IsNullOrEmpty(commonSetting.OrganizationNumber) ? new StralforsEndPointId() { SchemeId = "0192", Value = commonSetting.OrganizationNumber.Trim() } : null;
-                    StralforsPartyName acppn = !string.IsNullOrEmpty(customer.Name) ? new StralforsPartyName() { Name = customer.Name } : null;
+                    StralforsEndPointId acpei = !string.IsNullOrEmpty(customer.OrganizationNumber) ? new StralforsEndPointId() { SchemeId = "0192", Value = customer.OrganizationNumber.Trim() } : null;
+                    StralforsPartyName acppn = !string.IsNullOrEmpty(customer.Name) ? new StralforsPartyName() { Name = customer.Name.Trim() } : null;
 
                     StralforsPostalAddress acppa = new StralforsPostalAddress();
-                    acppa.StreetName = customerAddress.Address1 ?? null;
-                    acppa.CityName = customerAddress.City ?? null;
-                    acppa.PostalZone = customerAddress.PostCode ?? null;
+                    acppa.StreetName = !string.IsNullOrEmpty(customer.Address) ? customer.Address.Trim() : null;
+                    acppa.CityName = !string.IsNullOrEmpty(customer.City) ? customer.City.Trim() : null;
+                    acppa.PostalZone = !string.IsNullOrEmpty(customer.PostCode) ? customer.PostCode.Trim() : null;
                     acppa.Country = new StralforsCountry() { IdentificationCode = "NO" };
 
                     StralforsPartyTaxScheme acppts = new StralforsPartyTaxScheme();
-                    acppts.CompanyId = !string.IsNullOrEmpty(commonSetting.OrganizationNumber) ? new StralforsCompanyId() { Value = $"NO{commonSetting.OrganizationNumber.Trim()}MVA" } : null;
+                    acppts.CompanyId = !string.IsNullOrEmpty(customer.OrganizationNumber) ? new StralforsCompanyId() { Value = $"NO{customer.OrganizationNumber.Trim()}MVA", SchemeId = "9909" } : null;
                     acppts.TaxScheme = new StralforsTaxScheme() { Id = "VAT" };
 
                     StralforsPartyLegalEntity acpple = new StralforsPartyLegalEntity();
-                    acpple.RegistrationName = customer.Name ?? null;
-                    acpple.CompanyId = !string.IsNullOrEmpty(commonSetting.OrganizationNumber) ? new StralforsCompanyId() { SchemeId = "0192", Value = commonSetting.OrganizationNumber.Trim() } : null;
+                    acpple.RegistrationName = !string.IsNullOrEmpty(customer.Name) ? customer.Name.Trim() : null;
+                    acpple.CompanyId = !string.IsNullOrEmpty(customer.OrganizationNumber) ? new StralforsCompanyId() { SchemeId = "0192", Value = customer.OrganizationNumber.Trim() } : null;
 
                     StralforsContact acppc = new StralforsContact();
-                    acppc.Name = customer.Name ?? null;
-                    acppc.Telephone = !string.IsNullOrEmpty(customer.Phone) ? $"{(string.IsNullOrEmpty(customer.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : customer.Phone_Dialcode)}{customer.Phone}" : null;
+                    acppc.Name = !string.IsNullOrEmpty(customer.Name) ? customer.Name.Trim() : null;
+                    acppc.Telephone = !string.IsNullOrEmpty(customer.Phone) ? $"{(string.IsNullOrEmpty(customer.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : customer.Phone_Dialcode.Trim().Replace(" ", ""))}{customer.Phone.Trim().Replace(" ", "")}" : null;
                     acppc.ElectronicMail = customerEmail ?? null;
 
                     acpparty.EndPointId = acpei;
@@ -493,20 +504,20 @@ namespace Avalia.Urdal.API.Services
                 {
                     Id = new StralforsId()
                     {
-                        SchemeId = "IBAN",
-                        Value = !string.IsNullOrEmpty(commonSettingForInvoiceDetail.Financial_Payment_Identifier) ? commonSettingForInvoiceDetail.Financial_Payment_Identifier.Replace(" ", "") : null
+                        SchemeId = "BBAN",
+                        Value = !string.IsNullOrEmpty(commonSettingForInvoiceDetail.Financial_Payment_Identifier) ? commonSettingForInvoiceDetail.Financial_Payment_Identifier.Trim().Replace(" ", "") : null
                     },
-                    FinancialInstitutionBranch = !string.IsNullOrEmpty(commonSettingForInvoiceDetail.Financial_Institution_Branch) ? new StralforsFinancialInstitutionBranch()
+                    FinancialInstitutionBranch = new StralforsFinancialInstitutionBranch()
                     {
                         FinancialInstitution = new StralforsFinancialInstitution()
                         {
                             Id = new StralforsId()
                             {
                                 SchemeId = "BIC",
-                                Value = commonSettingForInvoiceDetail.Financial_Institution_Branch ?? null
+                                Value = swiftCode
                             }
                         }
-                    } : null,
+                    },
                 };
 
                 //StralforsPaymentMean pm2 = new StralforsPaymentMean();
@@ -547,13 +558,18 @@ namespace Avalia.Urdal.API.Services
                     var getGroupedProducts = getInvoice.ListOfInvoiceItemEHF.GroupBy(x => x.Vat);
                     StralforsTaxAmount ta = new StralforsTaxAmount();
                     ta.CurrencyId = currency;
-                    ta.Value = getInvoice.GetInvoiceMVA.Value;
+                    ta.Value = sumMva;
 
                     List<StralforsTaxSubtotal> lts = new List<StralforsTaxSubtotal>();
                     foreach (var taxTag in getGroupedProducts)
                     {
                         var getPrice = taxTag.Sum(x => x.Sum_Ex_Vat ?? 0);
+                        getPrice = Math.Round((decimal)getPrice, 2, MidpointRounding.AwayFromZero);
+                        getPrice = invoiceParams.IsEinvoice ? Math.Abs(getPrice) : getPrice;
+
                         var getMVAAmount = (getPrice * taxTag.Key) / 100;
+                        getMVAAmount = Math.Round((decimal)getMVAAmount, 2, MidpointRounding.AwayFromZero);
+                        getMVAAmount = invoiceParams.IsEinvoice ? Math.Abs((decimal)getMVAAmount) : getMVAAmount;
 
                         string taxCode = "S";
                         if (taxTag.Key == 0)
@@ -578,7 +594,7 @@ namespace Avalia.Urdal.API.Services
                     tt.TaxSubtotal = lts;
                 }
                 invoice.TaxTotal = new List<StralforsTaxTotal>() { tt };
-
+                
                 // LegalMonetaryTotal
                 StralforsLegalMonetaryTotal lmt = new StralforsLegalMonetaryTotal();
                 lmt.LineExtensionAmount = new StralforsLineExtensionAmount() { CurrencyId = currency, Value = sumExVat };
@@ -618,9 +634,37 @@ namespace Avalia.Urdal.API.Services
                 IEnumerable<InvoiceItemEHF> invoiceItems = getInvoice.ListOfInvoiceItemEHF.ToList();
                 foreach (var invoiceItem in invoiceItems)
                 {
+                    var lineSumExVat = invoiceItem.Sum_Ex_Vat.Value;
+                    lineSumExVat = Math.Round(lineSumExVat, 2, MidpointRounding.AwayFromZero);
+                    lineSumExVat = invoiceParams.IsEinvoice ? Math.Abs(lineSumExVat) : lineSumExVat;
+
+                    var lineQty = invoiceItem.Qty ?? 0;
+                    lineQty = Math.Round(lineQty, 2, MidpointRounding.AwayFromZero);
+                    lineQty = invoiceParams.IsEinvoice ? Math.Abs(lineQty) : lineQty;
+
+                    var baseQty = 1;
+                    var basePrice = Math.Abs(lineSumExVat) / Math.Abs(lineQty);
+                    basePrice = Math.Round(basePrice, 2, MidpointRounding.AwayFromZero);
+
+                    //var basePrice = (decimal)0;
+                    //var invoiceItemObj = await _invoiceItemRepository.GetById(invoiceItem.InvoiceItem_Id);
+                    //if (invoiceItemObj != null)
+                    //{
+                    //    basePrice = (decimal)(invoiceItemObj.Base_Price);
+                    //}
+
                     var vat = invoiceItem.Vat ?? 0;
+                    vat = invoiceParams.IsEinvoice ? Math.Abs(vat) : vat;
+
                     var getPrice = (decimal)invoiceItem.Sum_Ex_Vat;
+                    getPrice = invoiceParams.IsEinvoice ? Math.Abs(getPrice) : getPrice;
+
                     var getMVAAmount = (getPrice * vat) / 100;
+                    getMVAAmount = invoiceParams.IsEinvoice ? Math.Abs(getMVAAmount) : getMVAAmount;
+
+                    var lineIncVat = getPrice + getMVAAmount;
+                    lineIncVat = Math.Round(lineIncVat, 2, MidpointRounding.AwayFromZero);
+
                     string taxCode = "S";
                     if (vat == 0)
                     {
@@ -632,14 +676,14 @@ namespace Avalia.Urdal.API.Services
                     line.InvoicedQuantity = new StralforsInvoicedQuantity()
                     {
                         UnitCode = !string.IsNullOrEmpty(invoiceItem.UnitName) ? GetUnitValue(invoiceItem.UnitName) : "STK",
-                        Value = (decimal)invoiceItem.Qty
+                        Value = lineQty
                     };
-                    line.LineExtensionAmount = new StralforsLineExtensionAmount() { CurrencyId = currency, Value = (decimal)invoiceItem.Sum_Ex_Vat };
+                    line.LineExtensionAmount = new StralforsLineExtensionAmount() { CurrencyId = currency, Value = lineSumExVat };
                     line.Item = new StralforsItem()
                     {
-                        Description = (!string.IsNullOrEmpty(invoiceItem.Comments) && !string.IsNullOrWhiteSpace(invoiceItem.Comments)) ? invoiceItem.Comments : null,
+                        Description = (!string.IsNullOrEmpty(invoiceItem.Comments) && !string.IsNullOrWhiteSpace(invoiceItem.Comments)) ? invoiceItem.Comments.Trim() : null,
                         Name = invoiceItem.ProductDescription.Trim(),
-                        SellersItemIdentification = new StralforsSellersItemIdentification() { id = invoiceItem.Number },
+                        SellersItemIdentification = new StralforsSellersItemIdentification() { id = !string.IsNullOrEmpty(invoiceItem.Number) ? invoiceItem.Number.Trim() : "NA" },
                         ClassifiedTaxCategory = new StralforsClassifiedTaxCategory()
                         {
                             Id = taxCode,
@@ -647,16 +691,32 @@ namespace Avalia.Urdal.API.Services
                             TaxScheme = new StralforsTaxScheme()
                             {
                                 Id = "VAT"
-                            }
+                            },
+                            TaxExemptionReason = taxCode == "E" ? "MVA fritt" : null
                         }
                     };
                     line.Price = new StralforsPrice()
                     {
-                        PriceAmount = new StralforsPriceAmount() { CurrencyId = currency, Value = Math.Abs(invoiceItem.Sum_Ex_Vat.Value) },
-                        BaseQuantity = new StralforsBaseQuantity() { Value = Math.Abs(invoiceItem.Qty ?? 0), UnitCode = !string.IsNullOrEmpty(invoiceItem.UnitName) ? GetUnitValue(invoiceItem.UnitName) : "STK" }
+                        PriceAmount = new StralforsPriceAmount() { CurrencyId = currency, Value = Math.Abs(basePrice) },
+                        BaseQuantity = new StralforsBaseQuantity() { Value = Math.Abs(baseQty), UnitCode = !string.IsNullOrEmpty(invoiceItem.UnitName) ? GetUnitValue(invoiceItem.UnitName) : "STK" }
                     };
-                    line.TaxExclusiveAmount = new StralforsTaxExclusiveAmount() { CurrencyId = currency, Value = Math.Abs(invoiceItem.Sum_Ex_Vat.Value) };
-                    line.TaxInclusiveAmount = new StralforsTaxInclusiveAmount() { CurrencyId = currency, Value = Math.Abs(getPrice + getMVAAmount) };
+                    line.TaxExclusiveAmount = new StralforsTaxExclusiveAmount() { CurrencyId = currency, Value = lineSumExVat };
+                    line.TaxInclusiveAmount = new StralforsTaxInclusiveAmount() { CurrencyId = currency, Value = lineIncVat };
+
+                    // check if there are difference between (qty * baseprice) and (total / qty)
+                    var fromBasePriceTotal = Math.Round(lineQty * basePrice, 2, MidpointRounding.AwayFromZero);
+                    if (fromBasePriceTotal != lineSumExVat)
+                    {
+                        var chargeAmount = Math.Round(lineSumExVat - fromBasePriceTotal, 2, MidpointRounding.AwayFromZero);
+
+                        StralforsAllowanceCharge allowanceCharge = new StralforsAllowanceCharge();
+                        allowanceCharge.ChargeIndicator = true;
+                        allowanceCharge.AllowanceChargeReason = "RoundingAdjustment";
+                        allowanceCharge.Amount = new StralforsAmount() { CurrencyId = currency, Value = chargeAmount };
+
+                        line.AllowanceCharge = new List<StralforsAllowanceCharge>() { allowanceCharge };
+                    }
+
                     lineItems.Add(line);
                     count++;
                 }
@@ -674,20 +734,23 @@ namespace Avalia.Urdal.API.Services
                     if (invoiceParams.IsEinvoice)
                     {
                         if (channels.Contains("eInvoice")) allowedChannels.Add("eInvoice");
+                        if (!string.IsNullOrEmpty(customerEmail) && channels.Contains("eMail")) allowedChannels.Add("eMail");
                         if (channels.Contains("WeMailNO")) allowedChannels.Add("WeMailNO");
                     }
                     else
                     {
                         if (channels.Contains("EDI")) allowedChannels.Add("EDI");
+                        if (!string.IsNullOrEmpty(customerEmail) && channels.Contains("eMail")) allowedChannels.Add("eMail");
                         if (channels.Contains("WeMailNO")) allowedChannels.Add("WeMailNO");
                     }
                 }
 
-
+                var tenantCompanyName = !string.IsNullOrEmpty(commonSetting.PartyName) ? commonSetting.PartyName.Trim() : null;
                 var channelMetadata = new StralforsChannelMetadata();
                 foreach (var channel in allowedChannels)
                 {
-                    SetProperty(channelMetadata, channel, loadChannel(channel, customer, customerAddress));
+                    var channelObj = await loadChannel(channel, customer, customerAddress, tenantCompanyName, getInvoice.InvoiceEHF.Id, invoice.Id);
+                    SetProperty(channelMetadata, channel, channelObj);
                 }
 
                 documentHeader.ChannelPriority = allowedChannels;
@@ -696,10 +759,19 @@ namespace Avalia.Urdal.API.Services
                 {
                     StandardId = 0,
                 };
+                documentHeader.SubCustomer = new StralforsSubCustomer()
+                {
+                    SubcustomerNr = !string.IsNullOrEmpty(commonSetting.OrganizationNumber) ? commonSetting.OrganizationNumber.Trim() : null,
+                    SubcustomerName = !string.IsNullOrEmpty(commonSetting.PartyName) ? commonSetting.PartyName.Trim() : null
+                };
 
                 document.DocumentHeader = documentHeader;
                 document.Invoice = invoice;
                 root.Document = document;
+
+                // Create file for reference
+                var jsonData = JsonConvert.SerializeObject(root);
+                CreateJsonFile(getInvoice.InvoiceEHF.Number, jsonData);
 
                 StralforsResponse response = await MakeAPIRequest("POST", $"{url}", root);
                 if (!response.Status)
@@ -716,8 +788,14 @@ namespace Avalia.Urdal.API.Services
                     string mailBody = $"Hi, the Stralfors EHF generation for the invoice {getInvoice.InvoiceEHF.Number} failed with following error: <br/><br/>";
                     foreach (var error in errors)
                     {
-                        mailBody += error + "<br/>";
+                        mailBody += HttpUtility.HtmlEncode(error) + "<br/>";
                     }
+
+                    mailBody += "<br/><br/>";
+                    mailBody += "=====================================================================================";
+                    mailBody += "<br/><br/>Json Data:<br/><br/>";
+                    mailBody += JsonConvert.SerializeObject(root);
+
                     MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From,
                         supportTeams, null, null, subject, mailBody, null);
                 }
@@ -876,7 +954,7 @@ namespace Avalia.Urdal.API.Services
             return messages;
         }
 
-        private static dynamic loadChannel(string name, Customer customer, CustomerAddress customerAddress)
+        private async Task<dynamic> loadChannel(string name, Customer customer, CustomerAddress customerAddress, string companyName, int invoiceId, string invoiceNumber)
         {
             StralforsAdditionalLookupParameters alp = new StralforsAdditionalLookupParameters();
 
@@ -887,22 +965,40 @@ namespace Avalia.Urdal.API.Services
             }
             if (!string.IsNullOrEmpty(customerEmail))
             {
-                alp.ElectronicMail = customerEmail;
+                alp.ElectronicMail = customerEmail.Trim().Replace(" ", "");
             }
 
-            string customerPhone = !string.IsNullOrEmpty(customer.Phone) ? $"{(string.IsNullOrEmpty(customer.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : customer.Phone_Dialcode)}{customer.Phone}" : null;
+            string customerPhone = !string.IsNullOrEmpty(customer.Phone) ? $"{(string.IsNullOrEmpty(customer.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : customer.Phone_Dialcode.Trim().Replace(" ", ""))}{customer.Phone.Trim().Replace(" ", "")}" : null;
             if (customerPhone != null)
             {
                 alp.Telephone = customerPhone;
             }
 
-            if (!string.IsNullOrEmpty(customerAddress.PostCode)) alp.PostalZone = customerAddress.PostCode;
+            if (!string.IsNullOrEmpty(customerAddress.PostCode)) alp.PostalZone = customerAddress.PostCode.Trim().Replace(" ", "");
 
             switch (name)
             {
                 case "eBrevWeMail": return new StralforsEBrevWeMail();
-                case "WeMailNO": return new StralforsWeMailNO();
-                case "eMail": return new StralforsEMail();
+                case "WeMailNO":
+                    {
+                        StralforsWeMailNO channel = new StralforsWeMailNO();
+                        channel.Color = true;
+                        return channel;
+                    }
+                case "eMail":
+                    {
+                        string[] content = await getInvoiceEMail(invoiceId);
+                        StralforsEMail channel = new StralforsEMail();
+                        StralforsTemplate template = new StralforsTemplate();
+                        template.StandardId = 1;
+
+                        channel.Subject = $"Faktura {invoiceNumber} fra {companyName}";
+                        channel.EmailBody = content[0] ?? string.Empty;
+                        channel.EmailSignatureText = content[1] ?? string.Empty;
+                        channel.UseLayoutAsAttachment = true;
+                        channel.Template = template;
+                        return channel;
+                    }
                 case "eInvoice":
                     {
                         StralforsEInvoice channel = new StralforsEInvoice();
@@ -915,7 +1011,17 @@ namespace Avalia.Urdal.API.Services
                 case "Digipost": return new StralforsDigipost();
                 case "Custom": return new StralforsCustom();
                 case "SMS": return new StralforsSms();
-                case "EDI": return new StralforsEdi();
+                case "EDI":
+                    {
+                        return new StralforsEdi()
+                        {
+                            SenderEdiAddressId = new StralforsSenderEdiAddressId()
+                            {
+                                SchemeId = "0192",
+                                Value = "926918281"// Avalia Digital AS Org number
+                            }
+                        };
+                    }
             }
 
             return null;
@@ -1000,6 +1106,92 @@ namespace Avalia.Urdal.API.Services
                 return (TProperty)propertyInfo.GetValue(obj);
             }
             return default;
+        }
+
+        private void CreateJsonFile(string invoiceNumber, string data)
+        {
+            var domain = _authServices.GetDomain();
+            var jsonPath = $"{_configuration["FilesStorageLocation"]}StralforsInvoiceJSON/{_authServices.GetDomain()}/";
+            string fileName = $"{invoiceNumber}.txt";
+
+            if (!Directory.Exists(jsonPath))
+            {
+                Directory.CreateDirectory(jsonPath);
+            }
+            jsonPath = jsonPath + fileName;
+
+            if (System.IO.File.Exists(jsonPath))
+            {
+                System.IO.File.Delete(jsonPath);
+            }
+
+            try
+            {
+                File.WriteAllText(jsonPath, data);
+            }
+            catch (Exception ex)
+            {
+                _loggerManager.LogError(ex.ToString());
+            }
+        }
+
+        private async Task<string[]> getInvoiceEMail(int id)
+        {
+            MailContentGetModel mailBodyModel = new MailContentGetModel();
+            mailBodyModel.RecordId = id;
+            mailBodyModel.Action = "invoice_send_invoice";
+            mailBodyModel.Module = (int)ModuleIdConstants.INVOICE;
+            string body = await _defaultMailContentServices.GetBodyContent(mailBodyModel, true);
+
+            MailContentGetModel mailSignatureModel = new MailContentGetModel();
+            mailSignatureModel.Action = Constants.STANDARD_FOOTER;
+            string signature = await _defaultMailContentServices.GetBodyContent(mailSignatureModel, true);
+
+            return new string[] { ToPlainText(body), ToPlainText(signature) };
+        }
+
+        private string ToPlainText(string html)
+        {
+            if (string.IsNullOrWhiteSpace(html))
+                return string.Empty;
+
+            var doc = new HtmlDocument();
+            doc.LoadHtml(html);
+
+            // 1) Replace all <br> with "\n"
+            var brs = doc.DocumentNode.SelectNodes("//br") ?? Enumerable.Empty<HtmlNode>();
+            foreach (var br in brs)
+                br.ParentNode.ReplaceChild(doc.CreateTextNode(Environment.NewLine), br);
+
+            // 2) Insert newline after each </p> (and other block tags if you like)
+            var blocks = doc.DocumentNode.SelectNodes("//p") ?? Enumerable.Empty<HtmlNode>();
+            foreach (var p in blocks)
+                p.ParentNode.InsertAfter(doc.CreateTextNode(Environment.NewLine), p);
+
+            // 3) Extract the raw text
+            var text = doc.DocumentNode.InnerText;
+
+            // 4) Decode HTML entities
+            text = WebUtility.HtmlDecode(text);
+
+            // 5) Normalize multiple newlines (optional)
+            text = Regex.Replace(text, @"\n{2,}", "\n\n");
+
+            return text.Trim();
+        }
+
+        private async Task<string> GetActionId()
+        {
+            var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
+            var config = _stralforsAPIConfiguration;
+
+            string actionId = config.ActionId;
+            if (systemConfig != null && !string.IsNullOrEmpty(systemConfig.InvoiceStralforsActionId))
+            {
+                actionId = systemConfig.InvoiceStralforsActionId.Trim();
+            }
+
+            return actionId;
         }
     }
 }

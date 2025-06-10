@@ -12,6 +12,7 @@ namespace Avalia.Urdal.DTO.Projections
     {
         public virtual string Number { get; set; }
         public virtual string Serial_Number { get; set; }
+        public virtual string Barcode { get; set; }
     }
 
     public class DTO_EquipmentSimplifiedModelWithMachine: DTO_EquipmentSimplifiedModel
@@ -26,8 +27,6 @@ namespace Avalia.Urdal.DTO.Projections
     public class DTO_EquipmentSimplifiedModelWithBarcodeAndMachine : DTO_EquipmentSimplifiedModel
     {
         public virtual string Machine { get; set; }
-
-        public virtual string Barcode { get; set; }
     }
 
     public class DTO_EquipmentSimplifiedModelForOverAllReport : DTO_EquipmentSimplifiedModelWithBarcodeAndMachine

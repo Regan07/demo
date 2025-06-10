@@ -7,6 +7,7 @@ using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO.Projections;
 using Microsoft.Extensions.Configuration;
+using Newtonsoft.Json;
 using StackExchange.Redis;
 using System;
 using System.Collections.Generic;
@@ -34,6 +35,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<ServiceContract> _serviceContractRepository;
         private readonly IDBRepository<ServiceContractFixedPriceAgreement> _serviceContractFixedPriceAgreementRepository;
         private readonly IDBRepository<DAL.Models.Translation> _translationRepository;
+        private readonly IDBRepository<OrderOverview> _orderOverviewRepository;
 
         private readonly ICurrencyServices _currencyServices;
         private readonly IStockServices _stockServices;
@@ -61,6 +63,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<ServiceContract> serviceContractRepository,
             IDBRepository<ServiceContractFixedPriceAgreement> serviceContractFixedPriceAgreementRepository,
             IDBRepository<DAL.Models.Translation> translationRepository,
+            IDBRepository<OrderOverview> orderOverviewRepository,
 
             IAuthServices authServices,
             ICurrencyServices currencyServices,
@@ -97,6 +100,7 @@ namespace Avalia.Urdal.API.Services
             _documentManagementServices = documentManagementServices;
             _overviewServices = overviewServices;
             _warehouseServices = warehouseServices;
+            _orderOverviewRepository = orderOverviewRepository;
         }
         public async Task<bool> BulkAddProductsToOrderOverview(int id, List<OrderProduct> list, bool allowAutoPick, bool adjustStockFromSupplierInvoice, bool fromVismaLakksSync)
         {
@@ -197,9 +201,13 @@ namespace Avalia.Urdal.API.Services
                         if (supplierInvoices != null && supplierInvoices.Count() > 0)
                         {
                             var supplierInvoice = supplierInvoices.FirstOrDefault(x => x.SupplierInvoiceId == list[i].Supplier_InvoiceId);
-                            if (supplierInvoice != null && !string.IsNullOrEmpty(supplierInvoice.InvoiceDate))
+                            if (supplierInvoice != null )
                             {
-                                list[i].DateUsed = CommonHelper.ParseStringToDate(supplierInvoice.InvoiceDate, "yyyy-MM-dd");
+                                list[i].FieldOfExpertiseId = supplierInvoice.FieldOfExpertiseId;
+                                if(!string.IsNullOrEmpty(supplierInvoice.InvoiceDate))
+                                {
+                                    list[i].DateUsed = CommonHelper.ParseStringToDate(supplierInvoice.InvoiceDate, "yyyy-MM-dd");
+                                }
                             }
                         }
                     }
@@ -339,7 +347,8 @@ namespace Avalia.Urdal.API.Services
                 }
             }
             var getAutoPackedId = await getPackedIdFromRedis(keyName);
-            var packedObj = await _overviewServices.SavePackingList(orderId, getAutoPackedId, packingListSaveModels);
+            var resultModel = await _overviewServices.SavePackingList(orderId, getAutoPackedId, packingListSaveModels);
+            var packedObj = resultModel.PackingList;
             await autoPickProductsWhenAddedFromPWA(packedObj.Id, keyName);
         }
 
@@ -409,7 +418,125 @@ namespace Avalia.Urdal.API.Services
             return item;
         }
 
-        public async Task<bool> CreateFixedPriceRow(int orderId, int userId, List<OrderOverview> orderOverviews)
+        private void getChildrenForPackages(List<OrderOverview> records, List<OrderOverview> allRecords, List<OrderOverview> finalList)
+        {
+            foreach (var item in records)
+            {
+                if (item.IsPackage == true)
+                {
+                    List<OrderOverview> getChildRecords = new List<OrderOverview>();
+                    _overviewServices.GetAllChildrenForParent(allRecords.ToList(), item, getChildRecords);
+
+                    var existingIds = new HashSet<int>(finalList.Select(x => x.Id));
+
+                    foreach (var record in getChildRecords)
+                    {
+                        if (existingIds.Add(record.Id))
+                        {
+                            finalList.Add(record);
+                        }
+                    }
+                }
+            }
+        }
+
+        public async Task<List<NonNegativeProductInfo>> CheckIfAnyNonNegativeStockAvailable(int orderId, List<int> specificOrderLines)
+        {
+            var orderOverviewsResult = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderId && x.Product_Id != null && x.Product_Id != 0 &&
+                (x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT || x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_DRAINFILL) &&
+                (x.Invoice_Id == null || x.Invoice_Id == 0) && x.Is_Excluded_From_Invoice != true && x.Is_Excluded != true);
+
+            var records = CommonHelper.Clone(orderOverviewsResult);
+            if (specificOrderLines != null && specificOrderLines.Any())
+            {
+                records = records.Where(x => specificOrderLines.Contains(x.Id)).ToList();
+            }
+
+            var finalList = records.ToList();
+
+            if (orderOverviewsResult.Any())
+            {
+                getChildrenForPackages(records.ToList(), orderOverviewsResult.ToList(), finalList);
+            }
+
+            finalList = finalList.Where(x => x.IsPackedAndStockAdjusted != true).ToList();
+
+            List<int> productIds = finalList.Where(x => x.Product_Id != 0).Select(x => x.Product_Id ?? 0).ToList();
+
+            var products = await _productsRepository.GetMultipleWithProjection<DTO_ProductSimplifiedModelWithMinStockAndBatchRequired>(x => x.StockItem == true && x.IsNegativeStockNotAllowed == true && productIds.Contains(x.Id));
+
+            if (products == null || products.Count() == 0)
+            {
+                return new List<NonNegativeProductInfo>();
+            }
+
+            var warehouseLocations = await _warehouseLocationRepository.GetAll();
+            var warehouses = await _warehousesRepository.GetAll();
+
+            StockListFilter paginationRequest = new StockListFilter();
+            paginationRequest.ProductIds = productIds;
+            var stockData = await _stockServices.GetStockDataForProducts(paginationRequest);
+
+            List<NonNegativeProductInfo> nonNegativeProductInfos = new List<NonNegativeProductInfo>();
+
+            if (finalList != null && finalList.Any())
+            {
+                for (int i = 0; i < finalList.Count(); i++)
+                {
+                    var orderOverview = finalList.ElementAt(i);
+                    var productObj = products.FirstOrDefault(x => x.Id == orderOverview.Product_Id);
+                    if (productObj != null)
+                    {
+                        decimal availableQty = 0;
+                        var stockInfo = stockData.FirstOrDefault(x => x.ProductId == orderOverview.Product_Id);
+                        if (stockInfo != null && stockInfo.StocksPerLocation != null)
+                        {
+                            if (productObj.BatchRequired == true && !string.IsNullOrEmpty(orderOverview.BatchNumber))
+                            {
+                                var requiredBatches = JsonConvert.DeserializeObject<List<string>>(orderOverview.BatchNumber);
+                                availableQty = stockInfo.StocksPerLocation.Where(x => x.WarehouseId == orderOverview.WarehouseId && x.LocationId == orderOverview.LocationId && x.ReceivedOrderWithBatches != null).SelectMany(x => x.ReceivedOrderWithBatches.Where(b => requiredBatches.Contains(b.BatchNumber))).Sum(b => b.OnStock ?? 0);
+                            }
+                            else
+                            {
+                                var stockPerLocations = stockInfo.StocksPerLocation.Where(x => x.WarehouseId == orderOverview.WarehouseId && x.LocationId == orderOverview.LocationId);
+                                if (stockPerLocations.Any())
+                                {
+                                    availableQty = stockPerLocations.Sum(x => x.OnStock);
+                                }
+                            }
+                        }
+
+                        if (availableQty < orderOverview.To_Invoice)
+                        {
+                            var warehouseObj = warehouses.FirstOrDefault(x => x.Id == orderOverview.WarehouseId);
+                            var locationObj = warehouseLocations.FirstOrDefault(x => x.Id == orderOverview.LocationId);
+
+                            NonNegativeProductInfo nonNegativeProduct = new NonNegativeProductInfo();
+                            nonNegativeProduct.OrderOverviewId = orderOverview.Id;
+                            nonNegativeProduct.OrderOverviewIndex = orderOverview.Order_Index ?? 0;
+                            nonNegativeProduct.ProductId = productObj.Id;
+                            nonNegativeProduct.ProductNumber = orderOverview.Number;
+                            nonNegativeProduct.ProductDescription = orderOverview.Description;
+                            nonNegativeProduct.Qty = orderOverview.To_Invoice;
+                            nonNegativeProduct.OnStock = availableQty;
+                            if (warehouseObj != null)
+                            {
+                                nonNegativeProduct.Warehouse = warehouseObj.Name;
+                            }
+                            if (locationObj != null)
+                            {
+                                nonNegativeProduct.Location = locationObj.Name;
+                            }
+
+                            nonNegativeProductInfos.Add(nonNegativeProduct);
+                        }
+                    }
+                }
+            }
+            return nonNegativeProductInfos;
+        }
+
+        public async Task<bool> CreateFixedPriceRow(int orderId, int userId, List<OrderOverview> orderOverviews, bool useOrderTypeInName = false)
         {
             var orderObj = await _ordersRepository.GetById(orderId);
             var lang = _authServices.GetSystemLang();
@@ -420,7 +547,7 @@ namespace Avalia.Urdal.API.Services
             // generate fixed price row description
             if (orderOverviews.Count > 0)
             {
-                if (orderOverviews.Count > 1)
+                if (orderOverviews.Count > 1 || useOrderTypeInName)
                 {
                     OrderType orderTypeObj = await _orderTypeRepository.GetById((int)orderObj.Type_Id);
                     if (orderTypeObj != null)
