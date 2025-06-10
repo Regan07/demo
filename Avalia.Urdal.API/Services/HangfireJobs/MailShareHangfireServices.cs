@@ -1430,33 +1430,15 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             }
         }
 
-        private Dictionary<string, object> prepareSharePointProperties(SharePointSetting setting, List<SharePointPropertySaveModel> formProperties)
-        {
-            Dictionary<string, object> properties = new Dictionary<string, object>();
-
-            if (setting != null && !string.IsNullOrEmpty(setting.Properties))
-            {
-                List<string> sp_properties = JsonConvert.DeserializeObject<List<string>>(setting.Properties);
-
-                if (sp_properties != null && sp_properties.Count > 0)
-                {
-                    foreach (var sp_prop in sp_properties)
-                    {
-                        var propObj = formProperties.FirstOrDefault(x => x.Name == sp_prop);
-                        if (propObj != null)
-                        {
-                            properties.Add(propObj.Name, propObj.Value);
-                        }
-                    }
-                }
-            }
-            return properties;
-        }
-
         [AutomaticRetry(Attempts = 0)]
         public async Task DoBulkInspectionChecklistsShare(ShareInspectionChecklistAttachment model, string dbName, int userId)
         {
             var tenant = await getTenantByDbName(dbName);
+
+            if (tenant == null) return;
+
+            ISmtpMailboxServices smtpMailboxServices = new SmtpMailboxServices(_smtpConfiguration, _configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            var smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
 
             NotificationSaverServices notificationSaverServices = new NotificationSaverServices(_configuration, _connectionStringProvider, _backgroundActionsManager, tenant);
 
@@ -1572,7 +1554,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     var fromUser = model.FromMailAddress;
                     if (string.IsNullOrEmpty(fromUser))
                     {
-                        fromUser = _smtpConfiguration.From;
+                        fromUser = smtpConfiguration.From;
                     }
 
                     string body = string.Empty;
@@ -1599,7 +1581,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     body = body.Replace("{LinkOrButtonToDownloadFile}", downloadUrl);
                     body = body.Replace("{standard_footer}", standardFooter);
 
-                    var mailId = await MailSender.SendMailByApiKey(_smtpConfiguration, fromUser, model.To, model.Cc, model.Bcc, model.Subject, body, null);
+                    var mailId = await MailSender.SendMailByApiKey(smtpConfiguration, fromUser, model.To, model.Cc, model.Bcc, model.Subject, body, null);
 
                     //add notification
                     await notificationSaverServices.AddNotification("Multiple Inspections mail sent", userId, 0, 0, Constants.NOTIFICATION_STATUS_DOWNLOAD_READY, fileUrl);
