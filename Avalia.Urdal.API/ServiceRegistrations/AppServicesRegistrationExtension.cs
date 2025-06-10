@@ -222,6 +222,7 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IFIFOCostCalculationServices, FIFOCostCalculationServices>();
             services.AddScoped<IShopifyFixedPriceFromDiscountMatrixHangfireServices, ShopifyFixedPriceFromDiscountMatrixHangfireServices>();
             services.AddScoped<IShopifyStockHangfireServices, ShopifyStockHangfireServices>();
+            services.AddScoped<IShopifyCustomerServicesNew, ShopifyCustomerServicesNew>();
         }
     }
 }

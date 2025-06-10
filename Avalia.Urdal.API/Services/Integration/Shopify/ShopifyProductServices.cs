@@ -32,6 +32,7 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
         private readonly IDBRepository<ShopifyCollection> _shopifyCollectionRepository;
         private readonly IDBRepository<SalesAccount> _saleAccountRepository;
         private readonly IDBRepository<ProductGroup> _productGroupRepository;
+        private readonly IDBRepository<ProductEarningGroup> _productEarningGroupRepository;
         private readonly IDBRepository<ShopifyProductVariant> _shopifyProductVariantRepository;
         private readonly IAdminDBRepository<Tenant> _tenantsRepository;
 
@@ -52,6 +53,7 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
             IDBRepository<SalesAccount> saleAccountRepository,
             IDBRepository<ProductGroup> productGroupRepository,
             IDBRepository<ShopifyProductVariant> shopifyProductVariantRepository,
+            IDBRepository<ProductEarningGroup> productEarningGroupRepository,
             IAdminDBRepository<Tenant> tenantsRepository,
             IShopifyHelperServices shopifyHelperServices,
             IConfiguration configuration,
@@ -69,6 +71,7 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
             _saleAccountRepository = saleAccountRepository;
             _productGroupRepository = productGroupRepository;
             _shopifyProductVariantRepository = shopifyProductVariantRepository;
+            _productEarningGroupRepository = productEarningGroupRepository;
             _tenantsRepository = tenantsRepository;
 
             _shopifyHelperServices = shopifyHelperServices;
@@ -98,6 +101,7 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
             _saleAccountRepository = new DBRepository<SalesAccount>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
             _productGroupRepository = new DBRepository<ProductGroup>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
             _shopifyProductVariantRepository = new DBRepository<ShopifyProductVariant>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
+            _productEarningGroupRepository = new DBRepository<ProductEarningGroup>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
             _tenantsRepository = new AdminDBRepository<Tenant>(configuration);
 
             _shopifyHelperServices = shopifyHelperServices;
@@ -388,6 +392,8 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
                     var config = await _shopifyHelperServices.GetConfiguration();
                     ProductService productService = new ProductService(config.ShopUrl, config.AccessToken);
 
+                    var productEarningGroups = await _productEarningGroupRepository.GetAll();
+
                     if (digitoolProduct.ShopifyId != null && digitoolProduct.ShopifyId > 0)
                     {
                         try
@@ -408,6 +414,16 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
                     product.Vendor = tenantName;//as said by Vitali #21956
                     product.BodyHtml = digitoolProduct.ShopifyDescription;
                     product.Status = digitoolProduct.IsActiveOnShopify == true ? "active" : "draft";
+                    product.PublishedScope = "web";
+                    product.PublishedAt = DateTime.Now;
+
+                    var earningGroup = productEarningGroups.FirstOrDefault(x => x.Id == digitoolProduct.EarningGroupId);
+                    if (earningGroup != null)
+                    {
+                        string optimizedPriorityName = CommonHelper.getSafeNameForSharepoint(earningGroup.Name);
+                        optimizedPriorityName = CommonHelper.ReplaceAllSpecialCharsWithUnderscore(optimizedPriorityName);
+                        product.Tags = optimizedPriorityName?.Trim();
+                    }
 
                     if (digitoolProduct.Group_Id != null && digitoolProduct.Group_Id != 0)
                     {

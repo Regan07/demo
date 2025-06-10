@@ -1410,12 +1410,6 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
             }
 
-            // Remove from fixedprice if old earning group is modified!
-            if (earningGroupsHasToBeRemoved != null && earningGroupsHasToBeRemoved.Count > 0)
-            {
-                await removeFixedPriceToShopify(tenant, earningGroupsHasToBeRemoved, shopifyPriceSyncServices);
-            }
-
             //sync to shopbox and opencart
             if (importedProducts != null && importedProducts.Count > 0)
             {
@@ -1445,25 +1439,6 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 foreach (var batch in batchedProductIds)
                 {
                     Hangfire.BackgroundJob.Enqueue(() => shopifyPriceSyncServices.AddOrUpdateProductsToCatalog(tenant.DBName, batch));
-                }
-            }
-        }
-
-        private async Task removeFixedPriceToShopify(Tenant tenant, List<Product> earnigGroupsHasToBeRemoved, IShopifyFixedPriceFromDiscountMatrixHangfireServices shopifyPriceSyncServices)
-        {
-            var _enabledIntegrations = await getEnabledIntegrations(tenant);
-            if (_enabledIntegrations.Contains(Integrations.SHOPIFY))
-            {
-                var groupByEarning = earnigGroupsHasToBeRemoved.GroupBy(x => x.EarningGroupId).ToList();
-
-                foreach (var item in groupByEarning)
-                {
-                    List<int> productIds = item.Select(x => x.Id).ToList();
-                    var batchedProductIds = productIds.Select((id, index) => new { id, index }).GroupBy(x => x.index / 100).Select(g => g.Select(x => x.id).ToList()).ToList();
-                    foreach (var batch in batchedProductIds)
-                    {
-                        Hangfire.BackgroundJob.Enqueue(() => shopifyPriceSyncServices.RemoveProductsFromOldGroup(tenant.DBName, item.Key ?? 0, batch));
-                    }
                 }
             }
         }
