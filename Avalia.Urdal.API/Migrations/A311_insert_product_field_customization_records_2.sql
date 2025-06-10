@@ -1,6 +1,8 @@
 ﻿
 Delete from [FieldCustomization] Where Module = 'product'
 
+Go
+
 INSERT INTO [dbo].[FieldCustomization] ([Module], [FieldName], [Label], [OrderIndex], [IsVisible], [IsVisibleInPwa], [IsRequired], [Type])
 VALUES 
     ('product', 'number', 'message.product.number', 1, 1, 1, 1, 'field'),
