@@ -466,7 +466,7 @@ namespace Avalia.Urdal.API.Controllers
                 var newEarningGroupId = newObj.EarningGroupId;
                 if (oldEarningGroupId != newEarningGroupId)
                 {
-                    await _syncForIntegrations.On_ProductUpdateWhenGroupModified(newObj, oldEarningGroupId ?? 0);
+                   // await _syncForIntegrations.On_ProductUpdateWhenGroupModified(newObj, oldEarningGroupId ?? 0);
                 }
 
                 // check if the SalePrice is modified, if yes then consider to update it on Shopify discount sync!

@@ -32,6 +32,7 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
         private readonly IDBRepository<ShopifyCollection> _shopifyCollectionRepository;
         private readonly IDBRepository<SalesAccount> _saleAccountRepository;
         private readonly IDBRepository<ProductGroup> _productGroupRepository;
+        private readonly IDBRepository<ProductEarningGroup> _productEarningGroupRepository;
         private readonly IDBRepository<ShopifyProductVariant> _shopifyProductVariantRepository;
         private readonly IAdminDBRepository<Tenant> _tenantsRepository;
 
@@ -52,6 +53,7 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
             IDBRepository<SalesAccount> saleAccountRepository,
             IDBRepository<ProductGroup> productGroupRepository,
             IDBRepository<ShopifyProductVariant> shopifyProductVariantRepository,
+            IDBRepository<ProductEarningGroup> productEarningGroupRepository,
             IAdminDBRepository<Tenant> tenantsRepository,
             IShopifyHelperServices shopifyHelperServices,
             IConfiguration configuration,
@@ -69,6 +71,7 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
             _saleAccountRepository = saleAccountRepository;
             _productGroupRepository = productGroupRepository;
             _shopifyProductVariantRepository = shopifyProductVariantRepository;
+            _productEarningGroupRepository = productEarningGroupRepository;
             _tenantsRepository = tenantsRepository;
 
             _shopifyHelperServices = shopifyHelperServices;
@@ -98,6 +101,7 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
             _saleAccountRepository = new DBRepository<SalesAccount>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
             _productGroupRepository = new DBRepository<ProductGroup>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
             _shopifyProductVariantRepository = new DBRepository<ShopifyProductVariant>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
+            _productEarningGroupRepository = new DBRepository<ProductEarningGroup>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
             _tenantsRepository = new AdminDBRepository<Tenant>(configuration);
 
             _shopifyHelperServices = shopifyHelperServices;
@@ -376,70 +380,89 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
             var response = await _shopifyHelperServices.SendGraphQLRequestAsync(jsonPayload);
         }
 
-        public async Task<ShopifySharp.Product> AddOrUpdateProduct(string tenantName, Product nosoProduct, bool updateVariant)
+        public async Task<ShopifySharp.Product> AddOrUpdateProduct(string tenantName, Product digitoolProduct, bool updateVariant)
         {
             List<string> errors = new List<string>();
             ShopifySharp.Product product = new ShopifySharp.Product();
 
             try
             {
-                var config = await _shopifyHelperServices.GetConfiguration();
-                ProductService productService = new ProductService(config.ShopUrl, config.AccessToken);
-
-                if (nosoProduct.ShopifyId != null && nosoProduct.ShopifyId > 0)
+                if (digitoolProduct.Weight > 0)
                 {
-                    try
-                    {
-                        product = await productService.GetAsync(nosoProduct.ShopifyId ?? 0);
-                    }
-                    catch
-                    {
-                        // sometime product deleted on shopify
-                        product = new ShopifySharp.Product();
-                        nosoProduct.ShopifyId = null;
-                        nosoProduct.ShopifyVarientId = null;
-                    }
-                }
+                    var config = await _shopifyHelperServices.GetConfiguration();
+                    ProductService productService = new ProductService(config.ShopUrl, config.AccessToken);
 
-                product.Id = nosoProduct.ShopifyId;
-                product.Title = nosoProduct.Name;
-                product.Vendor = tenantName;//as said by Vitali #21956
-                product.BodyHtml = nosoProduct.ShopifyDescription;
-                product.Status = nosoProduct.IsActiveOnShopify == true ? "active" : "draft";
+                    var productEarningGroups = await _productEarningGroupRepository.GetAll();
 
-                if (nosoProduct.Group_Id != null && nosoProduct.Group_Id != 0)
-                {
-                    var groupObj = await _productGroupRepository.GetById((int)nosoProduct.Group_Id);
-                    if (groupObj != null)
-                    {
-                        product.ProductType = groupObj.Name;
-                    }
-                }
-
-                if (product.Id != null && product.Id != 0)
-                {
-                    product = await productService.UpdateAsync((long)product.Id, product);
-                }
-                else
-                {
-                    product = await productService.CreateAsync(product);
-                }
-                nosoProduct.ShopifyId = product.Id;
-
-                if (product != null && product.Id != null && nosoProduct.Id > 0)
-                {
-                    if (updateVariant)
+                    if (digitoolProduct.ShopifyId != null && digitoolProduct.ShopifyId > 0)
                     {
                         try
                         {
-                            nosoProduct = await SyncProductvarient(product.Id ?? 0, nosoProduct);
+                            product = await productService.GetAsync(digitoolProduct.ShopifyId ?? 0);
                         }
-                        catch (Exception ex)
+                        catch
                         {
-                            errors.Add(ex.Message);
+                            // sometime product deleted on shopify
+                            product = new ShopifySharp.Product();
+                            digitoolProduct.ShopifyId = null;
+                            digitoolProduct.ShopifyVarientId = null;
                         }
                     }
-                    nosoProduct = await _productRepository.Update(nosoProduct);
+
+                    product.Id = digitoolProduct.ShopifyId;
+                    product.Title = digitoolProduct.Name;
+                    product.Vendor = tenantName;//as said by Vitali #21956
+                    product.BodyHtml = digitoolProduct.ShopifyDescription;
+                    product.Status = digitoolProduct.IsActiveOnShopify == true ? "active" : "draft";
+                    product.PublishedScope = "web";
+                    product.PublishedAt = DateTime.Now;
+
+                    var earningGroup = productEarningGroups.FirstOrDefault(x => x.Id == digitoolProduct.EarningGroupId);
+                    if (earningGroup != null)
+                    {
+                        string optimizedPriorityName = CommonHelper.getSafeNameForSharepoint(earningGroup.Name);
+                        optimizedPriorityName = CommonHelper.ReplaceAllSpecialCharsWithUnderscore(optimizedPriorityName);
+                        product.Tags = optimizedPriorityName?.Trim();
+                    }
+
+                    if (digitoolProduct.Group_Id != null && digitoolProduct.Group_Id != 0)
+                    {
+                        var groupObj = await _productGroupRepository.GetById((int)digitoolProduct.Group_Id);
+                        if (groupObj != null)
+                        {
+                            product.ProductType = groupObj.Name;
+                        }
+                    }
+
+                    if (product.Id != null && product.Id != 0)
+                    {
+                        product = await productService.UpdateAsync((long)product.Id, product);
+                    }
+                    else
+                    {
+                        product = await productService.CreateAsync(product);
+                    }
+                    digitoolProduct.ShopifyId = product.Id;
+
+                    if (product != null && product.Id != null && digitoolProduct.Id > 0)
+                    {
+                        if (updateVariant)
+                        {
+                            try
+                            {
+                                digitoolProduct = await SyncProductvarient(product.Id ?? 0, digitoolProduct);
+                            }
+                            catch (Exception ex)
+                            {
+                                errors.Add(ex.Message);
+                            }
+                        }
+                        digitoolProduct = await _productRepository.Update(digitoolProduct);
+                    }
+                }
+                else
+                {
+                    errors.Add("Product sync failed: weight is not set.");
                 }
             }
             catch (Exception ex)
@@ -447,10 +470,10 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
                 errors.Add(ex.Message);
             }
 
-            var integrationErrors = _shopifyHelperServices.UpdateErrors(errors, nosoProduct.IntegrationErrorMessage);
+            var integrationErrors = _shopifyHelperServices.UpdateErrors(errors, digitoolProduct.IntegrationErrorMessage);
 
-            nosoProduct.IntegrationErrorMessage = JsonConvert.SerializeObject(integrationErrors);
-            nosoProduct = await _productRepository.Update(nosoProduct);
+            digitoolProduct.IntegrationErrorMessage = JsonConvert.SerializeObject(integrationErrors);
+            digitoolProduct = await _productRepository.Update(digitoolProduct);
 
             return product;
         }
@@ -719,7 +742,7 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
             }
 
             // sync it to shopify!
-            if (digitoolProduct != null)
+            if (digitoolProduct != null && digitoolProduct.ShopifyId != null && digitoolProduct.ShopifyId > 0)
             {
                 await SyncProductvarient(digitoolProduct.ShopifyId ?? 0, digitoolProduct);
             }

@@ -205,5 +205,6 @@ namespace Avalia.Urdal.DAL.Interfaces
         Task<List<ProductStockSummary>> GetTotalStockByProduct(List<int> productIds);
         Task<int> UpsertOrderForShopify(long shopifyId, int orderNumber);
         Task<string> GetFolderNameForDMSByModule(int moduleId);
+        Task<int> UpsertCustomerForShopify(long shopifyId);
     }
 }
