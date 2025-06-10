@@ -9,7 +9,8 @@
 	@offset int,
 	@limit int,
 	@sortcolumn NVARCHAR(MAX),  
-    @sortOrder NVARCHAR(MAX)
+    @sortOrder NVARCHAR(MAX),
+	@isfavorite int
 AS
 BEGIN
 	-- SET NOCOUNT ON added to prevent extra result sets from
@@ -25,6 +26,7 @@ BEGIN
     WHERE
 		(@status = 0 OR (@status = 1 AND Product.IsActive = 1) OR (@status = 2 AND Product.IsActive != 1))
 		AND (@groupId = 0 OR (@groupId = Product.Group_Id))
+		AND (@isfavorite = 0 OR (@isfavorite = 1 AND ProductFavorite.ProductId > 0))
 		AND (@supplierId = 0 OR (@supplierId = (Select TOP(1) ProductSupplier.SupplierId FROM ProductSupplier WHERE ProductSupplier.ProductId = Product.Id AND ProductSupplier.SupplierId = @supplierId AND ProductSupplier.IsMain = @isMainSupplier)))
 		AND (@whatToShow = 0 OR (@whatToShow = 1 AND Product.IsPackage = 1) OR (@whatToShow = 2 AND Product.IsPackage != 1))
 		AND 
@@ -107,7 +109,8 @@ BEGIN
 	  SalesAccount.Name as SalesAccountName,
 	  Product.CostAccountId,
 	  CostAccount.AccountNumber as CostAccountNumber,
-	  CostAccount.Name as CostAccountName
+	  CostAccount.Name as CostAccountName,
+	  ProductFavorite.ProductId as IsFavorite
 	  FROM Product
 	  LEFT JOIN SalesAccount on SalesAccount.Id = Product.SalesAccountId
 	  LEFT JOIN CostAccount on CostAccount.Id = Product.CostAccountId
@@ -115,6 +118,7 @@ BEGIN
 	  LEFT JOIN ProductUnit ON ProductUnit.Id = ((Select TOP(1) UnitMatrix.UnitId FROM UnitMatrix WHERE UnitMatrix.ProductId = Product.Id AND UnitMatrix.IsSaleUnit = 1))
 	  LEFT JOIN ProductSupplier ON ProductSupplier.Id = ((Select TOP(1) ProductSupplier.Id FROM ProductSupplier WHERE ProductSupplier.ProductId = Product.Id Order By ProductSupplier.IsMain desc))
 	  LEFT JOIN Customer as Supplier ON ProductSupplier.SupplierId = Supplier.Id
+	  LEFT JOIN ProductFavorite ON ProductFavorite.ProductId = Product.Id
 			' + @CommonSearchQuery + '
 			   -- Add additional fields as needed
 		) AS ProductsWithRowNumbers) AS ProductsWithRowNumbers_2
@@ -122,8 +126,8 @@ BEGIN
 	'
 
     SET @SqlQuery = @SqlQuery + '; '
-	EXEC sp_executesql @SqlQuery, N'@offset INT, @limit INT, @search varchar(255), @SortColumn NVARCHAR(MAX), @sortOrder NVARCHAR(MAX), @groupId INT, @whatToShow INT, @supplierId INT, @isMainSupplier INT, @status INT',
-									@offset, @limit, @search, @SortColumn, @sortOrder, @groupId, @whatToShow, @supplierId, @isMainSupplier, @status
+	EXEC sp_executesql @SqlQuery, N'@offset INT, @limit INT, @search varchar(255), @SortColumn NVARCHAR(MAX), @sortOrder NVARCHAR(MAX), @groupId INT, @whatToShow INT, @supplierId INT, @isMainSupplier INT, @status INT, @isfavorite INT',
+									@offset, @limit, @search, @SortColumn, @sortOrder, @groupId, @whatToShow, @supplierId, @isMainSupplier, @status, @isfavorite
 
 	EXEC sp_recompile P_PaginateProducts
 END

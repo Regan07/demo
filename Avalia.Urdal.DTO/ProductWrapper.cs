@@ -129,6 +129,7 @@ namespace Avalia.Urdal.DTO
         public string CostAccountNumber { get; set; }
         public string CostAccountName { get; set; }
         public int? Total { get; set; }
+        public int? IsFavorite { get; set; }
     }
 
     public class ProductEarningAndDiscount

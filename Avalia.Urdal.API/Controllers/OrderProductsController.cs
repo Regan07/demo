@@ -70,7 +70,6 @@ namespace Avalia.Urdal.API.Controllers
 
         private readonly IOrderProductServices _orderProductServices;
         private readonly IOrderOverviewServices _orderOverviewServices;
-        private readonly IMailServices _mailServices;
 
         public OrderProductsController(IDBRepository<OrderProduct> dBRepository,
             IDBRepository<Product> productRepository,
@@ -97,8 +96,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<DAL.Models.Translation> translationRepository,
             IDBProcedureRepository dBProcedureRepository,
             IOrderProductServices orderProductServices,
-            IOrderOverviewServices orderOverviewServices,
-            IMailServices mailServices)
+            IOrderOverviewServices orderOverviewServices)
         {
             _dBRepository = dBRepository;
             _productRepository = productRepository;
@@ -127,7 +125,6 @@ namespace Avalia.Urdal.API.Controllers
             _dBProcedureRepository = dBProcedureRepository;
             _orderProductServices = orderProductServices;
             _orderOverviewServices = orderOverviewServices;
-            _mailServices = mailServices;
         }
 
         [HttpGet]
@@ -708,7 +705,7 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
-            await _mailServices.SendMail(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, $"{_configuration["SystemName"]} Ordrerapport", string.Empty, attachments);
+            MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, $"{_configuration["SystemName"]} Ordrerapport", string.Empty, attachments);
             return true;
         }
 
@@ -747,7 +744,7 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
-            await _mailServices.SendMail(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, $"{_configuration["SystemName"]} Ordrerapport", string.Empty, attachments);
+            MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, $"{_configuration["SystemName"]} Ordrerapport", string.Empty, attachments);
             return true;
         }
 
@@ -791,7 +788,7 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
-            await _mailServices.SendMail(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, $"{_configuration["SystemName"]} Lokasjoner uten beholdning rapport", string.Empty, attachments);
+            MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, $"{_configuration["SystemName"]} Lokasjoner uten beholdning rapport", string.Empty, attachments);
             return true;
         }
 

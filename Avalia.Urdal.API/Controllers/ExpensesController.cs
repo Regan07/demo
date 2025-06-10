@@ -528,7 +528,6 @@ namespace Avalia.Urdal.API.Controllers
         [Route("share")]
         public async Task<ActionResult<bool>> ShareReport(
             [FromServices] ISmtpMailboxServices smtpMailboxServices,
-            [FromServices] IMailServices mailServices,
             [FromServices] IDBRepository<DefaultMailContent> defaultMailContentRepo,
             ShareAttachmentWithRecepientsRemember model)
         {
@@ -547,7 +546,7 @@ namespace Avalia.Urdal.API.Controllers
 
             string body = model.Body;
             string subject = model.Subject;
-            await mailServices.SendMail(_smtpConfiguration, _smtpConfiguration.From, model.To, null, null, subject, body, new List<AttachmentModel>() { });
+            MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, model.To, null, null, subject, body, new List<AttachmentModel>() { });
             return true;
         }
 

@@ -62,6 +62,7 @@ namespace Avalia.Urdal.BLL.Models
     public class ProductWithWorkFlow : Product
     {
         public string ProductWorkflow_States { get; set; }
+        public int? IsFavorite { get; set; }
     }
 
     public class ProductWithDefaultWarehouseAndLocationId : Product

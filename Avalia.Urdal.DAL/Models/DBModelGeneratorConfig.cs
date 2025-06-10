@@ -9238,4 +9238,18 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime UpdatedAt { get; set; }
         public virtual int UpdatedBy { get; set; }
     }
+
+    /// <summary>
+    /// A class which represents the ProductFavorite table.
+    /// </summary>
+    [Table("ProductFavorite", Schema = "dbo")]
+    public partial class ProductFavorite
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int UserId { get; set; }
+        public virtual int ProductId { get; set; }
+
+    }
 }
