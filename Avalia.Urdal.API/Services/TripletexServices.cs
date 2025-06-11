@@ -3672,7 +3672,7 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        private async  Task<string> MakeDELETERequest(string url, string authToken)
+        private async Task<string> MakeDELETERequest(string url, string authToken)
         {
             try
             {
