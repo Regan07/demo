@@ -694,7 +694,7 @@ namespace Avalia.Urdal.API.Services
                 if (int.TryParse(contact.Tripletex_Id, out id))
                 {
                     string url = tripletexConfiguration.Api_Url + "/customer/" + id;
-                    MakeDELETERequest(url, await returnSessionToken());
+                    await MakeDELETERequest(url, await returnSessionToken());
                 }
             }
         }
@@ -705,7 +705,7 @@ namespace Avalia.Urdal.API.Services
             {
                 var tripletexConfiguration = await getTripletexConfiguration();
                 string url = tripletexConfiguration.Api_Url + "/event/subscription/" + id;
-                MakeDELETERequest(url, await returnSessionToken());
+                await MakeDELETERequest(url, await returnSessionToken());
             }
         }
 
@@ -1027,7 +1027,7 @@ namespace Avalia.Urdal.API.Services
             {
                 string _sessionToken = await returnSessionToken();
                 string url = tripletexConfiguration.Api_Url + $"/project/{project.Tripletex_Id}";
-                MakeDELETERequest(url, _sessionToken);
+                await MakeDELETERequest(url, _sessionToken);
             }
         }
 
@@ -1054,7 +1054,7 @@ namespace Avalia.Urdal.API.Services
             {
                 string _sessionToken = await returnSessionToken();
                 string url = tripletexConfiguration.Api_Url + $"/project/{integrationRef.Tripletex_Project_Id}";
-                MakeDELETERequest(url, _sessionToken);
+                await MakeDELETERequest(url, _sessionToken);
 
                 //delete the order integration reference as well
                 await _orderIntegrationReferenceRepository.Delete(integrationRef);
@@ -1499,7 +1499,7 @@ namespace Avalia.Urdal.API.Services
                 if (int.TryParse(contact.Tripletex_Id, out id))
                 {
                     string url = tripletexConfiguration.Api_Url + "/contact/" + id;
-                    MakeDELETERequest(url, await returnSessionToken());
+                    await MakeDELETERequest(url, await returnSessionToken());
                 }
             }
         }
@@ -1574,7 +1574,7 @@ namespace Avalia.Urdal.API.Services
                 if (int.TryParse(hour.Tripletex_Id, out id))
                 {
                     string url = tripletexConfiguration.Api_Url + "/timesheet/entry/" + id;
-                    MakeDELETERequest(url, await returnSessionToken());
+                    await MakeDELETERequest(url, await returnSessionToken());
                 }
             }
             else
@@ -1936,7 +1936,7 @@ namespace Avalia.Urdal.API.Services
                 if (int.TryParse(product.Tripletex_Id, out id))
                 {
                     string url = tripletexConfiguration.Api_Url + "/product/" + id;
-                    MakeDELETERequest(url, await returnSessionToken());
+                    await MakeDELETERequest(url, await returnSessionToken());
                 }
             }
         }
@@ -2799,7 +2799,7 @@ namespace Avalia.Urdal.API.Services
                 if (int.TryParse(order.Tripletex_Id, out id))
                 {
                     string url = tripletexConfiguration.Api_Url + "/order/" + id;
-                    MakeDELETERequest(url, await returnSessionToken());
+                    await MakeDELETERequest(url, await returnSessionToken());
                 }
             }
         }
@@ -2863,7 +2863,7 @@ namespace Avalia.Urdal.API.Services
                 if (int.TryParse(orderProduct.Tripletex_Id, out id))
                 {
                     string url = tripletexConfiguration.Api_Url + "/order/orderline/" + id;
-                    MakeDELETERequest(url, await returnSessionToken());
+                    await MakeDELETERequest(url, await returnSessionToken());
                 }
             }
         }
@@ -3672,7 +3672,7 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        private string MakeDELETERequest(string url, string authToken)
+        private async Task<string> MakeDELETERequest(string url, string authToken)
         {
             try
             {
@@ -3687,7 +3687,7 @@ namespace Avalia.Urdal.API.Services
                 using (Stream stream = response.GetResponseStream())
                 using (StreamReader reader = new StreamReader(stream))
                 {
-                    return reader.ReadToEnd();
+                    return await reader.ReadToEndAsync();
                 }
             }
             catch (WebException ex)
