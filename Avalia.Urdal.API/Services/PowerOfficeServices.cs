@@ -58,6 +58,8 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<HourCostMatrix> _hourCostMatrixRepository;
         private readonly IPricesCalculationServices _pricesCalculationServices;
 
+        private readonly string _domain;
+
         public PowerOfficeServices(
             IDBRepository<PowerOfficeConfiguration> powerOfficeConfigRepository,
             IDBRepository<Product> productManipulations,
@@ -116,6 +118,7 @@ namespace Avalia.Urdal.API.Services
             _hourCostMatrixRepository = hourCostMatrixRepository;
             _pricesCalculationServices = pricesCalculationServices;
 
+            _domain = _authServices.GetDomain();
             //TestPO();
         }
 
@@ -125,6 +128,8 @@ namespace Avalia.Urdal.API.Services
         ILoggerManager logger,
             Tenant tenant)
         {
+            _domain = tenant.Domain;
+
             _customerManipulations = new DBRepository<DAL.Models.Customer>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
             _powerOfficeConfigRepository = new DBRepository<PowerOfficeConfiguration>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
             _productManipulations = new DBRepository<Product>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
@@ -1550,7 +1555,7 @@ namespace Avalia.Urdal.API.Services
                 }
 
                 //for #26417
-                if (_authServices != null && _authServices.GetDomain() == "seabrokers_no")
+                if (!string.IsNullOrEmpty(_domain) && _domain == "seabrokers_no")
                 {
                     equipmentNumber = $"{equipment.Number ?? string.Empty}-{equipment.Machine ?? string.Empty}";
                 }
