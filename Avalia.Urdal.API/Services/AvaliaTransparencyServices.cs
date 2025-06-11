@@ -13,6 +13,8 @@ using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.SqlServer.Management.Smo;
+using AutoMapper;
+using Avalia.Urdal.BLL.Models;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -24,6 +26,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Customer> _customerRepository;
         private readonly IDBRepository<Contact> _contactRepository;
         private readonly ILoggerManager _logger;
+        private readonly IMapper _mapper;
 
         private AvaliaTransparencyConfiguration _config;
         private string _baseUrl;
@@ -35,7 +38,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<CustomerIntegrationReference> supplierIntegrationReferenceRepository,
             IDBRepository<Customer> customerRepository,
             IDBRepository<Contact> contactRepository,
-            ILoggerManager logger
+            ILoggerManager logger,
+            IMapper mapper
             )
         {
             _avaliaTransparencyConfigRepository = avaliaTransparencyConfigRepository;
@@ -43,12 +47,14 @@ namespace Avalia.Urdal.API.Services
             _customerRepository = customerRepository;
             _contactRepository = contactRepository;
             _logger = logger;
+            _mapper = mapper;
         }
 
         public AvaliaTransparencyServices(
             Tenant tenant,
             IConfiguration configuration,
             ILoggerManager loggerManager,
+            IMapper mapper,
             IDBBackgroundActionsManager backgroundActionsManager,
             IConnectionStringProvider connectionStringProvider)
         {
@@ -56,6 +62,7 @@ namespace Avalia.Urdal.API.Services
             _supplierIntegrationReferenceRepository = new DBRepository<CustomerIntegrationReference>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
             _customerRepository = new DBRepository<Customer>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
             _logger = loggerManager;
+            _mapper = mapper;
         }
 
         private async Task EnsureConfigLoaded()
@@ -147,7 +154,9 @@ namespace Avalia.Urdal.API.Services
             await EnsureConfigLoaded();
             var supplier = await MapCustomerToAvaliaTransparencySupplier(customer);
             supplier.supplier_id = supplierId;
-            return await MakeAvaliaTransparencyRequestAsync("PUT", $"?table=suppliers&action=update", supplier);
+            var modelForUpdate = _mapper.Map<AvaliaTransparencySupplierForUpdate>(supplier);
+            modelForUpdate.editid1 = supplierId; // This is required for updates
+            return await MakeAvaliaTransparencyRequestAsync("POST", $"?table=suppliers&action=update", modelForUpdate);
         }
 
         public async Task<AvaliaTransparencySupplier> GetSupplierById(int supplierId)
@@ -198,7 +207,8 @@ namespace Avalia.Urdal.API.Services
 
                 if (response.IsSuccessStatusCode)
                 {
-                    return await response.Content.ReadAsStringAsync();
+                    var responseStr = await response.Content.ReadAsStringAsync();
+                    return responseStr;
                 }
                 else
                 {
@@ -211,28 +221,4 @@ namespace Avalia.Urdal.API.Services
             }
         }
     }
-
-    // AvaliaTransparency Supplier Model
-    public class AvaliaTransparencySupplier
-    {
-        public int tenant_id { get; set; }
-        public string name { get; set; }
-        public string registration_number { get; set; }
-        public string address { get; set; }
-        public string country { get; set; }
-        public string contact_person { get; set; }
-        public string email { get; set; }
-        public string phone { get; set; }
-        public int supplier_id { get; set; }
-        public string industry { get; set; }
-        public int external_id { get; set; }
-    }
-
-    // Response model for supplier creation
-    public class AvaliaTransparencySupplierResponse
-    {
-        public bool success { get; set; }
-        public AvaliaTransparencySupplier data { get; set; }
-    }
-
 }
