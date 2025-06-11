@@ -111,7 +111,7 @@ namespace Avalia.Urdal.API.Services
             {
                 var response = await CreateSupplierInAvaliaTransparency(customer);
                 var result = JsonConvert.DeserializeObject<AvaliaTransparencySupplierResponse>(response);
-                if(result == null || string.IsNullOrEmpty(result.success) || result.data == null)
+                if(result == null || !result.success || result.data == null)
                 {
                     throw new Exception("Failed to create supplier in Avalia Transparency.");
                 }
@@ -231,7 +231,7 @@ namespace Avalia.Urdal.API.Services
     // Response model for supplier creation
     public class AvaliaTransparencySupplierResponse
     {
-        public string success { get; set; }
+        public bool success { get; set; }
         public AvaliaTransparencySupplier data { get; set; }
     }
 
