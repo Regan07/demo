@@ -76,7 +76,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             IDBRepository<User> _usersRepository = new DBRepository<User>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
             ProductExportResultModel resultModel = new ProductExportResultModel();
-            var equipments = await getEquipmentsForExport(tenant, paginationRequest, MAX_EQUIPMENT_EXPORT_LIMIT);
+            var equipments = await getEquipmentsForExport(tenant, paginationRequest, Constants.MAX_EQUIPMENT_EXPORT_LIMIT);
             if (equipments.Count() > 500)
             {
                 var userObj = await _usersRepository.GetById(userId);
