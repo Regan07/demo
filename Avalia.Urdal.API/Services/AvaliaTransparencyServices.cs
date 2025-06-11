@@ -12,6 +12,7 @@ using Avalia.Urdal.DAL;
 using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
 using Avalia.Urdal.DAL.Models;
+using Microsoft.SqlServer.Management.Smo;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -166,12 +167,13 @@ namespace Avalia.Urdal.API.Services
 
                 HttpResponseMessage response;
                 var uri = new Uri($"{_baseUrl}{urlPath}");
-                StringContent content = null;
+                ByteArrayContent content = null;
 
                 if (formData != null)
                 {
                     var jsonData = JsonConvert.SerializeObject(formData);
-                    content = new StringContent(jsonData, Encoding.UTF8, "application/json");
+                    content = new ByteArrayContent(Encoding.UTF8.GetBytes(jsonData));
+                    content.Headers.ContentType = new MediaTypeHeaderValue("application/json");
 
                     //log the url and jsonData
                     _logger.LogInfo($"AvaliaTransparency Request URL: {uri}, Payload = {jsonData}");
