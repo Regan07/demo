@@ -110,6 +110,7 @@ BEGIN
 		EquipmentPaginationView.IsActive,
 
 		EquipmentPaginationView.Unit_Placement,
+		EquipmentPaginationView.Swl,
 
 		EquipmentPaginationView.IsServiceAgreement,
 		EquipmentPaginationView.AirVolume_Supply,
@@ -287,6 +288,7 @@ BEGIN
 
 		InspectionDate,
         IsServiceAgreement,
+		Swl,
         -- IsChecklistCreated,
         AvailableForRental,
         Pnr,
@@ -423,6 +425,7 @@ BEGIN
 				CustomerPriorityName,
 
 				InspectionDate,
+				Swl,
                 IsServiceAgreement,
                 Building_Name,
                 Building_Zip,
