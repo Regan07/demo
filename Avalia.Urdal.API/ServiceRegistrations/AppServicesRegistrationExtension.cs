@@ -105,6 +105,8 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<ISmsServices, SmsServices>();
             services.AddScoped<IOutlookServices, OutlookServices>();
             services.AddScoped<IDnbCurrencyServices, DnbCurrencyServices>();
+
+            services.AddScoped<IAvaliaTransparencyServices, AvaliaTransparencyServices>();
             services.AddScoped<INorgesBankCurrencyServices, NorgesBankCurrencyServices>();
 
             services.AddScoped<IUniMicroServices, UniMicroServices>();
@@ -193,6 +195,7 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IDigiQuipServices, DigiQuipServices>();
             services.AddScoped<IModuleServices, ModuleServices>();
+
 
             //Hangfire services
             services.AddScoped<IAppointmentBackgroundServices, AppointmentBackgroundServices>();
