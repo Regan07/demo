@@ -854,6 +854,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? SupplierInvoicesSyncedAt { get; set; }
         public virtual bool? SyncApprovedHoursToTripletex { get; set; }
         public virtual bool? DontSetEanOnProduct { get; set; }
+        public bool? SyncOrderAsProject { get; set; }
+
     }
 
     /// <summary>
@@ -9105,6 +9107,22 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int RecordId { get; set; }
         public virtual string FileName { get; set; }
         public virtual DateTime DateOn { get; set; }
-
     }
+
+    /// <summary>
+    /// A class which represents the OrderIntegrationReference table.
+    /// </summary>
+    [Table("OrderIntegrationReference", Schema = "dbo")]
+    public class OrderIntegrationReference
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int OrderNumber { get; set; }
+        public virtual string Tripletex_Project_Id { get; set; }
+        public virtual string Tripletex_Project_Url { get; set; }
+        public virtual DateTime? CreatedAt { get; set; }
+        public virtual DateTime? UpdatedAt { get; set; }
+    }
+
 }

@@ -2295,9 +2295,7 @@ namespace Avalia.Urdal.API.Services
             var _enabledIntegrations = await GetEnabledIntegrations();
             if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
             {
-                //var tripletexOrder = _tripletexServices.SyncOrder(order, new List<OrderOverview>());
-                //order.Tripletex_Id = tripletexOrder.id.ToString();
-                //order.Tripletex_Url = tripletexOrder.url;
+                await _tripletexServices.SyncProjectFromOrder(order);
             }
 
             if (await checkPowerofficeSyncEnabled(_enabledIntegrations))
@@ -2353,14 +2351,7 @@ namespace Avalia.Urdal.API.Services
             var _enabledIntegrations = await GetEnabledIntegrations();
             if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
             {
-                //var tripletexOrderUpdate = _tripletexServices.SyncOrder(order, new List<OrderOverview>());
-
-                //if (string.IsNullOrEmpty(order.Tripletex_Id))
-                //{
-                //    order.Tripletex_Id = tripletexOrderUpdate.id.ToString();
-                //    order.Tripletex_Url = tripletexOrderUpdate.url;
-                //    await _ordersRepository.Update(order);
-                //}
+                await _tripletexServices.SyncProjectFromOrder(order);
             }
 
             if (await checkPowerofficeSyncEnabled(_enabledIntegrations))
@@ -2415,7 +2406,7 @@ namespace Avalia.Urdal.API.Services
             var _enabledIntegrations = await GetEnabledIntegrations();
             if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
             {
-                //_tripletexServices.DeleteOrder(order);
+                await _tripletexServices.DeleteProjectForOrder(order);
             }
 
             if (await checkPowerofficeSyncEnabled(_enabledIntegrations))
