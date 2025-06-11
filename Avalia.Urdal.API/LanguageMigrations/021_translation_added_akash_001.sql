@@ -273,3 +273,8 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'integ
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'integration', N'syncEQDimOnCreation', N'Sync Dimension on Equipment creation', N'Sync Dimension on Equipment creation', N'Sync Dimension on Equipment creation', N'Sync Dimension on Equipment creation')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'inspection' AND [Key] = 'archivingInspeciton')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'inspection', N'archivingInspeciton', N'Archiving inspection', N'Archiving inspection', N'Archiving inspection', N'Archiving inspection')
+END;
