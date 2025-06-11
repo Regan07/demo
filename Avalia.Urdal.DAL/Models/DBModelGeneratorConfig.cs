@@ -9107,4 +9107,36 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime DateOn { get; set; }
 
     }
+
+    /// <summary>
+    /// A class which represents the AvaliaTransparencyConfiguration table.
+    /// </summary>
+    [Table("AvaliaTransparencyConfiguration", Schema = "dbo")]
+    public partial class AvaliaTransparencyConfiguration
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string BaseUrl { get; set; }
+        public virtual string AuthKey { get; set; }
+        public virtual int TenantId { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the CustomerIntegrationReference table.
+    /// </summary>
+    [Table("CustomerIntegrationReference", Schema = "dbo")]
+    public class CustomerIntegrationReference
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+
+        public virtual int CustomerId { get; set; }
+
+        public virtual string HubspotId { get; set; }
+        public virtual int? AvaliaTransparencyId { get; set; }
+        public virtual DateTime? CreatedAt { get; set; }
+        public virtual DateTime? UpdatedAt { get; set; }
+    }
 }
