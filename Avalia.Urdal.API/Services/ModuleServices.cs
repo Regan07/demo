@@ -1762,6 +1762,7 @@ namespace Avalia.Urdal.API.Services
 
             moduleFieldValues["SenderEmail"] = senderEmail;
             moduleFieldValues["SenderName"] = senderName;
+            moduleFieldValues["DateTime"] = DateTime.Now.ToString("dd.MM.yyyy HH:mm");
 
 
             // do the template filling action here

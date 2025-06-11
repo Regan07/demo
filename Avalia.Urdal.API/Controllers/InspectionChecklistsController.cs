@@ -316,10 +316,15 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("send_inspection_archive_file_link")]
-        public ActionResult<bool> SendInspectionArchiveFileLink(ShareInspectionChecklistAttachment model,
-            [FromServices] IMailShareHangfireServices inspectionHangfireServices)
+        public async Task<ActionResult<bool>> SendInspectionArchiveFileLink(ShareInspectionChecklistAttachment model,
+            [FromServices] IMailShareHangfireServices inspectionHangfireServices,
+            [FromServices] ISmtpMailboxServices smtpMailboxServices)
         {
-            Hangfire.BackgroundJob.Enqueue(() => inspectionHangfireServices.DoBulkInspectionChecklistsShare(model, _authServices.GetDbName(), _authServices.GetUserId()));
+            var dbName = _authServices.GetDbName();
+            var userId = _authServices.GetUserId();
+            var smtpConfig = await smtpMailboxServices.GetSmtpConfiguration();
+
+            Hangfire.BackgroundJob.Enqueue(() => inspectionHangfireServices.DoBulkInspectionChecklistsShare(model, dbName, userId));
 
             return true;
         }
