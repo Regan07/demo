@@ -997,6 +997,22 @@ namespace Avalia.Urdal.API.Controllers
             return false;
         }
 
+        [HttpPost]
+        [Route("report")]
+        public async Task<IEnumerable<InspectionReportResult>> Report(InspectionReportFilter filter)
+        {
+            return await _inspectionServices.GetInspectionReport(filter);
+        }
+
+        [HttpPost]
+        [Route("export")]
+        public async Task<string> GetWithLastInspectionReportAsExcel(InspectionReportFilter filter)
+        {
+            var data = await _inspectionServices.GetInspectionReport(filter);
+            string filePath = await _inspectionServices.GetInspectionReportsAsXlsx(data);
+            return Path.GetFileName(filePath);
+        }
+
         private async void UpdateEquipmentNextInspectionDate(Inspection inspectionObj, int EquipmentId)
         {
             if (inspectionObj != null && inspectionObj.NextInspection != null

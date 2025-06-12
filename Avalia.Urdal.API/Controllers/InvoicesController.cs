@@ -454,6 +454,9 @@ namespace Avalia.Urdal.API.Controllers
             var parameters = await constructPaginationParams(paginationRequest);
             var filteredInvoices = await _dBProcedureRepository.PaginateInvoices(parameters);
 
+            //make sure to filter only the completed ones
+            filteredInvoices = filteredInvoices.Where(x => x.Number != null && x.Number > 0);
+
             var results = new List<InvoiceReportPaginationModel>();
 
             if (filteredInvoices != null && filteredInvoices.Any())

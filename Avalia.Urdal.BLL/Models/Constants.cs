@@ -592,5 +592,8 @@ namespace Avalia.Urdal.BLL.Models
         //Order earning and discount and saletypefrom!
         public const string ORDER_EARNINGANDDISCOUNT_SALETYPE_FROM_CUSTOMER = "customer";
         public const string ORDER_EARNINGANDDISCOUNT_SALETYPE_FROM_INVOICETO_CUSTOMER = "invoiceto_customer";
+
+        // Equipment
+        public const int MAX_EQUIPMENT_EXPORT_LIMIT = 501;
     }
 }

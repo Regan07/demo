@@ -206,5 +206,7 @@ namespace Avalia.Urdal.DAL.Interfaces
         Task<int> UpsertOrderForShopify(long shopifyId, int orderNumber);
         Task<string> GetFolderNameForDMSByModule(int moduleId);
         Task<int> UpsertCustomerForShopify(long shopifyId);
+        Task<IEnumerable<EquipmentWithLastInspectionReportResult>> GetEquipmentWithLastInspectionReport(DynamicParameters parameters);
+        Task<IEnumerable<InspectionReportResult>> GetInspectionReport(DynamicParameters parameters);
     }
 }

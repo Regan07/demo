@@ -21,5 +21,6 @@
         public const string SHOPIFY = "shopify";
         public const string DIGIQUIP = "digiquip";
         public const string HUBSPOT = "hubspot";
+        public const string AVALIA_TRANSPARENCY_APP = "avalia_transparency";
     }
 }

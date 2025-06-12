@@ -118,6 +118,9 @@
     <None Update="AdminMigrations\001_create_tenant_table.sql">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
+    <None Update="LanguageMigrations\071_avalia_transparency_api_.sql">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
     <None Update="license.elic.xml">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>

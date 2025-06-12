@@ -6,14 +6,18 @@ using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DAL.ViewModels;
+using Avalia.Urdal.DTO;
 using Avalia.Urdal.DTO.Projections;
 using Dapper;
 using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
+using OfficeOpenXml;
+using OfficeOpenXml.Drawing;
 using Spire.Doc.Interface;
 using System;
 using System.Collections.Generic;
+using System.Drawing;
 using System.IO;
 using System.Linq;
 using System.Net.Http;
@@ -38,6 +42,9 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<User> _usersRepository;
         private readonly IDBRepository<UserSignature> _userSignatureRepository;
         private readonly IAzureBlobServices _azureBlobServices;
+        private readonly IAuthServices _authServices;
+        private readonly IDBRepository<Translation> _translationRepository;
+        private readonly IDBRepository<CommonSetting> _commonSettingsRepository;
 
         private readonly IModuleFolderServices _sharePointFolderServices;
         private readonly IChecklistApiServices _checklistApiServices;
@@ -60,6 +67,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<OrderHourPricing> orderHourPricingRepository,
             IDBRepository<User> usersRepository,
             IDBRepository<UserSignature> userSignatureRepository,
+            IDBRepository<Translation> translationRepository,
+            IDBRepository<CommonSetting> commonSettingsRepository,
 
             IAzureBlobServices azureBlobServices,
             IAuthServices authServices,
@@ -95,6 +104,10 @@ namespace Avalia.Urdal.API.Services
 
             _orderOverviewServices = orderOverviewServices;
             _checklistApiConfiguration = checklistApiConfiguration;
+
+            _authServices = authServices;
+            _translationRepository = translationRepository;
+            _commonSettingsRepository = commonSettingsRepository;
         }
 
         public DynamicParameters GetPaginationParams(InspectionSearchRequest paginationRequest)
@@ -852,6 +865,213 @@ namespace Avalia.Urdal.API.Services
                 var response = await httpClient.PutAsync(url, data);
                 await response.Content.ReadAsStringAsync();
             }
+        }
+
+        public async Task<IEnumerable<InspectionReportResult>> GetInspectionReport(InspectionReportFilter filter)
+        {
+            DynamicParameters parameters = new DynamicParameters();
+            var customerIds = string.Empty;
+            if (filter.CustomerIds != null && filter.CustomerIds.Any())
+            {
+                customerIds = JsonConvert.SerializeObject(filter.CustomerIds);
+            }
+            parameters.Add("@customerIds", customerIds);
+
+            var inspectorIds = string.Empty;
+            if (filter.InspectorIds != null && filter.InspectorIds.Any())
+            {
+                inspectorIds = JsonConvert.SerializeObject(filter.InspectorIds);
+            }
+            parameters.Add("@inspectorIds", inspectorIds);
+
+            parameters.Add("@completedOnly", filter.CompletedOnly);
+            parameters.Add("@lastInspectionFromDate", filter.LastInspectionFromDate != null ? CommonHelper.GetSQLDateTime((DateTime)filter.LastInspectionFromDate) : "1950-01-01 00:00:00");//take last 20 years if date is null
+            parameters.Add("@lastInspectionTillDate", filter.LastInspectionTillDate != null ? CommonHelper.GetSQLDateTime((DateTime)filter.LastInspectionTillDate) : "9999-01-01 00:00:00");//"9999-01-01 00:00:00"
+
+            var results = await _dBProcedureRepository.GetInspectionReport(parameters);
+            return results;
+        }
+
+        public async Task<string> GetInspectionReportsAsXlsx(IEnumerable<InspectionReportResult> records)
+        {
+            string reportName = "Rapport_Inspeksjoner_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
+            string tempDir = CommonHelper.GetTempFolderPath();
+            string filePath = tempDir + reportName;//
+            FileInfo file = new FileInfo(filePath);
+
+            var lang = _authServices.GetSystemLang();
+
+
+            var translations = await _translationRepository.GetAll();
+
+            var commonSetting = await _commonSettingsRepository.GetSingle(x => x.Id > 0);
+            var reportLogoUrl = string.Empty;
+            if (commonSetting != null && !string.IsNullOrEmpty(commonSetting.Report_Logo))
+            {
+                reportLogoUrl = commonSetting.Report_Logo;
+            }
+
+            var allUsers = await _usersRepository.GetAll();
+
+            using (ExcelPackage package = new ExcelPackage(file))
+            {
+                ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("Rapport");
+                int row = 0;
+
+                if (!string.IsNullOrEmpty(reportLogoUrl))
+                {
+                    var imagePath = await CommonHelper.SaveImageFromUrl(reportLogoUrl);
+                    if (System.IO.File.Exists(imagePath))
+                    {
+                        var fileInfo = new FileInfo(imagePath);
+                        Image img = Image.FromFile(imagePath);
+
+                        decimal height = 100;
+                        decimal width = (img.Width / img.Height) * height;
+                        ExcelPicture pic = worksheet.Drawings.AddPicture("img", fileInfo);
+
+                        pic.AdjustPositionAndSize();
+                        pic.SetPosition(1, 1);
+                        pic.SetSize((int)width, (int)height);
+                        row = 5;
+                    }
+                }
+
+                row++;
+                var columnIndex = 0;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.customer.customer", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex = columnIndex + 1;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.equipment", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex = columnIndex + 1;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.order.id", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex = columnIndex + 1;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.controlNumber", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex = columnIndex + 1;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.inspectionDate", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex = columnIndex + 1;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.inspectedBy", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex = columnIndex + 1;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.category", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex = columnIndex + 1;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.type", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex = columnIndex + 1;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.status", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex = columnIndex + 1;
+
+                foreach (var item in records)
+                {
+                    row++;
+                    columnIndex = 0;
+
+                    var statusText = "";
+                    if (!string.IsNullOrEmpty(item.Status))
+                    {
+                        switch (item.Status)
+                        {
+                            case "not_controlled":
+                                {
+                                    statusText = TranslationHelper.GetTextByTranslationKey("message.common.notControlled", lang, translations);
+                                    break;
+                                }
+                            case "not_approved":
+                                {
+                                    statusText = TranslationHelper.GetTextByTranslationKey("message.common.notApproved", lang, translations);
+                                    break;
+                                }
+                            case "approved":
+                                {
+                                    statusText = TranslationHelper.GetTextByTranslationKey("message.common.approved", lang, translations);
+                                    break;
+                                }
+                            case "approved_with_remarks":
+                                {
+                                    statusText = TranslationHelper.GetTextByTranslationKey("message.common.approvedWithRemarks", lang, translations);
+                                    break;
+                                }
+                            case "repaired_approved":
+                                {
+                                    statusText = TranslationHelper.GetTextByTranslationKey("message.common.repairedApproved", lang, translations);
+                                    break;
+                                }
+                            case "repaired_approved_with_remarks":
+                                {
+                                    statusText = TranslationHelper.GetTextByTranslationKey("message.common.repairedApprovedWithRemarks", lang, translations);
+                                    break;
+                                }
+                            case "overdue":
+                                {
+                                    statusText = TranslationHelper.GetTextByTranslationKey("message.common.Overdue", lang, translations);
+                                    break;
+                                }
+                        }
+                    }
+
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.CustomerName;
+
+                    columnIndex += 1;
+                    string equipmentName = string.Join("-", new[] { item.EquipmentNumber, item.EquipmentMachine, item.EquipmentSerialNumber }.Where(s => !string.IsNullOrWhiteSpace(s)));
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentName;
+
+                    columnIndex += 1;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Id;
+
+                    columnIndex += 1;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.ControlNumber;
+
+                    columnIndex += 1;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.LastInspectionDate != null ? item.LastInspectionDate.Value.ToString("dd.MM.yyyy") : string.Empty;
+
+                    columnIndex += 1;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.InspectedByName;
+
+                    columnIndex += 1;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.EquipmentCategoryName;
+
+                    columnIndex += 1;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.EquipmentTypeName;
+
+                    columnIndex += 1;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = statusText;
+
+                    //columnIndex += 1;
+                    //string responsibleName = string.Empty;
+                    //if (item.Order_Responsible_Id != null)
+                    //{
+                    //    var userObj = allUsers.FirstOrDefault(x => x.Id == item.Order_Responsible_Id);
+                    //    if (userObj != null)
+                    //    {
+                    //        responsibleName = userObj.Name;
+                    //    }
+                    //}
+                    //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = responsibleName;
+                }
+
+                for (int i = 1; i <= columnIndex + 1; i++)
+                {
+                    worksheet.Column(i).AutoFit();
+                }
+
+                package.Save();
+            }
+            return filePath;
         }
     }
 }
