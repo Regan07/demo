@@ -76,7 +76,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             IDBRepository<User> _usersRepository = new DBRepository<User>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
             ProductExportResultModel resultModel = new ProductExportResultModel();
-            var equipments = await getEquipmentsForExport(tenant, paginationRequest);
+            var equipments = await getEquipmentsForExport(tenant, paginationRequest, Constants.MAX_EQUIPMENT_EXPORT_LIMIT);
             if (equipments.Count() > 500)
             {
                 var userObj = await _usersRepository.GetById(userId);
@@ -98,13 +98,13 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             return resultModel;
         }
 
-        private async Task<IEnumerable<EquipmentPaginationModel>> getEquipmentsForExport(Tenant tenant, EquipmentPaginationRequest paginationRequest)
+        private async Task<IEnumerable<EquipmentPaginationModel>> getEquipmentsForExport(Tenant tenant, EquipmentPaginationRequest paginationRequest, int equipmentsCount = 0)
         {
             IDBRepository<Product> _productRepository = new DBRepository<Product>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             IDBProcedureRepository _dBProcedureRepository = new DBProcedureRepository(_configuration, _connectionStringProvider, tenant);
 
             // to get all the records
-            paginationRequest.rowsPerPage = 0;
+            paginationRequest.rowsPerPage = equipmentsCount;
             paginationRequest.page = 1;
             //
             var parameters = GetPaginateParameters(tenant, paginationRequest);
