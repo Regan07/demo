@@ -94,6 +94,21 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
+        [Route("get_customer_overview/{customer_id}")]
+        public async Task<List<CustomerOverviewModel>> GetCustomerOverView(
+            [FromServices] IDBProcedureRepository dBProcedureRepository,
+            int customer_id, OrderOverviewGetViewFilter filter)
+        {
+            var parameters = _orderOverviewServices.GetCustomerOrderOverviewProcedureParams(customer_id, filter);
+
+            var list = await dBProcedureRepository.GetCustomerOrderOverviewView(parameters, true);
+
+            var materials = list.ToList();
+
+            return materials;
+        }
+
+        [HttpPost]
         [Route("get_view/{order_id}")]
         public async Task<List<OrderOverviewViewModel>> GetView(
             [FromServices] IDBProcedureRepository dBProcedureRepository,
@@ -230,7 +245,25 @@ namespace Avalia.Urdal.API.Controllers
 
             var parameters = _orderOverviewServices.GetOrderOverviewProcedureParams(order_id, filter);
             var list = await dBProcedureRepository.GetOrderOverviewView(parameters, true);
-            var resultFileName = Path.GetFileName(await _orderOverviewServices.ExportAsXlsx(orderObj, list));
+            var filePath = await _orderOverviewServices.ExportAsXlsx(orderObj, list);
+            var resultFileName = Path.GetFileName(filePath);
+            return resultFileName;
+        }
+
+        [HttpPost]
+        [Route("customer_overview_generate_xlsx/{customer_id}")]
+        public async Task<ActionResult<string>> GenerateCustomerOverviewXlsxReport(
+            [FromServices] IDBProcedureRepository dBProcedureRepository,
+            int customer_id, OrderOverviewGetViewFilter filter)
+        {
+            var parameters = _orderOverviewServices.GetCustomerOrderOverviewProcedureParams(customer_id, filter);
+            var list = await dBProcedureRepository.GetCustomerOrderOverviewView(parameters, true);
+
+            list = list.OrderBy(x => x.OrderNumber);
+
+            var filePath = await _orderOverviewServices.ExportCustomerOverviewsAsXlsx(list);
+            var resultFileName = Path.GetFileName(filePath);
+
             return resultFileName;
         }
 

@@ -58,6 +58,14 @@ namespace Avalia.Urdal.DAL.ViewModels
         public Hour? Hour { get; set; }
     }
 
+    public class CustomerOverviewModel : OrderOverviewViewModel
+    {
+        public int? OrderNumber { get; set; }
+        public string OrderName { get; set; }
+        public int? Total { get; set; }
+        public bool? IsFixedPriceOrder { get; set; }
+    }
+
     public class OrderOverviewViewModelForRentalApprovalPage : OrderOverviewViewModel
     {
         public virtual string OrderRentalProductType { get; set; }
