@@ -187,7 +187,7 @@ namespace Avalia.Urdal.API.Controllers
 
             if (monthLockModel.For_All || monthLockModel.SpecificDate != null)
             {
-                var allUsers = await _usersRepository.GetMultiple(x => x.Is_Active == true && x.IsCustomerUser != true && x.IsSystemUser != true);
+                var allUsers = await _usersRepository.GetAll();
                 if (allUsers != null && allUsers.Any())
                 {
                     userIds = allUsers.Select(x => x.Id).ToList();
