@@ -76,6 +76,7 @@ BEGIN
         SELECT oo.*,
 			o.CustomerId as OrderCustomerId,
 			o.Number as OrderNumber,
+			o.IsFixedPriceOrder as IsFixedPriceOrder,
 			o.Name as OrderName
         FROM OrderOverview oo
         LEFT JOIN [Order] o ON o.Id = oo.Order_Id
@@ -162,8 +163,8 @@ BEGIN
 	CASE WHEN @sortcolumn = 'description' AND @order = 1 THEN fo.Description END DESC, 
 	CASE WHEN @sortcolumn = 'productgroupname' AND @order = 0 THEN ProductGroup.Name END ASC,  
 	CASE WHEN @sortcolumn = 'productgroupname' AND @order = 1 THEN ProductGroup.Name END DESC,
-	CASE WHEN @sortcolumn = 'productgroupname' AND @order = 0 THEN ProductGroup.Name END ASC,  
-	CASE WHEN @sortcolumn = 'productgroupname' AND @order = 1 THEN ProductGroup.Name END DESC,
+	CASE WHEN @sortcolumn = 'vat' AND @order = 0 THEN fo.Vat END ASC,  
+	CASE WHEN @sortcolumn = 'vat' AND @order = 1 THEN fo.Vat END DESC,
 	CASE WHEN @sortcolumn = 'fieldofexpertise_name' AND @order = 0 THEN FieldOfExpertise.Name END ASC,  
 	CASE WHEN @sortcolumn = 'fieldofexpertise_name' AND @order = 1 THEN FieldOfExpertise.Name END DESC,
 	CASE WHEN @sortcolumn = 'qty' AND @order = 0 THEN Qty END ASC,  
