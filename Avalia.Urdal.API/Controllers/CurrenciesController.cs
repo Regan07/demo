@@ -142,6 +142,30 @@ namespace Avalia.Urdal.API.Controllers
             return newObj;
         }
 
+        [HttpPost]
+        [Route("bulk_create")]
+        public async Task<ActionResult<List<Currency>>> Bulk_Create(
+            [FromServices] IProductHangfireServices productHangfireServices,
+            [FromServices] IAuthServices authServices,
+            List<Currency> currencies, bool update_all_prices = false)
+        {
+            List<Currency> newObj = new List<Currency>();
+            foreach (var currency in currencies)
+            {
+                currency.CreatedAt = DateTime.Now;
+                var obj = await _commonManipulations.Add(currency);
+
+                if (update_all_prices)
+                {
+                    Hangfire.BackgroundJob.Enqueue(() => productHangfireServices.UpdateAllProductsOnCurrencyUpdate(obj.Id, authServices.GetUserId(), authServices.GetDbName()));
+                }
+
+                newObj.Add(obj);
+            }
+            
+            return newObj;
+        }
+
         [HttpPut("{id}")]
         public async Task<ActionResult<Currency>> Put(
             [FromServices] IProductHangfireServices productHangfireServices,

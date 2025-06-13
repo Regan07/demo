@@ -148,6 +148,11 @@ namespace Avalia.Urdal.API.Services
                 }
                 var result = await httpClient.PostAsync(new Uri($"{baseUrl}connect/token"), content);
                 var resposnseText = await result.Content.ReadAsStringAsync();
+                if (!result.IsSuccessStatusCode)
+                {
+                    //throw new Exception($"UniMicro: Refresh token failed with status code {result.StatusCode}.");
+                    throw new Exception($"UniMicro: Refresh token failed with status code {result.StatusCode}. Response: {resposnseText}.");
+                }
                 var tokenObj = JsonConvert.DeserializeObject<UniMicroAccessTokenFromCodeModel>(resposnseText);
                 return await updateTokenValues(model, tokenObj);
             }

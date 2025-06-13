@@ -200,6 +200,10 @@ namespace Avalia.Urdal.API.Services
                     paymentAutoCode = null;
                 }
 
+
+                var systemConfigForEHF = await _systemConfigV2Repository.GetSingle(x => x.KeyName == Constants.INCLUDE_TASK_PERFORMED_IN_EHF);
+                bool includeTaskPerformedInEHF = bool.TryParse(systemConfigForEHF?.Value, out var parsed) && parsed;
+
                 XNamespace rootXmlns = $"urn:oasis:names:specification:ubl:schema:xsd:{nameSpace}";
                 XmlWriterSettings settings = new XmlWriterSettings();
                 settings.Indent = true;
@@ -228,6 +232,22 @@ namespace Avalia.Urdal.API.Services
                 {
                     Directory.CreateDirectory(xmlFilePath);
                 }
+
+                var notes = new List<string>();
+                if (!string.IsNullOrWhiteSpace(getInvoice.InvoiceEHF.Comments))
+                    notes.Add(getInvoice.InvoiceEHF.Comments);
+
+                if (includeTaskPerformedInEHF)
+                {
+                    if (!string.IsNullOrWhiteSpace(getInvoice.InvoiceEHF.Tasks_Performed))
+                        notes.Add(getInvoice.InvoiceEHF.Tasks_Performed);
+                }
+
+                string combinedNotes = string.Join("\n", notes);
+                var noteElement = notes.Any()
+                    ? new XElement(cbcXmlns + "Note", CommonHelper.StripHTML(combinedNotes))
+                    : null;
+
                 string xmlFile = Path.Combine(xmlFilePath, ehfFileName);
                 XmlDocument doc = new XmlDocument();
                 XElement root = new XElement(rootXmlns + rootNode,
@@ -241,7 +261,7 @@ namespace Avalia.Urdal.API.Services
                     (invoiceParams.Type == 1 && getInvoice.InvoiceEHF.Due_Date != null) ? new XElement(cbcXmlns + "DueDate", getInvoice.InvoiceEHF.Due_Date.Value.ToString("yyyy-MM-dd")) : null,
                     (invoiceParams.Type == 2 && getInvoice.InvoiceEHF.Invoice_Date != null) ? new XElement(cbcXmlns + "TaxPointDate", getInvoice.InvoiceEHF.Invoice_Date.Value.ToString("yyyy-MM-dd")) : null,
                     new XElement(cbcXmlns + typeCode, typeCodeValue),
-                    (!string.IsNullOrEmpty(getInvoice.InvoiceEHF.Comments) && !string.IsNullOrWhiteSpace(getInvoice.InvoiceEHF.Comments)) ? new XElement(cbcXmlns + "Note", CommonHelper.StripHTML(getInvoice.InvoiceEHF.Comments)) : null,
+                    noteElement,
                     new XElement(cbcXmlns + "DocumentCurrencyCode", currency),
                     !string.IsNullOrEmpty(getInvoice.InvoiceEHF.Your_Contact) ? new XElement(cbcXmlns + "AccountingCost", getInvoice.InvoiceEHF.Your_Contact) : null,
                     !string.IsNullOrEmpty(getInvoice.InvoiceEHF.Your_Reference) ? new XElement(cbcXmlns + "BuyerReference", getInvoice.InvoiceEHF.Your_Reference) : null,

@@ -49,6 +49,8 @@ namespace Avalia.Urdal.API.Controllers
                 existingObj.Employee_Token = obj.Employee_Token;
                 existingObj.SyncApprovedHoursToTripletex = obj.SyncApprovedHoursToTripletex;
                 existingObj.Session_Token = null;
+                existingObj.DontSetEanOnProduct = obj.DontSetEanOnProduct;
+                existingObj.SyncOrderAsProject = obj.SyncOrderAsProject;
                 await _commonManipulations.Update(existingObj);
             }
             return existingObj;

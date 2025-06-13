@@ -28,12 +28,15 @@ namespace Avalia.Urdal.API.Controllers
     public class HseChecklistsController : ControllerBase
     {
         private readonly IDBRepository<HseChecklist> _dBRepository;
+        private readonly IDBProcedureRepository _dbRepositoryProcedure;
         private readonly ILoggerManager _logger;
         public HseChecklistsController(IDBRepository<HseChecklist> dBRepository,
-            ILoggerManager logger)
+            ILoggerManager logger,
+            IDBProcedureRepository dbRepositoryProcedure)
         {
             _dBRepository = dBRepository;
             _logger = logger;
+            _dbRepositoryProcedure = dbRepositoryProcedure;
         }
 
         [HttpGet]
@@ -189,7 +192,7 @@ namespace Avalia.Urdal.API.Controllers
 
                             if (!string.IsNullOrEmpty(sharepointIdOrAzurePath))
                             {
-                                string subFolderName = "Checklists";
+                                string subFolderName = await _dbRepositoryProcedure.GetFolderNameForDMSByModule((int)ModuleIdConstants.CHECKLIST) ?? "Checklists";
                                 var checklistFolderPath = await documentManagementServices.FindOrCreateFolder(sharepointIdOrAzurePath, sharepointIdOrAzurePath, subFolderName);
                                 if (!string.IsNullOrEmpty(checklistFolderPath))
                                 {

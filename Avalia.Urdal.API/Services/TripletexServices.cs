@@ -60,6 +60,9 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<CurrencyList> _currencyListRepository;
         private readonly IDBRepository<Currency> _currencyRepository;
         private readonly IDBRepository<Hour> _hoursRepository;
+        private readonly IDBRepository<OrderStatusList> _orderStatusListRepository;
+        private readonly IDBRepository<OrderIntegrationReference> _orderIntegrationReferenceRepository;
+
         // private readonly IOrderServices _orderServices;
 
         // private readonly IAdminDBRepository<Tenant> _adminTenantRepository;
@@ -105,6 +108,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<CurrencyList> currencyListRepository,
             IDBRepository<Currency> currencyRepository,
             IDBRepository<Hour> hoursRepository,
+            IDBRepository<OrderStatusList> orderStatusListRepository,
+            IDBRepository<OrderIntegrationReference> orderIntegrationReferenceRepository,
             //     IOrderServices orderServices,
             //  IAdminDBRepository<Tenant> adminTenantRepository,
             ILoggerManager logger)
@@ -138,6 +143,8 @@ namespace Avalia.Urdal.API.Services
             _currencyListRepository = currencyListRepository;
             _currencyRepository = currencyRepository;
             _hoursRepository = hoursRepository;
+            _orderStatusListRepository = orderStatusListRepository;
+            _orderIntegrationReferenceRepository = orderIntegrationReferenceRepository;
             //  _adminTenantRepository = adminTenantRepository;
 
             _dBProcedureRepository = dBProcedureRepository;
@@ -187,6 +194,9 @@ namespace Avalia.Urdal.API.Services
             _currencyRepository = new DBRepository<Currency>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _worktypeRepository = new DBRepository<WorkType>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _hoursRepository = new DBRepository<Hour>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _departmentRepository = new DBRepository<Department>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _orderStatusListRepository = new DBRepository<OrderStatusList>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _orderIntegrationReferenceRepository = new DBRepository<OrderIntegrationReference>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
         }
 
         public async Task<TripletexSetting> getTripletexConfiguration()
@@ -684,7 +694,7 @@ namespace Avalia.Urdal.API.Services
                 if (int.TryParse(contact.Tripletex_Id, out id))
                 {
                     string url = tripletexConfiguration.Api_Url + "/customer/" + id;
-                    MakeDELETERequest(url, await returnSessionToken());
+                    await MakeDELETERequest(url, await returnSessionToken());
                 }
             }
         }
@@ -695,7 +705,7 @@ namespace Avalia.Urdal.API.Services
             {
                 var tripletexConfiguration = await getTripletexConfiguration();
                 string url = tripletexConfiguration.Api_Url + "/event/subscription/" + id;
-                MakeDELETERequest(url, await returnSessionToken());
+                await MakeDELETERequest(url, await returnSessionToken());
             }
         }
 
@@ -846,36 +856,28 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
-            if (isNew)
-            {
-                customerObj = await _customerRepository.Update(customerObj);
-                await CreateMainAddressAndFacilityAddress(customerObj, postalAddress);
+            customerObj = await _customerRepository.Update(customerObj);
+            await CreateMainAddressAndFacilityAddress(customerObj, postalAddress);
 
-                //sync the addresses
-                if (tripletexObj.physicalAddress != null)
+            //sync the addresses
+            if (tripletexObj.physicalAddress != null)
+            {
+                var address = await getEntity<TripletexCustomerAddress>(tripletexObj.physicalAddress.url);
+                if (address != null && address.value != null && !string.IsNullOrEmpty(address.value.addressLine1))
                 {
-                    var address = await getEntity<TripletexCustomerAddress>(tripletexObj.physicalAddress.url);
-                    if (address != null && address.value != null && !string.IsNullOrEmpty(address.value.addressLine1))
-                    {
-                        var customerAddressId = await _dBProcedureRepository.UpsertCustomerAddressForTripletex(customerObj.Id, address.value.id.ToString());
-                        CustomerAddress customerAddress = await _customerAddressRepository.GetById(customerAddressId);
-                        customerAddress.Customer_Id = customerObj.Id;
-                        customerAddress.Address1 = address.value.addressLine1;
-                        customerAddress.City = address.value.city;
-                        customerAddress.PostCode = address.value.postalCode;
-                        customerAddress.Type = Constants.CUSTOMER_VISITING_ADDRESS;
-                        customerAddress.Address2 = address.value.addressLine2;
-                        customerAddress.Tripletex_Id = address.value.id.ToString();
-                        customerAddress.Tripletex_Url = address.value.url;
-                        await _customerAddressRepository.Update(customerAddress);
-                    }
+                    var customerAddressId = await _dBProcedureRepository.UpsertCustomerAddressForTripletex(customerObj.Id, address.value.id.ToString());
+                    CustomerAddress customerAddress = await _customerAddressRepository.GetById(customerAddressId);
+                    customerAddress.Customer_Id = customerObj.Id;
+                    customerAddress.Address1 = address.value.addressLine1;
+                    customerAddress.City = address.value.city;
+                    customerAddress.PostCode = address.value.postalCode;
+                    customerAddress.Type = Constants.CUSTOMER_VISITING_ADDRESS;
+                    customerAddress.Address2 = address.value.addressLine2;
+                    customerAddress.Tripletex_Id = address.value.id.ToString();
+                    customerAddress.Tripletex_Url = address.value.url;
+                    await _customerAddressRepository.Update(customerAddress);
                 }
             }
-            else
-            {
-                customerObj = await _customerRepository.Update(customerObj);
-            }
-
             await SyncAllContactFromTripletextByCustomer(customerObj.Id, customerObj.Tripletex_Id);
 
         }
@@ -955,6 +957,69 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
+        public async Task<TripletexProject> SyncProjectFromOrder(Order order)
+        {
+            var tripletexConfiguration = await getTripletexConfiguration();
+            if (tripletexConfiguration.SyncOrderAsProject != true)
+            {
+                // Feature is disabled, do nothing
+                return null;
+            }
+
+            //If if order number is not null or 0, if yes throw issue
+            if (order.Number == null || order.Number == 0)
+            {
+                throw new Exception("Order number is not set, cannot sync to Tripletex!");
+            }
+
+            string _sessionToken = await returnSessionToken();
+            var tripletexObj = await mapProjectToTripletexModelForOrder(order);
+            string response = string.Empty;
+            string url = tripletexConfiguration.Api_Url + "/project";
+
+            if (tripletexObj.id == 0)
+            {
+                response = await MakePOSTORPUTRequest(url, _sessionToken, tripletexObj);
+            }
+            else
+            {
+                url = url + $"/{tripletexObj.id}";
+                response = await MakePOSTORPUTRequest(url, _sessionToken, tripletexObj, true);
+            }
+            var tripleTexResponseObj = JsonConvert.DeserializeObject<TripletexResponse<TripletexProject>>(response);
+            if (tripleTexResponseObj != null && tripleTexResponseObj.value != null)
+            {
+                // Update or create the OrderIntegrationReference with the new Tripletex project id/url
+                var integrationRef = await _orderIntegrationReferenceRepository.GetSingle(x => x.OrderNumber == (int)order.Number);
+                if (integrationRef == null)
+                {
+                    integrationRef = new OrderIntegrationReference
+                    {
+                        OrderNumber = (int)order.Number,
+                        Tripletex_Project_Id = tripleTexResponseObj.value.id.ToString(),
+                        Tripletex_Project_Url = tripleTexResponseObj.value.url,
+                        CreatedAt = DateTime.Now,
+                        UpdatedAt = DateTime.Now
+                    };
+                    await _orderIntegrationReferenceRepository.Add(integrationRef);
+                }
+                else
+                {
+                    integrationRef.Tripletex_Project_Id = tripleTexResponseObj.value.id.ToString();
+                    integrationRef.Tripletex_Project_Url = tripleTexResponseObj.value.url;
+                    integrationRef.UpdatedAt = DateTime.Now;
+                    await _orderIntegrationReferenceRepository.Update(integrationRef);
+                }
+
+                return tripleTexResponseObj.value;
+            }
+            else
+            {
+                throw new Exception("Something went wrong during tripletex syncing!");
+            }
+        }
+
+
         public async Task DeleteProject(Project project)
         {
             var tripletexConfiguration = await getTripletexConfiguration();
@@ -962,9 +1027,40 @@ namespace Avalia.Urdal.API.Services
             {
                 string _sessionToken = await returnSessionToken();
                 string url = tripletexConfiguration.Api_Url + $"/project/{project.Tripletex_Id}";
-                MakeDELETERequest(url, _sessionToken);
+                await MakeDELETERequest(url, _sessionToken);
             }
         }
+
+        public async Task DeleteProjectForOrder(Order order)
+        {
+            var tripletexConfiguration = await getTripletexConfiguration();
+
+            if (tripletexConfiguration.SyncOrderAsProject != true)
+            {
+                // Feature is disabled, do nothing
+                return;
+            }
+
+            //If if order number is not null or 0, if yes throw issue
+            if (order.Number == null || order.Number == 0)
+            {
+                throw new Exception("Order number is not set, cannot sync to Tripletex!");
+            }
+
+            // Get the integration reference for this order
+            var integrationRef = await _orderIntegrationReferenceRepository.GetSingle(x => x.OrderNumber == (int)order.Number);
+
+            if (integrationRef != null && !string.IsNullOrEmpty(integrationRef.Tripletex_Project_Id))
+            {
+                string _sessionToken = await returnSessionToken();
+                string url = tripletexConfiguration.Api_Url + $"/project/{integrationRef.Tripletex_Project_Id}";
+                await MakeDELETERequest(url, _sessionToken);
+
+                //delete the order integration reference as well
+                await _orderIntegrationReferenceRepository.Delete(integrationRef);
+            }
+        }
+
 
         private async Task<TripletexProject> mapProjectToTripletexModel(Project project)
         {
@@ -1020,6 +1116,61 @@ namespace Avalia.Urdal.API.Services
             return tripletexObj;
         }
 
+        private async Task<TripletexProject> mapProjectToTripletexModelForOrder(Order order)
+        {
+            TripletexProject tripletexObj = new TripletexProject();
+
+            // Fetch integration reference for this order
+            var integrationRef = await _orderIntegrationReferenceRepository.GetSingle(x => x.OrderNumber == (int)order.Number);
+
+            if (integrationRef != null && !string.IsNullOrEmpty(integrationRef.Tripletex_Project_Id))
+            {
+                if (int.TryParse(integrationRef.Tripletex_Project_Id, out int id))
+                {
+                    tripletexObj.id = id;
+                }
+                tripletexObj.url = integrationRef.Tripletex_Project_Url;
+            }
+
+            tripletexObj.name = order.Name;
+            tripletexObj.number = order.Number?.ToString();
+            tripletexObj.description = order.Description;
+            if (order.StartDate != null)
+                tripletexObj.startDate = order.StartDate.Value.ToString(_tripletexDateFormat);
+            if (order.EndDate != null)
+                tripletexObj.endDate = order.EndDate.Value.ToString(_tripletexDateFormat);
+
+            if (order.CustomerId != null)
+            {
+                var customerObj = await _customerRepository.GetById(order.CustomerId);
+                if (customerObj != null && customerObj.Tripletex_Id != null && int.TryParse(customerObj.Tripletex_Id, out int customerId))
+                {
+                    tripletexObj.customer = new TripletexEntity() { id = customerId, url = customerObj.Tripletex_Url };
+                }
+            }
+
+            if (order.ProjectLead_Id != null)
+            {
+                var userObj = await _usersRepository.GetById(order.ProjectLead_Id ?? 0);
+                if (userObj != null && userObj.Tripletex_Id != null && int.TryParse(userObj.Tripletex_Id, out int userId))
+                {
+                    tripletexObj.projectManager = new TripletexEntity() { id = userId, url = userObj.Tripletex_Url };
+                }
+            }
+
+            //read the orderstatus object by order.status and check by isclosed flag
+            //if the order is completed, then set the tripletexObj.isClosed to true
+            if(order.Status != null && order.Status != 0)
+            {
+                var orderStatusObj = await _orderStatusListRepository.GetById((int)order.Status);
+                if (orderStatusObj != null && orderStatusObj.IsClosed != null && orderStatusObj.IsClosed == true)
+                {
+                    tripletexObj.isClosed = true;
+                }
+            }
+
+            return tripletexObj;
+        }
 
         public async Task<bool> SyncAllProjectsFromTripletex()
         {
@@ -1348,7 +1499,7 @@ namespace Avalia.Urdal.API.Services
                 if (int.TryParse(contact.Tripletex_Id, out id))
                 {
                     string url = tripletexConfiguration.Api_Url + "/contact/" + id;
-                    MakeDELETERequest(url, await returnSessionToken());
+                    await MakeDELETERequest(url, await returnSessionToken());
                 }
             }
         }
@@ -1423,7 +1574,7 @@ namespace Avalia.Urdal.API.Services
                 if (int.TryParse(hour.Tripletex_Id, out id))
                 {
                     string url = tripletexConfiguration.Api_Url + "/timesheet/entry/" + id;
-                    MakeDELETERequest(url, await returnSessionToken());
+                    await MakeDELETERequest(url, await returnSessionToken());
                 }
             }
             else
@@ -1785,7 +1936,7 @@ namespace Avalia.Urdal.API.Services
                 if (int.TryParse(product.Tripletex_Id, out id))
                 {
                     string url = tripletexConfiguration.Api_Url + "/product/" + id;
-                    MakeDELETERequest(url, await returnSessionToken());
+                    await MakeDELETERequest(url, await returnSessionToken());
                 }
             }
         }
@@ -2578,6 +2729,20 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
+            //if tripletexsetting.syncorderasproject is enabled, and tripletex.project object is null, then check if order is synced as project and take and set the project reference
+            if (tripletexOrder.project == null && (tripletexSetting.SyncOrderAsProject != null && (bool)tripletexSetting.SyncOrderAsProject))
+            {
+               var orderIntegrationReference = await _orderIntegrationReferenceRepository.GetSingle(x => x.OrderNumber == (int)order.Number);
+                if (orderIntegrationReference != null && !string.IsNullOrEmpty(orderIntegrationReference.Tripletex_Project_Id))
+                {
+                    int projectId = 0;
+                    if (int.TryParse(orderIntegrationReference.Tripletex_Project_Id, out projectId))
+                    {
+                        tripletexOrder.project = new TripletexEntity() { id = projectId, url = orderIntegrationReference.Tripletex_Project_Url };
+                    }
+                }
+            }
+
             //set department
             if (order.DepartmentId != null && order.DepartmentId != 0)
             {
@@ -2634,7 +2799,7 @@ namespace Avalia.Urdal.API.Services
                 if (int.TryParse(order.Tripletex_Id, out id))
                 {
                     string url = tripletexConfiguration.Api_Url + "/order/" + id;
-                    MakeDELETERequest(url, await returnSessionToken());
+                    await MakeDELETERequest(url, await returnSessionToken());
                 }
             }
         }
@@ -2698,7 +2863,7 @@ namespace Avalia.Urdal.API.Services
                 if (int.TryParse(orderProduct.Tripletex_Id, out id))
                 {
                     string url = tripletexConfiguration.Api_Url + "/order/orderline/" + id;
-                    MakeDELETERequest(url, await returnSessionToken());
+                    await MakeDELETERequest(url, await returnSessionToken());
                 }
             }
         }
@@ -3507,7 +3672,7 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        private string MakeDELETERequest(string url, string authToken)
+        private async Task<string> MakeDELETERequest(string url, string authToken)
         {
             try
             {
@@ -3522,7 +3687,7 @@ namespace Avalia.Urdal.API.Services
                 using (Stream stream = response.GetResponseStream())
                 using (StreamReader reader = new StreamReader(stream))
                 {
-                    return reader.ReadToEnd();
+                    return await reader.ReadToEndAsync();
                 }
             }
             catch (WebException ex)

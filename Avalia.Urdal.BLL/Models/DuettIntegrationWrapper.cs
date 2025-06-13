@@ -12,17 +12,24 @@ namespace Avalia.Urdal.BLL.Models
     public class DuettArtical //* Need to be confirmed!!,  Might be product
     {
         public int id { get; set; }
+
+        public object accounting = null;
+
+        public bool active { get; set; }
+        public object articleCarriers = null;
+        public object groupAffiliations = null;
+        public object hourRegistrations = null;
+
+        public string articleNumber { get; set; }
         public string name { get; set; }
+        public string articleType { get; set; }
+        public string invoiceStatus { get; set; }
+
+        public DuettArticalMetaData metadata { get; set; }
 
         [JsonConverter(typeof(NumericConverter<double>))]
         public double salesPrice { get; set; }
         public string unit { get; set; }
-        public string articleNumber { get; set; }
-        public string articleType { get; set; }
-        public string description { get; set; }
-        public string ean { get; set; }
-        public string invoiceStatus { get; set; }
-        public DuettArticalMetaData metadata { get; set; }
         public bool showInApi { get; set; }
 
     }
@@ -44,6 +51,8 @@ namespace Avalia.Urdal.BLL.Models
         [JsonConverter(typeof(NumericConverter<double>))]
         public double? netWeight { get; set; }
 
+        public string supplierArticleName { get; set; }
+        public string supplierArticleNumber { get; set; }
     }
 
     // Customer
