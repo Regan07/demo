@@ -2,8 +2,8 @@
 VALUES 
     ('inspection', 'controlnumber', 'message.common.controlNumber', 1, 1, 1, 1, 'field'),
     ('inspection', 'equipmentid', 'message.layout.equipment', 2, 1, 1, 1, 'field'),
-    ('inspection', 'typeid', 'message.common.type', 3, 1, 0, 1, 'field'),
-	('inspection', 'orderid', 'message.common.order', 4, 1, 0, 1, 'field'),
+    ('inspection', 'typeid', 'message.common.type', 3, 1, 1, 1, 'field'),
+	('inspection', 'orderid', 'message.common.order', 4, 1, 1, 1, 'field'),
 	('inspection', 'date', 'message.equipment.inspectionDate', 5, 1, 0, 1, 'field'),
 	('inspection', 'nextinspection', 'message.inspection.inspectionDue', 6, 1, 0, 1, 'field'),
 	('inspection', 'status','message.common.status', 7, 1, 0, 1, 'field'),
