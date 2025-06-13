@@ -35,6 +35,8 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<PackingListResponse> SavePackingList(int orderId, int packedId, List<PackingListSaveModel> models);
 
         DynamicParameters GetOrderOverviewProcedureParams(int order_id, OrderOverviewGetViewFilter filter);
+
+        DynamicParameters GetCustomerOrderOverviewProcedureParams(int customerId, OrderOverviewGetViewFilter filter);
         Task<bool> CopyOrderOverviewsToNewOrder(Order parentOrder, Order newOrder);
         Task<bool> AutoAddProductsToOrderOnCreation(Order order, Building building, bool setCostAsZero = false);
         Task AddOrUpdateFromDeviation(Event deviationObj, bool isDelete = false);

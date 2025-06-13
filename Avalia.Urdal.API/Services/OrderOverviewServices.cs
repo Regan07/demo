@@ -4179,6 +4179,49 @@ namespace Avalia.Urdal.API.Services
             return items;
         }
 
+        public DynamicParameters GetCustomerOrderOverviewProcedureParams(int customerId, OrderOverviewGetViewFilter filter)
+        {
+            DynamicParameters parameters = new DynamicParameters();
+            parameters.Add("@customerid", customerId);
+            parameters.Add("@entry_type", filter.ProductHourFilter);
+            parameters.Add("@invoicedstatus", filter.InvoicedFilter);
+            parameters.Add("@exceludedfrominvoice", filter.ExcludedFromInvoiceFilter);
+            if (filter.EnabledColumns == null || filter.EnabledColumns.Count() == 0) filter.EnabledColumns = new List<string>();
+            parameters.Add("@enabledColumns", JsonConvert.SerializeObject(filter.EnabledColumns));
+            parameters.Add("@invoicedate_from", filter.InvoiceDate_From != null ? CommonHelper.GetSQLDateTime((DateTime)filter.InvoiceDate_From) : CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MinValue));
+            parameters.Add("@invoicedate_till", filter.InvoiceDate_Till != null ? CommonHelper.GetSQLDateTime(((DateTime)filter.InvoiceDate_Till).AddDays(1)) : CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MaxValue));
+
+            parameters.Add("@hourfilleddate_applied", (filter.HourFilledDate_From != null || filter.HourFilledDate_Till != null) ? 1 : 0);
+            parameters.Add("@hourfilleddate_from", filter.HourFilledDate_From != null ? CommonHelper.GetSQLDateTime((DateTime)filter.HourFilledDate_From) : CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MinValue));
+            parameters.Add("@hourfilleddate_till", filter.HourFilledDate_Till != null ? CommonHelper.GetSQLDateTime(((DateTime)filter.HourFilledDate_Till.Value.Date.AddHours(23).AddMinutes(59).AddSeconds(59))) : CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MaxValue));
+
+            parameters.Add("@createddate_from", filter.CreatedDate_From != null ? CommonHelper.GetSQLDateTime((DateTime)filter.CreatedDate_From) : CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MinValue));
+            parameters.Add("@createddate_till", filter.CreatedDate_Till != null ? CommonHelper.GetSQLDateTime(((DateTime)filter.CreatedDate_Till.Value.Date.AddHours(23).AddMinutes(59).AddSeconds(59))) : CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MaxValue));
+
+            var productGroupIds = string.Empty;
+            if (filter.ProductGroups != null && filter.ProductGroups.Any())
+            {
+                productGroupIds = JsonConvert.SerializeObject(filter.ProductGroups);
+            }
+            parameters.Add("@productgroup_ids", productGroupIds);
+
+            var zoneValues = string.Empty;
+            bool noZoneFilterApplied = false;
+            if (filter.ZonesFilter != null && filter.ZonesFilter.Any())
+            {
+                if (filter.ZonesFilter.Contains("no_zone"))
+                {
+                    noZoneFilterApplied = true;
+                }
+
+                zoneValues = JsonConvert.SerializeObject(filter.ZonesFilter);
+            }
+
+            parameters.Add("@zonevalues", zoneValues);
+            parameters.Add("@noZoneFilterApplied", noZoneFilterApplied);
+
+            return parameters;
+        }
         public DynamicParameters GetOrderOverviewProcedureParams(int order_id, OrderOverviewGetViewFilter filter)
         {
             DynamicParameters parameters = new DynamicParameters();

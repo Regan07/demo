@@ -94,6 +94,21 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
+        [Route("get_customer_overview/{customer_id}")]
+        public async Task<List<CustomerOverviewModel>> GetCustomerOverView(
+            [FromServices] IDBProcedureRepository dBProcedureRepository,
+            int customer_id, OrderOverviewGetViewFilter filter)
+        {
+            var parameters = _orderOverviewServices.GetCustomerOrderOverviewProcedureParams(customer_id, filter);
+
+            var list = await dBProcedureRepository.GetCustomerOrderOverviewView(parameters, true);
+
+            var materials = list.ToList();
+
+            return materials;
+        }
+
+        [HttpPost]
         [Route("get_view/{order_id}")]
         public async Task<List<OrderOverviewViewModel>> GetView(
             [FromServices] IDBProcedureRepository dBProcedureRepository,

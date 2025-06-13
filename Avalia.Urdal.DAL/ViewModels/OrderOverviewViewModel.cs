@@ -56,6 +56,12 @@ namespace Avalia.Urdal.DAL.ViewModels
         public List<OrderOverviewWithPackModel> PackingListDataModel { get; set; }
     }
 
+    public class CustomerOverviewModel : OrderOverviewViewModel
+    {
+        public int? OrderNumber { get; set; }
+        public string OrderName { get; set; }
+    }
+
     public class OrderOverviewViewModelForRentalApprovalPage : OrderOverviewViewModel
     {
         public virtual string OrderRentalProductType { get; set; }
