@@ -1809,12 +1809,8 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                 <tr>
                                   <td height=""22"" style=""height:22px""></td>
                                 </tr>
-                                <tr>
-                                  <td height=""50"" style=""height:50px""></td>
-                                </tr>
                               </tbody>
                             </table>
-                             " + companyInfo + @"
                           </td>
                         </tr>
                       </tbody>
