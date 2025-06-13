@@ -1,4 +1,10 @@
 ﻿CREATE OR ALTER PROCEDURE [dbo].[P_GetCustomerOrderOverview]
+	@offset int,  
+    @limit int,  
+	@order int,
+	@sortcolumn varchar(50),
+	@search varchar(255),  
+	--
     @customerid INT,
     @enabledColumns VARCHAR(MAX),
     @exceludedfrominvoice INT,
@@ -64,7 +70,8 @@ BEGIN
         FieldOfExpertise.Name AS FieldOfExpertise_Name,
         CurrencyList.Name AS CurrencyName,
         0 AS Product_Reserved,
-        0 AS Product_Available
+        0 AS Product_Available,
+		count(fo.Id) over() as Total
     FROM (
         SELECT oo.*,
 			o.CustomerId as OrderCustomerId,
@@ -139,7 +146,56 @@ BEGIN
     LEFT JOIN CurrencyList ON CurrencyList.Id = OriginalOrder.InvoiceCurrencyId
     LEFT JOIN FieldOfExpertise ON FieldOfExpertise.Id = fo.FieldOfExpertiseId
     LEFT JOIN SystemConfiguration AS sc ON 1 = 1
-    ORDER BY fo.Order_Index ASC;
+	Where (
+		fo.Number LIKE '%'+@search+'%'
+		OR fo.Description LIKE '%'+@search+'%'
+		OR OrderNumber LIKE '%'+@search+'%'
+	)
+    ORDER BY  
+	CASE WHEN @sortcolumn = 'ordernumber' AND @order = 0 THEN OrderNumber END ASC,  
+	CASE WHEN @sortcolumn = 'ordernumber' AND @order = 1 THEN OrderNumber END DESC,
+	CASE WHEN @sortcolumn = 'zonevalue' AND @order = 0 THEN ZoneValue END ASC,  
+	CASE WHEN @sortcolumn = 'zonevalue' AND @order = 1 THEN ZoneValue END DESC, 
+	CASE WHEN @sortcolumn = 'number' AND @order = 0 THEN fo.Number END ASC,  
+	CASE WHEN @sortcolumn = 'number' AND @order = 1 THEN fo.Number END DESC, 
+	CASE WHEN @sortcolumn = 'description' AND @order = 0 THEN fo.Description END ASC,  
+	CASE WHEN @sortcolumn = 'description' AND @order = 1 THEN fo.Description END DESC, 
+	CASE WHEN @sortcolumn = 'productgroupname' AND @order = 0 THEN ProductGroup.Name END ASC,  
+	CASE WHEN @sortcolumn = 'productgroupname' AND @order = 1 THEN ProductGroup.Name END DESC,
+	CASE WHEN @sortcolumn = 'productgroupname' AND @order = 0 THEN ProductGroup.Name END ASC,  
+	CASE WHEN @sortcolumn = 'productgroupname' AND @order = 1 THEN ProductGroup.Name END DESC,
+	CASE WHEN @sortcolumn = 'fieldofexpertise_name' AND @order = 0 THEN FieldOfExpertise.Name END ASC,  
+	CASE WHEN @sortcolumn = 'fieldofexpertise_name' AND @order = 1 THEN FieldOfExpertise.Name END DESC,
+	CASE WHEN @sortcolumn = 'qty' AND @order = 0 THEN Qty END ASC,  
+	CASE WHEN @sortcolumn = 'qty' AND @order = 1 THEN Qty END DESC,
+	CASE WHEN @sortcolumn = 'to_invoice' AND @order = 0 THEN To_Invoice END ASC,  
+	CASE WHEN @sortcolumn = 'to_invoice' AND @order = 1 THEN To_Invoice END DESC,
+	CASE WHEN @sortcolumn = 'unitname' AND @order = 0 THEN ProductUnit.Name END ASC,  
+	CASE WHEN @sortcolumn = 'unitname' AND @order = 1 THEN ProductUnit.Name END DESC,
+	CASE WHEN @sortcolumn = 'net_price' AND @order = 0 THEN Net_Price END ASC,  
+	CASE WHEN @sortcolumn = 'net_price' AND @order = 1 THEN Net_Price END DESC,
+	CASE WHEN @sortcolumn = 'base_price' AND @order = 0 THEN Base_Price END ASC,  
+	CASE WHEN @sortcolumn = 'base_price' AND @order = 1 THEN Base_Price END DESC,
+	CASE WHEN @sortcolumn = 'discount' AND @order = 0 THEN fo.Discount END ASC,  
+	CASE WHEN @sortcolumn = 'discount' AND @order = 1 THEN fo.Discount END DESC,
+	CASE WHEN @sortcolumn = 'sum_ex_vat' AND @order = 0 THEN Sum_Ex_Vat END ASC,  
+	CASE WHEN @sortcolumn = 'sum_ex_vat' AND @order = 1 THEN Sum_Ex_Vat END DESC,
+	CASE WHEN @sortcolumn = 'price' AND @order = 0 THEN Price END ASC,  
+	CASE WHEN @sortcolumn = 'price' AND @order = 1 THEN Price END DESC,
+	CASE WHEN @sortcolumn = 'cost' AND @order = 0 THEN Cost END ASC,  
+	CASE WHEN @sortcolumn = 'cost' AND @order = 1 THEN Cost END DESC,
+	CASE WHEN @sortcolumn = 'db' AND @order = 0 THEN DB END ASC,  
+	CASE WHEN @sortcolumn = 'db' AND @order = 1 THEN DB END DESC,
+	CASE WHEN @sortcolumn = 'saleaccountnumber' AND @order = 0 THEN SalesAccount.AccountNumber END ASC,  
+	CASE WHEN @sortcolumn = 'saleaccountnumber' AND @order = 1 THEN SalesAccount.AccountNumber END DESC,
+	CASE WHEN @sortcolumn = 'costaccountnumber' AND @order = 0 THEN CostAccount.AccountNumber END ASC,  
+	CASE WHEN @sortcolumn = 'costaccountnumber' AND @order = 1 THEN CostAccount.AccountNumber END DESC,
+	CASE WHEN @sortcolumn = 'costearning_percentage' AND @order = 0 THEN CostEarning_Percentage END ASC,  
+	CASE WHEN @sortcolumn = 'costearning_percentage' AND @order = 1 THEN CostEarning_Percentage END DESC,
+	CASE WHEN @sortcolumn = 'created_at_info' AND @order = 0 THEN ProductGroup.Name END ASC,  
+	CASE WHEN @sortcolumn = 'created_at_info' AND @order = 1 THEN ProductGroup.Name END DESC
+	offset @offset rows  
+	FETCH NEXT @limit rows only
 
     EXEC sp_recompile 'P_GetCustomerOrderOverview';
 END;
