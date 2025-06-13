@@ -1,4 +1,5 @@
-﻿using System;
+﻿using Avalia.Urdal.DAL.Models;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -21,5 +22,11 @@ namespace Avalia.Urdal.BLL.Models
     {
         public int UserId { get; set; }
         public DateTime? SpecificDate { get; set; }
+    }
+
+    public class MonthAndDayLockModel
+    {
+        public IEnumerable<MonthLock> Months { get; set; }
+        public IEnumerable<DayLock> Days { get; set; }
     }
 }
