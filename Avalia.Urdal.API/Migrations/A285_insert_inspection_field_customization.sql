@@ -8,7 +8,7 @@ VALUES
 	('inspection', 'nextinspection', 'message.inspection.inspectionDue', 6, 1, 0, 1, 'field'),
 	('inspection', 'status','message.common.status', 7, 1, 0, 1, 'field'),
 	('inspection', 'checklisttemplateid', 'message.layout.checklists', 8, 1, 0, 1, 'field'),
-	('inspection', 'inspectedby', 'message.common.inspectedBy', 9, 1, 0, 1, 'field'),
+	('inspection', 'inspectedby', 'message.common.inspectedBy', 9, 1, 1, 1, 'field'),
 	('inspection', 'customername', 'message.customer.customerName', 10, 1, 0, 1, 'field'),
 	('inspection', 'contactid', 'message.customer.contact', 11, 1, 0, 1, 'field'),
 	('inspection', 'sourceforchange', 'message.inspection.sourceForChange', 12, 1, 0, 1, 'field'),
