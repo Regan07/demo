@@ -9156,4 +9156,22 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? CreatedAt { get; set; }
         public virtual DateTime? UpdatedAt { get; set; }
     }
+
+    /// <summary>
+    /// A class which represents the ModuleFoldersForDMS table.
+    /// </summary>
+    [Table("ModuleFoldersForDMS", Schema = "dbo")]
+    public partial class ModuleFoldersForDMS
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int Module_Id { get; set; }
+        public virtual string Module_Name { get; set; }
+        public virtual string FolderName { get; set; }
+        public virtual DateTime CreatedAt { get; set; }
+        public virtual int CreatedBy { get; set; }
+        public virtual DateTime UpdatedAt { get; set; }
+        public virtual int UpdatedBy { get; set; }
+    }
 }

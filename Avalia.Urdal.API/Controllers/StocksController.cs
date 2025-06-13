@@ -115,35 +115,8 @@ namespace Avalia.Urdal.API.Controllers
         [Route("get_paginate_filter_count")]
         public async Task<ActionResult<int>> GetPaginateAndFilterCount(StockListFilter paginationRequest)
         {
-            if (paginationRequest.rowsPerPage <= 0) paginationRequest.rowsPerPage = Int32.MaxValue - 1;
-            var myWarehouses = await _warehousServices.GetMyWarehouses();
-
-            var allWarehouseLocations = new List<WarehouseLocation>();
-            if (!string.IsNullOrEmpty(paginationRequest.LocationSearchTerm))
-            {
-                var locations = await _warehouseLocationManipulations.GetMultiple(x => !string.IsNullOrEmpty(x.Name) && x.Name.ToLower().Contains(paginationRequest.LocationSearchTerm.ToLower()));
-                allWarehouseLocations = locations.ToList();
-            }
-            if (myWarehouses != null && myWarehouses.Count() > 0)
-            {
-                paginationRequest.WarehouseIds = myWarehouses.Select(x => x.Id).ToList();
-
-                if (paginationRequest.WarehouseIds != null && paginationRequest.WarehouseIds.Any())
-                {
-                    var filteredLocationIds = allWarehouseLocations.Where(x => paginationRequest.WarehouseIds.Contains(x.WarehouseId)).Select(x => x.Id);
-                    paginationRequest.LocationIds = filteredLocationIds.ToList();
-
-                    // just take only the location's warehouse not any all my warehouses when location search performed!
-                    if (allWarehouseLocations != null && allWarehouseLocations.Any())
-                    {
-                        paginationRequest.WarehouseIds = allWarehouseLocations.Select(x => x.WarehouseId).ToList();
-                    }
-                }
-
-                var parameters = constructPaginationParams(paginationRequest, myWarehouses);
-                return await _dBProcedureRepository.GetPaginateStocksCount(parameters);
-            }
-            else return 0;
+            var result = await stockFilter(paginationRequest);
+            return result?.items?.Count() ?? 0;
         }
 
         private async Task<PaginationResponse<StockWrapper>> stockFilter(StockListFilter paginationRequest)

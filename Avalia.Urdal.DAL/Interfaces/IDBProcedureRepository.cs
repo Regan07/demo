@@ -202,5 +202,6 @@ namespace Avalia.Urdal.DAL.Interfaces
         Task<IEnumerable<CCSheetCountHistoryModel>> GetCCSheetCountHistory(DynamicParameters parameters);
         Task<List<ShopifyVariantModelWithSourceData>> GetShopifyVariantsForProduct(int productId);
         Task<ShopifyVariantModelWithSourceData> GetProductForVariant(long variantId);
+        Task<string> GetFolderNameForDMSByModule(int moduleId);
     }
 }

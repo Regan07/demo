@@ -35,6 +35,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<InspectionHistory> _inspectionHistoryRepository;
         private readonly IDBRepository<Inspection> _inspectionRepository;
         private readonly IDBRepository<DefaultMailContent> _defaultMailContentRepository;
+        private readonly IDBProcedureRepository _dbRepositoryProcedure;
         private readonly ILoggerManager _logger;
         private readonly IConfiguration _configuration;
         private readonly IAuthServices _authServices;
@@ -44,7 +45,8 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<InspectionHistory> inspectionHistoryRepository,
             IAuthServices authServices,
             IDBRepository<Inspection> inspectionRepository,
-            IDBRepository<DefaultMailContent> defaultMailContentRepository)
+            IDBRepository<DefaultMailContent> defaultMailContentRepository,
+            IDBProcedureRepository dbRepositoryProcedure)
         {
             _dBRepository = dBRepository;
             _logger = logger;
@@ -53,6 +55,7 @@ namespace Avalia.Urdal.API.Controllers
             _authServices = authServices;
             _inspectionRepository = inspectionRepository;
             _defaultMailContentRepository = defaultMailContentRepository;
+            _dbRepositoryProcedure = dbRepositoryProcedure;
         }
 
         [HttpGet]
@@ -403,7 +406,7 @@ namespace Avalia.Urdal.API.Controllers
                             inspectionObj = await sharePointFolderServices.SyncInspectionFolder(inspectionObj);
                             await inspectionRepository.Update(inspectionObj);
 
-                            string subFolderName = "Checklists";
+                            string subFolderName = await _dbRepositoryProcedure.GetFolderNameForDMSByModule((int)ModuleIdConstants.CHECKLIST) ?? "Checklists";
                             var checklistFolderPath = await documentManagementServices.FindOrCreateFolder(inspectionObj.SharePoint_Id, inspectionObj.AzureSharePath, subFolderName);
                             var uploadedFile = await documentManagementServices.UploadFile(checklistFolderPath, pdfFile, new Dictionary<string, object>());
                             if (uploadedFile != null)
