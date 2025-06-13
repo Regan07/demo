@@ -304,6 +304,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IDBRepository<MonthLock>, DBRepository<MonthLock>>();
             services.AddScoped<IPDOData<MonthLock>, PDOData<MonthLock>>();
 
+            services.AddScoped<IDBRepository<DayLock>, DBRepository<DayLock>>();
+            services.AddScoped<IPDOData<DayLock>, PDOData<DayLock>>();
+
             services.AddScoped<IDBRepository<OrderProduct>, DBRepository<OrderProduct>>();
             services.AddScoped<IPDOData<OrderProduct>, PDOData<OrderProduct>>();
 

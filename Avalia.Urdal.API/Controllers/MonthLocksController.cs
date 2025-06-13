@@ -23,11 +23,14 @@ namespace Avalia.Urdal.API.Controllers
     public class MonthLocksController : ControllerBase
     {
         private readonly IDBRepository<MonthLock> _dBRepository;
+        private readonly IDBRepository<DayLock> _dayLockRepository;
         private readonly IDBRepository<DAL.Models.User> _usersRepository;
         public MonthLocksController(IDBRepository<MonthLock> dBRepository,
+            IDBRepository<DayLock> dayLockRepository,
             IDBRepository<DAL.Models.User> usersRepository)
         {
             _dBRepository = dBRepository;
+            _dayLockRepository = dayLockRepository;
             _usersRepository = usersRepository;
         }
 
@@ -35,6 +38,27 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<IEnumerable<MonthLock>> Get()
         {
             return await _dBRepository.GetAll();
+        }
+
+        [HttpGet]
+        [HttpGet("daylocks")]
+        public async Task<IEnumerable<DayLock>> GetDayLocks()
+        {
+            return await _dayLockRepository.GetAll();
+        }
+
+        [HttpGet]
+        [Route("with_daylocks")]
+        public async Task<MonthAndDayLockModel> GetMonthAndDayLocks()
+        {
+            var months = await _dBRepository.GetAll();
+            var days = await _dayLockRepository.GetAll();
+
+            var model = new MonthAndDayLockModel();
+            model.Months = months;
+            model.Days = days;
+
+            return model;
         }
 
         [HttpGet("{id}")]
@@ -118,38 +142,6 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
-        private async Task addNewDayLock(DateTime specificDate)
-        {
-            int day = (int)specificDate.DayOfWeek + 1;
-            int userId = day * -1;
-
-            bool exist = true;
-            var obj = await _dBRepository.GetSingle(x => x.User_Id == userId && x.UntilDate == specificDate);
-            if (obj == null)
-            {
-                obj = new MonthLock();
-                exist = false;
-            }
-            obj.For_All = false;
-            obj.User_Id = userId;
-            obj.UntilDate = specificDate;
-
-            if (!exist) await _dBRepository.Add(obj);
-            else await _dBRepository.Update(obj);
-        }
-
-        private async Task deleteDayLock(DateTime specificDate)
-        {
-            int day = (int)specificDate.DayOfWeek + 1;
-            int userId = day * -1;
-
-            var obj = await _dBRepository.GetSingle(x => x.User_Id == userId && x.UntilDate == specificDate);
-            if (obj != null)
-            {
-                await _dBRepository.Delete(obj);
-            }
-        }
-
         private async Task<bool> shouldAddOrRemoveMonthLock(int userId, DateTime untilDate)
         {
             // Return true if lock, false if unlock
@@ -164,20 +156,27 @@ namespace Avalia.Urdal.API.Controllers
             return true;
         }
 
-        private async Task<bool> shouldAddOrRemoveDayLock(DateTime specificDate)
+        private async Task<bool> addOrRemoveDayLock(DateTime specificDate)
         {
-            // - 1 = Monday, -2 = Tuesday, and so on...
-            int day = (int)specificDate.DayOfWeek + 1;
-            int userId = day * -1;
-            var obj = await _dBRepository.GetSingle(x => x.User_Id == userId);
-            if (obj != null && obj.UntilDate != null)
+            var obj = await _dayLockRepository.GetSingle(x => x.Date == specificDate);
+            if (obj == null)
             {
-                if (specificDate.Date == obj.UntilDate.Value.Date)
-                {
-                    return false;
-                }
+                obj = new DayLock();
+                obj.Date = specificDate;
+                obj.IsLock = true;
+                await _dayLockRepository.Add(obj);
+                return true;
+            } else
+            {
+                obj.IsLock = !obj.IsLock;
+                await _dayLockRepository.Update(obj);
+                return (bool)obj.IsLock;
             }
-            return true;
+        }
+
+        private async Task<bool> resetDayLock(DateTime date)
+        {
+            return await _dayLockRepository.DeleteMultiple(x => x.Date <= date);
         }
 
         [HttpPost]
@@ -215,6 +214,7 @@ namespace Avalia.Urdal.API.Controllers
                         if (shouldLock)
                         {
                             await addNewMonthLock(monthLockModel, userId);
+                            await resetDayLock((DateTime)monthLockModel.UntilDate);
                         }
                         else
                         {
@@ -226,17 +226,8 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     if (monthLockModel.SpecificDate != null)
                     {
-                        bool shouldLock = await shouldAddOrRemoveDayLock((DateTime)monthLockModel.SpecificDate);
-                        monthLockModel.IsLock = shouldLock;
-
-                        if (shouldLock)
-                        {
-                            await addNewDayLock((DateTime)monthLockModel.SpecificDate);
-                        }
-                        else
-                        {
-                            await deleteDayLock((DateTime)monthLockModel.SpecificDate);
-                        }
+                        bool islock = await addOrRemoveDayLock((DateTime)monthLockModel.SpecificDate);
+                        monthLockModel.IsLock = islock;
                     }
                 }
             }
