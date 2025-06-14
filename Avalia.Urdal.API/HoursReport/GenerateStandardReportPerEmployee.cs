@@ -688,7 +688,11 @@ namespace Avalia.Urdal.API.TimeSheetReportServices
                                 switch (columns[i])
                                 {
                                     case "worktypename":
-                                        value = string.IsNullOrEmpty(hour.WorkTypeName) ? string.Empty : hour.WorkTypeName;
+                                        value = hour.WorkTypeName ?? string.Empty;
+                                        if (hour.Type == Constants.HOUR_TYPE_NON_WORKING && !string.IsNullOrEmpty(hour.AbsenceTypeName))
+                                        {
+                                            value = hour.AbsenceTypeName ?? string.Empty;
+                                        }
                                         break;
                                     case "worktype_ext_salary_code":
                                         value = string.IsNullOrEmpty(hour.WorkType_Ext_Salary_Code) ? string.Empty : hour.WorkType_Ext_Salary_Code;
