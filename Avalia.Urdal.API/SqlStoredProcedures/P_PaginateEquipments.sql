@@ -492,6 +492,7 @@ BEGIN
                 OR Building_Name LIKE ''%''+@search+''%''
                 OR Building_Zip LIKE ''%''+@search+''%''
                 OR Pnr LIKE ''%''+@search+''%''
+                OR Swl LIKE ''%''+@search+''%''
                 OR Building_City LIKE ''%''+@search+''%''
                 OR Customer_Name LIKE ''%''+@search+''%''
                 OR Location LIKE ''%''+@search+''%''
