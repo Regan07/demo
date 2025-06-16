@@ -356,6 +356,22 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
+        [Route("remove_existing_child/{equipmentid}")]
+        public async Task<ActionResult> RemoveExistingChild(
+            [FromServices] IDBRepository<RelatedEquipmentParts> relatedEquipmentPartRepo,
+            int equipmentid)
+        {
+            var relatedEquipmentPartObj = await relatedEquipmentPartRepo.GetSingle(x => x.ChildEquipmentId == equipmentid);
+            if (relatedEquipmentPartObj != null)
+            {
+                relatedEquipmentPartObj.ChildEquipmentId = 0;
+                await relatedEquipmentPartRepo.Update(relatedEquipmentPartObj);
+                return Ok();
+            }
+            return null;
+        }
+
+        [HttpGet]
         [Route("get_with_building/{id}")]
         public async Task<ActionResult<EquipmentViewWithBuilding>> GetWithBuilding(
             [FromServices] IDBRepository<Building> _buildingRepository,
