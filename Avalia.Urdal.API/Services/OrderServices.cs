@@ -3404,7 +3404,8 @@ namespace Avalia.Urdal.API.Services
             orderObj.Internal_Comments = obj.InternalComment;
             orderObj.AdminComments = obj.Comment;
 
-            var newObj = await CreateOrder(orderObj, 0, 0, "servicecontracts", false);
+            var orderSaveModel = JsonConvert.DeserializeObject<CreateOrderModel>(JsonConvert.SerializeObject(orderObj));
+            var newObj = await CreateOrder(orderSaveModel, 0, 0, "servicecontracts", false);
             return newObj;
         }
 
