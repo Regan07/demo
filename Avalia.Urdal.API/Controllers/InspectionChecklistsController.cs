@@ -35,6 +35,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<InspectionHistory> _inspectionHistoryRepository;
         private readonly IDBRepository<Inspection> _inspectionRepository;
         private readonly IDBRepository<DefaultMailContent> _defaultMailContentRepository;
+        private readonly IDBProcedureRepository _dbRepositoryProcedure;
         private readonly ILoggerManager _logger;
         private readonly IConfiguration _configuration;
         private readonly IAuthServices _authServices;
@@ -44,7 +45,8 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<InspectionHistory> inspectionHistoryRepository,
             IAuthServices authServices,
             IDBRepository<Inspection> inspectionRepository,
-            IDBRepository<DefaultMailContent> defaultMailContentRepository)
+            IDBRepository<DefaultMailContent> defaultMailContentRepository,
+            IDBProcedureRepository dbRepositoryProcedure)
         {
             _dBRepository = dBRepository;
             _logger = logger;
@@ -53,6 +55,7 @@ namespace Avalia.Urdal.API.Controllers
             _authServices = authServices;
             _inspectionRepository = inspectionRepository;
             _defaultMailContentRepository = defaultMailContentRepository;
+            _dbRepositoryProcedure = dbRepositoryProcedure;
         }
 
         [HttpGet]
@@ -83,6 +86,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<EquipmentFabricate> equipmentFabricateRepo,
             [FromServices] IDBRepository<Product> productsRepository,
             [FromServices] IDBRepository<CheckList> checklistTemplatesRepository,
+            [FromServices] IDBRepository<SystemCertificate> systemCertificateRepository,
             int inspection_id)
         {
             List<InspectionChecklistViewModel> checklists = new List<InspectionChecklistViewModel>();
@@ -90,6 +94,7 @@ namespace Avalia.Urdal.API.Controllers
             var checklistTemplates = await checklistTemplatesRepository.GetAll();
             var inspectionChecklists = await _dBRepository.GetMultiple(x => x.Inspection_Id == inspection_id);
             var users = await usersRepository.GetAll();
+            var systemCertificates = await systemCertificateRepository.GetAll();
 
             foreach (var item in inspectionChecklists)
             {
@@ -131,6 +136,17 @@ namespace Avalia.Urdal.API.Controllers
                     checklist.IsBlikraComponent = checklistTemplate.IsBlikraComponent;
                     checklist.Checklist_Template_Id = checklistTemplate.Id;
                     checklist.UpdateOrderOverview = checklistTemplate.UpdateOrderOverview != null ? (bool)checklistTemplate.UpdateOrderOverview : false;
+                    checklist.AllowFlexibleHeaderAndFooter = checklistTemplate.AllowFlexibleHeaderAndFooter;
+                    checklist.HeaderId = checklistTemplate.HeaderId;
+                    checklist.FooterId = checklistTemplate.FooterId;
+                    checklist.CertificateId = checklistTemplate.CertificateId;
+                    checklist.CheckPointLabels = checklistTemplate.CheckPointLabels;
+
+                    var systemCertificateObj = systemCertificates.FirstOrDefault(x => x.Id == checklistTemplate.CertificateId);
+                    if (systemCertificateObj != null)
+                    {
+                        checklist.CertificateLogo = systemCertificateObj.CertificateLogo;
+                    }
                 }
 
                 checklists.Add(checklist);
@@ -213,11 +229,13 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet]
         [Route("get_checklists_ids_for_archive/{inspection_id}")]
         public async Task<IEnumerable<InspectionChecklistView>> GetChecklistsIdsForArchive(int inspection_id,
-            [FromServices] IDBRepository<CheckList> checklistTemplatesRepository)
+            [FromServices] IDBRepository<CheckList> checklistTemplatesRepository,
+            [FromServices] IDBRepository<SystemCertificate> systemCertificateRepository)
         {
             List<InspectionChecklistView> inspectionChecklistViews = new List<InspectionChecklistView>();
 
             var inspectionChecklists = await _dBRepository.GetMultipleWithProjection<DTO_InspectionChecklistSimplifiedModel>(x => x.Inspection_Id == inspection_id);
+            var systemCertificates = await systemCertificateRepository.GetAll();
             foreach (var checklist in inspectionChecklists)
             {
                 var checklistObj = JsonConvert.SerializeObject(checklist);
@@ -231,6 +249,13 @@ namespace Avalia.Urdal.API.Controllers
 
                     checklistWrapper.HeaderId = checklistTemplate.HeaderId;
                     checklistWrapper.FooterId = checklistTemplate.FooterId;
+                    checklistWrapper.CertificateId = checklistTemplate.CertificateId;
+
+                    var certificateObj = systemCertificates.FirstOrDefault(x => x.Id == checklistTemplate.CertificateId);
+                    if (certificateObj != null)
+                    {
+                        checklistWrapper.CertificateLogo = certificateObj.CertificateLogo;
+                    }
                     checklistWrapper.AllowFlexibleHeaderAndFooter = checklistTemplate.AllowFlexibleHeaderAndFooter;
                     checklistWrapper.EnableVersion = checklistTemplate.EnableVersion;
                     checklistWrapper.InspectionId = inspection_id;
@@ -238,6 +263,7 @@ namespace Avalia.Urdal.API.Controllers
                     checklistWrapper.IsBlikraComponent = checklistTemplate.IsBlikraComponent;
                     checklistWrapper.IncludeFillAndDrain = checklistTemplate.IncludeFillAndDrain;
                     checklistWrapper.PdfTemplatePath = checklistTemplate.PdfTemplatePath;
+                    checklistWrapper.IsPdfLandscape = checklistTemplate.IsPdfLandscape;
                 }
 
                 inspectionChecklistViews.Add(checklistWrapper);
@@ -247,13 +273,15 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         [Route("get_multiple_checklists_ids_for_archive")]
         public async Task<IEnumerable<InspectionChecklistView>> GetMultipleChecklistsIdsForArchive(List<int> inspection_ids,
-            [FromServices] IDBRepository<CheckList> checklistTemplatesRepository)
+            [FromServices] IDBRepository<CheckList> checklistTemplatesRepository,
+            [FromServices] IDBRepository<SystemCertificate> systemCertificateRepository)
         {
             List<InspectionChecklistView> inspectionChecklistViews = new List<InspectionChecklistView>();
             foreach (var inspection_id in inspection_ids)
             {
 
                 var inspectionChecklists = await _dBRepository.GetMultipleWithProjection<DTO_InspectionChecklistSimplifiedModel>(x => x.Inspection_Id == inspection_id);
+                var systemCertificates = await systemCertificateRepository.GetAll();
                 foreach (var checklist in inspectionChecklists)
                 {
                     var checklistObj = JsonConvert.SerializeObject(checklist);
@@ -267,6 +295,12 @@ namespace Avalia.Urdal.API.Controllers
 
                         checklistWrapper.HeaderId = checklistTemplate.HeaderId;
                         checklistWrapper.FooterId = checklistTemplate.FooterId;
+                        checklistWrapper.CertificateId = checklistTemplate.CertificateId;
+                        var certificateObj = systemCertificates.FirstOrDefault(x => x.Id == checklistTemplate.CertificateId);
+                        if (certificateObj != null)
+                        {
+                            checklistWrapper.CertificateLogo = certificateObj.CertificateLogo;
+                        }
                         checklistWrapper.AllowFlexibleHeaderAndFooter = checklistTemplate.AllowFlexibleHeaderAndFooter;
                         checklistWrapper.EnableVersion = checklistTemplate.EnableVersion;
                         checklistWrapper.InspectionId = inspection_id;
@@ -274,6 +308,7 @@ namespace Avalia.Urdal.API.Controllers
                         checklistWrapper.IsBlikraComponent = checklistTemplate.IsBlikraComponent;
                         checklistWrapper.IncludeFillAndDrain = checklistTemplate.IncludeFillAndDrain;
                         checklistWrapper.PdfTemplatePath = checklistTemplate.PdfTemplatePath;
+                        checklistWrapper.IsPdfLandscape = checklistTemplate.IsPdfLandscape;
                     }
 
                     inspectionChecklistViews.Add(checklistWrapper);
@@ -284,10 +319,15 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("send_inspection_archive_file_link")]
-        public ActionResult<bool> SendInspectionArchiveFileLink(ShareInspectionChecklistAttachment model,
-            [FromServices] IMailShareHangfireServices inspectionHangfireServices)
+        public async Task<ActionResult<bool>> SendInspectionArchiveFileLink(ShareInspectionChecklistAttachment model,
+            [FromServices] IMailShareHangfireServices inspectionHangfireServices,
+            [FromServices] ISmtpMailboxServices smtpMailboxServices)
         {
-            Hangfire.BackgroundJob.Enqueue(() => inspectionHangfireServices.DoBulkInspectionChecklistsShare(model, _authServices.GetDbName(), _authServices.GetUserId()));
+            var dbName = _authServices.GetDbName();
+            var userId = _authServices.GetUserId();
+            var smtpConfig = await smtpMailboxServices.GetSmtpConfiguration();
+
+            Hangfire.BackgroundJob.Enqueue(() => inspectionHangfireServices.DoBulkInspectionChecklistsShare(model, dbName, userId));
 
             return true;
         }
@@ -366,7 +406,7 @@ namespace Avalia.Urdal.API.Controllers
                             inspectionObj = await sharePointFolderServices.SyncInspectionFolder(inspectionObj);
                             await inspectionRepository.Update(inspectionObj);
 
-                            string subFolderName = "Checklists";
+                            string subFolderName = await _dbRepositoryProcedure.GetFolderNameForDMSByModule((int)ModuleIdConstants.CHECKLIST) ?? "Checklists";
                             var checklistFolderPath = await documentManagementServices.FindOrCreateFolder(inspectionObj.SharePoint_Id, inspectionObj.AzureSharePath, subFolderName);
                             var uploadedFile = await documentManagementServices.UploadFile(checklistFolderPath, pdfFile, new Dictionary<string, object>());
                             if (uploadedFile != null)

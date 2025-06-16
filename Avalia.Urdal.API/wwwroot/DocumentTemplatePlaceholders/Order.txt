@@ -7,6 +7,7 @@
 {"title":"Slutt kl","name":"EndAt"},
 {"title":"Status","name":"Status"},
 {"title":"Beskrivelse","name":"Description"},
+{"title":"Your reference","name":"Your_Reference"},
 {"title":"Heading","name":"Heading", "isHide": true},
 {"title":"Utført","name":"Tasks_Performed"},
 {"title":"Adresse","name":"address"},
@@ -38,5 +39,9 @@
 {"title":"Invoice to customer reference","name":"invoiceto"},
 {"title":"Order type","name":"Ordertype"},
 {"title":"Overviews","name":"overviewItems"},
-{"title":"Faktura nummer","name":"Invoice_Number"}
+{"title":"ServiceReportWithChecklistDownloadLink","name":"ServiceReportWithChecklistDownloadLink"},
+{"title":"Faktura nummer","name":"Invoice_Number"},
+{"title":"Building address","name":"building_address"},
+{"title":"Building city","name":"building_city"},
+{"title":"Building zip","name":"building_zip"}
 ]

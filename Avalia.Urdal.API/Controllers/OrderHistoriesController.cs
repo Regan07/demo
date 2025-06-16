@@ -25,19 +25,28 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<MailSentHistory> _mailSentHistoryRepo;
         private readonly IAuthServices _authServices;
         private readonly IDBRepository<DAL.Models.Translation> _translationRepository;
+        private readonly IDBRepository<Customer> _customerRepository;
+        private readonly IAzureBlobServices _azureBlobServices;
+        private readonly IDBRepository<DBAuditLogArchive> _dbAuditLogArchiveRepository;
 
         public OrderHistoriesController(
             IDBRepository<OrderHistory> orderHistoriesRepository,
             IDBRepository<DBAuditLog> dbAuditLogRepo,
             IDBRepository<MailSentHistory> mailSentHistoryRepo,
             IAuthServices authServices,
-            IDBRepository<Translation> translationRepository)
+            IDBRepository<Translation> translationRepository,
+            IDBRepository<Customer> customerRepository,
+            IAzureBlobServices azureBlobServices,
+            IDBRepository<DBAuditLogArchive> dbAuditLogArchiveRepository)
         {
             _orderHistoriesRepository = orderHistoriesRepository;
             _dbAuditLogRepo = dbAuditLogRepo;
             _mailSentHistoryRepo = mailSentHistoryRepo;
             _authServices = authServices;
             _translationRepository = translationRepository;
+            _customerRepository = customerRepository;
+            _azureBlobServices = azureBlobServices;
+            _dbAuditLogArchiveRepository = dbAuditLogArchiveRepository;
         }
 
 
@@ -54,7 +63,18 @@ namespace Avalia.Urdal.API.Controllers
             {
                 foreach (var item in result)
                 {
+                    string updatedByCustomerName = string.Empty;
+                    if (item.UpdatedByCustomerId != null)
+                    {
+                        var customerObj = await _customerRepository.GetById((int)item.UpdatedByCustomerId);
+                        if (customerObj != null)
+                        {
+                            updatedByCustomerName = customerObj.Name;
+                        }
+                    }
+
                     var history = JsonConvert.DeserializeObject<OrderHistoryViewModel>(JsonConvert.SerializeObject(item));
+                    history.UpdatedByCustomerName = updatedByCustomerName;
                     if (history.Comments == "SentConfirmation" && !string.IsNullOrEmpty(history.MailId))
                     {
                         MailSentHistory msh = await _mailSentHistoryRepo.GetSingle(x => x.MailId == history.MailId);
@@ -72,7 +92,24 @@ namespace Avalia.Urdal.API.Controllers
             }
             
             // order db logs
-            var orderDbAuditLog = await _dbAuditLogRepo.GetMultiple(x => x.TableName == "Order" && x.RecordId == order_id);
+            var orderDbAuditLog = await _dbAuditLogRepo.GetMultiple(x => x.TableName == nameof(Order) && x.RecordId == order_id);
+
+            //read the archived dbauditlogs as well
+            var archivedLogs = await _dbAuditLogArchiveRepository.GetSingle(x => x.TableName == nameof(Order) && x.RecordId == order_id);
+            if(archivedLogs != null)
+            {
+                var archivedAuditLogs = await _azureBlobServices.GetDBAuditLogArchiveAsync(nameof(Order), order_id);
+                if (archivedAuditLogs != null && archivedAuditLogs.Any())
+                {
+                    //make sure the orderDbAuditLog is not null and concat the archived logs
+                    if (orderDbAuditLog == null || !orderDbAuditLog.Any())
+                    {
+                        orderDbAuditLog = new List<DBAuditLog>();
+                    }
+                    orderDbAuditLog = orderDbAuditLog.Concat(archivedAuditLogs).ToList();
+                }
+            }
+
             if (orderDbAuditLog != null && orderDbAuditLog.Any()) 
             {
                 foreach (var auditLog in orderDbAuditLog)

@@ -37,6 +37,8 @@ namespace Avalia.Urdal.BLL.Models
         public DateTime? To_Date { get; set; }
         public int? ZipFrom { get; set; }
         public int? ZipTo { get; set; }
+        public int? ServiceIntervalFrom { get; set; }
+        public int? ServiceIntervalTo { get; set; }
     }
 
     public class SmsSentTrackPaginationRequest : PaginationRequest
@@ -85,6 +87,7 @@ namespace Avalia.Urdal.BLL.Models
         public bool? FromPwa { get; internal set; }
         public List<int> LatestBookingStatus { get; set; }
         public int? BookingSentConfirmation { get; set; }
+        public bool? ShowInvoicedStateWithUninvoicedLinesOnly { get; set; }
         public int? ServiceContractId { get; set; }
 
         //
@@ -256,6 +259,8 @@ namespace Avalia.Urdal.BLL.Models
         public int CreatedBy { get; set; }
         public int? ProjectId { get; set; }
         public int? OrderId { get; set; }
+        public List<int> PaymentTypeIds { get; set; }
+        public int? BookedStatus { get; set; }
     }
 
     public class ToDoSearchPaginationRequest : PaginationRequest
@@ -295,6 +300,13 @@ namespace Avalia.Urdal.BLL.Models
 
         public DateTime? LastNoteAddedAt_From { get; set; }
         public DateTime? LastNoteAddedAt_To { get; set; }
+        public DateTime? LastInvoiceDateFrom { get; set; }
+        public DateTime? LastInvoiceDateTo { get; set; }
+        public DateTime? LastServiceDateFrom { get; set; }
+        public DateTime? LastServiceDateTo { get; set; }
+        public DateTime? NextServiceDateFrom { get; set; }
+        public DateTime? NextServiceDateTo { get; set; }
+        public List<int> LatestBookingStatus { get; set; }
 
     }
 
@@ -481,6 +493,7 @@ namespace Avalia.Urdal.BLL.Models
         // public string Status { get; set; }
         public int? CustomerId { get; set; }
         public int? InspectedBy { get; set; }
+        public int? EquipmentAreaId { get; set; }
         public List<int> OrderDepartmentIds { get; set; }
         public List<string> Status { get; set; }
         public bool? WithoutOrderOnly { get; set; }

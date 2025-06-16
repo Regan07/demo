@@ -31,6 +31,7 @@
 	
 	@havingSupplierInvoicesOnly int,
 	@bookingsentconfirmation int,
+	@showInvoicedStateWithUninvoicedLinesOnly int,
 	@latestbookingstatus varchar(MAX)
 
 AS
@@ -113,6 +114,7 @@ BEGIN
 					AND ([Order].PcKasse_Id is null or [Order].PcKasse_Id = 0)
 					AND (@havingSupplierInvoicesOnly = 0 or OrdersWithSupplierInoviceCount.TotalCount > 0)
 					AND (@bookingsentconfirmation = 0 OR (@bookingsentconfirmation = 1 AND OrderHistoryConfirmation.Id > 0))
+					AND (@showInvoicedStateWithUninvoicedLinesOnly = 0 OR (@showInvoicedStateWithUninvoicedLinesOnly = 1 AND [Order].Status = 5 AND [Order].[UnInvoicedRowsCount] > 0 AND ([Order].VismaBusiness_Id is null OR [Order].VismaBusiness_Id = '''') ))
 					AND (@customerid = 0 OR @customerid = [Order].CustomerId) -- customer filter
 					AND (@projectaddressid = 0 OR @projectaddressid = [Order].ProjectAddressId) -- Project Address filter
 					AND (@servicecontractid = 0 OR @servicecontractid = [Order].ServiceContractId) -- service contract filter
@@ -229,10 +231,12 @@ BEGIN
 			Responsible.Initial AS ResponsibleName,
             [Order].SharePoint_Id,
 			[Order].Heading,
+			[Order].Progress,
             [Order].StartDate,
 			[Order].EndDate,
 			[Order].ProjectAddressId,
 			[Order].ServiceContractId,
+			[Order].UnInvoicedRowsCount,
 			[Order].StartAt,
 			[Order].EndAt,
             [Order].Type_Id,
@@ -240,12 +244,14 @@ BEGIN
 			[Order].DeliveryDate,
             [Order].DeliveryTime,
             [Order].DeliveryTerm,
+            [Order].VismaBusiness_Id,
 			[Order].InvoiceCurrencyId,
 			OrderType.Name AS Type,
 			[OrderStandard].Name AS Standard,
 			[Department].Name AS DepartmentName,
 			[Order].Description,
 			[Order].Tasks_Performed,
+			[Order].Internal_Comments,
 			[Order].Participant,
 			OrdersWithSupplierInoviceCount.TotalCount as NewSupplierInvoicesCount,
 			(Select TOP(1) [User].Initial FROM [User] WHERE [User].Id IN (Select * FROM SplitString(SUBSTRING([Order].Participant, 2, LEN([Order].Participant) - 2), '','')) FOR JSON AUTO) AS Participant_Name,
@@ -372,12 +378,14 @@ BEGIN
         N'@offset int, @limit int, @search NVARCHAR(255), @sortColumn NVARCHAR(MAX), @sortOrder NVARCHAR(4), @customerid int, @responsibleid NVARCHAR(max), @projectleadids NVARCHAR(max), @ourreferenceids NVARCHAR(max), @departmentIds NVARCHAR(max), 
 		@typeIds NVARCHAR(max), @projectIds NVARCHAR(max), @status NVARCHAR(MAX), @standardIds NVARCHAR(max),
 		@fromdate NVARCHAR(50), @tilldate NVARCHAR(50), @equipmentid int, @zipfrom int, @zipto int, @ids NVARCHAR(MAX), @user_id int, 
-		@projectaddressid int, @servicecontractid int, @orderlistType NVARCHAR(50), @canSeeOthersOrder int, @canSeeUnAssigned int, @havingSupplierInvoicesOnly int, @bookingsentconfirmation int, @latestbookingstatus varchar(MAX)',
+		@projectaddressid int, @servicecontractid int, @orderlistType NVARCHAR(50), @canSeeOthersOrder int, @canSeeUnAssigned int, @havingSupplierInvoicesOnly int,
+		@bookingsentconfirmation int, @latestbookingstatus varchar(MAX), @showInvoicedStateWithUninvoicedLinesOnly int',
 
         @offset, @limit, @search, @sortColumn, @sortOrder, @customerid, @responsibleid, @projectleadids, @ourreferenceids, @departmentIds,
 		@typeIds, @projectIds, @status, @standardIds,
 		@fromdate, @tilldate, @equipmentid, @zipfrom, @zipto, @ids, @user_id,
-		@projectaddressid, @servicecontractid, @orderlistType, @canSeeOthersOrder, @canSeeUnAssigned, @havingSupplierInvoicesOnly, @bookingsentconfirmation, @latestbookingstatus;
+		@projectaddressid, @servicecontractid, @orderlistType, @canSeeOthersOrder, @canSeeUnAssigned, @havingSupplierInvoicesOnly,
+		@bookingsentconfirmation, @latestbookingstatus, @showInvoicedStateWithUninvoicedLinesOnly;
 	
 
 	EXEC sp_recompile P_PaginateOrders

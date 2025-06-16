@@ -36,6 +36,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IShopifyCustomerServices _shopifyCustomerServices;
         private readonly IShopifyProductServices _shopifyProductServices;
         private readonly IDigiQuipServices _digiQuipServices;
+        private readonly IAvaliaTransparencyServices _avaliaTransparencyServices;
 
         private readonly IDBRepository<SystemConfiguration> _systemConfigRepository;
         private readonly IDBRepository<EnabledIntegration> _enabledIntegrationsRepository;
@@ -78,6 +79,7 @@ namespace Avalia.Urdal.API.Services
             IVismaEAccountingServices vismaEAccountingServices,
             IShopifyCustomerServices shopifyCustomerServices,
             IShopifyProductServices shopifyProductServices,
+            IAvaliaTransparencyServices avaliaTransparencyServices,
 
             IDigiQuipServices digiQuipServices,
             IAuthServices authServices,
@@ -124,6 +126,8 @@ namespace Avalia.Urdal.API.Services
             _shopifyCustomerServices = shopifyCustomerServices;
             _shopifyProductServices = shopifyProductServices;
             _digiQuipServices = digiQuipServices;
+            _avaliaTransparencyServices = avaliaTransparencyServices;
+
             _systemConfigRepository = systemConfigRepository;
             _customersRepository = customersRepository;
             _productsRepository = productsRepository;
@@ -152,17 +156,7 @@ namespace Avalia.Urdal.API.Services
         public async Task<List<string>> GetEnabledIntegrations()
         {
             var integrationsObj = await _enabledIntegrationsRepository.GetSingle(x => x.Id != 0);
-
-            List<string> _enabledIntegrations = new List<string>();
-            if (integrationsObj != null && !string.IsNullOrEmpty(integrationsObj.Integrations))
-            {
-                _enabledIntegrations = JsonConvert.DeserializeObject<List<string>>(integrationsObj.Integrations);
-            }
-
-            if (_enabledIntegrations == null)
-            {
-                _enabledIntegrations = new List<string>();
-            }
+            List<string> _enabledIntegrations = CustomerHelper.GetParsedEnabledIntegrations(integrationsObj);
             return _enabledIntegrations;
         }
 
@@ -434,6 +428,19 @@ namespace Avalia.Urdal.API.Services
                     catch (Exception ex)
                     {
                         errorMessages.Add(Integrations.SHOPIFY, ex.Message);
+                        _logger.LogError(ex.ToString());
+                    }
+                }
+
+                if (_enabledIntegrations.Contains(Integrations.AVALIA_TRANSPARENCY_APP))
+                {
+                    try
+                    {
+                        await _avaliaTransparencyServices.CreateOrUpdateSupplier(customer);
+                    }
+                    catch (Exception ex)
+                    {
+                        errorMessages.Add(Integrations.AVALIA_TRANSPARENCY_APP, ex.Message);
                         _logger.LogError(ex.ToString());
                     }
                 }
@@ -843,6 +850,33 @@ namespace Avalia.Urdal.API.Services
                     catch (Exception ex)
                     {
                         // Since they are handled inside!
+                        _logger.LogError(ex.ToString());
+                    }
+                }
+
+                if (_enabledIntegrations.Contains(Integrations.AVALIA_TRANSPARENCY_APP))
+                {
+                    try
+                    {
+                        await _avaliaTransparencyServices.CreateOrUpdateSupplier(customer);
+                        //if the syncing had gone ok, remove the error message
+                        if (integrationErrors.ContainsKey(Integrations.AVALIA_TRANSPARENCY_APP))
+                        {
+                            integrationErrors.Remove(Integrations.AVALIA_TRANSPARENCY_APP);
+                            updateNeeded = true;
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        updateNeeded = true;
+                        if (integrationErrors.ContainsKey(Integrations.AVALIA_TRANSPARENCY_APP))
+                        {
+                            integrationErrors[Integrations.AVALIA_TRANSPARENCY_APP] = ex.Message;
+                        }
+                        else
+                        {
+                            integrationErrors.Add(Integrations.AVALIA_TRANSPARENCY_APP, ex.Message);
+                        }
                         _logger.LogError(ex.ToString());
                     }
                 }
@@ -1493,14 +1527,10 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
-            //if (_enabledIntegrations.Contains(Integrations.VISMA_LAKKS))
-            //{
-            //    var contactObj = await _vismaLakksServices.SyncContact(contact);
-            //    if (contactObj != null && contactObj.AssociateNo > 0)
-            //    {
-            //        contact.VismaBusiness_Id = contactObj.AssociateNo.ToString();
-            //    }
-            //}
+            if (_enabledIntegrations.Contains(Integrations.VISMA_LAKKS))
+            {
+                contact = await _vismaLakksServices.SyncContact(contact);
+            }
 
             if (_enabledIntegrations.Contains(Integrations.DUETT))
             {
@@ -1571,15 +1601,10 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
-            //if (_enabledIntegrations.Contains(Integrations.VISMA_LAKKS))
-            //{
-            //    var contactObj = await _vismaLakksServices.SyncContact(contact);
-            //    if (contactObj != null && contactObj.AssociateNo > 0)
-            //    {
-            //        updateNeeded = true;
-            //        contact.VismaBusiness_Id = contactObj.AssociateNo.ToString();
-            //    }
-            //}
+            if (_enabledIntegrations.Contains(Integrations.VISMA_LAKKS))
+            {
+                contact = await _vismaLakksServices.SyncContact(contact);
+            }
 
             if (_enabledIntegrations.Contains(Integrations.DUETT))
             {
@@ -1771,7 +1796,7 @@ namespace Avalia.Urdal.API.Services
                 var dbName = _authServices.GetDbName();
                 Tenant tenantObj = await _tenantRepository.GetSingle(x => x.DBName == dbName);
 
-                await _shopifyProductServices.AddOrUpdateProduct(tenantObj.Name, product);
+                await _shopifyProductServices.AddOrUpdateProduct(tenantObj.Name, product, false);
 
                 IShopifyFixedPriceFromDiscountMatrixHangfireServices _shopifyFixedPriceServices = new ShopifyFixedPriceFromDiscountMatrixHangfireServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _logger);
                 List<int> productIds = new List<int> { product.Id };
@@ -1895,7 +1920,7 @@ namespace Avalia.Urdal.API.Services
                 var dbName = _authServices.GetDbName();
                 Tenant tenantObj = await _tenantRepository.GetSingle(x => x.DBName == dbName);
 
-                await _shopifyProductServices.AddOrUpdateProduct(tenantObj.Name, product);
+                await _shopifyProductServices.AddOrUpdateProduct(tenantObj.Name, product, false);
             }
 
 
@@ -1933,7 +1958,7 @@ namespace Avalia.Urdal.API.Services
                     Tenant tenantObj = await _tenantRepository.GetSingle(x => x.DBName == dbName);
                     foreach (var product in products)
                     {
-                        await _shopifyProductServices.AddOrUpdateProduct(tenantObj.Name, product);
+                        await _shopifyProductServices.AddOrUpdateProduct(tenantObj.Name, product, true);
                     }
 
                     var batchedProductIds = productIds.Select((id, index) => new { id, index }).GroupBy(x => x.index / 100).Select(g => g.Select(x => x.id).ToList()).ToList();
@@ -2083,6 +2108,17 @@ namespace Avalia.Urdal.API.Services
                     if (!string.IsNullOrEmpty(product.VismaBusiness_Id) && Guid.Empty.ToString() != product.VismaBusiness_Id)
                     {
                         await _vismaEAccountingServices.DeleteProduct(product);
+                    }
+                }
+            }
+
+            if (_enabledIntegrations.Contains(Integrations.SHOPIFY))
+            {
+                foreach (var product in products)
+                {
+                    if (product.ShopifyId != null && product.ShopifyId != 0)
+                    {
+                        await _shopifyProductServices.DeleteProduct(product.ShopifyId ?? 0);
                     }
                 }
             }
@@ -2303,9 +2339,7 @@ namespace Avalia.Urdal.API.Services
             var _enabledIntegrations = await GetEnabledIntegrations();
             if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
             {
-                //var tripletexOrder = _tripletexServices.SyncOrder(order, new List<OrderOverview>());
-                //order.Tripletex_Id = tripletexOrder.id.ToString();
-                //order.Tripletex_Url = tripletexOrder.url;
+                await _tripletexServices.SyncProjectFromOrder(order);
             }
 
             if (await checkPowerofficeSyncEnabled(_enabledIntegrations))
@@ -2361,14 +2395,7 @@ namespace Avalia.Urdal.API.Services
             var _enabledIntegrations = await GetEnabledIntegrations();
             if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
             {
-                //var tripletexOrderUpdate = _tripletexServices.SyncOrder(order, new List<OrderOverview>());
-
-                //if (string.IsNullOrEmpty(order.Tripletex_Id))
-                //{
-                //    order.Tripletex_Id = tripletexOrderUpdate.id.ToString();
-                //    order.Tripletex_Url = tripletexOrderUpdate.url;
-                //    await _ordersRepository.Update(order);
-                //}
+                await _tripletexServices.SyncProjectFromOrder(order);
             }
 
             if (await checkPowerofficeSyncEnabled(_enabledIntegrations))
@@ -2423,12 +2450,12 @@ namespace Avalia.Urdal.API.Services
             var _enabledIntegrations = await GetEnabledIntegrations();
             if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
             {
-                //_tripletexServices.DeleteOrder(order);
+                await _tripletexServices.DeleteProjectForOrder(order);
             }
 
             if (await checkPowerofficeSyncEnabled(_enabledIntegrations))
             {
-
+                await _powerOfficeServices.DeleteProject(order);
             }
             if (_enabledIntegrations.Contains(Integrations.UNIMICRO))
             {
@@ -2447,6 +2474,10 @@ namespace Avalia.Urdal.API.Services
             }
             if (await checkPowerofficeSyncEnabled(_enabledIntegrations))
             {
+                foreach (var order in orders)
+                {
+                    await _powerOfficeServices.DeleteProject(order);
+                }
             }
             if (_enabledIntegrations.Contains(Integrations.UNIMICRO))
             {
@@ -2499,7 +2530,7 @@ namespace Avalia.Urdal.API.Services
             var _enabledIntegrations = await GetEnabledIntegrations();
             if (_enabledIntegrations.Contains(Integrations.POWEROFFICE))
             {
-                await _powerOfficeServices.MakSureCustomDimensionExists(equipment);
+                await _powerOfficeServices.MakSureCustomDimensionExists(equipment, null);
             }
         }
         #endregion

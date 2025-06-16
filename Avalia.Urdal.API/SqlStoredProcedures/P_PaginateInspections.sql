@@ -16,6 +16,7 @@
 	@orderId int,
 	@withoutOrderOnly int,
 	@inspectedBy int,
+	@equipmentareaid int,
 	@typeId int
 AS  
 BEGIN  
@@ -69,6 +70,7 @@ BEGIN
 
 		WHERE 
 		(@equipmentId = 0 OR (@equipmentId = [Inspection].EquipmentId))
+		AND (@equipmentareaid = 0 OR (@equipmentareaid = [Equipment].EquipmentAreaId))
 		AND ([Inspection].IsHidden is null Or [Inspection].IsHidden = 0)
 		AND (@customerId = 0 OR @customerId = [Inspection].CustomerId)
 		AND (@orderId = 0 OR @orderId = [Inspection].OrderId)

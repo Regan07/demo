@@ -25,6 +25,9 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Threading.Tasks;
+using Avalia.Urdal.API.Services.Integration.Shopify.Interfaces;
+using Avalia.Urdal.DAL.AdminModels;
+using Avalia.Urdal.DAL;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -48,6 +51,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<ProductWorkFlow> _productWorkflowRepository;
         private readonly IDBRepository<SystemConfiguration_V2> _systemConfigV2Repository;
         private readonly IConfiguration _configuration;
+        private readonly IAuthServices _authServices;
         public ProductsController(IDBRepository<Product> dBRepository,
             IDBRepository<ProductAttachment> productAttachmentRepository,
             IDBRepository<Stock> stocksRepository,
@@ -61,7 +65,8 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<ProductWorkFlow> productWorkflowRepository,
             ISyncForIntegrations syncForIntegrations,
             IDBRepository<SystemConfiguration_V2> systemConfigV2Repository,
-            IConfiguration configuration)
+            IConfiguration configuration,
+            IAuthServices authServices)
         {
             _stocksRepository = stocksRepository;
             _configuration = configuration;
@@ -77,6 +82,7 @@ namespace Avalia.Urdal.API.Controllers
             _syncForIntegrations = syncForIntegrations;
             _productWorkflowRepository = productWorkflowRepository;
             _systemConfigV2Repository = systemConfigV2Repository;
+            _authServices = authServices;
         }
 
         [HttpGet]
@@ -388,6 +394,11 @@ namespace Avalia.Urdal.API.Controllers
                 string oldName = obj.Name;
                 obj.UpdatedAt = DateTime.Now;
                 obj.UpdatedBy = authServices.GetUserId();
+                var paramShopifyVarientId = parameters["shopifyvarientid"];
+                if (obj.ShopifyVarientId != null && obj.ShopifyVarientId != 0 && paramShopifyVarientId == null)
+                {
+                    parameters[nameof(obj.ShopifyVarientId)] = obj.ShopifyVarientId;
+                }
                 var newObj = await _dBRepository.Update(obj, parameters);
                 // updating price history
                 await productServices.HandlePriceHistoryUpdateOnProductOrSupplierUpdate(oldObj, newObj, null);
@@ -450,6 +461,20 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
+        [HttpPost("update_shopify_variants/{id}")]
+        public async Task<ActionResult<bool>> AddOrUpdateShopifyVariants([FromServices] IShopifyProductServices productServices, 
+            int id, [FromBody] Dictionary<int, string> variants)
+        {
+            await productServices.SyncShopifyProductVariants(id, variants);
+            return true;
+        }
+
+        [HttpGet]
+        [Route("get_shopify_variants/{id}")]
+        public async Task<ActionResult<List<ShopifyVariantModel>>> GetShopifyVariants([FromServices] IShopifyProductServices productServices, int id)
+        {
+            return await productServices.GetShopifyProductVariants(id);
+        }
 
         [HttpPost]
         [Route("mass_adjust_prices")]
@@ -1182,7 +1207,7 @@ namespace Avalia.Urdal.API.Controllers
                             var productModel = products.FirstOrDefault(x => x.Id == item.ProductId);
                             if (productModel != null)
                             {
-                                productsToPrint.Add(new ProductPrintWithMeta() { Number = item.ProductNumber, Name = item.ProductText, SalesPrice = productModel.SalesPrice });
+                                productsToPrint.Add(new ProductPrintWithMeta() { Number = productModel.Number, Name = item.ProductText, SalesPrice = productModel.SalesPrice });
                             }
                         }
                     }

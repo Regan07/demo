@@ -160,6 +160,12 @@ namespace Avalia.Urdal.API.Controllers
             return await dBProcedureRepository.GetNextInspectionNumber(inspectionDate);
         }
 
+        [HttpGet("is_controlnumber_exists/{id}")]
+        public async Task<ActionResult<bool>> IsSameNumberExists(int id, string controlNumber)
+        {
+            return await _inspectionServices.IsSameControlNumberExists(id, controlNumber);
+        }
+
         [HttpPost]
         [Route("query")]
         public async Task<ActionResult<dynamic>> Query(
@@ -655,7 +661,8 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPut("{id}")]
         public async Task<ActionResult<Inspection>> Put(int id, Inspection obj)
         {
-            if (obj != null)
+            var oldObj = await _dbRepository.GetById(id);
+            if (oldObj != null && obj != null)
             {
                 var userId = _authServices.GetUserId();
                 var newObj = await _moduleFolderServices.SyncInspectionFolder(obj);

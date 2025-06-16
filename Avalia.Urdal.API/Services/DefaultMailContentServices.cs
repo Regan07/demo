@@ -24,7 +24,7 @@ namespace Avalia.Urdal.API.Services
             _defaultMailContentManipulations = defaultMailContentManipulations;
             _moduleFolderServices = moduleFolderServices;
         }
-        public async Task<string> GetBodyContent(MailContentGetModel obj)
+        public async Task<string> GetBodyContent(MailContentGetModel obj, bool removeFooter = false)
         {
             var body = string.Empty;
             var defaultMailContent = await _defaultMailContentManipulations.GetSingle(x => x.Action.Equals(obj.Action));
@@ -36,11 +36,21 @@ namespace Avalia.Urdal.API.Services
                 body = defaultMailContent.Content;
                 if (obj.Action == "order_service_report_with_checklists")
                 {
-                    body += "<a href='{mailPath}'>Klikk for å laste ned fil</a>";
+                    var serviceReportWithChecklistDownloadPlaceholeder = "{ServiceReportWithChecklistDownloadLink}";
+                    var serviceReportWithChecklistDownloadHtmlContent = "<a href='{mailPath}'>Klikk for å laste ned fil</a>";
+                    //
+                    if (body.Contains(serviceReportWithChecklistDownloadPlaceholeder))
+                    {
+                        body = body.Replace(serviceReportWithChecklistDownloadPlaceholeder, serviceReportWithChecklistDownloadHtmlContent);
+                    }
+                    else
+                    {
+                        body += serviceReportWithChecklistDownloadHtmlContent;
+                    }
                 }
                 if (body.Contains(footerPlaceholder))
                 {
-                    body = body.Replace(footerPlaceholder, standardFooterContent);
+                    body = body.Replace(footerPlaceholder, removeFooter ? string.Empty : standardFooterContent);
                 }
                 body = await ReplacePlaceHoldersValues(body, obj.Module, obj.RecordId, obj.UserId);
             }

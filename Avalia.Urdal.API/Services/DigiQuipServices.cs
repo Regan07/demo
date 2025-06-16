@@ -154,9 +154,21 @@ namespace Avalia.Urdal.API.Services
                 digiQuipAssetObj = await GetAsset(accessToken, equipment.DigiQuipId);
                 if(digiQuipAssetObj != null && digiQuipAssetObj.serial_number != serialNumber) 
                 {
-                    //if the serial number is different update it
-                    var digiQuipUpdateObj = _mapper.Map<DigiQuipAsset>(digiQuipAssetObj);
-                    await UpdateAsset(accessToken, equipment.DigiQuipId, digiQuipUpdateObj, serialNumber);
+                    //Check if there exists any asset with same serial number
+                    var existingAsset = await FindEquipment(accessToken, serialNumber, modelValue, fabricateValue);
+                    if(existingAsset != null && !string.IsNullOrEmpty(existingAsset.id) && existingAsset.id != digiQuipAssetObj.id)
+                    {
+                        digiQuipAssetObj = existingAsset;
+                        //Update the equipment with the existing asset id
+                        equipment.DigiQuipId = existingAsset.id;
+                        await _equipmentRepository.Update(equipment);
+                    }
+                    else
+                    {
+                        //if the serial number is different update it
+                        var digiQuipUpdateObj = _mapper.Map<DigiQuipAsset>(digiQuipAssetObj);
+                        await UpdateAsset(accessToken, equipment.DigiQuipId, digiQuipUpdateObj, serialNumber);
+                    }
                 }
             }
             else
@@ -244,6 +256,23 @@ namespace Avalia.Urdal.API.Services
             var response = await MakeAPIRequest("POST", accessToken, url, findOrCreateModel);
             var newAssetObj = JsonConvert.DeserializeObject<DigiQuipAssetWithIdentifiers>(response);
             return newAssetObj;
+        }
+
+        public async Task<DigiQuipAssetWithIdentifiers> FindEquipment(string accessToken, string serialNumber, string model, string fabricate)
+        {
+            try
+            {
+                DigiQuipFindAsset findOrCreateModel = new DigiQuipFindAsset();
+                findOrCreateModel.serial_number = serialNumber;
+                string url = $"assets/find";
+                var response = await MakeAPIRequest("POST", accessToken, url, findOrCreateModel);
+                var newAssetObj = JsonConvert.DeserializeObject<DigiQuipAssetWithIdentifiers>(response);
+                return newAssetObj;
+            }
+            catch(Exception ex)
+            {
+                return null;
+            }
         }
 
         public async Task<DigiQuipAssetWithIdentifiers> GetAsset(string accessToken, string assetId)
@@ -563,6 +592,7 @@ namespace Avalia.Urdal.API.Services
                 if (inspection.Status == Constants.INSPECTION_STATUS_NOT_APPROVED)
                 {
                     digiQuipAction.status_use_ok = false;
+                    digiQuipAction.status_ok = false;
                 }
 
                 if (inspection.NextInspection != null)

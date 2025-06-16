@@ -234,13 +234,14 @@ namespace Avalia.Urdal.API.Controllers
             PaginationResponse<OrderPaginationModel> orderPaginationResult = new PaginationResponse<OrderPaginationModel>();
 
             orderPaginationResult.items = await dBProcedureRepository.PaginateOrders(parameters, fromPwa);
-            orderPaginationResult.total = orderPaginationResult.items != null && orderPaginationResult.items.Count() > 0 ? (orderPaginationResult.items.FirstOrDefault().Total ?? 0) : 0;
+            orderPaginationResult.total = orderPaginationResult.items != null && orderPaginationResult.items.Any() ? (orderPaginationResult.items.FirstOrDefault().Total ?? 0) : 0;
 
             var orderList = orderPaginationResult.items.ToList();
             var currencies = await _currencyRepository.GetAll();
+            var currenciesList = await _currencyListRepository.GetAll();
             foreach (var item in orderList)
             {
-                var currency = await _currencyListRepository.GetById(item.InvoiceCurrencyId ?? 0);
+                var currency = currenciesList.FirstOrDefault(x => x.Id == (item.InvoiceCurrencyId ?? 0));
                 item.Currency = currency != null ? currency.Name : "";
 
                 var exchangeRate = item.InvoiceCurrencyId != null ? _orderServices.GetExchangeRate(item.InvoiceCurrencyId ?? 0, currencies) : 1;
@@ -407,6 +408,7 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@equipmentid", paginationRequest.EquipmentId ?? 0);
 
             parameters.Add("@bookingsentconfirmation", paginationRequest.BookingSentConfirmation ?? 0);
+            parameters.Add("@showInvoicedStateWithUninvoicedLinesOnly", paginationRequest.ShowInvoicedStateWithUninvoicedLinesOnly == true ? 1 : 0);
             parameters.Add("@servicecontractid", paginationRequest.ServiceContractId ?? 0);
 
             // LatestBookingStatus
@@ -709,9 +711,9 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         public async Task<ActionResult<Order>> Post(Order obj, int equipment_id, int building_id, string from_module,
-                                                    bool isfromequipmentrental, bool isfrompartialcredit = false, int clonedorder = 0)
+                                                    bool isfromequipmentrental, bool isfrompartialcredit = false, int clonedorder = 0, string selectedequipments = "", bool includeEquipmentProducts = false)
         {
-            var newObj = await _orderServices.CreateOrder(obj, equipment_id, building_id, from_module, isfromequipmentrental, isfrompartialcredit, clonedorder);
+            var newObj = await _orderServices.CreateOrder(obj, equipment_id, building_id, from_module, isfromequipmentrental, isfrompartialcredit, clonedorder, selectedequipments, includeEquipmentProducts);
 
             return newObj;
         }
@@ -2121,7 +2123,20 @@ namespace Avalia.Urdal.API.Controllers
 
             var orders = await dBProcedureRepository.PaginateOrders(parameters, false);
 
-            var filePath = await orderServices.ExportOrdersAsXlsx(orders, _authServices.GetSystemLang());
+            var orderList = orders.ToList();
+            var currencies = await _currencyRepository.GetAll();
+            var currenciesList = await _currencyListRepository.GetAll();
+            foreach (var item in orderList)
+            {
+                var currency = currenciesList.FirstOrDefault(x => x.Id == (item.InvoiceCurrencyId ?? 0));
+                item.Currency = currency != null ? currency.Name : "";
+
+                var exchangeRate = item.InvoiceCurrencyId != null ? _orderServices.GetExchangeRate(item.InvoiceCurrencyId ?? 0, currencies) : 1;
+                item.Total_ExVAT_NOK = CommonHelper.GetNOKPriceWithExchangeRate(exchangeRate, item.Total_Ex_Vat ?? 0);
+                item.Total_InclVAT_NOK = CommonHelper.GetNOKPriceWithExchangeRate(exchangeRate, item.Total_Incl_Vat ?? 0);
+            }
+
+            var filePath = await orderServices.ExportOrdersAsXlsx(orderList, _authServices.GetSystemLang());
             return Path.GetFileName(filePath);
         }
 
@@ -2192,6 +2207,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("pdf_share/{order_id}")]
         public async Task<ActionResult<bool>> Share(
             [FromServices] IMailShareHangfireServices mailShareHangfireServices,
+             [FromServices] ISmtpMailboxServices smtpMailboxServices,
             [FromBody] ShareAttachment share, int order_id)
         {
             var getOrder = await _dBRepository.GetById(order_id);
@@ -2217,6 +2233,8 @@ namespace Avalia.Urdal.API.Controllers
                 ReportType = share.ReportType
             };
 
+            //calling this to do the mail sending validation
+            var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
 
             var result = await mailShareHangfireServices.ConstructSendOrderConfirmationInMail(dbName, userId, lang, order_id, model, webRootPath, include_checklists, false, share);
 
@@ -2587,6 +2605,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("send_the_offer")]
         public async Task<ActionResult<bool>> SendTheOffer(
             [FromServices] ISmtpMailboxServices smtpMailboxServices,//need to change this
+            [FromServices] IOfferServices offerServices,//need to change this
             [FromServices] IAdminDBRepository<Tenant> tenantsRepository,
             [FromServices] IDBRepository<SystemConfiguration> systemConfigurationRepository,
             [FromServices] IDocumentManagementServices documentManagementServices,
@@ -2607,60 +2626,14 @@ namespace Avalia.Urdal.API.Controllers
                 offerOpenApiLink.OfferId = obj.Id;
                 offerOpenApiLink.SentAt = DateTime.Now;
 
-                string linkAsStr = JsonConvert.SerializeObject(offerOpenApiLink);
-                string linkAsBase64Str = CommonHelper.Base64Encode(linkAsStr);
-
-                //generate the pdf
-                string offerNumber = string.Empty;
-                if (obj.Number != null)
-                {
-                    offerNumber = obj.Number.ToString();
-                }
-
                 var commonSetting = await _commonSettingRepository.GetSingle(x => x.Id != 0);
                 if (commonSetting == null)
                 {
                     commonSetting = new CommonSetting();
                 }
 
-                string pdfPath = await GeneratePdfWithContent(obj, model.HtmlContent);
-
-                string customerName = string.Empty;
-                var customerObj = await _customerRepository.GetById(obj.CustomerId);
-                if (customerObj != null)
-                {
-                    customerName = customerObj.Name;
-                }
-
-                string webUrl = _configuration["WebUrl"];
-
-                var mailBodyFilePath = Path.Combine(_hostingEnvironment.WebRootPath, "MailTemplates", "OfferMailBody.txt");
-                var bodyContent = System.IO.File.ReadAllText(mailBodyFilePath);
-                bodyContent = bodyContent.Replace("{{customer_name}}", customerName);
-                var systemConfig = await systemConfigurationRepository.GetSingle(x => x.Id != 0);
-                if (systemConfig == null)
-                {
-                    systemConfig = new SystemConfiguration();
-                }
-                string systemLogo = _configuration["WebAPIUrl"] + systemConfig.Logo;
-                bodyContent = bodyContent.Replace("{{system_logo}}", systemLogo);
-                bodyContent = bodyContent.Replace("{{system_name}}", commonSetting.PartyName);
-
-                var statusActionLink = webUrl + "offermail_status?state={0}&" + $"token={linkAsBase64Str}" + "&type=order";
-
-
-                bodyContent = bodyContent.Replace("{accept_link}", String.Format(statusActionLink, "accepted"));
-                bodyContent = bodyContent.Replace("{decline_link}", String.Format(statusActionLink, "declined"));
-                bodyContent = bodyContent.Replace("{contact_me_link}", String.Format(statusActionLink, "contact_me"));
-
-                if (model.ForApproval)
-                {
-                    bodyContent = bodyContent.Replace("{approval_btn_visibility}", "block");
-                }
-                else
-                {
-                    bodyContent = bodyContent.Replace("{approval_btn_visibility}", "none");
-                }
+                var bodyContent = await offerServices.GetOfferMailBody(obj.Number ?? 0, obj.CustomerId, offerOpenApiLink, model.ForApproval, true);
+                bodyContent = bodyContent.Replace("{body_content}", model.Body);
 
                 string subject = $"Vedlagt tilbud fra  {commonSetting.PartyName}";
                 if (!string.IsNullOrEmpty(model.Subject))
@@ -2671,28 +2644,11 @@ namespace Avalia.Urdal.API.Controllers
                 bodyContent = bodyContent.Replace("{body_content}", model.Body);
 
                 var attachments = new List<AttachmentModel>();
+                string pdfPath = await GeneratePdfWithContent(obj, model.HtmlContent);
                 AttachmentModel attachmentModel = new AttachmentModel() { OriginalFileName = Path.GetFileName(pdfPath), PhysicalPath = pdfPath };
                 attachments.Add(attachmentModel);
 
                 var smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
-
-                ////include the attachments from sharepoint
-                //if (!string.IsNullOrEmpty(obj.SharePoint_Id) || !string.IsNullOrEmpty(obj.AzureSharePath))
-                //{
-                //    var documents = await documentManagementServices.GetOnlyChildrenDocumentPaths(obj.SharePoint_Id, obj.AzureSharePath);
-                //    if (documents != null && documents.Count > 0)
-                //    {
-                //        foreach (var document in documents)
-                //        {
-                //            var docPath = await documentManagementServices.DownloadFile(document.SharePointId, document.AzurePath);
-                //            if (System.IO.File.Exists(docPath))
-                //            {
-                //                AttachmentModel spAttachment = new AttachmentModel() { OriginalFileName = Path.GetFileName(docPath), PhysicalPath = docPath };
-                //                attachments.Add(spAttachment);
-                //            }
-                //        }
-                //    }
-                //}
 
                 // 20882 Get AttachmentFiles
                 var tempPath = CommonHelper.GetTempFolderPath();
@@ -2737,7 +2693,7 @@ namespace Avalia.Urdal.API.Controllers
 
                 string mailId = await MailSender.SendMailByApiKey(smtpConfiguration, fromUser, model.To, null, null, subject, bodyContent, attachments);
 
-                obj.Status = Constants.CUSTOMER_OFFER_STATUS_SENT;
+                // obj.Status = Constants.CUSTOMER_OFFER_STATUS_SENT;
 
                 if (model.ForApproval)
                 {

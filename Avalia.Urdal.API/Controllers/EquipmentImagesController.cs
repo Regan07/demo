@@ -25,6 +25,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
+using Microsoft.AspNetCore.Http;
 
 
 namespace Avalia.Urdal.API.Controllers
@@ -183,12 +184,6 @@ namespace Avalia.Urdal.API.Controllers
         [Route("upload_chunk")]
         public async Task<ActionResult<bool>> UploadAsChunks()
         {
-            /*var azureSetting = await _azureStorageRepository.GetSingle(x => x.Id != 0);
-            if (azureSetting == null || string.IsNullOrEmpty(azureSetting.ConnectionString))
-            {
-                throw new Exception("Azure storage configuration is missing");
-            }*/
-
             try
             {
                 bool _result = false;
@@ -264,22 +259,6 @@ namespace Avalia.Urdal.API.Controllers
                 throw;
             }
         }
-/*
-        [HttpPost, DisableRequestSizeLimit]
-        [Route("rotateimage")]
-        public async Task<ActionResult<bool>> RotateImage(BaseModel request)
-        {
-            bool _result = false;
-            var ordImage = await _equipmentImageRepository.GetById(request.id);
-            if (ordImage != null)
-            {
-                var rootDirectory = _configuration["FilesStorageLocation"];
-                var targetPath = Path.Join(rootDirectory, ordImage.File_Path);
-                _result = ModuleImagesHelper.RotateImage(targetPath);
-            }
-
-            return _result;
-        }*/
 
         [HttpPost, DisableRequestSizeLimit]
         [Route("convertimagetobase64")]
@@ -310,31 +289,65 @@ namespace Avalia.Urdal.API.Controllers
             return base64content;
         }
 
-        [HttpPost, DisableRequestSizeLimit]
-        [Route("saveeditedimage")]
-        public async Task<ActionResult<EquipmentImage>> SaveEditedImage(EditImageModel equipmentEditImage)
-        {
-            var ordImage = await _equipmentImageRepository.GetById(equipmentEditImage.id);
-            if (ordImage != null)
-            {
-                // delete the existing file
-                await _azureBlobServices.DeleteFile(ordImage.File_Path);
+        //[HttpPost, DisableRequestSizeLimit]
+        //[Route("saveeditedimage")]
+        //public async Task<ActionResult<EquipmentImage>> SaveEditedImage(EditImageModel equipmentEditImage)
+        //{
+        //    var ordImage = await _equipmentImageRepository.GetById(equipmentEditImage.id);
+        //    if (ordImage != null)
+        //    {
+        //        // delete the existing file
+        //        await _azureBlobServices.DeleteFile(ordImage.File_Path);
 
-                var filePath = ModuleImagesHelper.SaveImageFromBase64(equipmentEditImage.base64content);
+        //        var filePath = ModuleImagesHelper.SaveImageFromBase64(equipmentEditImage.base64content);
+
+        //        var rootDirectory = _configuration["FilesStorageLocation"];
+        //        string finalFileName = $"{Guid.NewGuid()}.jpg";
+        //        string uploadImagePath = ModuleImagesHelper.GetModuleImageFolderPath(_authServices.GetDomain(), rootDirectory, finalFileName);
+        //        CommonHelper.CopyFile(filePath, uploadImagePath, true);
+        //        ordImage.File_Path = uploadImagePath.Replace(rootDirectory, "");
+        //        ordImage = await _equipmentImageRepository.Update(ordImage);
+
+        //        var dbName = _authServices.GetDbName();
+        //        var domain = _authServices.GetDomain();
+        //        var imageHangeFireServices = new ModuleImageHangfireServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _logger);
+        //        Hangfire.BackgroundJob.Enqueue(() => imageHangeFireServices.ProcessModuleImages(dbName, domain, (int)ModuleIdConstants.EQUIPMENT, ordImage.Id, false));
+        //    }
+        //    return ordImage;
+        //}
+
+        [HttpPost, DisableRequestSizeLimit]
+        [Route("saveeditedimage/{id}")]
+        public async Task<ActionResult<EquipmentImage>> SaveEditedImage(int id, [FromForm] IFormFile imageFile)
+        {
+            var imageObj = await _equipmentImageRepository.GetById(id);
+            if (imageObj != null)
+            {
+
+                // delete the existing file
+                await _azureBlobServices.DeleteFile(imageObj.File_Path);
 
                 var rootDirectory = _configuration["FilesStorageLocation"];
                 string finalFileName = $"{Guid.NewGuid()}.jpg";
                 string uploadImagePath = ModuleImagesHelper.GetModuleImageFolderPath(_authServices.GetDomain(), rootDirectory, finalFileName);
-                CommonHelper.CopyFile(filePath, uploadImagePath, true);
-                ordImage.File_Path = uploadImagePath.Replace(rootDirectory, "");
-                ordImage = await _equipmentImageRepository.Update(ordImage);
+
+                // Save the IFormFile stream to local file
+                using (var stream = new FileStream(uploadImagePath, FileMode.Create))
+                {
+                    await imageFile.CopyToAsync(stream);
+                }
+
+                // CommonHelper.CopyFile(filePath, uploadImagePath, true);
+                imageObj.File_Path = uploadImagePath.Replace(rootDirectory, "");
+                imageObj = await _equipmentImageRepository.Update(imageObj);
 
                 var dbName = _authServices.GetDbName();
                 var domain = _authServices.GetDomain();
                 var imageHangeFireServices = new ModuleImageHangfireServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _logger);
-                Hangfire.BackgroundJob.Enqueue(() => imageHangeFireServices.ProcessModuleImages(dbName, domain, (int)ModuleIdConstants.EQUIPMENT, ordImage.Id, false));
+                Hangfire.BackgroundJob.Enqueue(() => imageHangeFireServices.ProcessModuleImages(dbName, domain, (int)ModuleIdConstants.EQUIPMENT, id, false));
+
             }
-            return ordImage;
+            return imageObj;
         }
 
         [HttpPost]

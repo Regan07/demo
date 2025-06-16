@@ -64,6 +64,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IDBRepository<OpenDocument>, DBRepository<OpenDocument>>();
             services.AddScoped<IPDOData<OpenDocument>, PDOData<OpenDocument>>();
 
+            services.AddScoped<IDBRepository<OrderNotificationScheduledJob>, DBRepository<OrderNotificationScheduledJob>>();
+            services.AddScoped<IPDOData<OrderNotificationScheduledJob>, PDOData<OrderNotificationScheduledJob>>();
+
             services.AddScoped<IDBRepository<VismaSignTrack>, DBRepository<VismaSignTrack>>();
             services.AddScoped<IPDOData<VismaSignTrack>, PDOData<VismaSignTrack>>();
 
@@ -1127,6 +1130,25 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IDBRepository<ChecklistComment>, DBRepository<ChecklistComment>>();
 
             services.AddScoped<IDBRepository<StockSnapshotPrice>, DBRepository<StockSnapshotPrice>>();
+
+            services.AddScoped<IDBRepository<SystemCertificate>, DBRepository<SystemCertificate>>();
+            services.AddScoped<IPDOData<SystemCertificate>, PDOData<SystemCertificate>>();
+
+            services.AddScoped<IDBRepository<DocumentFileName>, DBRepository<DocumentFileName>>();
+            services.AddScoped<IPDOData<DocumentFileName>, PDOData<DocumentFileName>>();
+
+            services.AddScoped<IDBRepository<ShopifyProductVariant>, DBRepository<ShopifyProductVariant>>();
+            services.AddScoped<IPDOData<ShopifyProductVariant>, PDOData<ShopifyProductVariant>>();
+
+            services.AddScoped<IDBRepository<DBAuditLogArchive>, DBRepository<DBAuditLogArchive>>();
+
+            services.AddScoped<IDBRepository<DAL.Models.AvaliaTransparencyConfiguration>, DBRepository<DAL.Models.AvaliaTransparencyConfiguration>>();
+            services.AddScoped<IDBRepository<CustomerIntegrationReference>, DBRepository<CustomerIntegrationReference>>();
+
+            services.AddScoped<IDBRepository<OrderIntegrationReference>, DBRepository<OrderIntegrationReference>>();
+
+            services.AddScoped<IDBRepository<ModuleFoldersForDMS>, DBRepository<ModuleFoldersForDMS>>();
+            services.AddScoped<IPDOData<ModuleFoldersForDMS>, PDOData<ModuleFoldersForDMS>>();
         }
     }
 }

@@ -26,6 +26,8 @@ using System.Linq;
 using System.Reflection;
 using System.Threading.Tasks;
 using Avalia.Urdal.DAL;
+using Microsoft.AspNetCore.Mvc;
+using System.Net.Http;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -65,6 +67,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<PackingList> _packingListsRepository;
         private readonly IDBRepository<PaymentMethod> _paymentMethodRepository;
         private readonly IDBRepository<ProductWorkFlow> _productWorkflowRepository;
+        private readonly IDBRepository<Customer> _customerRepository;
 
         private readonly IMapper _mapper;
         private readonly IConfiguration _configuration;
@@ -74,8 +77,10 @@ namespace Avalia.Urdal.API.Services
         private readonly IDocumentManagementServices _documentManagementServices;
         private readonly IOrderOverviewServices _orderOverviewServices;
         private readonly IOrderProductServices _orderProductServices;
+        private readonly ICertificateServices _certificateServices;
         private readonly IDBRepository<ProductInvoiceAttachment> _productInvoiceAttachmentsRepository;
         private readonly IDBRepository<InvoiceAttachmentFile> _invoiceAttachmentsRepository;
+        private readonly IDBRepository<SystemConfiguration_V2> _systemConfigV2Repository;
 
         public InvoiceServices(
             IAuthServices authServices,
@@ -109,6 +114,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Equipment> equipmentRepository,
             IDBRepository<PackingListItem> packingListItemsRepository,
             IDBRepository<PackingList> packingListsRepository,
+            IDBRepository<Customer> customerRepository,
             IMapper mapper,
             IConfiguration configuration,
             ISyncForIntegrations syncForIntegrations,
@@ -122,7 +128,9 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<PaymentMethodBankDetail> paymentMethodBankRepository,
             IDBRepository<PaymentMethod> paymentMethodRepository,
             IDBRepository<ProductWorkFlow> productWorkflowRepository,
-            IOrderProductServices orderProductServices
+            IDBRepository<SystemConfiguration_V2> systemConfigV2Repository,
+            IOrderProductServices orderProductServices,
+            ICertificateServices certificateServices
            )
         {
             _authServices = authServices;
@@ -169,6 +177,9 @@ namespace Avalia.Urdal.API.Services
             _ehfServices = ehfServices;
             _paymentMethodRepository = paymentMethodRepository;
             _productWorkflowRepository = productWorkflowRepository;
+            _customerRepository = customerRepository;
+            _systemConfigV2Repository = systemConfigV2Repository;
+            _certificateServices = certificateServices;
         }
 
         public async Task<Invoice> CreateInvoiceFromOrderOverview(int order_id, bool include_hours_and_products, List<int> specificOrderLines, bool isVipps, DateTime? invoiceDate = null)
@@ -502,8 +513,15 @@ namespace Avalia.Urdal.API.Services
                 invoice.Grand_Total = grandTotal;
                 if (grandTotal == 0)
                 {
-                    //#23070
-                    throw new Exception("The invoice amount cannot be 0.00");
+                    if(enabledIntegrations != null && (enabledIntegrations.Contains(Integrations.TRIPLETEX) || enabledIntegrations.Contains(Integrations.POWEROFFICE)))
+                    {
+                        //if tripletex or power office integration are enabled, don't do the 0 amount validation, since they allow it
+                    }
+                    else
+                    {
+                        //#23070
+                        throw new Exception("The invoice amount cannot be 0.00");
+                    }
                 }
 
                 invoice = await _invoiceRepository.Update(invoice);
@@ -522,6 +540,179 @@ namespace Avalia.Urdal.API.Services
             }
 
             return invoice;
+        }
+
+        private async Task<Invoice> updateInvoiceStaticData (Invoice obj)
+        {
+            Order order = await _orderRepository.GetById(obj.Order_Id);
+            if (order != null)
+            {
+                Invoice invoice = await constructNewInvoiceObj(order, false, null);
+                obj.CustomerData = invoice.CustomerData;
+                obj.CustomerAddressData = invoice.CustomerAddressData;
+            }
+
+            return obj;
+        }
+
+        public async Task<ActionResult<StralforsValidationErrorList>> ValidateStralfors(int order_id)
+        {
+            var lang = _authServices.GetSystemLang();
+            var translations = await _translationRepository.GetAll();
+
+            StralforsValidationErrorList result = new StralforsValidationErrorList();
+
+            Order order = await _orderRepository.GetById(order_id);
+
+            if (order != null)
+            {
+                Invoice invoice = await constructNewInvoiceObj(order, false, null);
+                Customer customerData = JsonConvert.DeserializeObject<Customer>(invoice.CustomerData);
+                CustomerAddress customerAddressData = JsonConvert.DeserializeObject<CustomerAddress>(invoice.CustomerAddressData);
+
+                List<string> customerDetailfields = new List<string>();
+                string t_custEmail = TranslationHelper.GetTextByTranslationKey("message.customer.email", lang, translations);
+                string t_custAddress = TranslationHelper.GetTextByTranslationKey("message.employee.address", lang, translations);
+                string t_custZip = TranslationHelper.GetTextByTranslationKey("message.customer.zip", lang, translations);
+                string t_custCity= TranslationHelper.GetTextByTranslationKey("message.customer.city", lang, translations);
+
+                string t_errCustomerDetails = TranslationHelper.GetTextByTranslationKey("message.stralfors.errCustomerDetails", lang, translations);
+                string t_errValidEmail = TranslationHelper.GetTextByTranslationKey("message.stralfors.errValidEmail", lang, translations);
+                string t_errOrgNotExist = TranslationHelper.GetTextByTranslationKey("message.stralfors.ehfNotAvailable", lang, translations);
+
+                bool fieldDisabled = false;
+
+                if (customerData != null)
+                {
+                    bool eInvoice = customerData.IsPrivateCustomer ?? false;
+
+                    if (eInvoice)
+                    {
+                        // eFaktura - check valid address
+                        if (string.IsNullOrEmpty(customerAddressData.Address1))
+                        {
+                            customerDetailfields.Add(formatValidationErrorMessage(t_errCustomerDetails, t_custAddress, customerData));
+                            fieldDisabled = true;
+                        }
+
+                        // eFaktura - check valid city
+                        if (string.IsNullOrEmpty(customerAddressData.City))
+                        {
+                            customerDetailfields.Add(formatValidationErrorMessage(t_errCustomerDetails, t_custCity, customerData));
+                            fieldDisabled = true;
+                        }
+
+                        // eFaktura - check valid postcode
+                        if (string.IsNullOrEmpty(customerAddressData.PostCode))
+                        {
+                            customerDetailfields.Add(formatValidationErrorMessage(t_errCustomerDetails, t_custZip, customerData));
+                            fieldDisabled = true;
+                        }
+
+                        // eFaktura - check valid email
+                        string customerEmail = customerData.Invoice_Email;
+                        if (string.IsNullOrEmpty(customerEmail) || string.IsNullOrWhiteSpace(customerEmail))
+                        {
+                            customerEmail = customerData.Email;
+                        }
+                        if (string.IsNullOrEmpty(customerEmail))
+                        {
+                            customerDetailfields.Add(formatValidationErrorMessage(t_errValidEmail, string.Empty, customerData));
+                        }
+                        else
+                        {
+                            var validEmail = CommonHelper.IsValidEmail(customerEmail);
+                            if (!validEmail)
+                            {
+                                customerDetailfields.Add(formatValidationErrorMessage(t_errValidEmail, string.Empty, customerData));
+                            }
+                        }
+                    }
+                    else
+                    {
+                        // Edi - check valid organisation
+                        var org = await CheckOrganizationExists(customerData.OrganizationNumber);
+                        if (org == null || (org != null && org.Value == null))
+                        {
+                            customerDetailfields.Add(formatValidationErrorMessage(t_errOrgNotExist, string.Empty, customerData));
+                            fieldDisabled = true;
+                        }
+
+                        // Edi - check valid address
+                        if (string.IsNullOrEmpty(customerData.Address))
+                        {
+                            customerDetailfields.Add(formatValidationErrorMessage(t_errCustomerDetails, t_custAddress, customerData));
+                            fieldDisabled = true;
+                        }
+
+                        // Edi - check valid city
+                        if (string.IsNullOrEmpty(customerData.City))
+                        {
+                            customerDetailfields.Add(formatValidationErrorMessage(t_errCustomerDetails, t_custCity, customerData));
+                            fieldDisabled = true;
+                        }
+
+                        // Edi - check valid postcode
+                        if (string.IsNullOrEmpty(customerData.PostCode))
+                        {
+                            customerDetailfields.Add(formatValidationErrorMessage(t_errCustomerDetails, t_custZip, customerData));
+                            fieldDisabled = true;
+                        }
+                    }
+
+                    if (customerDetailfields.Count() > 0)
+                    {
+                        result.Messages = customerDetailfields;
+                        result.Disabled = fieldDisabled;
+                    }
+                }
+            }
+
+            return result;
+        }
+
+        private string formatValidationErrorMessage(string message, string field, Customer customerData)
+        {
+            message = message.Replace("{customer_name}", customerData.Name);
+            message = message.Replace("{fields}", string.Join(", ", field));
+            return message;
+        }
+
+        private async Task<ActionResult<PeppolLookupMatch>> CheckOrganizationExists(string orgNumber)
+        {
+            var httpClient = new HttpClient();
+            var requestUri = new Uri($"https://directory.peppol.eu/search/1.0/json?q={orgNumber}");
+
+            var response = await httpClient.GetAsync(requestUri);
+
+            if (response.IsSuccessStatusCode)
+            {
+                var result = await response.Content.ReadAsStringAsync();
+                if (!string.IsNullOrEmpty(result))
+                {
+                    var responseObj = JsonConvert.DeserializeObject<PeppolLookupModel>(result);
+                    if (responseObj != null && responseObj.matches != null && responseObj.matches.Any())
+                    {
+                        foreach (var matchobj in responseObj.matches)
+                        {
+                            if (matchobj.docTypes != null && matchobj.docTypes.Any())
+                            {
+                                if (matchobj.docTypes.Any(x => !string.IsNullOrEmpty(x.value) && x.value.ToLower().Contains("poacc:billing")))//if only this term is available in the doctype value, we can consider this.
+                                {
+                                    var match = responseObj.matches.FirstOrDefault(x => !string.IsNullOrEmpty(x.participantID?.value) &&
+                                                x.participantID.value.Contains(':') &&
+                                                x.participantID.value.Split(':').Length == 2 &&
+                                                x.participantID.value.Split(':')[1] == orgNumber);
+
+                                    return match;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            return null;
         }
 
         private async Task splitNewRowFromUnPacked(Order order, OrderOverview orderLine, decimal restQty, decimal exchangeRate)
@@ -1324,7 +1515,7 @@ namespace Avalia.Urdal.API.Services
 
         #region Invoice_POST_PUT_Methods
 
-        public async Task<Invoice> PerformInvoicePOSTMethod(Invoice obj, bool doReverseStock = true)
+        public async Task<Invoice> PerformInvoicePOSTMethod(Invoice obj, bool doReverseStock = true, bool updateOrderStatus = true)
         {
             var userId = _authServices.GetUserId();
             var userObj = await _usersRepository.GetById(userId);
@@ -1353,6 +1544,7 @@ namespace Avalia.Urdal.API.Services
             obj.VismaBusiness_Id = null;
             obj.ExportedForNordea = false;
             obj.ExportedForXledger = false;
+            obj = await updateInvoiceStaticData(obj);
 
             var newObj = await _invoiceRepository.Add(obj);
 
@@ -1461,11 +1653,14 @@ namespace Avalia.Urdal.API.Services
             {
                 if (orderObj != null && orderObj.Status == Constants.CUSTOMER_ORDER_STATUS_INVOICED)
                 {
-                    orderObj.Status = Constants.CUSTOMER_ORDER_STATUS_CONTROLLED;
-                    orderObj.Updated_On = DateTime.Now;
-                    orderObj.Updated_By = _authServices.GetUserId();
+                    if (updateOrderStatus)
+                    {
+                        orderObj.Status = Constants.CUSTOMER_ORDER_STATUS_CONTROLLED;
+                        orderObj.Updated_On = DateTime.Now;
+                        orderObj.Updated_By = _authServices.GetUserId();
 
-                    await _orderRepository.Update(orderObj);
+                        await _orderRepository.Update(orderObj);
+                    }
                     //add history
                     await addOrderHistory(orderObj, "Credit note created");
                 }
@@ -1504,7 +1699,7 @@ namespace Avalia.Urdal.API.Services
             return newObj;
         }
 
-        public async Task<Invoice> PerformInvoicePUTMethod(Invoice obj, Dictionary<string, object> parameters)
+        public async Task<Invoice> PerformInvoicePUTMethod(Invoice obj, Dictionary<string, object> parameters, bool updateOrderStatus = true)
         {
             if (obj.Status == Constants.INVOICE_STATUS_COMPLETED)
             {
@@ -1537,6 +1732,7 @@ namespace Avalia.Urdal.API.Services
                 newObj.ModifiedByInitial = userObj.Initial;
             }
             newObj.Modified_On = DateTime.Now;
+            newObj = await updateInvoiceStaticData(newObj);
             newObj = await _invoiceRepository.Update(newObj);
 
             var orderObj = await _orderRepository.GetById(newObj.Order_Id);
@@ -1646,11 +1842,15 @@ namespace Avalia.Urdal.API.Services
             {
                 if (orderObj != null && orderObj.Status == Constants.CUSTOMER_ORDER_STATUS_INVOICED)
                 {
-                    orderObj.Status = Constants.CUSTOMER_ORDER_STATUS_CONTROLLED;
-                    orderObj.Updated_On = DateTime.Now;
-                    orderObj.Updated_By = _authServices.GetUserId();
+                    if (updateOrderStatus)
+                    {
+                        orderObj.Status = Constants.CUSTOMER_ORDER_STATUS_CONTROLLED;
+                        orderObj.Updated_On = DateTime.Now;
+                        orderObj.Updated_By = _authServices.GetUserId();
 
-                    await _orderRepository.Update(orderObj);
+                        await _orderRepository.Update(orderObj);
+                    }
+
                     //add history
                     await addOrderHistory(orderObj, "Credit note created");
                 }
@@ -1963,6 +2163,29 @@ namespace Avalia.Urdal.API.Services
 
                     drainFillObj.IsInvoiced = true;
                     await _drainFillRepository.Update(drainFillObj);
+                }
+            }
+
+            if (packedRows != null && packedRows.Any())
+            {
+                int orderId = packedRows.FirstOrDefault().Order_Id;
+                await generateCertificateAndShareToContacts(orderId, invoiceId);
+            }
+        }
+
+        private async Task generateCertificateAndShareToContacts(int orderId, int invoiceId)
+        {
+            // generate the certificate and share it to customer contacts!
+            var systemConfig = await _systemConfigV2Repository.GetSingle(x => x.KeyName == Constants.ENABLE_CERTIFICATE_GENERATION);
+            bool certificateEnabled = bool.TryParse(systemConfig?.Value, out var parsed) && parsed;
+            if (certificateEnabled)
+            {
+                var systemConfigForCertificate = await _systemConfigV2Repository.GetSingle(x => x.KeyName == Constants.AUTO_SEND_CERTIFICATE_WHEN_INVOICED);
+                bool autoSendCertificate = bool.TryParse(systemConfigForCertificate?.Value, out var parsed1) && parsed1;
+
+                if (autoSendCertificate)
+                {
+                    await _certificateServices.AutoAddProductToCertificate(orderId, invoiceId, "no");
                 }
             }
         }
@@ -3383,12 +3606,6 @@ namespace Avalia.Urdal.API.Services
                 worksheet.Cells[$"O{row}"].Value = records.Sum(x => x.DG_Sum_Nok ?? 0);
                 worksheet.Cells[$"O{row}"].Style.Numberformat.Format = "# ###.00";
 
-                worksheet.Cells[$"R{row}"].Value = records.Sum(x => x.Total_Sum ?? 0);
-                worksheet.Cells[$"R{row}"].Style.Numberformat.Format = "# ###.00";
-
-                worksheet.Cells[$"S{row}"].Value = records.Sum(x => x.DG_Sum ?? 0);
-                worksheet.Cells[$"S{row}"].Style.Numberformat.Format = "# ###.00";
-
                 for (int i = 1; i <= columnIndex + 1; i++)
                 {
                     worksheet.Column(i).AutoFit();
@@ -3724,17 +3941,6 @@ namespace Avalia.Urdal.API.Services
 
                 worksheet.Cells[$"S{row}"].Value = records.Sum(x => x.DG_Sum_Nok ?? 0);
                 worksheet.Cells[$"S{row}"].Style.Numberformat.Format = "# ###.00";
-
-
-                worksheet.Cells[$"U{row}"].Value = records.Sum(x => x.Product_Sum_Ex_Vat ?? 0);
-                worksheet.Cells[$"U{row}"].Style.Numberformat.Format = "# ###.00";
-
-                worksheet.Cells[$"V{row}"].Value = records.Sum(x => x.Product_Sum_Inc_Vat ?? 0);
-                worksheet.Cells[$"V{row}"].Style.Numberformat.Format = "# ###.00";
-
-                worksheet.Cells[$"Y{row}"].Value = records.Sum(x => x.Product_Sum_Inc_Vat ?? 0);
-                worksheet.Cells[$"Y{row}"].Style.Numberformat.Format = "# ###.00";
-
                 for (int i = 1; i <= columnIndex + 1; i++)
                 {
                     worksheet.Column(i).AutoFit();

@@ -28,11 +28,14 @@ namespace Avalia.Urdal.API.Controllers
     public class CustomerChecklistsController : ControllerBase
     {
         private readonly IDBRepository<CustomerChecklist> _dBRepository;
+        private readonly IDBProcedureRepository _dbRepositoryProcedure;
         private readonly ILoggerManager _logger;
         public CustomerChecklistsController(IDBRepository<CustomerChecklist> dBRepository,
+            IDBProcedureRepository dbRepositoryProcedure,
             ILoggerManager logger)
         {
             _dBRepository = dBRepository;
+            _dbRepositoryProcedure = dbRepositoryProcedure;
             _logger = logger;
         }
 
@@ -168,7 +171,7 @@ namespace Avalia.Urdal.API.Controllers
 
                             if (!string.IsNullOrEmpty(sharepointIdOrAzurePath))
                             {
-                                string subFolderName = "Checklists";
+                                string subFolderName = await _dbRepositoryProcedure.GetFolderNameForDMSByModule((int)ModuleIdConstants.CHECKLIST) ?? "Checklists";
                                 var checklistFolderPath = await documentManagementServices.FindOrCreateFolder(sharepointIdOrAzurePath, sharepointIdOrAzurePath, subFolderName);
                                 if (!string.IsNullOrEmpty(checklistFolderPath))
                                 {

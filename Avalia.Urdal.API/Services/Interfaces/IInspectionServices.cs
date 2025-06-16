@@ -29,6 +29,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<UserSignature> SyncUserSignature(int userId, string signature);
 
         DynamicParameters GetPaginationParams(InspectionSearchRequest paginationRequest);
+        Task<bool> IsSameControlNumberExists(int inspectionId, string inspectionNumber);
         Task<List<InspectionPaginationModel>> FilterInspecitons(List<InspectionSettingFilter> filters);
     }
 }

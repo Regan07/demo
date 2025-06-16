@@ -126,6 +126,14 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<CommonSetting> commonSettingRepo = new DBRepository<CommonSetting>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             var commonSetting = await commonSettingRepo.GetSingle(x => x.Id != 0);
 
+
+            IDBRepository<SystemCertificate> systemCertificateRepo = new DBRepository<SystemCertificate>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            var systemCertificate = await systemCertificateRepo.GetSingle(x => x.IsDefault);
+            if (systemCertificate == null)
+            {
+                systemCertificate = await systemCertificateRepo.GetSingle(x => x.Id != 0);
+            }
+
             if (!string.IsNullOrEmpty(model.Barcode))
             {
                 IDBRepository<Equipment> equipmentRepository = new DBRepository<Equipment>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
@@ -231,7 +239,9 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     // sharepoint
                     IDBRepository<SharePointSetting> _sharePointSettingRepository = new DBRepository<SharePointSetting>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                    IDBRepository<CommonSetting> commonSettingRepository = new DBRepository<CommonSetting>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                     var sharePointSetting = await _sharePointSettingRepository.GetSingle(x => x.Id != 0);
+                    var commonSettingObj = await commonSettingRepository.GetSingle(x => x.Id != 0);
 
                     if (sharePointSetting != null && !string.IsNullOrEmpty(sharePointSetting.AccessToken) && !string.IsNullOrEmpty(result.SharePoint_Id))
                     {
@@ -258,9 +268,12 @@ namespace Avalia.Urdal.API.Controllers
 
             }
 
-            result.InspectionCompanyName = commonSetting?.CaseBusiness;
-            result.CommonSetting_CertificationBody = commonSetting?.CertificationBody;
-            result.InspectionCompanyLogo = systemConfig?.Certification_Logo;
+            if (systemCertificate != null)
+            {
+                result.InspectionCompanyName = systemCertificate.CaseBusiness;
+                result.CommonSetting_CertificationBody = systemCertificate.CertificationBody;
+                result.InspectionCompanyLogo = systemCertificate.CertificateLogo;
+            }
 
             return result;
         }
@@ -404,6 +417,58 @@ namespace Avalia.Urdal.API.Controllers
             string pdfPath = string.Empty;
             if (fileWithPath != null) pdfPath = fileWithPath.FilePath;
             return Path.GetFileName(pdfPath);
+        }
+
+
+
+        [HttpPost]
+        [Route("sharepoint_get_url_from_urlfile/{sharepoint_id}")]
+        public async Task<ActionResult<string>> GetUrlFromUrlFile(string sharepoint_id,
+            [FromServices] ISecondarySharePointGraphServices secondarySharePointGraphServices,
+            [FromServices] IAdminDBRepository<Tenant> adminDBRepository,
+            [FromServices] IConfiguration configuration,
+            [FromBody] OpenApiAuthorizationModel model)
+        {
+            if (model.Secret != configuration["OpenApiSecrectKey"]) return Unauthorized();
+
+            var tenant = await adminDBRepository.GetSingle(x => x.Domain.ToLower() == model.Domain.ToLower());
+            if (tenant == null) return Unauthorized();
+
+            IDBRepository<SharePointSetting> _sharePointSettingRepository = new DBRepository<SharePointSetting>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            var sharePointSetting = await _sharePointSettingRepository.GetSingle(x => x.Id != 0);
+
+            if (sharePointSetting == null)
+            {
+                throw new Exception("No sharepoint setting found!");
+            }
+
+            if (string.IsNullOrEmpty(sharePointSetting.AccessToken))
+            {
+                throw new Exception("No super admin sharepoint token found! Please contact the administrator");
+            }
+
+            var accessToken = await getSharePointAccessToken(sharePointSetting, _sharePointSettingRepository);
+
+            var spFilePath = await secondarySharePointGraphServices.DownloadFile(sharepoint_id, accessToken, sharePointSetting);
+            if (System.IO.File.Exists(spFilePath))
+            {
+                string[] lines = System.IO.File.ReadAllLines(spFilePath);
+                string urlLine = Array.Find(lines, line => line.StartsWith("URL="));
+
+                if (!string.IsNullOrEmpty(urlLine))
+                {
+                    string url = urlLine.Substring(4); // Skip "URL=" prefix
+                    return url;
+                }
+                else
+                {
+                    throw new Exception("URL not found in the .url file.");
+                }
+            }
+            else
+            {
+                throw new Exception("Unable to download the .url file.");
+            }
         }
 
         [HttpPost]

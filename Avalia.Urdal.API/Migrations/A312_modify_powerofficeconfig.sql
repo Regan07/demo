@@ -1,0 +1,3 @@
+﻿Alter table PowerOfficeConfiguration
+Add
+	SyncEQDimOnCreation bit

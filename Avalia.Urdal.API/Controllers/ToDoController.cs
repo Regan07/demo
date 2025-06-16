@@ -203,14 +203,14 @@ namespace Avalia.Urdal.API.Controllers
             obj.AddToMyDay = false;
 
 
-            if (obj.TaskStatusId != null && obj.TaskStatusId > 0)
-            {
-                var taskStatusObj = await _toDoStatusRepo.GetById(obj.TaskStatusId ?? 0);
-                if (taskStatusObj != null && taskStatusObj.IsClosed == true)
-                {
-                    obj.CompleteDate = DateTime.Now;
-                }
-            }
+            //if (obj.TaskStatusId != null && obj.TaskStatusId > 0 && obj.CompleteDate == null)
+            //{
+            //    var taskStatusObj = await _toDoStatusRepo.GetById(obj.TaskStatusId ?? 0);
+            //    if (taskStatusObj != null && taskStatusObj.IsClosed == true)
+            //    {
+            //        obj.CompleteDate = DateTime.Now;
+            //    }
+            //}
 
             
 
@@ -274,59 +274,34 @@ namespace Avalia.Urdal.API.Controllers
                 obj.Id = _exitData.Id;
                 obj.UpdatedBy = _authServices.GetUserId();
                 obj.UpdatedDate = DateTime.Now;
-                
-                //if (obj.AssignedTo != 0 && obj.AssignedTo != _exitData.AssignedTo)
-                //{
-                //    obj.AssignedDate = DateTime.Now;
-                //}
 
-                var newObj = new ToDo();
-                var isUpdated = false;
-                if (obj.TaskStatusId != null && obj.TaskStatusId > 0)
-                {
-                    if (obj.TaskStatusId != null && oldObj.TaskStatusId != obj.TaskStatusId)
-                    {
-                        var taskStatusObj = await _toDoStatusRepo.GetById(obj.TaskStatusId ?? 0);
-                        if (taskStatusObj != null && taskStatusObj.IsClosed == true)
-                        {
-                            obj.CompleteDate = DateTime.Now;
-                            newObj = await _toDoList.Update(obj);
-                            isUpdated = true;
-                            
-                            // send mail to task author
-                            await sendNotificationMail(newObj, obj.CreatedBy ?? 0, "task_status_closed");
-                        }
-                    }
-                }
-
-                // if order id set then set customer id also
                 var orderObj = await _ordersRepository.GetById(obj.ProjectId ?? 0);
                 if (orderObj != null && orderObj.CustomerId != 0) obj.CustomerId = orderObj.CustomerId;
 
                 string oldTitle = obj.Title;
-                if (!isUpdated) newObj = await _toDoList.Update(obj);
+                var newObj = await _toDoList.Update(obj);
 
-                //if (obj.AssignedTo != 0 && obj.AssignedTo != _exitData.AssignedTo)
-                //{
-                //    //add notification
-                //    await addNotification($"You are assigned to task '{obj.Title}'", newObj.Id, newObj.AssignedTo ?? 0);
-                //}
-                
                 newObj = await _sharePointFolderServices.SyncTodoFolder(newObj);
                 var newObjClone = CommonHelper.Clone(newObj);
 
+                // if status changed to closed
+                if (newObj.TaskStatusId != null && newObj.TaskStatusId > 0 && (oldObj.TaskStatusId ?? 0) != (newObj.TaskStatusId ?? 0))
+                {
+                    var taskStatusObj = await _toDoStatusRepo.GetById(obj.TaskStatusId ?? 0);
+                    if (taskStatusObj != null && taskStatusObj.IsClosed == true)
+                    {
+                        await sendNotificationMail(newObj, obj.CreatedBy ?? 0, "task_status_closed");
+                    }
+                }
+                
+                // if task title modified
                 if (oldTitle != newObj.Title)
                 {
                     await _documentManagementServices.RenameFolder(newObj.SharePoint_Id, newObj.AzureSharePath, oldTitle, newObj.Title);
                 }
-
+                // if due date chanegd
                 if ((oldObj.DueDate != newObjClone.DueDate))
                 {
-                    //if ((oldObj.AssignedTo != newObjClone.AssignedTo))
-                    //{
-                    //    await sendNotificationMail(newObj, newObjClone.AssignedTo ?? 0, "task_created_new");
-                    //}
-
                     var dbName = _authServices.GetDbName();
                     await notificationHangfireServices.CreateJobForTodoReminder(dbName, obj.Id);
                 }

@@ -35,6 +35,7 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string Equipment_Barcode { get; set; }
         public string Equipment_Model_Name { get; set; }
         public string Equipment_Fabricate_Name { get; set; }
+        public string Equipment_Pnr { get; set; }
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? Equipment_HourMeter { get; set; }
@@ -122,7 +123,9 @@ namespace Avalia.Urdal.DAL.ViewModels
         public bool? AllowFlexibleHeaderAndFooter  { get; set; }
         public int? HeaderId { get; set; }
         public int? FooterId { get; set; }
-
-
+        public int? CertificateId { get; set; }
+        public string CertificateLogo { get; set; }
+        public bool? IsPdfLandscape { get; set; }
+        public string CheckPointLabels { get; set; }
     }
 }

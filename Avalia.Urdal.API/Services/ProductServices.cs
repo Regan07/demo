@@ -47,7 +47,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IProductPriceHistoryServices _productPriceServices;
         private readonly IProductHangfireServices _productHangfireServices;
         private readonly ISyncForIntegrations _syncForIntegrations;
-
+        
         private readonly IConnectionStringProvider _connectionStringProvider;
         private readonly IDBBackgroundActionsManager _backgroundActionsManager;
 
@@ -892,6 +892,8 @@ namespace Avalia.Urdal.API.Services
                             {
                                 supplierProduct.SalesPrice = salesPrice;
                             }
+
+                            supplierProduct.SalesPriceIncVat = supplierProduct.SalesPrice * (supplierProduct.VATId + 100) / 100;
 
                             var newProductObj = await _productRepository.Update(supplierProduct);
                             listOfProductIds.Add(newProductObj);

@@ -148,6 +148,8 @@ namespace Avalia.Urdal.API.Services
 
             parameters.Add("@typeId", paginationRequest.TypeId ?? 0);
 
+            parameters.Add("@equipmentareaid", paginationRequest.EquipmentAreaId ?? 0);
+
             return parameters;
         }
 
@@ -450,7 +452,8 @@ namespace Avalia.Urdal.API.Services
                     yearForCalculation = lastDueDate.Year;
                 }
 
-                nextInspectionDate = new DateTime(yearForCalculation, lastDueDate.Month, lastDueDate.Day);
+                int day = Math.Min(DateTime.DaysInMonth(yearForCalculation, lastDueDate.Month), lastDueDate.Day);
+                nextInspectionDate = new DateTime(yearForCalculation, lastDueDate.Month, day);
 
                 var numberOfMonthsGap = CommonHelper.GetNumberOfMonths(inspectionDate, nextInspectionDate);
 
@@ -473,7 +476,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task AddProductsToOverviewWhenChecklistCompleted(Inspection inspectionObj, InspectionChecklist inspectionChecklist)
         {
-            if (inspectionObj != null && inspectionChecklist != null && inspectionObj.OrderId != null && inspectionObj.OrderId > 0 && inspectionObj.EquipmentId != null && inspectionObj.EquipmentId > 0)
+            if (inspectionObj != null && inspectionChecklist != null && inspectionChecklist.IncludeFillAndDrain == true && inspectionObj.OrderId != null && inspectionObj.OrderId > 0 && inspectionObj.EquipmentId != null && inspectionObj.EquipmentId > 0)
             {
                 var userObj = await _usersRepository.GetById(inspectionChecklist.Updated_By);
                 if (userObj == null)
@@ -487,7 +490,7 @@ namespace Avalia.Urdal.API.Services
                     var equipmentObj = await _equipmentRepository.GetById(inspectionObj.EquipmentId ?? 0);
                     if (equipmentObj != null)
                     {
-                        var drainFillObjs = await _drainFillRepository.GetMultiple(x => x.ChecklistId == inspectionChecklist.Id);
+                        var drainFillObjs = await _drainFillRepository.GetMultiple(x => x.ChecklistId == inspectionChecklist.Id && x.ModuleId != null && x.ModuleId == (int)ModuleIdConstants.INSPECTION);
                         if (drainFillObjs != null && drainFillObjs.Any())
                         {
                             foreach (var drainFillObj in drainFillObjs)
@@ -690,13 +693,20 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
+        public async Task<bool> IsSameControlNumberExists(int inspectionId, string inspectionNumber)
+        {
+            if (string.IsNullOrWhiteSpace(inspectionNumber)) return false;
+            var inspections = await _inspectionRepository.GetSingle(x => x.Id != inspectionId && x.ControlNumber == inspectionNumber);
+            return inspections != null;
+        }
+
         public async Task<UserSignature> SyncUserSignature(int userId, string signature)
         {
             var userSignature = await _userSignatureRepository.GetSingle(x => x.UserId == userId);
 
             string signatureUrl = null;
 
-            if (!string.IsNullOrEmpty(signature) && !string.IsNullOrWhiteSpace(signature))
+            if (!string.IsNullOrEmpty(signature) && !string.IsNullOrWhiteSpace(signature) && !signature.StartsWith("https://"))
             {
                 string storagePath = CommonHelper.GetTempFolderPath();
                 if (!Directory.Exists(storagePath))

@@ -169,6 +169,9 @@ namespace Avalia.Urdal.API.Controllers
                 obj.ShopifyId = shopifyCollectionObj.Id;
             }
             var newObj = await _shopifyCollectionRepository.Add(obj);
+
+            await _shopifyServices.CheckIfProductsShouldBeSyncedToCollections(0, obj.ProductGroupId ?? 0, newObj.ShopifyId);
+
             return newObj;
         }
 
@@ -176,6 +179,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<ShopifyCollection>> Put(int id, [FromBody] Dictionary<string, object> parameters)
         {
             var obj = await _shopifyCollectionRepository.GetSingle(x => x.Id == id);
+            int oldProductGroupId = obj.ProductGroupId ?? 0;
             if (obj != null)
             {
                 if (parameters != null && parameters.ContainsKey(nameof(ShopifyCollection.ImagePath).ToLower()))
@@ -190,6 +194,8 @@ namespace Avalia.Urdal.API.Controllers
                     newObj.ShopifyId = shopifyCollectionObj.Id;
                     await _shopifyCollectionRepository.Update(newObj);
                 }
+
+                await _shopifyServices.CheckIfProductsShouldBeSyncedToCollections(oldProductGroupId, newObj.ProductGroupId ?? 0, newObj.ShopifyId);
 
                 return newObj;
             }
