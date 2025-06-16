@@ -1,0 +1,6 @@
+﻿//To Run Stryker.Net report
+dotnet stryker
+
+
+//To take code coverage
+dotnet test --collect:"XPlat Code Coverage"
