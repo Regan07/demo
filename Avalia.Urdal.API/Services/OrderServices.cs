@@ -647,13 +647,19 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
 
+                    reportItem.Responsible_Id = order.Responsible_Id ?? 0;
+                    var responsibleObj = allUsers.FirstOrDefault(x => x.Id == reportItem.Responsible_Id);
+                    if (responsibleObj != null)
+                    {
+                        reportItem.ResponsibleName = responsibleObj.Name;
+                    }
+
                     reportItem.Name = order.Name;
                     reportItem.Number = order.Number.ToString();
                     reportItem.StartDate = order.StartDate;
                     reportItem.EndDate = order.EndDate;
 
                     reportItem.Status = order.Status ?? 0;
-                    reportItem.Responsible_Id = order.Responsible_Id;
                     reportItem.SharePoint_Id = order.SharePoint_Id;
                     reportItem.ProjectLead_Id = order.ProjectLead_Id;
                     reportItem.Participant = order.Participant;
@@ -1210,6 +1216,9 @@ namespace Avalia.Urdal.API.Services
                             case "createdbyinitial":
                                 title = TranslationHelper.GetTextByTranslationKey("message.unimicro.createdBy", lang, translations);
                                 break;
+                            case "responsiblename":
+                                title = TranslationHelper.GetTextByTranslationKey("message.common.responsible", lang, translations);
+                                break;
                             case "total_cost_nok":
                                 title = TranslationHelper.GetTextByTranslationKey("message.order.totalCost", lang, translations) + " (NOK)";
                                 break;
@@ -1439,6 +1448,9 @@ namespace Avalia.Urdal.API.Services
                                 case "createdbyinitial":
                                     value = item.CreatedByInitial;
                                     break;
+                                case "responsiblename":
+                                    value = item.ResponsibleName;
+                                    break;
                                 case "total_cost_nok":
                                     {
                                         var total_cost_nok = Math.Round(item.Total_Cost_Nok, 2, MidpointRounding.AwayFromZero);
@@ -1566,6 +1578,8 @@ namespace Avalia.Urdal.API.Services
                             case "currency":
                                 break;
                             case "createdbyinitial":
+                                break;
+                            case "responsiblename":
                                 break;
                             case "total_cost_nok":
                                 value = recordsList.Sum(x => Math.Round(x.Total_Cost_Nok, 2, MidpointRounding.AwayFromZero));
