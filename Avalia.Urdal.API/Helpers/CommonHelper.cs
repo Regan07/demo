@@ -581,8 +581,7 @@ namespace Avalia.Urdal.API.Helpers
             return null;
 
         }
-
-        public static string GetResposeContentTypeForEHF_Duplicated(string fileName)
+        public static string GetResposeContentTypeForEHF_Duplicate(string fileName)
         {
             string fileType = fileName.Substring(fileName.LastIndexOf(".") + 1);
 
@@ -614,7 +613,6 @@ namespace Avalia.Urdal.API.Helpers
             return null;
 
         }
-
         public static string SetContentTypeForImage(string fileExtension)
         {
             switch (fileExtension.ToLower())
