@@ -1,6 +1,8 @@
 name: Code Coverage Check
 
-on: [pull_request]
+on:
+  pull_request:
+    branches: [digitool_live, digitool_staging, novapdigital_live]
 
 jobs:
   fast-coverage-check:

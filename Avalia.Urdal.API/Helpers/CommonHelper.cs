@@ -549,6 +549,7 @@ namespace Avalia.Urdal.API.Helpers
             var base64String = Convert.ToBase64String(bytes);
             return base64String;
         }
+
         public static string GetResposeContentTypeForEHF(string fileName)
         {
             string fileType = fileName.Substring(fileName.LastIndexOf(".") + 1);
@@ -579,40 +580,8 @@ namespace Avalia.Urdal.API.Helpers
                 return "image/" + _type;
             }
             return null;
-
         }
-        public static string GetResposeContentTypeForEHF_Duplicate(string fileName)
-        {
-            string fileType = fileName.Substring(fileName.LastIndexOf(".") + 1);
 
-            if (fileType == "pdf")
-            {
-                return "application/" + fileType;
-            }
-            if (fileType == "txt")
-            {
-                return "text/" + fileType;
-            }
-            if (fileType == "csv")
-            {
-                return "text/csv";
-            }
-            if (fileType == "xlsx")
-            {
-                return "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
-            }
-            if (fileType == "ods")
-            {
-                return "application/vnd.oasis.opendocument.spreadsheet";
-            }
-            string _type = SetContentTypeForImage(fileType).ToString();
-            if (_type != "")
-            {
-                return "image/" + _type;
-            }
-            return null;
-
-        }
         public static string SetContentTypeForImage(string fileExtension)
         {
             switch (fileExtension.ToLower())
