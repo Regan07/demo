@@ -1,6 +1,7 @@
 ﻿using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DAL.ViewModels;
+using Avalia.Urdal.DTO;
 using Dapper;
 using System.Collections.Generic;
 using System.Threading.Tasks;
@@ -26,5 +27,7 @@ namespace Avalia.Urdal.API.Services
         Task<string> ExportAsXlsx(IEnumerable<ServiceContractPaginationModel> serviceContracts);
 
         Task<List<ServiceContractHistory>> GetServiceContractHisory(int id);
+
+        Task<bool> CreateOrderFromServiceContracts(MultipleIntIds ids);
     }
 }

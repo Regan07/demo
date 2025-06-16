@@ -37,6 +37,11 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<ServiceContractHourPricingHistory> _serviceContractHourPricingHistoryManipulations;
         private readonly IDBRepository<ServiceContractFixedPriceAgreement> _serviceContractFixedPriceAgreementManipulations;
         private readonly IDBRepository<ServiceContractFixedPriceAgreementHistory> _serviceContractFixedPriceAgreementHistoryManipulations;
+        private readonly IDBRepository<Customer> _customersRepository;
+        private readonly IDBRepository<OrderType> _orderTypeListRepository;
+        private readonly IDBRepository<Building> _buildingRepository;
+        private readonly IDBRepository<CustomerAddress> _customerAddressRepository;
+        private readonly IOrderServices _orderServices;
 
         //
 
@@ -70,9 +75,14 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<ServiceContractHourPricingHistory> serviceContractHourPricingHistoryManipulations,
             IDBRepository<ServiceContractFixedPriceAgreement> serviceContractFixedPriceAgreementManipulations,
             IDBRepository<ServiceContractFixedPriceAgreementHistory> serviceContractFixedPriceAgreementHistoryManipulations,
+            IDBRepository<Customer> customersRepository,
+            IDBRepository<OrderType> orderTypeListRepository,
+            IDBRepository<Building> buildingRepository,
+            IDBRepository<CustomerAddress> customerAddressRepository,
             IAuthServices authServices,
             IDBProcedureRepository dBProcedureRepository,
-            IAzureBlobServices azureBlobServices)
+            IAzureBlobServices azureBlobServices,
+            IOrderServices orderServices)
         {
             _serviceContractRepository = serviceContractRepository;
             _equipmentRepository = equipmentRepository;
@@ -101,6 +111,11 @@ namespace Avalia.Urdal.API.Services
             _authServices = authServices;
             _dBProcedureRepository = dBProcedureRepository;
             _azureBlobServices = azureBlobServices;
+            _customersRepository = customersRepository;
+            _orderServices = orderServices;
+            _orderTypeListRepository = orderTypeListRepository;
+            _buildingRepository = buildingRepository;
+            _customerAddressRepository = customerAddressRepository;
         }
 
         public async Task<List<ServiceContractHistory>> GetServiceContractHisory(int id)
@@ -961,6 +976,25 @@ namespace Avalia.Urdal.API.Services
             }
 
             return true;
+        }
+
+        public async Task<bool> CreateOrderFromServiceContracts(MultipleIntIds ids)
+        {
+            if (ids != null)
+            {
+                foreach (int id in ids.ids)
+                {
+                    var obj = await _serviceContractRepository.GetById(id);
+                    if (obj != null)
+                    {
+                        await _orderServices.CreateOrderFromServiceContract(obj);
+                    }
+                }
+
+                return true;
+            }
+
+            return false;
         }
     }
 }
