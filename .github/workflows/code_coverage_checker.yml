@@ -3,48 +3,41 @@ name: Code Coverage Check
 on: [pull_request]
 
 jobs:
-  test-and-coverage:
+  fast-coverage-check:
     runs-on: ubuntu-latest
 
     steps:
-      # Checkout code
       - uses: actions/checkout@v3
 
-      # Setup .NET 6
       - name: Setup .NET
         uses: actions/setup-dotnet@v3
         with:
           dotnet-version: '6.0.x'
 
-      # Restore dependencies
       - name: Restore dependencies
         run: dotnet restore
 
-      # Run tests with code coverage collection
-      - name: Run tests with coverage
+      - name: Run tests with coverage collection
         run: dotnet test --collect:"XPlat Code Coverage"
 
-      # Install ReportGenerator to convert coverage to Cobertura format
-      - name: Install ReportGenerator
-        run: dotnet tool install --global dotnet-reportgenerator-globaltool
-
-      # Convert coverage report to Cobertura format
-      - name: Convert coverage to Cobertura
-        run: |
-          report_path=$(find . -type f -name 'coverage.cobertura.xml' | head -n 1)
-          reportgenerator \
-            -reports:"$report_path" \
-            -targetdir:"coveragereport" \
-            -reporttypes:"Cobertura"
-
-      # Install diff-cover via pip
       - name: Install diff-cover
         run: pip install diff-cover
 
-      # Run diff-cover to enforce coverage threshold on changed lines
-      - name: Enforce diff-based coverage threshold
+      - name: Convert coverage to Cobertura (without ReportGenerator)
+        run: |
+          coverage_dir=$(find . -type d -name 'coverage*' | head -n 1)
+          cobertura_file="$coverage_dir/coverage.cobertura.xml"
+          if [ ! -f "$cobertura_file" ]; then
+            echo "::error::Cobertura file not found."
+            exit 1
+          fi
+          echo "Found cobertura file at $cobertura_file"
+
+      - name: Run diff-cover for changed lines
         run: |
           git fetch origin ${{ github.base_ref }}
-          diff-cover coveragereport/Cobertura.xml \
+          coverage_dir=$(find . -type d -name 'coverage*' | head -n 1)
+          diff-cover "$coverage_dir/coverage.cobertura.xml" \
             --compare-branch=origin/${{ github.base_ref }} \
-            --fail-under=70
+            --fail-under=80
+
