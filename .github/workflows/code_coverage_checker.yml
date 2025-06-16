@@ -35,9 +35,12 @@ jobs:
           fi
           echo "cobertura_path=$cobertura_path" >> $GITHUB_OUTPUT
 
+      # Fetch base branch so git diff works
+      - name: Fetch base branch
+        run: git fetch origin ${{ github.base_ref }}
+
       - name: Run diff-cover to enforce coverage threshold
         run: |
-          git fetch origin ${{ github.base_ref }}
           diff-cover "${{ steps.coverage.outputs.cobertura_path }}" \
             --compare-branch=origin/${{ github.base_ref }} \
             --fail-under=80
