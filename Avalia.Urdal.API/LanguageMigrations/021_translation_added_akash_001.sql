@@ -215,3 +215,9 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'integ
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'integration', N'syncEQDimOnCreation', N'Sync Dimension on Equipment creation', N'Sync Dimension on Equipment creation', N'Sync Dimension on Equipment creation', N'Sync Dimension on Equipment creation')
 END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'tabs')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'tabs', N'Tab(s)', N'Tab(s)', N'Tab(s)', N'Tab(s)')
+END;
