@@ -1,0 +1,50 @@
+name: Code Coverage Check
+
+on: [pull_request]
+
+jobs:
+  test-and-coverage:
+    runs-on: ubuntu-latest
+
+    steps:
+      # Checkout code
+      - uses: actions/checkout@v3
+
+      # Setup .NET 6
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v3
+        with:
+          dotnet-version: '6.0.x'
+
+      # Restore dependencies
+      - name: Restore dependencies
+        run: dotnet restore
+
+      # Run tests with code coverage collection
+      - name: Run tests with coverage
+        run: dotnet test --collect:"XPlat Code Coverage"
+
+      # Install ReportGenerator to convert coverage to Cobertura format
+      - name: Install ReportGenerator
+        run: dotnet tool install --global dotnet-reportgenerator-globaltool
+
+      # Convert coverage report to Cobertura format
+      - name: Convert coverage to Cobertura
+        run: |
+          report_path=$(find . -type f -name 'coverage.cobertura.xml' | head -n 1)
+          reportgenerator \
+            -reports:"$report_path" \
+            -targetdir:"coveragereport" \
+            -reporttypes:"Cobertura"
+
+      # Install diff-cover via pip
+      - name: Install diff-cover
+        run: pip install diff-cover
+
+      # Run diff-cover to enforce coverage threshold on changed lines
+      - name: Enforce diff-based coverage threshold
+        run: |
+          git fetch origin ${{ github.base_ref }}
+          diff-cover coveragereport/Cobertura.xml \
+            --compare-branch=origin/${{ github.base_ref }} \
+            --fail-under=70
