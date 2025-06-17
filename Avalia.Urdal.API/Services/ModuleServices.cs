@@ -81,6 +81,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<SystemConfiguration> _systemConfigurationRepository;
 
         private readonly IDBProcedureRepository _dbProcedureRepository;
+        private readonly IUserAccessService _userAccessServices;
         private readonly IPricesCalculationServices _pricesCalculationServices;
         private readonly IDBBackgroundActionsManager _backgroundActionsManager;
         private readonly IConnectionStringProvider _connectionStringProvider;
@@ -147,7 +148,8 @@ namespace Avalia.Urdal.API.Services
 
             IDBProcedureRepository dbProcedureRepository,
             IPricesCalculationServices pricesCalculationServices,
-            
+            IUserAccessService userAccessServices,
+
             IDBBackgroundActionsManager backgroundActionsManager,
             IConnectionStringProvider connectionStringProvider,
             IConfiguration configuration,
@@ -211,7 +213,8 @@ namespace Avalia.Urdal.API.Services
             
             _dbProcedureRepository = dbProcedureRepository;
             _pricesCalculationServices = pricesCalculationServices;
-            
+            _userAccessServices = userAccessServices;
+
             _backgroundActionsManager = backgroundActionsManager;
             _connectionStringProvider = connectionStringProvider;
             _configuration = configuration;
@@ -1763,6 +1766,13 @@ namespace Avalia.Urdal.API.Services
             moduleFieldValues["SenderEmail"] = senderEmail;
             moduleFieldValues["SenderName"] = senderName;
             moduleFieldValues["DateTime"] = DateTime.Now.ToString("dd.MM.yyyy HH:mm");
+
+            // logged in user info
+            moduleFieldValues["LoggedinUserName"] = senderName;
+            moduleFieldValues["LoggedinUserEmail"] = senderEmail;
+            
+            var loggedInCertificateNumber = await _userAccessServices.GetUserCertificateNumber(userId);
+            moduleFieldValues["LoggedinUserCertificateNumber"] = loggedInCertificateNumber;
 
 
             // do the template filling action here

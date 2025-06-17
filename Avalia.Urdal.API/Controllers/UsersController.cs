@@ -37,15 +37,10 @@ namespace Avalia.Urdal.API.Controllers
     {
         private readonly IDBRepository<User> _commonManipulations;
         private readonly IAuthServices _authServices;
-        private readonly ISmtpMailboxServices _smtpMailboxServices;
-        private readonly IConfiguration _configuration;
-        private readonly IWebHostEnvironment _hostingEnvironment;
         private readonly IMapper _mapper;
         private readonly IModuleFolderServices _sharePointFolderServices;
         private readonly IDBRepository<Permission> _permissionsRepository;
-        private readonly IDBRepository<UserSignature> _userSignatureRepository;
         private readonly IUserServices _userServices;
-        private readonly IAzureBlobServices _azureBlobServices;
 
         private readonly List<string> TimerOthersPermissions = new List<string>
         {
@@ -70,16 +65,11 @@ namespace Avalia.Urdal.API.Controllers
             )
         {
             _commonManipulations = commonManipulations;
-            _hostingEnvironment = hostingEnvironment;
             _authServices = authServices;
-            _smtpMailboxServices = smtpMailboxServices;
-            _configuration = configuration;
             _mapper = mapper;
             _sharePointFolderServices = sharePointFolderServices;
             _permissionsRepository = permissionsRepository;
-            _userSignatureRepository = userSignatureRepository;
             _userServices = userServices;
-            _azureBlobServices = azureBlobServices;
         }
 
         [HttpGet]
