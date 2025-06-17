@@ -1199,7 +1199,7 @@ namespace Avalia.Urdal.API.Controllers
                     var type = Constants.INVOICE_COMPLETION_TYPE_SAVE_AND_EHF;
                     if (useStralforsApi)
                     {
-                        type = invoiceParams.IsEinvoice ? Constants.INVOICE_COMPLETION_TYPE_STRALFORS_EFAKTURA : Constants.INVOICE_COMPLETION_TYPE_STRALFORS_EHF;
+                        type = invoiceParams.Print ? Constants.INVOICE_COMPLETION_TYPE_STRALFORS_WEMAILNO : (invoiceParams.IsEinvoice ? Constants.INVOICE_COMPLETION_TYPE_STRALFORS_EFAKTURA : Constants.INVOICE_COMPLETION_TYPE_STRALFORS_EHF);
                     }
 
                     await _invoiceServices.AddInvoiceSendActivity(invoiceObj, type, subject, null, Path.GetFileName(pdfPath));
