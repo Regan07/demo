@@ -118,44 +118,44 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
         {
             if (shopifyProduct != null && shopifyProduct.Id != null && shopifyProduct.Id > 0)
             {
-                var nosoProductObj = await _productRepository.GetSingle(x => x.ShopifyId == shopifyProduct.Id);
-                if (nosoProductObj == null)
+                var digitoolProductObj = await _productRepository.GetSingle(x => x.ShopifyId == shopifyProduct.Id);
+                if (digitoolProductObj == null)
                 {
-                    nosoProductObj = new DAL.Models.Product();
+                    digitoolProductObj = new DAL.Models.Product();
                 }
 
-                nosoProductObj.ShopifyId = shopifyProduct.Id;
+                digitoolProductObj.ShopifyId = shopifyProduct.Id;
 
-                nosoProductObj.Name = shopifyProduct.Title;
+                digitoolProductObj.Name = shopifyProduct.Title;
 
                 ProductVariant productVariant = await getProductDefaultVarient(shopifyProduct.Id ?? 0);
 
                 if (productVariant != null)
                 {
-                    nosoProductObj.Barcode = productVariant.Barcode;
-                    nosoProductObj.Weight = productVariant.Weight ?? 0;
+                    digitoolProductObj.Barcode = productVariant.Barcode;
+                    digitoolProductObj.Weight = productVariant.Weight ?? 0;
                 }
 
-                if (nosoProductObj.Number == null)
+                if (digitoolProductObj.Number == null)
                 {
-                    nosoProductObj.Number = string.Empty; // to avoid db issues, null value can't be inserted
+                    digitoolProductObj.Number = string.Empty; // to avoid db issues, null value can't be inserted
                 }
 
 
-                if (nosoProductObj.Id == 0)
+                if (digitoolProductObj.Id == 0)
                 {
-                    nosoProductObj.Type = Constants.PRODUCT_TYPE_PRODUCT;
-                    nosoProductObj.StockItem = true;
-                    nosoProductObj.IsActive = true;
-                    nosoProductObj = await _productRepository.Add(nosoProductObj);
+                    digitoolProductObj.Type = Constants.PRODUCT_TYPE_PRODUCT;
+                    digitoolProductObj.StockItem = true;
+                    digitoolProductObj.IsActive = true;
+                    digitoolProductObj = await _productRepository.Add(digitoolProductObj);
                 }
                 else
                 {
-                    nosoProductObj = await _productRepository.Update(nosoProductObj);
+                    digitoolProductObj = await _productRepository.Update(digitoolProductObj);
                 }
 
 
-                return nosoProductObj;
+                return digitoolProductObj;
             }
 
             return null;
@@ -458,6 +458,16 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
                             }
                         }
                         digitoolProduct = await _productRepository.Update(digitoolProduct);
+                    }
+
+                    // sync collections!
+                    var allExistingRecords = await _shopifyCollectionRepository.GetMultiple(x => x.ProductGroupId == digitoolProduct.Group_Id && x.ShopifyId != null && x.ShopifyId != 0);
+                    if (allExistingRecords != null && allExistingRecords.Any())
+                    {
+                        foreach (var item in allExistingRecords)
+                        {
+                            await CheckIfProductsShouldBeSyncedToCollections(0, digitoolProduct.Group_Id ?? 0, item.ShopifyId);
+                        }
                     }
                 }
                 else

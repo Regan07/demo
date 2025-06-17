@@ -114,7 +114,7 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
                 {
                     existingErrors["shopify"] = allShopifyErrors;
                 }
-                else if (existingErrors.ContainsKey("shopify") && (!existingErrors["shopify"]?.Any() ?? true))
+                else if (existingErrors.ContainsKey("shopify"))
                 {
                     existingErrors.Remove("shopify");
                 }
@@ -200,11 +200,9 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
             digitoolContact.ShopifyId = result.ShopifyId;
 
             var prefixedErrors = result.Errors.Select(err => $"Contact: {contactName} - {err}").ToList();
-            var customerObj = await _customerRepository.GetSingle(x => x.Id == digitoolContact.Customer_Id);
             var integrationErrors = _shopifyHelperServices.UpdateErrors(prefixedErrors, digitoolContact.IntegrationErrorMessage);
 
             digitoolContact.IntegrationErrorMessage = JsonConvert.SerializeObject(integrationErrors);
-            digitoolContact.ErrorMessage = customerObj?.IntegrationErrorMessage;
 
             return await _contactRepository.Update(digitoolContact);
         }
