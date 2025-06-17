@@ -3497,7 +3497,7 @@ namespace Avalia.Urdal.API.Services
                             {
                                 case Constants.SMS_SETTING_NOTIFY_AT_ORDER_CREATION:
                                     {
-                                        var isAutomatedSmsEntryExists = _automatedSmsEntryRepository.GetSingle(x => x.OrderId != null && x.OrderId == order.Id && x.SmsSettingId != null && x.SmsSettingId == setting.Id);
+                                        var isAutomatedSmsEntryExists = await _automatedSmsEntryRepository.GetSingle(x => x.OrderId != null && x.OrderId == order.Id && x.SmsSettingId != null && x.SmsSettingId == setting.Id);
                                         
                                         bool creationSmsSentAlready = true;
                                         // automated sms entry check logic added on 17-6-2025
