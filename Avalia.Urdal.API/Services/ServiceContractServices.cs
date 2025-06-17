@@ -978,16 +978,16 @@ namespace Avalia.Urdal.API.Services
             return true;
         }
 
-        public async Task<bool> CreateOrderFromServiceContracts(MultipleIntIds ids)
+        public async Task<bool> CreateOrderFromServiceContracts(ServiceContractCreateOrderRequest request)
         {
-            if (ids != null)
+            if (request.ids != null)
             {
-                foreach (int id in ids.ids)
+                foreach (int id in request.ids)
                 {
                     var obj = await _serviceContractRepository.GetById(id);
                     if (obj != null)
                     {
-                        await _orderServices.CreateOrderFromServiceContract(obj);
+                        await _orderServices.CreateOrderFromServiceContract(obj, request.OrderTypeId);
                     }
                 }
 

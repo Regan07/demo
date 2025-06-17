@@ -51,6 +51,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<List<OrderOverviewWithPackedModel>> MaterialsForOrderIncludesPackedQty(int orderId);
         Task<Order> CreateStoreSaleOrder(Order order);
         Task<ProductsViewWithStock> GetProductView(string productCode);
-        Task<Order> CreateOrderFromServiceContract(ServiceContract obj);
+        Task<Order> CreateOrderFromServiceContract(ServiceContract obj, int orderTypeId);
     }
 }

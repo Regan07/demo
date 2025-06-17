@@ -3396,7 +3396,7 @@ namespace Avalia.Urdal.API.Services
             return true;
         }
 
-        public async Task<Order> CreateOrderFromServiceContract(ServiceContract obj)
+        public async Task<Order> CreateOrderFromServiceContract(ServiceContract obj, int orderTypeId)
         {
             var defaultCategory = await _orderCategoriesRepository.GetSingle(x => x.IsDefault == true);
             var defaultOrderStandard = await _orderStandardRepository.GetSingle(x => x.IsDefault == true);
@@ -3417,6 +3417,10 @@ namespace Avalia.Urdal.API.Services
             orderObj.Responsible_Status = JsonConvert.SerializeObject(orderState);
             orderObj.Internal_Comments = obj.InternalComment;
             orderObj.AdminComments = obj.Comment;
+            if (orderTypeId > 0)
+            {
+                orderObj.Type_Id = orderTypeId;
+            }
 
             var orderSaveModel = JsonConvert.DeserializeObject<CreateOrderModel>(JsonConvert.SerializeObject(orderObj));
             var newObj = await CreateOrder(orderSaveModel, 0, 0, "servicecontracts", false);
