@@ -459,6 +459,16 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
                         }
                         digitoolProduct = await _productRepository.Update(digitoolProduct);
                     }
+
+                    // sync collections!
+                    var allExistingRecords = await _shopifyCollectionRepository.GetMultiple(x => x.ProductGroupId == digitoolProduct.Group_Id && x.ShopifyId != null && x.ShopifyId != 0);
+                    if (allExistingRecords != null && allExistingRecords.Any())
+                    {
+                        foreach (var item in allExistingRecords)
+                        {
+                            await CheckIfProductsShouldBeSyncedToCollections(0, digitoolProduct.Group_Id ?? 0, item.ShopifyId);
+                        }
+                    }
                 }
                 else
                 {
