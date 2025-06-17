@@ -28,6 +28,6 @@ namespace Avalia.Urdal.API.Services
 
         Task<List<ServiceContractHistory>> GetServiceContractHisory(int id);
 
-        Task<bool> CreateOrderFromServiceContracts(MultipleIntIds ids);
+        Task<bool> CreateOrderFromServiceContracts(ServiceContractCreateOrderRequest request);
     }
 }
