@@ -59,6 +59,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Customer> _customersRepository;
         private readonly IDBRepository<CustomerAddress> _customerAddressRepository;
         private readonly IDBRepository<Department> _departmentRepository;
+        private readonly IDBRepository<AutomatedSmsEntry> _automatedSmsEntryRepository;
 
         private readonly IDBRepository<OrderBalance> _orderBalanceRepository;
         private readonly IDBRepository<OrderStandard> _orderStandardRepository;
@@ -154,6 +155,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<WorkType> workTypesRepository,
             IDBRepository<Invoice> invoicesRepository, 
             IDBRepository<Department> departmentRepository,
+            IDBRepository<AutomatedSmsEntry> automatedSmsEntryRepository,
 
             IDBRepository<OrderStandard> orderStandardRepository,
             IDBRepository<OrderEquipment> orderEquipmentsRepository,
@@ -246,9 +248,10 @@ namespace Avalia.Urdal.API.Services
             _workTypesRepository = workTypesRepository;
             _invoicesRepository = invoicesRepository;
             _orderStatusRepo = orderStatusRepo;
-            _departmentRepository = departmentRepository;
             // _orderStatusNotificationRepository = orderStatusNotificationRepository;
             _customersRepository = customersRepository;
+            _departmentRepository = departmentRepository;
+            _automatedSmsEntryRepository = automatedSmsEntryRepository;
 
             _orderStandardRepository = orderStandardRepository;
             _customerAddressRepository = customerAddressRepository;
@@ -3566,7 +3569,17 @@ namespace Avalia.Urdal.API.Services
                             {
                                 case Constants.SMS_SETTING_NOTIFY_AT_ORDER_CREATION:
                                     {
-                                        if (action == Constants.SMS_SETTING_NOTIFY_AT_ORDER_CREATION)
+                                        var isAutomatedSmsEntryExists = await _automatedSmsEntryRepository.GetSingle(x => x.OrderId != null && x.OrderId == order.Id && x.SmsSettingId != null && x.SmsSettingId == setting.Id);
+                                        
+                                        bool creationSmsSentAlready = true;
+                                        // automated sms entry check logic added on 17-6-2025
+                                        if (order.Created_On != null && order.Created_On.Value.Date >= new DateTime(2025, 6, 16)
+                                            && isAutomatedSmsEntryExists == null)
+                                        {
+                                            creationSmsSentAlready = false;
+                                        }
+
+                                        if (action == Constants.SMS_SETTING_NOTIFY_AT_ORDER_CREATION || !creationSmsSentAlready)
                                         {
                                             var jobId = Hangfire.BackgroundJob.Enqueue(() => _notificationHangfireServices.SendOrderNotification(dbName, order.Id, setting.Id));
                                         }

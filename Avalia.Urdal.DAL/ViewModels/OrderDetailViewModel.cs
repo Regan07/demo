@@ -74,6 +74,7 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string ProjectAddress_PostCode { get; set; }
 
         public bool? OrderDetailReportExists { get; set; }
+        public string InvoiceTo_OrganizationNumber { get; set; }
 
     }
 }

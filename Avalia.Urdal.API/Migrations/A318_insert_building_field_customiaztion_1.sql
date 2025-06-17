@@ -1,4 +1,4 @@
-﻿-- Delete from FieldCustomization Where Module = 'building'
+﻿Delete from FieldCustomization Where Module = 'building'
 
 INSERT INTO [dbo].[FieldCustomization] ([Module], [FieldName], [Label], [OrderIndex], [IsVisible], [IsVisibleInPwa], [IsRequired], [Type])
 VALUES 
@@ -9,7 +9,8 @@ VALUES
     ('building', 'serviceinterval', 'message.equipment.serviceInterval', 5, 1, 1, 0, 'field'),
     ('building', 'last_visit', 'message.equipment.lastVisit', 6, 1, 1, 0, 'field'),
     ('building', 'planned_visit', 'message.equipment.plannedVisit', 7, 1, 1, 0, 'field'),
-    ('building', 'comment', 'message.timer.comments', 8, 1, 1, 0, 'field');
+    ('building', 'comment', 'message.timer.comments', 8, 1, 1, 0, 'field'),
+    ('building', 'productgroupids', 'message.customer.productGroup', 9, 1, 1, 0, 'field');
 
 INSERT INTO [dbo].[FieldCustomization] ([Module], [FieldName], [Label], [OrderIndex], [IsVisible], [IsVisibleInPwa], [IsRequired], [Type])
 VALUES 
