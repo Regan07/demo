@@ -56,6 +56,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     return;
                 }
 
+                IDBRepository<AutomatedSmsEntry> automatedSmsEntryRepo = new DBRepository<AutomatedSmsEntry>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
                 IDBRepository<Order> orderRepo = new DBRepository<Order>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
                 IDBRepository<SmsSetting> smsSettingRepo = new DBRepository<SmsSetting>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
 
@@ -173,6 +174,8 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                 await mailHistoryTrackingServices.LogTracking((int)ModuleIdConstants.ORDER, orderObj.Id, _smtpConfiguration.From, new List<string>() { email }, null, null, subject, body, mailId, 0);
                             }
 
+                            var automatedSmsSentEntryObj = new AutomatedSmsEntry() { OrderId = orderObj.Id, NotifiedTime = DateTime.Now, SmsSettingId = smsSettingObj.Id };
+                            await automatedSmsEntryRepo.Update(automatedSmsSentEntryObj);
                         }
                     }
                 }
