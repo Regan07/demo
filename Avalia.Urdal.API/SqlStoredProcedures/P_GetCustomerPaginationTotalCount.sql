@@ -188,6 +188,7 @@ BEGIN
 										   OR Customer.City LIKE '%' + @search + '%'
 										   OR Customer.Country LIKE '%' + @search + '%'
 										   OR Customer.OrganizationNumber LIKE '%' + @search + '%'
+										   OR Customer.Description LIKE '%' + @search + '%'
 										   OR Customer.Industry LIKE '%' + @search + '%'
 										   OR U.Name LIKE '%' + @search + '%'
 										   OR secondaryResponsible.Name LIKE '%' + @search + '%'
