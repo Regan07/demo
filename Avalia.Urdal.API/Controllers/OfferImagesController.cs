@@ -24,6 +24,7 @@ using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 using Microsoft.AspNetCore.Http;
+using Avalia.Urdal.API.Services;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -35,6 +36,7 @@ namespace Avalia.Urdal.API.Controllers
     {
         private readonly IDBRepository<OfferImage> _offerImageRepository;
         private readonly IDBRepository<AzureStorageSetting> _azureStorageRepository;
+        private readonly IDBRepository<SystemConfiguration_V2> _systemConfigV2Repository;
         private readonly IAuthServices _authServices;
         private readonly IAzureBlobServices _azureBlobServices;
         private readonly IConfiguration _configuration;
@@ -47,6 +49,7 @@ namespace Avalia.Urdal.API.Controllers
                 IDBProcedureRepository dBProcedureRepository,
                 IDBRepository<OfferImage> offerImageRepository,
                 IDBRepository<AzureStorageSetting> azureStorageRepository,
+                IDBRepository<SystemConfiguration_V2> systemConfigV2Repository,
                 IAuthServices authServices,
                 IAzureBlobServices azureBlobServices,
                 IConfiguration configuration,
@@ -57,6 +60,7 @@ namespace Avalia.Urdal.API.Controllers
             _dBProcedureRepository = dBProcedureRepository;
             _offerImageRepository = offerImageRepository;
             _azureStorageRepository = azureStorageRepository;
+            _systemConfigV2Repository = systemConfigV2Repository;
             _authServices = authServices;
             _azureBlobServices = azureBlobServices;
             userId = _authServices.GetUserId();
@@ -75,16 +79,64 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("filter")]
-        public async Task<IEnumerable<OfferImageModel>> FilterImages(ModuleImageSearchFilter filter)
+        public async Task<IEnumerable<OfferImageModel>> FilterImages(
+            [FromServices] IChecklistApiServices checklistApiServices,
+            [FromServices] IDBRepository<OrderChecklist> orderChecklistRepository,
+            ModuleImageSearchFilter filter)
         {
             var result = await _dBProcedureRepository.GetOfferImages(filter);
 
-            if (result != null && result.Any())
+            var offerImages = result.ToList();
+
+            var showingChecklistImagesInModuleImagesEnabled = await _systemConfigV2Repository.GetSingle(x => x.KeyName == SystemConfigurationV2_Constants.SHOW_CHECKLIST_IMAGES_IN_MODULE_IMAGES_TAB);
+            if (showingChecklistImagesInModuleImagesEnabled != null && !string.IsNullOrEmpty(showingChecklistImagesInModuleImagesEnabled.Value) && showingChecklistImagesInModuleImagesEnabled.Value == "true")
             {
-                result = result.OrderByDescending(x => x.Id).ToList();
+                var checklistIds = new List<string>();
+                // order checklist
+                var offerChecklists = await orderChecklistRepository.GetMultiple(x => x.Order_Id == filter.Record_Id);
+                if (offerChecklists != null && offerChecklists.Any())
+                {
+                    checklistIds.AddRange(offerChecklists.Select(x => x.Checklist_Id));
+                }
+
+
+                if (checklistIds != null && checklistIds.Any())
+                {
+                    var payload = new ChecklistAPI_MultipleIds()
+                    {
+                        ids = checklistIds
+                    };
+                    var checklistsAndItsDocuments = await checklistApiServices.GetMultipleChecklistDocuments(payload);
+
+                    if (checklistsAndItsDocuments != null && checklistsAndItsDocuments.Any())
+                    {
+                        foreach (var checklist in checklistsAndItsDocuments)
+                        {
+                            if (checklist.Documents != null && checklist.Documents.Any())
+                            {
+                                foreach (var document in checklist.Documents)
+                                {
+                                    var checklistImageModel = new OfferImageModel()
+                                    {
+                                        ChecklistDocumentId = document._id,
+                                        ChecklistId = document.Checklist_Id,
+                                        File_Name = document.File_Original_Name,
+                                        File_Path = document.File_Guid,
+                                        Created_On = CommonHelper.ParseStringToDate(document.Modified_At, "dd.MM.yyyyTHH.mm.ss") 
+                                    };
+
+                                    offerImages.Add(checklistImageModel);
+                                }
+                            }
+                        }
+                    }
+
+                }
             }
 
-            return result;
+            offerImages = offerImages.OrderByDescending(x => x.Created_On).ToList();
+
+            return offerImages;
         }
 
         [HttpGet("{id}")]

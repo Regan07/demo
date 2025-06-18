@@ -1166,6 +1166,10 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     existingObj.Name = string.IsNullOrEmpty(product.Name) ? existingObj.Name : product.Name;
                     existingObj.ShortName = string.IsNullOrEmpty(product.ShortName) ? existingObj.ShortName : product.ShortName;
                     existingObj.Type = string.IsNullOrEmpty(product.Type) ? existingObj.Type : product.Type;
+                    if (string.IsNullOrEmpty(existingObj.Type))
+                    {
+                        existingObj.Type = Constants.PRODUCT_TYPE_PRODUCT;
+                    }
                     if (product.Group_Id != null && product.Group_Id != 0)
                     {
                         existingObj.Group_Id = product.Group_Id;

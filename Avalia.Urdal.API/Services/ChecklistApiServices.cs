@@ -206,6 +206,32 @@ namespace Avalia.Urdal.API.Services
             return null;
         }
 
+        public async Task<List<ChecklistAPI_ChecklistWithDocuments>> GetMultipleChecklistDocuments(ChecklistAPI_MultipleIds checklistRecordIds)
+        {
+            //copy it on checklist api
+            string url = $"{_checklistApiConfiguration.Url}api/documents/get_documents_of_all_checklists";
+            var httpClient = new System.Net.Http.HttpClient();
+            httpClient.DefaultRequestHeaders.Add("X-AccessToken", await GetChecklistApiAccessToken());
+
+            var json = JsonConvert.SerializeObject(checklistRecordIds);
+            var data = new StringContent(json, Encoding.UTF8, "application/json");
+
+            var result = await httpClient.PostAsync(url, data);
+            if (result.IsSuccessStatusCode)
+            {
+                string resultContent = await result.Content.ReadAsStringAsync();
+                if (!string.IsNullOrEmpty(resultContent))
+                {
+                    var newChecklist = JsonConvert.DeserializeObject<List<ChecklistAPI_ChecklistWithDocuments>>(resultContent);
+                    if (newChecklist != null)
+                    {
+                        return newChecklist;
+                    }
+                }
+            }
+            return null;
+        }
+
         public async Task<ApiChecklistModel> CopyChecklist(string checklistRecordId)
         {
             //copy it on checklist api

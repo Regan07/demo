@@ -15,5 +15,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<ChecklistApiTenant> CreateChecklistTenant(ChecklistApiTenant checklistTenant);
         Task<string> GenerateChecklistPdf(string formId, string checklistId, ChecklistAPI_HtmlContentModel model);
         Task<string> GetChecklistApiAccessToken();
+
+        Task<List<ChecklistAPI_ChecklistWithDocuments>> GetMultipleChecklistDocuments(ChecklistAPI_MultipleIds checklistRecordIds);
     }
 }
