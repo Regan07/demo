@@ -1,0 +1,50 @@
+name: Code Coverage Check
+
+on:
+  pull_request:
+    branches: [digitool_live, digitool_staging, novapdigital_live]
+
+jobs:
+  fast-coverage-check:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v3
+        with:
+          fetch-depth: 0
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v3
+        with:
+          dotnet-version: '6.0.x'
+
+      - name: Restore dependencies
+        run: dotnet restore
+
+      # Add the runsettings file to your repo root (see next section)
+      - name: Run tests with coverage (Cobertura format)
+        run: dotnet test --settings coverlet.runsettings
+
+      - name: Install diff-cover
+        run: pip install diff-cover
+
+      - name: Locate Cobertura coverage file
+        id: coverage
+        run: |
+          cobertura_path=$(find . -type f -name 'coverage.cobertura.xml' | head -n 1)
+          if [ ! -f "$cobertura_path" ]; then
+            echo "::error::Cobertura coverage file not found."
+            exit 1
+          fi
+          echo "cobertura_path=$cobertura_path" >> $GITHUB_OUTPUT
+
+      # Fetch base branch so git diff works
+      - name: Fetch base branch
+        run: git fetch origin ${{ github.base_ref }}
+
+      - name: Run diff-cover to enforce coverage threshold
+        run: |
+          diff-cover "${{ steps.coverage.outputs.cobertura_path }}" \
+            --compare-branch=origin/${{ github.base_ref }} \
+            --fail-under=80
