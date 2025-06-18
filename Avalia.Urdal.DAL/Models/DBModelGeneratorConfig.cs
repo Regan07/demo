@@ -8133,6 +8133,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string DecOptDontWantOfferNewEqText { get; set; }
         public virtual string DecOptMovedAddrText { get; set; }
         public virtual string DecOptOtherText { get; set; }
+        public virtual string WebpageDescription { get; set; }
     }
 
     /// <summary>
