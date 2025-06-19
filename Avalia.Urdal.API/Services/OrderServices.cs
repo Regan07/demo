@@ -4103,6 +4103,13 @@ namespace Avalia.Urdal.API.Services
                 item.ParentOfferId = null;
                 item.ChildOfferId = null;
                 item.Id = 0;
+                // 
+                var userId = _authServices.GetUserId();
+                item.Created_On = DateTime.Now;
+                item.Created_By = userId;
+
+                item.Updated_On = DateTime.Now;
+                item.Updated_By = userId;
 
                 // sync to sharepoint
                 if (string.IsNullOrEmpty(item.SharePoint_Id))
