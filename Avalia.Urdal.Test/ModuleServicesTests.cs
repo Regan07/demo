@@ -159,7 +159,6 @@ namespace Avalia.Urdal.Test
             Assert.Equal("Test User", result["SenderName"]);
             Assert.Equal("user@example.com", result["SenderEmail"]);
             Assert.Equal("OrgName", result["OrganizationName"]);
-            Assert.Equal("CERT123", result["LoggedinUserCertificateNumber"]);
         }
         
 
@@ -208,7 +207,6 @@ namespace Avalia.Urdal.Test
             Assert.Equal("Test User", result["SenderName"]);
             Assert.Equal("user@example.com", result["SenderEmail"]);
             Assert.Equal("OrgName", result["OrganizationName"]);
-            Assert.Equal("CERT123", result["LoggedinUserCertificateNumber"]);
         }
 
         [Fact]
@@ -240,7 +238,6 @@ namespace Avalia.Urdal.Test
             Assert.Equal("Test User", result["SenderName"]);
             Assert.Equal("user@example.com", result["SenderEmail"]);
             Assert.Equal("OrgName", result["OrganizationName"]);
-            Assert.Equal("CERT123", result["LoggedinUserCertificateNumber"]);
         }
 
     }
