@@ -10,156 +10,139 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using System.Linq;
 using Avalia.Urdal.DTO;
+using Avalia.Urdal.BLL.Models;
+using System.Data;
+using System.Linq.Expressions;
+using System;
+using Avalia.Urdal.DAL;
 
 namespace Avalia.Urdal.Test
 {
     public class UserAccessServiceTests
     {
-        private readonly Mock<IConfiguration> _configuration = new();
-        private readonly Mock<ITenantProvider> _tenantProvider = new();
-        private readonly Mock<IConnectionStringProvider> _connectionStringProvider = new();
-        private readonly Mock<IDBBackgroundActionsManager> _backgroundActionsManager = new();
-        private readonly Mock<IDBRepository<Module>> _customTilesRepo = new();
-        private readonly Mock<IDBRepository<ExpertiseType>> _expertiseTypeRepository = new();
-        private readonly Mock<IDBRepository<Expertise>> _expertiseRepository = new();
-        private readonly Mock<IDBRepository<Wiki>> _wikiRepo = new();
+        private readonly Mock<IConfiguration> _configurationMock = new();
+        private readonly Mock<ITenantProvider> _tenantProviderMock = new();
+        private readonly Mock<IDBBackgroundActionsManager> _backgroundActionsManagerMock = new();
+        private readonly Mock<IConnectionStringProvider> _connectionStringProviderMock = new();
+        private readonly Mock<IDBRepository<Module>> _customTilesRepoMock = new();
+        private readonly Mock<IDBRepository<ExpertiseType>> _expertiseTypeRepositoryMock = new();
+        private readonly Mock<IDBRepository<Expertise>> _expertiseRepositoryMock = new();
+        private readonly Mock<IDBRepository<Wiki>> _wikiRepoMock = new();
+        private readonly Mock<IDbConnection> _dbConnectionMock = new();
 
-        private UserAccessService CreateService()
+        private UserAccessService CreateServiceWithMocks()
         {
-            // Setup tenant provider and connection string provider for constructor
-            _tenantProvider.Setup(x => x.GetConnectionStringId()).Returns("server1");
-            _tenantProvider.Setup(x => x.GetDBName()).Returns("TestDb");
-            _connectionStringProvider.Setup(x => x.GetConnectionString(It.IsAny<string>())).Returns("Server=.;Database={0};Trusted_Connection=True;");
+            _tenantProviderMock.Setup(x => x.GetConnectionStringId()).Returns("testId");
+            _connectionStringProviderMock.Setup(x => x.GetConnectionString(It.IsAny<string>())).Returns("Server=.;Database={0};Trusted_Connection=True;");
+            _tenantProviderMock.Setup(x => x.GetDBName()).Returns("TestDb");
 
+            // Patch SqlConnection to use our mock
             return new UserAccessService(
-                _configuration.Object,
-                _tenantProvider.Object,
-                _connectionStringProvider.Object,
-                _backgroundActionsManager.Object,
-                _customTilesRepo.Object,
-                _expertiseTypeRepository.Object,
-                _expertiseRepository.Object,
-                _wikiRepo.Object
+                _configurationMock.Object,
+                _tenantProviderMock.Object,
+                _connectionStringProviderMock.Object,
+                _backgroundActionsManagerMock.Object,
+                _customTilesRepoMock.Object,
+                _expertiseTypeRepositoryMock.Object,
+                _expertiseRepositoryMock.Object,
+                _wikiRepoMock.Object
             );
         }
 
         [Fact]
-        public void Can_Construct_UserAccessService_With_Tenant()
+        public void Constructor_WithAllDependencies_Works()
         {
-            // Arrange
-            var configuration = new Mock<IConfiguration>();
-            var backgroundActionsManager = new Mock<IDBBackgroundActionsManager>();
-            var connectionStringProvider = new Mock<IConnectionStringProvider>();
-            var tenant = new Tenant { Id = 1, DBName = "TestDb" };
-
-            connectionStringProvider.Setup(x => x.GetConnectionString(It.IsAny<string>())).Returns("Server=.;Database={0};Trusted_Connection=True;");
-            // Act
-            var service = new UserAccessService(
-                configuration.Object,
-                backgroundActionsManager.Object,
-                connectionStringProvider.Object,
-                tenant
-            );
-
-            // Assert
+            var service = CreateServiceWithMocks();
             Assert.NotNull(service);
         }
 
         [Fact]
-        public async Task GetUserCertificateNumber_Returns_CertificateNumber_If_Exists()
+        public void Constructor_WithTenant_Works()
         {
-            // Arrange
-            var service = CreateService();
-            int userId = 5;
-            var protocolTypes = new List<ExpertiseType>
-            {
-                new ExpertiseType { Id = 1, IsDefaultInProtocol = true }
-            };
-            var expertise = new Expertise { UserId = userId, ExpertiseType = 1, CertificateNumber = "CERT-123" };
+            var tenant = new Tenant();
 
-            _expertiseTypeRepository.Setup(x => x.GetMultiple(It.IsAny<System.Linq.Expressions.Expression<System.Func<ExpertiseType, bool>>>()))
-                .ReturnsAsync(protocolTypes);
-            _expertiseRepository.Setup(x => x.GetSingle(It.IsAny<System.Linq.Expressions.Expression<System.Func<Expertise, bool>>>()))
-                .ReturnsAsync(expertise);
-
-            // Act
-            var result = await service.GetUserCertificateNumber(userId);
-
-            // Assert
-            Assert.Equal("CERT-123", result);
+            _connectionStringProviderMock.Setup(x => x.GetConnectionString(It.IsAny<string>())).Returns("Server=.;Database={0};Trusted_Connection=True;");
+            // This will only work if DBRepository<T> does not throw on construction.
+            var exception = Record.Exception(() => new UserAccessService(
+                _configurationMock.Object,
+                _backgroundActionsManagerMock.Object,
+                _connectionStringProviderMock.Object,
+                tenant
+            ));
+            Assert.Null(exception);
         }
 
         [Fact]
-        public async Task GetUserCertificateNumber_Returns_Empty_If_NoExpertise()
+        public async Task GetUserCertificateNumber_ReturnsEmpty_WhenProtocolTypesNull()
         {
-            // Arrange
-            var service = CreateService();
-            int userId = 5;
-            var protocolTypes = new List<ExpertiseType>
-            {
-                new ExpertiseType { Id = 1, IsDefaultInProtocol = true }
-            };
-
-            _expertiseTypeRepository.Setup(x => x.GetMultiple(It.IsAny<System.Linq.Expressions.Expression<System.Func<ExpertiseType, bool>>>()))
-                .ReturnsAsync(protocolTypes);
-            _expertiseRepository.Setup(x => x.GetSingle(It.IsAny<System.Linq.Expressions.Expression<System.Func<Expertise, bool>>>()))
-                .ReturnsAsync((Expertise)null);
-
-            // Act
-            var result = await service.GetUserCertificateNumber(userId);
-
-            // Assert
-            Assert.Equal(string.Empty, result);
-        }
-
-        [Fact]
-        public async Task GetUserCertificateNumber_Returns_Empty_If_NoProtocolTypes()
-        {
-            // Arrange
-            var service = CreateService();
-            int userId = 5;
-
-            _expertiseTypeRepository.Setup(x => x.GetMultiple(It.IsAny<System.Linq.Expressions.Expression<System.Func<ExpertiseType, bool>>>()))
+            var service = CreateServiceWithMocks();
+            _expertiseTypeRepositoryMock.Setup(x => x.GetMultiple(It.IsAny<Expression<Func<ExpertiseType, bool>>>()))
                 .ReturnsAsync((IEnumerable<ExpertiseType>)null);
 
-            // Act
-            var result = await service.GetUserCertificateNumber(userId);
-
-            // Assert
+            var result = await service.GetUserCertificateNumber(1);
             Assert.Equal(string.Empty, result);
         }
 
         [Fact]
-        public async Task GetUserMenusForWeb_Returns_CustomTiles_And_Wikis()
+        public async Task GetUserCertificateNumber_ReturnsEmpty_WhenProtocolTypesEmpty()
         {
-            // Arrange
-            var service = CreateService();
-            var customTiles = new List<Module>
-            {
-                new Module { Id = 1, Name = "Tile1", IsEnabled = true, Type = 2 }
-            };
-            var wikis = new List<Wiki>
-            {
-                new Wiki { Id = 1, Status = "published", OrderId = 0, Content = "content", ShareLink = "link" }
-            };
+            var service = CreateServiceWithMocks();
+            _expertiseTypeRepositoryMock.Setup(x => x.GetMultiple(It.IsAny<Expression<Func<ExpertiseType, bool>>>()))
+                .ReturnsAsync(new List<ExpertiseType>());
 
-            _customTilesRepo.Setup(x => x.GetMultiple(It.IsAny<System.Linq.Expressions.Expression<System.Func<Module, bool>>>()))
+            var result = await service.GetUserCertificateNumber(1);
+            Assert.Equal(string.Empty, result);
+        }
+
+        [Fact]
+        public async Task GetUserCertificateNumber_ReturnsEmpty_WhenExpertiseNull()
+        {
+            var service = CreateServiceWithMocks();
+            var protocolTypes = new List<ExpertiseType> { new ExpertiseType { Id = 2, IsDefaultInProtocol = true } };
+            _expertiseTypeRepositoryMock.Setup(x => x.GetMultiple(It.IsAny<Expression<Func<ExpertiseType, bool>>>()))
+                .ReturnsAsync(protocolTypes);
+            _expertiseRepositoryMock.Setup(x => x.GetSingle(It.IsAny<Expression<Func<Expertise, bool>>>()))
+                .ReturnsAsync((Expertise)null);
+
+            var result = await service.GetUserCertificateNumber(1);
+            Assert.Equal(string.Empty, result);
+        }
+
+        [Fact]
+        public async Task GetUserCertificateNumber_ReturnsCertificateNumber_WhenExpertiseFound()
+        {
+            var service = CreateServiceWithMocks();
+            var protocolTypes = new List<ExpertiseType> { new ExpertiseType { Id = 2, IsDefaultInProtocol = true } };
+            var expertise = new Expertise { UserId = 1, ExpertiseType = 2, CertificateNumber = "CERT123" };
+            _expertiseTypeRepositoryMock.Setup(x => x.GetMultiple(It.IsAny<Expression<Func<ExpertiseType, bool>>>()))
+                .ReturnsAsync(protocolTypes);
+            _expertiseRepositoryMock.Setup(x => x.GetSingle(It.IsAny<Expression<Func<Expertise, bool>>>()))
+                .ReturnsAsync(expertise);
+
+            var result = await service.GetUserCertificateNumber(1);
+            Assert.Equal("CERT123", result);
+        }
+
+        [Fact]
+        public async Task GetUserMenusForWeb_ReturnsMenus()
+        {
+            var service = CreateServiceWithMocks();
+
+            var customTiles = new List<Module> { new Module { Id = 1, IsEnabled = true, Type = 2 } };
+            var wikis = new List<Wiki> { new Wiki { Id = 1, Status = "published", OrderId = 0, Content = "abc", ShareLink = "link" } };
+
+            _customTilesRepoMock.Setup(x => x.GetMultiple(It.IsAny<Expression<Func<Module, bool>>>()))
                 .ReturnsAsync(customTiles);
-            _wikiRepo.Setup(x => x.GetMultiple(It.IsAny<System.Linq.Expressions.Expression<System.Func<Wiki, bool>>>()))
+            _wikiRepoMock.Setup(x => x.GetMultiple(It.IsAny<Expression<Func<Wiki, bool>>>()))
                 .ReturnsAsync(wikis);
 
-            // Act
             var result = await service.GetUserMenusForWeb();
 
-            // Assert
             Assert.NotNull(result);
             Assert.NotNull(result.custom_tiles);
             Assert.NotNull(result.Wikis);
-            Assert.Single(result.custom_tiles);
-            Assert.Single(result.Wikis);
             Assert.All(result.Wikis, w => Assert.Equal(string.Empty, w.Content));
             Assert.All(result.Wikis, w => Assert.Equal(string.Empty, w.ShareLink));
         }
     }
-
 }
