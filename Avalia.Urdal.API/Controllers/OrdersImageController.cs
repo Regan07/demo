@@ -27,6 +27,8 @@ using System.Threading.Tasks;
 using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 using Microsoft.AspNetCore.Http;
 using NuGet.Packaging;
+using Avalia.Urdal.API.Services;
+using Microsoft.SqlServer.Management.Common;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -45,6 +47,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IAzureBlobServices _azureBlobServices;
         private readonly IConnectionStringProvider _connectionStringProvider;
         private readonly IDBProcedureRepository _dBProcedureRepository;
+        private readonly IChecklistApiServices _checklistApiServices;
         private readonly ILoggerManager _logger;
         private int userId = 0;
         public OrdersImageController(
@@ -54,6 +57,7 @@ namespace Avalia.Urdal.API.Controllers
                 IDBRepository<SystemConfiguration_V2> systemConfigV2Repository,
                 IAuthServices authServices,
                 IAzureBlobServices azureBlobServices,
+                IChecklistApiServices checklistApiServices,
                 IConfiguration configuration,
                 IConnectionStringProvider connectionStringProvider,
                 IDBBackgroundActionsManager backgroundActionsManager,
@@ -64,6 +68,7 @@ namespace Avalia.Urdal.API.Controllers
             _azureStorageRepository = azureStorageRepository;
             _systemConfigV2Repository = systemConfigV2Repository;
             _authServices = authServices;
+            _checklistApiServices = checklistApiServices;
             _azureBlobServices = azureBlobServices;
             _configuration = configuration;
             _connectionStringProvider = connectionStringProvider;
@@ -96,17 +101,40 @@ namespace Avalia.Urdal.API.Controllers
             {
                 var checklistIds =  new List<string>();
                 // order checklist
+                var checklistIdAndItsName = new Dictionary<string, string>();
                 var orderChecklists = await orderChecklistRepository.GetMultiple(x => x.Order_Id == filter.Record_Id);
                 if (orderChecklists != null && orderChecklists.Any())
                 {
-                    checklistIds.AddRange(orderChecklists.Select(x => x.Checklist_Id));
+                    foreach (var item in orderChecklists)
+                    {
+                        var nameProps = new List<string>() { (item.Updated_On != null ? item.Updated_On.Value.ToString("dd.MM.yyyy HH:mm") : ""), item.Name };
+                        var name = string.Join(" - ", nameProps.Where(x => !string.IsNullOrEmpty(x)));
+                        if (item.NameEdited == true)
+                        {
+                            name = item.Name;
+                        }
+
+                        checklistIdAndItsName.Add(item.Checklist_Id, name);
+                        checklistIds.Add(item.Checklist_Id);
+                    }
                 }
 
                 // order checklist
                 var equipmentChecklists = await equipmentChecklistRepository.GetMultiple(x => x.Order_Id == filter.Record_Id);
                 if (equipmentChecklists != null && equipmentChecklists.Any())
                 {
-                    checklistIds.AddRange(equipmentChecklists.Select(x => x.Checklist_Id));
+                    foreach (var item in equipmentChecklists)
+                    {
+                        var nameProps = new List<string>() { (item.Updated_On != null ? item.Updated_On.Value.ToString("dd.MM.yyyy HH:mm") : ""), item.Name };
+                        var name = string.Join(" - ", nameProps.Where(x => !string.IsNullOrEmpty(x)));
+                        if (item.NameEdited == true)
+                        {
+                            name = item.Name;
+                        }
+
+                        checklistIdAndItsName.Add(item.Checklist_Id, name);
+                        checklistIds.Add(item.Checklist_Id);
+                    }
                 }
 
 
@@ -120,22 +148,30 @@ namespace Avalia.Urdal.API.Controllers
 
                     if  (checklistsAndItsDocuments != null && checklistsAndItsDocuments.Any())
                     {
+                        var imageExtensions = new[] { ".jpg", ".jpeg", ".png", ".gif" };
+
                         foreach (var checklist in checklistsAndItsDocuments)
                         {
                             if (checklist.Documents != null && checklist.Documents.Any())
                             {
                                 foreach (var document in checklist.Documents)
                                 {
-                                    var checklistImageModel = new OrderImageModel()
-                                    {
-                                        ChecklistDocumentId = document._id,
-                                        ChecklistId = document.Checklist_Id,
-                                        File_Name = document.File_Original_Name,
-                                        File_Path = document.File_Guid,
-                                        Created_On = CommonHelper.ParseStringToDate(document.Modified_At, "dd.MM.yyyyTHH.mm.ss")
-                                    };
+                                    var extension = Path.GetExtension(document.File_Guid)?.ToLowerInvariant();
 
-                                    orderImages.Add(checklistImageModel);
+                                    if (!string.IsNullOrEmpty(extension) && imageExtensions.Contains(extension))
+                                    {
+                                        var checklistImageModel = new OrderImageModel()
+                                        {
+                                            ChecklistDocumentId = document._id,
+                                            ChecklistId = document.Checklist_Id,
+                                            File_Name = document.File_Original_Name,
+                                            File_Path = document.File_Guid,
+                                            Comment = checklistIdAndItsName[document.Checklist_Id],
+                                            Created_On = CommonHelper.ParseStringToDate(document.Modified_At, "dd.MM.yyyyTHH.mm.ss")
+                                        };
+
+                                        orderImages.Add(checklistImageModel);
+                                    }
                                 }
                             }
                         }
@@ -382,69 +418,42 @@ namespace Avalia.Urdal.API.Controllers
             return base64content;
         }
 
-        //[HttpPost, DisableRequestSizeLimit]
-        //[Route("saveeditedimage/{orderid}")]
-        //public async Task<ActionResult<OrderImage>> SaveEditedImage(EditImageModel orderEditImage)
-        //{
-        //    var orderImage = await _orderImage.GetById(orderEditImage.id);
-        //    if (orderImage != null)
-        //    {
-
-        //        // delete the existing file
-        //        await _azureBlobServices.DeleteFile(orderImage.File_Path);
-
-        //        var filePath = ModuleImagesHelper.SaveImageFromBase64(orderEditImage.base64content);
-
-        //        var rootDirectory = _configuration["FilesStorageLocation"];
-        //        string finalFileName = $"{Guid.NewGuid()}.jpg";
-        //        string uploadImagePath = ModuleImagesHelper.GetModuleImageFolderPath(_authServices.GetDomain(), rootDirectory, finalFileName);
-        //        CommonHelper.CopyFile(filePath, uploadImagePath, true);
-        //        orderImage.File_Path = uploadImagePath.Replace(rootDirectory, "");
-        //        orderImage = await _orderImage.Update(orderImage);
-
-        //        var dbName = _authServices.GetDbName();
-        //        var domain = _authServices.GetDomain();
-        //        var imageHangeFireServices = new ModuleImageHangfireServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _logger);
-        //        Hangfire.BackgroundJob.Enqueue(() => imageHangeFireServices.ProcessModuleImages(dbName, domain, (int)ModuleIdConstants.ORDER, orderImage.Id, false));
-
-        //    }
-        //    return orderImage;
-        //}
-
         [HttpPost, DisableRequestSizeLimit]
         [Route("saveeditedimage/{id}")]
-        public async Task<ActionResult<OrderImage>> SaveEditedImage(int id, [FromForm] IFormFile imageFile)
+        public async Task<bool> SaveEditedImage(int id, string checklistDocumentId, [FromForm] IFormFile imageFile)
         {
-            var imageObj = await _orderImage.GetById(id);
-            if (imageObj != null)
+            if (string.IsNullOrEmpty(checklistDocumentId))
             {
-
-                // delete the existing file
-                await _azureBlobServices.DeleteFile(imageObj.File_Path);
-
-                // var filePath = ModuleImagesHelper.SaveImageFromBase64(orderEditImage.base64content);
-
-                var rootDirectory = _configuration["FilesStorageLocation"];
-                string finalFileName = $"{Guid.NewGuid()}.jpg";
-                string uploadImagePath = ModuleImagesHelper.GetModuleImageFolderPath(_authServices.GetDomain(), rootDirectory, finalFileName);
-
-                // Save the IFormFile stream to local file
-                using (var stream = new FileStream(uploadImagePath, FileMode.Create))
+                var imageObj = await _orderImage.GetById(id);
+                if (imageObj != null)
                 {
-                    await imageFile.CopyToAsync(stream);
+                    // delete the existing file
+                    await _azureBlobServices.DeleteFile(imageObj.File_Path);
+
+                    var rootDirectory = _configuration["FilesStorageLocation"];
+                    string finalFileName = $"{Guid.NewGuid()}.jpg";
+                    string uploadImagePath = ModuleImagesHelper.GetModuleImageFolderPath(_authServices.GetDomain(), rootDirectory, finalFileName);
+
+                    using (var stream = new FileStream(uploadImagePath, FileMode.Create))
+                    {
+                        await imageFile.CopyToAsync(stream);
+                    }
+
+                    imageObj.File_Path = uploadImagePath.Replace(rootDirectory, "");
+                    imageObj = await _orderImage.Update(imageObj);
+
+                    var dbName = _authServices.GetDbName();
+                    var domain = _authServices.GetDomain();
+                    var imageHangeFireServices = new ModuleImageHangfireServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _logger);
+                    Hangfire.BackgroundJob.Enqueue(() => imageHangeFireServices.ProcessModuleImages(dbName, domain, (int)ModuleIdConstants.ORDER, id, false));
                 }
-
-                // CommonHelper.CopyFile(filePath, uploadImagePath, true);
-                imageObj.File_Path = uploadImagePath.Replace(rootDirectory, "");
-                imageObj = await _orderImage.Update(imageObj);
-
-                var dbName = _authServices.GetDbName();
-                var domain = _authServices.GetDomain();
-                var imageHangeFireServices = new ModuleImageHangfireServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _logger);
-                Hangfire.BackgroundJob.Enqueue(() => imageHangeFireServices.ProcessModuleImages(dbName, domain, (int)ModuleIdConstants.ORDER, id, false));
-
             }
-            return imageObj;
+            else
+            {
+                await _checklistApiServices.UpdateAttachment(checklistDocumentId, imageFile);
+            }
+            
+            return true;
         }
 
         [HttpPost]

@@ -17,6 +17,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 using Azure.Core;
+using Microsoft.AspNetCore.Http;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -204,6 +205,28 @@ namespace Avalia.Urdal.API.Services
                 }
             }
             return null;
+        }
+
+        public async Task UpdateAttachment(string checklistDocumentId, IFormFile imageFile)
+        {
+            // Checklist Document update logic
+            var httpClient = new HttpClient();
+            var url = $"{_checklistApiConfiguration.Url}api/documents/update_attachment/{checklistDocumentId}";
+
+            httpClient.DefaultRequestHeaders.Add("X-AccessToken", await GetChecklistApiAccessToken());
+
+            using (var formData = new MultipartFormDataContent())
+            {
+                using (var stream = imageFile.OpenReadStream())
+                {
+                    var fileContent = new StreamContent(stream);
+                    fileContent.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue(imageFile.ContentType);
+                    formData.Add(fileContent, "files", imageFile.FileName);
+
+                    var response = await httpClient.PostAsync(url, formData);
+                    response.EnsureSuccessStatusCode(); // throws exception on failure
+                }
+            }
         }
 
         public async Task<List<ChecklistAPI_ChecklistWithDocuments>> GetMultipleChecklistDocuments(ChecklistAPI_MultipleIds checklistRecordIds)
