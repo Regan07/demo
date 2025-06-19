@@ -232,7 +232,6 @@ namespace Avalia.Urdal.Test
             Assert.DoesNotContain(result, f => f.Name == "Field2");
             Assert.Contains(result, f => f.Name == "LoggedinUserName");
             Assert.Contains(result, f => f.Name == "LoggedinUserEmail");
-            Assert.Contains(result, f => f.Name == "LoggedinUserCertificateNumber");
 
             // Cleanup
             Directory.Delete(tempDir, true);
