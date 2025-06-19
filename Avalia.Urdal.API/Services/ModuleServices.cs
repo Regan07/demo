@@ -1771,7 +1771,11 @@ namespace Avalia.Urdal.API.Services
             // logged in user info
             moduleFieldValues["LoggedinUserName"] = senderName;
             moduleFieldValues["LoggedinUserEmail"] = senderEmail;
-            
+
+                        
+            var loggedInCertificateNumber = await _userAccessServices.GetUserCertificateNumber(userId);
+            moduleFieldValues["LoggedinUserCertificateNumber"] = loggedInCertificateNumber;
+
             // do the template filling action here
             foreach (var item in properties)
             {
