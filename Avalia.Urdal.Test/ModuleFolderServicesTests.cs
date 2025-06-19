@@ -10,6 +10,9 @@ using Microsoft.AspNetCore.Hosting;
 using System.Threading.Tasks;
 using System.Collections.Generic;
 using System;
+using Avalia.Urdal.BLL.Models;
+using Newtonsoft.Json;
+using System.IO;
 
 namespace Avalia.Urdal.Test
 {
@@ -194,5 +197,46 @@ namespace Avalia.Urdal.Test
             _azureFolderServices.Verify(x => x.SyncCustomerFolder(customer), Times.Once);
             Assert.Equal(customer, result);
         }
+
+        [Fact]
+        public void GetModuleFieldsByModule_Returns_Fields_And_UserInfo()
+        {
+            // Arrange
+            var tempDir = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
+            Directory.CreateDirectory(tempDir);
+
+            _hostingEnvironment.Setup(x => x.WebRootPath).Returns(tempDir);
+
+            // Prepare a fake placeholder file for Equipment
+            var fields = new List<SharePointField>
+                                {
+                                    new SharePointField { Title = "Field1", Name = "Field1", isHide = false },
+                                    new SharePointField { Title = "Field2", Name = "Field2", isHide = true },
+                                    new SharePointField { Title = "Field3", Name = "Field3", isHide = false }
+                                };
+            var fileContent = JsonConvert.SerializeObject(fields);
+            var filePath = Path.Combine(tempDir, "DocumentTemplatePlaceholders");
+            Directory.CreateDirectory(filePath);
+            File.WriteAllText(Path.Combine(filePath, "Equipment.txt"), fileContent);
+
+            var service = CreateService(dmsType: 2);
+
+            // Act
+            var result = service.GetModuleFieldsByModule((int)ModuleIdConstants.EQUIPMENT);
+
+            // Assert
+            Assert.NotNull(result);
+            Assert.Equal(5, result.Count);
+            Assert.Contains(result, f => f.Name == "Field1");
+            Assert.Contains(result, f => f.Name == "Field3");
+            Assert.DoesNotContain(result, f => f.Name == "Field2");
+            Assert.Contains(result, f => f.Name == "LoggedinUserName");
+            Assert.Contains(result, f => f.Name == "LoggedinUserEmail");
+            Assert.Contains(result, f => f.Name == "LoggedinUserCertificateNumber");
+
+            // Cleanup
+            Directory.Delete(tempDir, true);
+        }
+
     }
 }
