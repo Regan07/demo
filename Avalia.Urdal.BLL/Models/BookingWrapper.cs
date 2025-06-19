@@ -58,7 +58,7 @@ namespace Avalia.Urdal.BLL.Models
     public class BookingDetails
     {
         public Booking Booking { get; set; }
-        public List<DateTime> AvailableSlots { get; set; }
+        public List<BookingAvailableSlotWithUser> AvailableSlots { get; set; }
     }
     public class BookingDetailsModel
     {
@@ -98,7 +98,13 @@ namespace Avalia.Urdal.BLL.Models
         public string Logo { get; set; }
         public bool IsOpen { get; set; }
         public bool CanRespond { get; set; }
-        public List<DateTime> AvailableSlots { get; set; }
+        public List<BookingAvailableSlotWithUser> AvailableSlots { get; set; }
+    }
+
+    public class BookingAvailableSlotWithUser
+    {
+        public DateTime Slot { get; set; }
+        public List<int> AvailableUsers { get; set; }
     }
 
     public class BookingBookAppointmentModel
