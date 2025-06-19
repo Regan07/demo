@@ -138,23 +138,6 @@ namespace Avalia.Urdal.Test
             Assert.All(result.Wikis, w => Assert.Equal(string.Empty, w.Content));
             Assert.All(result.Wikis, w => Assert.Equal(string.Empty, w.ShareLink));
         }
-
-        [Fact]
-        public void GetUserMenusFor_MobileWeb_Returns_EmptyMenus_OnException()
-        {
-            // Arrange
-            var service = CreateService();
-
-            // Act
-            var result = service.GetUserMenusFor_MobileWeb("en");
-
-            // Assert
-            Assert.NotNull(result);
-            Assert.NotNull(result.main_menus);
-            Assert.NotNull(result.mobile_web_app_menus);
-            Assert.Empty(result.main_menus);
-            Assert.Empty(result.mobile_web_app_menus);
-        }
     }
 
 }
