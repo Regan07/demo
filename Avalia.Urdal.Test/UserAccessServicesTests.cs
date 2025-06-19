@@ -44,6 +44,28 @@ namespace Avalia.Urdal.Test
         }
 
         [Fact]
+        public void Can_Construct_UserAccessService_With_Tenant()
+        {
+            // Arrange
+            var configuration = new Mock<IConfiguration>();
+            var backgroundActionsManager = new Mock<IDBBackgroundActionsManager>();
+            var connectionStringProvider = new Mock<IConnectionStringProvider>();
+            var tenant = new Tenant { Id = 1, DBName = "TestDb" };
+
+            connectionStringProvider.Setup(x => x.GetConnectionString(It.IsAny<string>())).Returns("Server=.;Database={0};Trusted_Connection=True;");
+            // Act
+            var service = new UserAccessService(
+                configuration.Object,
+                backgroundActionsManager.Object,
+                connectionStringProvider.Object,
+                tenant
+            );
+
+            // Assert
+            Assert.NotNull(service);
+        }
+
+        [Fact]
         public async Task GetUserCertificateNumber_Returns_CertificateNumber_If_Exists()
         {
             // Arrange
