@@ -45,7 +45,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
         }
 
         [AutomaticRetry(Attempts = 0)]
-        public async Task SendOrderNotification(string dbName, int orderId, int smsSettingId, bool isOrderCreationSms = false)
+        public async Task SendOrderNotification(string dbName, int orderId, int smsSettingId)
         {
             try
             {
@@ -78,19 +78,8 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                         }
                     }
 
-                    bool canSendSms = false;
                     if ((!settingOrderStatusIds.Any() || (orderObj.Status != null && orderObj.Status > 0 && settingOrderStatusIds.Contains(orderObj.Status ?? 0)))
                                             && orderObj.Type_Id == smsSettingObj.OrderType)
-                    {
-                        canSendSms = true;
-                    }
-
-                    if (isOrderCreationSms)
-                    {
-                        canSendSms = true;
-                    }
-
-                    if (canSendSms)
                     {
                         var phone = string.Empty;
                         var email = string.Empty;
