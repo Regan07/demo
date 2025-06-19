@@ -161,5 +161,87 @@ namespace Avalia.Urdal.Test
             Assert.Equal("OrgName", result["OrganizationName"]);
             Assert.Equal("CERT123", result["LoggedinUserCertificateNumber"]);
         }
+        
+
+        [Fact]
+        public async Task GetModuleRecordPlaceholderValues_CustomerModule_ReturnsExpectedFields()
+        {
+            // Arrange
+            var service = CreateService();
+            int module = 2; // Suppose 2 = CUSTOMER
+            int recordId = 10;
+            int userId = 42;
+            var properties = new Dictionary<string, string>();
+
+            var customer = new Customer
+            {
+                Id = recordId,
+                Name = "Customer X",
+                Custom_Number = 2002
+            };
+            var user = new User
+            {
+                Id = userId,
+                Name = "Test User",
+                Email = "user@example.com"
+            };
+            var allUsers = new List<DTO_UserSimplifiedModel>
+                {
+                    new DTO_UserSimplifiedModel { Id = userId, Name = "Test User" }
+                };
+            var customerList = new List<Customer> { customer };
+
+            _customerRepository.Setup(x => x.GetById(recordId)).ReturnsAsync(customer);
+            _userRepository.Setup(x => x.GetAllWithProjection<DTO_UserSimplifiedModel>()).ReturnsAsync(allUsers);
+            _userRepository.Setup(x => x.GetById(userId)).ReturnsAsync(user);
+            _commonSettinRepository.Setup(x => x.GetSingle(It.IsAny<Expression<Func<CommonSetting, bool>>>())).ReturnsAsync(new CommonSetting { PartyName = "OrgName" });
+            _userAccessServices.Setup(x => x.GetUserCertificateNumber(userId)).ReturnsAsync("CERT123");
+            _dbProcedureRepository.Setup(x => x.ExecuteCustomScript<Customer>(It.IsAny<string>(), It.IsAny<Dapper.DynamicParameters>()))
+                .ReturnsAsync(customerList);
+
+            // Act
+            var result = await service.GetModuleRecordPlaceholderValues(module, recordId, userId, properties);
+
+            // Assert
+            Assert.NotNull(result);
+            Assert.Equal("Customer X", result["Name"]);
+            Assert.Equal("Test User", result["SenderName"]);
+            Assert.Equal("user@example.com", result["SenderEmail"]);
+            Assert.Equal("OrgName", result["OrganizationName"]);
+            Assert.Equal("CERT123", result["LoggedinUserCertificateNumber"]);
+        }
+
+        [Fact]
+        public async Task GetModuleRecordPlaceholderValues_UnknownModule_ReturnsEmptyDictionaryWithUserInfo()
+        {
+            // Arrange
+            var service = CreateService();
+            int module = 999; // Unknown module
+            int recordId = 1;
+            int userId = 42;
+            var properties = new Dictionary<string, string>();
+
+            var user = new User
+            {
+                Id = userId,
+                Name = "Test User",
+                Email = "user@example.com"
+            };
+            _userRepository.Setup(x => x.GetAllWithProjection<DTO_UserSimplifiedModel>()).ReturnsAsync(new List<DTO_UserSimplifiedModel>());
+            _userRepository.Setup(x => x.GetById(userId)).ReturnsAsync(user);
+            _commonSettinRepository.Setup(x => x.GetSingle(It.IsAny<Expression<Func<CommonSetting, bool>>>())).ReturnsAsync(new CommonSetting { PartyName = "OrgName" });
+            _userAccessServices.Setup(x => x.GetUserCertificateNumber(userId)).ReturnsAsync("CERT123");
+
+            // Act
+            var result = await service.GetModuleRecordPlaceholderValues(module, recordId, userId, properties);
+
+            // Assert
+            Assert.NotNull(result);
+            Assert.Equal("Test User", result["SenderName"]);
+            Assert.Equal("user@example.com", result["SenderEmail"]);
+            Assert.Equal("OrgName", result["OrganizationName"]);
+            Assert.Equal("CERT123", result["LoggedinUserCertificateNumber"]);
+        }
+
     }
 }

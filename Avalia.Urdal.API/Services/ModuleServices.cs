@@ -1794,7 +1794,7 @@ namespace Avalia.Urdal.API.Services
             return moduleFieldValues;
         }
 
-        public async Task<KidNumberStringObject> GenerateKidNunmber(string invoiceNumber, int customerId)
+        private async Task<KidNumberStringObject> GenerateKidNunmber(string invoiceNumber, int customerId)
         {
             KidNumberStringObject kidNumberObject = new KidNumberStringObject();
             string customerAccNumber = string.Empty;
