@@ -56,21 +56,6 @@ namespace Avalia.Urdal.Test
             Assert.NotNull(service);
         }
 
-        [Fact]
-        public void Constructor_WithTenant_Works()
-        {
-            var tenant = new Tenant();
-
-            _connectionStringProviderMock.Setup(x => x.GetConnectionString(It.IsAny<string>())).Returns("Server=.;Database={0};Trusted_Connection=True;");
-            // This will only work if DBRepository<T> does not throw on construction.
-            var exception = Record.Exception(() => new UserAccessService(
-                _configurationMock.Object,
-                _backgroundActionsManagerMock.Object,
-                _connectionStringProviderMock.Object,
-                tenant
-            ));
-            Assert.Null(exception);
-        }
 
         [Fact]
         public async Task GetUserCertificateNumber_ReturnsEmpty_WhenProtocolTypesNull()

@@ -53,20 +53,6 @@ namespace Avalia.Urdal.API.Services
             _con = new SqlConnection(connString);
         }
 
-        public UserAccessService(IConfiguration configuration,
-           IDBBackgroundActionsManager backgroundActionsManager,
-           IConnectionStringProvider connectionStringProvider,
-           Tenant tenant)
-        {
-            _configuration = configuration;
-            _backgroundActionsManager = backgroundActionsManager;
-            _connectionStringProvider = connectionStringProvider;
-            _customTilesRepo = new DBRepository<Module>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant); ;
-            _expertiseRepository = new DBRepository<Expertise>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant); ;
-            _expertiseTypeRepository = new DBRepository<ExpertiseType>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant); ;
-            _wikiRepo = new DBRepository<Wiki>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-        }
-
         public async Task<string> GetUserCertificateNumber(int userId)
         {
             var protocolTypes = await _expertiseTypeRepository.GetMultiple(x => x.IsDefaultInProtocol == true);
