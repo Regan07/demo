@@ -22,6 +22,7 @@ using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
+using static System.Reflection.Metadata.BlobBuilder;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -36,6 +37,8 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<EquipmentFabricate> _equipmentFabricateRepository;
         private readonly IDBRepository<EquipmentType> _equipmentTypeRepository;
         private readonly IDBRepository<Order> _orderRepository;
+        private readonly IDBRepository<OrderType> _orderTypeRepository;
+        private readonly IDBRepository<OrderStatusList> _orderStatusRepository;
         private readonly IDBRepository<User> _userRepository;
         private readonly IAdminDBRepository<OpenBookingLink> _openBookingLinkRepository;
         private readonly IDBRepository<DAL.Models.Translation> _translationRepository;
@@ -58,6 +61,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<EquipmentFabricate> equipmentFabricateRepository,
             IDBRepository<EquipmentType> equipmentTypeRepository,
             IDBRepository<Order> orderRepository,
+            IDBRepository<OrderType> orderTypeRepository,
+            IDBRepository<OrderStatusList> orderStatusRepository,
             IDBRepository<User> userRepository,
             IAdminDBRepository<OpenBookingLink> openBookingLinkRepository,
             IDBRepository<DAL.Models.Translation> translationRepository,
@@ -80,6 +85,8 @@ namespace Avalia.Urdal.API.Services
             _equipmentFabricateRepository = equipmentFabricateRepository;
             _equipmentTypeRepository = equipmentTypeRepository;
             _orderRepository = orderRepository;
+            _orderTypeRepository = orderTypeRepository;
+            _orderStatusRepository = orderStatusRepository;
             _userRepository = userRepository;
             _openBookingLinkRepository = openBookingLinkRepository;
             _translationRepository = translationRepository;
@@ -521,8 +528,9 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        public async Task<List<DateTime>> GetAvailableTimeSlots (Booking booking, IEnumerable<CustomerBooking> customerBookings)
+        public async Task<List<BookingAvailableSlotWithUser>> GetAvailableTimeSlots (Booking booking, IEnumerable<CustomerBooking> customerBookings)
         {
+            List<BookingAvailableSlotWithUser> data = new List<BookingAvailableSlotWithUser>();
             List<DateTime> availableSlots = new List<DateTime>();
             List<DateTime> allSlots = new List<DateTime>();
 
@@ -549,7 +557,47 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
-            return availableSlots;
+            var allUsers = await _userRepository.GetAll();
+            var allOrderStatus = await _orderStatusRepository.GetAll();
+            List<int> closedOrderStatus = allOrderStatus.Where(x => x.IsClosed == true).Select(x => x.Id).ToList();
+            var allOpenOrders = await _orderRepository.GetMultiple(x => !closedOrderStatus.Contains((int)x.Status) && x.Responsible_Id > 0);
+
+            var assignees = JsonConvert.DeserializeObject<List<int>>(booking.Assignees);
+            if (assignees.Any())
+            {
+                allUsers = allUsers.Where(x => assignees.Contains(x.Id)).ToList();
+                allOpenOrders = allOpenOrders.Where(x => assignees.Contains((int)x.Responsible_Id)).ToList();
+            }
+
+            foreach (var slotStart in availableSlots)
+            {
+                var availableUserIds = new List<int>();
+                var unavailableUserIds = new List<int>();
+                availableUserIds = allUsers.Select(x => x.Id).ToList();
+
+                BookingAvailableSlotWithUser item = new BookingAvailableSlotWithUser();
+                item.Slot = slotStart;
+
+                foreach (var order in allOpenOrders)
+                {
+                    if (order.Responsible_Id.HasValue && order.StartDate.HasValue && order.EndDate.HasValue && !string.IsNullOrEmpty(order.StartAt) && !string.IsNullOrEmpty(order.EndAt))
+                    {
+                        var orderStart = order.StartDate.Value.Date.Add(TimeSpan.Parse(order.StartAt));
+                        var orderEnd = order.EndDate.Value.Date.Add(TimeSpan.Parse(order.EndAt));
+                        var slotEnd = slotStart.AddHours((double)booking.MinSlotLength);
+                        bool isOverlapping = slotStart < orderEnd && orderStart < slotEnd;
+                        if (isOverlapping)
+                        {
+                            unavailableUserIds.Add(order.Responsible_Id.Value);
+                        }
+                    }
+                }
+
+                item.AvailableUsers = booking.ModuleId == (int)ModuleIdConstants.ORDER ? availableUserIds.Except(unavailableUserIds).ToList() : availableUserIds;
+                data.Add(item);
+            }
+
+            return data;
         }
 
         public async Task<int> GetGeneratedOrderAssignee(
