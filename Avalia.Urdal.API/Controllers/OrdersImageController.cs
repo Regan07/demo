@@ -347,27 +347,38 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<string>> ConvertToBase64(BaseModel request)
         {
             string base64content = "";
-            var orderImage = await _orderImage.GetById(request.id);
-            if (orderImage != null)
+            string mimeType = "";
+            var targetPath = string.Empty;
+            if (!string.IsNullOrEmpty(request.ChecklistImageUrl))
             {
-                var targetPath = string.Empty;
-                if (orderImage.File_Path.StartsWith("https://"))
-                {
-                    targetPath = await CommonHelper.SaveImageFromUrl(orderImage.File_Path);
-                }
-                else
-                {
-                    var rootDirectory = _configuration["FilesStorageLocation"];
-                    targetPath = Path.Join(rootDirectory, orderImage.File_Path);
-                }
+                targetPath = await CommonHelper.SaveImageFromUrl(request.ChecklistImageUrl);
+            }
+            else
+            {
 
-                if (System.IO.File.Exists(targetPath))
+                var orderImage = await _orderImage.GetById(request.id);
+                if (orderImage != null)
                 {
-                    base64content = await CommonHelper.ConvertFileToBase64(targetPath);
-                    var mimeType = MimeTypeMap.GetMimeType(Path.GetExtension(orderImage.File_Path));
-                    base64content = $"data:{mimeType};base64,{base64content}";
+                    if (orderImage.File_Path.StartsWith("https://"))
+                    {
+                        targetPath = await CommonHelper.SaveImageFromUrl(orderImage.File_Path);
+                    }
+                    else
+                    {
+                        var rootDirectory = _configuration["FilesStorageLocation"];
+                        targetPath = Path.Join(rootDirectory, orderImage.File_Path);
+                    }
+
+                    mimeType = MimeTypeMap.GetMimeType(Path.GetExtension(orderImage.File_Path));
                 }
             }
+
+            if (!string.IsNullOrEmpty(targetPath) && System.IO.File.Exists(targetPath))
+            {
+                base64content = await CommonHelper.ConvertFileToBase64(targetPath);
+                base64content = $"data:{mimeType};base64,{base64content}";
+            }
+
             return base64content;
         }
 
