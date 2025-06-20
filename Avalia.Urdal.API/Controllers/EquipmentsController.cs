@@ -24,6 +24,7 @@ using System.Threading.Tasks;
 using Avalia.Urdal.API.Services;
 using Microsoft.Extensions.Configuration;
 using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
+using Microsoft.IdentityModel.Tokens;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -43,6 +44,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<SystemConfiguration> _systemConfigurationRepository;
         private readonly IDBRepository<EquipmentFabricate> _equipmentFabricateRepository;
         private readonly IDBRepository<EquipmentModel> _equipmentModelRepository;
+        private readonly IDBRepository<EquipmentServiceContract> _equipmentServiceContractRepository;
         
         private readonly IDBRepository<Order> _orderRepository;
         private readonly IDBRepository<OrderStatusList> _orderStatusListRepository;
@@ -93,7 +95,8 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<ServiceContract> serviceContractRepository,
             IDBRepository<Booking> bookingRepository,
             IDBRepository<CustomerBooking> customerBookingRepository,
-            IBookingServices bookingServices)
+            IBookingServices bookingServices,
+            IDBRepository<EquipmentServiceContract> equipmentServiceContractRepository)
         {
             _authServices = authServices;
             _connectionStringProvider = connectionStringProvider;
@@ -123,6 +126,7 @@ namespace Avalia.Urdal.API.Controllers
             _bookingRepository = bookingRepository;
             _customerBookingRepository = customerBookingRepository;
             _bookingServices = bookingServices;
+            _equipmentServiceContractRepository = equipmentServiceContractRepository;
         }
 
         [HttpGet]
@@ -408,6 +412,11 @@ namespace Avalia.Urdal.API.Controllers
                         model.CurrentUserDailyChecklistStatus = userDailyChecklist.Status;
                     }
                 }
+
+                List<EquipmentServiceContract> equipmentServiceContracts = (List<EquipmentServiceContract>)await _equipmentServiceContractRepository.GetMultiple(x => x.EquipmentId == model.Id);
+                int[] equipmentServiceContractIds = equipmentServiceContracts.Select(x => x.ServiceContractId).ToArray();
+                model.ServiceContractId = equipmentServiceContractIds;
+
                 return model;
             }
             else
@@ -863,6 +872,19 @@ namespace Avalia.Urdal.API.Controllers
             PaginationResponse<EquipmentPaginationModel> productsPaginationResult = new PaginationResponse<EquipmentPaginationModel>();
             productsPaginationResult.items = await _dBProcedureRepository.PaginateEquipments(parameters);
 
+            foreach (var item in productsPaginationResult.items)
+            {
+                if (!string.IsNullOrEmpty(item.ServiceContractIds))
+                {
+                    int[] serviceContractIds = item.ServiceContractIds.Split(',').Select(s => int.TryParse(s, out var n) ? (int?)n : null).Where(n => n.HasValue).Select(n => n.Value).ToArray();
+                    if (serviceContractIds.Any())
+                    {
+                        List<ServiceContract> serviceContracts = (List<ServiceContract>)await _serviceContractRepository.GetMultiple(x => serviceContractIds.Contains(x.Id));
+                        item.ServiceContracts = serviceContracts;
+                    }
+                }
+            }
+
             productsPaginationResult.total = 0; // productsPaginationResult.items != null && productsPaginationResult.items.Any() ? (int)productsPaginationResult.items.FirstOrDefault().Total : 
             var paginateItemsCount = productsPaginationResult.items != null && productsPaginationResult.items.Any() ? productsPaginationResult.items.Count() : 0;
             if (paginateItemsCount > 0 && paginateItemsCount > paginationRequest.rowsPerPage)
@@ -893,7 +915,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<CustomerBuilding> customerBuildingRepository,
             [FromServices] IDBRepository<EquipmentImage> equipmentImagesRepository,
             [FromServices] IDBRepository<User> userRepository,
-            Equipment obj, int? temporary_id)
+            EquipmentRequestModel obj, int? temporary_id)
         {
             obj.UpdatedBy = _authServices.GetUserId();
 
@@ -921,8 +943,22 @@ namespace Avalia.Urdal.API.Controllers
 
             var newObj = await _dBRepository.Add(obj);
 
+            await _equipmentServiceContractRepository.DeleteMultiple(x => x.EquipmentId == newObj.Id);
+            if (obj.ServiceContractId != null && obj.ServiceContractId.Any())
+            {
+                foreach (var serviceContractId in obj.ServiceContractId)
+                {
+                    var equipmentServiceContract = new EquipmentServiceContract
+                    {
+                        EquipmentId = newObj.Id,
+                        ServiceContractId = serviceContractId
+                    };
+                    await _equipmentServiceContractRepository.Add(equipmentServiceContract);
+                }
+            }
+
             //check for images uploaded during creation
-            if(temporary_id != null && temporary_id != 0)
+            if (temporary_id != null && temporary_id != 0)
             {
                 var images = await equipmentImagesRepository.GetMultiple(x => x.Equipment_Id == temporary_id);
                 if(images != null && images.Count() > 0)
@@ -1477,7 +1513,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<User> userRepository,
             [FromServices] IDBRepository<CustomerBuilding> customerBuildingRepository,
             [FromServices] IEquipmentReportServices equipmentReportServices,
-            int id, Equipment parameters)
+            int id, EquipmentRequestModel parameters)
         {
             var obj = await _dBRepository.GetById(id);
             if (obj != null)
@@ -1502,6 +1538,21 @@ namespace Avalia.Urdal.API.Controllers
 
                 //if the equipment was flagged as Rental EQ earlier, but is been removed now, then set all its products as not rental products
                 await equipmentReportServices.RemoveRentalOrNormalProductsWhenFlagChanges(obj, newObj);
+
+                // update service contracts if any
+                await _equipmentServiceContractRepository.DeleteMultiple(x => x.EquipmentId == newObj.Id);
+                if (parameters.ServiceContractId != null && parameters.ServiceContractId.Any())
+                {
+                    foreach (var serviceContractId in parameters.ServiceContractId)
+                    {
+                        var equipmentServiceContract = new EquipmentServiceContract
+                        {
+                            EquipmentId = newObj.Id,
+                            ServiceContractId = serviceContractId
+                        };
+                        await _equipmentServiceContractRepository.Add(equipmentServiceContract);
+                    }
+                }
 
                 //check for customer building existense
                 if (newObj.Building_Id != null && newObj.Customer_Id != null)
@@ -2362,26 +2413,18 @@ namespace Avalia.Urdal.API.Controllers
             {
                 var models = await _equipmentModelRepository.GetAll();
                 var fabricates = await _equipmentFabricateRepository.GetAll();
-                IEnumerable<Equipment> equipments = await _dBRepository.GetMultiple(x => x.ServiceContractId == null);
+
+                List<EquipmentServiceContract> equipmentServiceContracts = (List<EquipmentServiceContract>)await _equipmentServiceContractRepository.GetMultiple(x => x.ServiceContractId == servicecontract_id);
+                List<int> equipmentServiceContractIds = equipmentServiceContracts.Select(x => x.EquipmentId).ToList();
+
+                IEnumerable<Equipment> equipments = await _dBRepository.GetMultiple(x => !equipmentServiceContractIds.Contains(x.Id));
+
+
                 if (!show_all)
                 {
                     equipments = equipments.Where(x => x.Customer_Id != null && x.Customer_Id == serviceContractObj.CustomerId);
-                } else
-                {
-                    var inactiveStatusIds = new[] { Constants.SERVICECONTRACT_STATUS_INACTIVE, Constants.SERVICECONTRACT_STATUS_ENDED };
-                    var inactiveServiceContracts = await _serviceContractRepository.GetMultiple(x => inactiveStatusIds.Contains((int)x.Status));
-                    var inactiveServiceContractsIds = inactiveServiceContracts.Select(x => x.Id).ToArray();
-
-                    if (inactiveServiceContractsIds != null && inactiveServiceContractsIds.Any())
-                    {
-                        var equipmentsInactiveSc = await _dBRepository.GetMultiple(x => inactiveServiceContractsIds.Contains((int)x.ServiceContractId));
-                        if (equipmentsInactiveSc != null && equipmentsInactiveSc.Any())
-                        {
-                            equipments = equipments.Concat(equipmentsInactiveSc).ToArray();
-                        }
-                    }
-                    
                 }
+
                 foreach (var item in equipments)
                 {
                     EquipmentViewModel model = new EquipmentViewModel();

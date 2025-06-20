@@ -125,6 +125,7 @@ namespace Avalia.Urdal.API.Services
         private readonly ISmsServices _smsServices;
         private readonly IMailHistoryTrackingServices _mailHistoryTrackingServices;
 
+        private readonly IDBRepository<EquipmentServiceContract> _equipmentServiceContractRepository;
 
         private readonly IMapper _mapper;
         private int userId = 0;
@@ -220,7 +221,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<EquipmentInspectionDetail> equipmentInspectionRepository,
             IDBRepository<PackingListItem> packingListItemRepository,
             IDBRepository<WarehouseLocation> locationsRepository,
-            IMapper mapper)
+            IMapper mapper,
+            IDBRepository<EquipmentServiceContract> equipmentServiceContractRepository)
         {
             _checklistApiConfiguration = checklistApiConfiguration;
             _configuration = configuration;
@@ -319,6 +321,7 @@ namespace Avalia.Urdal.API.Services
             _orderNotificationBackgroundJobRepo = orderNotificationBackgroundJobRepo;
             _mapper = mapper;
             userId = _authServices.GetUserId();
+            _equipmentServiceContractRepository = equipmentServiceContractRepository;
         }
 
         public async Task<List<OrderReportResult>> GetProjectReportResult(OrderReportRequestModel request)
@@ -3024,11 +3027,14 @@ namespace Avalia.Urdal.API.Services
                 // add service contract related equipments to order
                 if (serviceContractObj != null)
                 {
-                    var equipments = await _equipmentRepository.GetMultiple(x => x.ServiceContractId == serviceContractObj.Id);
+                    List<EquipmentServiceContract> equipmentServiceContracts = (List<EquipmentServiceContract>)await _equipmentServiceContractRepository.GetMultiple(x => x.ServiceContractId == serviceContractObj.Id);
+                    List<int> equipmentServiceContractIds = equipmentServiceContracts.Select(x => x.EquipmentId).ToList();
+
+                    var equipments = await _equipmentRepository.GetMultiple(x => equipmentServiceContractIds.Contains(x.Id));
                     if (!string.IsNullOrEmpty(selectedequipments))
                     {
                         var equipmentIdsFromServiceContract = selectedequipments.Split(",").Select(x => int.Parse(x));
-                        equipments = await _equipmentRepository.GetMultiple(x => x.ServiceContractId == serviceContractObj.Id && equipmentIdsFromServiceContract.Contains(x.Id));
+                        equipments = await _equipmentRepository.GetMultiple(x => equipmentIdsFromServiceContract.Contains(x.Id));
                     }
 
                     if (equipments.Any())
