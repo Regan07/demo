@@ -282,6 +282,21 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<DigiQuipAssetWithIdentifiers> FindOrCreateEquipment(string accessToken, string serialNumber, string model, string fabricate)
         {
+            var existingAssets = await FindAssetsBySerialNumber(serialNumber, fabricate, model);
+            if (existingAssets != null && existingAssets.Any())
+            {
+                if (existingAssets.Count == 1)
+                {
+                    //if there are existing assets, return the first one
+                    var asset_id = existingAssets.FirstOrDefault().id;
+                    return await GetAsset(accessToken, asset_id);
+                }
+                else
+                {
+                    //if there are multiple assets, throw an exception
+                    throw new Exception($"Multiple assets found with serial number {serialNumber}, fabricate {fabricate} and model {model}. Please fix this manually from UI.");
+                }
+            }
             DigiQuipAssetFindOrCreate findOrCreateModel = new DigiQuipAssetFindOrCreate();
             findOrCreateModel.serial_number = serialNumber;
             findOrCreateModel.model = model;
