@@ -1,4 +1,5 @@
 ﻿using Avalia.Urdal.DAL.Models;
+using System;
 
 namespace Avalia.Urdal.DAL.ViewModels
 {
@@ -14,15 +15,25 @@ namespace Avalia.Urdal.DAL.ViewModels
     public class OrderImageModel : OrderImage
     {
         public string Name { get; set; }
+
+        // checklist columns
+        public string ChecklistId { get; set; }
+        public string ChecklistDocumentId { get; set; }
     }
 
     public class EquipmentImageModel : EquipmentImage
     {
         public string Name { get; set; }
+        // checklist columns
+        public string ChecklistId { get; set; }
+        public string ChecklistDocumentId { get; set; }
     }
     
     public class OfferImageModel : OfferImage
     {
         public string Name { get; set; }
+        // checklist columns
+        public string ChecklistId { get; set; }
+        public string ChecklistDocumentId { get; set; }
     }
 }
