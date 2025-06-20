@@ -87,7 +87,6 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         [Route("filter")]
         public async Task<IEnumerable<OrderImageModel>> GetOrderImages(
-            [FromServices] IChecklistApiServices checklistApiServices,
             [FromServices] IDBRepository<OrderChecklist> orderChecklistRepository,
             [FromServices] IDBRepository<EquipmentChecklist> equipmentChecklistRepository,
             ModuleImageSearchFilter filter)
@@ -144,7 +143,7 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         ids = checklistIds
                     };
-                    var checklistsAndItsDocuments = await checklistApiServices.GetMultipleChecklistDocuments(payload);
+                    var checklistsAndItsDocuments = await _checklistApiServices.GetMultipleChecklistDocuments(payload);
 
                     if  (checklistsAndItsDocuments != null && checklistsAndItsDocuments.Any())
                     {
