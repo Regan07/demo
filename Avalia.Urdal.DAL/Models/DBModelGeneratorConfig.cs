@@ -4938,7 +4938,6 @@ namespace Avalia.Urdal.DAL.Models
         public virtual long? PowerOffice_Dimension_Id { get; set; }
         public virtual bool? HermeticallySealed { get; set; }
         public virtual int? EquipmentAreaId { get; set; }
-        public virtual int? ServiceContractId { get; set; }
         public virtual string VismaBusinessOrg7Id { get; set; }
         public virtual string IntegrationErrorMessage { get; set; }
         public virtual string DigiQuipId { get; set; }
@@ -9175,5 +9174,18 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int CreatedBy { get; set; }
         public virtual DateTime UpdatedAt { get; set; }
         public virtual int UpdatedBy { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the SystemCertificate table.
+    /// </summary>
+    [Table("EquipmentServiceContract", Schema = "dbo")]
+    public partial class EquipmentServiceContract
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int EquipmentId { get; set; }
+        public virtual int ServiceContractId { get; set; }
     }
 }
