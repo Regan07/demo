@@ -880,6 +880,11 @@ namespace Avalia.Urdal.API.Services
             _customer.WebsiteUrl = customerFromDb.Website;
             _customer.EmailAddress = customerFromDb.Email;
             _customer.InvoiceEmailAddress = customerFromDb.Invoice_Email ?? customerFromDb.Email;
+            _customer.ReminderEmailAddress = _customer.InvoiceEmailAddress;
+            if(string.IsNullOrEmpty(_customer.ReminderEmailAddress))
+            {
+                _customer.ReminderEmailAddress = _customer.EmailAddress;
+            }
             _customer.PhoneNumber = customerFromDb.Phone;
             _customer.PaymentTerms = customerFromDb.PaymentTerm;
 
@@ -1146,11 +1151,10 @@ namespace Avalia.Urdal.API.Services
 
                 if (equipment.Number != null)
                 {
-                    newProject.Code = equipment.Number.ToString();
+                    newProject.Code = equipment.Number;
                 }
 
-
-                string orderName = equipment.Machine;
+                string orderName = $"{equipment.Number ?? string.Empty} {equipment.Machine ?? string.Empty}, serienr.: {equipment.Serial_Number ?? string.Empty}";
                 if (string.IsNullOrEmpty(orderName) && equipment.Number != null)
                 {
                     //if the name is empty then set the order's number as the name
