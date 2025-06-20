@@ -15,6 +15,7 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using Xunit;
 using Newtonsoft.Json;
+using Moq.Protected;
 
 namespace Avalia.Urdal.Test
 {
@@ -32,6 +33,7 @@ namespace Avalia.Urdal.Test
         private readonly Mock<IDBRepository<InspectionHistory>> _mockInspectionHistoryRepository;
         private readonly Mock<IDBRepository<SharePointSetting>> _mockSharePointSettingRepository;
         private readonly Mock<ISecondarySharePointGraphServices> _mockSecondarySharePointServices;
+        private readonly Mock<IAzureStorageServices> _mockAzureStorageServices;
         private readonly Mock<ILoggerManager> _mockLogger;
         private readonly Mock<IMapper> _mockMapper;
         private readonly Mock<IConfiguration> _mockConfiguration;
@@ -52,6 +54,7 @@ namespace Avalia.Urdal.Test
             _mockInspectionHistoryRepository = new Mock<IDBRepository<InspectionHistory>>();
             _mockSharePointSettingRepository = new Mock<IDBRepository<SharePointSetting>>();
             _mockSecondarySharePointServices = new Mock<ISecondarySharePointGraphServices>();
+            _mockAzureStorageServices = new Mock<IAzureStorageServices>();
             _mockLogger = new Mock<ILoggerManager>();
             _mockMapper = new Mock<IMapper>();
             _mockConfiguration = new Mock<IConfiguration>();
@@ -70,6 +73,7 @@ namespace Avalia.Urdal.Test
                 _mockInspectionHistoryRepository.Object,
                 _mockSharePointSettingRepository.Object,
                 _mockSecondarySharePointServices.Object,
+                _mockAzureStorageServices.Object,
                 _mockLogger.Object,
                 _mockMapper.Object
             );
@@ -152,6 +156,7 @@ namespace Avalia.Urdal.Test
                 _mockInspectionHistoryRepository.Object,
                 _mockSharePointSettingRepository.Object,
                 _mockSecondarySharePointServices.Object,
+                _mockAzureStorageServices.Object,
                 _mockLogger.Object,
                 _mockMapper.Object
             );
@@ -194,6 +199,7 @@ namespace Avalia.Urdal.Test
                 _mockInspectionHistoryRepository.Object,
                 _mockSharePointSettingRepository.Object,
                 _mockSecondarySharePointServices.Object,
+                _mockAzureStorageServices.Object,
                 _mockLogger.Object,
                 _mockMapper.Object
             );
@@ -209,6 +215,231 @@ namespace Avalia.Urdal.Test
             // Assert
             Assert.NotNull(result);
             Assert.Equal(expectedAsset.id, result.id);
+        }
+
+        [Fact]
+        public async Task FindAssetsBySerialNumber_ReturnsFilteredAssets_WhenValidInputs()
+        {
+            // Arrange
+            var serialNumber = "SN123";
+            var fabricate = "BrandA";
+            var model = "Model 1";
+            var apiResponse = new List<DigiQuipAssetWithAssetType>
+            {
+                new DigiQuipAssetWithAssetType { serial_number = "SN123", asset_type = new DigiQuipAssetType { brand = "BrandA", model = "Model 1" } },
+                new DigiQuipAssetWithAssetType { serial_number = "SN123", asset_type = new DigiQuipAssetType { brand = "BrandA", model = "Model 2" } },
+                new DigiQuipAssetWithAssetType { serial_number = "SN999", asset_type = new DigiQuipAssetType { brand = "BrandA", model = "Model 1" } }
+            };
+
+            var accessToken = "accessToken";
+            _mockDigiQuipAppSettings.Setup(x => x.ApiBaseUrl).Returns("https://api.digiquip.com/");
+            _mockDigiQuipAppRepository.Setup(x => x.GetSingle(It.IsAny<Func<DigiQuipConfig, bool>>())).ReturnsAsync(new DigiQuipConfig { AccessToken = accessToken, AppId = "dummy-app-id" });
+
+            var mockService = new Mock<DigiQuipServices>(
+                _mockConfiguration.Object,
+                _mockDigiQuipAppSettings.Object,
+                _mockDigiQuipAppRepository.Object,
+                _mockTenantsRepository.Object,
+                _mockEquipmentModelRepository.Object,
+                _mockEquipmentRepository.Object,
+                _mockEquipmentFabricateRepository.Object,
+                _mockInspectionRepository.Object,
+                _mockUsersRepository.Object,
+                _mockInspectionDigiQuipRepository.Object,
+                _mockInspectionHistoryRepository.Object,
+                _mockSharePointSettingRepository.Object,
+                _mockSecondarySharePointServices.Object,
+                _mockAzureStorageServices.Object,
+                _mockLogger.Object,
+                _mockMapper.Object
+            );
+            mockService.CallBase = true;
+            mockService.Protected()
+                .Setup<Task<string>>("GetAccessToken")
+                .ReturnsAsync(accessToken);
+
+            mockService.Setup(x => x.MakeAPIRequest(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<object>()))
+                .ReturnsAsync(JsonConvert.SerializeObject(apiResponse));
+            // Act
+            var result = await mockService.Object.FindAssetsBySerialNumber(serialNumber, fabricate, model);
+            // Assert
+            Assert.NotNull(result);
+            Assert.All(result, x => Assert.Equal(serialNumber, x.serial_number));
+            Assert.All(result, x => Assert.Equal(fabricate, x.asset_type.brand));
+        }
+
+        [Fact]
+        public async Task FindAssetsBySerialNumber_ThrowsArgumentException_WhenSerialNumberIsNullOrEmpty()
+        {
+            // Arrange
+            var mockService = new Mock<DigiQuipServices>(
+                _mockConfiguration.Object,
+                _mockDigiQuipAppSettings.Object,
+                _mockDigiQuipAppRepository.Object,
+                _mockTenantsRepository.Object,
+                _mockEquipmentModelRepository.Object,
+                _mockEquipmentRepository.Object,
+                _mockEquipmentFabricateRepository.Object,
+                _mockInspectionRepository.Object,
+                _mockUsersRepository.Object,
+                _mockInspectionDigiQuipRepository.Object,
+                _mockInspectionHistoryRepository.Object,
+                _mockSharePointSettingRepository.Object,
+                _mockSecondarySharePointServices.Object,
+                _mockAzureStorageServices.Object,
+                _mockLogger.Object,
+                _mockMapper.Object
+            );
+            mockService.CallBase = true;
+
+            // Act & Assert
+            await Assert.ThrowsAsync<ArgumentException>(() => mockService.Object.FindAssetsBySerialNumber(null, "brand", "model"));
+            await Assert.ThrowsAsync<ArgumentException>(() => mockService.Object.FindAssetsBySerialNumber("", "brand", "model"));
+        }
+
+        [Fact]
+        public async Task FindAssetsBySerialNumber_ReturnsEmptyList_WhenNoAssetsReturnedFromApi()
+        {
+            // Arrange
+            var serialNumber = "SN123";
+            var fabricate = "BrandA";
+            var model = "Model 1";
+            var apiResponse = new List<DigiQuipAssetWithAssetType>();
+            var accessToken = "accessToken";
+            _mockDigiQuipAppSettings.Setup(x => x.ApiBaseUrl).Returns("https://api.digiquip.com/");
+            _mockDigiQuipAppRepository.Setup(x => x.GetSingle(It.IsAny<Func<DigiQuipConfig, bool>>())).ReturnsAsync(new DigiQuipConfig { AccessToken = accessToken, AppId = "dummy-app-id" });
+
+            var mockService = new Mock<DigiQuipServices>(
+                _mockConfiguration.Object,
+                _mockDigiQuipAppSettings.Object,
+                _mockDigiQuipAppRepository.Object,
+                _mockTenantsRepository.Object,
+                _mockEquipmentModelRepository.Object,
+                _mockEquipmentRepository.Object,
+                _mockEquipmentFabricateRepository.Object,
+                _mockInspectionRepository.Object,
+                _mockUsersRepository.Object,
+                _mockInspectionDigiQuipRepository.Object,
+                _mockInspectionHistoryRepository.Object,
+                _mockSharePointSettingRepository.Object,
+                _mockSecondarySharePointServices.Object,
+                _mockAzureStorageServices.Object,
+                _mockLogger.Object,
+                _mockMapper.Object
+            );
+            mockService.CallBase = true;
+            mockService.Protected().Setup<Task<string>>("GetAccessToken").ReturnsAsync(accessToken);
+            mockService.Setup(x => x.MakeAPIRequest(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<object>()))
+                .ReturnsAsync(JsonConvert.SerializeObject(apiResponse));
+
+            // Act
+            var result = await mockService.Object.FindAssetsBySerialNumber(serialNumber, fabricate, model);
+
+            // Assert
+            Assert.NotNull(result);
+            Assert.Empty(result);
+        }
+
+        [Fact]
+        public async Task FindAssetsBySerialNumber_ReturnsEmptyList_WhenNoAssetsMatchFilter()
+        {
+            // Arrange
+            var serialNumber = "SN123";
+            var fabricate = "BrandA";
+            var model = "Model 1";
+            var apiResponse = new List<DigiQuipAssetWithAssetType>
+            {
+                new DigiQuipAssetWithAssetType { serial_number = "SN999", asset_type = new DigiQuipAssetType { brand = "BrandB", model = "Model 2" } }
+            };
+            var accessToken = "accessToken";
+            _mockDigiQuipAppSettings.Setup(x => x.ApiBaseUrl).Returns("https://api.digiquip.com/");
+            _mockDigiQuipAppRepository.Setup(x => x.GetSingle(It.IsAny<Func<DigiQuipConfig, bool>>())).ReturnsAsync(new DigiQuipConfig { AccessToken = accessToken, AppId = "dummy-app-id" });
+
+            var mockService = new Mock<DigiQuipServices>(
+                _mockConfiguration.Object,
+                _mockDigiQuipAppSettings.Object,
+                _mockDigiQuipAppRepository.Object,
+                _mockTenantsRepository.Object,
+                _mockEquipmentModelRepository.Object,
+                _mockEquipmentRepository.Object,
+                _mockEquipmentFabricateRepository.Object,
+                _mockInspectionRepository.Object,
+                _mockUsersRepository.Object,
+                _mockInspectionDigiQuipRepository.Object,
+                _mockInspectionHistoryRepository.Object,
+                _mockSharePointSettingRepository.Object,
+                _mockSecondarySharePointServices.Object,
+                _mockAzureStorageServices.Object,
+                _mockLogger.Object,
+                _mockMapper.Object
+            );
+            mockService.CallBase = true;
+            mockService.Protected().Setup<Task<string>>("GetAccessToken").ReturnsAsync(accessToken);
+            mockService.Setup(x => x.MakeAPIRequest(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<object>()))
+                .ReturnsAsync(JsonConvert.SerializeObject(apiResponse));
+
+            // Act
+            var result = await mockService.Object.FindAssetsBySerialNumber(serialNumber, fabricate, model);
+
+            // Assert
+            Assert.NotNull(result);
+            Assert.Empty(result);
+        }
+
+        [Fact]
+        public async Task GetAccessToken_ThrowsException_WhenConfigIsNull()
+        {
+            // Arrange
+            _mockDigiQuipAppRepository.Setup(x => x.GetSingle(It.IsAny<Func<DigiQuipConfig, bool>>())).ReturnsAsync((DigiQuipConfig)null);
+            var service = new DigiQuipServices(
+                _mockConfiguration.Object,
+                _mockDigiQuipAppSettings.Object,
+                _mockDigiQuipAppRepository.Object,
+                _mockTenantsRepository.Object,
+                _mockEquipmentModelRepository.Object,
+                _mockEquipmentRepository.Object,
+                _mockEquipmentFabricateRepository.Object,
+                _mockInspectionRepository.Object,
+                _mockUsersRepository.Object,
+                _mockInspectionDigiQuipRepository.Object,
+                _mockInspectionHistoryRepository.Object,
+                _mockSharePointSettingRepository.Object,
+                _mockSecondarySharePointServices.Object,
+                _mockAzureStorageServices.Object,
+                _mockLogger.Object,
+                _mockMapper.Object
+            );
+
+            // Act & Assert
+            await Assert.ThrowsAsync<Exception>(() => service.GetType().GetMethod("GetAccessToken", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).Invoke(service, null) as Task<string>);
+        }
+
+        [Fact]
+        public async Task GetAccessToken_ThrowsException_WhenAppIdIsNullOrEmpty()
+        {
+            // Arrange
+            _mockDigiQuipAppRepository.Setup(x => x.GetSingle(It.IsAny<Func<DigiQuipConfig, bool>>())).ReturnsAsync(new DigiQuipConfig { AppId = null });
+            var service = new DigiQuipServices(
+                _mockConfiguration.Object,
+                _mockDigiQuipAppSettings.Object,
+                _mockDigiQuipAppRepository.Object,
+                _mockTenantsRepository.Object,
+                _mockEquipmentModelRepository.Object,
+                _mockEquipmentRepository.Object,
+                _mockEquipmentFabricateRepository.Object,
+                _mockInspectionRepository.Object,
+                _mockUsersRepository.Object,
+                _mockInspectionDigiQuipRepository.Object,
+                _mockInspectionHistoryRepository.Object,
+                _mockSharePointSettingRepository.Object,
+                _mockSecondarySharePointServices.Object,
+                _mockAzureStorageServices.Object,
+                _mockLogger.Object,
+                _mockMapper.Object
+            );
+
+            // Act & Assert
+            await Assert.ThrowsAsync<Exception>(() => service.GetType().GetMethod("GetAccessToken", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).Invoke(service, null) as Task<string>);
         }
     }
 }

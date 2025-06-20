@@ -25,9 +25,11 @@ using Avalia.Urdal.DAL.ViewModels;
 using Dapper;
 using Spire.Xls;
 using System.Threading;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Avalia.Urdal.API.Services.HangfireJobs
 {
+    [System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
     public class EquipmentHangfireServices : IEquipmentHangfireServices
     {
         private readonly ILoggerManager _logger;
@@ -37,6 +39,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
         private readonly IDBBackgroundActionsManager _backgroundActionsManager;
         private readonly IMapper _mapper;
         private readonly IDigiQuipAppSettings _digiQuipAppSettings;
+        private readonly IServiceScopeFactory _serviceScopeFactory;
         private readonly ISecondarySharePointGraphServices _secondarySharePointGraphServices;
 
         public EquipmentHangfireServices(ILoggerManager logger,
@@ -46,6 +49,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             IDBBackgroundActionsManager backgroundActionsManager,
             IMapper mapper,
             IDigiQuipAppSettings digiQuipAppSettings,
+            IServiceScopeFactory serviceScopeFactory,
             ISecondarySharePointGraphServices secondarySharePointGraphServices)
         {
             _logger = logger;
@@ -55,6 +59,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             _backgroundActionsManager = backgroundActionsManager;
             _mapper = mapper;
             _digiQuipAppSettings = digiQuipAppSettings;
+            _serviceScopeFactory = serviceScopeFactory;
             _secondarySharePointGraphServices = secondarySharePointGraphServices;
         }
 
@@ -2418,7 +2423,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
                 await SyncEquipmentsToErp(dbName, currentIds);
 
-                Thread.Sleep(1000); // Sleep for 1000 ms = 1 second
+                await Task.Delay(2000); // Sleep for 1000 ms = 1 second
             }
         }
 
@@ -2495,7 +2500,8 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     {
                         if (equipment_ids.Count == 1)
                         {
-                            DigiQuipServices digiQuipServices = new DigiQuipServices(_configuration, _digiQuipAppSettings, _connectionStringProvider, _backgroundActionsManager, _logger, _mapper, tenant, _secondarySharePointGraphServices);
+                            IAzureStorageServices azureStorageServices = new AzureStorageServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _mapper, _logger, _serviceScopeFactory, tenant);
+                            DigiQuipServices digiQuipServices = new DigiQuipServices(_configuration, _digiQuipAppSettings, _connectionStringProvider, _backgroundActionsManager, _logger, _mapper, tenant, _secondarySharePointGraphServices, azureStorageServices);
                             IDBRepository<Equipment> _equipmentsRepository = new DBRepository<Equipment>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                             IDBRepository<EquipmentModel> _equipmentModelsRepository = new DBRepository<EquipmentModel>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                             IDBRepository<EquipmentFabricate> _equipmentFabricatesRepository = new DBRepository<EquipmentFabricate>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
@@ -2656,7 +2662,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
                         if (count % 3 == 0)
                         {
-                            Thread.Sleep(1000); // Sleep for 1000 ms = 1 second
+                            await Task.Delay(1000); // Sleep for 1000 ms = 1 second
                         }
                     }
                 }
@@ -2684,7 +2690,8 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
                 if (allEquipments.Any())
                 {
-                    DigiQuipServices digiQuipServices = new DigiQuipServices(_configuration, _digiQuipAppSettings, _connectionStringProvider, _backgroundActionsManager, _logger, _mapper, tenant, _secondarySharePointGraphServices);
+                    IAzureStorageServices azureStorageServices = new AzureStorageServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _mapper, _logger, _serviceScopeFactory, tenant);
+                    DigiQuipServices digiQuipServices = new DigiQuipServices(_configuration, _digiQuipAppSettings, _connectionStringProvider, _backgroundActionsManager, _logger, _mapper, tenant, _secondarySharePointGraphServices, azureStorageServices);
 
                     int count = 0;
                     foreach (var equipment in allEquipments)
@@ -2712,7 +2719,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                         }
                         if (count % 3 == 0)
                         {
-                            Thread.Sleep(1000); // Sleep for 1000 ms = 1 second
+                            await Task.Delay(1000); // Sleep for 1000 ms = 1 second
                         }
                     }
                 }

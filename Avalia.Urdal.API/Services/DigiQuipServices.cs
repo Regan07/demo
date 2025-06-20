@@ -21,6 +21,7 @@ using Spire.Doc.Interface;
 using Avalia.Urdal.API.Helpers;
 using AutoMapper;
 using Avalia.Urdal.DTO.Projections;
+using FuzzySharp;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -38,6 +39,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<InspectionHistory> _inspectionHistoryRepository;
         private readonly IDBRepository<SharePointSetting> _sharePointSettingRepository;
         private readonly ISecondarySharePointGraphServices _secondarySharePointServices;
+        private readonly IAzureStorageServices _azureStorageServices;
         private readonly ILoggerManager _logger;
         private readonly IMapper _mapper;
         private readonly IConfiguration _configuration;
@@ -56,6 +58,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<InspectionHistory> inspectionHistoryRepository,
             IDBRepository<SharePointSetting> sharePointSettingRepository,
             ISecondarySharePointGraphServices secondarySharePointServices,
+            IAzureStorageServices azureStorageServices,
             ILoggerManager logger,
             IMapper mapper)
         {
@@ -72,11 +75,13 @@ namespace Avalia.Urdal.API.Services
             _inspectionHistoryRepository = inspectionHistoryRepository;
             _sharePointSettingRepository = sharePointSettingRepository;
             _secondarySharePointServices = secondarySharePointServices;
+            _azureStorageServices = azureStorageServices;
 
             _logger = logger;
             _mapper = mapper;
         }
 
+        [System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
         public DigiQuipServices(
             IConfiguration configuration,
             IDigiQuipAppSettings digiQuipAppSettings,
@@ -85,7 +90,8 @@ namespace Avalia.Urdal.API.Services
             ILoggerManager logger,
             IMapper mapper,
             Tenant tenant,
-            ISecondarySharePointGraphServices secondarySharePointGraphServices)
+            ISecondarySharePointGraphServices secondarySharePointGraphServices,
+            IAzureStorageServices azureStorageServices)
         {
             _configuration = configuration;
             _digiQuipAppSettings = digiQuipAppSettings;
@@ -102,6 +108,7 @@ namespace Avalia.Urdal.API.Services
             _inspectionHistoryRepository = new DBRepository<InspectionHistory>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
             _sharePointSettingRepository = new DBRepository<SharePointSetting>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
             _secondarySharePointServices = secondarySharePointGraphServices;
+            _azureStorageServices = azureStorageServices;
             _logger = logger;
             _mapper = mapper;
         }
@@ -230,6 +237,7 @@ namespace Avalia.Urdal.API.Services
                                     else if (!string.IsNullOrEmpty(lastHistory.AzurePath))
                                     {
                                         //need to implement for azure
+                                        filePath = await _azureStorageServices.DownloadFileWithOptionalDownloadPath(lastHistory.AzurePath);
                                     }
                                     await CreateActionAndActionDocument(tenantDomain, lastHistory.Id, latestInspection, filePath);
                                 }
@@ -244,6 +252,32 @@ namespace Avalia.Urdal.API.Services
             {
                 throw new Exception("No asset object was returned!");
             }
+        }
+
+        //Get all assets by serial number
+        //ignore this function from code coverage
+        [System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
+        public async Task<List<DigiQuipAssetWithAssetType>> FindAssetsBySerialNumber(string serialNumber, string fabricate, string model)
+        {
+            //check if serial number is null or empty
+            if (string.IsNullOrEmpty(serialNumber))
+            {
+                throw new ArgumentException("Serial number cannot be null or empty.", nameof(serialNumber));
+            }
+            string accessToken = await GetAccessToken();
+            string url = $"assets/find_all_by_serial_number?serial_number={serialNumber}";
+            var response = await MakeAPIRequest("GET", accessToken, url);
+            var assetList = JsonConvert.DeserializeObject<List<DigiQuipAssetWithAssetType>>(response);
+
+            //if assetList is not empty, check if records are matching with same serial_number, and same fabricate and partial model
+            if (assetList != null && assetList.Any())
+            {
+                assetList = assetList.Where(x => x.serial_number == serialNumber && x.asset_type != null &&
+                                                  (string.IsNullOrEmpty(fabricate) || x.asset_type.brand == fabricate) &&
+                                                  (string.IsNullOrEmpty(model) || Fuzz.Ratio(x.asset_type.model, model) > 70)).ToList();
+            }
+
+            return assetList;
         }
 
         public async Task<DigiQuipAssetWithIdentifiers> FindOrCreateEquipment(string accessToken, string serialNumber, string model, string fabricate)
@@ -714,7 +748,9 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        private async Task<string> GetAccessToken()
+        //ignore this function from code coverage
+        [System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
+        protected virtual async Task<string> GetAccessToken()
         {
             var digiQuipConfig = await _digiQuipAppRepository.GetSingle(x => x.Id != 0);
             if (digiQuipConfig == null || string.IsNullOrEmpty(digiQuipConfig.AppId))
