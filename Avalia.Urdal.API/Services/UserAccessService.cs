@@ -69,7 +69,9 @@ namespace Avalia.Urdal.API.Services
 
             //
             string dbName = tenant.DBName;
-            string connString = _configuration[tenant.ConnectionString];
+            string connectionStringId = tenant.ConnectionString;
+            string connString = _connectionStringProvider.GetConnectionString(connectionStringId);
+
             if (string.IsNullOrEmpty(connString))
             {
                 throw new Exception("No connection string found!");
