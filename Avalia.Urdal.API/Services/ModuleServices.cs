@@ -289,6 +289,7 @@ namespace Avalia.Urdal.API.Services
 
             _dbProcedureRepository = new DBProcedureRepository(_configuration, _connectionStringProvider, tenant);
             _pricesCalculationServices = new PricesCalculationServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _logger, tenant);
+            _userAccessServices = new UserAccessService(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
         }
 
         public async Task<Dictionary<string, object>> GetModuleRecordPlaceholderValues(int module, int recordId, int userId, Dictionary<string, string> properties, int parentModuleId = 0, int parentRecordId = 0)
