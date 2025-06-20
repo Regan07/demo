@@ -56,7 +56,7 @@ on:
     types: [labeled, unlabeled, opened, synchronize, reopened]
 
 jobs:
-  enforce-ui-automation:
+  fast-coverage-check:
     runs-on: ubuntu-latest
 
     steps:
