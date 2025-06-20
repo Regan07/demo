@@ -880,6 +880,11 @@ namespace Avalia.Urdal.API.Services
             _customer.WebsiteUrl = customerFromDb.Website;
             _customer.EmailAddress = customerFromDb.Email;
             _customer.InvoiceEmailAddress = customerFromDb.Invoice_Email ?? customerFromDb.Email;
+            _customer.ReminderEmailAddress = _customer.InvoiceEmailAddress;
+            if(string.IsNullOrEmpty(_customer.ReminderEmailAddress))
+            {
+                _customer.ReminderEmailAddress = _customer.EmailAddress;
+            }
             _customer.PhoneNumber = customerFromDb.Phone;
             _customer.PaymentTerms = customerFromDb.PaymentTerm;
 
