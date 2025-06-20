@@ -2414,17 +2414,48 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                                                                                                             && !string.IsNullOrEmpty(x.IntegrationErrorMessage));
             }
             var allEquipmentIds = allEquipments.Where(x => !string.IsNullOrEmpty(x.Barcode) && x.Barcode.Length == 7).Select(x => x.Id).ToList();
-            // Process 10 items at a time
-            int chunkSize = 10;
-            for (int i = 0; i < allEquipmentIds.Count; i += chunkSize)
+
+            var allEquipmentDbModels = await _equipmentsRepository.GetMultiple(x => x.Id != 0 && allEquipmentIds.Contains(x.Id));
+
+                //await SyncEquipmentsToErp(dbName, currentIds);
+            IDBRepository<EquipmentModel> _equipmentModelsRepository = new DBRepository<EquipmentModel>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            IDBRepository<EquipmentFabricate> _equipmentFabricatesRepository = new DBRepository<EquipmentFabricate>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            var allModels = await _equipmentModelsRepository.GetAll();
+            var allFabricates = await _equipmentFabricatesRepository.GetAll();
+
+            if (allEquipmentDbModels.Any())
             {
-                // Get the current chunk
-                var currentIds = allEquipmentIds.GetRange(i, Math.Min(chunkSize, allEquipmentIds.Count - i));
+                IAzureStorageServices azureStorageServices = new AzureStorageServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _mapper, _logger, _serviceScopeFactory, tenant);
+                DigiQuipServices digiQuipServices = new DigiQuipServices(_configuration, _digiQuipAppSettings, _connectionStringProvider, _backgroundActionsManager, _logger, _mapper, tenant, _secondarySharePointGraphServices, azureStorageServices);
 
-                await SyncEquipmentsToErp(dbName, currentIds);
+                int count = 0;
+                foreach (var equipment in allEquipmentDbModels)
+                {
+                    try
+                    {
+                        EquipmentModel equipmentModel = null;
+                        if (equipment.Model_Id != null && equipment.Model_Id != 0)
+                        {
+                            equipmentModel = allModels.FirstOrDefault(x => x.Id == (int)equipment.Model_Id);
+                        }
+                        EquipmentFabricate fabricateModel = null;
+                        if (equipment.Fabricate_Id != null && equipment.Fabricate_Id != 0)
+                        {
+                            fabricateModel = allFabricates.FirstOrDefault(x => x.Id == (int)equipment.Fabricate_Id);
+                        }
 
-                await Task.Delay(2000); // Sleep for 1000 ms = 1 second
+                        await digiQuipServices.SyncEquipment(tenant.Domain, equipment, equipmentModel, fabricateModel);
+                        count++;
+                    }
+                    catch (Exception ex)
+                    {
+                        equipment.IntegrationErrorMessage = CommonHelper.LimitString(ex.Message, 2000);
+                        await _equipmentsRepository.Update(equipment);
+                    }
+                    await Task.Delay(1000); // Sleep for 1000 ms = 1 second
+                }
             }
+            
         }
 
         public async Task SyncEquipmentsToErp(string dbName, List<int> equipment_ids)

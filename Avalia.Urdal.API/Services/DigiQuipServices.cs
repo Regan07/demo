@@ -192,13 +192,29 @@ namespace Avalia.Urdal.API.Services
                 if (!string.IsNullOrEmpty(barcodeValue) && !string.IsNullOrWhiteSpace(barcodeValue))
                 {
                     //19.03.2025 as discussed with Vitali, we will always clear the barcodes then create a new one.
-                    foreach (var identifierObj in digiQuipAssetObj.identifiers)
+                    if (digiQuipAssetObj.identifiers != null && digiQuipAssetObj.identifiers.Count > 0)
                     {
-                        //check if current barcode exists in the array and call the deleteindentifer method
-                        string identityWithDomain = $"{tenantDomain}{equipment.Id.ToString()}";   
-                        if (identifierObj.identity == barcodeValue || identifierObj.identity == equipment.Id.ToString() || identifierObj.identity == identityWithDomain)
+                        foreach (var identifierObj in digiQuipAssetObj.identifiers)
                         {
-                            await DeleteIdentifier(accessToken, identifierObj.identity, identifierObj.source);
+                            //check if current barcode exists in the array and call the deleteindentifer method
+                            string identityWithDomain = $"{tenantDomain}{equipment.Id.ToString()}";
+                            if (identifierObj.identity == barcodeValue || identifierObj.identity == equipment.Id.ToString() || identifierObj.identity == identityWithDomain)
+                            {
+                                await DeleteIdentifier(accessToken, identifierObj.identity, identifierObj.source);
+                            }
+                        }
+                    }
+                    else
+                    {
+                        //check if there is an identifier with digitool's identity and source and delete it
+                        try
+                        {
+                            string identityWithDomain = $"{tenantDomain}{equipment.Id.ToString()}";
+                            await DeleteIdentifier(accessToken, identityWithDomain, _digiQuipAppSettings.Source);
+                        }
+                        catch (Exception ex)
+                        {
+                            _logger.LogError($"Error while deleting identifier with digitool source: {equipment.Id}, {ex.Message}");
                         }
                     }
 
