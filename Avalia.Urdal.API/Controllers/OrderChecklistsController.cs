@@ -431,7 +431,7 @@ namespace Avalia.Urdal.API.Controllers
                 List<EquipmentChecklist> equipmentChecklists = new List<EquipmentChecklist>();
                 if(for_invoice_attachment)
                 {
-                    var equipmentChecklistsEnum = await equipmentChecklistRepository.GetMultiple(x => orderEquipmentIds.Contains(x.Equipment_Id));
+                    var equipmentChecklistsEnum = await equipmentChecklistRepository.GetMultiple(x => orderEquipmentIds.Contains(x.Equipment_Id) && x.Order_Id != null && x.Order_Id == order_id);
                     if(equipmentChecklistsEnum != null)
                     {
                         equipmentChecklists = equipmentChecklistsEnum.ToList();
