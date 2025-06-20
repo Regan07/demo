@@ -175,7 +175,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                             }
 
                             var automatedSmsSentEntryObj = new AutomatedSmsEntry() { OrderId = orderObj.Id, NotifiedTime = DateTime.Now, SmsSettingId = smsSettingObj.Id };
-                            await automatedSmsEntryRepo.Update(automatedSmsSentEntryObj);
+                            await automatedSmsEntryRepo.Add(automatedSmsSentEntryObj);
                         }
                     }
                 }
