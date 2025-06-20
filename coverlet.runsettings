@@ -5,6 +5,12 @@
       <DataCollector friendlyName="XPlat code coverage">
         <Configuration>
           <Format>cobertura</Format>
+          <Functions>
+            <Exclude>
+                <!-- Exclude everthing inside the namesapce "Acme.Foundations.Web.Ext.Helper" --> 
+                <Function>^Avalia.Urdal.BLL.Models\..*</Function> 
+            </Exclude>  
+        </Functions>
         </Configuration>
       </DataCollector>
     </DataCollectors>
