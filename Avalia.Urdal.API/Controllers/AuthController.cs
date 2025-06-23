@@ -82,12 +82,26 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
-        //[Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+        [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
         [Route("test")]
-        public async Task<ActionResult<bool>> Test()//
+        public async Task<ActionResult<bool>> Test(
+            [FromServices] IDigiQuipServices digiquipServices
+
+        )//
         {
             try
             {
+                string accessToken = "eyJhbGciOiJFUzM4NCIsInR5cCI6ImF0K2p3dCIsImtpZCI6IkItWUhKOFQzcFRyRm1vRkx6eHRBUWtkdWNpRjVtQ1JPY2hhYklGVkIwVkEifQ.eyJqdGkiOiJPZ19rQXVyOHYwRWpYbThVY1piSFEiLCJzdWIiOiJjdWNvamRnbGZwbGR6ZWdqODV6dmMiLCJpYXQiOjE3NTA2NTY0OTEsImV4cCI6MTc1MDY2MDA5MSwic2NvcGUiOiJhbGw6ZXZlcnl0aGluZyIsImNsaWVudF9pZCI6ImN1Y29qZGdsZnBsZHplZ2o4NXp2YyIsImlzcyI6Imh0dHBzOi8vbG9naW4uZGlnaXF1aXAuY29tL29pZGMiLCJhdWQiOiJodHRwczovL3JlZ2lzdHJ5Lmt2aXBwLmlvIn0.98QuLRb5yJSCWGRu7_X1f89EoQF1qq0SsKSgccujSSjM2yCY5T7pOXytiYFDXm45HxURDCgCj-Uq_4fbOK9ztZ8OLWGQzF8tvdtXhdix2xAgDUQxIu-e841Wg1XlWvKO";
+                var existingIdentifier = await digiquipServices.GetIdentifier(accessToken, "QCIMEEA", "digiquip_qr");
+                if (existingIdentifier != null
+                                    && existingIdentifier.identity == "QCIMEEA"
+                                    && existingIdentifier.source == "digiquip_qr"
+                                    && existingIdentifier.external_content != null
+                                    && existingIdentifier.external_content.Url != null
+                                    && existingIdentifier.external_content.Url.StartsWith($"https://mob.digitool.no/gantic_no"))
+                {
+                    Console.WriteLine("Identifier found successfully.");
+                }
 
                 var val = EncryptDecryptHelper.Decrypt("gPJ3K/x91BD9Rh8TXGcgnuM+evdiCAS8y4cE9DEKSys=");
 

@@ -318,7 +318,7 @@ namespace Avalia.Urdal.API.Services
             return assetList;
         }
 
-        private async Task<DigiQuipIdentifierWithExternalContent> GetIdentifier(string accessToken, string identityValue, string qrCodeSource)
+        public async Task<DigiQuipIdentifierWithExternalContent> GetIdentifier(string accessToken, string identityValue, string qrCodeSource)
         {
             string url = $"identifiers/{identityValue}?source={qrCodeSource}";
             var response = await MakeAPIRequest("GET", accessToken, url);
