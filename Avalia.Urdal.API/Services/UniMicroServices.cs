@@ -779,7 +779,7 @@ namespace Avalia.Urdal.API.Services
             return lastInvoiceNumber;
         }
 
-        public async Task<UniMicroCurrency> GetCurrency(string currencyCode)
+        public virtual async Task<UniMicroCurrency> GetCurrency(string currencyCode)
         {
             var response = await MakeAPIRequest("GET", $"api/biz/currencycodes?filter=code eq '{currencyCode}'", null);
             if (!string.IsNullOrEmpty(response))
@@ -864,7 +864,7 @@ namespace Avalia.Urdal.API.Services
             return null;
         }
 
-        private async Task<UniMicroInvoiceResponse> createInvoice(Invoice invoice, IEnumerable<InvoiceItem> invoiceItems)
+        protected async Task<UniMicroInvoiceResponse> createInvoice(Invoice invoice, IEnumerable<InvoiceItem> invoiceItems)
         {
             UniMicroInvoice uniMicroInvoice = new UniMicroInvoice();
             if (invoice.Invoice_Date != null)
@@ -1267,7 +1267,7 @@ namespace Avalia.Urdal.API.Services
 
         #endregion Invoice
 
-        private async Task<string> MakeAPIRequest(string method, string url, object formData)
+        protected virtual async Task<string> MakeAPIRequest(string method, string url, object formData)
         {
             try
             {
@@ -1278,10 +1278,10 @@ namespace Avalia.Urdal.API.Services
                 jwtSecurityToken.Payload.TryGetValue("AppFramework", out var baseUrl);
                 jwtSecurityToken.Payload.TryGetValue("companyKey", out var companyKey);
 
-                if (companyKey == null)
-                {
-                    companyKey = "751c432e-b50e-4f6b-b0b9-85f2e9da3356";//Only for local
-                }
+                // if (companyKey == null)
+                // {
+                //     companyKey = "751c432e-b50e-4f6b-b0b9-85f2e9da3356";//Only for local
+                // }
 
                 HttpClient httpClient = new HttpClient();
                 httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", $"{accessToken}");
