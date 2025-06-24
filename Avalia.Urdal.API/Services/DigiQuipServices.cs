@@ -216,6 +216,26 @@ namespace Avalia.Urdal.API.Services
                         {
                             _logger.LogError($"Error while deleting identifier with digitool source: {equipment.Id}, {ex.Message}");
                         }
+                        //check if identifier with barcodeValue exists, with same tenant url and delete it
+                        try
+                        {
+                            //do this if only external_content.Url contains the current domain
+                            string sourceOfDigiquip = "digiquip_qr";
+                            var existingIdentifier = await GetIdentifier(accessToken, barcodeValue, sourceOfDigiquip);
+                            if(existingIdentifier != null
+                                    && existingIdentifier.identity == barcodeValue
+                                    && existingIdentifier.source == sourceOfDigiquip
+                                    && existingIdentifier.external_content != null
+                                    && existingIdentifier.external_content.Url != null
+                                    && existingIdentifier.external_content.Url.StartsWith($"{_configuration["PwaUrl"]}{tenantDomain}"))
+                            {
+                                await DeleteIdentifier(accessToken, barcodeValue, sourceOfDigiquip);
+                            }
+                        }
+                        catch (Exception ex)
+                        {
+                            _logger.LogError($"Error while deleting identifier with barcodeValue: {barcodeValue}, {ex.Message}");
+                        }
                     }
 
                     //create identifier
@@ -230,7 +250,9 @@ namespace Avalia.Urdal.API.Services
                     if (latestInspection != null)
                     {
                         var digiquipInspectionObj = await _inspectionDigiQuipRepository.GetSingle(x => x.InspectionId == latestInspection.Id);
-                        if (digiquipInspectionObj == null)
+                        if (digiquipInspectionObj == null
+                            || string.IsNullOrEmpty(digiquipInspectionObj.DigiQuipId)
+                            || string.IsNullOrEmpty(digiquipInspectionObj.DigiQuipActionDocumentId))
                         {
                             //so it means the inspections is not synced yet, so sync it
                             var inspectionHistories = await _inspectionHistoryRepository.GetMultiple(x => x.Inspection_Id == latestInspection.Id);
@@ -294,6 +316,14 @@ namespace Avalia.Urdal.API.Services
             }
 
             return assetList;
+        }
+
+        private async Task<DigiQuipIdentifierWithExternalContent> GetIdentifier(string accessToken, string identityValue, string qrCodeSource)
+        {
+            string url = $"identifiers/{identityValue}?source={qrCodeSource}";
+            var response = await MakeAPIRequest("GET", accessToken, url);
+            var identifierObj = JsonConvert.DeserializeObject<DigiQuipIdentifierWithExternalContent>(response);
+            return identifierObj;
         }
 
         public async Task<DigiQuipAssetWithIdentifiers> FindOrCreateEquipment(string accessToken, string serialNumber, string model, string fabricate)
