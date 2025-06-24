@@ -15,7 +15,7 @@ BEGIN
 						SET CalculatedLastVisitDate = (Select TOP(1) [Inspection].[Date] FROM [Inspection] 
 														WHERE
 															[Inspection].TypeId = EquipmentInspectionDetail.ControlTypeId
-															AND ([Inspection].Status = 'approved' OR [Inspection].[Status] = 'not_approved' OR [Inspection].Status = 'repaired_approved' OR [Inspection].Status = 'repaired_approved_with_remarks')
+															AND [Inspection].Status IN ('approved',  'not_approved',  'repaired_approved',  'repaired_approved_with_remarks',  'approved_with_remarks')
 															AND [Inspection].EquipmentId = @EquipmentId
 																	Order By [Inspection].[Date] DESC
 														)

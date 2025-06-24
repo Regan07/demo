@@ -23,6 +23,7 @@ using System.Threading.Tasks;
 using Spire.Doc;
 using System.Text;
 using Shark.PdfConvert;
+using System.Text.RegularExpressions;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -264,6 +265,10 @@ namespace Avalia.Urdal.API.Services
             {
                 offerTemplateHeaderFileName = "offerHeader_Ejwiig.txt";
             }
+            else if (systemConfig != null && systemConfig.Offer_Report_Pdf_Template_File_Id == 12)
+            {
+                offerTemplateHeaderFileName = "offerHeader_UrdKlima.txt";
+            }
             var headerTemplatepath = _hostingEnvironment.WebRootPath + "/HeaderTemplates/" + offerTemplateHeaderFileName;
             string headerString = string.Empty;
             if (System.IO.File.Exists(headerTemplatepath))
@@ -321,6 +326,10 @@ namespace Avalia.Urdal.API.Services
                 {
                     offerTemplateFooterFileName = "/OrderPDFTemplates/NosoConfimationReportFooterTemplate.txt";
                 }
+                else if (systemConfig.Offer_Report_Pdf_Template_File_Id == 12)
+                {
+                    offerTemplateFooterFileName = "/InvoicePDFTemplates/PdfFooterTemplate_UrdKlima.txt";
+                }
             }
 
             var domain = _authServices.GetDomain();
@@ -343,8 +352,15 @@ namespace Avalia.Urdal.API.Services
                 generalSetting = new CommonSetting();
             }
 
+            if (!string.IsNullOrEmpty(generalSetting.Post_Address))
+            {
+                generalSetting.Post_Address = Regex.Replace(generalSetting.Post_Address, @"\r\n?|\n", "<br />");
+            }
+
             footerText = footerText.Replace("{{phone}}", generalSetting.ContactTelephone);
-            footerText = footerText.Replace("{{company_information}}", generalSetting.Company_Information);
+            string companyInformation = (!string.IsNullOrEmpty(generalSetting.Company_Information) ? generalSetting.Company_Information.Replace("\n", "<br />") : "");
+
+            footerText = footerText.Replace("{{company_information}}", companyInformation);
             footerText = footerText.Replace("{{post_address}}", generalSetting.Post_Address);
             footerText = footerText.Replace("{{email}}", generalSetting.ContactEmail);
             footerText = footerText.Replace("{{vat}}", generalSetting.VAT);

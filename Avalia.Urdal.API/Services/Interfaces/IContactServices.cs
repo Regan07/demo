@@ -14,7 +14,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<string> ExportAsXlsx(IEnumerable<ContactPaginationModel> contacts);
         Task ImportContactsFromExcel(string filePath);
         Task UpdateDefaultListItem(Contact obj);
-        Task<bool> ReassignContactToNewCompany(int contactId);
         Task<List<ContactDuplicateEmail>> GetCustomerContactEmailDuplicates(int customerId);
     }
 }

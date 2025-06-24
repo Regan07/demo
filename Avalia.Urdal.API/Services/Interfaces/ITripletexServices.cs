@@ -20,7 +20,10 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<TripletexDepartment> AddOrUpdateDepartment(Department digitoolDepartment);
 
         Task<TripletexProject> SyncProject(Project project);
+        Task<TripletexProject> SyncProjectFromOrder(Order order);
         Task SyncProjectFromTripletex(TripletexProjectWithContact item);
+        Task DeleteProjectForOrder(Order order);
+
         Task DeleteProject(Project project);
 
         Task DeleteCustomer(Customer customer);

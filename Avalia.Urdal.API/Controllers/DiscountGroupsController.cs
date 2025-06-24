@@ -165,14 +165,6 @@ namespace Avalia.Urdal.API.Controllers
             await syncForIntegrations.SyncAllCustomerPriorityAsCatalogs();
         }
 
-        [HttpGet("has_pending_catalogs_to_shopify")]
-        public async Task<bool> HasAnyPendingCatalogs()
-        {
-            var allPriorities = await _customerPriorityRepo.GetMultiple(x => (x.ShopifyPriceListId == null || x.ShopifyPriceListId == 0) || (x.ShopifyCatalogId == null || x.ShopifyCatalogId == 0));
-            if (allPriorities == null) return true;
-            return allPriorities.Any();
-        }
-
         [HttpPost]
         [Route("bulk_save")]
         public async Task<ActionResult<bool>> BulkSave([FromBody] DiscountGroupModel discountGroupModel,

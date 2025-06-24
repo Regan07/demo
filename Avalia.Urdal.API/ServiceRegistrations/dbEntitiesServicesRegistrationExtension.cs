@@ -53,6 +53,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IDBRepository<ShiftSetting>, DBRepository<ShiftSetting>>();
             services.AddScoped<IPDOData<ShiftSetting>, PDOData<ShiftSetting>>();
+            
+            services.AddScoped<IDBRepository<AutomatedSmsEntry>, DBRepository<AutomatedSmsEntry>>();
+            services.AddScoped<IPDOData<AutomatedSmsEntry>, PDOData<AutomatedSmsEntry>>();
 
             services.AddScoped<IDBRepository<ChecklistBackgroundJob>, DBRepository<ChecklistBackgroundJob>>();
             services.AddScoped<IPDOData<ChecklistBackgroundJob>, PDOData<ChecklistBackgroundJob>>();
@@ -1139,6 +1142,16 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IDBRepository<ShopifyProductVariant>, DBRepository<ShopifyProductVariant>>();
             services.AddScoped<IPDOData<ShopifyProductVariant>, PDOData<ShopifyProductVariant>>();
+
+            services.AddScoped<IDBRepository<DBAuditLogArchive>, DBRepository<DBAuditLogArchive>>();
+
+            services.AddScoped<IDBRepository<DAL.Models.AvaliaTransparencyConfiguration>, DBRepository<DAL.Models.AvaliaTransparencyConfiguration>>();
+            services.AddScoped<IDBRepository<CustomerIntegrationReference>, DBRepository<CustomerIntegrationReference>>();
+
+            services.AddScoped<IDBRepository<OrderIntegrationReference>, DBRepository<OrderIntegrationReference>>();
+
+            services.AddScoped<IDBRepository<ModuleFoldersForDMS>, DBRepository<ModuleFoldersForDMS>>();
+            services.AddScoped<IPDOData<ModuleFoldersForDMS>, PDOData<ModuleFoldersForDMS>>();
         }
     }
 }

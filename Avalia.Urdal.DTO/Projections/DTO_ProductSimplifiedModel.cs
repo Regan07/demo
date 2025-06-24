@@ -207,8 +207,12 @@ namespace Avalia.Urdal.DTO.Projections
     {
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? SalesPrice { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? SalesPriceIncVat { get; set; }
         public virtual int? EarningGroupId { get; set; }
         public virtual long? ShopifyId { get; set; }
         public virtual long? ShopifyVarientId { get; set; }
+        public virtual int? VATId { get; set; }
     }
 }

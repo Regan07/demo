@@ -37,6 +37,7 @@ BEGIN
 
 		InvCus.Name as InvoiceToName,
 		InvCus.Custom_Number as InvoiceTo_Custom_Number,
+		InvCus.OrganizationNumber as InvoiceTo_OrganizationNumber,
 		OrderCategory.Name as CategoryName,
 
 		OrderType.Name as TypeName,

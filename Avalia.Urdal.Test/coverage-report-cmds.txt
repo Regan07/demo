@@ -1,0 +1,10 @@
+﻿//To Run Stryker.Net reportAdd commentMore actions
+dotnet stryker
+
+
+//To take code coverage
+dotnet test --collect:"XPlat Code Coverage"
+
+
+//To test coverage locally
+./scripts/pre-pr-coverage-check.sh

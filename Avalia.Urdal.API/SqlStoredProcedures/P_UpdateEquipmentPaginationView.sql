@@ -106,6 +106,7 @@ BEGIN
 			Equipment.Model_Id,
 			Equipment.Fabricate_Id,
 			Equipment.Status_Id,
+			Equipment.Swl,
 			
 			Equipment.EquipmentAreaId,
 			EquipmentArea.Name As EquipmentAreaName,
@@ -283,6 +284,7 @@ BEGIN
 
 			Target.Model_Id = Source.Model_Id,
 			Target.Fabricate_Id = Source.Fabricate_Id,
+			Target.Swl = Source.Swl,
 			Target.Status_Id = Source.Status_Id,
 
 			Target.Refrigerant_Name = Source.Refrigerant_Name,
@@ -339,7 +341,7 @@ BEGIN
 			
 			Building_Id, FollowUp, Year, 
 			Pnr, RentalPercentage, AnsweredMessage, 
-			Model_Id, Fabricate_Id, Status_Id, 
+			Model_Id, Fabricate_Id, Swl, Status_Id, 
 
 			Refrigerant_Name, EquipmentAreaId, EquipmentAreaName, 
 			Responsible_Id, Responsible_Name, ServiceContractId,
@@ -367,7 +369,7 @@ BEGIN
 			
 			Source.Building_Id, Source.FollowUp, Source.Year, 
 			Source.Pnr, Source.RentalPercentage, Source.AnsweredMessage, 
-			Source.Model_Id, Source.Fabricate_Id, Source.Status_Id,
+			Source.Model_Id, Source.Fabricate_Id, Source.Swl, Source.Status_Id,
 
 			Source.Refrigerant_Name, Source.EquipmentAreaId, Source.EquipmentAreaName, 
 			Source.Responsible_Id, Source.Responsible_Name, Source.ServiceContractId,

@@ -143,6 +143,7 @@ namespace Avalia.Urdal.BLL.Models
 
         public string SharePoint_Id { get; set; }
         public int? Responsible_Id { get; set; }
+        public string ResponsibleName { get; set; }
         public string Participant { get; set; }
         public int? ProjectLead_Id { get; set; }
         public string ProjectLeadName { get; set; }

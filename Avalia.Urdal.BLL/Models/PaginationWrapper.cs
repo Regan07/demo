@@ -37,6 +37,8 @@ namespace Avalia.Urdal.BLL.Models
         public DateTime? To_Date { get; set; }
         public int? ZipFrom { get; set; }
         public int? ZipTo { get; set; }
+        public int? ServiceIntervalFrom { get; set; }
+        public int? ServiceIntervalTo { get; set; }
     }
 
     public class SmsSentTrackPaginationRequest : PaginationRequest
@@ -298,6 +300,13 @@ namespace Avalia.Urdal.BLL.Models
 
         public DateTime? LastNoteAddedAt_From { get; set; }
         public DateTime? LastNoteAddedAt_To { get; set; }
+        public DateTime? LastInvoiceDateFrom { get; set; }
+        public DateTime? LastInvoiceDateTo { get; set; }
+        public DateTime? LastServiceDateFrom { get; set; }
+        public DateTime? LastServiceDateTo { get; set; }
+        public DateTime? NextServiceDateFrom { get; set; }
+        public DateTime? NextServiceDateTo { get; set; }
+        public List<int> LatestBookingStatus { get; set; }
 
     }
 
