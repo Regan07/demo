@@ -210,7 +210,7 @@ namespace Avalia.Urdal.API.Controllers
                                             {
                                                 phoneNumbers.Add(new CustomerPhoneNumber()
                                                 {
-                                                    Name = obj.Name,
+                                                    Name = obj.Name ?? string.Empty,
                                                     PhoneNumber = obj.Phone,
                                                     DialCode = string.IsNullOrEmpty(obj.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : obj.Phone_Dialcode,
                                                     IsCustomer = true
