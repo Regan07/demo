@@ -219,22 +219,23 @@ namespace Avalia.Urdal.API.Controllers
                                                 });
                                             }
 
-                                            var contacts = await contactRepo.GetMultiple(x => x.Customer_Id == obj.Id);
-                                            if (contacts != null && contacts.Any())
+                                        }
+                                    }
+
+                                    var contacts = await contactRepo.GetMultiple(x => x.Customer_Id == orderObj.CustomerId);
+                                    if (contacts != null && contacts.Any())
+                                    {
+                                        foreach (var contact in contacts)
+                                        {
+                                            if (!string.IsNullOrEmpty(contact.MobilePhone))
                                             {
-                                                foreach (var contact in contacts)
+                                                phoneNumbers.Add(new CustomerPhoneNumber()
                                                 {
-                                                    if (!string.IsNullOrEmpty(contact.MobilePhone))
-                                                    {
-                                                        phoneNumbers.Add(new CustomerPhoneNumber()
-                                                        {
-                                                            Name = contact.FirstName + " " + contact.LastName,
-                                                            PhoneNumber = contact.MobilePhone,
-                                                            DialCode = string.IsNullOrEmpty(contact.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : contact.Phone_Dialcode,
-                                                            IsCustomer = false
-                                                        });
-                                                    }
-                                                }
+                                                    Name = contact.FirstName + " " + contact.LastName,
+                                                    PhoneNumber = contact.MobilePhone,
+                                                    DialCode = string.IsNullOrEmpty(contact.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : contact.Phone_Dialcode,
+                                                    IsCustomer = false
+                                                });
                                             }
                                         }
                                     }
@@ -261,7 +262,7 @@ namespace Avalia.Urdal.API.Controllers
                                         });
                                     }
 
-                                    var contacts = await contactRepo.GetMultiple(x => x.Customer_Id == obj.Id);
+                                    var contacts = await contactRepo.GetMultiple(x => x.Customer_Id == offerObj.Customer_Id);
                                     if (contacts != null && contacts.Any())
                                     {
                                         foreach (var contact in contacts)
@@ -301,7 +302,7 @@ namespace Avalia.Urdal.API.Controllers
                                         });
                                     }
 
-                                    var contacts = await contactRepo.GetMultiple(x => x.Customer_Id == obj.Id);
+                                    var contacts = await contactRepo.GetMultiple(x => x.Customer_Id == equipmentObj.Customer_Id);
                                     if (contacts != null && contacts.Any())
                                     {
                                         foreach (var contact in contacts)
@@ -346,7 +347,7 @@ namespace Avalia.Urdal.API.Controllers
                                         });
                                     }
 
-                                    var contacts = await contactRepo.GetMultiple(x => x.Customer_Id == obj.Id);
+                                    var contacts = await contactRepo.GetMultiple(x => x.Customer_Id == invoiceObj.Customer_Id);
                                     if (contacts != null && contacts.Any())
                                     {
                                         foreach (var contact in contacts)
