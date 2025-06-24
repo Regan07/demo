@@ -80,6 +80,66 @@ namespace Avalia.Urdal.BLL.Models
         public bool? canDelete { get; set; }
     }
 
+    public class ShopifyCustomerResponse
+    {
+        public List<ShopifyAddress> addresses { get; set; }
+        public string created_at { get; set; }
+        public string currency { get; set; }
+        public ShopifyAddress default_address { get; set; }
+        public string email { get; set; }
+        public string first_name { get; set; }
+        public string multipass_identifier { get; set; }
+        public string last_name { get; set; }
+        public long? last_order_id { get; set; }
+        public string last_order_name { get; set; }
+        public string note { get; set; }
+        public int? orders_count { get; set; }
+        public string phone { get; set; }
+        public string state { get; set; }
+        public string tags { get; set; }
+        public bool tax_exempt { get; set; }
+        public List<string> tax_exemptions { get; set; }
+        public string total_spent { get; set; }
+        public string updated_at { get; set; }
+        public bool verified_email { get; set; }
+        public object sms_marketing_consent { get; set; }
+        public object metafields { get; set; }
+        public EmailMarketingConsent email_marketing_consent { get; set; }
+        public long id { get; set; }
+        public string admin_graphql_api_id { get; set; }
+    }
+
+    public class ShopifyAddress
+    {
+        public string address1 { get; set; }
+        public string address2 { get; set; }
+        public string city { get; set; }
+        public string company { get; set; }
+        public string country { get; set; }
+        public string country_code { get; set; }
+        public string country_name { get; set; }
+        public bool @default { get; set; }
+        public string first_name { get; set; }
+        public string last_name { get; set; }
+        public double? latitude { get; set; }
+        public double? longitude { get; set; }
+        public string name { get; set; }
+        public string phone { get; set; }
+        public string province { get; set; }
+        public string province_code { get; set; }
+        public string zip { get; set; }
+        public long id { get; set; }
+        public string admin_graphql_api_id { get; set; }
+    }
+
+    public class EmailMarketingConsent
+    {
+        public string state { get; set; }
+        public string opt_in_level { get; set; }
+        public string consent_updated_at { get; set; }
+    }
+
+
     public class ShopifyCompany
     {
         public string id { get; set; }
@@ -338,6 +398,49 @@ namespace Avalia.Urdal.BLL.Models
         public string Email { get; set; }
         public string Customer_Id { get; set; }
         public string CustomerName { get; set; }
+    }
+
+    public class ShopifyOrderItemPricing
+    {
+        public decimal SalePrice { get; set; }
+        public decimal VATPercent { get; set; }
+    }
+
+    public class ShopifyShippingPricing
+    {
+        public decimal PriceIncVat { get; set; }
+        public decimal VATPercent { get; set; }
+        public decimal NetAmount { get; set; }
+    }
+
+    public class ShopifyCustomerInputDto
+    {
+        public long? ShopifyId { get; set; }
+        public string Email { get; set; }
+        public string Phone { get; set; }
+        public string FirstName { get; set; }
+        public string LastName { get; set; }
+        public string Note { get; set; }
+        public string CustomerPriority { get; set; }
+        public List<CustomerAddress> Addresses { get; set; }
+    }
+
+    public class ShopifyCustomerCreateResult
+    {
+        public long? ShopifyId { get; set; }
+        public List<string> Errors { get; set; } = new();
+    }
+
+    public class ContactIntegrationError
+    {
+        public int ContactId { get; set; }
+        public string Name { get; set; }
+        public List<string> Errors { get; set; }
+    }
+
+    public class CustomerIntegrationErrorMessage
+    {
+        public List<ContactIntegrationError> Contacts { get; set; } = new();
     }
 
 }
