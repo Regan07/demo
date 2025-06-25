@@ -316,15 +316,15 @@ namespace Avalia.Urdal.API.Controllers
             return true;
         }
 
-        [HttpPost]
-        [Route("copy_all_chemicallist_to_another_tenant")]
-        public async Task<ActionResult<bool>> CopyAllChemicalListToAnotherTenant(
-            [FromServices] IChemicalListServices chemicalListServices,
-            CopyModelFromTenantToTenant model)
-        {
-            await chemicalListServices.CopyChecklistsToAnotherTenant(model);
-            return true;
-        }
+        //[HttpPost]
+        //[Route("copy_all_chemicallist_to_another_tenant")]
+        //public async Task<ActionResult<bool>> CopyAllChemicalListToAnotherTenant(
+        //    [FromServices] IChemicalListServices chemicalListServices,
+        //    CopyModelFromTenantToTenant model)
+        //{
+        //    await chemicalListServices.CopyChecklistsToAnotherTenant(model);
+        //    return true;
+        //}
 
         private async Task updateSystemConfigurationAndIntegrations(TenantViewModel model, Tenant tenant)
         {
