@@ -12,6 +12,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
         private readonly IProductsToBePickedHangfireServices _productsToBePickedHangfireServices;
         private readonly IChecklistBackgroundJobHangfireServices _checklistBackgroundJobHangfireServices;
         private readonly IOrderRecurringJobServices _orderRecurringJobServices;
+        private readonly ITimerRecurringJobServices _timerRecurringJobServices;
 
         public RecurringJobServices(IBoligmappaTokenServices boligmappaTokenServices, 
                                     ISharepointTokenRenewalServices sharepointTokenRenewalServices, 
@@ -20,7 +21,8 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                     IEquipmentRecurringHangfireServices equipmentRecurringHangfireServices,
                                     IProductsToBePickedHangfireServices productsToBePickedHangfireServices,
                                     IChecklistBackgroundJobHangfireServices checklistBackgroundJobHangfireServices,
-                                    IOrderRecurringJobServices orderRecurringJobServices)
+                                    IOrderRecurringJobServices orderRecurringJobServices,
+                                    ITimerRecurringJobServices timerRecurringJobServices)
         {
             _boligmappaTokenServices = boligmappaTokenServices;
             _sharepointTokenRenewalServices = sharepointTokenRenewalServices;
@@ -30,6 +32,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             _productsToBePickedHangfireServices = productsToBePickedHangfireServices;
             _checklistBackgroundJobHangfireServices = checklistBackgroundJobHangfireServices;
             _orderRecurringJobServices = orderRecurringJobServices;
+            _timerRecurringJobServices = timerRecurringJobServices;
         }
 
         // This method will be called by Hangfire at the specified interval
@@ -76,6 +79,11 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
         public void SendProductsToBePicked()
         {
             _productsToBePickedHangfireServices.AvailableStockNotificationViaHangfire();
+        }
+
+        public void CloseAllOpenTimerForAllTenants()
+        {
+            _timerRecurringJobServices.CloseAllOpenTimerForAllTenants();
         }
     }
 }
