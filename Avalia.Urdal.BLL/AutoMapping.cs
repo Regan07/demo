@@ -114,6 +114,8 @@ namespace Avalia.Urdal.BLL
             CreateMap<ShopifyProductVariant, ShopifyVariantModel>();
 
             CreateMap<AvaliaTransparencySupplier, AvaliaTransparencySupplierForUpdate>();
+
+            CreateMap<DAL.Models.Timer, TimerWithDateTimeNow>();
         }
     }
 }

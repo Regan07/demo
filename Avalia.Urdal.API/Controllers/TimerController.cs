@@ -1,7 +1,9 @@
-﻿using Avalia.Urdal.API.Filters;
+﻿using AutoMapper;
+using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Services;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.BLL.Models;
+using Avalia.Urdal.BLL.Models.Production;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
@@ -10,6 +12,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
+using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 
@@ -116,16 +119,28 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("toggle")]
-        public async Task<ActionResult<Timer>> Toggle(TimerCheckRequest request)
+        public async Task<ActionResult<TimerWithDateTimeNow>> Toggle([FromServices] IMapper mapper, TimerCheckRequest request)
         {
-            return await _timerServices.ToggleTimer(request.ModuleId, request.RecordId, request.UserId, request.StoppedBySystem ?? false);
+            var obj = await _timerServices.ToggleTimer(request.ModuleId, request.RecordId, request.UserId, request.StoppedBySystem ?? false);
+            var data = mapper.Map<TimerWithDateTimeNow>(obj);
+            if (data != null)
+            {
+                data.DateTimeNow = DateTime.Now;
+            }
+            return data;
         }
 
         [HttpPost]
         [Route("check")]
-        public async Task<ActionResult<Timer>> Check(TimerCheckRequest request)
+        public async Task<ActionResult<TimerWithDateTimeNow>> Check([FromServices] IMapper mapper, TimerCheckRequest request)
         {
-            return await _timerServices.HaveActiveTimer(request.UserId);
+            var obj = await _timerServices.HaveActiveTimer(request.UserId);
+            var data = mapper.Map<TimerWithDateTimeNow>(obj);
+            if (data != null)
+            {
+                data.DateTimeNow = DateTime.Now;
+            }
+            return data;
         }
     }
 }
