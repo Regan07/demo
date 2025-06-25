@@ -8,6 +8,7 @@
 	@revision_from varchar(50),
     @revision_to varchar(50),
 	@supplierid int,
+	@substitutionStateFilter varchar(50),
 	@riskIds varchar(max),
 	@dangerIds varchar(max),
 	@categoryIds varchar(max)
@@ -39,6 +40,7 @@ BEGIN
 	LEFT JOIN Customer ON ChemicalList.SupplierId = Customer.Id
 	WHERE 
 	(@supplierid = 0 OR @supplierid = ChemicalList.SupplierId) -- supplier filter
+	AND (@substitutionStateFilter = '' OR ChemicalList.SubstitutionState = @substitutionStateFilter)
 	AND (@riskIds = '' OR ((SELECT COUNT(*) FROM (SELECT value FROM OPENJSON(@riskIds) 
 								INTERSECT 
 								SELECT value FROM OPENJSON([ChemicalList].Risk_Ids)) AS common_values) > 0)) -- risk filter
