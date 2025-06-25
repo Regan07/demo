@@ -1,7 +1,4 @@
-﻿using Avalia.Urdal.DAL.Models;
-using Microsoft.Graph;
-
-namespace Avalia.Urdal.BLL.Models
+﻿namespace Avalia.Urdal.BLL.Models
 {
     public class TimerCheckRequest
     {
@@ -9,5 +6,10 @@ namespace Avalia.Urdal.BLL.Models
         public int RecordId { get; set; }
         public int UserId { get; set; }
         public bool? StoppedBySystem { get; set; }
+    }
+
+    public class TimerWithDateTimeNow : DAL.Models.Timer
+    {
+        public DateTime? DateTimeNow { get; set; }
     }
 }
