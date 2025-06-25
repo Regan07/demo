@@ -576,5 +576,9 @@ namespace Avalia.Urdal.BLL.Models
 
         // Equipment
         public const int MAX_EQUIPMENT_EXPORT_LIMIT = 501;
+
+        // Timer Status
+        public const int TIMER_STATUS_ACTIVE = 1;
+        public const int TIMER_STATUS_INACTIVE = 0;
     }
 }

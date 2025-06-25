@@ -1,0 +1,143 @@
+﻿using Avalia.Urdal.API.Helpers;
+using Avalia.Urdal.API.Services.HangfireJobs;
+using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
+using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.BLL.Models;
+using Avalia.Urdal.DAL;
+using Avalia.Urdal.DAL.AdminModels;
+using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
+using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO.Projections;
+using Azure.Storage.Files.Shares;
+using Dapper;
+using Microsoft.Extensions.Configuration;
+using Microsoft.IdentityModel.Tokens;
+using Microsoft.SharePoint.Client.RecordsRepository;
+using Newtonsoft.Json;
+using OfficeOpenXml;
+using PdfSharp.Pdf.Content.Objects;
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text.RegularExpressions;
+using System.Threading.Tasks;
+
+namespace Avalia.Urdal.API.Services
+{
+    public class TimerServices : ITimerServices
+    {
+        private readonly IConfiguration _configuration;
+        private readonly IDBRepository<Timer> _timerRepository;
+        private readonly IDBRepository<TimeRange> _timeRangeRepository;
+        private readonly IDBRepository<Hour> _hourRepository;
+        private readonly IDBRepository<SystemConfiguration> _systemConfigRepository;
+
+        public TimerServices(
+            IConfiguration configuration,
+            IDBRepository<Timer> timerRepository,
+            IDBRepository<TimeRange> timeRangeRepository,
+            IDBRepository<Hour> hourRepository,
+            IDBRepository<SystemConfiguration> systemConfigRepository
+        )
+        {
+            _configuration = configuration;
+            _timerRepository = timerRepository;
+            _timeRangeRepository = timeRangeRepository;
+            _hourRepository = hourRepository;
+            _systemConfigRepository = systemConfigRepository;
+        }
+
+        public async Task<Timer> HaveActiveTimer(int userId)
+        {
+            var obj = await _timerRepository.GetSingle(t => t.UserId == userId && t.Status == Constants.TIMER_STATUS_ACTIVE);
+            return obj;
+        }
+
+        public async Task<Timer> ToggleTimer(int moduleId, int recordId, int userId, bool stoppedBySystem)
+        {
+            var activeTimerObj = await HaveActiveTimer(userId);
+
+            if (activeTimerObj == null)
+            {
+                var timerObj = new Timer();
+                timerObj.ModuleId = moduleId;
+                timerObj.RecordId = recordId;
+                timerObj.UserId = userId;
+                timerObj.DateTimeStart = DateTime.Now;
+                timerObj.Status = Constants.TIMER_STATUS_ACTIVE;
+                return await _timerRepository.Add(timerObj);
+            }
+            else
+            {
+                activeTimerObj.DateTimeEnd = DateTime.Now;
+                activeTimerObj.Status = Constants.TIMER_STATUS_INACTIVE;
+                var obj = await _timerRepository.Update(activeTimerObj);
+                await LogHours(obj, stoppedBySystem);
+                return obj;
+            }
+        }
+
+        private async Task<bool> LogHours(Timer timer, bool stoppedBySystem)
+        {
+            if (timer == null || timer.DateTimeStart == null || timer.DateTimeEnd == null)
+                return false;
+
+            var start = timer.DateTimeStart.Value;
+            var end = timer.DateTimeEnd.Value;
+
+            // Get all time ranges
+            var allRanges = await _timeRangeRepository.GetAll();
+
+            foreach (var tr in allRanges)
+            {
+                // Parse FromTime and ToTime as TimeSpan
+                if (!TimeSpan.TryParse(tr.FromTime, out var fromTime) || !TimeSpan.TryParse(tr.ToTime, out var toTime))
+                    continue; // skip invalid time ranges
+
+                // Build DateTime for this day
+                var rangeStart = start.Date.Add(fromTime);
+                var rangeEnd = start.Date.Add(toTime);
+
+                // If ToTime is less than FromTime, it means the range crosses midnight
+                if (toTime < fromTime)
+                    rangeEnd = rangeEnd.AddDays(1);
+
+                // Calculate overlap
+                var overlapStart = start > rangeStart ? start : rangeStart;
+                var overlapEnd = end < rangeEnd ? end : rangeEnd;
+
+                if (overlapEnd > overlapStart)
+                {
+                    var duration = (overlapEnd - overlapStart).TotalHours;
+
+                    if (timer.ModuleId == (int)ModuleIdConstants.ORDER) {
+                        var hour = new Hour
+                        {
+                            Order_Id = timer.RecordId,
+                            User_Id = timer.UserId,
+                            Work_Id = tr.WorkTypeId,
+                            Start_Date = overlapStart,
+                            End_Date = overlapEnd,
+                            Amount = (decimal?)duration,
+                            To_Invoice = (decimal?)duration,
+                            Created_At = DateTime.Now,
+                            Updated_At = DateTime.Now,
+                            CreatedBy = timer.UserId,
+                            Updated_By = timer.UserId,
+                            Break_Hr = 0,
+                            State = Constants.HOUR_STATE_NOT_DELIVERED,
+                            Type = Constants.HOUR_TYPE_WORKING,
+                            StoppedBySystem = stoppedBySystem
+                        };
+
+                        await _hourRepository.Add(hour);
+                    }
+                }
+            }
+
+            return true;
+        }
+    }
+}
