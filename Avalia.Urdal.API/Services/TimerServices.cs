@@ -1,10 +1,12 @@
-﻿using Avalia.Urdal.API.Helpers;
+﻿using AutoMapper;
+using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Services.HangfireJobs;
 using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.AdminModels;
+using Avalia.Urdal.DAL.DBBackgroundActions;
 using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
@@ -17,6 +19,7 @@ using Microsoft.SharePoint.Client.RecordsRepository;
 using Newtonsoft.Json;
 using OfficeOpenXml;
 using PdfSharp.Pdf.Content.Objects;
+using ProcessDrive.Libs.PDOData;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -29,6 +32,9 @@ namespace Avalia.Urdal.API.Services
     public class TimerServices : ITimerServices
     {
         private readonly IConfiguration _configuration;
+        private readonly IConnectionStringProvider _connectionStringProvider;
+        private readonly IDBBackgroundActionsManager _backgroundActionsManager;
+
         private readonly IDBRepository<Timer> _timerRepository;
         private readonly IDBRepository<TimeRange> _timeRangeRepository;
         private readonly IDBRepository<Hour> _hourRepository;
@@ -47,6 +53,22 @@ namespace Avalia.Urdal.API.Services
             _timeRangeRepository = timeRangeRepository;
             _hourRepository = hourRepository;
             _systemConfigRepository = systemConfigRepository;
+        }
+
+        public TimerServices(
+            IConfiguration configuration,
+            IConnectionStringProvider connectionStringProvider,
+            IDBBackgroundActionsManager backgroundActionsManager,
+            Tenant tenant
+        )
+        {
+            _configuration = configuration;
+            _connectionStringProvider = connectionStringProvider;
+            _backgroundActionsManager = backgroundActionsManager;
+            _timerRepository = new DBRepository<Timer>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _timeRangeRepository = new DBRepository<TimeRange>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant); ;
+            _hourRepository = new DBRepository<Hour>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant); ;
+            _systemConfigRepository = new DBRepository<SystemConfiguration>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant); ;
         }
 
         public async Task<Timer> HaveActiveTimer(int userId)
@@ -74,12 +96,12 @@ namespace Avalia.Urdal.API.Services
                 activeTimerObj.DateTimeEnd = DateTime.Now;
                 activeTimerObj.Status = Constants.TIMER_STATUS_INACTIVE;
                 var obj = await _timerRepository.Update(activeTimerObj);
-                await LogHours(obj, stoppedBySystem);
+                await LogHours(_timeRangeRepository, _hourRepository, obj, stoppedBySystem);
                 return obj;
             }
         }
 
-        private async Task<bool> LogHours(Timer timer, bool stoppedBySystem)
+        public async Task<bool> LogHours(IDBRepository<TimeRange> timeRangeRepository, IDBRepository<Hour> hourRepository, Timer timer, bool stoppedBySystem)
         {
             if (timer == null || timer.DateTimeStart == null || timer.DateTimeEnd == null)
                 return false;
@@ -88,7 +110,7 @@ namespace Avalia.Urdal.API.Services
             var end = timer.DateTimeEnd.Value;
 
             // Get all time ranges
-            var allRanges = await _timeRangeRepository.GetAll();
+            var allRanges = await timeRangeRepository.GetAll();
 
             foreach (var tr in allRanges)
             {
@@ -132,7 +154,7 @@ namespace Avalia.Urdal.API.Services
                             StoppedBySystem = stoppedBySystem
                         };
 
-                        await _hourRepository.Add(hour);
+                        await hourRepository.Add(hour);
                     }
                 }
             }
