@@ -3879,6 +3879,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Risk_Ids { get; set; }
         public virtual string Category_Ids { get; set; }
         public virtual string Danger_Ids { get; set; }
+        public virtual string SubstitutionComment { get; set; }
+        public virtual string SubstitutionState { get; set; }
     }
 
     /// <summary>

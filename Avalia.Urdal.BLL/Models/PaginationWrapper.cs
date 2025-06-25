@@ -372,6 +372,7 @@ namespace Avalia.Urdal.BLL.Models
     public class ChemicalListPaginationRequest : PaginationRequest
     {
         public int supplierid { get; set; }
+        public string SubstitutionStateFilter { get; set; }
         public DateTime? Revision_From { get; set; }
         public DateTime? Revision_To { get; set; }
         public List<int> Risk_Ids { get; set; }
