@@ -1263,7 +1263,9 @@ namespace Avalia.Urdal.API.Services
                     }
                 }
 
-                if (orderProduct.Vat != null && orderProduct.Vat != 0)
+                bool allowVatZeroFromShopify = orderProduct.ShopifyId != null && orderProduct.ShopifyId > 0;
+                bool vatProvided = orderProduct.Vat != null && (orderProduct.Vat != 0 || allowVatZeroFromShopify);
+                if (vatProvided)
                 {
                     orderOverview.Vat = orderProduct.Vat;
                     orderOverview.VatCode = (int?)orderProduct.VatCode;
@@ -1273,7 +1275,6 @@ namespace Avalia.Urdal.API.Services
                     orderOverview.Vat = productObj.VATId;
                     orderOverview.VatCode = productObj.VatCode;
                 }
-
 
                 if (orderOverview.Vat == null)
                 {
@@ -6089,7 +6090,7 @@ namespace Avalia.Urdal.API.Services
             if (productObj != null)
             {
                 var tenantDomain = _authServices.GetDomain();
-                if (tenantDomain == "processdrive_com" || tenantDomain == "avalia_no" || tenantDomain == "scanlift" || tenantDomain == "scanliftmaskin_no")
+                if (tenantDomain == "processdrive_com" || tenantDomain == "avalia_no" || tenantDomain == "scanlift" || tenantDomain == "scanliftmaskin_no" || tenantDomain == "seabrokers_no")
                 {
                     //allowing this FIFO logic only for scanlift
                     var priceForQty = priceModel.Qty;

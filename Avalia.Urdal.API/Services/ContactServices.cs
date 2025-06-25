@@ -209,21 +209,6 @@ namespace Avalia.Urdal.API.Services
             return systemUser;
         }
 
-        public async Task<bool> ReassignContactToNewCompany(int contactId)
-        {
-            var contactObj = await _contactRepository.GetSingle(x => x.Id == contactId);
-            if (contactObj != null)
-            {
-                var existingShopifyContact = await _contactRepository.GetSingle(x => x.Id != contactId & x.Email == contactObj.Email && x.ShopifyId != null && x.ShopifyCompanyContactId != null);
-                if (existingShopifyContact != null)
-                {
-                    await _shopifyCustomerServices.ReassignContactToNewCompany(existingShopifyContact, contactObj);
-                    return true;
-                }
-            }
-            return false;
-        }
-
         public async Task<List<ContactDuplicateEmail>> GetCustomerContactEmailDuplicates(int customerId)
         {
             List<ContactDuplicateEmail> contactList = new List<ContactDuplicateEmail>();
