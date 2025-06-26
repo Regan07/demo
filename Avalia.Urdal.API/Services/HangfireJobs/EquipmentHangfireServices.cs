@@ -1340,7 +1340,9 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 {
                     var rowNumbers = dataExtractValidationResult.Errors.Select(x => x.RowNumber).Distinct().ToList();
                     var rowNumbersString = string.Join(", ", rowNumbers);
-                    await notificationSaverServices.AddNotification($"Import validation failed. The following rows have missing required data: {rowNumbersString}", userId, 0, 0, Constants.NOTIFICATION_STATUS_ERROR, null);
+
+                    var errorDetailMessage = $"The following rows must have atleast one of data (name, number, serial number): {rowNumbersString}";
+                    await notificationSaverServices.AddNotification($"Import failed for missing required data!", userId, 0, 0, Constants.NOTIFICATION_STATUS_ERROR, errorDetailMessage);
                 }
                 else
                 {
@@ -1689,6 +1691,8 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 {
                     RowNumber = rowNumber,
                 };
+
+                return errorRow;
             }
 
             return null;
@@ -1814,20 +1818,21 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 var totalColumncount = 0;
 
                 string tempDir = CommonHelper.GetTempFolderPath();
-                string exportTemplate = tempDir + $"Equipments_Export_{DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss")}.xlsx";
-                FileInfo exportTemplateFile = new FileInfo(filePath);
+                string exportTemplatePath = tempDir + $"Equipments_Export_Template_{DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss")}.xlsx";
+                FileInfo exportTemplateFile = new FileInfo(exportTemplatePath);
                 using (ExcelPackage exportTemplatePackage = new ExcelPackage(exportTemplateFile))
                 {
                     // add a new worksheet to the empty workbook
-                    ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("Rapport");
+                    ExcelWorksheet exportTemplatePackageWorkSheet = exportTemplatePackage.Workbook.Worksheets.Add("Rapport");
                     int exportTemplateRow = 2;
 
                     // Construct headers and get column count
-                    totalColumncount = ConstructHeaders(worksheet, tenant, "no", systemConfig, equipmentFields, translations, equipmentDetails, inspectionTypes, isDefaultInspection, exportTemplateRow);
+                    totalColumncount = ConstructHeaders(exportTemplatePackageWorkSheet, tenant, "no", systemConfig, equipmentFields, translations, equipmentDetails, inspectionTypes, isDefaultInspection, exportTemplateRow);
                 }
 
                 while (read)
                 {
+                    row++;
                     // Check if row is completely empty
                     if (IsRowCompletelyEmpty(workSheet, row, totalColumncount))
                     {
@@ -1836,19 +1841,17 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                         {
                             break; // Stop processing after multiple consecutive empty rows
                         }
-                        row++;
                         continue;
                     }
 
                     consecutiveEmptyRows = 0; // Reset counter if we find data
 
-                    row++;
                     var columnIndex = 0;
                     EquipmentWithRefrigerentDetail model = new EquipmentWithRefrigerentDetail();
 
                     // A
                     // Id
-                    model.Id = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text); ;
+                    model.Id = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                     columnIndex++;
 
                     // B
