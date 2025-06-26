@@ -1,31 +1,32 @@
-﻿using Avalia.Urdal.BLL.Models;
+﻿using AutoMapper;
+using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
 using Avalia.Urdal.API.Services.Interfaces;
-using System.Threading.Tasks;
-using System;
-using Avalia.Urdal.DAL.Models;
-using OfficeOpenXml;
-using System.IO;
-using Avalia.Urdal.API.Helpers;
-using System.Collections.Generic;
-using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL;
-using Microsoft.Extensions.Configuration;
-using Avalia.Urdal.DTO.Projections;
-using System.Linq;
-using NuGet.Packaging.Signing;
-using System.Globalization;
-using Newtonsoft.Json;
-using System.Xml.Linq;
-using Hangfire;
-using AutoMapper;
-using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 using Avalia.Urdal.DAL.AdminModels;
+using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
+using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DAL.ViewModels;
+using Avalia.Urdal.DTO.Projections;
 using Dapper;
-using Spire.Xls;
-using System.Threading;
+using Hangfire;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Newtonsoft.Json;
+using NuGet.Packaging.Signing;
+using OfficeOpenXml;
+using Spire.Xls;
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Xml.Linq;
 
 namespace Avalia.Urdal.API.Services.HangfireJobs
 {
@@ -223,6 +224,309 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             return content;
         }
 
+        private int ConstructHeaders(ExcelWorksheet worksheet, Tenant tenant, string lang, SystemConfiguration systemConfig, 
+                                                IEnumerable<FieldCustomization> equipmentFields, IEnumerable<DAL.Models.Translation> translations, IEnumerable<EquipmentDetail> equipmentDetails,
+                                                IEnumerable<InspectionControlType> inspectionTypes, bool isDefaultInspection, int row)
+        {
+            bool hasFacilityAddress = systemConfig != null && systemConfig.ShowFaciltiesAddress == true;
+            bool equipmenntAsMachine = systemConfig != null && systemConfig.Equipment_As_Machine == true;
+            var activeFieldNames = equipmentFields.Select(x => x.FieldName.ToLower());
+
+            int columnIndex = 0;
+
+            // Headers
+            // A
+            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "Id";
+            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+            columnIndex++;
+            // B
+            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.offerReport.customerNumber", lang, translations);
+            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+            columnIndex++;
+            // C
+            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.customer.customerName", lang, translations);
+            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+            columnIndex++;
+            // D
+            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.customer.customerPhone", lang, translations);
+            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+            columnIndex++;
+            // E
+            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.customer.customerEmail", lang, translations);
+            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+            columnIndex++;
+
+            if (hasFacilityAddress)
+            {
+                // F
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.facilities.address", lang, translations) + " Id"; // building_id
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+                // G
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.facilities.address", lang, translations); // building_id
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+            }
+
+            // F or H
+            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.number", lang, translations); // number
+            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+            columnIndex++;
+            // G or I
+            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.machine", lang, translations); // machine
+            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+            columnIndex++;
+            // H or J
+            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.settings.equipmentType", lang, translations); // type_id
+            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+            columnIndex++;
+            // I or K
+            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.producer", lang, translations); // fabricate_id
+            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+            columnIndex++;
+            // J or L
+            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.products.model", lang, translations); // model_id
+            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+            columnIndex++;
+            // K or M
+            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.serialNumber", lang, translations); // serial_number
+            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+            columnIndex++;
+            // L or N
+            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.barcode", lang, translations); // barcode
+            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+            columnIndex++;
+            // M or O
+            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.serviceInterval", lang, translations); // serviceinterval
+            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+            columnIndex++;
+
+            if (activeFieldNames.Contains(nameof(Equipment.Status_Id).ToLower()))
+            {
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.settings.equipmentStatus", lang, translations); // equipment status
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+            }
+
+            if (activeFieldNames.Contains(nameof(Equipment.IsActive).ToLower()))
+            {
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.isActive", lang, translations); // isactive
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+            }
+
+            if (activeFieldNames.Contains(nameof(Equipment.AvailableForRental).ToLower()))
+            {
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.availableForRental", lang, translations); // availableforrental
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+            }
+
+            if (activeFieldNames.Contains(nameof(Equipment.Info).ToLower()))
+            {
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.equipmentInfo", lang, translations); // info
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+            }
+
+            if (activeFieldNames.Contains(nameof(Equipment.Comment).ToLower()))
+            {
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.comments", lang, translations); // comment
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+            }
+
+            if (activeFieldNames.Contains(nameof(Equipment.FollowUp).ToLower()))
+            {
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.followUp", lang, translations); // followup
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+            }
+
+            if (activeFieldNames.Contains(nameof(Equipment.Pnr).ToLower()))
+            {
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.pnr", lang, translations); // model_details
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+            }
+
+            if (activeFieldNames.Contains(nameof(Equipment.CategoryId).ToLower()))
+            {
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.equipmentCategory", lang, translations); // model_details
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+            }
+
+            if (activeFieldNames.Contains(nameof(Equipment.Model_Details).ToLower()))
+            {
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.modelDetail", lang, translations); // model_details
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+            }
+
+            if (activeFieldNames.Contains(nameof(Equipment.EquipmentAreaId).ToLower()))
+            {
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.equipmentarea", lang, translations); // model_details
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+            }
+
+            if (activeFieldNames.Contains(nameof(Equipment.Location).ToLower()))
+            {
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.location", lang, translations); // model_details
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+            }
+
+            if (activeFieldNames.Contains(nameof(Equipment.HourMeter).ToLower()))
+            {
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.hourmeter", lang, translations); // model_details
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+            }
+
+            if (activeFieldNames.Contains(nameof(Equipment.Year).ToLower()))
+            {
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.year", lang, translations); // model_details
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+            }
+
+            if (activeFieldNames.Contains(nameof(Equipment.Swl).ToLower()))
+            {
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.swl", lang, translations); // model_details
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+            }
+
+            if (activeFieldNames.Contains(nameof(Equipment.DeactivateNotification).ToLower()))
+            {
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.deactivateNotification", lang, translations); // model_details
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+            }
+
+            if (!equipmenntAsMachine)
+            {
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.settings.refrigerant", lang, translations); // refrigerant_id
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.refrigerantVolume", lang, translations); // refrigerant_volume
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.refrigerantPerformance", lang, translations); // cooling_performance
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.heatPerfromance", lang, translations); // heat_performance
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.GWP", lang, translations); // gwp
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.CO2", lang, translations); // co2
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.refrigerant.LDS", lang, translations); // co2
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.refrigerant.HLS", lang, translations); // co2
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+            }
+
+            if (activeFieldNames.Contains(nameof(Equipment.Warrenty_Due).ToLower()))
+            {
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.warrantyUntil", lang, translations); // warrenty_due
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+            }
+
+            if (activeFieldNames.Contains(nameof(Equipment.Install_Date).ToLower()))
+            {
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.installed", lang, translations); // install_date
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+            }
+
+            if (activeFieldNames.Contains(nameof(Equipment.LeakInterval).ToLower()))
+            {
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.leakInterval", lang, translations); // leakinterval
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+            }
+
+            if (activeFieldNames.Contains(nameof(Equipment.Unit_Placement).ToLower()))
+            {
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.placement", lang, translations); // unit_placement
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+            }
+
+            if (activeFieldNames.Contains(nameof(Equipment.IsServiceAgreement).ToLower()))
+            {
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.serviceAgreement", lang, translations); // isserviceagreement
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+            }
+
+            if (activeFieldNames.Contains(nameof(Equipment.AirVolume_Supply).ToLower()))
+            {
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.airVolumeSupply", lang, translations); // isserviceagreement
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+            }
+
+            if (activeFieldNames.Contains(nameof(Equipment.AirVolume_Deduction).ToLower()))
+            {
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.airVolumeDeduction", lang, translations); // isserviceagreement
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+            }
+
+            if (equipmentDetails != null && equipmentDetails.Any())
+            {
+                foreach (var equipmentDetail in equipmentDetails)
+                {
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentDetail.Name;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                    columnIndex++;
+                }
+            }
+
+            // Order rented
+            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.rentedOutOrder", lang, translations); // serviceinterval
+            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+            columnIndex++;
+
+            if (inspectionTypes != null && inspectionTypes.Any())
+            {
+                foreach (var inspectionType in inspectionTypes)
+                {
+                    // add the inspection type at previous row
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row - 1}"].Value = inspectionType.Name;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row - 1}"].Style.Font.Bold = true;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row - 1}:{Constants.EXCEL_COLUMNS[columnIndex + (isDefaultInspection ? 2 : 1)]}{row - 1}"].Merge = true;
+
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.lastVisit", lang, translations);
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                    columnIndex++;
+
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.nextInspecition", lang, translations);
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                    columnIndex++;
+
+                    if (isDefaultInspection)
+                    {
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.settings.equipmentStatus", lang, translations);
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                        columnIndex++;
+                    }
+                }
+            }
+
+            return columnIndex;
+        }
+
         private async Task<string> ConstructXlsx(Tenant tenant, List<EquipmentPaginationModel> list, string lang)
         {
             //
@@ -268,402 +572,10 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 // add a new worksheet to the empty workbook
                 ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("Rapport");
                 int row = 2;
-                int columnIndex = 0;
-
-                //headers
-                // A
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "Id";
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                columnIndex++;
-                // B
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.offerReport.customerNumber", lang, translations);
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                columnIndex++;
-                // C
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.customer.customerName", lang, translations);
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                columnIndex++;
-
-                // D
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.customer.customerPhone", lang, translations);
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                columnIndex++;
-
-                // E
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.customer.customerEmail", lang, translations);
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                columnIndex++;
-
-                if (hasFacilityAddress)
-                {
-                    // F
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.facilities.address", lang, translations) + " Id"; // building_id
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                    columnIndex++;
-
-                    // G
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.facilities.address", lang, translations); // building_id
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                    columnIndex++;
-                }
-
-                // F
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.number", lang, translations); // number
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                columnIndex++;
-                // G
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.machine", lang, translations); // machine
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                columnIndex++;
-                // H
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.settings.equipmentType", lang, translations); // type_id
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                columnIndex++;
-                // I
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.producer", lang, translations); // fabricate_id
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                columnIndex++;
-                // J
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.products.model", lang, translations); // model_id
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                columnIndex++;
-                // K
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.serialNumber", lang, translations); // serial_number
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                columnIndex++;
-                // L
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.barcode", lang, translations); // barcode
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                columnIndex++;
-                // M
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.serviceInterval", lang, translations); // serviceinterval
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                columnIndex++;
-
-                if (activeFieldNames.Contains(nameof(Equipment.Status_Id).ToLower()))
-                {
-                    // N
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.settings.equipmentStatus", lang, translations); // equipment status
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                    columnIndex++;
-                }
-
-
-                if (activeFieldNames.Contains(nameof(Equipment.IsActive).ToLower()))
-                {
-                    // O
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.isActive", lang, translations); // isactive
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                    columnIndex++;
-                }
-
-
-                if (activeFieldNames.Contains(nameof(Equipment.AvailableForRental).ToLower()))
-                {
-                    // P
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.availableForRental", lang, translations); // availableforrental
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                    columnIndex++;
-                }
-
-                if (activeFieldNames.Contains(nameof(Equipment.Info).ToLower()))
-                {
-                    // Q
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.equipmentInfo", lang, translations); // info
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                    columnIndex++;
-                }
-
-                if (activeFieldNames.Contains(nameof(Equipment.Comment).ToLower()))
-                {
-                    // R
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.comments", lang, translations); // comment
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                    columnIndex++;
-                }
-
-
-                if (activeFieldNames.Contains(nameof(Equipment.FollowUp).ToLower()))
-                {
-                    // S
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.followUp", lang, translations); // followup
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                    columnIndex++;
-                }
-
-                if (activeFieldNames.Contains(nameof(Equipment.Pnr).ToLower()))
-                {
-                    // X
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.pnr", lang, translations); // model_details
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                    columnIndex++;
-                }
-
-                if (activeFieldNames.Contains(nameof(Equipment.CategoryId).ToLower()))
-                {
-                    // X
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.equipmentCategory", lang, translations); // model_details
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                    columnIndex++;
-                }
-
-                if (activeFieldNames.Contains(nameof(Equipment.Model_Details).ToLower()))
-                {
-                    // X
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.modelDetail", lang, translations); // model_details
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                    columnIndex++;
-                }
-
-                if (activeFieldNames.Contains(nameof(Equipment.EquipmentAreaId).ToLower()))
-                {
-                    // X
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.equipmentarea", lang, translations); // model_details
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                    columnIndex++;
-                }
-
-                if (activeFieldNames.Contains(nameof(Equipment.Location).ToLower()))
-                {
-                    // X
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.location", lang, translations); // model_details
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                    columnIndex++;
-                }
-
-                if (activeFieldNames.Contains(nameof(Equipment.HourMeter).ToLower()))
-                {
-                    // X
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.hourmeter", lang, translations); // model_details
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                    columnIndex++;
-                }
-
-
-                if (activeFieldNames.Contains(nameof(Equipment.Year).ToLower()))
-                {
-                    // X
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.year", lang, translations); // model_details
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                    columnIndex++;
-                }
-
-                if (activeFieldNames.Contains(nameof(Equipment.Swl).ToLower()))
-                {
-                    // X
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.swl", lang, translations); // model_details
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                    columnIndex++;
-                }
-
-                if (activeFieldNames.Contains(nameof(Equipment.DeactivateNotification).ToLower()))
-                {
-                    // X
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.deactivateNotification", lang, translations); // model_details
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                    columnIndex++;
-                }
-
-                if (equipmenntAsMachine)
-                {
-                    //// V
-                    //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.pnr", lang, translations); // pnr
-                    //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                    //columnIndex++;
-                    //// W
-                    //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.equipmentCategory", lang, translations); // categoryid
-                    //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                    //columnIndex++;
-                    //// X
-                    //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.modelDetail", lang, translations); // model_details
-                    //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                    //columnIndex++;
-                    //// Y
-                    //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.location", lang, translations); // location
-                    //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                    //columnIndex++;
-                    //// Z
-                    //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.hourmeter", lang, translations); // hourmeter
-                    //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                    //columnIndex++;
-                    //// AA
-                    //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.year", lang, translations); // year
-                    //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                    //columnIndex++;
-                    //// AB
-                    //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.swl", lang, translations); // swl
-                    //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                    //columnIndex++;
-                    //// AC
-                    //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.deactivateNotification", lang, translations); // deactivatenotification
-                    //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                    //columnIndex++;
-                }
-                else
-                {
-                    // V
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.settings.refrigerant", lang, translations); // refrigerant_id
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                    columnIndex++;
-                    // W
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.refrigerantVolume", lang, translations); // refrigerant_volume
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                    columnIndex++;
-                    // X
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.refrigerantPerformance", lang, translations); // cooling_performance
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                    columnIndex++;
-                    // Y
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.heatPerfromance", lang, translations); // heat_performance
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                    columnIndex++;
-                    // Z
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.GWP", lang, translations); // gwp
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                    columnIndex++;
-                    // AA
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.CO2", lang, translations); // co2
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                    columnIndex++;
-                    // AB
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.refrigerant.LDS", lang, translations); // co2
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                    columnIndex++;
-                    // AC
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.refrigerant.HLS", lang, translations); // co2
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                    columnIndex++;
-                    //// AD
-                    //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.warrantyUntil", lang, translations); // warrenty_due
-                    //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                    //columnIndex++;
-                    //// AE
-                    //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.installed", lang, translations); // install_date
-                    //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                    //columnIndex++;
-                    //// AF
-                    //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.leakInterval", lang, translations); // leakinterval
-                    //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                    //columnIndex++;
-                    //// AG
-                    //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.placement", lang, translations); // unit_placement
-                    //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                    //columnIndex++;
-                    //// AH
-                    //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.serviceAgreement", lang, translations); // isserviceagreement
-                    //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                    //columnIndex++;
-                    //// AH
-                    //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.airVolumeSupply", lang, translations); // isserviceagreement
-                    //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                    //columnIndex++;
-                    //// AI
-                    //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.airVolumeDeduction", lang, translations); // isserviceagreement
-                    //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                    //columnIndex++;
-                }
-
-                if (activeFieldNames.Contains(nameof(Equipment.Warrenty_Due).ToLower()))
-                {
-                    // AD
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.warrantyUntil", lang, translations); // warrenty_due
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                    columnIndex++;
-                }
-
-                if (activeFieldNames.Contains(nameof(Equipment.Install_Date).ToLower()))
-                {
-                    // AE
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.installed", lang, translations); // install_date
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                    columnIndex++;
-                }
-
-                if (activeFieldNames.Contains(nameof(Equipment.LeakInterval).ToLower()))
-                {
-                    // AF
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.leakInterval", lang, translations); // leakinterval
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                    columnIndex++;
-                }
-
-                if (activeFieldNames.Contains(nameof(Equipment.Unit_Placement).ToLower()))
-                {
-                    // AG
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.placement", lang, translations); // unit_placement
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                    columnIndex++;
-                }
-
-                if (activeFieldNames.Contains(nameof(Equipment.IsServiceAgreement).ToLower()))
-                {
-                    // AH
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.serviceAgreement", lang, translations); // isserviceagreement
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                    columnIndex++;
-                }
-
-                if (activeFieldNames.Contains(nameof(Equipment.AirVolume_Supply).ToLower()))
-                {
-                    // AH
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.airVolumeSupply", lang, translations); // isserviceagreement
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                    columnIndex++;
-                }
-
-                if (activeFieldNames.Contains(nameof(Equipment.AirVolume_Deduction).ToLower()))
-                {
-                    // AI
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.airVolumeDeduction", lang, translations); // isserviceagreement
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                    columnIndex++;
-                }
-
-                if (equipmentDetails != null && equipmentDetails.Any())
-                {
-                    foreach (var equipmentDetail in equipmentDetails)
-                    {
-                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentDetail.Name;
-                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                        columnIndex++;
-                    }
-                }
-
-                // Order rented
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.rentedOutOrder", lang, translations); // serviceinterval
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                columnIndex++;
-
-                if (inspectionTypes != null && inspectionTypes.Any())
-                {
-
-                    foreach (var inspectionType in inspectionTypes)
-                    {
-                        // add the inspection type at previous row
-                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row - 1}"].Value = inspectionType.Name;
-                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row - 1}"].Style.Font.Bold = true;
-                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row - 1}:{Constants.EXCEL_COLUMNS[columnIndex + (isDefaultInspection ? 2 : 1)]}{row - 1}"].Merge = true;
-
-                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.lastVisit", lang, translations);
-                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                        columnIndex++;
-
-                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.nextInspecition", lang, translations);
-                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                        columnIndex++;
-
-                        if (isDefaultInspection)
-                        {
-                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.settings.equipmentStatus", lang, translations);
-                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                            columnIndex++;
-                        }
-
-                    }
-                }
-
-                var totalColumncount = columnIndex;
-
+                
+                // Construct headers and get column count
+                var totalColumncount = ConstructHeaders(worksheet, tenant, lang, systemConfig, equipmentFields, translations, equipmentDetails, inspectionTypes, isDefaultInspection, row);
+                
                 // loop the equipments
                 foreach (var item in list)
                 {
@@ -680,7 +592,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                         for (int i = 0; i < equipmentRowsCount; i++)
                         {
                             row++;
-                            columnIndex = 0;
+                            int columnIndex = 0;
                             // A
                             worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.Id;
                             columnIndex++;
@@ -842,38 +754,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                 columnIndex++;
                             }
 
-                            if (equipmenntAsMachine)
-                            {
-                                //// V
-                                //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.Pnr;
-                                //columnIndex++;
-                                //// W
-                                //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Category_Name ?? String.Empty;
-                                //columnIndex++;
-                                //// X
-                                //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.Model_Details ?? String.Empty;
-                                //columnIndex++;
-                                //// Y
-                                //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.EquipmentAreaName ?? String.Empty;
-                                //columnIndex++;
-                                //// Y
-                                //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.Location ?? String.Empty;
-                                //columnIndex++;
-                                //// Z
-                                //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.HourMeter;
-                                //columnIndex++;
-                                //// AA
-                                //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.Year;
-                                //columnIndex++;
-                                //// AB
-                                //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.Swl ?? String.Empty;
-                                //columnIndex++;
-                                //// AC
-                                //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.DeactivateNotification ?? false;
-                                //columnIndex++;
-
-                            }
-                            else
+                            if (!equipmenntAsMachine)
                             {
                                 EquipmentRefrigerantDetail equipmentRefrigerentDetailRow = null;
 
@@ -916,27 +797,6 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                 // AC
                                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentRefrigerentDetailRow?.HLS;
                                 columnIndex++;
-                                //// AD
-                                //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.Warrenty_Due != null ? equipmentObj.Warrenty_Due.Value.ToString("dd.MM.yyyy") : String.Empty;
-                                //columnIndex++;
-                                //// AE
-                                //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.Install_Date != null ? equipmentObj.Install_Date.Value.ToString("dd.MM.yyyy") : String.Empty;
-                                //columnIndex++;
-                                //// AF
-                                //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.LeakInterval;
-                                //columnIndex++;
-                                //// AG
-                                //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.Unit_Placement ?? String.Empty;
-                                //columnIndex++;
-                                //// AH
-                                //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.IsServiceAgreement ?? false;
-                                //columnIndex++;
-                                //// AH
-                                //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.AirVolume_Supply;
-                                //columnIndex++;
-                                //// AI
-                                //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.AirVolume_Deduction;
-                                //columnIndex++;
                             }
 
                             if (activeFieldNames.Contains(nameof(Equipment.Warrenty_Due).ToLower()))
@@ -1474,16 +1334,31 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 var allEquipmentInspectionTypes = await _equipmentInspectionTypesRepository.GetAll();
                 var allInspectionTypes = await _inspectionTypesRepository.GetAll();
 
-                var equipments = await ExtractDataFromXlsx(tenant, filePath, allEquipmentDetails, allInspectionTypes, equipmenntAsMachine, hasFacilityAddress, isDefaultInspection);
+                var dataExtractValidationResult = await ExtractDataFromXlsx(tenant, filePath, allEquipmentDetails, allInspectionTypes, equipmenntAsMachine, hasFacilityAddress, isDefaultInspection);
 
-                await importEquipments(tenant, equipments, allEquipmentDetails, allEquipmentDetailTypes, allEquipmentInspectionTypes, allInspectionTypes, equipmenntAsMachine, hasFacilityAddress);
+                if (dataExtractValidationResult.Errors != null && dataExtractValidationResult.Errors.Any())
+                {
+                    var rowNumbers = dataExtractValidationResult.Errors.Select(x => x.RowNumber).Distinct().ToList();
+                    var rowNumbersString = string.Join(", ", rowNumbers);
+
+                    var errorDetailMessage = $"The following rows are missing required fields (Name, Number, or Serial Number). Please ensure at least one of these fields is filled: {rowNumbersString}";
+                    await notificationSaverServices.AddNotification($"Import failed: Required equipment's data is missing!", userId, 0, 0, Constants.NOTIFICATION_STATUS_ERROR, errorDetailMessage);
+
+                    backgroundJob.Status = Constants.COMMON_BACKGROUND_JOB_STATUS_ERROR;
+                }
+                else
+                {
+                    var equipments = dataExtractValidationResult.ValidRows;
+
+                    await importEquipments(tenant, equipments, allEquipmentDetails, allEquipmentDetailTypes, allEquipmentInspectionTypes, allInspectionTypes, equipmenntAsMachine, hasFacilityAddress);
+                    
+                    await notificationSaverServices.AddNotification($"Equipment import completed with file {Path.GetFileName(filePath)}", userId, 0, 0, Constants.NOTIFICATION_STATUS_SUCCESS, null);
+                    
+                    backgroundJob.Status = Constants.COMMON_BACKGROUND_JOB_STATUS_COMPLETED;
+                }
 
                 backgroundJob.CompletedOn = DateTime.Now;
-                backgroundJob.Status = Constants.COMMON_BACKGROUND_JOB_STATUS_COMPLETED;
                 await commonBackgroundjobRepository.Update(backgroundJob);
-
-                await notificationSaverServices.AddNotification($"Equipment import completed with file {Path.GetFileName(filePath)}", userId, 0, 0, Constants.NOTIFICATION_STATUS_SUCCESS, null);
-
             }
             catch (Exception ex)
             {
@@ -1793,13 +1668,86 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             return existingObj;
         }
 
-        private async Task<List<EquipmentWithRefrigerentDetail>> ExtractDataFromXlsx(Tenant tenant, string filePath,
+        // Helper method to check if a row is completely empty
+        private bool IsRowCompletelyEmpty(ExcelWorksheet workSheet, int row, int totalColumns)
+        {
+            for (int col = 0; col < totalColumns; col++)
+            {
+                var cellValue = workSheet.Cells[$"{Constants.EXCEL_COLUMNS[col]}{row}"].Text;
+                if (!string.IsNullOrWhiteSpace(cellValue))
+                {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        // Helper method to validate required fields for each row
+        private ImportValidationError ValidateRequiredFields(EquipmentWithRefrigerentDetail model, int rowNumber)
+        {
+
+            if (string.IsNullOrEmpty(model.Number) && string.IsNullOrEmpty(model.Machine) && string.IsNullOrEmpty(model.Serial_Number))
+            {
+                var errorRow = new ImportValidationError()
+                {
+                    RowNumber = rowNumber,
+                };
+
+                return errorRow;
+            }
+
+            return null;
+        }
+
+        // Alternative simple row-by-row error message (your original request)
+        private string GenerateSimpleRowErrorMessage(List<ImportValidationError> errors)
+        {
+            if (!errors.Any())
+                return string.Empty;
+
+            var errorsByRow = errors.GroupBy(e => e.RowNumber).OrderBy(g => g.Key).ToList();
+            var message = new StringBuilder();
+
+            message.AppendLine("Import validation failed. The following rows have missing required data:");
+
+            int displayedRows = 0;
+            const int maxRowsToDisplay = 5;
+
+            foreach (var rowGroup in errorsByRow)
+            {
+                if (displayedRows >= maxRowsToDisplay)
+                {
+                    int remainingRows = errorsByRow.Count - maxRowsToDisplay;
+                    message.AppendLine($"... and {remainingRows} more rows with validation errors");
+                    break;
+                }
+
+                var rowNumber = rowGroup.Key;
+                var rowErrors = rowGroup.ToList();
+                var missingColumns = rowErrors.Select(e => e.ColumnName).ToList();
+
+                message.AppendLine($"• Row {rowNumber}: Missing data in columns - {string.Join(", ", missingColumns)}");
+
+                displayedRows++;
+            }
+
+            return message.ToString();
+        }
+
+        private async Task<ImportValidationResult> ExtractDataFromXlsx(Tenant tenant, string filePath,
             IEnumerable<EquipmentDetail> allEquipmentDetails,
             IEnumerable<InspectionControlType> allInspectionTypes,
             bool equipmenntAsMachine,
             bool hasFacilityAddress,
             bool isDefaultInspection)
         {
+
+            var result = new ImportValidationResult()
+            {
+                ValidRows = new List<EquipmentWithRefrigerentDetail>(),
+                Errors = new List<ImportValidationError>()
+            };
+
             //
             IDBRepository<SystemConfiguration> _systemConfgiurationRepo = new DBRepository<SystemConfiguration>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             IDBRepository<DAL.Models.Translation> _translationRepository = new DBRepository<DAL.Models.Translation>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
@@ -1834,7 +1782,6 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             var equipmentFields = await _fieldCustomizationRepository.GetMultiple(x => x.Module == nameof(Equipment).ToLower() && x.Type == "field");
             var activeFieldNames = equipmentFields.Select(x => x.FieldName.ToLower());
 
-
             List<EquipmentWithRefrigerentDetail> models = new List<EquipmentWithRefrigerentDetail>();
             FileInfo file = new FileInfo(filePath);
             using (ExcelPackage package = new ExcelPackage(file))
@@ -1842,10 +1789,12 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 var workSheet = package.Workbook.Worksheets[0];
                 var cells = workSheet.Cells;
                 bool read = true;
-                int row = 2;//start from the 2nd row. first row inspection type header, equipment headers
+
+                int row = 2; //start from the 2nd row. first row inspection type header, equipment headers
+                int consecutiveEmptyRows = 0;
+                int maxConsecutiveEmptyRows = 5; // Stop after 5 consecutive empty rows
 
                 var allCustomers = await _customerRepository.GetAllWithProjection<DTO_CustomerSimplifiedModelWithNameAndCustomNumber>();
-                // var allEquipments = await _equipmentRepository.GetAll();
                 var allEquipmentTypes = await _equipmentTypeRepository.GetAll();
 
                 var allEquipmentFabricates = await _equipmentFabricateRepository.GetAll();
@@ -1860,16 +1809,50 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
                 var allStatus = await _equipmentOwnStatusRepository.GetAll();
 
+                var systemConfig = await _systemConfgiurationRepo.GetSingle(x => x.Id != 0);
+                var translations = await _translationRepository.GetAll();
+                var inspectionTypes = await _inspectionTypesRepository.GetAll();
+
+                var equipmentDetails = await _equipmentDetailRepository.GetAll();
+                equipmentDetails = equipmentDetails.OrderBy(x => x.Name).ToList();
+
+                var totalColumncount = 0;
+
+                string tempDir = CommonHelper.GetTempFolderPath();
+                string exportTemplatePath = tempDir + $"Equipments_Export_Template_{DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss")}.xlsx";
+                FileInfo exportTemplateFile = new FileInfo(exportTemplatePath);
+                using (ExcelPackage exportTemplatePackage = new ExcelPackage(exportTemplateFile))
+                {
+                    // add a new worksheet to the empty workbook
+                    ExcelWorksheet exportTemplatePackageWorkSheet = exportTemplatePackage.Workbook.Worksheets.Add("Rapport");
+                    int exportTemplateRow = 2;
+
+                    // Construct headers and get column count
+                    totalColumncount = ConstructHeaders(exportTemplatePackageWorkSheet, tenant, "no", systemConfig, equipmentFields, translations, equipmentDetails, inspectionTypes, isDefaultInspection, exportTemplateRow);
+                }
 
                 while (read)
                 {
                     row++;
+                    // Check if row is completely empty
+                    if (IsRowCompletelyEmpty(workSheet, row, totalColumncount))
+                    {
+                        consecutiveEmptyRows++;
+                        if (consecutiveEmptyRows >= maxConsecutiveEmptyRows)
+                        {
+                            break; // Stop processing after multiple consecutive empty rows
+                        }
+                        continue;
+                    }
+
+                    consecutiveEmptyRows = 0; // Reset counter if we find data
+
                     var columnIndex = 0;
                     EquipmentWithRefrigerentDetail model = new EquipmentWithRefrigerentDetail();
 
                     // A
                     // Id
-                    model.Id = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text); ;
+                    model.Id = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                     columnIndex++;
 
                     // B
@@ -2331,19 +2314,30 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                         }
                     }
 
-
-                    if (string.IsNullOrEmpty(model.Number) && string.IsNullOrEmpty(model.Machine) && string.IsNullOrEmpty(model.Serial_Number))
+                    // Validate the current row
+                    var rowError = ValidateRequiredFields(model, row);
+                    if (rowError != null)
                     {
-                        read = false;
+                        result.Errors.Add(rowError);
                     }
                     else
                     {
-                        models.Add(model);
+                        result.ValidRows.Add(model);
                     }
+
+
+                    //if (string.IsNullOrEmpty(model.Number) && string.IsNullOrEmpty(model.Machine) && string.IsNullOrEmpty(model.Serial_Number))
+                    //{
+                    //    read = false;
+                    //}
+                    //else
+                    //{
+                    //    models.Add(model);
+                    //}
 
                 }
             }
-            return models;
+            return result;
         }
 
         /// <summary>
