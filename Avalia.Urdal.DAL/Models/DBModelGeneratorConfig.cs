@@ -9052,7 +9052,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Id { get; set; }
         public virtual string Module { get; set; }
         public virtual int ShiftId { get; set; }
-        public virtual int ChecklistId  { get; set; }
+        public virtual int ChecklistId { get; set; }
         public virtual string CheckpointId { get; set; }
         public virtual DateTime CreatedAt { get; set; }
         public virtual decimal ReadingValue { get; set; }
@@ -9175,5 +9175,17 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int CreatedBy { get; set; }
         public virtual DateTime UpdatedAt { get; set; }
         public virtual int UpdatedBy { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the RentalInvoiceIssue table.
+    /// </summary>
+    [Table("RentalInvoiceIssue", Schema = "dbo")]
+    public partial class RentalInvoiceIssue
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int OrderId { get; set; }
     }
 }
