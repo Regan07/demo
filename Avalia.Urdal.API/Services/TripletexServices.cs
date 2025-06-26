@@ -480,26 +480,54 @@ namespace Avalia.Urdal.API.Services
             string response = string.Empty;
             string url = tripletexConfiguration.Api_Url + "/customer";
 
-            if (tripletexCustomer.id == 0)
+            if (tripletexCustomer.supplierNumber > 0 && tripletexCustomer.customerNumber == 0)
             {
-                response = await MakePOSTORPUTRequest(url, _sessionToken, tripletexCustomer);
-            }
-            else
-            {
-                url = url + $"/{tripletexCustomer.id}";
-                var exists = await getExistTripletexCustomer(_sessionToken, url);
-
-                if (exists != null)
+                url = tripletexConfiguration.Api_Url + "/supplier";
+                var tripletexSupplier = _mapper.Map<TripletexSupplier>(tripletexCustomer);
+                if (tripletexSupplier.id == 0)
                 {
-                    response = await MakePOSTORPUTRequest(url, _sessionToken, tripletexCustomer, true);
+                    response = await MakePOSTORPUTRequest(url, _sessionToken, tripletexSupplier);
                 }
                 else
                 {
-                    url = tripletexConfiguration.Api_Url + "/customer";
-                    //need to handle this
-                }
+                    url = url + $"/{tripletexSupplier.id}";
+                    var exists = await getExistTripletexCustomer(_sessionToken, url);
 
+                    if (exists != null)
+                    {
+                        response = await MakePOSTORPUTRequest(url, _sessionToken, tripletexSupplier, true);
+                    }
+                    else
+                    {
+                        url = tripletexConfiguration.Api_Url + "/customer";
+                        //need to handle this
+                    }
+                }
             }
+            else
+            {
+                if (tripletexCustomer.id == 0)
+                {
+                    response = await MakePOSTORPUTRequest(url, _sessionToken, tripletexCustomer);
+                }
+                else
+                {
+                    url = url + $"/{tripletexCustomer.id}";
+                    var exists = await getExistTripletexCustomer(_sessionToken, url);
+
+                    if (exists != null)
+                    {
+                        response = await MakePOSTORPUTRequest(url, _sessionToken, tripletexCustomer, true);
+                    }
+                    else
+                    {
+                        url = tripletexConfiguration.Api_Url + "/customer";
+                        //need to handle this
+                    }
+                }
+            }
+
+            
             var tripleTexResponseObj = JsonConvert.DeserializeObject<TripletexResponse<TripletexCustomer>>(response);
             if (tripleTexResponseObj != null && tripleTexResponseObj.value != null)
             {
@@ -606,6 +634,11 @@ namespace Avalia.Urdal.API.Services
             //if (tripletexCustomer.isCustomer)
             // {
             tripletexCustomer.customerNumber = customer.Custom_Number ?? 0;
+            if (tripletexCustomer.isSupplier && tripletexCustomer.isCustomer == false)
+            {
+                tripletexCustomer.customerNumber = 0;
+                tripletexCustomer.supplierNumber = customer.Custom_Number ?? 0;
+            }
             //tripletexCustomer.supplierNumber = (int)customer.Custom_Number + 50000;
 
             //setting only the customernumber to avoid validation issues

@@ -116,6 +116,7 @@ namespace Avalia.Urdal.BLL
             CreateMap<AvaliaTransparencySupplier, AvaliaTransparencySupplierForUpdate>();
 
             CreateMap<DAL.Models.Timer, TimerWithDateTimeNow>();
+            CreateMap<TripletexCustomer, TripletexSupplier>();
         }
     }
 }
