@@ -511,7 +511,13 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'ticke
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'ticket', N'connectionFail', N'Connection failed!', N'Tilkoblingen mislyktes!', N'Connection failed!', N'Connection failed!')
 END;
+
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'ticket' AND [Key] = 'requestFailed')
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'ticket', N'requestFailed', N'Request failed', N'Request failed', N'Request failed', N'Request failed')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'ticket' AND [Key] = 'enableTicketingSolution')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'ticket', N'enableTicketingSolution', N'Enable ticketing solution', N'Enable ticketing solution', N'Enable ticketing solution', N'Enable ticketing solution')
 END;
