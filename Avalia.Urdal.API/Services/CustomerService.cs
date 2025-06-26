@@ -445,6 +445,12 @@ namespace Avalia.Urdal.API.Services
 
                     existingObj.CustomerType = string.IsNullOrEmpty(existingObj.OrganizationNumber) ? Constants.CUSTOMER_PRIVATE : Constants.CUSTOMER_BUSINESS;
 
+                    // #26540 - fix
+                    if (existingObj.CustomerType == Constants.CUSTOMER_PRIVATE)
+                    {
+                        existingObj.IsPrivateCustomer = true;
+                    }
+
                     if (existingObj.Id == 0)
                     {
                         existingObj = await CreateAsync(existingObj, false, true);
