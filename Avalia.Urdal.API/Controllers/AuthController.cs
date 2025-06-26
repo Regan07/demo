@@ -96,8 +96,8 @@ namespace Avalia.Urdal.API.Controllers
                 //(
                 //    issuer: "7865c640fe1e9f674693bd3f53055f95668b2198b862d408147e0be273952464",
                 //     : _configuration["Audience"],
-                //    expires: DateTime.Now.AddDays(6),
-                //    notBefore: DateTime.Now,
+                //    expires: DateTime.UtcNow.AddDays(6),
+                //    notBefore: DateTime.UtcNow,
                 //    signingCredentials: new SigningCredentials(new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_configuration["SigningKey"])),
                 //            SecurityAlgorithms.HmacSha256)
                 //);
@@ -202,7 +202,7 @@ namespace Avalia.Urdal.API.Controllers
                 HttpOnly = true,   // Prevent JavaScript access
                 Secure = true,     // Only send over HTTPS
                 SameSite = (SameSiteMode)_cookieConfiguration.SameSite, // Prevent CSRF attacks
-                Expires = DateTime.Now.AddDays(6), // Set expiration
+                Expires = DateTime.UtcNow.AddDays(6), // Set expiration
                 Path = "/"
             };
             return cookieOptions;
@@ -534,8 +534,8 @@ namespace Avalia.Urdal.API.Controllers
                     issuer: _configuration["Issuer"],
                     audience: _configuration["Audience"],
                     claims: claims,
-                    expires: DateTime.Now.AddDays(6),
-                    notBefore: DateTime.Now,
+                    expires: DateTime.UtcNow.AddDays(6),
+                    notBefore: DateTime.UtcNow,
                     signingCredentials: new SigningCredentials(new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_configuration["SigningKey"])),
                             SecurityAlgorithms.HmacSha256)
                 );
@@ -848,8 +848,8 @@ namespace Avalia.Urdal.API.Controllers
                     issuer: _configuration["Issuer"],
                     audience: _configuration["Audience"],
                     claims: claims,
-                    expires: DateTime.Now.AddDays(6),
-                    notBefore: DateTime.Now,
+                    expires: DateTime.UtcNow.AddDays(6),
+                    notBefore: DateTime.UtcNow,
                     signingCredentials: new SigningCredentials(new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_configuration["SigningKey"])),
                             SecurityAlgorithms.HmacSha256)
                 );
@@ -1133,7 +1133,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             // Remove the access_token cookie
             var expiredCookieOptions = constructCookieOptions();
-            expiredCookieOptions.Expires = DateTime.Now.AddDays(-1);
+            expiredCookieOptions.Expires = DateTime.UtcNow.AddDays(-1);
 
             Response.Cookies.Append("access_token", "", expiredCookieOptions);
 
@@ -1364,8 +1364,8 @@ namespace Avalia.Urdal.API.Controllers
                     issuer: _configuration["Issuer"],
                     audience: _configuration["Audience"],
                     claims: claims,
-                    expires: DateTime.Now.AddDays(6),
-                    notBefore: DateTime.Now,
+                    expires: DateTime.UtcNow.AddDays(6),
+                    notBefore: DateTime.UtcNow,
                     signingCredentials: new SigningCredentials(new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_configuration["SigningKey"])),
                             SecurityAlgorithms.HmacSha256)
                 );
@@ -1671,8 +1671,8 @@ namespace Avalia.Urdal.API.Controllers
                     issuer: _configuration["Issuer"],
                     audience: _configuration["Audience"],
                     claims: claims,
-                    expires: DateTime.Now.AddDays(6),
-                    notBefore: DateTime.Now,
+                    expires: DateTime.UtcNow.AddDays(6),
+                    notBefore: DateTime.UtcNow,
                     signingCredentials: new SigningCredentials(new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_configuration["SigningKey"])),
                             SecurityAlgorithms.HmacSha256)
                 );

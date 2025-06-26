@@ -1,11 +1,4 @@
-﻿USE [Urdal]
-GO
-/****** Object:  StoredProcedure [dbo].[P_PaginateTickets]    Script Date: 25-06-2025 3.32.38 PM ******/
-SET ANSI_NULLS ON
-GO
-SET QUOTED_IDENTIFIER ON
-GO
-ALTER PROCEDURE [dbo].[P_PaginateTickets]
+﻿CREATE OR ALTER PROCEDURE [dbo].[P_PaginateTickets]
     @mailboxId INT = NULL,
     @assignedTo INT = NULL,
     @priority INT = NULL,

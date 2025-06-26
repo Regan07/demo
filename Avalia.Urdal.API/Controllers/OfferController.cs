@@ -29,7 +29,6 @@ using System.Text;
 using System.Threading.Tasks;
 using Avalia.Urdal.API.Interfaces;
 using Avalia.Urdal.BLL.Models.Ticketing;
-using HarfBuzzSharp;
 
 namespace Avalia.Urdal.API.Controllers
 {
