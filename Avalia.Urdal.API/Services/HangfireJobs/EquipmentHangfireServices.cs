@@ -1341,23 +1341,24 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     var rowNumbers = dataExtractValidationResult.Errors.Select(x => x.RowNumber).Distinct().ToList();
                     var rowNumbersString = string.Join(", ", rowNumbers);
 
-                    var errorDetailMessage = $"The following rows must have atleast one of data (name, number, serial number): {rowNumbersString}";
-                    await notificationSaverServices.AddNotification($"Import failed for missing required data!", userId, 0, 0, Constants.NOTIFICATION_STATUS_ERROR, errorDetailMessage);
+                    var errorDetailMessage = $"The following rows are missing required fields (Name, Number, or Serial Number). Please ensure at least one of these fields is filled: {rowNumbersString}";
+                    await notificationSaverServices.AddNotification($"Import failed: Required equipment's data is missing!", userId, 0, 0, Constants.NOTIFICATION_STATUS_ERROR, errorDetailMessage);
+
+                    backgroundJob.Status = Constants.COMMON_BACKGROUND_JOB_STATUS_ERROR;
                 }
                 else
                 {
                     var equipments = dataExtractValidationResult.ValidRows;
 
                     await importEquipments(tenant, equipments, allEquipmentDetails, allEquipmentDetailTypes, allEquipmentInspectionTypes, allInspectionTypes, equipmenntAsMachine, hasFacilityAddress);
+                    
+                    await notificationSaverServices.AddNotification($"Equipment import completed with file {Path.GetFileName(filePath)}", userId, 0, 0, Constants.NOTIFICATION_STATUS_SUCCESS, null);
+                    
+                    backgroundJob.Status = Constants.COMMON_BACKGROUND_JOB_STATUS_COMPLETED;
                 }
 
-
                 backgroundJob.CompletedOn = DateTime.Now;
-                backgroundJob.Status = Constants.COMMON_BACKGROUND_JOB_STATUS_COMPLETED;
                 await commonBackgroundjobRepository.Update(backgroundJob);
-
-                await notificationSaverServices.AddNotification($"Equipment import completed with file {Path.GetFileName(filePath)}", userId, 0, 0, Constants.NOTIFICATION_STATUS_SUCCESS, null);
-
             }
             catch (Exception ex)
             {
