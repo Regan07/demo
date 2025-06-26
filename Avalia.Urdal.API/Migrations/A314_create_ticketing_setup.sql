@@ -503,9 +503,6 @@ INSERT [dbo].[WebPage] ([Name_EN], [Name_NO], [Name_PO], [Name_SW], [IsEnabled],
 VALUES (N'Ticket categories', N'Ticket categories', N'Ticket categories', N'Ticket categories', 1, N'/ticketcategories', NULL, NULL, N'mdi-filter-variant-plus', 30, 0, (SELECT Id FROM @TicketMenuId), 1)
 
 INSERT [dbo].[WebPage] ([Name_EN], [Name_NO], [Name_PO], [Name_SW], [IsEnabled], [Path], [ModuleId], [Url], [Icon], [Order_No], [Is_Mobile_Page], [Parent_Id], [Is_Setting_Page]) 
-VALUES (N'Ticket categories', N'Ticket categories', N'Ticket categories', N'Ticket categories', 1, N'/ticketcategories', NULL, NULL, N'mdi-filter-variant-plus', 31, 0, (SELECT Id FROM @TicketMenuId), 1)
-
-INSERT [dbo].[WebPage] ([Name_EN], [Name_NO], [Name_PO], [Name_SW], [IsEnabled], [Path], [ModuleId], [Url], [Icon], [Order_No], [Is_Mobile_Page], [Parent_Id], [Is_Setting_Page]) 
 VALUES (N'Ticket priority', N'Ticket priority', N'Ticket priority', N'Ticket priority', 1, N'/ticketpriority', NULL, NULL, N'mdi-priority-high', 32, 0, (SELECT Id FROM @TicketMenuId), 1)
 
 INSERT [dbo].[WebPage] ([Name_EN], [Name_NO], [Name_PO], [Name_SW], [IsEnabled], [Path], [ModuleId], [Url], [Icon], [Order_No], [Is_Mobile_Page], [Parent_Id], [Is_Setting_Page]) 
