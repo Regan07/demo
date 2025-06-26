@@ -412,7 +412,7 @@ namespace Avalia.Urdal.API.Services
                 OutputPath = filePath,
                 PdfToolPath = _configuration["WkHtmlExePath"],
                 PageHeaderHtml = headerString,
-                PageFooterHtml = footerHtml
+                PageFooterHtml = footerHtml,
             });
 
             return filePath;

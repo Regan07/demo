@@ -16,6 +16,8 @@ using System.Threading.Tasks;
 using System.Globalization;
 using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.AdminModels;
+using Avalia.Urdal.DAL;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -224,6 +226,24 @@ namespace Avalia.Urdal.API.Services
             }
             return listsResult;
         }
+
+        public async Task<Message> GetOutlookMail(string accessToken, string id)
+        {
+            var authProvider = new DelegateAuthenticationProvider(
+            (requestMessage) =>
+            {
+                requestMessage.Headers.Authorization = new AuthenticationHeaderValue("bearer", accessToken);
+                return Task.FromResult(0);
+            });
+            var graphClient = new GraphServiceClient(authProvider);
+
+            var message = await graphClient.Me.Messages[id]
+                            .Request()
+                            .GetAsync();
+            return message;
+        }
+
+
         public async Task<List<SharePointDocument>> UploadFile(string accessToken, SharePointSetting sharePointSetting, string parent_id, List<string> filePaths,
             Dictionary<string, object> properties)//incomplete
         {

@@ -1482,5 +1482,31 @@ namespace Avalia.Urdal.API.Helpers
             return val;
         }
 
+        public static List<string> ExtractAllTextsWithTwoBraces(string text)
+        {
+            List<string> result = new List<string>();
+            var pattern = @"\{{(.+?)\}}";
+            foreach (Match match in Regex.Matches(text, pattern))//"{{[^}]+}}"
+            {
+                result.Add(match.Value);
+            }
+            return result;
+        }
+
+        public static string GetDomainFromEmail(string email)
+        {
+            string domain = string.Empty;
+            string[] words = email.Split('@');
+            if (words != null && words.Count() >= 2)
+            {
+                domain = words[1];
+            }
+            return domain;
+        }
+        public static T CloneObject<T>(T source)
+        {
+            string stringVal = JsonConvert.SerializeObject(source);
+            return JsonConvert.DeserializeObject<T>(stringVal);
+        }
     }
 }

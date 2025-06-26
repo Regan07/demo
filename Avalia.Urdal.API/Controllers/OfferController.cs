@@ -28,6 +28,8 @@ using System.Reflection;
 using System.Text;
 using System.Threading.Tasks;
 using Avalia.Urdal.API.Interfaces;
+using Avalia.Urdal.BLL.Models.Ticketing;
+using HarfBuzzSharp;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -1181,6 +1183,25 @@ namespace Avalia.Urdal.API.Controllers
                 System.IO.File.Delete(invoidePdfpreviewFilePath);
             }
             return true;
+        }
+
+        [HttpGet]
+        [Route("get_related_tickets/{ticketId}")]
+        public async Task<ActionResult<List<TicketWithOrder>>> GetRelatedTickets(int ticketId)
+        {
+            List<TicketWithOrder> ticketWithOrders = new List<TicketWithOrder>();
+            var allRelatedOrders = await _offerRepository.GetMultiple(x => x.TicketId == ticketId);
+            if (allRelatedOrders != null && allRelatedOrders.Count() > 0)
+            {
+                foreach (var order in allRelatedOrders)
+                {
+                    TicketWithOrder ticketWithOrder = new TicketWithOrder();
+                    ticketWithOrder.Id = order.Id;
+                    ticketWithOrder.Number = order.Number ?? 0;
+                    ticketWithOrders.Add(ticketWithOrder);
+                }
+            }
+            return ticketWithOrders;
         }
 
         [HttpPost]
