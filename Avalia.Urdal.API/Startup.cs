@@ -37,6 +37,7 @@ using Swashbuckle.AspNetCore.SwaggerGen;
 using System.Linq;
 using Avalia.Urdal.API.Middlewares;
 using System.Reflection;
+using Avalia.Urdal.API.Services.Ticketing;
 
 namespace Avalia.Urdal.API
 {
@@ -220,10 +221,13 @@ namespace Avalia.Urdal.API
             services.AddSingleton<IDigiQuipAppSettings>(Configuration.GetSection("DigiQuipAppSettings").Get<DigiQuipAppSettings>());
             services.AddSingleton<ILakksVismaSyncOrderlinesConfig>(Configuration.GetSection("LakksVismaSyncOrderlinesConfig").Get<LakksVismaSyncOrderlinesConfig>());
             services.AddSingleton<ICookieConfiguration>(Configuration.GetSection("CookieConfiguration").Get<CookieConfiguration>());
+            services.AddSingleton<IMicrosoftIMAPConfig>(Configuration.GetSection("MicrosoftIMAPConfig").Get<MicrosoftIMAPConfig>());
 
             services.AddScoped<IConnectionStringProvider, ConnectionStringProvider>();
+            // services.AddHostedService<TicketBackgroundService>();
 
             services.AddScoped<WebVersionCheckingFilter>();
+
 
             //db entities
             services.dbEntitiesServicesRegistration_AppServices();
@@ -314,6 +318,8 @@ namespace Avalia.Urdal.API
             RecurringJob.AddOrUpdate<RecurringJobServices>("Renew_AllTenants_SharepointSystemToken", x => x.RenewAllTenantSystemSharepointTokensUsingHangfire(), "*/45 * * * *"); // it will run for every 6 hours
             RecurringJob.AddOrUpdate<RecurringJobServices>("CloseAllExpiredBookingUsingHangfire", x => x.CloseAllExpiredBookingUsingHangfire(), "*/1 * * * *"); // it will run for every minute
             RecurringJob.AddOrUpdate<RecurringJobServices>("SendProductsForPicking", x => x.SendProductsToBePicked(), "0 */1 * * *"); // it runs for every 1 hour!
+            RecurringJob.AddOrUpdate<RecurringJobServices>("Renew_MailSubscriptions_And_Tokens", x => x.AutoRenewSubscriptionsAndTokens(), "0 * * * *");
+
             // runs everyday midnight (12:00 AM)
             RecurringJob.AddOrUpdate<RecurringJobServices>("UpdateEquipmentOwnStatusWhenPastDueDate", x => x.UpdateEquipmentOwnStatusWhenPastDueDate(), "0 0 * * *"); // run a job at midnight (12:00 AM) every day
             RecurringJob.AddOrUpdate<RecurringJobServices>("Send_Equipment_Inspection_Summary_On_Every_Month", x => x.SendEquipmentInspecitonSummary(), "0 0 * * *"); // run a job at midnight (12:00 AM) every day

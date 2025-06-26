@@ -1,4 +1,5 @@
 ﻿using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
+using Avalia.Urdal.API.Services.HangfireJobs.Ticketing.Interfaces;
 
 namespace Avalia.Urdal.API.Services.HangfireJobs
 {
@@ -13,6 +14,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
         private readonly IChecklistBackgroundJobHangfireServices _checklistBackgroundJobHangfireServices;
         private readonly IOrderRecurringJobServices _orderRecurringJobServices;
         private readonly ITimerRecurringJobServices _timerRecurringJobServices;
+        private readonly ITicketHangfireServices _ticketingJobServices;
 
         public RecurringJobServices(IBoligmappaTokenServices boligmappaTokenServices, 
                                     ISharepointTokenRenewalServices sharepointTokenRenewalServices, 
@@ -22,7 +24,8 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                     IProductsToBePickedHangfireServices productsToBePickedHangfireServices,
                                     IChecklistBackgroundJobHangfireServices checklistBackgroundJobHangfireServices,
                                     IOrderRecurringJobServices orderRecurringJobServices,
-                                    ITimerRecurringJobServices timerRecurringJobServices)
+                                    ITimerRecurringJobServices timerRecurringJobServices,
+                                    ITicketHangfireServices ticketingJobServices)
         {
             _boligmappaTokenServices = boligmappaTokenServices;
             _sharepointTokenRenewalServices = sharepointTokenRenewalServices;
@@ -33,6 +36,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             _checklistBackgroundJobHangfireServices = checklistBackgroundJobHangfireServices;
             _orderRecurringJobServices = orderRecurringJobServices;
             _timerRecurringJobServices = timerRecurringJobServices;
+            _ticketingJobServices = ticketingJobServices;
         }
 
         // This method will be called by Hangfire at the specified interval
@@ -84,6 +88,10 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
         public void CloseAllOpenTimerForAllTenants()
         {
             _timerRecurringJobServices.CloseAllOpenTimerForAllTenants();
+        }
+        public void AutoRenewSubscriptionsAndTokens()
+        {
+            _ticketingJobServices.CreateGraphWebhookOutlookMail();
         }
     }
 }

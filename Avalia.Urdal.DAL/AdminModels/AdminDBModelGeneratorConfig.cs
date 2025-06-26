@@ -62,7 +62,7 @@ namespace Avalia.Urdal.DAL.AdminModels
         public virtual string ChangeType { get; set; }
         public virtual string Resource { get; set; }
         public virtual string NotificationUrl { get; set; }
-        public virtual DateTime? ExpiresAt { get; set; }
+        public virtual DateTimeOffset? ExpiresAt { get; set; }
         public virtual DateTime? Created_At { get; set; }
     }
 
@@ -169,6 +169,7 @@ namespace Avalia.Urdal.DAL.AdminModels
         public virtual int? AuthenticationMethod { get; set; }
         public virtual string Tenants { get; set; }
         public virtual bool? IsCustomerUser { get; set; }
+        public DateTime? GraphWebHookRenewAt { get; set; }
     }
 
     /// <summary>

@@ -600,5 +600,16 @@ namespace Avalia.Urdal.BLL.Models
         // Timer Status
         public const int TIMER_STATUS_ACTIVE = 1;
         public const int TIMER_STATUS_INACTIVE = 0;
+       
+        //Auth types
+        public const string GOOGLE_AUTH = "google";
+        public const string MICROSOFT_AUTH = "microsoft";
+        public const string NORMAL_AUTH = "other";
+
+        //using it for ticket auto assign of status and user/group
+        public const string EMAIL_MUST_BE_FROM = "from";
+        public const string EMAIL_MUST_BE_TO = "to";
+
+        public static string NO_MESSAGE_ID_PREFIX = "no_mail_id";
     }
 }

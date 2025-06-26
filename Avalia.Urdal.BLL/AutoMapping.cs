@@ -1,6 +1,7 @@
 ﻿using AutoMapper;
 using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.BLL.Models.Production;
+using Avalia.Urdal.BLL.Models.Ticketing;
 using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.CustomerPortalModels;
 using Avalia.Urdal.DAL.Models;
@@ -117,6 +118,7 @@ namespace Avalia.Urdal.BLL
 
             CreateMap<DAL.Models.Timer, TimerWithDateTimeNow>();
             CreateMap<TripletexCustomer, TripletexSupplier>();
+            CreateMap<MailAttachment, MailAttachmentModel>();
         }
     }
 }

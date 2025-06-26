@@ -1211,6 +1211,75 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IDBRepository<Timer>, DBRepository<Timer>>();
             services.AddScoped<IPDOData<Timer>, PDOData<Timer>>();
+
+            services.AddScoped<IDBRepository<Ticket>, DBRepository<Ticket>>();
+            services.AddScoped<IPDOData<Ticket>, PDOData<Ticket>>();
+
+            services.AddScoped<IDBRepository<TicketStatus>, DBRepository<TicketStatus>>();
+            services.AddScoped<IPDOData<TicketStatus>, PDOData<TicketStatus>>();
+
+            services.AddScoped<IDBRepository<TicketPriority>, DBRepository<TicketPriority>>();
+            services.AddScoped<IPDOData<TicketPriority>, PDOData<TicketPriority>>();
+
+            services.AddScoped<IDBRepository<TicketCategory>, DBRepository<TicketCategory>>();
+            services.AddScoped<IPDOData<TicketCategory>, PDOData<TicketCategory>>();
+
+            services.AddScoped<IDBRepository<TicketComment>, DBRepository<TicketComment>>();
+            services.AddScoped<IPDOData<TicketComment>, PDOData<TicketComment>>();
+
+            services.AddScoped<IDBRepository<TicketNote>, DBRepository<TicketNote>>();
+            services.AddScoped<IPDOData<TicketNote>, PDOData<TicketNote>>();
+
+            services.AddScoped<IDBRepository<TicketHistory>, DBRepository<TicketHistory>>();
+            services.AddScoped<IPDOData<TicketHistory>, PDOData<TicketHistory>>();
+
+            services.AddScoped<IDBRepository<TicketCustomField>, DBRepository<TicketCustomField>>();
+            services.AddScoped<IPDOData<TicketCustomField>, PDOData<TicketCustomField>>();
+
+            services.AddScoped<IDBRepository<TicketSupportForm>, DBRepository<TicketSupportForm>>();
+            services.AddScoped<IPDOData<TicketSupportForm>, PDOData<TicketSupportForm>>();
+
+            services.AddScoped<IDBRepository<TicketSupportFormField>, DBRepository<TicketSupportFormField>>();
+            services.AddScoped<IPDOData<TicketSupportFormField>, PDOData<TicketSupportFormField>>();
+
+            services.AddScoped<IDBRepository<TicketReminder>, DBRepository<TicketReminder>>();
+            services.AddScoped<IPDOData<TicketReminder>, PDOData<TicketReminder>>();
+
+            services.AddScoped<IDBRepository<TicketAutoAssignStatusSetting>, DBRepository<TicketAutoAssignStatusSetting>>();
+            services.AddScoped<IPDOData<TicketAutoAssignStatusSetting>, PDOData<TicketAutoAssignStatusSetting>>();
+
+            services.AddScoped<IDBRepository<TicketAutoAssignUserSetting>, DBRepository<TicketAutoAssignUserSetting>>();
+            services.AddScoped<IPDOData<TicketAutoAssignUserSetting>, PDOData<TicketAutoAssignUserSetting>>();
+
+            services.AddScoped<IDBRepository<TicketCall>, DBRepository<TicketCall>>();
+            services.AddScoped<IPDOData<TicketCall>, PDOData<TicketCall>>();
+
+            services.AddScoped<IDBRepository<TicketConfiguration>, DBRepository<TicketConfiguration>>();
+            services.AddScoped<IPDOData<TicketConfiguration>, PDOData<TicketConfiguration>>();
+
+            services.AddScoped<IDBRepository<OutlookObjectReference>, DBRepository<OutlookObjectReference>>();
+            services.AddScoped<IPDOData<OutlookObjectReference>, PDOData<OutlookObjectReference>>();
+
+            services.AddScoped<IDBRepository<MailConfiguration>, DBRepository<MailConfiguration>>();
+            services.AddScoped<IPDOData<MailConfiguration>, PDOData<MailConfiguration>>();
+
+            services.AddScoped<IDBRepository<MailAttachment>, DBRepository<MailAttachment>>();
+            services.AddScoped<IPDOData<MailAttachment>, PDOData<MailAttachment>>();
+
+            services.AddScoped<IDBRepository<MergedMail>, DBRepository<MergedMail>>();
+            services.AddScoped<IPDOData<MergedMail>, PDOData<MergedMail>>();
+
+            services.AddScoped<IDBRepository<Mail>, DBRepository<Mail>>();
+            services.AddScoped<IPDOData<Mail>, PDOData<Mail>>();
+
+            services.AddScoped<IDBRepository<RestrictedMail>, DBRepository<RestrictedMail>>();
+            services.AddScoped<IPDOData<RestrictedMail>, PDOData<RestrictedMail>>();
+
+            services.AddScoped<IDBRepository<NotificationMail>, DBRepository<NotificationMail>>();
+            services.AddScoped<IPDOData<NotificationMail>, PDOData<NotificationMail>>();
+
+            services.AddScoped<IDBRepository<EmailAccount>, DBRepository<EmailAccount>>();
+            services.AddScoped<IPDOData<EmailAccount>, PDOData<EmailAccount>>();
         }
     }
 }

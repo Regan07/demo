@@ -476,6 +476,9 @@ namespace Avalia.Urdal.BLL.Models
 
         [JsonProperty("refresh_token")]
         public string RefreshToken { get; set; }
+        
+        [JsonProperty("scope")]
+        public string Scope { get; }
     }
 
     public enum SharePointFieldType

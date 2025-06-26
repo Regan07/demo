@@ -1,6 +1,7 @@
 ﻿using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Microsoft.Graph;
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
@@ -29,5 +30,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
             Dictionary<string, object> properties);
 
         Task<string> GeSystemUser_SharePointAccessToken(SharePointSetting sharePointSetting, IDBRepository<SharePointSetting> _sharePointSettingRepository);
+        Task<Message> GetOutlookMail(string accessToken, string id);
     }
 }

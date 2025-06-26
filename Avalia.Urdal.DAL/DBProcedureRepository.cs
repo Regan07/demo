@@ -2184,5 +2184,16 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
             }
         }
         #endregion
+
+        #region Ticketing
+        public async Task<IEnumerable<TicketModelForPagination>> PaginateTickets(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                await _con.OpenAsync();
+                return await _con.QueryAsync<TicketModelForPagination>("P_PaginateTickets", parameters, commandType: CommandType.StoredProcedure);
+            }
+        }
+        #endregion Ticketing
     }
 }

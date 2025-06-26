@@ -209,5 +209,7 @@ namespace Avalia.Urdal.DAL.Interfaces
         Task<int> UpsertCustomerForShopify(long shopifyId);
         Task<IEnumerable<EquipmentWithLastInspectionReportResult>> GetEquipmentWithLastInspectionReport(DynamicParameters parameters);
         Task<IEnumerable<InspectionReportResult>> GetInspectionReport(DynamicParameters parameters);
+
+        Task<IEnumerable<TicketModelForPagination>> PaginateTickets(DynamicParameters parameters);
     }
 }
