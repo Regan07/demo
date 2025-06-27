@@ -9187,5 +9187,7 @@ namespace Avalia.Urdal.DAL.Models
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
         public virtual int Id { get; set; }
         public virtual int OrderId { get; set; }
+        public virtual int ForUserId { get; set; }
+        public virtual bool IsReadByUser { get; set; }
     }
 }

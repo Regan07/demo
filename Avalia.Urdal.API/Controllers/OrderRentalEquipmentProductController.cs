@@ -391,6 +391,12 @@ namespace Avalia.Urdal.API.Controllers
                         {
                             orderProduct.DateUsed = DateTime.Now;
 
+                            //Calculate the currency once as per #26385
+                            var allCurrencies = await _currencyRepository.GetAll();
+                            var defaultCurrency = await _currencyServices.GetDefaultCurrency();
+                            var defaultCurrencyObj = await _currencyListRepository.GetSingle(x => x.Name == defaultCurrency);
+                            orderProduct = _orderProductServices.CurrencyCalculationBeforeAdd(orderObj, orderProduct, allCurrencies, defaultCurrencyObj);
+
                             orderProduct = await orderOverviewServices.AddOrderProductWithWWarehouseDetails(orderProduct, allWarehouses.ToList(), allWarehouseLocations.ToList());
 
                             orderProduct = await _orderProductRepository.Add(orderProduct);

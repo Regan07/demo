@@ -68,6 +68,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<PaymentMethod> _paymentMethodRepository;
         private readonly IDBRepository<ProductWorkFlow> _productWorkflowRepository;
         private readonly IDBRepository<Customer> _customerRepository;
+        private readonly IDBRepository<RentalInvoiceIssue> _rentalInvoiceIssueRepository;
 
         private readonly IMapper _mapper;
         private readonly IConfiguration _configuration;
@@ -129,6 +130,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<PaymentMethod> paymentMethodRepository,
             IDBRepository<ProductWorkFlow> productWorkflowRepository,
             IDBRepository<SystemConfiguration_V2> systemConfigV2Repository,
+            IDBRepository<RentalInvoiceIssue> rentalInvoiceIssueRepository,
             IOrderProductServices orderProductServices,
             ICertificateServices certificateServices
            )
@@ -180,6 +182,7 @@ namespace Avalia.Urdal.API.Services
             _customerRepository = customerRepository;
             _systemConfigV2Repository = systemConfigV2Repository;
             _certificateServices = certificateServices;
+            _rentalInvoiceIssueRepository = rentalInvoiceIssueRepository;
         }
 
         public async Task<Invoice> CreateInvoiceFromOrderOverview(int order_id, bool include_hours_and_products, List<int> specificOrderLines, bool isVipps, DateTime? invoiceDate = null)
@@ -1576,6 +1579,9 @@ namespace Avalia.Urdal.API.Services
                     }
                 }
                 await _invoiceRepository.Update(newObj);
+                
+                //remove invoice rental issues if any
+                await ClearRentalInvoiceIssuesOnSucessfulInvoiceCreation(orderObj.Id);
 
                 if (newObj.Type == Constants.INVOICE_TYPE_INVOICE || newObj.Type == Constants.INVOICE_TYPE_VIPPS_INVOICE)
                 {
@@ -1765,6 +1771,9 @@ namespace Avalia.Urdal.API.Services
 
                 newObj = await _invoiceRepository.Update(newObj);
 
+                //remove invoice rental issues if any
+                await ClearRentalInvoiceIssuesOnSucessfulInvoiceCreation(orderObj.Id);
+
                 if (newObj.Type == Constants.INVOICE_TYPE_INVOICE || newObj.Type == Constants.INVOICE_TYPE_VIPPS_INVOICE)
                 {
                     //so this invoice is newly created and completed now, so reduce the stocks now
@@ -1807,11 +1816,11 @@ namespace Avalia.Urdal.API.Services
 
                     int? restOrderStatusId = null;
 
-                    if(canStillCreateInvoice)
+                    if (canStillCreateInvoice)
                     {
                         //If there are rows still left that can be invoiced, then check if there is any status set with "SetWhenPartiallyPicked", and use it as order status
                         var restOrderStatusObj = await _orderStatusListRepository.GetSingle(x => x.SetWhenPartiallyPicked != null && x.SetWhenPartiallyPicked == true);
-                        if(restOrderStatusObj != null)
+                        if (restOrderStatusObj != null)
                         {
                             restOrderStatusId = restOrderStatusObj.Id;
                         }
@@ -1821,7 +1830,7 @@ namespace Avalia.Urdal.API.Services
                     {
                         orderObj.Status = Constants.CUSTOMER_ORDER_STATUS_INVOICED;
 
-                        if(restOrderStatusId != null && restOrderStatusId != 0)
+                        if (restOrderStatusId != null && restOrderStatusId != 0)
                         {
                             orderObj.Status = restOrderStatusId;
                         }
@@ -4278,6 +4287,18 @@ namespace Avalia.Urdal.API.Services
                 invoiceItemHistory.Id = 0;
                 invoiceItemHistory.InvoiceHistory_Id = invoiceHistory.Id;
                 await _invoiceItemHistoryRepository.Add(invoiceItemHistory);
+            }
+        }
+
+        public async Task ClearRentalInvoiceIssuesOnSucessfulInvoiceCreation(int orderId)
+        {
+            var rentalIssues = await _rentalInvoiceIssueRepository.GetMultiple(x => x.OrderId == orderId);
+            if (rentalIssues != null && rentalIssues.Count() > 0)
+            {
+                foreach (var issue in rentalIssues)
+                {
+                    await _rentalInvoiceIssueRepository.Delete(issue);
+                }
             }
         }
 

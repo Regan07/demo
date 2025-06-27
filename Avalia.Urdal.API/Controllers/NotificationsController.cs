@@ -55,11 +55,17 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("get_unread_notifications_count")]
-        public async Task<ActionResult<int>> GetUnreadNotificationCount()
+        public async Task<ActionResult<NotificationViewModel>> GetUnreadNotificationCount(
+            [FromServices] IDBRepository<RentalInvoiceIssue> rentalInvoiceIssueRepository
+        )
         {
+            NotificationViewModel result = new NotificationViewModel();
             var userId = _authServices.GetUserId();
             var recordsCount = await _notificationRepository.GetTotalCount(x => x.ForUserId != null && x.ForUserId == userId && (x.IsRead == null || !(bool)x.IsRead));
-            return recordsCount;
+            result.NotificationCount = recordsCount;
+
+            result.RentalInvoiceIssuesCount = await rentalInvoiceIssueRepository.GetTotalCount(x => x.ForUserId == userId && !(bool)x.IsReadByUser);
+            return result;
         }
 
         [HttpGet]
