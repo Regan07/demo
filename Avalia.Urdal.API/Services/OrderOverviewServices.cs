@@ -7102,6 +7102,9 @@ namespace Avalia.Urdal.API.Services
             var orderObj = await _ordersRepository.GetById(order_id);
             if (items != null && items.Any())
             {
+                var materialIds = items.Select(x => x.Id).ToList();
+                var allPackedItems = await _packingListItemsRepository.GetMultiple(x => materialIds.Contains(x.OrderOverviewId));
+
                 var allWarehouseLocations = await _warehouseLocationRepository.GetAll();
 
                 int orderIndex = 0;
@@ -7161,6 +7164,11 @@ namespace Avalia.Urdal.API.Services
                         item.Modified_On = DateTime.Now;
                         item.Modified_By = userId;
 
+                        // Check if the qty and totalpackedqty same, if yes then make sure the IsPackedAndStockAdjusted is set to true.
+                        // To avoid the stock adjustment for the same product again while invoicing.
+                        bool? isPackedAndStockAdjusted = makeSureStockAdjustedFlagIsSet(item, allPackedItems.ToList());
+                        item.IsPackedAndStockAdjusted = isPackedAndStockAdjusted;
+
                         item = DoAllSummingForOrderOverview(item);
 
                         //calculate the cost earning 
@@ -7207,6 +7215,20 @@ namespace Avalia.Urdal.API.Services
             }
             await MakeSureTheProductExistsInStock(result);
             return result;
+        }
+
+        private bool? makeSureStockAdjustedFlagIsSet(OrderOverview item, List<PackingListItem> allPackedItems)
+        {
+            bool? isStockAdjusted = item.IsPackedAndStockAdjusted;
+            if (item.IsPackedAndStockAdjusted != true && item.IsPacked == true)
+            {
+                var totalPackedQty = allPackedItems.Where(x => x.OrderOverviewId == item.Id).Sum(x => x.PackedQty);
+                if (totalPackedQty > 0 && item.To_Invoice == totalPackedQty)
+                {
+                    isStockAdjusted = true;
+                }
+            }
+            return isStockAdjusted;
         }
 
         public async Task SyncHourEntries(List<OrderOverview> items)
