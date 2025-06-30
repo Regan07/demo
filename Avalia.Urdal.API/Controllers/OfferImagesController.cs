@@ -84,7 +84,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("filter")]
         public async Task<IEnumerable<OfferImageModel>> FilterImages(
             [FromServices] IDBRepository<OfferChecklist> offerChecklistRepository,
-            // [FromServices] IDBRepository<EquipmentChecklist> equipmentChecklistRepository,
+            [FromServices] IDBRepository<EquipmentChecklist> equipmentChecklistRepository,
             ModuleImageSearchFilter filter)
         {
             var result = await _dBProcedureRepository.GetOfferImages(filter);
@@ -115,22 +115,22 @@ namespace Avalia.Urdal.API.Controllers
                 }
 
 
-                //var equipmentChecklists = await equipmentChecklistRepository.GetMultiple(x => x.Offer_Id == filter.Record_Id);
-                //if (equipmentChecklists != null && equipmentChecklists.Any())
-                //{
-                //    foreach (var item in equipmentChecklists)
-                //    {
-                //        var nameProps = new List<string>() { (item.Updated_On != null ? item.Updated_On.Value.ToString("dd.MM.yyyy HH:mm") : ""), item.Name };
-                //        var name = string.Join(" - ", nameProps.Where(x => !string.IsNullOrEmpty(x)));
-                //        if (item.NameEdited == true)
-                //        {
-                //            name = item.Name;
-                //        }
+                var equipmentChecklists = await equipmentChecklistRepository.GetMultiple(x => x.Offer_Id == filter.Record_Id);
+                if (equipmentChecklists != null && equipmentChecklists.Any())
+                {
+                    foreach (var item in equipmentChecklists)
+                    {
+                        var nameProps = new List<string>() { (item.Updated_On != null ? item.Updated_On.Value.ToString("dd.MM.yyyy HH:mm") : ""), item.Name };
+                        var name = string.Join(" - ", nameProps.Where(x => !string.IsNullOrEmpty(x)));
+                        if (item.NameEdited == true)
+                        {
+                            name = item.Name;
+                        }
 
-                //        checklistIdAndItsName.Add(item.Checklist_Id, name);
-                //        checklistIds.Add(item.Checklist_Id);
-                //    }
-                //}
+                        checklistIdAndItsName.Add(item.Checklist_Id, name);
+                        checklistIds.Add(item.Checklist_Id);
+                    }
+                }
 
                 if (checklistIds != null && checklistIds.Any())
                 {
