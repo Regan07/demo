@@ -97,7 +97,7 @@ namespace Avalia.Urdal.API.Controllers
                 var checklistIds = new List<string>();
                 // order checklist
                 var checklistIdAndItsName = new Dictionary<string, string>();
-                var equipmentChecklists = await equipmentChecklistRepository.GetMultiple(x => x.Order_Id == filter.Record_Id);
+                var equipmentChecklists = await equipmentChecklistRepository.GetMultiple(x => x.Equipment_Id == filter.Record_Id);
                 if (equipmentChecklists != null && equipmentChecklists.Any())
                 {
                     foreach (var item in equipmentChecklists)
