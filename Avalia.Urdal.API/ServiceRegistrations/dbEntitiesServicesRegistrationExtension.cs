@@ -53,6 +53,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IDBRepository<ShiftSetting>, DBRepository<ShiftSetting>>();
             services.AddScoped<IPDOData<ShiftSetting>, PDOData<ShiftSetting>>();
+            
+            services.AddScoped<IDBRepository<AutomatedSmsEntry>, DBRepository<AutomatedSmsEntry>>();
+            services.AddScoped<IPDOData<AutomatedSmsEntry>, PDOData<AutomatedSmsEntry>>();
 
             services.AddScoped<IDBRepository<ChecklistBackgroundJob>, DBRepository<ChecklistBackgroundJob>>();
             services.AddScoped<IPDOData<ChecklistBackgroundJob>, PDOData<ChecklistBackgroundJob>>();

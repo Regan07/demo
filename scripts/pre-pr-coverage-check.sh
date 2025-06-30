@@ -7,7 +7,7 @@ set -e  # Exit immediately on error
 # Build and test
 dotnet restore
 dotnet build
-dotnet test --collect:"XPlat Code Coverage"
+dotnet test --collect:"XPlat Code Coverage" --settings coverlet.runsettings
 
 # Find the Cobertura report
 report_path=$(find . -type f -name 'coverage.cobertura.xml' | head -n 1)
