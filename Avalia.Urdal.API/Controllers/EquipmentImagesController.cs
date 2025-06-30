@@ -85,6 +85,8 @@ namespace Avalia.Urdal.API.Controllers
         [Route("filter")]
         public async Task<IEnumerable<EquipmentImageModel>> FilterImages(
             [FromServices] IDBRepository<EquipmentChecklist> equipmentChecklistRepository,
+            [FromServices] IDBRepository<InspectionChecklist> inspectionChecklistRepository,
+            [FromServices] IDBRepository<Inspection> inspectionRepository,
             ModuleImageSearchFilter filter)
         {
             var result = await _dBProcedureRepository.GetEquipmentImages(filter);
@@ -97,7 +99,7 @@ namespace Avalia.Urdal.API.Controllers
                 var checklistIds = new List<string>();
                 // order checklist
                 var checklistIdAndItsName = new Dictionary<string, string>();
-                var equipmentChecklists = await equipmentChecklistRepository.GetMultiple(x => x.Order_Id == filter.Record_Id);
+                var equipmentChecklists = await equipmentChecklistRepository.GetMultiple(x => x.Equipment_Id == filter.Record_Id);
                 if (equipmentChecklists != null && equipmentChecklists.Any())
                 {
                     foreach (var item in equipmentChecklists)
@@ -111,6 +113,28 @@ namespace Avalia.Urdal.API.Controllers
 
                         checklistIdAndItsName.Add(item.Checklist_Id, name);
                         checklistIds.Add(item.Checklist_Id);
+                    }
+                }
+
+                var equipmentInspections = await inspectionRepository.GetMultiple(x => x.EquipmentId == filter.Record_Id);
+                if (equipmentInspections.Any()) 
+                {
+                    var inspectionIds = equipmentInspections.Select(x => x.EquipmentId);
+                    var inspectionChecklists = await inspectionChecklistRepository.GetMultiple(x => inspectionIds.Contains(x.Inspection_Id));
+                    if (inspectionChecklists != null && inspectionChecklists.Any())
+                    {
+                        foreach (var item in inspectionChecklists)
+                        {
+                            var nameProps = new List<string>() { item.Updated_On.ToString("dd.MM.yyyy HH:mm"), item.Name };
+                            var name = string.Join(" - ", nameProps.Where(x => !string.IsNullOrEmpty(x)));
+                            if (item.NameEdited == true)
+                            {
+                                name = item.Name;
+                            }
+
+                            checklistIdAndItsName.Add(item.Checklist_Id, name);
+                            checklistIds.Add(item.Checklist_Id);
+                        }
                     }
                 }
 
