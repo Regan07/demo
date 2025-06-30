@@ -289,6 +289,7 @@ namespace Avalia.Urdal.API.Services
 
             _dbProcedureRepository = new DBProcedureRepository(_configuration, _connectionStringProvider, tenant);
             _pricesCalculationServices = new PricesCalculationServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _logger, tenant);
+            _userAccessServices = new UserAccessService(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
         }
 
         public async Task<Dictionary<string, object>> GetModuleRecordPlaceholderValues(int module, int recordId, int userId, Dictionary<string, string> properties, int parentModuleId = 0, int parentRecordId = 0)
@@ -1770,7 +1771,14 @@ namespace Avalia.Urdal.API.Services
             // logged in user info
             moduleFieldValues["LoggedinUserName"] = senderName;
             moduleFieldValues["LoggedinUserEmail"] = senderEmail;
-            
+
+            var loggedInCertificateNumber = string.Empty;
+            if (_userAccessServices != null)
+            {
+                loggedInCertificateNumber = await _userAccessServices.GetUserCertificateNumber(userId);
+            }
+            moduleFieldValues["LoggedinUserCertificateNumber"] = loggedInCertificateNumber;
+
             // do the template filling action here
             foreach (var item in properties)
             {
