@@ -4180,6 +4180,69 @@ namespace Avalia.Urdal.API.Services
             return items;
         }
 
+        public DynamicParameters GetCustomerOrderOverviewProcedureParams(int customerId, OrderOverviewGetViewFilter filter)
+        {
+            DynamicParameters parameters = new DynamicParameters();
+
+            string searchTerm = !string.IsNullOrEmpty(filter.search) ? filter.search : string.Empty;
+
+            string sortOrder = filter.descending ? "DESC" : "ASC";
+
+            int page = filter.page;
+            int rowsPerPage = filter.rowsPerPage;
+
+            if (rowsPerPage <= 0) rowsPerPage = Int32.MaxValue - 1;
+
+            int offset = (page * rowsPerPage) - rowsPerPage;
+            if (offset < 0) offset = 0;
+
+            parameters.Add("@offset", offset);
+            parameters.Add("@limit", rowsPerPage + 1);
+            parameters.Add("@search", searchTerm);
+
+            parameters.Add("@sortcolumn", filter.sortBy);
+            parameters.Add("@order", filter.descending ? 1 : 0);
+
+            parameters.Add("@customerid", customerId);
+            parameters.Add("@entry_type", filter.ProductHourFilter);
+            parameters.Add("@invoicedstatus", filter.InvoicedFilter);
+            parameters.Add("@exceludedfrominvoice", filter.ExcludedFromInvoiceFilter);
+            if (filter.EnabledColumns == null || filter.EnabledColumns.Count() == 0) filter.EnabledColumns = new List<string>();
+            parameters.Add("@enabledColumns", JsonConvert.SerializeObject(filter.EnabledColumns));
+            parameters.Add("@invoicedate_from", filter.InvoiceDate_From != null ? CommonHelper.GetSQLDateTime((DateTime)filter.InvoiceDate_From) : CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MinValue));
+            parameters.Add("@invoicedate_till", filter.InvoiceDate_Till != null ? CommonHelper.GetSQLDateTime(((DateTime)filter.InvoiceDate_Till).AddDays(1)) : CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MaxValue));
+
+            parameters.Add("@hourfilleddate_applied", (filter.HourFilledDate_From != null || filter.HourFilledDate_Till != null) ? 1 : 0);
+            parameters.Add("@hourfilleddate_from", filter.HourFilledDate_From != null ? CommonHelper.GetSQLDateTime((DateTime)filter.HourFilledDate_From) : CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MinValue));
+            parameters.Add("@hourfilleddate_till", filter.HourFilledDate_Till != null ? CommonHelper.GetSQLDateTime(((DateTime)filter.HourFilledDate_Till.Value.Date.AddHours(23).AddMinutes(59).AddSeconds(59))) : CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MaxValue));
+
+            parameters.Add("@createddate_from", filter.CreatedDate_From != null ? CommonHelper.GetSQLDateTime((DateTime)filter.CreatedDate_From) : CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MinValue));
+            parameters.Add("@createddate_till", filter.CreatedDate_Till != null ? CommonHelper.GetSQLDateTime(((DateTime)filter.CreatedDate_Till.Value.Date.AddHours(23).AddMinutes(59).AddSeconds(59))) : CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MaxValue));
+
+            var productGroupIds = string.Empty;
+            if (filter.ProductGroups != null && filter.ProductGroups.Any())
+            {
+                productGroupIds = JsonConvert.SerializeObject(filter.ProductGroups);
+            }
+            parameters.Add("@productgroup_ids", productGroupIds);
+
+            var zoneValues = string.Empty;
+            bool noZoneFilterApplied = false;
+            if (filter.ZonesFilter != null && filter.ZonesFilter.Any())
+            {
+                if (filter.ZonesFilter.Contains("no_zone"))
+                {
+                    noZoneFilterApplied = true;
+                }
+
+                zoneValues = JsonConvert.SerializeObject(filter.ZonesFilter);
+            }
+
+            parameters.Add("@zonevalues", zoneValues);
+            parameters.Add("@noZoneFilterApplied", noZoneFilterApplied);
+
+            return parameters;
+        }
         public DynamicParameters GetOrderOverviewProcedureParams(int order_id, OrderOverviewGetViewFilter filter)
         {
             DynamicParameters parameters = new DynamicParameters();
@@ -5825,6 +5888,204 @@ namespace Avalia.Urdal.API.Services
 
 
         #endregion Warehouse
+
+        public async Task<string> ExportCustomerOverviewsAsXlsx(IEnumerable<CustomerOverviewModel> items)
+        {
+            string tempDir = CommonHelper.GetTempFolderPath();
+            string filePath = tempDir + "Orderoverview_report_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
+            if (File.Exists(filePath))
+            {
+                File.Delete(filePath);
+            }
+
+            var lang = _authServices.GetSystemLang();
+            var translations = await _translationRepository.GetAll();
+
+            // bool isFixedPriceOrder = order.IsFixedPriceOrder == true;
+
+            items = items
+                            .OrderBy(item => item.Order_Index)
+                            .ThenBy(item => item.IsPackage)
+                            .ThenBy(item => item.PackageId)
+                            .ToList();
+
+            FileInfo file = new FileInfo(filePath);
+            using (ExcelPackage package = new ExcelPackage(file))
+            {
+                // add a new worksheet to the empty workbook
+                ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("Orders");
+
+                int row = 0;
+
+                //Headers
+                row++;
+                var columnIndex = 0;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.order.orderNumber", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+
+                columnIndex += 1;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "Type";
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+
+                columnIndex += 1;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.products.product", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+
+                columnIndex += 1;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.customer.description", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+
+                columnIndex += 1;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.invoice.qty", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+
+                columnIndex += 1;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.timer.toInvoice", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+
+                columnIndex += 1;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.products.costPrice", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+
+                columnIndex += 1;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.products.salesPrice", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+
+                columnIndex += 1;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.products.discount", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+
+                columnIndex += 1;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.invoice.sumeksMva", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+
+                columnIndex += 1;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.products.vat", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+
+                columnIndex += 1;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.invoice.priceIncVat", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+
+                columnIndex += 1;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.timer.cost", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+
+                columnIndex += 1;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "DG";
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+
+                columnIndex += 1;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.invoiced", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+
+                columnIndex += 1;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.invoice.invoiceNumber", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+
+                columnIndex += 1;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.order.exclude", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+
+                columnIndex += 1;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.comments", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+
+                columnIndex += 1;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.timer.createdBy", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+
+                columnIndex += 1;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.unimicro.createdOn", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+
+                foreach (var item in items)
+                {
+                    row++;
+                    columnIndex = 0;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.OrderNumber;
+
+
+                    columnIndex += 1;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = getOrderItemTypeText(item.IsFixedPriceOrder == true, item, items); // 
+
+                    columnIndex += 1;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Number;
+
+                    columnIndex += 1;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Description;
+
+                    columnIndex += 1;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round((item.Qty ?? 0), 2, MidpointRounding.AwayFromZero);
+
+                    columnIndex += 1;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round((item.To_Invoice ?? 0), 2, MidpointRounding.AwayFromZero);
+
+                    columnIndex += 1;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round((item.Net_Price ?? 0), 2, MidpointRounding.AwayFromZero);
+
+                    columnIndex += 1;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round((item.Base_Price ?? 0), 2, MidpointRounding.AwayFromZero);
+
+                    columnIndex += 1;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round((item.Discount ?? 0), 2, MidpointRounding.AwayFromZero);
+
+                    columnIndex += 1;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round((item.Sum_Ex_Vat ?? 0), 2, MidpointRounding.AwayFromZero);
+
+                    columnIndex += 1;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round((item.Vat ?? 0), 2, MidpointRounding.AwayFromZero);
+
+                    columnIndex += 1;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round((item.Price ?? 0), 2, MidpointRounding.AwayFromZero);
+
+                    columnIndex += 1;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round((item.Cost ?? 0), 2, MidpointRounding.AwayFromZero);
+
+                    columnIndex += 1;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round((item.DG ?? 0), 2, MidpointRounding.AwayFromZero);
+
+                    columnIndex += 1;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = (item.Invoice_Id != null && item.Invoice_Id > 0);
+
+                    columnIndex += 1;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Invoiced;
+
+                    columnIndex += 1;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Is_Excluded;
+
+                    columnIndex += 1;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Comments;
+
+                    columnIndex += 1;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.CreatedByName;
+
+                    columnIndex += 1;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Created_On != null ? item.Created_On.Value.ToString("dd.MM.yyyy") : string.Empty;
+
+
+                    if (!string.IsNullOrEmpty(item.Color))
+                    {
+                        var hexaColor = CommonHelper.RgbaToHex(item.Color);
+                        var excelRow = worksheet.Cells[$"A{row}:{Constants.EXCEL_COLUMNS[columnIndex]}{row}"];
+                        Color colFromHex = System.Drawing.ColorTranslator.FromHtml(hexaColor);
+                        excelRow.Style.Fill.PatternType = ExcelFillStyle.Solid;
+                        excelRow.Style.Fill.BackgroundColor.SetColor(colFromHex);
+                        excelRow.Style.Font.Color.SetColor(Color.Black);
+                    }
+                }
+
+
+                for (int i = 1; i <= columnIndex + 1; i++)
+                {
+                    worksheet.Column(i).AutoFit();
+                }
+
+
+                package.Save(); //Save the workbook.
+            }
+            return filePath;
+        }
 
 
         public async Task<string> ExportAsXlsx(Order order, IEnumerable<OrderOverviewViewModel> items)

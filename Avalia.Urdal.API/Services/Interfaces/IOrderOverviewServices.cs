@@ -35,6 +35,8 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<PackingListResponse> SavePackingList(int orderId, int packedId, List<PackingListSaveModel> models);
 
         DynamicParameters GetOrderOverviewProcedureParams(int order_id, OrderOverviewGetViewFilter filter);
+
+        DynamicParameters GetCustomerOrderOverviewProcedureParams(int customerId, OrderOverviewGetViewFilter filter);
         Task<bool> CopyOrderOverviewsToNewOrder(Order parentOrder, Order newOrder);
         Task<bool> AutoAddProductsToOrderOnCreation(Order order, Building building, bool setCostAsZero = false);
         Task AddOrUpdateFromDeviation(Event deviationObj, bool isDelete = false);
@@ -54,6 +56,8 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task DrainAndFillStockAdjustment(int orderId, List<DrainAndFillStockWrapper> products);
         DrainAndFillStockView ConstructProductsForDrainAndFill(DrainFill drainFillObj, decimal overviewQty, bool isCredit, bool isPartialCredit);
         Task<string> ExportAsXlsx(Order orderObj, IEnumerable<OrderOverviewViewModel> items);
+
+        Task<string> ExportCustomerOverviewsAsXlsx(IEnumerable<CustomerOverviewModel> items);
         Task<string> SaleExportAsXlsx(OrderOverviewSaleReportShareModel request, IEnumerable<OrderOverviewSaleReportResult> list);
         Task<string> ProvisionExportAsXlsx(OrderOverviewProvisionRequestModel request, IEnumerable<OrderOverviewProvisionReportResult> records, string reportLogoUrl, IEnumerable<Translation> translations, string lang);
         decimal? GetCostMarginFromCostAndSalePrice(OrderOverview orderOverview);
