@@ -119,7 +119,7 @@ namespace Avalia.Urdal.API.Controllers
                 var equipmentInspections = await inspectionRepository.GetMultiple(x => x.EquipmentId == filter.Record_Id);
                 if (equipmentInspections.Any()) 
                 {
-                    var inspectionIds = equipmentInspections.Select(x => x.EquipmentId);
+                    var inspectionIds = equipmentInspections.Select(x => x.Id);
                     var inspectionChecklists = await inspectionChecklistRepository.GetMultiple(x => inspectionIds.Contains(x.Inspection_Id));
                     if (inspectionChecklists != null && inspectionChecklists.Any())
                     {
