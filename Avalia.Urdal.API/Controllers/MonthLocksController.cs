@@ -41,7 +41,7 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
-        [HttpGet("daylocks")]
+        [Route("daylocks")]
         public async Task<IEnumerable<DayLock>> GetDayLocks()
         {
             return await _dayLockRepository.GetAll();
