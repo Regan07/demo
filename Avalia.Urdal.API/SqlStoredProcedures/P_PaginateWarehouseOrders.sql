@@ -5,8 +5,8 @@
 	@search varchar(255),
 	@sortcolumn NVARCHAR(MAX),  
     @sortOrder NVARCHAR(MAX),  
-	@status varchar(50),
-	@type varchar(50),
+	@status varchar(MAX),
+	@type varchar(MAX),
 	@ids varchar(MAX),
 	@warehouseIds varchar(max)
 AS
@@ -120,8 +120,8 @@ BEGIN
 
 			WHERE [WarehouseOrder].Id != 0
 				AND  (@ids = '''' OR ([WarehouseOrder].Id IN (SELECT value FROM OPENJSON(@ids))))
-				AND (@status = '''' OR [WarehouseOrder].[Status] = @status)
-				AND (@type = '''' OR [WarehouseOrder].[Type] = @type)
+				AND (@status = '''' OR ([WarehouseOrder].[Status] IN (SELECT value FROM OPENJSON(@status))))
+				AND (@type = '''' OR ([WarehouseOrder].[Type] IN (SELECT value FROM OPENJSON(@type))))
 				AND (
 				([WarehouseOrder].[Type] = ''transfer'' AND (WarehouseId IN (SELECT value FROM OPENJSON(@warehouseIds)) OR DestinationWarehouseId IN (SELECT value FROM OPENJSON(@warehouseIds))))
 					OR
