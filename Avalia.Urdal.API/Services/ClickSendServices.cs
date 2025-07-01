@@ -25,25 +25,25 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<ClickSendOwnNumber> GetEmployeeMobileToSendSMS(int empId)
         {
-            var record = await _clickSendOwnNumberRepository.GetSingle(x => x.EmployeeId == empId && x.Status == "Approved");
+            var record = await _clickSendOwnNumberRepository.GetSingle(x => x.EmployeeId == empId && x.Status == "APPROVED" && x.ExpiresAt > DateTime.Now);
             return record;
         }
 
-        public async Task<ApiClickSendResponse> RequestPhoneVerificationAsync(User employee)
+        public async Task<ApiClickSendResponse> RequestPhoneVerificationAsync(string displayName, User employee)
         {
             var config = await _clickSendConfigRepository.GetSingle(x => x.Id != 0);
             if (config == null) throw new Exception("No ClickSend Configuration found!");
-
+            string empName = string.IsNullOrEmpty(displayName) ? employee.Name : displayName;
             string phoneNumber = employee.Mobile;
-            string label = employee.Name;
+            string label = empName;
             string country = "NO";
             int employeeId = employee.Id;
 
             var payload = new
             {
                 phone_number = phoneNumber,
-                label = label,
-                country = country
+                label,
+                country
             };
 
             var _http = apiConfigForClickSend(config.UserName, config.Password);
@@ -54,7 +54,7 @@ namespace Avalia.Urdal.API.Services
             var result = JsonConvert.DeserializeObject<ApiClickSendResponse>(json);
 
             var now = DateTime.Now;
-            var record = await _clickSendOwnNumberRepository.GetSingle(x =>x.EmployeeId == employeeId && x.PhoneNumber == phoneNumber);
+            var record = await _clickSendOwnNumberRepository.GetSingle(x => x.EmployeeId == employeeId && x.PhoneNumber == phoneNumber);
 
             if (record == null)
             {
@@ -82,14 +82,13 @@ namespace Avalia.Urdal.API.Services
             return result;
         }
 
-        public async Task<ApiClickSendResponse> VerifyPhoneOtpAsync(string verificationId, string phoneNumber, string code)
+        public async Task<ApiClickSendResponse> VerifyPhoneOtpAsync(string phoneNumber, string verificationId, string code)
         {
             var payload = new
             {
                 phone_number = phoneNumber,
                 code = code
             };
-
 
             var config = await _clickSendConfigRepository.GetSingle(x => x.Id != 0);
             if (config == null) throw new Exception("No ClickSend Configuration found!");
@@ -103,11 +102,16 @@ namespace Avalia.Urdal.API.Services
             var json = await resp.Content.ReadAsStringAsync();
             var result = JsonConvert.DeserializeObject<ApiClickSendResponse>(json);
 
-            // — Fetch and update your DB record —
-            var now = DateTime.UtcNow;
+            if (result == null) throw new InvalidOperationException("Invalid response from ClickSend.");
+
+            if (!string.Equals(result.Status, "APPROVED", StringComparison.OrdinalIgnoreCase))
+            {
+                throw new InvalidOperationException(result.Message ?? "Verification rejected by ClickSend.");
+            }
+
+            var now = DateTime.Now;
             var record = await _clickSendOwnNumberRepository.GetSingle(x => x.VerificationId == verificationId);
-            if (record == null)
-                throw new InvalidOperationException("No matching verification record found.");
+            if (record == null) throw new InvalidOperationException("No matching verification record found.");
 
             record.Status = result.Status;
             record.UpdatedAt = now;
@@ -119,6 +123,44 @@ namespace Avalia.Urdal.API.Services
 
             await _clickSendOwnNumberRepository.Update(record);
             return result;
+        }
+
+        public async Task<VerificationExpiryStatusResult> CheckVerificationExpiryStatus(int employeeId, int daysBeforeExpiry = 7)
+        {
+            var record = await _clickSendOwnNumberRepository.GetSingle(x => x.EmployeeId == employeeId);
+            if (record == null || record.ExpiresAt == null)
+            {
+                return new VerificationExpiryStatusResult
+                {
+                    Code = VerificationStatusCodes.NotFound
+                };
+            }
+
+            var now = DateTime.Now;
+            var expiresAt = record.ExpiresAt.Value;
+
+            if (expiresAt < now)
+            {
+                return new VerificationExpiryStatusResult
+                {
+                    Code = VerificationStatusCodes.Expired
+                };
+            }
+
+            var daysToExpiry = (expiresAt - now).Days;
+            if ((expiresAt - now).TotalDays <= daysBeforeExpiry)
+            {
+                return new VerificationExpiryStatusResult
+                {
+                    Code = VerificationStatusCodes.Approaching,
+                    DaysToExpiry = daysToExpiry
+                };
+            }
+
+            return new VerificationExpiryStatusResult
+            {
+                Code = VerificationStatusCodes.Valid
+            };
         }
 
         private HttpClient apiConfigForClickSend(string userName, string apiKey)

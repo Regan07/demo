@@ -18,11 +18,14 @@ namespace Avalia.Urdal.API.Controllers
     {
         private readonly IDBRepository<ClickSendConfiguration> _dBRepository;
         private readonly IDBRepository<User> _userRepository;
+        private readonly IAuthServices _authServices;
         public ClickSendConfigurationsController(IDBRepository<ClickSendConfiguration> dBRepository,
-            IDBRepository<User> userRepository)
+            IDBRepository<User> userRepository,
+            IAuthServices authServices)
         {
             _dBRepository = dBRepository;
             _userRepository = userRepository;
+            _authServices = authServices;
         }
 
         [HttpGet]
@@ -52,22 +55,29 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
-        [Route("request-otp/{emp_id}")]
-        public async Task<ActionResult<ApiClickSendResponse>> RequestOTP(int emp_id,
+        [Route("request_otp")]
+        public async Task<ActionResult<ApiClickSendResponse>> RequestOTP(ClickSendOTPRequest otpRequest,
             [FromServices] IClickSendServices clickSendServices)
         {
-            var employeeObj = await _userRepository.GetById(emp_id);
+            var employeeObj = await _userRepository.GetById(otpRequest.EmployeeId);
             if (employeeObj == null) return NotFound();
 
-            return await clickSendServices.RequestPhoneVerificationAsync(employeeObj);
+            return await clickSendServices.RequestPhoneVerificationAsync(otpRequest.DisplayName, employeeObj);
         }
 
         [HttpPost]
-        [Route("verify-own-number/{phoneNumber}/{verificationId}/{code}")]
-        public async Task<ActionResult<ApiClickSendResponse>> VerifyOwnNumber(string phoneNumber, string verification_id, string code,
+        [Route("verify_own_number")]
+        public async Task<ActionResult<ApiClickSendResponse>> VerifyOwnNumber(ClickSendOwnNumberVerify ownNumberVerify,
             [FromServices] IClickSendServices clickSendServices)
         {
-            return await clickSendServices.VerifyPhoneOtpAsync(phoneNumber, verification_id, code);
+            return await clickSendServices.VerifyPhoneOtpAsync(ownNumberVerify.PhoneNumber, ownNumberVerify.Verification_Id, ownNumberVerify.Code);
+        }
+
+        [HttpPost]
+        [Route("check_if_verification_expired")]
+        public async Task<ActionResult<VerificationExpiryStatusResult>> CheckIfVerificationExpired(int empId, [FromServices] IClickSendServices clickSendServices)
+        {
+            return await clickSendServices.CheckVerificationExpiryStatus(empId);
         }
     }
 }

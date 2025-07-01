@@ -83,6 +83,19 @@ namespace Avalia.Urdal.BLL.Models
         public string sender { get; set; }
     }
 
+    public class ClickSendOTPRequest
+    {
+        public int EmployeeId { get; set; }
+        public string DisplayName { get; set; }
+    }
+
+    public class ClickSendOwnNumberVerify
+    {
+        public string PhoneNumber { get; set; }
+        public string Verification_Id { get; set; }
+        public string Code { get; set; }
+    }
+
     public class ApiClickSendResponse
     {
         [JsonProperty("id")]
@@ -96,5 +109,22 @@ namespace Avalia.Urdal.BLL.Models
 
         [JsonProperty("verified_timestamp")]
         public DateTime? VerifiedAt { get; set; }
+
+        [JsonProperty("message")]
+        public string Message { get; set; }
+    }
+
+    public static class VerificationStatusCodes
+    {
+        public const string NotFound = "NOT_FOUND";
+        public const string Expired = "EXPIRED";
+        public const string Approaching = "APPROACHING_EXPIRY";
+        public const string Valid = "VALID";
+    }
+
+    public class VerificationExpiryStatusResult
+    {
+        public string Code { get; set; }
+        public int? DaysToExpiry { get; set; }
     }
 }

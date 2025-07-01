@@ -141,17 +141,22 @@ namespace Avalia.Urdal.API.Services
                     composeSms.source = "Digitool";
                     composeSms.to = string.Empty;
                     composeSms.from = authTokenAndSender.sender;
-                    if (clickSendOwnConfig != null)
+                    if (clickSendOwnConfig != null && sms.SendFromOwnNumber)
                     {
                         composeSms.from = clickSendOwnConfig.PhoneNumber;
+                    }
+                    if (string.IsNullOrEmpty(composeSms.from))
+                    {
+                        composeSms.from = authTokenAndSender.sender;
                     }
 
                     if (sms.ModuleId != null && sms.RecordId != null)
                     {
-                        var moduleRef = new SmsSentTrackModuleRef() { 
-                                                                        ModuleId = sms.ModuleId ?? 0, 
-                                                                        RecordId = sms.RecordId ?? 0  
-                                                                    };
+                        var moduleRef = new SmsSentTrackModuleRef()
+                        {
+                            ModuleId = sms.ModuleId ?? 0,
+                            RecordId = sms.RecordId ?? 0
+                        };
 
 
                         composeSms.custom_string = JsonConvert.SerializeObject(moduleRef);
