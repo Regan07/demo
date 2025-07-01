@@ -1280,6 +1280,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IDBRepository<EmailAccount>, DBRepository<EmailAccount>>();
             services.AddScoped<IPDOData<EmailAccount>, PDOData<EmailAccount>>();
+
+            services.AddScoped<IDBRepository<ClickSendOwnNumber>, DBRepository<ClickSendOwnNumber>>();
+            services.AddScoped<IPDOData<ClickSendOwnNumber>, PDOData<ClickSendOwnNumber>>();
         }
     }
 }

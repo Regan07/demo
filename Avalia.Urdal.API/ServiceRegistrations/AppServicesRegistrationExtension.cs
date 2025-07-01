@@ -249,6 +249,8 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<ITicketReminderHangfireServices, TicketReminderHangfireServices>();
             services.AddScoped<ITicketHangfireServices, TicketHangfireServices>();
+
+            services.AddScoped<IClickSendServices, ClickSendServices>();
         }
     }
 }

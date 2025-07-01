@@ -47,6 +47,7 @@ namespace Avalia.Urdal.BLL.Models
         // public string To { get; set; }
         public List<string> PhoneNumbers { get; set; }
         public int? ModuleRecordId { get; set; }
+        public bool SendFromOwnNumber { get; set; }
     }
 
 }
