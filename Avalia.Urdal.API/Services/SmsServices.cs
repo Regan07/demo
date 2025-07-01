@@ -141,13 +141,10 @@ namespace Avalia.Urdal.API.Services
                     composeSms.source = "Digitool";
                     composeSms.to = string.Empty;
                     composeSms.from = authTokenAndSender.sender;
-                    if (clickSendOwnConfig != null && sms.SendFromOwnNumber)
+                    if (clickSendOwnConfig != null && sms.SendFromOwnNumber && !string.IsNullOrEmpty(clickSendOwnConfig.PhoneNumber))
                     {
                         composeSms.from = clickSendOwnConfig.PhoneNumber;
-                    }
-                    if (string.IsNullOrEmpty(composeSms.from))
-                    {
-                        composeSms.from = authTokenAndSender.sender;
+                        url = $"https://rest.clicksend.com/v3/sms/send?from={composeSms.from}";
                     }
 
                     if (sms.ModuleId != null && sms.RecordId != null)
