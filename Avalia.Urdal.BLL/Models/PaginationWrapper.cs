@@ -400,8 +400,8 @@ namespace Avalia.Urdal.BLL.Models
 
     public class WarehouseOrderPaginationRequest : PaginationRequest
     {
-        public string type { get; set; }
-        public string status { get; set; }
+        public List<string> type { get; set; }
+        public List<string> status { get; set; }
         public List<int> products { get; set; }
         public List<int> ids { get; set; }
     }
