@@ -671,7 +671,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-               await _con.OpenAsync();
+                await _con.OpenAsync();
                 var records = await _con.QueryAsync<OrderOverviewViewModel>("P_GetOrderOverview", parameters, commandType: CommandType.StoredProcedure);
 
                 if (!include_package_content)
@@ -690,6 +690,33 @@ namespace Avalia.Urdal.DAL
                         }
                     }
                 }
+                return records;
+            }
+        }
+
+        public async Task<IEnumerable<CustomerOverviewModel>> GetCustomerOrderOverviewView(DynamicParameters parameters, bool include_package_content = false)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+               await _con.OpenAsync();
+                var records = await _con.QueryAsync<CustomerOverviewModel>("P_GetCustomerOrderOverview", parameters, commandType: CommandType.StoredProcedure);
+
+                if (!include_package_content)
+                {
+                    records = records.Where(x => (x.PackageId == null || x.PackageId == 0)
+                                                    && (x.MainPackageId == null || x.MainPackageId == 0));
+                }
+                //if (records.Any())
+                //{
+                //    foreach (var item in records)
+                //    {
+                //        if (!string.IsNullOrEmpty(item.PackingListData))
+                //        {
+                //            item.PackingListDataModel = JsonConvert.DeserializeObject<List<OrderOverviewWithPackModel>>(item.PackingListData);
+                //            item.TotalPackedQty = item.PackingListDataModel.Sum(x => x.PackedQty);
+                //        }
+                //    }
+                //}
                 return records;
             }
         }

@@ -3875,6 +3875,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Risk_Ids { get; set; }
         public virtual string Category_Ids { get; set; }
         public virtual string Danger_Ids { get; set; }
+        public virtual string SubstitutionComment { get; set; }
+        public virtual string SubstitutionState { get; set; }
     }
 
     /// <summary>
@@ -6769,8 +6771,10 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? CanSendNotification { get; set; }
         public virtual string MailTemplate { get; set; }
         public virtual bool? SetProjectStatus { get; set; }
+        public virtual bool? RestrictEditing { get; set; }
         public virtual int? ProjectStatusId { get; set; }
         public virtual bool? SetWhenPartiallyPicked { get; set; }
+        public virtual bool? IsLocked { get; set; }
     }
 
     /// <summary>
@@ -9175,5 +9179,19 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int CreatedBy { get; set; }
         public virtual DateTime UpdatedAt { get; set; }
         public virtual int UpdatedBy { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the ProductFavorite table.
+    /// </summary>
+    [Table("ProductFavorite", Schema = "dbo")]
+    public partial class ProductFavorite
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int UserId { get; set; }
+        public virtual int ProductId { get; set; }
+
     }
 }

@@ -108,6 +108,7 @@ namespace Avalia.Urdal.BLL.Models
         public int MainSupplier { get; set; }
         public int SubSupplier { get; set; }
         public int Status { get; set; }
+        public int IsFavorite { get; set; }
     }
 
     public class ChecklistPaginationRequest : PaginationRequest
@@ -156,6 +157,7 @@ namespace Avalia.Urdal.BLL.Models
         public int? FabricateId { get; set; }
         public int? ModelId { get; set; }
         public int? Type_Id { get; set; }
+        public List<int> Type_Ids { get; set; }
         public DateTime? From_Date { get; set; }
         public DateTime? To_Date { get; set; }
         public int? Building_Id { get; set; }

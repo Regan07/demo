@@ -1,11 +1,15 @@
 ﻿using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL;
+using Avalia.Urdal.DAL.AdminModels;
+using Avalia.Urdal.DAL.DBBackgroundActions;
+using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
 using Dapper;
 using Microsoft.Extensions.Configuration;
+using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Data.SqlClient;
@@ -19,6 +23,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IConfiguration _configuration;
         private IDbConnection _con;
         private readonly ITenantProvider _tenantProvider;
+        private readonly IDBBackgroundActionsManager _backgroundActionsManager;
         private readonly IConnectionStringProvider _connectionStringProvider;
         private readonly IDBRepository<Module> _customTilesRepo;
         private readonly IDBRepository<ExpertiseType> _expertiseTypeRepository;
@@ -28,6 +33,7 @@ namespace Avalia.Urdal.API.Services
         public UserAccessService(IConfiguration configuration,
             ITenantProvider tenantProvider,
             IConnectionStringProvider connectionStringProvider,
+            IDBBackgroundActionsManager backgroundActionsManager,
             IDBRepository<Module> customTilesRepo,
             IDBRepository<ExpertiseType> expertiseTypeRepository,
             IDBRepository<Expertise> expertiseRepository,
@@ -44,6 +50,32 @@ namespace Avalia.Urdal.API.Services
             var connectionStringId = _tenantProvider.GetConnectionStringId();
             string connString = _connectionStringProvider.GetConnectionString(connectionStringId);
             string dbName = _tenantProvider.GetDBName();
+            connString = string.Format(connString, dbName);
+            _con = new SqlConnection(connString);
+        }
+
+        public UserAccessService(IConfiguration configuration,
+           IDBBackgroundActionsManager backgroundActionsManager,
+           IConnectionStringProvider connectionStringProvider,
+           Tenant tenant)
+        {
+            _configuration = configuration;
+            _backgroundActionsManager = backgroundActionsManager;
+            _connectionStringProvider = connectionStringProvider;
+            _customTilesRepo = new DBRepository<Module>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant); ;
+            _expertiseRepository = new DBRepository<Expertise>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant); ;
+            _expertiseTypeRepository = new DBRepository<ExpertiseType>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant); ;
+            _wikiRepo = new DBRepository<Wiki>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+
+            //
+            string dbName = tenant.DBName;
+            string connectionStringId = tenant.ConnectionString;
+            string connString = _connectionStringProvider.GetConnectionString(connectionStringId);
+
+            if (string.IsNullOrEmpty(connString))
+            {
+                throw new Exception("No connection string found!");
+            }
             connString = string.Format(connString, dbName);
             _con = new SqlConnection(connString);
         }
