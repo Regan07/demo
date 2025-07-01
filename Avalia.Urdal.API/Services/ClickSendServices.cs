@@ -29,32 +29,54 @@ namespace Avalia.Urdal.API.Services
             return record;
         }
 
-        public async Task<ApiClickSendResponse> RequestPhoneVerificationAsync(string displayName, User employee)
+        public async Task<ApiClickSendResponse> RequestPhoneVerificationAsync(string displayName, string countryCode, User employee)
         {
             var config = await _clickSendConfigRepository.GetSingle(x => x.Id != 0);
             if (config == null) throw new Exception("No ClickSend Configuration found!");
             string empName = string.IsNullOrEmpty(displayName) ? employee.Name : displayName;
-            string phoneNumber = employee.Mobile;
+            string phoneNumber = $"{employee.Phone_Dialcode}{employee.Mobile}";
             string label = empName;
-            string country = "NO";
+            string country = countryCode;
             int employeeId = employee.Id;
 
             var payload = new
             {
                 phone_number = phoneNumber,
-                label,
-                country
+                label = label,
+                country = country
             };
 
             var _http = apiConfigForClickSend(config.UserName, config.Password);
-            var resp = await _http.PostAsync("own-numbers/verifications", new StringContent(JsonConvert.SerializeObject(payload), Encoding.UTF8, "application/json"));
-            resp.EnsureSuccessStatusCode();
+            HttpResponseMessage resp;
+            string json;
+            try
+            {
+                resp = await _http.PostAsync("own-numbers/verifications", new StringContent(JsonConvert.SerializeObject(payload), Encoding.UTF8, "application/json"));
+                json = await resp.Content.ReadAsStringAsync();
+                if (!resp.IsSuccessStatusCode)
+                {
+                    try
+                    {
+                        dynamic errorObj = JsonConvert.DeserializeObject(json);
+                        string message = errorObj?.message ?? "ClickSend error";
+                        string reason = errorObj?.details != null && errorObj.details.HasValues ? errorObj.details[0]?.reason?.ToString() : null;
+                        throw new InvalidOperationException($"{message}{(reason != null ? ": " + reason : "")}");
+                    }
+                    catch
+                    {
+                        throw new InvalidOperationException("ClickSend error: " + resp.StatusCode);
+                    }
+                }
+            }
+            catch (HttpRequestException ex)
+            {
+                throw new InvalidOperationException("Error at ClickSend: " + ex.Message, ex);
+            }
 
-            var json = await resp.Content.ReadAsStringAsync();
             var result = JsonConvert.DeserializeObject<ApiClickSendResponse>(json);
 
             var now = DateTime.Now;
-            var record = await _clickSendOwnNumberRepository.GetSingle(x => x.EmployeeId == employeeId && x.PhoneNumber == phoneNumber);
+            var record = await _clickSendOwnNumberRepository.GetSingle(x => x.EmployeeId == employeeId);
 
             if (record == null)
             {
@@ -93,10 +115,7 @@ namespace Avalia.Urdal.API.Services
             var config = await _clickSendConfigRepository.GetSingle(x => x.Id != 0);
             if (config == null) throw new Exception("No ClickSend Configuration found!");
             var _http = apiConfigForClickSend(config.UserName, config.Password);
-            var resp = await _http.PostAsync(
-                $"own-numbers/verifications/{verificationId}/verify",
-                new StringContent(JsonConvert.SerializeObject(payload), Encoding.UTF8, "application/json")
-            );
+            var resp = await _http.PostAsync($"own-numbers/verifications/{verificationId}/verify", new StringContent(JsonConvert.SerializeObject(payload), Encoding.UTF8, "application/json"));
 
             resp.EnsureSuccessStatusCode();
             var json = await resp.Content.ReadAsStringAsync();

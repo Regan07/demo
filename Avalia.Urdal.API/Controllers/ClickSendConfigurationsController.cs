@@ -62,7 +62,7 @@ namespace Avalia.Urdal.API.Controllers
             var employeeObj = await _userRepository.GetById(otpRequest.EmployeeId);
             if (employeeObj == null) return NotFound();
 
-            return await clickSendServices.RequestPhoneVerificationAsync(otpRequest.DisplayName, employeeObj);
+            return await clickSendServices.RequestPhoneVerificationAsync(otpRequest.DisplayName, otpRequest.CountryCode, employeeObj);
         }
 
         [HttpPost]

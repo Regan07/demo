@@ -87,6 +87,7 @@ namespace Avalia.Urdal.BLL.Models
     {
         public int EmployeeId { get; set; }
         public string DisplayName { get; set; }
+        public string CountryCode { get; set; }
     }
 
     public class ClickSendOwnNumberVerify
