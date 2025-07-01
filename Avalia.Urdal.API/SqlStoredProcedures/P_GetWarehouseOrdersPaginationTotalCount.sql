@@ -5,8 +5,8 @@
 	@search varchar(255),
 	@sortcolumn NVARCHAR(MAX),  
     @sortOrder NVARCHAR(MAX),  
-	@status varchar(50),
-	@type varchar(50),
+	@status varchar(MAX),
+	@type varchar(MAX),
 	@ids varchar(MAX),
 	@warehouseIds varchar(max)
 
