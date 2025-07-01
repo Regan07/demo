@@ -7,7 +7,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
     public interface IClickSendServices
     {
         Task<ClickSendOwnNumber> GetEmployeeMobileToSendSMS(int empId);
-        Task<ApiClickSendResponse> RequestPhoneVerificationAsync(string displayName, User employee);
+        Task<ApiClickSendResponse> RequestPhoneVerificationAsync(string displayName, string countryCode, User employee);
         Task<ApiClickSendResponse> VerifyPhoneOtpAsync(string verificationId, string phoneNumber, string code);
         Task<VerificationExpiryStatusResult> CheckVerificationExpiryStatus(int employeeId, int daysBeforeExpiry = 7);
     }
