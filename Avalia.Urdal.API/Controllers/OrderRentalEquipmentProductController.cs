@@ -212,6 +212,11 @@ namespace Avalia.Urdal.API.Controllers
           [FromServices] IDBRepository<WarehouseLocation> warehouseLocationRepository,
           [FromServices] IDBRepository<RentalPauseAndResume> rentalResumeAndPauseRepository,
           [FromServices] IDBRepository<Holiday> holidaysRepository,
+          [FromServices] IDBRepository<Currency> _currencyRepository,
+          [FromServices] IDBRepository<CurrencyList> _currencyListRepository,
+          [FromServices] IOrderProductServices _orderProductServices,
+          [FromServices] ICurrencyServices _currencyServices,
+          [FromServices] IDBRepository<Order> orderRepository,
           OrderRentalEquipmentProductWithInsurance obj)
         {
             var newObj = await createOrderRentalEquipmentProduct(obj);
@@ -226,6 +231,10 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             await _orderRentalEquipmentServices.ReCalculateOrderRentalEquipmentPrice(newObj.RentalId);
+
+            var allCurrencies = await _currencyRepository.GetAll();
+            var defaultCurrency = await _currencyServices.GetDefaultCurrency();
+            var defaultCurrencyObj = await _currencyListRepository.GetSingle(x => x.Name == defaultCurrency);
 
             //check if this rental is already added on orderoverview, if yes add this as well into orderoverview
             var allUnapprovedEntries = await _orderRentalApprovalRepository.GetMultiple(x => x.OrderRentalEquipmentId == newObj.RentalId && !x.IsApproved);
@@ -243,6 +252,7 @@ namespace Avalia.Urdal.API.Controllers
                     var rentalEquipment = await _orderRentalEquipmentRepository.GetById(item.RentalId);
                     if (productObj != null && rentalEquipment != null)
                     {
+                        var orderObj = await orderRepository.GetById(rentalEquipment.OrderId);
 
                         //yes this rental is already added to orderoverview
                         var allWarehouses = await warehouseRepository.GetAll();
@@ -392,9 +402,6 @@ namespace Avalia.Urdal.API.Controllers
                             orderProduct.DateUsed = DateTime.Now;
 
                             //Calculate the currency once as per #26385
-                            var allCurrencies = await _currencyRepository.GetAll();
-                            var defaultCurrency = await _currencyServices.GetDefaultCurrency();
-                            var defaultCurrencyObj = await _currencyListRepository.GetSingle(x => x.Name == defaultCurrency);
                             orderProduct = _orderProductServices.CurrencyCalculationBeforeAdd(orderObj, orderProduct, allCurrencies, defaultCurrencyObj);
 
                             orderProduct = await orderOverviewServices.AddOrderProductWithWWarehouseDetails(orderProduct, allWarehouses.ToList(), allWarehouseLocations.ToList());
@@ -455,7 +462,7 @@ namespace Avalia.Urdal.API.Controllers
 
             int id, [FromBody] OrderRentalEquipmentProduct obj)
         {
-            var newObj = await updateOrderRentalEquipmentProduct(obj);           
+            var newObj = await updateOrderRentalEquipmentProduct(obj);
 
             if (newObj == null)
             {
@@ -465,7 +472,7 @@ namespace Avalia.Urdal.API.Controllers
             if (newObj != null)
             {
                 await _orderRentalEquipmentServices.ReCalculateOrderRentalEquipmentPrice(newObj.RentalId);
-                
+
                 //if this has orderoverview and update it
                 var orderProducts = await _orderProductRepository.GetMultiple(x => x.EquipmentRentalProductId != null
                                                     && x.EquipmentRentalProductId == newObj.Id && x.EquipmentRentalId != null && x.EquipmentRentalId == newObj.RentalId && (x.Invoice_Id == null || x.Invoice_Id == 0));
@@ -513,7 +520,7 @@ namespace Avalia.Urdal.API.Controllers
                             {
                                 endDate = rentalApproval.EndDate.Value;
                             }
-                            
+
                             if (!string.IsNullOrEmpty(equipmentInfo))
                             {
                                 comments = $"{equipmentInfo} \n Periode: {rentalApproval.StartDate.Value.ToString("dd.MM.yyyy")} - {endDate.Date.ToString("dd.MM.yyyy")}. {newObj.Comments ?? string.Empty}";
