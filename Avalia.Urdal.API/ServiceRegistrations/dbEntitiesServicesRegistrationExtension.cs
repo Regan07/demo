@@ -1144,6 +1144,7 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IPDOData<ShopifyProductVariant>, PDOData<ShopifyProductVariant>>();
 
             services.AddScoped<IDBRepository<DBAuditLogArchive>, DBRepository<DBAuditLogArchive>>();
+            services.AddScoped<IDBRepository<EquipmentServiceContract>, DBRepository<EquipmentServiceContract>>();
 
             services.AddScoped<IDBRepository<DAL.Models.AvaliaTransparencyConfiguration>, DBRepository<DAL.Models.AvaliaTransparencyConfiguration>>();
             services.AddScoped<IDBRepository<CustomerIntegrationReference>, DBRepository<CustomerIntegrationReference>>();
