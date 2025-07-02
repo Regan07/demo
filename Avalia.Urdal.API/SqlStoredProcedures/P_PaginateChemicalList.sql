@@ -1,4 +1,4 @@
-﻿CREATE OR ALTER   PROCEDURE [dbo].[P_PaginateChemicalList]
+﻿CREATE OR ALTER     PROCEDURE [dbo].[P_PaginateChemicalList]
 	-- Add the parameters for the stored procedure here
 	@offset int,
     @limit int,
@@ -33,6 +33,7 @@ BEGIN
 	ChemicalList.SupplierId,
 	ChemicalList.Risk_Ids,
 	ChemicalList.SubstitutionState,
+	ChemicalList.SubstitutionComment,
 	ChemicalList.Category_Ids,
 	ChemicalList.Danger_Ids,
 	Customer.Name As Supplier_Name
@@ -67,6 +68,7 @@ BEGIN
 	Risk_Ids,
 	Category_Ids,
 	SubstitutionState,
+	SubstitutionComment,
 	Danger_Ids,
 	Supplier_Name,
 	count(Id) over() as Total
