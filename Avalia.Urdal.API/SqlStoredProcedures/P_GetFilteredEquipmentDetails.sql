@@ -7,17 +7,17 @@ BEGIN
     (
         EquipmentDetailId INT,
         EquipmentDetailText NVARCHAR(MAX),
-        EquipmentDetailOptionValue NVARCHAR(MAX),
+        EquipmentDetailOptionValues NVARCHAR(MAX),
         EquipmentDetailNumericValueFrom DECIMAL(18, 2) NULL,
         EquipmentDetailNumericValueTill DECIMAL(18, 2) NULL
     );
 
     -- Parse the JSON and insert into the temporary table
-    INSERT INTO #TempFilter (EquipmentDetailId, EquipmentDetailText, EquipmentDetailOptionValue, EquipmentDetailNumericValueFrom, EquipmentDetailNumericValueTill)
+    INSERT INTO #TempFilter (EquipmentDetailId, EquipmentDetailText, EquipmentDetailOptionValues, EquipmentDetailNumericValueFrom, EquipmentDetailNumericValueTill)
     SELECT 
         EquipmentDetailId,
         EquipmentDetailText,
-        EquipmentDetailOptionValue,
+        EquipmentDetailOptionValues,
         EquipmentDetailNumericValueFrom,
         EquipmentDetailNumericValueTill
     FROM 
@@ -26,7 +26,7 @@ BEGIN
     (
         EquipmentDetailId INT,
         EquipmentDetailText NVARCHAR(MAX),
-        EquipmentDetailOptionValue NVARCHAR(MAX),
+        EquipmentDetailOptionValues NVARCHAR(MAX),
         EquipmentDetailNumericValueFrom DECIMAL(18, 2),
         EquipmentDetailNumericValueTill DECIMAL(18, 2)
     );
@@ -45,17 +45,20 @@ BEGIN
             WHERE 
                 f.EquipmentDetailId = epd.EquipmentDetailId 
                 AND ((ed.InputType = 'text' And  (epd.Text Like '%'+ f.EquipmentDetailText +'%'))
-						OR (ed.InputType = 'number' And 
-								((EquipmentDetailNumericValueFrom != 0 AND EquipmentDetailNumericValueTill != 0 AND (epd.NumericValue >= EquipmentDetailNumericValueFrom AND epd.NumericValue <= EquipmentDetailNumericValueTill))
-									OR (EquipmentDetailNumericValueFrom != 0 AND EquipmentDetailNumericValueTill = 0 AND (epd.NumericValue >= EquipmentDetailNumericValueFrom))
-									OR (EquipmentDetailNumericValueFrom = 0 AND EquipmentDetailNumericValueTill != 0 AND (epd.NumericValue <= EquipmentDetailNumericValueTill))
-									)
-								)
-						 or (ed.InputType = 'select' And (f.EquipmentDetailOptionValue = epd.OptionValue))
-						)
+					OR (ed.InputType = 'number' And 
+						((EquipmentDetailNumericValueFrom != 0 AND EquipmentDetailNumericValueTill != 0 AND (epd.NumericValue >= EquipmentDetailNumericValueFrom AND epd.NumericValue <= EquipmentDetailNumericValueTill))
+							OR (EquipmentDetailNumericValueFrom != 0 AND EquipmentDetailNumericValueTill = 0 AND (epd.NumericValue >= EquipmentDetailNumericValueFrom))
+							OR (EquipmentDetailNumericValueFrom = 0 AND EquipmentDetailNumericValueTill != 0 AND (epd.NumericValue <= EquipmentDetailNumericValueTill))
+							))
+					or (ed.InputType = 'select' And (epd.OptionValue IN (SELECT value FROM OPENJSON(f.EquipmentDetailOptionValues))))
+				)
 				))  
 				, 1, 0) As IsFilterSucceed
     FROM EquipmentDetailType epd
     left JOIN  EquipmentDetail ed ON epd.EquipmentDetailId = ed.Id
     DROP TABLE #TempFilter;
+
+
+    EXEC sp_recompile P_GetFilteredEquipmentDetails
+
 END;
