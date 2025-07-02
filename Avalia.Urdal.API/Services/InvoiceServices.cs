@@ -545,19 +545,6 @@ namespace Avalia.Urdal.API.Services
             return invoice;
         }
 
-        private async Task<Invoice> updateInvoiceStaticData (Invoice obj)
-        {
-            Order order = await _orderRepository.GetById(obj.Order_Id);
-            if (order != null)
-            {
-                Invoice invoice = await constructNewInvoiceObj(order, false, null);
-                obj.CustomerData = invoice.CustomerData;
-                obj.CustomerAddressData = invoice.CustomerAddressData;
-            }
-
-            return obj;
-        }
-
         public async Task<ActionResult<StralforsValidationErrorList>> ValidateStralfors(int order_id)
         {
             var lang = _authServices.GetSystemLang();
@@ -1547,7 +1534,6 @@ namespace Avalia.Urdal.API.Services
             obj.VismaBusiness_Id = null;
             obj.ExportedForNordea = false;
             obj.ExportedForXledger = false;
-            obj = await updateInvoiceStaticData(obj);
 
             var newObj = await _invoiceRepository.Add(obj);
 
@@ -1735,7 +1721,6 @@ namespace Avalia.Urdal.API.Services
                 newObj.ModifiedByInitial = userObj.Initial;
             }
             newObj.Modified_On = DateTime.Now;
-            newObj = await updateInvoiceStaticData(newObj);
             newObj = await _invoiceRepository.Update(newObj);
 
             var orderObj = await _orderRepository.GetById(newObj.Order_Id);

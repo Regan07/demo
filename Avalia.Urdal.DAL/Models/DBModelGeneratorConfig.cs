@@ -9863,4 +9863,17 @@ namespace Avalia.Urdal.DAL.Models
         public DateTime? Created_At { get; set; }
         public DateTime? Modified_At { get; set; }
     }
+
+    /// <summary>
+    /// A class which represents the SystemCertificate table.
+    /// </summary>
+    [Table("EquipmentServiceContract", Schema = "dbo")]
+    public partial class EquipmentServiceContract
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int EquipmentId { get; set; }
+        public virtual int ServiceContractId { get; set; }
+    }
 }
