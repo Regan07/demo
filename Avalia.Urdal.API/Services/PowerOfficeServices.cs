@@ -387,7 +387,7 @@ namespace Avalia.Urdal.API.Services
             {
                 throw new Exception("No hours records found!");
             }
-            var usersIntegrationReferences = await _userIntegrationReferenceRepository.GetAll();
+           // var usersIntegrationReferences = await _userIntegrationReferenceRepository.GetAll();
             var powerOfficeDepartments = await _powerOfficeDepartmentCodeRepository.GetAll();
             var allUsers = await _usersRepository.GetAllWithProjection<DTO_UserSimplifiedModelWithPowerOfficeDepartment>();
             var hourCostMatrices = await _hourCostMatrixRepository.GetAll();
@@ -399,8 +399,8 @@ namespace Avalia.Urdal.API.Services
                 {
                     throw new Exception("User is not found!");
                 }
-                var userIntegrationRefObj = usersIntegrationReferences.FirstOrDefault(x => x.UserId == hourReport.EmployeeId);
-                if (userIntegrationRefObj == null || string.IsNullOrEmpty(userIntegrationRefObj.PowerOfficeId))
+                //var userIntegrationRefObj = usersIntegrationReferences.FirstOrDefault(x => x.UserId == hourReport.EmployeeId);
+                if (string.IsNullOrEmpty(userObj.Employee_Number))
                 {
                     throw new Exception($"PowerOffice code not found for the user {hourReport.EmployeeName}");
                 }
@@ -418,7 +418,7 @@ namespace Avalia.Urdal.API.Services
                     throw new Exception($"PO deparment code is not found for the user {hourReport.EmployeeName}");
                 }
 
-                string userPONumber = userIntegrationRefObj.PowerOfficeId;
+                string userPONumber = userObj.Employee_Number;
 
                 foreach (var hourReportPerOrder in hourReport.Orders)
                 {
@@ -514,7 +514,7 @@ namespace Avalia.Urdal.API.Services
                 File.Delete(filePath);
             }
 
-            var usersIntegrationReferences = await _userIntegrationReferenceRepository.GetAll();
+           // var usersIntegrationReferences = await _userIntegrationReferenceRepository.GetAll();
             var powerOfficeDepartments = await _powerOfficeDepartmentCodeRepository.GetAll();
             var allUsers = await _usersRepository.GetAllWithProjection<DTO_UserSimplifiedModelWithPowerOfficeDepartment>();
             var hourCostMatrices = await _hourCostMatrixRepository.GetAll();
@@ -555,8 +555,8 @@ namespace Avalia.Urdal.API.Services
                     {
                         throw new Exception("User is not found!");
                     }
-                    var userIntegrationRefObj = usersIntegrationReferences.FirstOrDefault(x => x.UserId == hourReport.EmployeeId);
-                    if (userIntegrationRefObj == null || string.IsNullOrEmpty(userIntegrationRefObj.PowerOfficeId))
+                   // var userIntegrationRefObj = usersIntegrationReferences.FirstOrDefault(x => x.UserId == hourReport.EmployeeId);
+                    if (string.IsNullOrEmpty(userObj.Employee_Number))
                     {
                         throw new Exception($"PowerOffice code not found for the user {hourReport.EmployeeName}");
                     }
@@ -574,7 +574,7 @@ namespace Avalia.Urdal.API.Services
                         throw new Exception($"PO deparment code is not found for the user {hourReport.EmployeeName}");
                     }
 
-                    string userPONumber = userIntegrationRefObj.PowerOfficeId;
+                    string userPONumber = userObj.Employee_Number;
 
                     foreach (var hourReportPerOrder in hourReport.Orders)
                     {
