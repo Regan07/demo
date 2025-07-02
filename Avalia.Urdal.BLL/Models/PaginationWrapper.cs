@@ -220,7 +220,8 @@ namespace Avalia.Urdal.BLL.Models
         public string EquipmentDetailText { get; set; }
         public decimal? EquipmentDetailNumericValueFrom { get; set; }
         public decimal? EquipmentDetailNumericValueTill { get; set; }
-        public string EquipmentDetailOptionValue { get; set; }
+        // public string EquipmentDetailOptionValue { get; set; }
+        public string EquipmentDetailOptionValues { get; set; }
     }
 
     public class InspectionSettingFilter
