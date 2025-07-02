@@ -2,6 +2,7 @@
 using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DAL.ViewModels;
+using Avalia.Urdal.DTO;
 using Dapper;
 using System;
 using System.Collections.Generic;
@@ -31,5 +32,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         DynamicParameters GetPaginationParams(InspectionSearchRequest paginationRequest);
         Task<bool> IsSameControlNumberExists(int inspectionId, string inspectionNumber);
         Task<List<InspectionPaginationModel>> FilterInspecitons(List<InspectionSettingFilter> filters);
+        Task<IEnumerable<InspectionReportResult>> GetInspectionReport(InspectionReportFilter filter);
+        Task<string> GetInspectionReportsAsXlsx(IEnumerable<InspectionReportResult> records);
     }
 }
