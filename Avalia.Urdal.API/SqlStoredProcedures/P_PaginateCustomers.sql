@@ -32,7 +32,8 @@
 	@lastservicedateto varchar(50),
 	@nextservicedatefrom varchar(50),
 	@nextservicedateto varchar(50),
-	@latestbookingstatus varchar(MAX)
+	@latestbookingstatus varchar(MAX),
+	@citiesfilter varchar(MAX) = ''
 AS  
 BEGIN  
 
@@ -161,6 +162,7 @@ BEGIN
 		)
 		AND ((@lastservicedatefrom = ''1950-01-01 00:00:00'' AND @lastservicedateto = ''9999-01-01 00:00:00'') OR (Customer.LastServiceDate >= CONVERT(DATETIME, @lastservicedatefrom, 102) AND Customer.LastServiceDate <= CONVERT(DATETIME, @lastservicedateto, 102)))
 		AND ((@nextservicedatefrom = ''1950-01-01 00:00:00'' AND @nextservicedateto = ''9999-01-01 00:00:00'') OR (Customer.NextServiceDate >= CONVERT(DATETIME, @nextservicedatefrom, 102) AND Customer.NextServiceDate <= CONVERT(DATETIME, @nextservicedateto, 102)))
+		AND (@citiesfilter = '''' OR (Customer.City IN (SELECT value FROM OPENJSON(@citiesfilter))))
     '
 	-- NEXT VISIT FILTER
 
@@ -270,12 +272,12 @@ BEGIN
 									@customerpriority INT, @nextVisitFrom datetime, @nextVisitTill datetime, @meetingstatusid int, @meetingtypeid int, @havingWithPastIncompleteAppointment int, 
 									@secondaryResponsibleIds varchar(MAX), @showRecordsByResponsibleFor int, @showAvailable bit, @userId int, @showOnlyAvailable bit, @customerClub int, @globalsearchcustomername int,
 									@lastNoteAddedAtFrom datetime, @lastNoteAddedAtTill datetime, @zipfrom int, @zipto int, @ids varchar(MAX), @lastinvoicedatefrom varchar(50), @lastinvoicedateto varchar(50), @lastservicedatefrom varchar(50),
-									@lastservicedateto varchar(50), @nextservicedatefrom varchar(50), @nextservicedateto varchar(50), @latestbookingstatus varchar(MAX)',
+									@lastservicedateto varchar(50), @nextservicedatefrom varchar(50), @nextservicedateto varchar(50), @latestbookingstatus varchar(MAX), @citiesfilter varchar(MAX)',
                                     @offset, @limit, @search, @SortColumn, @sortOrder, @customerTypes, @status, @responsibleIds,
 									@customerpriority, @nextVisitFrom, @nextVisitTill, @meetingstatusid, @meetingtypeid, @havingWithPastIncompleteAppointment, 
 									@secondaryResponsibleIds, @showRecordsByResponsibleFor, @showAvailable, @userId, @showOnlyAvailable, @customerClub, @globalsearchcustomername,
 									@lastNoteAddedAtFrom, @lastNoteAddedAtTill, @zipfrom, @zipto, @ids, @lastinvoicedatefrom, @lastinvoicedateto, @lastservicedatefrom, @lastservicedateto, @nextservicedatefrom,
-									@nextservicedateto, @latestbookingstatus
+									@nextservicedateto, @latestbookingstatus, @citiesfilter
 
 
     EXEC sp_recompile P_PaginateCustomers

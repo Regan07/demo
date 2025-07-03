@@ -309,7 +309,7 @@ namespace Avalia.Urdal.BLL.Models
         public DateTime? NextServiceDateFrom { get; set; }
         public DateTime? NextServiceDateTo { get; set; }
         public List<int> LatestBookingStatus { get; set; }
-
+        public List<string> CitiesFilter { get; set; }
     }
 
     public class EventPaginationRequest : PaginationRequest
