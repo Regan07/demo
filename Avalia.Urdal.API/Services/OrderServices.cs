@@ -4570,8 +4570,14 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        public async Task CloneEarningAndDiscountsFromCustomer(int orderId, int customerId)
+        public async Task CloneEarningAndDiscountsFromCustomer(int orderId, int customerId, bool canOverwrite = false)
         {
+            if (canOverwrite)
+            {
+                // Remove all entries from the customer.
+                await _orderEarningAndDiscountRepository.DeleteMultiple(x => x.OrderId == orderId);
+            }
+
             if (customerId > 0)
             {
                 var customerEarningAndDiscounts = await _customerEarningAndDiscountRepository.GetMultiple(x => x.CustomerId == customerId);
@@ -4631,8 +4637,14 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        public async Task CloneFixedPricingFromCustomerIntoOrder(int orderId, int? customerId)
+        public async Task CloneFixedPricingFromCustomerIntoOrder(int orderId, int? customerId, bool canOverwrite = false)
         {
+            if (canOverwrite)
+            {
+                // Remove all entries from the customer.
+                await _orderHourPricingRepository.DeleteMultiple(x => x.OrderId == orderId);
+            }
+
             if (customerId > 0)
             {
                 var customerFixedPricings = await _customerFixedPricingRepository.GetMultiple(x => x.CustomerId == customerId);
