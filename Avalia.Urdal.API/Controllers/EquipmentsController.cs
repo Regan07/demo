@@ -2159,6 +2159,14 @@ namespace Avalia.Urdal.API.Controllers
             }
             parameters.Add("@latestbookingstatus", latestBookingStatusIds);
 
+            // Add cities filter using the same approach
+            string citiesFilterIds = string.Empty;
+            if (paginationRequest.CitiesFilter != null && paginationRequest.CitiesFilter.Any())
+            {
+                citiesFilterIds = JsonConvert.SerializeObject(paginationRequest.CitiesFilter);
+            }
+            parameters.Add("@citiesfilter", citiesFilterIds);
+
             // 
             string responsibleIds = string.Empty;
             if (paginationRequest.Responsible_Ids != null && paginationRequest.Responsible_Ids.Any())

@@ -32,7 +32,8 @@
 	@havingSupplierInvoicesOnly int,
 	@bookingsentconfirmation int,
 	@showInvoicedStateWithUninvoicedLinesOnly int,
-	@latestbookingstatus NVARCHAR(MAX)
+	@latestbookingstatus NVARCHAR(MAX),
+	@citiesfilter varchar(MAX) = ''
 AS
 BEGIN
 	-- SET NOCOUNT ON added to prevent extra result sets from
@@ -173,6 +174,7 @@ BEGIN
 					AND (@bookingsentconfirmation = 0 OR (@bookingsentconfirmation = 1 AND OrderHistoryConfirmation.Id > 0))
 					AND (@showInvoicedStateWithUninvoicedLinesOnly = 0 OR (@showInvoicedStateWithUninvoicedLinesOnly = 1 AND [Order].Status = 5 AND [Order].[UnInvoicedRowsCount] > 0))
 					AND (@customerid = 0 OR @customerid = [Order].CustomerId) -- customer filter
+					AND (@citiesfilter = '' OR ([Customer].City IN (SELECT value FROM OPENJSON(@citiesfilter)))) -- cities filter
 					AND (@servicecontractid = 0 OR @servicecontractid = [Order].ServiceContractId) -- service contract filter
 					AND (@projectaddressid = 0 OR @projectaddressid = [Order].ProjectAddressId) -- Project Address filter
 					AND (@projectleadids = '' OR ([Order].ProjectLead_Id IN (SELECT value FROM OPENJSON(@projectleadids)))) -- ProjectLead_Id filter

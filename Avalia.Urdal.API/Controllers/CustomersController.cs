@@ -777,6 +777,21 @@ namespace Avalia.Urdal.API.Controllers
 
         }
 
+        [HttpGet]
+        [Route("read_all_cities")]
+        public async Task<ActionResult<IEnumerable<string>>> GetUniqueCities()
+        {
+            var cities = await _dBRepository.GetMultipleWithProjection<DTO_CustomerSimplifiedModelWithCity>(x => !string.IsNullOrEmpty(x.City));
+            
+            var uniqueCities = cities
+                .Select(x => x.City.Trim())
+                .Distinct()
+                .OrderBy(x => x)
+                .ToList();
+                
+            return uniqueCities;
+        }
+
         [HttpPost, DisableRequestSizeLimit]
         [Route("import_from_excel")]
         public async Task<ActionResult<bool>> ImportExcel(bool importOnlyNew)

@@ -45,7 +45,8 @@
 	@customerpriorityid int,
     @number varchar(100),
 	@inspectionTypeColumnIdForSort int,
-	@inspectionTypeColumnNameForSort varchar(max)
+	@inspectionTypeColumnNameForSort varchar(max),
+	@citiesfilter varchar(MAX) = ''
 
 AS
 BEGIN
@@ -188,6 +189,7 @@ BEGIN
     WHERE 
 		(@orderEquipmentStatusId = 0 OR @orderEquipmentStatusId = EquipmentStatusList.Id)
 		AND (@customer_id = 0 OR @customer_id = EquipmentPaginationView.Customer_Id) -- customer filter
+		AND (@citiesfilter = '' OR (Customer.City IN (SELECT value FROM OPENJSON(@citiesfilter)))) -- cities filter
 		AND (@equipmentareaid = 0 OR @equipmentareaid = EquipmentPaginationView.EquipmentAreaId) -- customer filter
 		AND (@customerpriorityid = 0 OR @customerpriorityid = EquipmentPaginationView.CustomerPriorityId) -- CustomerPriority filter
 		AND (@servicecontractid = 0 OR @servicecontractid = ServiceContract.Id) -- service contract filter
