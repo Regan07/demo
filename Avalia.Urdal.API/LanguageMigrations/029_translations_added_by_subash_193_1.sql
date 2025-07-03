@@ -2160,3 +2160,13 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'confirmationAboutCustomerOrInvoiceToPrice', N'Invoiceto was changed, would like to update the settings Earning/Discount and CustomerSaleType based on newly selected customer?', N'Invoiceto was changed, would like to update the settings Earning/Discount and CustomerSaleType based on newly selected customer?', N'Invoiceto was changed, would like to update the settings Earning/Discount and CustomerSaleType based on newly selected customer?', N'Invoiceto was changed, would like to update the settings Earning/Discount and CustomerSaleType based on newly selected customer?')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'confirmationForInvoiceToPrice')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'confirmationForInvoiceToPrice', N'Invoice to customer is changed. Would you like to update prices for this order from <b>{invoice_to_name}</b>', N'Faktura til er endret. Vil du hente prisstruktur fra <b>{invoice_to_name}</b>', N'Invoice to customer is changed. Would you like to update prices for this order from <b>{invoice_to_name}</b>', N'Invoice to customer is changed. Would you like to update prices for this order from <b>{invoice_to_name}</b>')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'confirmationForCustomerToPrice')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'confirmationForCustomerToPrice', N'Invoice to customer is removed. Would you like to update prices for this order from <b>{order_customer_name}</b>', N'Invoice to customer is removed. Would you like to update prices for this order from <b>{order_customer_name}</b>', N'Invoice to customer is removed. Would you like to update prices for this order from <b>{order_customer_name}</b>', N'Invoice to customer is removed. Would you like to update prices for this order from <b>{order_customer_name}</b>')
+END;
