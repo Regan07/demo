@@ -3472,6 +3472,7 @@ namespace Avalia.Urdal.API.Controllers
             byte[] zpl = Encoding.UTF8.GetBytes(getContent);
 
             // adjust print density (8dpmm), label width (4 inches), label height (6 inches), and label index (0) as necessary
+            
             string width = "3.34646"; // this value in inches
             string height = "4.92126"; // this value in inches
 
