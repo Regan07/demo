@@ -217,6 +217,7 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IXledgerServices, XledgerServices>();
             services.AddScoped <IChecklistBackgroundJobHangfireServices, ChecklistBackgroundJobHangfireServices>();
             services.AddScoped<IProductsToBePickedHangfireServices, ProductsToBePickedHangfireServices>();
+            services.AddScoped<ICurrencyHangfireServices, CurrencyHangfireServices>();
 
             services.AddScoped<IShopifyHelperServices, ShopifyHelperServices>();
             services.AddScoped<IShopifyIncomingCustomerServices, ShopifyIncomingCustomerServices>();
