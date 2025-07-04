@@ -590,6 +590,57 @@ namespace Avalia.Urdal.API.Services
                     if (existingTripletexObj != null)
                     {
                         tripletexCustomer = existingTripletexObj;
+
+                        try
+                        {
+                            //read all the addresses from tripletex and set them
+                            if (tripletexCustomer.physicalAddress != null && tripletexCustomer.physicalAddress.id != 0)
+                            {
+                                var addressResponse = await getEntity<TripletexCustomerAddress>(tripletexCustomer.physicalAddress.url);
+                                if (addressResponse != null && addressResponse.value != null)
+                                {
+                                    tripletexCustomer.physicalAddress = addressResponse.value;
+                                }
+                            }
+                        }
+                        catch
+                        {
+                            
+                        }
+
+                        try
+                        {
+                            //read the postal address from tripletex
+                            if (tripletexCustomer.postalAddress != null && tripletexCustomer.postalAddress.id != 0)
+                            {
+                                var addressResponse = await getEntity<TripletexCustomerAddress>(tripletexCustomer.postalAddress.url);
+                                if (addressResponse != null && addressResponse.value != null)
+                                {
+                                    tripletexCustomer.postalAddress = addressResponse.value;
+                                }
+                            }
+                        }
+                        catch
+                        {
+                            
+                        }
+
+                        try
+                        {
+                            //read the delivery address from tripletex
+                            if (tripletexCustomer.deliveryAddress != null && tripletexCustomer.deliveryAddress.id != 0)
+                            {
+                                var addressResponse = await getEntity<TripletexCustomerAddress>(tripletexCustomer.deliveryAddress.url);
+                                if (addressResponse != null && addressResponse.value != null)
+                                {
+                                    tripletexCustomer.deliveryAddress = addressResponse.value;
+                                }
+                            }
+                        }
+                        catch
+                        {
+                            
+                        }
                     }
                     tripletexCustomer.id = id;
                 }
