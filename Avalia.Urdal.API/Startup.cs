@@ -8,6 +8,7 @@ using Avalia.Urdal.API.Services;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.API.SignalR;
 using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.Models;
 using Hangfire;
 using Hangfire.Dashboard;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -221,6 +222,7 @@ namespace Avalia.Urdal.API
             services.AddSingleton<IDigiQuipAppSettings>(Configuration.GetSection("DigiQuipAppSettings").Get<DigiQuipAppSettings>());
             services.AddSingleton<ILakksVismaSyncOrderlinesConfig>(Configuration.GetSection("LakksVismaSyncOrderlinesConfig").Get<LakksVismaSyncOrderlinesConfig>());
             services.AddSingleton<ICookieConfiguration>(Configuration.GetSection("CookieConfiguration").Get<CookieConfiguration>());
+            services.AddScoped<IDBRepository<WRepOrderTotals>, DBRepository<WRepOrderTotals>>();
 
             services.AddScoped<IConnectionStringProvider, ConnectionStringProvider>();
 
@@ -319,6 +321,7 @@ namespace Avalia.Urdal.API
             RecurringJob.AddOrUpdate<RecurringJobServices>("UpdateEquipmentOwnStatusWhenPastDueDate", x => x.UpdateEquipmentOwnStatusWhenPastDueDate(), "0 0 * * *"); // run a job at midnight (12:00 AM) every day
             RecurringJob.AddOrUpdate<RecurringJobServices>("Send_Equipment_Inspection_Summary_On_Every_Month", x => x.SendEquipmentInspecitonSummary(), "0 0 * * *"); // run a job at midnight (12:00 AM) every day
             RecurringJob.AddOrUpdate<RecurringJobServices>("UpdateUnInvoicedRowsCountOnAllOrders", x => x.UpdateUnInvoicedRowsCountOnAllOrders(), "0 0 * * *"); // run a job at midnight (12:00 AM) every day
+            RecurringJob.AddOrUpdate<RecurringJobServices>("UpdateWrepOrderTotals", x => x.UpdateWrepOrderTotals(1), "30 0 * * *"); // run a job at 12:30 AM every day
 
             app.UseEndpoints(endpoints =>
             {
