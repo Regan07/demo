@@ -69,6 +69,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<CommonSetting> _settingsRepository;
         private readonly IDBRepository<CustomerFixedPricing> _customerFixedPricingRepository;
         private readonly IDBRepository<OfferHourPricing> _offerHoursPricingRepository;
+        private readonly IDBRepository<CustomerSaleType> _customerSaleTypeRepository;
 
         private readonly IMapper _mapper;
         private int userId = 0;
@@ -105,6 +106,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<CustomerFixedPricing> customerFixedPricingRepository,
             IDBRepository<OfferHourPricing> offerHoursPricingRepository,
             IDBRepository<OfferOrderOverview> offerOverviewRepository,
+            IDBRepository<CustomerSaleType> customerSaleTypeRepository,
             IMapper mapper
             )
         {
@@ -141,6 +143,8 @@ namespace Avalia.Urdal.API.Controllers
             _customerFixedPricingRepository = customerFixedPricingRepository;
             _offerHoursPricingRepository = offerHoursPricingRepository;
             _offerOverviewRepository = offerOverviewRepository;
+
+            _customerSaleTypeRepository = customerSaleTypeRepository;
 
             userId = _authServices.GetUserId();
             _mapper = mapper;
@@ -200,6 +204,12 @@ namespace Avalia.Urdal.API.Controllers
                         result.CustomerName = customerObj.Name;
                         result.CustomerEmail = customerObj.Email;
                         result.Customer_Custom_number = customerObj.Custom_Number ?? 0;
+
+                        var getCustomerSaleType = await _customerSaleTypeRepository.GetSingle(x => x.Id == customerObj.SaleTypeId);
+                        if (getCustomerSaleType != null)
+                        {
+                            result.SetSalePriceFromCostOnCustomer = getCustomerSaleType.SetSalePriceFromCostPrice ?? false;
+                        }
                     }
                 }
 
