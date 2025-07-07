@@ -27,9 +27,12 @@ namespace Avalia.Urdal.API.Controllers
     public class CostAccountsController : ControllerBase
     {
         private readonly IDBRepository<CostAccount> _commonManipulations;
-        public CostAccountsController(IDBRepository<CostAccount> commonManipulations)
+        private readonly ICostAccountServices _costAccountServices;
+        public CostAccountsController(IDBRepository<CostAccount> commonManipulations,
+            ICostAccountServices costAccountServices)
         {
             _commonManipulations = commonManipulations;
+            _costAccountServices = costAccountServices;
         }
 
         [HttpGet]
@@ -69,7 +72,7 @@ namespace Avalia.Urdal.API.Controllers
             if (allAccounts.Where(x => x.AccountNumber == obj.AccountNumber).Count() <= 0)
             {
                 var newObj = await _commonManipulations.Add(obj);
-                await UpdateDefaultListItem(newObj);
+                await _costAccountServices.UpdateDefaultListItem(newObj);
                 return newObj;
             }
             else
@@ -94,7 +97,7 @@ namespace Avalia.Urdal.API.Controllers
                 else
                 {
                     var newObj = await _commonManipulations.Update(obj, parameters);
-                    await UpdateDefaultListItem(newObj);
+                    await _costAccountServices.UpdateDefaultListItem(newObj);
                     return newObj;
                 }
             }
@@ -174,22 +177,6 @@ namespace Avalia.Urdal.API.Controllers
             else
             {
                 return NotFound();
-            }
-        }
-        private async Task UpdateDefaultListItem(CostAccount obj)
-        {
-            if (obj.IsDefault != null && (bool)obj.IsDefault)
-            {
-                var allRecords = await _commonManipulations.GetMultiple(x => x.IsDefault != null && (bool)x.IsDefault);
-                foreach (var item in allRecords)
-                {
-                    if (item.Id != obj.Id)
-                    {
-                        var param = new Dictionary<string, object>();
-                        param.Add(nameof(item.IsDefault).ToLower(), false);
-                        await _commonManipulations.Update(item, param);
-                    }
-                }
             }
         }
     }
