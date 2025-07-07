@@ -7903,6 +7903,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string FieldType { get; set; }
         public virtual bool? IsSection { get; set; }
         public virtual int? SectionId { get; set; }
+        public virtual bool? ShowInsidePanelOnPwa { get; set; }
 
     }
 
