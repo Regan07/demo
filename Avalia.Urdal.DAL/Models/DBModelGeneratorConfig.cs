@@ -1785,6 +1785,9 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? EnableTimeStamp { get; set; }
         public virtual string TicketTerm { get; set; }
         public int? SyncInterval { get; set; }
+        public virtual bool? ShowCurrencyAutoManualUpdate { get; set; }
+        public virtual bool? CurrencyAutoUpdate { get; set; }
+        public virtual bool? CurrencyDoNotRound { get; set; }
     }
 
     /// <summary>

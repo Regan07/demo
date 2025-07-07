@@ -327,6 +327,7 @@ namespace Avalia.Urdal.API
             RecurringJob.AddOrUpdate<RecurringJobServices>("SyncAllTenantAzureConfigeOnChecklistApiUsingHangfire", x => x.SyncAllTenantAzureConfigeOnChecklistApiUsingHangfire(), "0 0 * * *"); // run a job at midnight (12:00 AM) every day
             RecurringJob.AddOrUpdate<RecurringJobServices>("UpdateUnInvoicedRowsCountOnAllOrders", x => x.UpdateUnInvoicedRowsCountOnAllOrders(), "0 0 * * *"); // run a job at midnight (12:00 AM) every day
             RecurringJob.AddOrUpdate<RecurringJobServices>("CloseAllOpenTimerForAllTenants", x => x.CloseAllOpenTimerForAllTenants(), "0 0 * * *"); // run a job at midnight (12:00 AM) every day
+            //RecurringJob.AddOrUpdate<RecurringJobServices>("AutoUpdateCurrencies", x => x.AutoUpdateCurrencies(), "0 0 * * *"); // run a job at midnight (12:00 AM) every day // using serviceworker
 
             app.UseEndpoints(endpoints =>
             {

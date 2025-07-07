@@ -19,19 +19,39 @@ using OfficeOpenXml.FormulaParsing.Excel.Functions.Text;
 using System.Globalization;
 using PdfSharp.Charting;
 using Avalia.Urdal.DAL.Interfaces;
+using Microsoft.Extensions.Configuration;
+using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
+using Avalia.Urdal.DAL;
 
 namespace Avalia.Urdal.API.Services
 {
     public class NorgesBankCurrencyServices : INorgesBankCurrencyServices
     {
-        private readonly INorgesBankAPIConfiguration _configuration;
+        private readonly INorgesBankAPIConfiguration _norgesBankConfiguration;
         private readonly IDBRepository<CurrencyList> _currencyListManipulations;
+        private IConfiguration _configuration;
+        private IConnectionStringProvider _connectionStringProvider;
+        private IDBBackgroundActionsManager _backgroundActionsManager;
+        private ILoggerManager _loggerManager;
+        private Tenant _tenant;
 
-        public NorgesBankCurrencyServices(INorgesBankAPIConfiguration configuration,
+        public NorgesBankCurrencyServices(INorgesBankAPIConfiguration norgesBankConfiguration,
             IDBRepository<CurrencyList> currencyListManipulations)
         {
-            _configuration = configuration;
+            _norgesBankConfiguration = norgesBankConfiguration;
             _currencyListManipulations = currencyListManipulations;
+        }
+
+        public NorgesBankCurrencyServices(IConfiguration configuration, IConnectionStringProvider connectionStringProvider, IDBBackgroundActionsManager backgroundActionsManager, ILoggerManager loggerManager, Tenant tenant, INorgesBankAPIConfiguration norgesBankConfiguration)
+        {
+            _configuration = configuration;
+            _connectionStringProvider = connectionStringProvider;
+            _backgroundActionsManager = backgroundActionsManager;
+            _loggerManager = loggerManager;
+            _tenant = tenant;
+
+            _norgesBankConfiguration = norgesBankConfiguration;
+            _currencyListManipulations = new DBRepository<CurrencyList>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
         }
 
         public async Task<List<NorgesBankResponseModel>> ReadCurrencyRates()
@@ -40,7 +60,7 @@ namespace Avalia.Urdal.API.Services
 
             List<NorgesBankResponseModel> data = new List<NorgesBankResponseModel>();
 
-            string url = _configuration.Url;
+            string url = _norgesBankConfiguration.Url;
             url = url.Replace("**currency_list**", String.Join("+", allCurrencies.Select(x => x.Name).ToArray()));
 
             var responseString = await MakeAPIRequest("GET", url, string.Empty);

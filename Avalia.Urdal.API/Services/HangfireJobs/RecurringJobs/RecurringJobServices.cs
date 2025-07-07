@@ -15,9 +15,10 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
         private readonly IOrderRecurringJobServices _orderRecurringJobServices;
         private readonly ITimerRecurringJobServices _timerRecurringJobServices;
         private readonly ITicketHangfireServices _ticketingJobServices;
+        private readonly ICurrencyHangfireServices _currencyHangfireServices;
 
         public RecurringJobServices(IBoligmappaTokenServices boligmappaTokenServices, 
-                                    ISharepointTokenRenewalServices sharepointTokenRenewalServices, 
+                                    ISharepointTokenRenewalServices sharepointTokenRenewalServices,
                                     IBookingRecurringJobServices bookingRecurringJobServices,
                                     IInspectionRecurringHangfireServices inspectionRecurringJobServices,
                                     IEquipmentRecurringHangfireServices equipmentRecurringHangfireServices,
@@ -25,7 +26,8 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                     IChecklistBackgroundJobHangfireServices checklistBackgroundJobHangfireServices,
                                     IOrderRecurringJobServices orderRecurringJobServices,
                                     ITimerRecurringJobServices timerRecurringJobServices,
-                                    ITicketHangfireServices ticketingJobServices)
+                                    ITicketHangfireServices ticketingJobServices,
+                                    ICurrencyHangfireServices currencyHangfireServices)
         {
             _boligmappaTokenServices = boligmappaTokenServices;
             _sharepointTokenRenewalServices = sharepointTokenRenewalServices;
@@ -37,6 +39,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             _orderRecurringJobServices = orderRecurringJobServices;
             _timerRecurringJobServices = timerRecurringJobServices;
             _ticketingJobServices = ticketingJobServices;
+            _currencyHangfireServices = currencyHangfireServices;
         }
 
         // This method will be called by Hangfire at the specified interval
@@ -92,6 +95,11 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
         public void AutoRenewSubscriptionsAndTokens()
         {
             _ticketingJobServices.CreateGraphWebhookOutlookMail();
+        }
+
+        public void AutoUpdateCurrencies()
+        {
+            _currencyHangfireServices.AutoUpdateAllCurrencies();
         }
     }
 }
