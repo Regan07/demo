@@ -598,11 +598,8 @@ namespace Avalia.Urdal.API.Services
                 worksheet.Cells[$"P{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.order.internalComments", lang, translations);
                 worksheet.Cells[$"P{row}"].Style.Font.Bold = true;
 
-                worksheet.Cells[$"Q{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.servicecontract.fixedpriceagreement", lang, translations);
+                worksheet.Cells[$"Q{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.products.price", lang, translations);
                 worksheet.Cells[$"Q{row}"].Style.Font.Bold = true;
-
-                worksheet.Cells[$"R{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.products.price", lang, translations);
-                worksheet.Cells[$"R{row}"].Style.Font.Bold = true;
 
 
                 if (serviceContracts != null && serviceContracts.Any())
@@ -652,8 +649,7 @@ namespace Avalia.Urdal.API.Services
                         worksheet.Cells[$"O{row}"].Value = serviceContract.Comment;
                         worksheet.Cells[$"P{row}"].Value = serviceContract.InternalComment;
 
-                        worksheet.Cells[$"Q{row}"].Value = serviceContract.FixedPriceAgreement ?? false;
-                        worksheet.Cells[$"R{row}"].Value = serviceContract.FixedPriceAgreementCurrentPriceTotal;
+                        worksheet.Cells[$"Q{row}"].Value = serviceContract.FixedPriceAgreementCurrentPriceTotal;
                     }
                 }
 
