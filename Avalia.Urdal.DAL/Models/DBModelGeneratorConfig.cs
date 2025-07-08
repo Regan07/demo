@@ -9003,6 +9003,51 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? DoNotPermitToAdd { get; set; }
     }
 
+    [Table("WRepOrderTotals", Schema = "dbo")]
+    public partial class WRepOrderTotals
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int CustomerId { get; set; }
+        public virtual int? UserId { get; set; }
+        public virtual string EmployeeName { get; set; }
+        public virtual int? Number { get; set; }
+        public virtual string OrderName { get; set; }
+        public virtual string CustomerName { get; set; }
+        public virtual DateTime? CreatedOn { get; set; }
+        public virtual DateTime? StartDate { get; set; }
+        public virtual DateTime? EndDate { get; set; }
+        public virtual DateTime? OrderDate { get; set; }
+        public virtual int? OrderStatus { get; set; }
+        public virtual string OrderStatusLabel { get; set; }
+        public virtual bool? FixedPriceOrder { get; set; }
+        public virtual decimal? BudgetOrFixedPrice { get; set; }
+        public virtual decimal? BudgetFixedCost { get; set; }
+        public virtual decimal? ToInvoice { get; set; }
+        public virtual decimal? CalculatedCost { get; set; }
+        public virtual decimal? Invoiced { get; set; }
+        public virtual decimal? CreditedAmount { get; set; }
+        public virtual decimal? Akonto { get; set; }
+        public virtual decimal? Addon { get; set; }
+        public virtual decimal? AddonCost { get; set; }
+        public virtual decimal? Excluded { get; set; }
+        public virtual decimal? TotalInvoiced { get; set; }
+        public virtual int? CurrencyId { get; set; }
+        public virtual string CurrencyName { get; set; }
+        public virtual decimal? ExchangeRate { get; set; }
+        public virtual decimal? DB { get; set; }
+        public virtual decimal? DG { get; set; }
+        public virtual decimal? InvoicedPst { get; set; }
+        public virtual decimal? LoggedHours { get; set; }
+        public virtual decimal? HoursToInvoice { get; set; }
+        public virtual int? Dep_Id { get; set; }
+        public virtual string DepartmentName { get; set; }
+        public virtual int? PODep_Id { get; set; }
+        public virtual string PODepartmentName { get; set; }
+        public virtual DateTime? UpdatedOn { get; set; }
+    }
+
     [Table("ChecklistComment", Schema = "dbo")]
     public partial class ChecklistComment
     {

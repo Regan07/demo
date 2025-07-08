@@ -222,7 +222,6 @@ namespace Avalia.Urdal.API
             services.AddSingleton<IDigiQuipAppSettings>(Configuration.GetSection("DigiQuipAppSettings").Get<DigiQuipAppSettings>());
             services.AddSingleton<ILakksVismaSyncOrderlinesConfig>(Configuration.GetSection("LakksVismaSyncOrderlinesConfig").Get<LakksVismaSyncOrderlinesConfig>());
             services.AddSingleton<ICookieConfiguration>(Configuration.GetSection("CookieConfiguration").Get<CookieConfiguration>());
-            services.AddScoped<IDBRepository<WRepOrderTotals>, DBRepository<WRepOrderTotals>>();
 
             services.AddScoped<IConnectionStringProvider, ConnectionStringProvider>();
 
