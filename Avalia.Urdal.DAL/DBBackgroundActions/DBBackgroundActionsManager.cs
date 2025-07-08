@@ -46,6 +46,9 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
 
             //equipment pagination handling
             DoEquipmentPaginationView(dbName, connectionStringId, obj, dbOperationType);
+
+            // report table update
+            DoWrepOrderTotalsUpdate(dbName, connectionStringId, obj, dbOperationType);
         }
 
         public void DoDBAuditLogs<T>(string dbName, string connectionStringId, int userId, T oldObject, T newObject)
@@ -262,6 +265,30 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
             }
         }
 
+        private void DoWrepOrderTotalsUpdate<T>(string dbName, string connectionStringId, T obj, char dbOperationType)
+        {
+
+
+            if (dbOperationType == DBOperationTypeEnum.INSERT || dbOperationType == DBOperationTypeEnum.UPDATE)
+            {
+                IOrderDBActionsServices orderDBActionsServices = new OrderDBActionsServices(_configuration, _connectionStringProvider);
+                switch (typeof(T).Name)
+                {
+                    case nameof(DAL.Models.Order):
+                        {
+                            int orderId = GetIntPropertyValue(obj, nameof(DAL.Models.Order.Id));
+                            if (orderId != 0)
+                            {
+                                Hangfire.BackgroundJob.Enqueue(() => orderDBActionsServices.UpdateWRepOrderTotals(dbName, connectionStringId, orderId));
+                            }
+                        }
+                        break;
+                    default:
+                        break;
+                }
+            }
+        }
+        
         private int GetIntPropertyValue<T>(T obj, string propertyName)
         {
             var propertyInfo = typeof(T).GetProperty(propertyName);
