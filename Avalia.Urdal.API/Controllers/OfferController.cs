@@ -639,7 +639,7 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     newObj.HasFixedPrice = serviceContractObj.HasFixedPrice;
                     newObj.IsHourlyBased = serviceContractObj.IsHourlyBased;
-                    newObj.IsFixedPriceOffer = serviceContractObj.FixedPriceAgreement;
+                    newObj.IsFixedPriceOffer = true;
                     newObj = await _offerRepository.Update(obj);
 
                     // clone pricing options
