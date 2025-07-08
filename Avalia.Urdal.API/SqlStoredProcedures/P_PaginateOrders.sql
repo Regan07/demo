@@ -286,6 +286,7 @@ BEGIN
 							OR (@user_id = CurrentUserParticipantStatus.UserId), 1, 0) As IsUserIncluded,
 			IIF((@user_id = [Order].Responsible_Id AND ResponsibleStatus.UserState = 2)
 							OR (@user_id = CurrentUserParticipantStatus.UserId AND CurrentUserParticipantStatus.UserState = 2), 1, 0) As IsMyOrder,
+			IIF([Order].Status = 1, 1, 0) AS Is_UnAssigned, -- 1 To_be_Assigned 
 			(select TOP(1) * FROM SplitString(@responsibleid, '','') Intersect (Select * FROM SplitString(SUBSTRING([Order].Participant, 2, LEN([Order].Participant) - 2), '',''))) AS ParticipantCount,
             IIF(@responsibleid = '''', 0, [Order].Responsible_Id) AS ResponsibleFilter,
 			IIF(@status = '''', 0, [Order].Status) AS StatusFilter,
