@@ -136,7 +136,6 @@ namespace Avalia.Urdal.API.Controllers.Ticketing
                 outlookMessageModel.hasAttachments = (bool)message.HasAttachments;
                 outlookMessageModel.webLink = message.WebLink;
 
-
                 var dateTimeOffset = message.ReceivedDateTime.ToString();
                 DateTimeOffset originalDateTimeOffset = DateTimeOffset.ParseExact(dateTimeOffset, "M/d/yyyy h:mm:ss tt zzz", CultureInfo.InvariantCulture);
                 outlookMessageModel.recivedDateTime = originalDateTimeOffset.DateTime.ToString("yyyy-MM-ddTHH:mm:ssZ");

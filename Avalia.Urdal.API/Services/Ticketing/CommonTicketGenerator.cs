@@ -41,6 +41,7 @@ namespace Avalia.Urdal.API.Services.Ticketing
         private readonly IDBRepository<Ticket> _ticketsRepository;
         private readonly IDBRepository<RestrictedMail> _restrictedMailRepository;
         private readonly IDBRepository<MailAttachment> _mailAttachmentRepository;
+        private readonly IDBRepository<Customer> _customerRepository;
         // private readonly IDBRepository<NotificationMail> _notificationMailRepository;
         private readonly IDBRepository<MergedMail> _mergedMailRepository;
         private readonly IDBRepository<TicketStatus> _statusRepository;
@@ -96,6 +97,7 @@ namespace Avalia.Urdal.API.Services.Ticketing
             _systemConfigRepository = new DBRepository<SystemConfiguration>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _autoAssignStatusSettingsRepository = new DBRepository<TicketAutoAssignStatusSetting>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _autoAssignUserSettingsRepository = new DBRepository<TicketAutoAssignUserSetting>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _customerRepository = new DBRepository<Customer>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _smtpMailboxServices = new SmtpMailboxServices(_smtpConfiguration, _configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _cacheServices = new CacheServices<IsNewTicket>(tenant.Domain, _configuration, redisConnectionManager);
             _ticketHistoryRepository = new TicketHistoryService(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
@@ -246,8 +248,9 @@ namespace Avalia.Urdal.API.Services.Ticketing
                                 };
 
                                 ticket.LastReceviedMailId = JsonConvert.SerializeObject(lastReceivedMailIds);
+                                var customerId = await getRelatedCustomerId(message.From);
 
-                                var newTicket = await AddTicket(ticket, 0, statusObj, message, ticketTerm, ticketConfiguration, autoSetUserList.ToList(), autoSetStatusList.ToList());
+                                var newTicket = await AddTicket(ticket, customerId, statusObj, message, ticketTerm, ticketConfiguration, autoSetUserList.ToList(), autoSetStatusList.ToList());
                                 if (newTicket != null)
                                 {
                                     ticketObject = newTicket;
@@ -384,6 +387,21 @@ namespace Avalia.Urdal.API.Services.Ticketing
             return result;
         }
 
+        private async Task<int> getRelatedCustomerId(Recipient from)
+        {
+            var mailAddress = ConstructFromAddress(from);
+            if (mailAddress != null && !string.IsNullOrEmpty(mailAddress.Address))
+            {
+                var getCustomer = await _customerRepository.GetSingle(x => x.Email != null && x.Email.Equals(mailAddress.Address));
+                if (getCustomer != null)
+                {
+                    return getCustomer.Id;
+                }
+            }
+
+            return 0;
+        }
+
         private List<MailAddress> ConstructMailAddresses(IEnumerable<Recipient> internetAddresses)
         {
             List<MailAddress> mailAddresses = new List<MailAddress>();
@@ -481,6 +499,7 @@ namespace Avalia.Urdal.API.Services.Ticketing
                     {
                         ticket.Customer_Id = customerId;
                         ticket.Modified_At = DateTime.Now;
+                        ticket.LastMailFromCustomer = true;
 
                         var mailFrom = ConstructFromAddress(mailObj.From);
                         var toAddresses = ConstructMailAddresses(mailObj.ToRecipients);

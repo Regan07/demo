@@ -8,7 +8,7 @@ CREATE TABLE [dbo].[Ticket] (
     [MailboxId] INT NULL,
     [AssignedTo] int NULL,
     [AssignedTo_Group] int NULL,
-    [Customer_Id] VARCHAR(255) NULL,
+    [Customer_Id] INT NULL,
     [Status] INT NULL,
     [Priority] INT NULL,
     [Category_Id] INT NULL,
