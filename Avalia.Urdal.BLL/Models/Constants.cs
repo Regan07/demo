@@ -513,6 +513,9 @@ namespace Avalia.Urdal.BLL.Models
         public const int BOOKING_STATUS_CANCELLED = 3;
         public const int BOOKING_STATUS_CLOSED = 2;
 
+        // expense constants
+        public const string EXPENSE_SENDPDF_NOTIFICATION = "expense_sendpdf_email";
+
         //notification status
         public const int NOTIFICATION_STATUS_INFO = 1;
         public const int NOTIFICATION_STATUS_DOWNLOAD_READY = 2;
@@ -563,6 +566,7 @@ namespace Avalia.Urdal.BLL.Models
         public static string PRINT_ONLY_PACKAGE_FOR_PACKING = "PrintOnlyPackageForPacking";
         public static string AUTO_SEND_CERTIFICATE_WHEN_INVOICED = "AutoSendCertificateWhenInvoiced";
         public static string ENABLE_CERTIFICATE_GENERATION = "EnableCertificateGeneration";
+        public static string INCLUDE_TASK_PERFORMED_IN_EHF = "IncludeTasksPerformedInEHF";
         public static string SHOULD_STOP_COSTANDSALEPRICE_CALCULATION_FOR_OPENSTRUCTURE_PACKAGE = "ShouldStopCostAndSalePriceCalculationForOpenStructure";
         public static string SENDNOTIFICATION_ABOUT_SALEORDER = "SendNotificationAboutSaleOrderPicking";
         public static List<string> HOSE_CODE_TYPES = new List<string>() { "hose", "sleeve", "coupling" };
@@ -575,5 +579,8 @@ namespace Avalia.Urdal.BLL.Models
         //Offer History Type
         public const string OFFER_HISTORY_TYPE_MAIL = "Mail";
         public const string OFFER_HISTORY_TYPE_SMS = "Sms";
+
+        // Equipment
+        public const int MAX_EQUIPMENT_EXPORT_LIMIT = 501;
     }
 }

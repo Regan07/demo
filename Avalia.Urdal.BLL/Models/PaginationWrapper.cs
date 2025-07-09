@@ -108,6 +108,7 @@ namespace Avalia.Urdal.BLL.Models
         public int MainSupplier { get; set; }
         public int SubSupplier { get; set; }
         public int Status { get; set; }
+        public int IsFavorite { get; set; }
     }
 
     public class ChecklistPaginationRequest : PaginationRequest
@@ -156,6 +157,7 @@ namespace Avalia.Urdal.BLL.Models
         public int? FabricateId { get; set; }
         public int? ModelId { get; set; }
         public int? Type_Id { get; set; }
+        public List<int> Type_Ids { get; set; }
         public DateTime? From_Date { get; set; }
         public DateTime? To_Date { get; set; }
         public int? Building_Id { get; set; }
@@ -300,6 +302,13 @@ namespace Avalia.Urdal.BLL.Models
 
         public DateTime? LastNoteAddedAt_From { get; set; }
         public DateTime? LastNoteAddedAt_To { get; set; }
+        public DateTime? LastInvoiceDateFrom { get; set; }
+        public DateTime? LastInvoiceDateTo { get; set; }
+        public DateTime? LastServiceDateFrom { get; set; }
+        public DateTime? LastServiceDateTo { get; set; }
+        public DateTime? NextServiceDateFrom { get; set; }
+        public DateTime? NextServiceDateTo { get; set; }
+        public List<int> LatestBookingStatus { get; set; }
 
     }
 
@@ -364,6 +373,7 @@ namespace Avalia.Urdal.BLL.Models
     public class ChemicalListPaginationRequest : PaginationRequest
     {
         public int supplierid { get; set; }
+        public string SubstitutionStateFilter { get; set; }
         public DateTime? Revision_From { get; set; }
         public DateTime? Revision_To { get; set; }
         public List<int> Risk_Ids { get; set; }

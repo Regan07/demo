@@ -29,5 +29,7 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string SecondaryResponsibleName { get; set; }
         public DateTime? LastSmsSent { get; set; }
         public DateTime? LastMailSent { get; set; }
+        public DateTime? LastInvoiceDate { get; set; }
+        public int? LatestBookingStatus { get; set; }
     }
 }

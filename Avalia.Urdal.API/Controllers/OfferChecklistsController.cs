@@ -28,12 +28,15 @@ namespace Avalia.Urdal.API.Controllers
     public class OfferChecklistsController : ControllerBase
     {
         private readonly IDBRepository<OfferChecklist> _dBRepository;
+        private readonly IDBProcedureRepository _dbRepositoryProcedure;
         private readonly ILoggerManager _logger;
         public OfferChecklistsController(IDBRepository<OfferChecklist> dBRepository,
+            IDBProcedureRepository dbRepositoryProcedure,
             ILoggerManager logger)
         {
             _dBRepository = dBRepository;
             _logger = logger;
+            _dbRepositoryProcedure = dbRepositoryProcedure;
         }
 
         [HttpGet]
@@ -418,7 +421,7 @@ namespace Avalia.Urdal.API.Controllers
                             offerObj = await sharePointFolderServices.SyncOfferFolder(offerObj);
                             await offerRepository.Update(offerObj);
 
-                            string subFolderName = "Checklists";
+                            string subFolderName = await _dbRepositoryProcedure.GetFolderNameForDMSByModule((int)ModuleIdConstants.CHECKLIST) ?? "Checklists";
                             var checklistFolderPath = await documentManagementServices.FindOrCreateFolder(offerObj.SharePoint_Id, offerObj.AzureSharePath, subFolderName);
                             if (!string.IsNullOrEmpty(checklistFolderPath))
                             {

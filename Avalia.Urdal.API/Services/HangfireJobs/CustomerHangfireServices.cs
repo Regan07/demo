@@ -121,7 +121,6 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             parameters.Add("@customerClub", paginationRequest.CustomerClub ?? -1);
             parameters.Add("@globalsearchcustomername", (bool)paginationRequest.GlobalSearchCustomerName);
 
-
             parameters.Add("@lastNoteAddedAtFrom", paginationRequest.LastNoteAddedAt_From);
             parameters.Add("@lastNoteAddedAtTill", paginationRequest.LastNoteAddedAt_To);
 
@@ -129,6 +128,23 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             parameters.Add("@zipto", paginationRequest.ZipTo != null && paginationRequest.ZipTo > 0 ? paginationRequest.ZipTo : 0);
 
             parameters.Add("@userId", userId);
+
+            parameters.Add("@lastinvoicedatefrom", paginationRequest.LastInvoiceDateFrom != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.LastInvoiceDateFrom) : "1950-01-01 00:00:00");
+            parameters.Add("@lastinvoicedateto", paginationRequest.LastInvoiceDateTo != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.LastInvoiceDateTo) : "9999-01-01 00:00:00");
+
+            parameters.Add("@lastservicedatefrom", paginationRequest.LastServiceDateFrom != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.LastServiceDateFrom) : "1950-01-01 00:00:00");
+            parameters.Add("@lastservicedateto", paginationRequest.LastServiceDateTo != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.LastServiceDateTo) : "9999-01-01 00:00:00");
+
+            parameters.Add("@nextservicedatefrom", paginationRequest.NextServiceDateFrom != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.NextServiceDateFrom) : "1950-01-01 00:00:00");
+            parameters.Add("@nextservicedateto", paginationRequest.NextServiceDateTo != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.NextServiceDateTo) : "9999-01-01 00:00:00");
+
+            string latestBookingStatusIds = string.Empty;
+            if (paginationRequest.LatestBookingStatus != null && paginationRequest.LatestBookingStatus.Count > 0)
+            {
+                latestBookingStatusIds = JsonConvert.SerializeObject(paginationRequest.LatestBookingStatus);
+            }
+            parameters.Add("@latestbookingstatus", latestBookingStatusIds);
+
             return parameters;
         }
 
@@ -408,6 +424,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             string tempDir = CommonHelper.GetTempFolderPath();
 
             IDBRepository<Customer> _customerRepository = new DBRepository<Customer>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            IDBRepository<ListConfiguration> _listConfigurationRepository = new DBRepository<ListConfiguration>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
             IDBRepository<DAL.Models.Translation> _translationRepository = new DBRepository<DAL.Models.Translation>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
@@ -415,6 +432,13 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             var allCompanies = await _customerRepository.GetMultiple(x => allCompanyIds.Contains(x.Id));
 
             var translations = await _translationRepository.GetAll();
+
+            var listConfigObj = await _listConfigurationRepository.GetSingle(x => x.Module == "crm_list_custom");
+            if (listConfigObj == null)
+            {
+                listConfigObj = await _listConfigurationRepository.GetSingle(x => x.Module == "crm_list");
+            }
+            var listColumns = listConfigObj != null ? JsonConvert.DeserializeObject<List<string>>(listConfigObj.VisibleColumns) : null;
 
             string filePath = tempDir + "Kunder_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
             FileInfo file = new FileInfo(filePath);
@@ -530,6 +554,34 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
 
+                if (listColumns != null && listColumns.Contains("lastinvoicedate"))
+                {
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.customer.lastinvoicedate", lang, translations);
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                    columnIndex++;
+                }
+
+                if (listColumns != null && listColumns.Contains("lastservicedate"))
+                {
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.customer.lastservicedate", lang, translations);
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                    columnIndex++;
+                }
+
+                if (listColumns != null && listColumns.Contains("nextservicedate"))
+                {
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.customer.nextservicedate", lang, translations);
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                    columnIndex++;
+                }
+
+                if (listColumns != null && listColumns.Contains("latestbookingstatus"))
+                {
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.customer.bookingstatus", lang, translations);
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                    columnIndex++;
+                }
+
                 foreach (var item in customers)
                 {
                     var phoneDialCode = !string.IsNullOrEmpty(item.Phone_Dialcode) ? item.Phone_Dialcode : Constants.DEFAULT_PHONE_DIAL_CODE;
@@ -627,6 +679,37 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.CustomerClub;
                     columnIndex++;
+
+                    if (listColumns.Contains("lastinvoicedate"))
+                    {
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.LastInvoiceDate != null ? item.LastInvoiceDate.Value.ToString("dd.MM.yyyy") : String.Empty;
+                        columnIndex++;
+                    }
+
+                    if (listColumns.Contains("lastservicedate"))
+                    {
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.LastServiceDate != null ? item.LastServiceDate.Value.ToString("dd.MM.yyyy") : String.Empty;
+                        columnIndex++;
+                    }
+
+                    if (listColumns.Contains("nextservicedate"))
+                    {
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.NextServiceDate != null ? item.NextServiceDate.Value.ToString("dd.MM.yyyy") : String.Empty;
+                        columnIndex++;
+                    }
+
+                    if (listColumns.Contains("latestbookingstatus"))
+                    {
+                        string bookingStatus = string.Empty;
+                        if (item.LatestBookingStatus == 0) bookingStatus = TranslationHelper.GetTextByTranslationKey("message.booking.moduleStatusEmpty", lang, translations);
+                        if (item.LatestBookingStatus == 1) bookingStatus = TranslationHelper.GetTextByTranslationKey("message.booking.moduleStatusOpen", lang, translations);
+                        if (item.LatestBookingStatus == 2) bookingStatus = TranslationHelper.GetTextByTranslationKey("message.booking.moduleStatusBooked", lang, translations);
+                        if (item.LatestBookingStatus == 3) bookingStatus = TranslationHelper.GetTextByTranslationKey("message.booking.moduleStatusDeclined", lang, translations);
+                        if (item.LatestBookingStatus == 4) bookingStatus = TranslationHelper.GetTextByTranslationKey("message.booking.moduleStatusCancelled", lang, translations);
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = bookingStatus;
+                        columnIndex++;
+                    }
+                        
                 }
 
                 for (int i = 1; i <= columnIndex; i++)

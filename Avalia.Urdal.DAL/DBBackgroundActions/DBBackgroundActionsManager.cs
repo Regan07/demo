@@ -4,11 +4,13 @@ using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
 using Microsoft.Extensions.Configuration;
+using Microsoft.VisualBasic;
 using Newtonsoft.Json.Linq;
 using StackExchange.Redis;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection.Metadata;
 using System.Text;
 using System.Threading.Tasks;
 
@@ -120,26 +122,15 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
                             }
 
                             {
-                                Hangfire.BackgroundJob.Enqueue(() => orderDBActionsServices.UpdateProjectStatusWhenOrderStatusIsUpdated(dbName, connectionStringId, orderId));//update project status!
+                                //update project status!
+                                Hangfire.BackgroundJob.Enqueue(() => orderDBActionsServices.UpdateProjectStatusWhenOrderStatusIsUpdated(dbName, connectionStringId, orderId));
                             }
-                        }
-                    }
-                    break;
-                case nameof(OrderOverview):
-                    {
-                        int orderId = GetIntPropertyValue(obj, nameof(OrderOverview.Order_Id));
-                        if (orderId > 0)
-                        {
-                            IDatabase cache = _redisConnectionManager.GetDatabase();
+
+                            int orderStatus = GetIntPropertyValue(obj, nameof(DAL.Models.Order.Status));
+                            if (orderStatus == 5) // invoiced
                             {
-                                string keyName = $"Update_UnInvoicedRowsCount_OnOrderOrderOverview_{orderId}";
-                                keyName = constructKeyName(dbName, keyName);
-                                var keyExists = await cache.KeyExistsAsync(keyName);
-                                if (!keyExists)
-                                {
-                                    Hangfire.BackgroundJob.Schedule(() => orderDBActionsServices.UpdateUnInvoicedRowsCountWhenOrderOverviewModified(dbName, connectionStringId, orderId), TimeSpan.FromSeconds(7));
-                                    await cache.StringSetAsync(keyName, true, TimeSpan.FromSeconds(7));
-                                }
+                                // update invoiced
+                                Hangfire.BackgroundJob.Enqueue(() => orderDBActionsServices.UpdateUnInvoicedRowsCountWhenOrderOverviewModified(dbName, connectionStringId, orderId));
                             }
                         }
                     }

@@ -199,7 +199,8 @@ namespace Avalia.Urdal.API.Services
 
                                 // check if the equipment has circles registered!
                                 var refrigerants = await _refrigerantRepository.GetMultiple(x => x.EquipmentId == equipmentChecklist.Equipment_Id);
-                                equipmentChecklist.CircleCount = refrigerants.Count();
+                                int circleCount = refrigerants.Count();
+                                equipmentChecklist.CircleCount = circleCount == 0 ? 1 : circleCount;
 
                                 await _equipmentChecklistRepository.Add(equipmentChecklist);
                             }

@@ -1702,19 +1702,22 @@ namespace Avalia.Urdal.API.Controllers
             if (orderEquipment != null)
             {
                 var equipment = await _dBRepository.GetById(orderEquipment.Equipment_Id);
-                EquipmentViewModel model = new EquipmentViewModel();
-                model = _mapper.Map<EquipmentViewModel>(equipment);
-                var modelObj = await equipmentModelRepo.GetSingle(x => x.Id == equipment.Model_Id);
-                if (modelObj != null)
+                if (equipment != null)
                 {
-                    model.Model_Name = modelObj.Name;
+                    EquipmentViewModel model = new EquipmentViewModel();
+                    model = _mapper.Map<EquipmentViewModel>(equipment);
+                    var modelObj = await equipmentModelRepo.GetSingle(x => x.Id == equipment.Model_Id);
+                    if (modelObj != null)
+                    {
+                        model.Model_Name = modelObj.Name;
+                    }
+                    var fabObj = await equipmentFabricateRepo.GetSingle(x => x.Id == equipment.Fabricate_Id);
+                    if (fabObj != null)
+                    {
+                        model.Fabricate_Name = fabObj.Name;
+                    }
+                    return model;
                 }
-                var fabObj = await equipmentFabricateRepo.GetSingle(x => x.Id == equipment.Fabricate_Id);
-                if (fabObj != null)
-                {
-                    model.Fabricate_Name = fabObj.Name;
-                }
-                return model;
             }
             return null;
         }
@@ -1978,6 +1981,21 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@limit", rowsPerPage + 1);
 
             if (string.IsNullOrEmpty(paginationRequest.sortBy)) paginationRequest.sortBy = "number";
+
+            int insoectionTypeColumnIdForSort = 0;
+            string insoectionTypeColumnNameForSort = "";
+            if (paginationRequest.sortBy.StartsWith("inspectionControlType_"))
+            {
+                var controlTypeSortingInfo = paginationRequest.sortBy.Split("_");
+                if (controlTypeSortingInfo.Length == 3)
+                {
+                    insoectionTypeColumnIdForSort = CommonHelper.ParseStringToInt(controlTypeSortingInfo[1]);
+                    insoectionTypeColumnNameForSort = controlTypeSortingInfo[2];
+                    paginationRequest.sortBy = "controltype_sort_date";
+                }
+            }
+            parameters.Add("@inspectionTypeColumnIdForSort", insoectionTypeColumnIdForSort);
+            parameters.Add("@inspectionTypeColumnNameForSort", insoectionTypeColumnNameForSort);
 
             parameters.Add("@sortcolumn", paginationRequest.sortBy);
             parameters.Add("@sortOrder", sortOrder);
@@ -2380,9 +2398,9 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("sync_eqs_to_erp")]
-        public ActionResult<bool> SyncEquipmentToErp()//
+        public ActionResult<bool> SyncEquipmentToErp(bool sync_only_failed = false)//
         {
-            Hangfire.BackgroundJob.Enqueue(() => _equipmentHangfireServices.BulkSyncAllEquipmentToErp(_authServices.GetDbName()));
+            Hangfire.BackgroundJob.Enqueue(() => _equipmentHangfireServices.BulkSyncAllEquipmentToErp(_authServices.GetDbName(), sync_only_failed));
             return true;
         }
 

@@ -43,6 +43,8 @@ using Avalia.Urdal.DAL.CustomerPortalModels;
 using Microsoft.IdentityModel.Protocols.WsTrust;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.SqlServer.Server;
+using Hangfire.Storage;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -79,16 +81,55 @@ namespace Avalia.Urdal.API.Controllers
             _cookieConfiguration = cookieConfiguration;
         }
 
-        [HttpPost]
-        //[Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+        [HttpGet]
+        [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
         [Route("test")]
-        public async Task<ActionResult<bool>> Test(AirParserOrderCreationModel model)//
+        public async Task<ActionResult<bool>> Test(
+            [FromServices] IDigiQuipServices digiquipServices
+
+        )//
         {
             try
             {
+                string accessToken = "eyJhbGciOiJFUzM4NCIsInR5cCI6ImF0K2p3dCIsImtpZCI6IkItWUhKOFQzcFRyRm1vRkx6eHRBUWtkdWNpRjVtQ1JPY2hhYklGVkIwVkEifQ.eyJqdGkiOiJPZ19rQXVyOHYwRWpYbThVY1piSFEiLCJzdWIiOiJjdWNvamRnbGZwbGR6ZWdqODV6dmMiLCJpYXQiOjE3NTA2NTY0OTEsImV4cCI6MTc1MDY2MDA5MSwic2NvcGUiOiJhbGw6ZXZlcnl0aGluZyIsImNsaWVudF9pZCI6ImN1Y29qZGdsZnBsZHplZ2o4NXp2YyIsImlzcyI6Imh0dHBzOi8vbG9naW4uZGlnaXF1aXAuY29tL29pZGMiLCJhdWQiOiJodHRwczovL3JlZ2lzdHJ5Lmt2aXBwLmlvIn0.98QuLRb5yJSCWGRu7_X1f89EoQF1qq0SsKSgccujSSjM2yCY5T7pOXytiYFDXm45HxURDCgCj-Uq_4fbOK9ztZ8OLWGQzF8tvdtXhdix2xAgDUQxIu-e841Wg1XlWvKO";
+                var existingIdentifier = await digiquipServices.GetIdentifier(accessToken, "QCIMEEA", "digiquip_qr");
+                if (existingIdentifier != null
+                                    && existingIdentifier.identity == "QCIMEEA"
+                                    && existingIdentifier.source == "digiquip_qr"
+                                    && existingIdentifier.external_content != null
+                                    && existingIdentifier.external_content.Url != null
+                                    && existingIdentifier.external_content.Url.StartsWith($"https://mob.digitool.no/gantic_no"))
+                {
+                    Console.WriteLine("Identifier found successfully.");
+                }
 
                 var val = EncryptDecryptHelper.Decrypt("gPJ3K/x91BD9Rh8TXGcgnuM+evdiCAS8y4cE9DEKSys=");
 
+                HttpClient httpClient = new HttpClient();
+                httpClient.DefaultRequestHeaders.Add("X-api-integration-key", $"216405CB-10EA-4F4E-A8B5-E7067E3F6ACA");
+                httpClient.DefaultRequestHeaders.Add("X-api-client-key", $"93E06F17-A4D1-4348-B834-235FDF5CEEEB");
+
+                HttpResponseMessage response = new HttpResponseMessage();
+                var uri = new Uri("https://api.duett.no/Article/V2/5086?extend=Metadata");
+
+                response = await httpClient.GetAsync(uri);
+
+                var responseContent = await response.Content.ReadAsStringAsync();
+                var obj = JsonConvert.DeserializeObject<DuettArtical>(responseContent);
+                obj.metadata.supplierArticleNumber = "0105012000";
+                obj.articleCarriers = null;
+                obj.groupAffiliations = null;
+                obj.accounting = null;
+                obj.hourRegistrations = null;
+
+                object formData = obj;
+
+                var jsonData = JsonConvert.SerializeObject(formData);
+
+                StringContent content = new StringContent(jsonData, Encoding.UTF8, "application/json");
+                uri = new Uri("https://api.duett.no/Article/V2/5086");
+                response = await httpClient.PutAsync(uri, content);
+                responseContent = await response.Content.ReadAsStringAsync();
                 // var nextInspectionDate = await inspectionServices.CalculateNextInspectionDate(new Equipment() { Id = 1 }, new InspectionControlType() { Interval = 12, ControlType = "yearly", Id = 1, SetDueDateToEndOfMonth = true }, new DateTime(2024, 10, 16));
 
 
@@ -102,11 +143,6 @@ namespace Avalia.Urdal.API.Controllers
                 //            SecurityAlgorithms.HmacSha256)
                 //);
 
-                string content = " ";
-                if (!string.IsNullOrEmpty(content) && !string.IsNullOrWhiteSpace(content))
-                {
-                    var content1 = content;
-                }
 
 
                 string mailcontent = $@"<p>test</p>";

@@ -13,6 +13,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
 using Avalia.Urdal.DAL.ViewModels;
+using Spire.Xls;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -30,6 +31,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<DiscountGroup> _productDiscountEarningRepository;
         private readonly IDBRepository<HourWorktypeDiscountEarning> _hourDiscountEarningRepository;
         private readonly IDBRepository<CustomerEearningAndDiscount> _customerEarningAndDiscountRepository;
+        private readonly IDBRepository<ListConfiguration> _listConfigurationRepository;
         private readonly ISyncForIntegrations _syncForIntegrations;
         private readonly IModuleFolderServices _sharePointFolderServices;
         private readonly IAuthServices _authServices;
@@ -49,6 +51,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<DiscountGroup> productDiscountEarningRepository,
             IDBRepository<HourWorktypeDiscountEarning> hourDiscountEarningRepository,
             IDBRepository<CustomerEearningAndDiscount> customerEarningAndDiscountRepository,
+            IDBRepository<ListConfiguration> listConfigurationRepository,
             IAuthServices authServices,
             ICustomerHangfireServices customerHangfireServices)
         {
@@ -65,6 +68,7 @@ namespace Avalia.Urdal.API.Services
             _productDiscountEarningRepository = productDiscountEarningRepository;
             _hourDiscountEarningRepository = hourDiscountEarningRepository;
             _customerEarningAndDiscountRepository = customerEarningAndDiscountRepository;
+            _listConfigurationRepository = listConfigurationRepository;
             _sharePointFolderServices = sharePointFolderServices;
             _authServices = authServices;
             _customerHangfireServices = customerHangfireServices;
@@ -183,15 +187,22 @@ namespace Avalia.Urdal.API.Services
         {
             var existingCustomers = await _customerRepository.GetAll();
 
-            var customers = ExtractDataFromXlsx(filePath, existingCustomers);
+            var customers = await ExtractDataFromXlsx(filePath, existingCustomers);
             await importCustomers(customers, existingCustomers, importOnlyNew);
         }
 
-        private List<CustomerPaginationModel> ExtractDataFromXlsx(string filePath, IEnumerable<Customer> allCustomers)
+        private async Task<List<CustomerPaginationModel>> ExtractDataFromXlsx(string filePath, IEnumerable<Customer> allCustomers)
         {
-            
             List<CustomerPaginationModel> models = new List<CustomerPaginationModel>();
             FileInfo file = new FileInfo(filePath);
+
+            var listConfigObj = await _listConfigurationRepository.GetSingle(x => x.Module == "crm_list_custom");
+            if (listConfigObj == null)
+            {
+                listConfigObj = await _listConfigurationRepository.GetSingle(x => x.Module == "crm_list");
+            }
+            var listColumns = listConfigObj != null ? JsonConvert.DeserializeObject<List<string>>(listConfigObj.VisibleColumns) : null;
+
             using (ExcelPackage package = new ExcelPackage(file))
             {
                 var workSheet = package.Workbook.Worksheets[0];
@@ -305,6 +316,22 @@ namespace Avalia.Urdal.API.Services
                         model.CustomerClub = CommonHelper.ParseStringToBoolean(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                         columnIndex++;
 
+                        if (listColumns != null && listColumns.Contains("lastinvoicedate")) columnIndex++; // Last Invoice Date
+
+                        if (listColumns != null && listColumns.Contains("lastservicedate"))
+                        {
+                            model.LastServiceDate = CommonHelper.ParseStringToDate(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                            columnIndex++;
+                        }
+
+                        if (listColumns != null && listColumns.Contains("nextservicedate"))
+                        {
+                            model.NextServiceDate = CommonHelper.ParseStringToDate(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                            columnIndex++;
+                        }
+
+                        if (listColumns != null && listColumns.Contains("latestbookingstatus"))  columnIndex++; // Booking Status
+
                         models.Add(model);
                     }
                     else
@@ -410,11 +437,19 @@ namespace Avalia.Urdal.API.Services
                     existingObj.Address = item.Address;
                     existingObj.PostCode = item.PostCode;
                     existingObj.City = item.City;
+                    existingObj.LastServiceDate = item.LastServiceDate;
+                    existingObj.NextServiceDate = item.NextServiceDate;
 
                     existingObj.Country = item.Country;
                     existingObj.CustomerClub = item.CustomerClub;
 
-                    existingObj.CustomerType = string.IsNullOrEmpty(existingObj.OrganizationNumber) ? Constants.CUSTOMER_PRIVATE : Constants.CUSTOMER_BUSINESS;
+                    existingObj.CustomerType = Constants.CUSTOMER_BUSINESS;
+
+                    // #26540 - fix
+                    if (existingObj.IsPrivateCustomer != null && existingObj.IsPrivateCustomer == true)
+                    {
+                        existingObj.CustomerType = Constants.CUSTOMER_PRIVATE;
+                    } 
 
                     if (existingObj.Id == 0)
                     {
@@ -502,9 +537,21 @@ namespace Avalia.Urdal.API.Services
         public async Task<int> GetNextCustomerNumber()
         {
             var enabledIntegrations = await _syncForIntegrations.GetEnabledIntegrations();
-            var allRecords = await _customerRepository.GetAllWithProjection<DTO_CustomerSimplifiedModelWithCustomNumber>();
-            var autoGenerateNumberObj = await _autoGenerateNumberRepository.GetSingle(x => x.Id != 0);
             var domain = _authServices.GetDomain();
+            IEnumerable<DTO_CustomerSimplifiedModelWithCustomNumber> allRecords = null;
+            if (domain == "holtenmontasje_no")
+            {
+                allRecords = await _customerRepository.GetMultipleWithProjection<DTO_CustomerSimplifiedModelWithCustomNumber>(x => (
+                                                                                                                                        (x.IsCustomer != null && x.IsCustomer == true) || 
+                                                                                                                                        (x.IsPrivateCustomer != null && x.IsPrivateCustomer == true)
+                                                                                                                                    )
+                                                                                                                                    && (x.IsSupplier == null || x.IsSupplier == false));
+            }
+            else
+            {
+                allRecords = await _customerRepository.GetAllWithProjection<DTO_CustomerSimplifiedModelWithCustomNumber>();
+            }
+            var autoGenerateNumberObj = await _autoGenerateNumberRepository.GetSingle(x => x.Id != 0);
             return CustomerHelper.GetNextCustomerNumber(domain, enabledIntegrations, allRecords, autoGenerateNumberObj);
         }
 

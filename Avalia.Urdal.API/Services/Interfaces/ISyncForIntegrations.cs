@@ -31,7 +31,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<List<Product>> On_ProductDelete(List<Product> products);
         Task<bool> On_ProductSalePriceUpdate(List<int> productIds);
         Task<bool> On_ProductUpdateAndSyncFixedPrice(List<int> productIds);
-        Task<bool> On_ProductUpdateWhenGroupModified(Product product, int oldGroupId = 0);
 
         Task<Order> On_OrderCreate(Order order, bool syncManually = false);
         Task<Order> On_OrderUpdate(Order order, bool createManually = false);
