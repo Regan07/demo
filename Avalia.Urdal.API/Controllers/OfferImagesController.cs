@@ -42,6 +42,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBBackgroundActionsManager _backgroundActionsManager;
         private readonly IDBProcedureRepository _dBProcedureRepository;
         private readonly ILoggerManager _logger;
+        private readonly ISmtpConfiguration _smtpConfiguration;
         private int userId = 0;
         public OfferImagesController(
                 IDBProcedureRepository dBProcedureRepository,
@@ -52,7 +53,8 @@ namespace Avalia.Urdal.API.Controllers
                 IConfiguration configuration,
                 IConnectionStringProvider connectionStringProvider,
                 IDBBackgroundActionsManager backgroundActionsManager,
-                ILoggerManager logger)
+                ILoggerManager logger,
+                ISmtpConfiguration smtpConfiguration)
         {
             _dBProcedureRepository = dBProcedureRepository;
             _offerImageRepository = offerImageRepository;
@@ -64,6 +66,7 @@ namespace Avalia.Urdal.API.Controllers
             _connectionStringProvider = connectionStringProvider;
             _backgroundActionsManager = backgroundActionsManager;
             _logger = logger;
+            _smtpConfiguration = smtpConfiguration;
         }
 
         [HttpGet]
@@ -247,7 +250,7 @@ namespace Avalia.Urdal.API.Controllers
                                 };
                                 var newObj = await _offerImageRepository.Add(ordImage);
 
-                                var imageHangeFireServices = new ModuleImageHangfireServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _logger);
+                                var imageHangeFireServices = new ModuleImageHangfireServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _logger, _smtpConfiguration);
 
                                 var dbName = _authServices.GetDbName();
                                 var domain = _authServices.GetDomain();
@@ -368,7 +371,7 @@ namespace Avalia.Urdal.API.Controllers
 
                 var dbName = _authServices.GetDbName();
                 var domain = _authServices.GetDomain();
-                var imageHangeFireServices = new ModuleImageHangfireServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _logger);
+                var imageHangeFireServices = new ModuleImageHangfireServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _logger, _smtpConfiguration);
                 Hangfire.BackgroundJob.Enqueue(() => imageHangeFireServices.ProcessModuleImages(dbName, domain, (int)ModuleIdConstants.OFFER, id, false));
 
             }

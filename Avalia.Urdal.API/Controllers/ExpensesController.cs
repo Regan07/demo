@@ -58,6 +58,8 @@ namespace Avalia.Urdal.API.Controllers
         private readonly ISharePointGraphServices _sharePointGraphServices;
         private readonly IAuthServices _authServices;
         private readonly IDefaultMailContentServices _defaultMailContentServices;
+        private readonly ILoggerManager _logger;
+        private readonly ISmtpConfiguration _smtpConfiguration;
 
         public ExpensesController(IDBRepository<Expense> commonManipulations,
             IDBRepository<SystemConfiguration> systemConfigRepo,
@@ -72,7 +74,9 @@ namespace Avalia.Urdal.API.Controllers
             IMailShareHangfireServices mailShareHangfireServices,
             IConfiguration configuration,
             IAuthServices authServices,
-            IDefaultMailContentServices defaultMailContentServices)
+            IDefaultMailContentServices defaultMailContentServices,
+            ILoggerManager logger,
+            ISmtpConfiguration smtpConfiguration)
         {
             _configuration = configuration;
             _commonManipulations = commonManipulations;
@@ -89,6 +93,8 @@ namespace Avalia.Urdal.API.Controllers
             _sharePointGraphServices = sharePointGraphServices;
             _authServices = authServices;
             _defaultMailContentServices = defaultMailContentServices;
+            _logger = logger;
+            _smtpConfiguration = smtpConfiguration;
         }
 
         [HttpGet]
@@ -217,7 +223,7 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         if (CommonHelper.IsValidImageFile(filePath))
                         {
-                            var imageHangeFireServices = new ModuleImageHangfireServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _logger);
+                            var imageHangeFireServices = new ModuleImageHangfireServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _logger, _smtpConfiguration);
                             filePath = imageHangeFireServices.CompressImage(filePath, true);
                         }
                     }

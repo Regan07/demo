@@ -22,6 +22,12 @@ using Avalia.Urdal.DAL;
 
 namespace Avalia.Urdal.API.Services
 {
+
+    public class AzureStorageTemporarilyUnavailableException : Exception
+    {
+        public AzureStorageTemporarilyUnavailableException(string message) : base(message) { }
+    }
+
     [System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
     public class AzureStorageServices : IAzureStorageServices
     {
@@ -34,14 +40,19 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<OfferAttachmentFile> _offerAttachmentFileRepository;
         private readonly IDBRepository<ModuleAttachmentFile> _moduleAttachmentFileRepository;
         private readonly IDBRepository<InvoiceAttachmentFile> _invoiceAttachmentFileRepository;
+        private readonly IAzureStorageFailureTracker _failureTracker;
+        private readonly ILocalStorageFallback _localStorageFallback;
 
         private readonly IAuthServices _authServices;
         private readonly IMapper _mapper;
         private readonly ILoggerManager _logger;
         private readonly IServiceScopeFactory _serviceScopeFactory;
         private readonly string _domain;
+        private readonly IConfiguration _configuration;
+        private readonly ISmtpConfiguration _smtpConfiguration;
 
         public AzureStorageServices(
+            IConfiguration configuration,
             IDBRepository<AzureStorageSetting> azureStorageSettingsRepository,
             IDBRepository<OpenDocument> openDocumentRepository,
             IDBRepository<CommonSetting> commonSettingRepo,
@@ -50,11 +61,15 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<OfferAttachmentFile> offerAttachmentFileRepository,
             IDBRepository<ModuleAttachmentFile> moduleAttachmentFileRepository,
             IDBRepository<InvoiceAttachmentFile> invoiceAttachmentFileRepository,
+            IAzureStorageFailureTracker failureTracker,
+            ILocalStorageFallback localStorageFallback,
             IAuthServices authServices,
             IMapper mapper,
             ILoggerManager logger,
+            ISmtpConfiguration smtpConfiguration,
             IServiceScopeFactory serviceScopeFactory)
         {
+            _configuration = configuration;
             _azureStorageSettingsRepository = azureStorageSettingsRepository;
             _openDocumentRepository = openDocumentRepository;
             _productOfferAttachmentRepository = productOfferAttachmentRepository;
@@ -67,6 +82,9 @@ namespace Avalia.Urdal.API.Services
             _mapper = mapper;
             _logger = logger;
             _serviceScopeFactory = serviceScopeFactory;
+            _failureTracker = failureTracker;
+            _localStorageFallback = localStorageFallback;
+            _smtpConfiguration = smtpConfiguration;
             _domain = _authServices.GetDomain();
         }
 
@@ -74,6 +92,7 @@ namespace Avalia.Urdal.API.Services
 
         [System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
         public AzureStorageServices(IConfiguration configuration,
+            ISmtpConfiguration smtpConfiguration,
             IConnectionStringProvider connectionStringProvider,
             IDBBackgroundActionsManager backgroundActionsManager,
             IMapper mapper,
@@ -81,6 +100,8 @@ namespace Avalia.Urdal.API.Services
             IServiceScopeFactory serviceScopeFactory,
             Tenant tenant)
         {
+            _configuration = configuration;
+            _smtpConfiguration = smtpConfiguration;
             _domain = tenant.Domain;
             _mapper = mapper;
             _logger = logger;
@@ -92,6 +113,7 @@ namespace Avalia.Urdal.API.Services
             _moduleAttachmentFileRepository = new DBRepository<ModuleAttachmentFile>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
             _invoiceAttachmentFileRepository = new DBRepository<InvoiceAttachmentFile>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
             _commonSettingRepo = new DBRepository<CommonSetting>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
+            _failureTracker = new AzureStorageFailureTracker(configuration, smtpConfiguration);
             _serviceScopeFactory = serviceScopeFactory; // Not used in this constructor
         }
 
@@ -454,45 +476,86 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<ShareFileClient> UploadFile(string destPath, string filePath, Dictionary<string, string> properties)
         {
-            try
+            var retryAttempts = _configuration.GetValue<int>("AzureStorage:RetryAttempts", 3);
+            var retryDelay = _configuration.GetValue<int>("AzureStorage:RetryDelaySeconds", 5);
+            var fallbackEnabled = _configuration.GetValue<bool>("AzureStorage:FallbackToLocalStorage", true);
+
+            Exception lastException = null;
+
+            for (int attempt = 1; attempt <= retryAttempts; attempt++)
             {
-                var setting = await getSetting();
-
-                if (string.IsNullOrEmpty(destPath))
+                try
                 {
-                    throw new Exception("Azure folder not found");
-                }
+                    var setting = await getSetting();
 
-                long length = new System.IO.FileInfo(filePath).Length;
-                if (length < 4 * 1024)
-                {
-
-                    ShareDirectoryClient shareDirectoryClient = new ShareDirectoryClient(setting.ConnectionString, setting.ShareName, destPath);
-                    // shareDirectoryClient.CreateIfNotExists();
-                    CreateDirectoriesIfNotExist(setting, destPath);
-
-                    // Get a reference to a file and upload it
-                    string fileName = Path.GetFileName(filePath);
-                    ShareFileClient file = shareDirectoryClient.GetFileClient(fileName);
-                    using (FileStream stream = System.IO.File.OpenRead(filePath))
+                    if (string.IsNullOrEmpty(destPath))
                     {
-                        file.Create(stream.Length);
-                        file.UploadRange(
-                            new HttpRange(0, stream.Length),
-                            stream);
+                        throw new Exception("Azure folder not found");
                     }
-                    file.SetMetadata(properties);
-                    return file;
+
+                    long length = new System.IO.FileInfo(filePath).Length;
+                    if (length < 4 * 1024)
+                    {
+
+                        ShareDirectoryClient shareDirectoryClient = new ShareDirectoryClient(setting.ConnectionString, setting.ShareName, destPath);
+                        // shareDirectoryClient.CreateIfNotExists();
+                        CreateDirectoriesIfNotExist(setting, destPath);
+
+                        // Get a reference to a file and upload it
+                        string fileName = Path.GetFileName(filePath);
+                        ShareFileClient file = shareDirectoryClient.GetFileClient(fileName);
+                        using (FileStream stream = System.IO.File.OpenRead(filePath))
+                        {
+                            file.Create(stream.Length);
+                            file.UploadRange(
+                                new HttpRange(0, stream.Length),
+                                stream);
+                        }
+                        file.SetMetadata(properties);
+                        return file;
+                    }
+                    else
+                    {
+                        return await UploadFileAsChunks(destPath, filePath, properties);
+                    }
                 }
-                else
+                catch (Exception ex)
                 {
-                    return await UploadFileAsChunks(destPath, filePath, properties);
+                    lastException = ex;
+                    _logger.LogError($"Azure Storage upload attempt {attempt} failed: {ex.Message}");
+
+                    if (attempt < retryAttempts)
+                    {
+                        await Task.Delay(TimeSpan.FromSeconds(retryDelay * attempt)); // Exponential backoff
+                        continue;
+                    }
+
+                    // All retries failed
+                    await _failureTracker.RecordFailure("UploadFile", ex);
+
+                    // if (fallbackEnabled)
+                    // {
+                    //     try
+                    //     {
+                    //         var localFilePath = await _localStorageFallback.SaveFileLocally(destPath, filePath, properties);
+                    //         _logger.LogWarn($"File saved locally due to Azure Storage failure: {localFilePath}");
+
+                    //         // Return a mock ShareFileClient or create a wrapper that indicates local storage
+                    //         throw new AzureStorageTemporarilyUnavailableException("Storing of the files is not possible at the moment. File has been saved locally and will be uploaded when service is restored.");
+                    //     }
+                    //     catch (Exception localEx)
+                    //     {
+                    //         _logger.LogError($"Local storage fallback also failed: {localEx.Message}");
+                    //         throw new Exception("Storing of the files is not possible at the moment", lastException);
+                    //     }
+                    // }
+                    // else
+                    // {
+                    throw new Exception("Storing of the files is not possible at the moment, please try after sometime.", lastException);
+                    //}
                 }
             }
-            catch (Exception ex)
-            {
-                return null;
-            }
+            return null;
         }
 
         public async Task<ShareFileClient> UploadFileAsChunks(string destPath, string filePath, Dictionary<string, string> properties)
