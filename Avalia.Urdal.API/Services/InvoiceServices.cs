@@ -1464,6 +1464,36 @@ namespace Avalia.Urdal.API.Services
             else return null;
         }
 
+        private async Task<Invoice> updateInvoiceCustomerData(Invoice invoice)
+        {
+            Order order = await _orderRepository.GetById(invoice.Order_Id);
+            if (order != null)
+            {
+                var customerData = JsonConvert.DeserializeObject<Customer>(invoice.CustomerData);
+                var customerAddressData = JsonConvert.DeserializeObject<CustomerAddress>(invoice.CustomerAddressData);
+
+                var customerObj = await _customerRepository.GetById(customerData.Id);
+                if (customerObj != null)
+                {
+                    customerData.Address = customerObj.Address;
+                    customerData.City = customerObj.City;
+                    customerData.PostCode = customerObj.PostCode;
+                    customerData.Email = customerObj.Email;
+                    customerData.Invoice_Email = customerObj.Invoice_Email;
+                    customerData.OrganizationNumber = customerObj.OrganizationNumber;
+
+                    customerAddressData.Address1 = customerObj.Address;
+                    customerAddressData.City = customerObj.City;
+                    customerAddressData.PostCode = customerObj.PostCode;
+
+                    invoice.CustomerData = JsonConvert.SerializeObject(customerData);
+                    invoice.CustomerAddressData = JsonConvert.SerializeObject(customerAddressData);
+                }
+            }
+
+            return invoice;
+        }
+
         public async Task AddInvoiceSendActivity(Invoice invoiceObj, int type, string subject, List<string> recipients, string pdfName, string mailId = null, int openInvoiceLinkObjId = 0)
         {
             InvoiceActivity invoiceActivity = new InvoiceActivity();
@@ -1534,6 +1564,7 @@ namespace Avalia.Urdal.API.Services
             obj.VismaBusiness_Id = null;
             obj.ExportedForNordea = false;
             obj.ExportedForXledger = false;
+            obj = await updateInvoiceCustomerData(obj);
 
             var newObj = await _invoiceRepository.Add(obj);
 
@@ -1721,6 +1752,7 @@ namespace Avalia.Urdal.API.Services
                 newObj.ModifiedByInitial = userObj.Initial;
             }
             newObj.Modified_On = DateTime.Now;
+            newObj = await updateInvoiceCustomerData(newObj);
             newObj = await _invoiceRepository.Update(newObj);
 
             var orderObj = await _orderRepository.GetById(newObj.Order_Id);

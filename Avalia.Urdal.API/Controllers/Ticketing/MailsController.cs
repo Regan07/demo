@@ -30,6 +30,7 @@ using Dapper;
 using static MailKit.Net.Imap.ImapMailboxFilter;
 using AutoMapper;
 using HtmlAgilityPack;
+using System.Globalization;
 
 namespace Avalia.Urdal.API.Controllers.Ticketing
 {
@@ -134,8 +135,9 @@ namespace Avalia.Urdal.API.Controllers.Ticketing
                 outlookMessageModel.mailid = message.Id;
                 outlookMessageModel.hasAttachments = (bool)message.HasAttachments;
                 outlookMessageModel.webLink = message.WebLink;
+
                 var dateTimeOffset = message.ReceivedDateTime.ToString();
-                DateTimeOffset originalDateTimeOffset = DateTimeOffset.ParseExact(dateTimeOffset, "dd-MM-yyyy h.mm.ss tt zzz", null);
+                DateTimeOffset originalDateTimeOffset = DateTimeOffset.ParseExact(dateTimeOffset, "M/d/yyyy h:mm:ss tt zzz", CultureInfo.InvariantCulture);
                 outlookMessageModel.recivedDateTime = originalDateTimeOffset.DateTime.ToString("yyyy-MM-ddTHH:mm:ssZ");
 
                 if (message.Sender != null)
