@@ -8,6 +8,8 @@ using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL.Interfaces;
+using System.Linq;
+using System.Collections.Generic;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -15,12 +17,15 @@ namespace Avalia.Urdal.API.Services
     {
         private readonly IDBRepository<ClickSendOwnNumber> _clickSendOwnNumberRepository;
         private readonly IDBRepository<ClickSendConfiguration> _clickSendConfigRepository;
+        private readonly ILoggerManager _logger;
 
         public ClickSendServices(IDBRepository<ClickSendOwnNumber> clickSendOwnNumberRepository,
-            IDBRepository<ClickSendConfiguration> clickSendConfigRepository)
+            IDBRepository<ClickSendConfiguration> clickSendConfigRepository,
+            ILoggerManager logger)
         {
             _clickSendOwnNumberRepository = clickSendOwnNumberRepository;
             _clickSendConfigRepository = clickSendConfigRepository;
+            _logger = logger;
         }
 
         public async Task<ClickSendOwnNumber> GetEmployeeMobileToSendSMS(int empId)
@@ -55,22 +60,17 @@ namespace Avalia.Urdal.API.Services
                 json = await resp.Content.ReadAsStringAsync();
                 if (!resp.IsSuccessStatusCode)
                 {
-                    try
-                    {
-                        dynamic errorObj = JsonConvert.DeserializeObject(json);
-                        string message = errorObj?.message ?? "ClickSend error";
-                        string reason = errorObj?.details != null && errorObj.details.HasValues ? errorObj.details[0]?.reason?.ToString() : null;
-                        throw new InvalidOperationException($"{message}{(reason != null ? ": " + reason : "")}");
-                    }
-                    catch
-                    {
-                        throw new InvalidOperationException("ClickSend error: " + resp.StatusCode);
-                    }
+                    var errorDetails = parseClickSendError(json, resp.StatusCode);
+                    throw new InvalidOperationException($"ClickSend API Error: {errorDetails}");
                 }
             }
             catch (HttpRequestException ex)
             {
-                throw new InvalidOperationException("Error at ClickSend: " + ex.Message, ex);
+                throw new InvalidOperationException("Network error communicating with ClickSend API: " + ex.Message, ex);
+            }
+            catch (TaskCanceledException ex)
+            {
+                throw new InvalidOperationException("Request to ClickSend API timed out: " + ex.Message, ex);
             }
 
             var result = JsonConvert.DeserializeObject<ApiClickSendResponse>(json);
@@ -115,16 +115,37 @@ namespace Avalia.Urdal.API.Services
             var config = await _clickSendConfigRepository.GetSingle(x => x.Id != 0);
             if (config == null) throw new Exception("No ClickSend Configuration found!");
             var _http = apiConfigForClickSend(config.UserName, config.Password);
-            var resp = await _http.PostAsync($"own-numbers/verifications/{verificationId}/verify", new StringContent(JsonConvert.SerializeObject(payload), Encoding.UTF8, "application/json"));
+            HttpResponseMessage resp;
+            string json;
+            try
+            {
+                resp = await _http.PostAsync($"own-numbers/verifications/{verificationId}/verify", new StringContent(JsonConvert.SerializeObject(payload), Encoding.UTF8, "application/json"));
+                json = await resp.Content.ReadAsStringAsync();
 
-            resp.EnsureSuccessStatusCode();
-            var json = await resp.Content.ReadAsStringAsync();
+                if (!resp.IsSuccessStatusCode)
+                {
+                    var errorDetails = parseClickSendError(json, resp.StatusCode);
+                    throw new InvalidOperationException($"ClickSend API Error: {errorDetails}");
+                }
+            }
+            catch (HttpRequestException ex)
+            {
+                _logger.LogError($"Network error communicating with ClickSend API: {ex.Message}");
+                throw new InvalidOperationException("Network error communicating with ClickSend API: " + ex.Message, ex);
+            }
+            catch (TaskCanceledException ex)
+            {
+                _logger.LogError($"Request to ClickSend API timed out: {ex.Message}");
+                throw new InvalidOperationException("Request to ClickSend API timed out: " + ex.Message, ex);
+            }
+
             var result = JsonConvert.DeserializeObject<ApiClickSendResponse>(json);
 
             if (result == null) throw new InvalidOperationException("Invalid response from ClickSend.");
 
             if (!string.Equals(result.Status, "APPROVED", StringComparison.OrdinalIgnoreCase))
             {
+                _logger.LogWarn($"Verification rejected by ClickSend: {result.Message}");
                 throw new InvalidOperationException(result.Message ?? "Verification rejected by ClickSend.");
             }
 
@@ -192,6 +213,59 @@ namespace Avalia.Urdal.API.Services
             _http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Basic", auth);
             _http.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
             return _http;
+        }
+
+        private string parseClickSendError(string json, System.Net.HttpStatusCode statusCode)
+        {
+            try
+            {
+                if (string.IsNullOrEmpty(json))
+                {
+                    return $"HTTP {(int)statusCode} - No response content";
+                }
+
+                dynamic errorObj = JsonConvert.DeserializeObject(json);
+                // Handle different ClickSend error response formats
+                var message = errorObj?.message?.ToString() ?? errorObj?.error?.ToString() ?? "Unknown error";
+                var details = new List<string>();
+                // Check for validation errors
+                if (errorObj?.data?.errors != null)
+                {
+                    foreach (var error in errorObj.data.errors)
+                    {
+                        details.Add($"{error.field}: {error.message}");
+                    }
+                }
+                // Check for details array
+                if (errorObj?.details != null && errorObj.details.HasValues)
+                {
+                    foreach (var detail in errorObj.details)
+                    {
+                        if (detail?.reason != null)
+                        {
+                            details.Add(detail.reason.ToString());
+                        }
+                    }
+                }
+                // Check for response_msg (common in ClickSend responses)
+                if (errorObj?.response_msg != null)
+                {
+                    details.Add(errorObj.response_msg.ToString());
+                }
+                var errorMessage = $"HTTP {(int)statusCode} - {message}";
+                if (details.Any())
+                {
+                    errorMessage += $" | Details: {string.Join(", ", details)}";
+                }
+                _logger.LogError($"ClickSend API Error: {errorMessage}");
+                return errorMessage;
+            }
+            catch
+            {
+                // Fallback if JSON parsing fails
+                _logger.LogError($"Failed to parse ClickSend error response: {json}");
+                return $"HTTP {(int)statusCode} - Raw response: {json}";
+            }
         }
     }
 }
