@@ -30,7 +30,10 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<ClickSendOwnNumber> GetEmployeeMobileToSendSMS(int empId)
         {
-            var record = await _clickSendOwnNumberRepository.GetSingle(x => x.EmployeeId == empId && x.Status == "APPROVED" && x.ExpiresAt > DateTime.Now);
+            var record = await _clickSendOwnNumberRepository.GetSingle(x =>
+                    x.EmployeeId == empId &&
+                    x.Status == "APPROVED" &&
+                    (x.ExpiresAt == null || x.ExpiresAt > DateTime.Now));
             return record;
         }
 
@@ -51,79 +54,91 @@ namespace Avalia.Urdal.API.Services
                 country = country
             };
 
-            var _http = apiConfigForClickSend(config.UserName, config.Password);
-            HttpResponseMessage resp;
-            string json;
-            try
+            using (var _http = apiConfigForClickSend(config.UserName, config.Password))
             {
-                resp = await _http.PostAsync("own-numbers/verifications", new StringContent(JsonConvert.SerializeObject(payload), Encoding.UTF8, "application/json"));
-                json = await resp.Content.ReadAsStringAsync();
-                if (!resp.IsSuccessStatusCode)
+                HttpResponseMessage resp;
+                string json;
+                try
                 {
-                    var errorDetails = parseClickSendError(json, resp.StatusCode);
-
-                    // Check if the error is about phone number already being registered
-                    // Make the check case-insensitive and more comprehensive
-                    var errorText = (json + " " + errorDetails).ToLower();
-                    if (errorText.Contains("already registered") ||
-                        errorText.Contains("already exists") ||
-                        errorText.Contains("phone number is already registered"))
+                    resp = await _http.PostAsync("own-numbers/verifications", new StringContent(JsonConvert.SerializeObject(payload), Encoding.UTF8, "application/json"));
+                    json = await resp.Content.ReadAsStringAsync();
+                    if (!resp.IsSuccessStatusCode)
                     {
-                        // Try to get the existing number from ClickSend
-                        var existingNumber = await getExistingOwnNumberFromClickSend(phoneNumber, _http);
-                        if (existingNumber != null)
+                        var errorDetails = parseClickSendError(json, resp.StatusCode);
+
+                        // Check if the error is about phone number already being registered
+                        // Make the check case-insensitive and more comprehensive
+                        var errorText = (json + " " + errorDetails).ToLower();
+                        if (errorText.Contains("already registered") ||
+                            errorText.Contains("already exists") ||
+                            errorText.Contains("phone number is already registered"))
                         {
-                            // Update or create local database record
-                            await updateLocalRecordForExistingNumber(existingNumber, employeeId, phoneNumber);
-                            return existingNumber;
+                            // Try to get the existing number from ClickSend
+                            var existingNumber = await getExistingOwnNumberFromClickSend(phoneNumber, _http);
+                            if (existingNumber != null)
+                            {
+                                // Update or create local database record
+                                await updateLocalRecordForExistingNumber(existingNumber, employeeId, phoneNumber);
+                                return existingNumber;
+                            }
+                            else
+                            {
+                                _logger.LogInfo($"Number not found in own-numbers API, but ClickSend says it's registered. Creating fallback response.");
+                                // Create a fallback response for pre-existing numbers
+                                var fallbackResponse = new ApiClickSendResponse
+                                {
+                                    OwnNumberId = $"cs-{phoneNumber.Replace("+", "").Replace("-", "")}",
+                                    Status = "APPROVED",
+                                    Message = "Number already registered in ClickSend (pre-existing)",
+                                    RegistrationDate = null // No registration date for pre-existing numbers
+                                };
+                                await updateLocalRecordForExistingNumber(fallbackResponse, employeeId, phoneNumber);
+                                return fallbackResponse;
+                            }
                         }
-                        else
-                        {
-                            _logger.LogError($"Could not fetch existing number details for {phoneNumber} from ClickSend");
-                        }
+
+                        throw new InvalidOperationException($"ClickSend API Error: {errorDetails}");
                     }
-
-                    throw new InvalidOperationException($"ClickSend API Error: {errorDetails}");
                 }
-            }
-            catch (HttpRequestException ex)
-            {
-                throw new InvalidOperationException("Network error communicating with ClickSend API: " + ex.Message, ex);
-            }
-            catch (TaskCanceledException ex)
-            {
-                throw new InvalidOperationException("Request to ClickSend API timed out: " + ex.Message, ex);
-            }
-
-            var result = JsonConvert.DeserializeObject<ApiClickSendResponse>(json);
-
-            var now = DateTime.Now;
-            var record = await _clickSendOwnNumberRepository.GetSingle(x => x.EmployeeId == employeeId);
-
-            if (record == null)
-            {
-                record = new ClickSendOwnNumber
+                catch (HttpRequestException ex)
                 {
-                    EmployeeId = employeeId,
-                    PhoneNumber = phoneNumber,
-                    ClickSendOwnNumberId = result.OwnNumberId,
-                    VerificationId = result.VerificationId,
-                    Status = result.Status,
-                    CreatedAt = now,
-                    UpdatedAt = now
-                };
-                await _clickSendOwnNumberRepository.Add(record);
-            }
-            else
-            {
-                record.ClickSendOwnNumberId = result.OwnNumberId;
-                record.VerificationId = result.VerificationId;
-                record.Status = result.Status;
-                record.UpdatedAt = now;
-                await _clickSendOwnNumberRepository.Update(record);
-            }
+                    throw new InvalidOperationException("Network error communicating with ClickSend API: " + ex.Message, ex);
+                }
+                catch (TaskCanceledException ex)
+                {
+                    throw new InvalidOperationException("Request to ClickSend API timed out: " + ex.Message, ex);
+                }
 
-            return result;
+                var result = JsonConvert.DeserializeObject<ApiClickSendResponse>(json);
+
+                var now = DateTime.Now;
+                var record = await _clickSendOwnNumberRepository.GetSingle(x => x.EmployeeId == employeeId);
+
+                if (record == null)
+                {
+                    record = new ClickSendOwnNumber
+                    {
+                        EmployeeId = employeeId,
+                        PhoneNumber = phoneNumber,
+                        ClickSendOwnNumberId = result.OwnNumberId,
+                        VerificationId = result.VerificationId,
+                        Status = result.Status,
+                        CreatedAt = now,
+                        UpdatedAt = now
+                    };
+                    await _clickSendOwnNumberRepository.Add(record);
+                }
+                else
+                {
+                    record.ClickSendOwnNumberId = result.OwnNumberId;
+                    record.VerificationId = result.VerificationId;
+                    record.Status = result.Status;
+                    record.UpdatedAt = now;
+                    await _clickSendOwnNumberRepository.Update(record);
+                }
+
+                return result;
+            }
         }
 
         public async Task<ApiClickSendResponse> VerifyPhoneOtpAsync(string phoneNumber, string verificationId, string code)
@@ -189,12 +204,21 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<VerificationExpiryStatusResult> CheckVerificationExpiryStatus(int employeeId, int daysBeforeExpiry = 7)
         {
-            var record = await _clickSendOwnNumberRepository.GetSingle(x => x.EmployeeId == employeeId);
-            if (record == null || record.ExpiresAt == null)
+            var record = await _clickSendOwnNumberRepository.GetSingle(x => x.EmployeeId == employeeId && x.Status == "APPROVED");
+            if (record == null)
             {
                 return new VerificationExpiryStatusResult
                 {
                     Code = VerificationStatusCodes.NotFound
+                };
+            }
+
+            // Handle pre-existing numbers with no expiry
+            if (record.ExpiresAt == null)
+            {
+                return new VerificationExpiryStatusResult
+                {
+                    Code = VerificationStatusCodes.Valid
                 };
             }
 
@@ -293,21 +317,19 @@ namespace Avalia.Urdal.API.Services
             var now = DateTime.Now;
             var record = await _clickSendOwnNumberRepository.GetSingle(x => x.EmployeeId == employeeId);
 
-            // Calculate correct expiry date based on actual registration date
+            // For pre-existing numbers, don't set expiry
             DateTime? expiryDate = null;
             if (existingNumber.Status == "APPROVED")
             {
                 if (existingNumber.RegistrationDate.HasValue)
                 {
-                    // Set expiry to 12 months from the original registration date
+                    // If we have actual registration date, set normal expiry
                     expiryDate = existingNumber.RegistrationDate.Value.AddMonths(12);
                 }
                 else
                 {
-                    // Fallback: if we can't get registration date, assume it expires 12 months from now
-                    // This is conservative but prevents immediate expiry
-                    expiryDate = now.AddMonths(12);
-                    _logger.LogWarn($"Could not determine registration date for phone number {phoneNumber}, using fallback expiry");
+                    // For pre-existing numbers without known registration date, don't set expiry
+                    expiryDate = null;
                 }
             }
 
@@ -322,7 +344,7 @@ namespace Avalia.Urdal.API.Services
                     Status = existingNumber.Status,
                     CreatedAt = existingNumber.RegistrationDate ?? now,
                     UpdatedAt = now,
-                    ExpiresAt = expiryDate
+                    ExpiresAt = expiryDate // Will be null for pre-existing numbers
                 };
                 await _clickSendOwnNumberRepository.Add(record);
             }
@@ -331,10 +353,13 @@ namespace Avalia.Urdal.API.Services
                 record.ClickSendOwnNumberId = existingNumber.OwnNumberId;
                 record.Status = existingNumber.Status;
                 record.UpdatedAt = now;
-                if (existingNumber.Status == "APPROVED" && record.ExpiresAt == null)
+
+                // Only update expiry if we don't have one already and we have a registration date
+                if (record.ExpiresAt == null && existingNumber.RegistrationDate.HasValue)
                 {
                     record.ExpiresAt = expiryDate;
                 }
+
                 await _clickSendOwnNumberRepository.Update(record);
             }
         }
