@@ -46,7 +46,7 @@
 	@number varchar(100),
 	@inspectionTypeColumnIdForSort int,
 	@inspectionTypeColumnNameForSort varchar(max),
-	@citiesfilter varchar(MAX)
+	@citiesfilter varchar(MAX) = ''
 AS
 BEGIN
     
