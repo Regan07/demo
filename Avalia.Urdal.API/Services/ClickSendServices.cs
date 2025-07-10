@@ -63,7 +63,11 @@ namespace Avalia.Urdal.API.Services
                     var errorDetails = parseClickSendError(json, resp.StatusCode);
 
                     // Check if the error is about phone number already being registered
-                    if (json.Contains("already registered") || json.Contains("already exists"))
+                    // Make the check case-insensitive and more comprehensive
+                    var errorText = (json + " " + errorDetails).ToLower();
+                    if (errorText.Contains("already registered") ||
+                        errorText.Contains("already exists") ||
+                        errorText.Contains("phone number is already registered"))
                     {
                         // Try to get the existing number from ClickSend
                         var existingNumber = await getExistingOwnNumberFromClickSend(phoneNumber, _http);
@@ -72,6 +76,10 @@ namespace Avalia.Urdal.API.Services
                             // Update or create local database record
                             await updateLocalRecordForExistingNumber(existingNumber, employeeId, phoneNumber);
                             return existingNumber;
+                        }
+                        else
+                        {
+                            _logger.LogError($"Could not fetch existing number details for {phoneNumber} from ClickSend");
                         }
                     }
 
