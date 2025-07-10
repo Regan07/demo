@@ -113,6 +113,7 @@ namespace Avalia.Urdal.BLL.Models
 
         [JsonProperty("message")]
         public string Message { get; set; }
+        public DateTime? RegistrationDate { get; set; }
     }
 
     public static class VerificationStatusCodes
