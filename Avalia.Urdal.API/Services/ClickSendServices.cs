@@ -108,7 +108,7 @@ namespace Avalia.Urdal.API.Services
         {
             var payload = new
             {
-                phone_number = phoneNumber,
+                phone_number = phoneNumber?.Replace(" ", "").Replace("-", "").Replace("(", "").Replace(")", ""),
                 code = code
             };
 
