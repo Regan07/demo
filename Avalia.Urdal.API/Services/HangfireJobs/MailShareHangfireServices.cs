@@ -1002,20 +1002,19 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
                         string reportTempDir = Path.Combine(CommonHelper.GetTempFolderPath(), Guid.NewGuid().ToString());
 
+                        if (!Directory.Exists(reportTempDir))
+                        {
+                            Directory.CreateDirectory(reportTempDir);
+                        }
+
                         string fileName = $"{model.HtmlContentModel.VisibleFileName}.pdf";
                         string filePath = Path.Combine(reportTempDir, fileName);
 
                         string htmlContent = CommonHelper.Base64Decode(model.HtmlContentModel.Content);
 
-
                         var attachmentSection = await constructReceiptSection(tenant, user.UserName, records, reportTempDir);
 
                         htmlContent = htmlContent.Replace("{{attachments_section}}", attachmentSection.HtmlContent);
-
-                        if (!Directory.Exists(reportTempDir))
-                        {
-                            Directory.CreateDirectory(reportTempDir);
-                        }
 
                         PdfConvert.Convert(new PdfConversionSettings
                         {
@@ -1155,7 +1154,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 {
                     try
                     {
-                        var attachmentPath = await downloadFile(dmsType, tenant, expenses[i].Sharepoint_Id, expenses[i].AzureSharePath, sharePointSetting, _sharePointSettingRepository, azureStorageServices);
+                        var attachmentPath = await downloadFile(dmsType, tenant, expenses[i].Sharepoint_Id, expenses[i].AzureSharePath, sharePointSetting, _sharePointSettingRepository, azureStorageServices, reportTempDir);
 
                         if (File.Exists(attachmentPath))
                         {
@@ -1336,7 +1335,8 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
         private async Task<string> downloadFile (int dmsType, Tenant tenant, string sharepointId, string azureFilePath,
             SharePointSetting sharePointSetting, 
             IDBRepository<SharePointSetting> _sharePointSettingRepository,
-            ISecondaryAzureStorageServices azureStorageServices)
+            ISecondaryAzureStorageServices azureStorageServices, 
+            string downloadDir = null)
         {
             var filePath = string.Empty;
 
@@ -1345,14 +1345,14 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 if (!string.IsNullOrEmpty(sharepointId))
                 {
                     var sharepointAccessToken = await getSharePointAccessToken(sharePointSetting, _sharePointSettingRepository);
-                    filePath = await _secondarySharePointGraphServices.DownloadFile(sharepointId, sharepointAccessToken, sharePointSetting);
+                    filePath = await _secondarySharePointGraphServices.DownloadFile(sharepointId, sharepointAccessToken, sharePointSetting, downloadDir);
                 }
             }
             else if (dmsType == Constants.DMS_TYPE_AZURE_SHARE)
             {
                 if (!string.IsNullOrEmpty(azureFilePath))
                 {
-                    filePath = await azureStorageServices.DownloadFileWithOptionalDownloadPath(tenant.Domain, azureFilePath);
+                    filePath = await azureStorageServices.DownloadFileWithOptionalDownloadPath(tenant.Domain, azureFilePath, downloadDir);
                 }
             }
 
