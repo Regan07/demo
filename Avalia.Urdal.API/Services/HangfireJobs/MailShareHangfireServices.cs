@@ -1002,20 +1002,19 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
                         string reportTempDir = Path.Combine(CommonHelper.GetTempFolderPath(), Guid.NewGuid().ToString());
 
+                        if (!Directory.Exists(reportTempDir))
+                        {
+                            Directory.CreateDirectory(reportTempDir);
+                        }
+
                         string fileName = $"{model.HtmlContentModel.VisibleFileName}.pdf";
                         string filePath = Path.Combine(reportTempDir, fileName);
 
                         string htmlContent = CommonHelper.Base64Decode(model.HtmlContentModel.Content);
 
-
                         var attachmentSection = await constructReceiptSection(tenant, user.UserName, records, reportTempDir);
 
                         htmlContent = htmlContent.Replace("{{attachments_section}}", attachmentSection.HtmlContent);
-
-                        if (!Directory.Exists(reportTempDir))
-                        {
-                            Directory.CreateDirectory(reportTempDir);
-                        }
 
                         PdfConvert.Convert(new PdfConversionSettings
                         {
@@ -1028,7 +1027,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                         });
 
                         reportTempDir = reportTempDir + "\\";
-                        var finalPdfPath = _pdfMergerServices.MergeDocuments(reportTempDir, fileName);
+                        var finalPdfFilePath = _pdfMergerServices.MergeDocuments(reportTempDir, fileName);
 
 
                         //string body = getFileShareMailTemplate($"Hi {user.Name}, <br/> Please find attached the expense report generated on {DateTime.Now.ToString("dd.MM.yyyy HH:mm")}");
@@ -1036,15 +1035,50 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                         string body = getFileShareMailTemplate(message.Body);
                         string subject = message.Subject;
 
-                        AttachmentModel attachment = new AttachmentModel();
-                        attachment.OriginalFileName = Path.GetFileName(finalPdfPath);
-                        attachment.PhysicalPath = finalPdfPath;
-
                         ISmtpMailboxServices _smtpMailboxServices = new SmtpMailboxServices(_smtpConfiguration, _configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
                         var smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
 
-                        var mailId = await MailSender.SendMailByApiKey(smtpConfiguration, smtpConfiguration.From, new List<string>() { user.UserName }, null, null, subject, body, new List<AttachmentModel>() { attachment });
+                        //check if attachment size is too big to send on mail, if yes, store it on a temp path and add the attachment in the mail body
+                        int maxAttachmentSizeMB = 5; // Default 5MB
+                        long maxAttachmentSizeBytes = maxAttachmentSizeMB * 1024 * 1024;
+
+                        // Check attachment size
+                        FileInfo attachmentFileInfo = new FileInfo(finalPdfFilePath);
+                        List<AttachmentModel> attachments = new List<AttachmentModel>();
+
+                        if (attachmentFileInfo.Length > maxAttachmentSizeBytes)
+                        {
+                            try
+                            {
+                                IAzureBlobServices azureBlobServices = new AzureBlobServices(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+
+                                // Example with Azure Blob Storage or similar cloud service
+                                string cloudUrl = azureBlobServices.UploadFile(finalPdfFilePath, 14).Result;
+
+                                body = getFileShareMailTemplate($"Hi, <br/> Please find the attached expense report for {user.Name} generated on {DateTime.Now.ToString("dd.MM.yyyy")}<br/><br/>" +
+                                                    $"Please <a href='{cloudUrl}' target='_blank'>click here to download the report</a>. " +
+                                                    $"<br/><small>This link will expire in 14 days.</small>");
+
+                                _loggerManager.LogInfo($"Large attachment uploaded to cloud: {cloudUrl}");
+                            }
+                            catch (Exception ex)
+                            {
+                                throw new Exception($"Failed to upload large attachment to cloud: {ex.Message}");
+                            }
+                        }
+                        else
+                        {
+                            body = getFileShareMailTemplate($"Hi, <br/> Please find the attached expense report for {user.Name} generated on {DateTime.Now.ToString("dd.MM.yyyy")}");
+                            // File size is acceptable, attach normally
+                            AttachmentModel attachment = new AttachmentModel();
+                            attachment.OriginalFileName = Path.GetFileName(finalPdfFilePath);
+                            attachment.PhysicalPath = finalPdfFilePath;
+                            attachments.Add(attachment);
+                            // Log.Info("Sending the expense report as an attachment in the email.");
+                        }
+
+                        var mailId = await MailSender.SendMailByApiKey(smtpConfiguration, smtpConfiguration.From, new List<string>() { user.UserName }, null, null, subject, body, attachments);
 
 
                         //copy the file into temp storage
@@ -1059,7 +1093,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                         string tempFilePath = Path.Combine(tempFolderPath, Path.GetFileName(filePath));
 
                         //copy the file to temppath
-                        File.Copy(finalPdfPath, tempFilePath, true);
+                        File.Copy(finalPdfFilePath, tempFilePath, true);
 
                         string fileUrl = $"file/download_from_tempstore?domain={tenant.Domain}&fileName=" + Path.GetFileName(filePath);
 
@@ -1120,7 +1154,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 {
                     try
                     {
-                        var attachmentPath = await downloadFile(dmsType, tenant, expenses[i].Sharepoint_Id, expenses[i].AzureSharePath, sharePointSetting, _sharePointSettingRepository, azureStorageServices);
+                        var attachmentPath = await downloadFile(dmsType, tenant, expenses[i].Sharepoint_Id, expenses[i].AzureSharePath, sharePointSetting, _sharePointSettingRepository, azureStorageServices, reportTempDir);
 
                         if (File.Exists(attachmentPath))
                         {
@@ -1301,7 +1335,8 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
         private async Task<string> downloadFile (int dmsType, Tenant tenant, string sharepointId, string azureFilePath,
             SharePointSetting sharePointSetting, 
             IDBRepository<SharePointSetting> _sharePointSettingRepository,
-            ISecondaryAzureStorageServices azureStorageServices)
+            ISecondaryAzureStorageServices azureStorageServices, 
+            string downloadDir = null)
         {
             var filePath = string.Empty;
 
@@ -1310,14 +1345,14 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 if (!string.IsNullOrEmpty(sharepointId))
                 {
                     var sharepointAccessToken = await getSharePointAccessToken(sharePointSetting, _sharePointSettingRepository);
-                    filePath = await _secondarySharePointGraphServices.DownloadFile(sharepointId, sharepointAccessToken, sharePointSetting);
+                    filePath = await _secondarySharePointGraphServices.DownloadFile(sharepointId, sharepointAccessToken, sharePointSetting, downloadDir);
                 }
             }
             else if (dmsType == Constants.DMS_TYPE_AZURE_SHARE)
             {
                 if (!string.IsNullOrEmpty(azureFilePath))
                 {
-                    filePath = await azureStorageServices.DownloadFileWithOptionalDownloadPath(tenant.Domain, azureFilePath);
+                    filePath = await azureStorageServices.DownloadFileWithOptionalDownloadPath(tenant.Domain, azureFilePath, downloadDir);
                 }
             }
 
