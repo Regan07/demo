@@ -47,9 +47,9 @@ namespace Avalia.Urdal.API.Services
             _dbAuditLogArchiveRepository = dbAuditLogArchiveRepository;
         }
 
-        public AzureBlobServices(IConfiguration configuration, IDBBackgroundActionsManager backgroundActionsManager, IConnectionStringProvider connectionStringProvider, string domain, Tenant tenant)
+        public AzureBlobServices(IConfiguration configuration, IDBBackgroundActionsManager backgroundActionsManager, IConnectionStringProvider connectionStringProvider, Tenant tenant)
         {
-            _domain = domain;
+            _domain = tenant.Domain;
             _configuration = configuration;
             _backgroundActionsManager = backgroundActionsManager;
             _connectionStringProvider = connectionStringProvider;
@@ -105,7 +105,7 @@ namespace Avalia.Urdal.API.Services
 
         #endregion
 
-        public async Task<string> UploadFile(string filePath) // fileName should be guid
+        public async Task<string> UploadFile(string filePath, int? expiresInDays = null) // fileName should be guid
         {
             try
             {
@@ -132,6 +132,15 @@ namespace Avalia.Urdal.API.Services
                     using FileStream fs = System.IO.File.OpenRead(filePath);
                     BlobClient blobClient = new BlobClient(_azureSetting.ConnectionString, containerName, Path.GetFileName(filePath));
                     await blobClient.UploadAsync(fs, true);
+
+                    if (expiresInDays != null && expiresInDays > 0)
+                    {
+                        // Set expiration (optional)
+                        await blobClient.SetMetadataAsync(new Dictionary<string, string>
+                        {
+                            ["ExpiresOn"] = DateTime.Now.AddDays((int)expiresInDays).ToString("O")
+                        });
+                    }
 
                     Uri blobUri = blobClient.Uri;
                     imageUrl = blobUri.ToString();
