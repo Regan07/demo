@@ -967,6 +967,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? SendMonthlyExpenseReport { get; set; }
         public virtual DateTime? LastMonthlyExpenseReportSentAt { get; set; }
         public virtual string RecipientsMonthlyExpenseReport { get; set; }
+        public virtual bool? EquipmentSaveAsPrivateView { get; set; }
     }
 
     /// <summary>
