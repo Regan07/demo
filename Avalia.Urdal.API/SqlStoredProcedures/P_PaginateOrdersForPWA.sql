@@ -32,7 +32,8 @@
 	@havingSupplierInvoicesOnly int,
 	@bookingsentconfirmation int,
 	@showInvoicedStateWithUninvoicedLinesOnly int,
-	@latestbookingstatus varchar(MAX)
+	@latestbookingstatus varchar(MAX),
+	@citiesfilter varchar(MAX) = ''
 AS
 BEGIN
 
@@ -97,6 +98,7 @@ BEGIN
 					AND (@status = '''' OR ([Order].Status IN (SELECT value FROM OPENJSON(@status)))) -- type filter
 					AND ([Order].PcKasse_Id is null or [Order].PcKasse_Id = 0)
 					AND (@customerid = 0 OR @customerid = [Order].CustomerId) -- customer filter
+					AND (@citiesfilter = '''' OR ([Customer].City IN (SELECT value FROM OPENJSON(@citiesfilter)))) -- cities filter
 					AND (@bookingsentconfirmation = 0 OR (@bookingsentconfirmation = 1 AND OrderHistoryConfirmation.Id > 0))
 					AND (@showInvoicedStateWithUninvoicedLinesOnly = 0 OR (@showInvoicedStateWithUninvoicedLinesOnly = 1 AND [Order].Status = 5 AND [Order].[UnInvoicedRowsCount] > 0))
 					AND (@projectaddressid = 0 OR @projectaddressid = [Order].ProjectAddressId) -- Project Address filter
@@ -239,12 +241,12 @@ BEGIN
 		@typeIds NVARCHAR(max), @projectIds NVARCHAR(max), @status NVARCHAR(MAX), @standardIds NVARCHAR(max),
 		@fromdate NVARCHAR(50), @tilldate NVARCHAR(50), @equipmentid int, @zipfrom int, @zipto int, @ids NVARCHAR(MAX), @user_id int, 
 		@projectaddressid int, @servicecontractid int, @orderlistType NVARCHAR(50), @canSeeOthersOrder int, @canSeeUnAssigned int, @havingSupplierInvoicesOnly int,
-		@bookingsentconfirmation int, @latestbookingstatus varchar(MAX), @showInvoicedStateWithUninvoicedLinesOnly int',
+		@bookingsentconfirmation int, @latestbookingstatus varchar(MAX), @showInvoicedStateWithUninvoicedLinesOnly int, @citiesfilter varchar(MAX)',
         @offset, @limit, @search, @sortColumn, @sortOrder, @customerid, @responsibleid, @projectleadids, @departmentIds, @ourreferenceids,
 		@typeIds, @projectIds, @status, @standardIds,
 		@fromdate, @tilldate, @equipmentid, @zipfrom, @zipto, @ids, @user_id, 
 		@projectaddressid, @servicecontractid, @orderlistType, @canSeeOthersOrder, @canSeeUnAssigned, @havingSupplierInvoicesOnly,
-		@bookingsentconfirmation, @latestbookingstatus, @showInvoicedStateWithUninvoicedLinesOnly;
+		@bookingsentconfirmation, @latestbookingstatus, @showInvoicedStateWithUninvoicedLinesOnly, @citiesfilter;
 	
 
 	EXEC sp_recompile P_PaginateOrdersForPWA
