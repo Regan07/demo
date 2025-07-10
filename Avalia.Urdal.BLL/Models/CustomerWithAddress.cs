@@ -59,9 +59,17 @@ namespace Avalia.Urdal.BLL.Models
         public string CreatedByName { get; set; }
     }
 
-    public class ProductHistoryWrapper : ProductHistory
+    public class ProductHistoryResponse
     {
+        public string Type { get; set; }
         public string CreatedByName { get; set; }
+        public DateTime? CreatedOn { get; set; }
+
+        public ProductHistory DetailHistory { get; set; }
+        public ProductPriceHistory ProductPriceHistory { get; set; }
+
+        //
+        public string SupplierName { get; set; }
     }
 
     public class AddHistoryForCustomer

@@ -201,26 +201,56 @@ namespace Avalia.Urdal.API.Controllers
         }
 
 
-        [HttpGet("get_history/{id}")]
-        public async Task<ActionResult<List<ProductHistoryWrapper>>> GetHistoryForProduct(int id,
+        [HttpGet("get_history/{productId}")]
+        public async Task<ActionResult<List<ProductHistoryResponse>>> GetHistoryForProduct(int productId,
+            [FromServices] IDBRepository<ProductPriceHistory> _productPriceHistory,
+            [FromServices] IDBRepository<Customer> _customerRepo,
             [FromServices] IDBRepository<User> _usersRepo
             )
         {
-            List<ProductHistoryWrapper> histories = new List<ProductHistoryWrapper>();
-            if (id > 0)
+            List<ProductHistoryResponse> histories = new List<ProductHistoryResponse>();
+            if (productId > 0)
             {
                 var alUsers = await _usersRepo.GetAll();
-                var lists = (await _productHistoryRepository.GetMultiple(x => x.ProductId == id)).ToList();
-                if (lists != null)
+                var productDetailChangeHistories = await _productHistoryRepository.GetMultiple(x => x.ProductId == productId);
+                if (productDetailChangeHistories != null && productDetailChangeHistories.Any())
                 {
-                    foreach (var obj in lists)
+                    foreach (var detailHistory in productDetailChangeHistories)
                     {
-                        ProductHistoryWrapper historyRecord = new ProductHistoryWrapper();
-                        var stringObj = JsonConvert.SerializeObject(obj);
-                        historyRecord = JsonConvert.DeserializeObject<ProductHistoryWrapper>(stringObj);
+                        User createdBy = alUsers.FirstOrDefault(x => x.Id == detailHistory.CreatedBy);
 
-                        User createdBy = alUsers.FirstOrDefault(x => x.Id == obj.CreatedBy);
-                        historyRecord.CreatedByName = createdBy != null ? createdBy.Name : string.Empty;
+                        ProductHistoryResponse historyRecord = new ProductHistoryResponse()
+                        {
+                            Type = "metadata",
+                            DetailHistory = detailHistory,
+                            CreatedOn = detailHistory.CreatedOn,
+                            CreatedByName = createdBy != null ? createdBy.Name : string.Empty
+                        };
+
+                        histories.Add(historyRecord);
+                    }
+                }
+
+                var productPriceChangeHistories = await _productPriceHistory.GetMultiple(x => x.ProductId == productId);
+                if (productPriceChangeHistories != null && productPriceChangeHistories.Any())
+                {
+                    var supplierIds = productPriceChangeHistories.Select(x => x.SupplierId).Distinct();
+                    var suppliers = await _customerRepo.GetMultipleWithProjection<DTO_CustomerSimplifiedModel>(x => supplierIds.Contains(x.Id));
+
+                    foreach (var priceHistory in productPriceChangeHistories)
+                    {
+                        var createdBy = alUsers.FirstOrDefault(x => x.Id == priceHistory.UpdatedBy);
+                        var supplier = suppliers.FirstOrDefault(x => x.Id == priceHistory.SupplierId);
+
+                        ProductHistoryResponse historyRecord = new ProductHistoryResponse()
+                        {
+                            Type = "price",
+                            ProductPriceHistory = priceHistory,
+                            CreatedOn = priceHistory.CreatedAt,
+                            CreatedByName = createdBy != null ? createdBy.Name : string.Empty,
+                            SupplierName = supplier != null ? supplier.Name : string.Empty
+                        };
+
                         histories.Add(historyRecord);
                     }
                 }
