@@ -652,6 +652,7 @@ namespace Avalia.Urdal.API.Controllers
                     user.Employee_DepartmentId,
                     user.ChangelogMD5,
                     user.Default_Map_Navigation,
+                    user.EquipmentSaveAsPrivateView,
                     commonSetting,
                     modules,
                     isSuperAdmin,
