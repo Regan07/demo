@@ -1298,7 +1298,8 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                         existingObj.UpdatedBy = userId;
                         existingObj = await _productRepository.Add(existingObj);
                         
-                        historyObj.Type = Constants.PRODUCT_CREATED_FROM_EXCEL_IMPORT;   
+                        historyObj.Type = Constants.PRODUCT_CREATED_FROM_EXCEL_IMPORT;
+                        historyObj.Comments = "product.productCreated";
                     }
                     else
                     {
@@ -1307,14 +1308,12 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                         existingObj = await _productRepository.Update(existingObj);
 
                         historyObj.Type = Constants.PRODUCT_UPDATED_FROM_EXCEL_IMPORT;
+                        historyObj.Comments = "product.productUpdated";
                     }
 
 
                     //
                     historyObj.ProductId = existingObj.Id;
-                    if (historyObj.Type == Constants.PRODUCT_CREATED_FROM_EXCEL_IMPORT) historyObj.Comments = "product.productCreatedFromExcelImport";
-                    else if (historyObj.Type == Constants.PRODUCT_UPDATED_FROM_EXCEL_IMPORT) historyObj.Comments = "product.productUpdatedFromExcelImport";
-                    
                     await _productHistoryRepository.Add(historyObj);
 
                     importedProducts.Add(existingObj);
