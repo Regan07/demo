@@ -172,7 +172,7 @@ BEGIN
 								-- 20233 my order should return only ongoing (stateId: 2) orders
 								AND (@orderlistType != ''user'' OR (@orderlistType = ''user'' AND IsUserIncluded = 1))
 								AND (@orderlistType != ''my_order'' OR (@orderlistType = ''my_order'' AND IsMyOrder = 1))
-								AND (@orderlistType != ''unassigned'' OR (@orderlistType = ''unassigned'' AND (Status = 1 OR ResponsibleOrParticipantExists = 0)))
+								AND (@orderlistType != ''unassigned'' OR (@orderlistType = ''unassigned'' AND Status = 1))
 								AND (
 										@orderlistType != ''all''
 										OR  (@orderlistType = ''all''
