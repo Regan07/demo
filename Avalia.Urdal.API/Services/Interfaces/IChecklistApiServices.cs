@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 ﻿using Avalia.Urdal.BLL.Models;
 using System.Threading.Tasks;
+using Microsoft.AspNetCore.Http;
 
 namespace Avalia.Urdal.API.Services.Interfaces
 {
@@ -15,5 +16,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<ChecklistApiTenant> CreateChecklistTenant(ChecklistApiTenant checklistTenant);
         Task<string> GenerateChecklistPdf(string formId, string checklistId, ChecklistAPI_HtmlContentModel model);
         Task<string> GetChecklistApiAccessToken();
+        Task UpdateAttachment(string checklistDocumentId, IFormFile imageFile);
+        Task<List<ChecklistAPI_ChecklistWithDocuments>> GetMultipleChecklistDocuments(ChecklistAPI_MultipleIds checklistRecordIds);
     }
 }
