@@ -212,19 +212,26 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                     var customerIds = allEquipments.Select(x => x.Customer_Id).Distinct().ToList();
                                     var customers = await customerRepo.GetMultipleWithProjection<DTO_CustomerSimplifiedModel>(x => customerIds.Contains(x.Id));
 
-                                    var subject = templateObj.Subject ?? string.Empty;
-                                    var emailContent = templateObj.EmailTemplate ?? string.Empty;
 
-                                    var smsContent = templateObj.SMSTemplate ?? string.Empty;
-
-                                    if (!string.IsNullOrEmpty(emailContent))
+                                    foreach (var equipment in allEquipments)
                                     {
-                                        // send email logics
-                                    }
+                                        var subject = templateObj.Subject ?? string.Empty;
+                                        var emailContent = templateObj.EmailTemplate ?? string.Empty;
 
-                                    if (!string.IsNullOrEmpty(smsContent))
-                                    {
-                                        // send sms logics
+                                        var smsContent = templateObj.SMSTemplate ?? string.Empty;
+                                        var customerObj = customers.FirstOrDefault(x => x.Id == equipment.Customer_Id);
+
+                                        var dueDate = notificationDate;
+
+                                        if (!string.IsNullOrEmpty(emailContent))
+                                        {
+                                            // send email logics
+                                        }
+
+                                        if (!string.IsNullOrEmpty(smsContent))
+                                        {
+                                            // send sms logics
+                                        }
                                     }
                                 }
                             }
