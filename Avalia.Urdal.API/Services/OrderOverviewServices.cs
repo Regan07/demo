@@ -5865,19 +5865,101 @@ namespace Avalia.Urdal.API.Services
                             }
                         }
                     }
-                    ////adjust stocks on deletion
-                    //foreach (var item in orderMaterials)
-                    //{
-                    //    var qty = item.Qty ?? 0;
-                    //    var pickedQty = item.Qty ?? 0;
-                    //    item.Qty = -pickedQty;
-                    //    item.Qty = -qty;
-                    //    item.QtyAdjusted = false;
-                    //}
-                    //CalculateTotalStockOfProduct(orderMaterials);
                 }
 
             }
+        }
+
+        public async Task<List<ProformaInvoiceWithPackingHistoryViewModel>> GetOrderOverviewWithPackingHistory(int orderId, List<int> orderOverviewIds)
+        {
+            // Get order overviews excluding package contents for cleaner grouping
+            var orderOverviews = await _orderOverviewRepository.GetMultiple(x =>
+                x.Order_Id == orderId &&
+                (!orderOverviewIds.Any() || orderOverviewIds.Contains(x.Id)) &&
+                (x.PackageId == null || x.PackageId == 0) &&
+                (x.MainPackageId == null || x.MainPackageId == 0));
+
+            var packingLists = await _packingListRepository.GetMultiple(x => x.OrderId == orderId);
+            var packingListItems = await _packingListItemsRepository.GetMultiple(x =>
+                packingLists.Select(pl => pl.Id).Contains(x.PackingListId));
+            var users = await _usersRepository.GetAll();
+            var units = await _unitsRepository.GetAll();
+
+            var result = new List<ProformaInvoiceWithPackingHistoryViewModel>();
+
+            // Get only packed order overview IDs
+            var packedOrderOverviewIds = packingListItems.Select(x => x.OrderOverviewId).Distinct().ToList();
+
+            // Filter order overviews to include only packed items
+            var packedOrderOverviews = orderOverviews.Where(x => packedOrderOverviewIds.Contains(x.Id));
+
+            // Group by OrderOverview for better organization - include ONLY PACKED order overview lines
+            foreach (var overview in packedOrderOverviews.OrderBy(x => x.Order_Index))
+            {
+                var packingBatches = new List<PackingBatchGroup>();
+
+                // Get all packing items for this specific order overview
+                var packingItemsForOverview = packingListItems
+                    .Where(x => x.OrderOverviewId == overview.Id)
+                    .OrderBy(x => packingLists.FirstOrDefault(pl => pl.Id == x.PackingListId)?.DateOn)
+                    .ToList();
+
+                var totalPackedQty = packingItemsForOverview.Sum(x => x.PackedQty ?? 0);
+                var orderQty = overview.Qty ?? 0;
+
+                // Only show packing batches if:
+                // 1. There are multiple packing entries, OR
+                // 2. The single packing entry is not fully packed (partial packing)
+                bool shouldShowPackingBatches = packingItemsForOverview.Count > 1 || (packingItemsForOverview.Count == 1 && totalPackedQty < orderQty);
+
+                if (shouldShowPackingBatches)
+                {
+                    // Create packing batch groups with enhanced information
+                    foreach (var packingItem in packingItemsForOverview)
+                    {
+                        var packingList = packingLists.FirstOrDefault(x => x.Id == packingItem.PackingListId);
+                        if (packingList != null)
+                        {
+                            var packedByUser = users.FirstOrDefault(x => x.Id == packingList.PackedBy);
+                            var packedDate = packingList.DateOn ?? DateTime.Now;
+
+                            packingBatches.Add(new PackingBatchGroup
+                            {
+                                PackingListId = packingList.Id,
+                                PackingListNumber = packingList.Number?.ToString() ?? "N/A",
+                                PackedQty = packingItem.PackedQty ?? 0,
+                                PackedDate = packedDate,
+                                PackedByName = packedByUser?.Name ?? "Unknown",
+                                IsSelectedForInvoice = false,
+                                PackingReference = $"#{packingList.Number}",
+                                // Essential references for UI
+                                OrderOverviewId = overview.Id,
+                                PackingListItemId = packingItem.Id
+                            });
+                        }
+                    }
+
+                    var unit = units.FirstOrDefault(x => x.Id == overview.Unit_Id);
+
+                    result.Add(new ProformaInvoiceWithPackingHistoryViewModel
+                    {
+                        OrderOverviewId = overview.Id,
+                        Number = overview.Number,
+                        Description = overview.Description,
+                        TotalQty = orderQty,
+                        TotalPackedQty = totalPackedQty,
+                        RemainingQty = orderQty - totalPackedQty,
+                        NetPrice = overview.Net_Price,
+                        BasePrice = overview.Base_Price,
+                        UnitName = unit?.Name ?? "",
+                        OrderIndex = overview.Order_Index,
+                        PackingBatches = packingBatches
+                    });
+                }
+            }
+
+            // Return only packed items ordered by their original order index
+            return result.OrderBy(x => x.OrderIndex).ToList();
         }
 
         private async Task AddProductStockHistory(OrderOverview order, decimal receivedQty, List<DTO_ProductSimplifiedManageReturnAndTakeOut> allProducts)
