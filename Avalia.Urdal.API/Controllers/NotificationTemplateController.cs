@@ -121,7 +121,7 @@ namespace Avalia.Urdal.API.Controllers
                     break;
                 case "Equipment_Due_Date_Notification_For_Customer":
                     {
-                        placeholders = new List<string>() { "{Customer_Name}", "{ServiceDate}, {Equipment_Name}, {Location}" };
+                        placeholders = new List<string>() { "{Customer_Name}", "{ServiceDate}", "{Equipment_Name}", "{Location}" };
                     }
                     break;
             }
