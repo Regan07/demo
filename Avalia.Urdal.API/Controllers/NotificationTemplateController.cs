@@ -1,6 +1,5 @@
 ﻿using Avalia.Urdal.API.Filters;
-using Avalia.Urdal.BLL.Models.NotificationTemplate;
-using Avalia.Urdal.API.Services.NotificationServices;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
@@ -9,6 +8,8 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
+using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Net;
 using System.Threading.Tasks;
@@ -21,19 +22,12 @@ namespace Avalia.Urdal.API.Controllers
     [ApiController]
     public class NotificationTemplateController : ControllerBase
     {
-        private readonly INotificationTemplateService _notificationTemplateService;
         private readonly IDBRepository<NotificationTemplate> _notificationTemplate;
-        public NotificationTemplateController(IDBRepository<NotificationTemplate> notificationTemplate, INotificationTemplateService notificationTemplateService)
+        public NotificationTemplateController(IDBRepository<NotificationTemplate> notificationTemplate)
         {
-            _notificationTemplateService = notificationTemplateService;
             _notificationTemplate = notificationTemplate;
         }
-        [HttpGet]
-        [Route("GetNotificationType")]
-        public ActionResult<NotificationTypes> GetNotificationTypes(string TypeCode)
-        {
-            return _notificationTemplateService.GetNotificationTypes(TypeCode);
-        }
+
         [HttpPost]
         [Route("query")]
         public async Task<ActionResult<dynamic>> Query(
@@ -43,56 +37,92 @@ namespace Avalia.Urdal.API.Controllers
             var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), tenantProvider.GetConnectionStringId(), query));
             return result;
         }
-        [HttpPost]
-        public ActionResult<NotificationTemplate> Post(NotificationTemplate obj)
+
+        [HttpGet]
+        [Route("get_notification_template/{id}")]
+        public async Task<ActionResult<NotificationTemplateViewModel>> GetNotificationTemplateWithPlaceholders(int id)
         {
-            //var newObj = await _notificationTemplate.Add(obj);
-            return null;
+            var obj = await _notificationTemplate.GetById(id);
+            if (obj != null)
+            {
+                NotificationTemplateViewModel result = new NotificationTemplateViewModel()
+                {
+                    NotificationTemplate = obj,
+                    Placeholders = GetNotificationTemplatePlaceholders(obj.TypeCode)
+                };
+
+                return result;
+            }
+            else
+            {
+                return NotFound();
+            }
         }
 
         [HttpPut("{id}")]
         public async Task<ActionResult<ResultBase>> Put(int id, NotificationTemplate request)
         {
-            string _erroMessage = string.Empty;
-            foreach (var item in _notificationTemplateService.GetNotificationTypes(request.TypeCode).notificationTypeKeyWords.Where(c => c.IsMandatory))
-            {
-                if (!request.EmailTemplate.Contains(item.Keyword))
-                {
-                    _erroMessage = _erroMessage + item.Keyword + " keyword is missing!" + System.Environment.NewLine;
-                }
-            }
-
-            if (!string.IsNullOrEmpty(_erroMessage))
-            {
-                return new ResultBase { status = false, errorCode = (int)HttpStatusCode.BadRequest, errorMessage = _erroMessage };
-            }
             var obj = await _notificationTemplate.GetById(id);
             if (obj != null)
             {
+
+                //string _erroMessage = string.Empty;
+                //var placehodlers = GetNotificationTemplatePlaceholders(request.TypeCode);
+
+                // mandatory check
+                //foreach (var keyword in placehodlers)
+                //    {
+                //        if (!request.EmailTemplate.Contains(keyword))
+                //        {
+                //            _erroMessage = _erroMessage + keyword + " keyword is missing!" + System.Environment.NewLine;
+                //        }
+                //    }
+
+                //if (!string.IsNullOrEmpty(_erroMessage))
+                //{
+                //    return new ResultBase { status = false, errorCode = (int)HttpStatusCode.BadRequest, errorMessage = _erroMessage };
+                //}
+
+
                 obj.EmailTemplate = request.EmailTemplate;
                 obj.SMSTemplate = request.SMSTemplate;
                 obj.Title = request.Title;
                 obj.IsActive = true;
                 var newObj = await _notificationTemplate.Update(obj);
-                return new ResultBase { status = true, errorCode = (int)HttpStatusCode.OK, errorMessage = _erroMessage }; ;
+
+                return new ResultBase { status = true, errorCode = (int)HttpStatusCode.OK, errorMessage = string.Empty }; ;
             }
             else
             {
                 return NotFound();
             }
         }
-        [HttpGet("{id}")]
-        public async Task<ActionResult<NotificationTemplate>> Get(int id)
+
+        public List<string> GetNotificationTemplatePlaceholders(string TypeCode)
         {
-            var obj = await _notificationTemplate.GetById(id);
-            if (obj != null)
+            List<string> placeholders = new List<string>();
+
+            switch (TypeCode)
             {
-                return obj;
+                case "Bank_Guarantee":
+                    {
+                        placeholders = new List<string>() { "{ProjectCode}" };
+                    }
+                    break;
+                case "Due_Task_Reminder":
+                    {
+                        placeholders = new List<string>() { "{Name}", "{Task}", "{DueDate}" };
+                    }
+                    break;
+                case "Expertise_Expires_Reminder":
+                    {
+                        placeholders = new List<string>() { "{Title}", "{ExpireDate}" };
+                    }
+                    break;
             }
-            else
-            {
-                return NotFound();
-            }
+
+
+            return placeholders;
         }
     }
 }
