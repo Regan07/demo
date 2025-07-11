@@ -346,7 +346,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             IDBRepository<NotificationTemplate> notificationTemplateRepo = new DBRepository<NotificationTemplate>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
             var templateObj = await notificationTemplateRepo.GetSingle(x => x.TypeCode == Enum_NotificationCode.Expertise_Expires_Reminder.ToString());
 
-            if (templateObj == null)
+            if (templateObj == null || (templateObj.IsActive == null || templateObj.IsActive == false))
             {
                 return;
             }
@@ -430,7 +430,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             IDBRepository<NotificationTemplate> notificationTemplateRepo = new DBRepository<NotificationTemplate>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
             var templateObj = await notificationTemplateRepo.GetSingle(x => x.TypeCode == Enum_NotificationCode.Due_Task_Reminder.ToString());
 
-            if (templateObj == null)
+            if (templateObj == null || (templateObj.IsActive == null || templateObj.IsActive == false))
             {
                 return;
             }
@@ -498,7 +498,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             IDBRepository<NotificationTemplate> notificationTemplateRepo = new DBRepository<NotificationTemplate>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
             var templateObj = await notificationTemplateRepo.GetSingle(x => x.TypeCode == Enum_NotificationCode.Bank_Guarantee.ToString());
 
-            if (templateObj == null)
+            if (templateObj == null || (templateObj.IsActive == null || templateObj.IsActive == false))
             {
                 return;
             }
