@@ -1,26 +1,22 @@
 ﻿using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.BLL.Models;
-using Avalia.Urdal.BLL.Models.Production;
 using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
 using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL;
+using Avalia.Urdal.DAL.AdminModels;
+using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO.Enum;
+using Avalia.Urdal.DTO.Projections;
 using Hangfire;
 using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
-using System.Threading.Tasks;
 using System.Linq;
-using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
-using NuGet.Packaging.Signing;
-using Avalia.Urdal.DAL.AdminModels;
-using System.CodeDom;
-using Avalia.Urdal.DTO.Projections;
-using Spire.Doc;
-using static Avalia.Urdal.DTO.Projections.DTO_EquipmentSimplifiedModelWithBarcodeAndModelAndFabricateIdAndCustomerId;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Services.HangfireJobs
 {
@@ -168,6 +164,86 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 _loggerManager.LogError($"InspectionRecurringHangfireServices: SendInspecitonSummary() -> Error: {ex.Message}, {ex.ToString()}");
             }
             
+        }
+
+        [AutomaticRetry(Attempts = 0)]
+
+        public async Task SendInspecitonDueDateNotificationToCustomer()
+        {
+            try
+            {
+                var todaysDate = DateTime.Now.Date;
+
+                IAdminDBRepository <Tenant> adminDBRepository = new AdminDBRepository<Tenant>(_configuration);
+                var allTenants = await adminDBRepository.GetAll();
+
+                if (allTenants.Any())
+                {
+                    foreach (var tenant in allTenants)
+                    {
+                        IDBRepository<NotificationTemplate> notificationTemplateRepo = new DBRepository<NotificationTemplate>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                        var templateObj = await notificationTemplateRepo.GetSingle(x => x.TypeCode == Enum_NotificationCode.Equipment_Due_Date_Notification_For_Customer.ToString());
+
+                        if (templateObj != null && templateObj.IsActive == true)
+                        {
+                            var notifyDaysBefore = templateObj.NotifyBefore != null && templateObj.NotifyBefore > 0 ? (int)templateObj.NotifyBefore : 30;
+                            var notificationDate = todaysDate.AddDays(notifyDaysBefore);
+                            
+                            DBRepository<EquipmentInspectionDetail> equipmentInspectionDetailRepo = new DBRepository<EquipmentInspectionDetail>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                            var dueDateNotificationInspectionDetails = await equipmentInspectionDetailRepo.GetMultiple(x => x.CalculatedNextVisitDate != null && x.CalculatedNextVisitDate.Value.Date == notificationDate);
+
+                            if (dueDateNotificationInspectionDetails != null && dueDateNotificationInspectionDetails.Any())
+                            {
+
+                                var allEquipmentIds = dueDateNotificationInspectionDetails.Select(x => x.EquipmentId).Distinct().ToList();
+                                DBRepository<Equipment> equipmentRepo = new DBRepository<Equipment>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                                var allEquipments = await equipmentRepo.GetMultipleWithProjection<DTO_EquipmentSimplifiedModelWithBarcodeAndModelAndFabricateIdAndCustomerIdWithAreaId>(x => x.IsActive == true
+                                                                                                                                                                                            && (x.DeactivateNotification == null || x.DeactivateNotification == false));
+                                if (allEquipments != null && allEquipments.Any())
+                                {
+                                    DBRepository<Customer> customerRepo = new DBRepository<Customer>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                                    DBRepository<User> userRepo = new DBRepository<User>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                                    DBRepository<DAL.Models.Translation> translationRepo = new DBRepository<DAL.Models.Translation>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+
+                                    var allUsers = await userRepo.GetAll();
+                                    var allTranslations = await translationRepo.GetAll();
+
+                                    //
+                                    var customerIds = allEquipments.Select(x => x.Customer_Id).Distinct().ToList();
+                                    var customers = await customerRepo.GetMultipleWithProjection<DTO_CustomerSimplifiedModel>(x => customerIds.Contains(x.Id));
+
+
+                                    foreach (var equipment in allEquipments)
+                                    {
+                                        var subject = templateObj.Subject ?? string.Empty;
+                                        var emailContent = templateObj.EmailTemplate ?? string.Empty;
+
+                                        var smsContent = templateObj.SMSTemplate ?? string.Empty;
+                                        var customerObj = customers.FirstOrDefault(x => x.Id == equipment.Customer_Id);
+
+                                        var dueDate = notificationDate;
+
+                                        if (!string.IsNullOrEmpty(emailContent))
+                                        {
+                                            // send email logics
+                                        }
+
+                                        if (!string.IsNullOrEmpty(smsContent))
+                                        {
+                                            // send sms logics
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                _loggerManager.LogError($"InspectionRecurringHangfireServices: SendInspecitonDueDateNotificationToCustomer() -> Error: {ex.Message}, {ex.ToString()}");
+            }
+
         }
 
         private bool sendSummaryMail(InspectionControlType controlType,
