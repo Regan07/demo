@@ -98,7 +98,7 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
-        public List<string> GetNotificationTemplatePlaceholders(string TypeCode)
+        private List<string> GetNotificationTemplatePlaceholders(string TypeCode)
         {
             List<string> placeholders = new List<string>();
 
