@@ -87,7 +87,7 @@ namespace Avalia.Urdal.API.Controllers
                 obj.EmailTemplate = request.EmailTemplate;
                 obj.SMSTemplate = request.SMSTemplate;
                 obj.Title = request.Title;
-                obj.IsActive = true;
+                obj.IsActive = request.IsActive;
                 var newObj = await _notificationTemplate.Update(obj);
 
                 return new ResultBase { status = true, errorCode = (int)HttpStatusCode.OK, errorMessage = string.Empty }; ;
