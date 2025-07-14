@@ -33,6 +33,12 @@ namespace Avalia.Urdal.API.Services
         private readonly IInvoicePdfServices _invoicePdfServices;
         private readonly IPricesCalculationServices _pricesCalculationServices;
         private readonly IAuthServices _authServices;
+        private readonly IDBRepository<Order> _orderRepository;
+        private readonly IDBRepository<OrderProduct> _orderProductsRepository;
+        private readonly IDBRepository<OrderIntegrationReference> _orderIntegrationRepository;
+        private readonly IDBRepository<OrderHourPricing> _orderHourPricingRepository;
+        private readonly IDBRepository<WorkType> _workTypesRepository;
+        private readonly IDBRepository<Product> _productsRepository;
 
         private readonly string _duettApiVersion = "v2";
         private readonly string _duettApiUrl = "https://api.duett.no/";
@@ -50,7 +56,13 @@ namespace Avalia.Urdal.API.Services
             IWebHostEnvironment hostingEnvironment,
             IInvoicePdfServices invoicePdfServices,
             IPricesCalculationServices pricesCalculationServices,
-            IAuthServices authServices
+            IAuthServices authServices,
+            IDBRepository<Order> orderRepository,
+            IDBRepository<OrderProduct> orderProductsRepository,
+            IDBRepository<OrderIntegrationReference> orderIntegrationRepository,
+            IDBRepository<OrderHourPricing> orderHourPricingRepository,
+            IDBRepository<WorkType> workTypesRepository,
+            IDBRepository<Product> productsRepository
             )
         {
             _duettConfiguration = duettConfiguration;
@@ -66,6 +78,12 @@ namespace Avalia.Urdal.API.Services
             _invoicePdfServices = invoicePdfServices;
             _pricesCalculationServices = pricesCalculationServices;
             _authServices = authServices;
+            _orderRepository = orderRepository;
+            _orderProductsRepository = orderProductsRepository;
+            _orderIntegrationRepository = orderIntegrationRepository;
+            _orderHourPricingRepository = orderHourPricingRepository;
+            _workTypesRepository = workTypesRepository;
+            _productsRepository = productsRepository;
         }
 
         public async Task<DuettCustomerModel> SyncCustomer(Customer customer)
@@ -146,6 +164,132 @@ namespace Avalia.Urdal.API.Services
             }
 
         }
+
+        #region  Sync Order
+        private async Task<DuettOrderModel> MapDuettOrder(DuettOrderModel duettOrder, Order order, bool isFinancialUpdate)
+        {
+            var duettConfiguration = await getDuettConfiguration();
+            
+            // Required fields
+            duettOrder.orderDate = order.StartDate ?? DateTime.Now;
+            duettOrder.orderCategory = "order"; // Always "order" for actual orders
+            duettOrder.customerId = await EnsureCustomerSynced(order);
+            duettOrder.invoiceYear = order.StartDate?.Year ?? DateTime.Now.Year;
+            duettOrder.ourReference = order.InternalReference ?? _authServices.GetUserName();
+            duettOrder.payType = "invoice"; // Default payment type
+            
+            // Optional but important fields
+            duettOrder.orderReference = order.Number?.ToString();
+            duettOrder.internalReference = $"Order-{order.Id}";
+            duettOrder.yourReference = order.Your_Reference;
+            duettOrder.deliveryDate = order.EndDate;
+            duettOrder.dueDate = order.EndDate;
+            duettOrder.invoiceNote = order.Description;
+            
+            // Status based on workflow
+            if (isFinancialUpdate)
+            {
+                duettOrder.status = "orderReadyToSend"; // Ready for invoicing in Duett
+            }
+            else
+            {
+                duettOrder.status = "saved"; // Started order, may need manual info
+            }
+            
+            // Customer and address information
+            var customer = await _customerRepository.GetById(order.Customer_Id ?? 0);
+            if (customer != null)
+            {
+                duettOrder.deliveryAddress = FormatAddress(order.Delivery_Address ?? customer.Address, customer.PostCode, customer.City);
+                duettOrder.invoiceAddress = FormatAddress(customer.Address, customer.PostCode, customer.City);
+                duettOrder.payDays = customer.PaymentTerm;
+                
+                // Department and project references
+                duettOrder.yourDepartmentReference = customer.Department;
+                duettOrder.yourProjectReference = order.ProjectReference;
+            }
+            
+            // Currency handling
+            if (customer?.CurrencyId != null)
+            {
+                var currency = await _currencyListRepository.GetById(customer.CurrencyId.Value);
+                if (currency != null && !string.IsNullOrEmpty(currency.Name))
+                {
+                    duettOrder.currencyCodeReference = MapCurrencyToDuett(currency.Name);
+                    // You might need to get actual conversion rate from your system
+                    duettOrder.currencyConversionRate = GetCurrencyConversionRate(currency.Name);
+                }
+            }
+            
+            // Discount type
+            duettOrder.discountType = "percent"; // Default, can be customized based on your business logic
+            
+            // Configuration for order processing
+            duettOrder.config = new DuettOrderConfig
+            {
+                directInvoicing = false, // Never auto-invoice, let Duett handle it
+                sendMethod = "autoTrans", // Use customer's default send method
+                styleSheetId = null // Use default layout
+            };
+
+            // Order lines - always include for both creation and updates
+            duettOrder.orderLines = await MapOrderLines(order);
+
+            // Attachments - only for financial updates or if specifically requested
+            if (isFinancialUpdate)
+            {
+                duettOrder.attachments = await GetOrderAttachments(order);
+            }
+
+            return duettOrder;
+        }
+
+        private async Task<int> EnsureCustomerSynced(Order order)
+        {
+            var customer = await _customerRepository.GetById(order.Customer_Id ?? 0);
+            if (customer == null)
+            {
+                throw new Exception("Customer not found for order");
+            }
+
+            // Ensure customer is synced to Duett
+            if (customer.Duett_Id == null || customer.Duett_Id == 0)
+            {
+                var syncedCustomer = await SyncCustomer(customer);
+                if (syncedCustomer != null && syncedCustomer.id > 0)
+                {
+                    customer.Duett_Id = syncedCustomer.id;
+                    await _customerRepository.Update(customer);
+                    return syncedCustomer.id;
+                }
+                throw new Exception("Failed to sync customer to Duett");
+            }
+
+            return customer.Duett_Id.Value;
+        }
+
+        private string FormatAddress(string address, string postCode, string city)
+        {
+            if (string.IsNullOrEmpty(address)) return null;
+            
+            var formattedAddress = address;
+            if (!string.IsNullOrEmpty(postCode) || !string.IsNullOrEmpty(city))
+            {
+                formattedAddress += $"\r\n{postCode} {city}".Trim();
+            }
+            
+            return formattedAddress;
+        }
+
+        private decimal GetCurrencyConversionRate(string currencyCode)
+        {
+            // Implement currency conversion rate logic here
+            // For now, return 1 (you might want to integrate with a currency service)
+            return 1;
+        }
+        #endregion
+
+
         public async Task<Invoice> SyncVoucher(Invoice invoice)
         {
             string url = $"api.duett.no/Voucher/{_duettApiVersion}";
