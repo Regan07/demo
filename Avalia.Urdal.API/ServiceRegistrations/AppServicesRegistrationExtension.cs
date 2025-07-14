@@ -17,7 +17,6 @@ using Avalia.Urdal.API.Services.Integration.Shopify;
 using Avalia.Urdal.API.Services.Integration.Shopify.Interfaces;
 using Avalia.Urdal.API.Services.Interface;
 using Avalia.Urdal.API.Services.Interfaces;
-using Avalia.Urdal.API.Services.NotificationServices;
 using Avalia.Urdal.API.Services.Production;
 using Avalia.Urdal.API.Services.Ticketing;
 using Avalia.Urdal.API.Services.Ticketing.Interfaces;
@@ -95,7 +94,6 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IInvoicePdfServices, InvoicePdfServices>();
             services.AddScoped<IChecklistApiServices, ChecklistApiServices>();
             services.AddScoped<IChecklistServices, ChecklistServices>();
-            services.AddScoped<INotificationTemplateService, NotificationTemplateService>();
             services.AddScoped<IDashbaordCalenderService, DashbaordCalenderService>();
             services.AddScoped<IOrderChartsService, OrderChartsService>();
             services.AddScoped<ICoBuilderService, CoBuilderService>();
@@ -134,11 +132,6 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IAzureFolderServices, AzureFolderServices>();
             services.AddScoped<IAzureBlobServices, AzureBlobServices>();
 
-            //NotificationsQueueEmail & HostedService services
-            //services.AddSingleton<IReminderProcedureRepository, ReminderProcedureRepository>();
-            //services.AddSingleton<IManageNotificationsService, ManageNotificationsService>();
-            //services.AddSingleton<ISendNotificationsService, SendNotificationsService>();
-            //services.AddSingleton<INotificationTypesService, NotificationTypesService>();// Iho
 
             //offer
             services.AddScoped<IOfferOrderOverviewService, OfferOrderOverviewService>();
@@ -176,8 +169,6 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IReturnProductionServices, ReturnProductionServices>();
 
             services.AddScoped<ICurrencyServices, CurrencyServices>();
-
-            services.AddScoped<IProductionProcedureRepository, ProductionProcedureRepository>();
             services.AddScoped<ICalendarServices, CalendarServices>();
 
             services.AddScoped<ILeadService, LeadService>();

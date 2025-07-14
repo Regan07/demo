@@ -223,6 +223,8 @@ namespace Avalia.Urdal.API
             services.AddSingleton<ILakksVismaSyncOrderlinesConfig>(Configuration.GetSection("LakksVismaSyncOrderlinesConfig").Get<LakksVismaSyncOrderlinesConfig>());
             services.AddSingleton<ICookieConfiguration>(Configuration.GetSection("CookieConfiguration").Get<CookieConfiguration>());
             services.AddSingleton<IMicrosoftIMAPConfig>(Configuration.GetSection("MicrosoftIMAPConfig").Get<MicrosoftIMAPConfig>());
+            services.Configure<ApiAuthenticationConfig>(Configuration.GetSection("ApiAuthentication"));
+
 
             services.AddScoped<IConnectionStringProvider, ConnectionStringProvider>();
             // services.AddHostedService<TicketBackgroundService>();

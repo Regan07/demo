@@ -109,8 +109,11 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Title { get; set; }
         public virtual string TypeCode { get; set; }
         public virtual string EmailTemplate { get; set; }
+        public virtual string Subject { get; set; }
         public virtual string SMSTemplate { get; set; }
         public virtual bool? IsActive { get; set; }
+        public virtual int? NotifyBefore { get; set; }
+        public virtual int? NotifyBeforeBy { get; set; }
     }
 
     /// <summary>
@@ -9175,7 +9178,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Id { get; set; }
         public virtual string Module { get; set; }
         public virtual int ShiftId { get; set; }
-        public virtual int ChecklistId  { get; set; }
+        public virtual int ChecklistId { get; set; }
         public virtual string CheckpointId { get; set; }
         public virtual DateTime CreatedAt { get; set; }
         public virtual decimal ReadingValue { get; set; }
