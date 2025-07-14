@@ -1461,7 +1461,7 @@ namespace Avalia.Urdal.API.Services
             else return null;
         }
 
-        public async Task AddInvoiceSendActivity(Invoice invoiceObj, int type, string subject, List<string> recipients, string pdfName, string mailId = null, int openInvoiceLinkObjId = 0)
+        public async Task AddInvoiceSendActivity(Invoice invoiceObj, int type, string subject, List<string> recipients, string pdfName, string mailId = null, int openInvoiceLinkObjId = 0, string status = null)
         {
             InvoiceActivity invoiceActivity = new InvoiceActivity();
             invoiceActivity.MailId = mailId;
@@ -1495,6 +1495,11 @@ namespace Avalia.Urdal.API.Services
             catch (Exception ex)
             {
                 invoiceActivity.ErrorMessage = ex.Message;
+            }
+
+            if (!string.IsNullOrEmpty(status) && (type == Constants.INVOICE_COMPLETION_TYPE_STRALFORS_EFAKTURA || type == Constants.INVOICE_COMPLETION_TYPE_STRALFORS_EHF || type == Constants.INVOICE_COMPLETION_TYPE_STRALFORS_WEMAILNO))
+            {
+                invoiceActivity.MailStatus = status;
             }
 
             await _invoiceActivitiesRepository.Add(invoiceActivity);
