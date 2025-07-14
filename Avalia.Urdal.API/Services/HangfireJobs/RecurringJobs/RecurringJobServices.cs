@@ -87,6 +87,11 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             _inspectionRecurringJobServices.SendInspecitonSummary();
         }
 
+        public void SendEquipmentDueDateReminderToCustomer()
+        {
+            _inspectionRecurringJobServices.SendInspecitonDueDateNotificationToCustomer();
+        }
+
         public void SendProductsToBePicked()
         {
             _productsToBePickedHangfireServices.AvailableStockNotificationViaHangfire();

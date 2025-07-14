@@ -1,4 +1,5 @@
 ﻿using Avalia.Urdal.API.Helpers;
+using Avalia.Urdal.API.Interfaces;
 using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.BLL.Models;
@@ -12,9 +13,9 @@ using Avalia.Urdal.DTO.Projections;
 using Hangfire;
 using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
+using OfficeOpenXml.FormulaParsing.Excel.Functions.Math;
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 
@@ -197,8 +198,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
                                 var allEquipmentIds = dueDateNotificationInspectionDetails.Select(x => x.EquipmentId).Distinct().ToList();
                                 DBRepository<Equipment> equipmentRepo = new DBRepository<Equipment>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-                                var allEquipments = await equipmentRepo.GetMultipleWithProjection<DTO_EquipmentSimplifiedModelWithBarcodeAndModelAndFabricateIdAndCustomerIdWithAreaId>(x => x.IsActive == true
-                                                                                                                                                                                            && (x.DeactivateNotification == null || x.DeactivateNotification == false));
+                                var allEquipments = await equipmentRepo.GetMultiple(x => x.IsActive == true && (x.DeactivateNotification == null || x.DeactivateNotification == false));
                                 if (allEquipments != null && allEquipments.Any())
                                 {
                                     DBRepository<Customer> customerRepo = new DBRepository<Customer>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
@@ -210,7 +210,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
                                     //
                                     var customerIds = allEquipments.Select(x => x.Customer_Id).Distinct().ToList();
-                                    var customers = await customerRepo.GetMultipleWithProjection<DTO_CustomerSimplifiedModel>(x => customerIds.Contains(x.Id));
+                                    var customers = await customerRepo.GetMultiple(x => customerIds.Contains(x.Id));
 
 
                                     foreach (var equipment in allEquipments)
@@ -223,14 +223,55 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
                                         var dueDate = notificationDate;
 
-                                        if (!string.IsNullOrEmpty(emailContent))
-                                        {
-                                            // send email logics
-                                        }
 
-                                        if (!string.IsNullOrEmpty(smsContent))
+                                        if (customerObj != null)
                                         {
-                                            // send sms logics
+                                            var phone = string.Empty;
+                                            var email = string.Empty;
+                                            if (!string.IsNullOrEmpty(customerObj.Phone))
+                                            {
+                                                var dialCode = string.IsNullOrEmpty(customerObj.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : customerObj.Phone_Dialcode;
+                                                phone = $"{dialCode}{customerObj.Phone}";
+                                            }
+
+                                            if (!string.IsNullOrEmpty(customerObj.Email))
+                                            {
+                                                email = customerObj.Email;
+                                            }
+
+                                            ISmsServices _smsServices = new SmsServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _loggerManager, tenant);
+                                            ISmtpMailboxServices _smtpMailboxServices = new SmtpMailboxServices(_smtpConfiguration, _configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                                            DBRepository<ClickSendConfiguration> clickSendConfigurationRepository = new DBRepository<ClickSendConfiguration>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+
+                                            var clickSendConfiguration = await clickSendConfigurationRepository.GetSingle(x => x.Id != 0);
+                                            bool hasClickSendConfig = clickSendConfiguration != null && !string.IsNullOrEmpty(clickSendConfiguration.UserName) && !string.IsNullOrEmpty(clickSendConfiguration.Password);
+
+
+                                            // sms send logic
+                                            if (hasClickSendConfig && !string.IsNullOrEmpty(smsContent))
+                                            {
+                                                SmsSendModel smsSendModel = new SmsSendModel()
+                                                {
+                                                    PhoneNumbers = new List<string>() { phone },
+                                                    SmsContent = smsContent,
+                                                    ModuleId = (int)ModuleIdConstants.EQUIPMENT,
+                                                    RecordId = equipment.Id
+                                                };
+
+                                                await _smsServices.SendMessage(new List<SmsSendModel>() { smsSendModel });
+                                            }
+
+                                            // email sending
+                                            if (!string.IsNullOrEmpty(emailContent))
+                                            {
+                                                var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
+                                                var mailId = await MailSender.SendMailByApiKey(_smtpConfiguration, _smtpConfiguration.From, new List<string>() { email }, null, null, subject, emailContent, new List<AttachmentModel>());
+
+                                                IMailHistoryTrackingServices mailHistoryTrackingServices = new MailHistoryTrackingServices(_configuration, _connectionStringProvider, _backgroundActionsManager, tenant);
+
+                                                //log the mail sent history
+                                                await mailHistoryTrackingServices.LogTracking((int)ModuleIdConstants.EQUIPMENT, equipment.Id, _smtpConfiguration.From, new List<string>() { email }, null, null, subject, emailContent, mailId, 0);
+                                            }
                                         }
                                     }
                                 }

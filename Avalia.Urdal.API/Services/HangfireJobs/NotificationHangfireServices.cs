@@ -405,7 +405,11 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     string body = templateObj.EmailTemplate
                                     .Replace("{Title}", expertiseUrl)
                                     .Replace("{ExpireDate}", expertiseExpiresDate);
-                    string subject = "Expertise expires reminder for " + expertiseObj.Title;
+
+                    string subject = (templateObj.Subject ?? string.Empty)
+                                            .Replace("{Title}", expertiseObj.Title ?? string.Empty); 
+                    
+                    // "Expertise expires reminder for " + expertiseObj.Title;
 
                     var mailId = await MailSender.SendMailByApiKey(smtpConfiguration, smtpConfiguration.From, to, cc, null, subject, body, null);
 
@@ -471,7 +475,9 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
 
                             var to = new List<string>() { userObj.Email };
-                            var subject = $"Task #{toDoObj.Title} - Due Date Reminder";
+                            var subject = (templateObj.Subject ?? string.Empty)
+                                                    .Replace("{Task}", toDoObj.Title ?? string.Empty);
+                            //  $"Task #{toDoObj.Title} - Due Date Reminder";
 
                             var mailId = await MailSender.SendMailByApiKey(smtpConfiguration, smtpConfiguration.From, to, null, null, subject, mailBody, null);
 
@@ -565,7 +571,12 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
                     string orderNumber = orderObj.Number != null ? orderObj.Number.ToString() : string.Empty;
 
-                    string _emailBody = templateObj.EmailTemplate.Replace("{ProjectCode}", orderNumber);
+                    string subject = (templateObj.Subject ?? string.Empty)
+                                            .Replace("{ProjectCode}", orderNumber);
+
+                    string _emailBody = templateObj.EmailTemplate.
+                                            Replace("{ProjectCode}", orderNumber);
+
                     // _emailResult = MailSender.SendMailWithReults(_smtpConfiguration, _smtpConfiguration.From, to, null, null, "Bank guarantee notification order#" + orderNumber, _emailBody, null);
                 }
             }
