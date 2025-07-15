@@ -1377,7 +1377,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                         NextVisitTo = filter.NextVisitTo?.ToString("yyyy-MM-dd") ?? "9999-01-01",
                         LastVisitFrom = filter.LastVisitFrom?.ToString("yyyy-MM-dd") ?? "1950-01-01",
                         LastVisitTo = filter.LastVisitTo?.ToString("yyyy-MM-dd") ?? "9999-01-01",
-                        InspectionStatus = JsonConvert.SerializeObject(filter.InspectionStatus) // Pass as array for JSON
+                        InspectionStatus = JsonConvert.SerializeObject(filter.InspectionStatus ?? new List<string>()) // Pass as array for JSON
                     };
                     controlTypeFilters.Add(filterObj);
                 }
