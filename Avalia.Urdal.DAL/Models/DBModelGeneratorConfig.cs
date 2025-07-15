@@ -9104,7 +9104,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Id { get; set; }
         public virtual string Module { get; set; }
         public virtual int ShiftId { get; set; }
-        public virtual int ChecklistId  { get; set; }
+        public virtual int ChecklistId { get; set; }
         public virtual string CheckpointId { get; set; }
         public virtual DateTime CreatedAt { get; set; }
         public virtual decimal ReadingValue { get; set; }
@@ -9255,4 +9255,5 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int EquipmentId { get; set; }
         public virtual int ServiceContractId { get; set; }
     }
+
 }
