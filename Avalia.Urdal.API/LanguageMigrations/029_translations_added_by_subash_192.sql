@@ -2166,6 +2166,116 @@ BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'shopify', N'defaultProductVariant', N'Default variant name', N'Default variant name', N'Default variant name', N'Default variant name')
 END;
 
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'admin' AND [Key] = 'includeTasksPerformedInEHF')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'admin', N'includeTasksPerformedInEHF', N'Include Tasks performed in EHF', N'Include Tasks performed in EHF', N'Include Tasks performed in EHF', N'Include Tasks performed in EHF')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'folderName' AND [Key] = 'order')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'folderName', N'order', N'Order folder', N'Ordre folder', N'Order folder', N'Order folder')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'folderName' AND [Key] = 'customer')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'folderName', N'customer', N'Customer folder', N'Kunder folder', N'Customer folder', N'Customer folder')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'folderName' AND [Key] = 'equipment')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'folderName', N'equipment', N'Equipment folder', N'Anlegg folder', N'Equipment folder', N'Equipment folder')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'folderName' AND [Key] = 'offer')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'folderName', N'offer', N'Offer folder', N'Tilbud folder', N'Offer folder', N'Offer folder')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'folderName' AND [Key] = 'project')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'folderName', N'project', N'Project folder', N'Prosjekter folder', N'Project folder', N'Project folder')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'folderName' AND [Key] = 'employee')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'folderName', N'employee', N'Employee folder', N'Ansattmappe folder', N'Employee folder', N'Employee folder')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'folderName' AND [Key] = 'building')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'folderName', N'building', N'Facilityaddress folder', N'Anleggsadresser folder', N'Facilityaddress folder', N'Facilityaddress folder')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'folderName' AND [Key] = 'events')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'folderName', N'events', N'Events folder', N'Events folder', N'Events folder', N'Events folder')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'folderName' AND [Key] = 'chemicalList')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'folderName', N'chemicalList', N'Chemical List folder', N'Chemical List folder', N'Chemical List folder', N'Chemical List folder')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'folderName' AND [Key] = 'expertise')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'folderName', N'expertise', N'Expertise folder', N'Expertise folder', N'Expertise folder', N'Expertise folder')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'folderName' AND [Key] = 'hse')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'folderName', N'hse', N'HSE folder', N'HSE folder', N'HSE folder', N'HSE folder')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'folderName' AND [Key] = 'tasks')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'folderName', N'tasks', N'Tasks folder', N'Tasks folder', N'Tasks folder', N'Tasks folder')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'folderName' AND [Key] = 'product')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'folderName', N'product', N'Product folder', N'Produkter folder', N'Product folder', N'Product folder')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'folderName' AND [Key] = 'internalEquipment')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'folderName', N'internalEquipment', N'Internal equipment folder', N'Internt utstyr folder', N'Internal equipment folder', N'Internal equipment folder')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'folderName' AND [Key] = 'productionOrder')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'folderName', N'productionOrder', N'Production order folder', N'ProductionOrdre folder', N'Production order folder', N'Production order folder')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'folderName' AND [Key] = 'inspection')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'folderName', N'inspection', N'Inspection folder', N'Inspection folder', N'Inspection folder', N'Inspection folder')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'folderName' AND [Key] = 'lead')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'folderName', N'lead', N'Lead folder', N'Lead folder', N'Lead folder', N'Lead folder')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'folderName' AND [Key] = 'expenses')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'folderName', N'expenses', N'Expenses folder', N'Expenses folder', N'Expenses folder', N'Expenses folder')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'folderName' AND [Key] = 'serviceContract')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'folderName', N'serviceContract', N'ServiceContract folder', N'Servicekontrakt folder', N'ServiceContract folder', N'ServiceContract folder')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'folderName' AND [Key] = 'configFolderName')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'folderName', N'configFolderName', N'Config DMS folder names', N'Config DMS folder names', N'Config DMS folder names', N'Config DMS folder names')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'folderName' AND [Key] = 'checklists')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'folderName', N'checklists', N'Checklists folder', N'Checklists folder', N'Checklists folder', N'Checklists folder')
+END;
+
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'clickSend' AND [Key] = 'ownNumberInfo')
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'clickSend', N'ownNumberInfo', N'Config your own number at ClickSend', N'Config your own number at ClickSend', N'Config your own number at ClickSend', N'Config your own number at ClickSend')

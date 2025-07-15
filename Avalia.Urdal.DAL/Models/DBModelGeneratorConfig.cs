@@ -1793,6 +1793,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? ShowCurrencyAutoManualUpdate { get; set; }
         public virtual bool? CurrencyAutoUpdate { get; set; }
         public virtual bool? CurrencyDoNotRound { get; set; }
+        public virtual bool? OrderCopyFixedPriceLine { get; set; }
     }
 
     /// <summary>
