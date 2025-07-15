@@ -1804,6 +1804,7 @@ namespace Avalia.Urdal.API.Controllers
                                 smsModel.ScheduleType = model.ScheduleType;
                                 smsModel.SendAfterHours = model.SendAfterHours;
                                 smsModel.SendAtSpecificTime = model.SendAtSpecificTime;
+                                smsModel.SendFromOwnNumber = model.SendFromOwnNumber;
                                 smsModel.SmsContent = await defaultMailContentServices.ReplacePlaceHoldersValues(model.Body, (int)ModuleIdConstants.EQUIPMENT, obj.Id);
                                 smsList.Add(smsModel);
                             }
