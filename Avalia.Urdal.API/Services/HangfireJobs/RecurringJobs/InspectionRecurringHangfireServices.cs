@@ -13,7 +13,6 @@ using Avalia.Urdal.DTO.Projections;
 using Hangfire;
 using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
-using OfficeOpenXml.FormulaParsing.Excel.Functions.Math;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -195,10 +194,11 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
                             if (dueDateNotificationInspectionDetails != null && dueDateNotificationInspectionDetails.Any())
                             {
+                                var equipmentIds = dueDateNotificationInspectionDetails.Select(x => x.EquipmentId).Distinct().ToList();
 
                                 var allEquipmentIds = dueDateNotificationInspectionDetails.Select(x => x.EquipmentId).Distinct().ToList();
                                 DBRepository<Equipment> equipmentRepo = new DBRepository<Equipment>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-                                var allEquipments = await equipmentRepo.GetMultiple(x => x.IsActive == true && (x.DeactivateNotification == null || x.DeactivateNotification == false));
+                                var allEquipments = await equipmentRepo.GetMultiple(x => x.IsActive == true && (x.DeactivateNotification == null || x.DeactivateNotification == false) && equipmentIds.Contains(x.Id));
                                 if (allEquipments != null && allEquipments.Any())
                                 {
                                     DBRepository<Customer> customerRepo = new DBRepository<Customer>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
@@ -219,6 +219,20 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                         var emailContent = templateObj.EmailTemplate ?? string.Empty;
 
                                         var smsContent = templateObj.SMSTemplate ?? string.Empty;
+
+
+                                        var userId = 0;
+                                        IModuleServices moduleServices = new ModuleServices(tenant.DBName, _configuration, _backgroundActionsManager, _connectionStringProvider, _loggerManager);
+                                        var moduleFieldValues = await moduleServices.GetModuleRecordPlaceholderValues((int)ModuleIdConstants.EQUIPMENT, equipment.Id, userId, new Dictionary<string, string>());
+
+                                        foreach (var item in moduleFieldValues)
+                                        {
+                                            emailContent = emailContent.Replace("{" + item.Key + "}", item.Value != null ? item.Value.ToString() : string.Empty);
+                                            subject = subject.Replace("{" + item.Key + "}", item.Value != null ? item.Value.ToString() : string.Empty);
+
+                                            smsContent = smsContent.Replace("{" + item.Key + "}", item.Value != null ? item.Value.ToString() : string.Empty);
+                                        }
+
                                         var customerObj = customers.FirstOrDefault(x => x.Id == equipment.Customer_Id);
 
                                         var dueDate = notificationDate;
