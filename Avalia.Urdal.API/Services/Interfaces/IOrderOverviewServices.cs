@@ -67,7 +67,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task UpdateCalculationOnRelatedParentData(Order orderObj, OrderOverview orderOverview);
         Task UpdateDataOnChildrenAndNestedChildren(Order orderObj, OrderOverview orderOverview);
         Task CalculateTotalSalePriceForFixedPriceRow(List<OrderOverview> allOrderOverviews, int fixedRowId);
-       // Task<List<InvoiceItem>> calculateInvoiceMVANOK(List<InvoiceItem> invoiceItems, int invoiceCurrencyId);
+        // Task<List<InvoiceItem>> calculateInvoiceMVANOK(List<InvoiceItem> invoiceItems, int invoiceCurrencyId);
 
         //Task<bool> BulkAddProductsToOrderOverview(int id, List<OrderProduct> list, bool adjustStockFromSupplierInvoice, bool fromVismaLakksSync);
         //OrderProduct CurrencyCalculationBeforeAdd(Order orderObj, OrderProduct item, IEnumerable<Currency> listOfCurrencies, CurrencyList nokCurrency);
@@ -83,5 +83,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task SyncHourEntries(List<OrderOverview> items);
         Task SyncDeviationEntries(List<OrderOverview> items);
         Task<List<OrderOverview>> BulkAddOrUpdateOrderOverview(int order_id, List<OrderOverview> items, bool singleRecordUpdate);
+        Task<bool> DoCurrencyRecalculation(int orderId, Dictionary<string, object> parameters);
     }
 }

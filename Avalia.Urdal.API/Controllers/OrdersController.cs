@@ -1766,6 +1766,19 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
+        [Route("check_order_customer_and_related_changes")]
+        public async Task<ActionResult<OrderComparisonResult>> CheckOrderCustomerAndRelatedChanges(
+            [FromBody] OrderComparisonRequestModel request)
+        {
+            if (request != null && request.OrderId > 0 && request.OldCustomerId > 0 && request.NewCustomerId > 0)
+            {
+                var result = await _orderServices.CheckOrderCustomerAndRelatedChanges(request);
+                return result;
+            }
+            return new OrderComparisonResult();
+        }
+
+        [HttpPost]
         [Route("update_mystatus/{id}")]
         public async Task<ActionResult<Order>> UpdateMyStatus(
             int id, string type, int userid, int status)
