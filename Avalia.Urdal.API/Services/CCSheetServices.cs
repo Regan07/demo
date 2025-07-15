@@ -1031,7 +1031,7 @@ namespace Avalia.Urdal.API.Services
                 var userId = _authServices.GetUserId();
                 var ccSheetAddedProducts = new List<CCSheetItem>();
                 var ccSheetLocationIds = new List<int>();
-                
+
                 //filter by location
                 if (!string.IsNullOrEmpty(sheet.LocationIds))
                 {
@@ -1112,9 +1112,28 @@ namespace Avalia.Urdal.API.Services
                 {
                     var getAllOrderMaterials = await _dBProcedureRepository.GetOrderOverviewForStockListPage();
                     var allStocks = await _receivedOrdersManipulations.GetMultiple(x => x.WarehouseId == sheet.WarehouseId);// && (x.ReceivedQty + x.AdjustedQty ?? 0) > 0
-                    var availableProductIds = allStocks.Select(x => x.ProductId).ToList();
+                    var availableProductIds = allStocks.Select(x => x.ProductId).Distinct();
 
-                    var allProductsList = await _productManipulations.GetMultiple(x => (x.StockItem != null && (bool)x.StockItem) || availableProductIds.Contains(x.Id));
+                    var allProductsList = new List<Product>();
+                    if (sheet.IncludeProductsCountedInLastCycle == true)
+                    {
+                        var lastOtherSheets = await _cCSheetManipulations.GetMultiple(x => x.Id != sheet.Id && x.WarehouseId == sheet.WarehouseId);
+                        var lastSheet = lastOtherSheets.OrderByDescending(x => x.CreatedOn).FirstOrDefault();
+                        if (lastSheet != null)
+                        {
+                            var lastSheetItems = await _cCSheetItemManipulations.GetMultiple(x => x.CCSheetId == lastSheet.Id);
+                            if (lastSheetItems != null && lastSheetItems.Any())
+                            {
+                                var lastSheetProductIds = lastSheetItems.Select(x => x.ProductId).Distinct().ToList();
+                                allProductsList = (await _productManipulations.GetMultiple(x => lastSheetProductIds.Contains(x.Id))).ToList();
+                            }
+                        }
+                    }
+                    if (!allProductsList.Any())
+                    {
+                        allProductsList = (await _productManipulations.GetMultiple(x => (x.StockItem != null && (bool)x.StockItem) || availableProductIds.Contains(x.Id))).ToList();
+                    }
+
                     List<Product> allProducts = new List<Product>();
                     if (allProductsList.Any())
                     {
