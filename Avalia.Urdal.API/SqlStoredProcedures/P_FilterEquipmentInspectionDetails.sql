@@ -11,10 +11,10 @@ BEGIN
     -- Create temp table to store filter criteria
     CREATE TABLE #FilterCriteria (
         InspectionControlTypeId INT,
-        NextVisitFrom DATE,
-        NextVisitTo DATE,
-        LastVisitFrom DATE,
-        LastVisitTo DATE,
+        NextVisitFrom NVARCHAR(50),
+        NextVisitTo NVARCHAR(50),
+        LastVisitFrom NVARCHAR(50),
+        LastVisitTo NVARCHAR(50),
         InspectionStatus NVARCHAR(MAX)
     );
 
@@ -22,10 +22,10 @@ BEGIN
     INSERT INTO #FilterCriteria (InspectionControlTypeId, NextVisitFrom, NextVisitTo, LastVisitFrom, LastVisitTo, InspectionStatus)
     SELECT 
         InspectionControlTypeId,
-        CASE WHEN NextVisitFrom = '1950-01-01' THEN '1950-01-01' ELSE CAST(NextVisitFrom AS DATE) END,
-        CASE WHEN NextVisitTo = '9999-01-01' THEN '9999-01-01' ELSE CAST(NextVisitTo AS DATE) END,
-        CASE WHEN LastVisitFrom = '1950-01-01' THEN '1950-01-01' ELSE CAST(LastVisitFrom AS DATE) END,
-        CASE WHEN LastVisitTo = '9999-01-01' THEN '9999-01-01' ELSE CAST(LastVisitTo AS DATE) END,
+        NextVisitFrom,
+        NextVisitTo, -- CAST( AS DATE),
+        LastVisitFrom,
+        LastVisitTo,
         InspectionStatus
     FROM OPENJSON(@filtersJson)
     WITH (
@@ -88,28 +88,28 @@ BEGIN
         SELECT DISTINCT IDWD.EquipmentId
         FROM InspectionDetailsWithDates AS IDWD
         INNER JOIN #FilterCriteria fc ON IDWD.ControlTypeId = fc.InspectionControlTypeId
-        WHERE 1=1
+        WHERE 1 = 1
             -- Next visit date filter (simple comparison)
             AND (
                 (fc.NextVisitFrom = '1950-01-01' AND fc.NextVisitTo = '9999-01-01') -- No date filter applied
                 OR (
                     IDWD.CalculatedNextVisitDate IS NOT NULL
-                    AND CAST(IDWD.CalculatedNextVisitDate AS DATE) >= fc.NextVisitFrom
-                    AND CAST(IDWD.CalculatedNextVisitDate AS DATE) <= fc.NextVisitTo
+                    AND IDWD.CalculatedNextVisitDate >= CAST(fc.NextVisitFrom AS DATE)
+                    AND IDWD.CalculatedNextVisitDate <= CAST(fc.NextVisitTo AS DATE)
                 )
             )
-            -- Last visit date filter (simple comparison)
+            ---- Last visit date filter (simple comparison)
             AND (
                 (fc.LastVisitFrom = '1950-01-01' AND fc.LastVisitTo = '9999-01-01') -- No date filter applied
                 OR (
                     IDWD.CalculatedLastVisitDate IS NOT NULL
-                    AND CAST(IDWD.CalculatedLastVisitDate AS DATE) >= fc.LastVisitFrom
-                    AND CAST(IDWD.CalculatedLastVisitDate AS DATE) <= fc.LastVisitTo
+                    AND IDWD.CalculatedLastVisitDate >= CAST(fc.LastVisitFrom AS DATE)
+                    AND IDWD.CalculatedLastVisitDate <= CAST(fc.LastVisitTo AS DATE)
                 )
             )
             -- Status filter using OPENJSON (like the ServiceContract example)
             AND (
-                fc.InspectionStatus = '' -- No status filter applied
+                fc.InspectionStatus = '[]' -- No status filter applied
                 OR (
                     IDWD.Status IS NOT NULL 
                     AND IDWD.Status IN (SELECT value FROM OPENJSON(fc.InspectionStatus))
@@ -121,4 +121,4 @@ BEGIN
 
     -- Clean up
     DROP TABLE #FilterCriteria;
-END;
+END
