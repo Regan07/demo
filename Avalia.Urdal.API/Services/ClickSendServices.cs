@@ -1,15 +1,19 @@
-﻿using Newtonsoft.Json;
-using System.Net.Http.Headers;
-using System.Net.Http;
-using System.Threading.Tasks;
-using System;
-using System.Text;
-using Avalia.Urdal.DAL.Models;
-using Avalia.Urdal.API.Services.Interfaces;
+﻿using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.BLL.Models;
+using Avalia.Urdal.DAL;
+using Avalia.Urdal.DAL.AdminModels;
+using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
-using System.Linq;
+using Avalia.Urdal.DAL.Models;
+using Microsoft.Extensions.Configuration;
+using Newtonsoft.Json;
+using System;
 using System.Collections.Generic;
+using System.Linq;
+using System.Net.Http;
+using System.Net.Http.Headers;
+using System.Text;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -25,6 +29,16 @@ namespace Avalia.Urdal.API.Services
         {
             _clickSendOwnNumberRepository = clickSendOwnNumberRepository;
             _clickSendConfigRepository = clickSendConfigRepository;
+            _logger = logger;
+        }
+
+        public ClickSendServices(IConfiguration configuration,
+                                IConnectionStringProvider connectionStringProvider,
+                                IDBBackgroundActionsManager backgroundActionsManager,
+                                ILoggerManager logger, Tenant tenant)
+        {
+            _clickSendOwnNumberRepository = new DBRepository<ClickSendOwnNumber>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
+            _clickSendConfigRepository = new DBRepository<ClickSendConfiguration>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
             _logger = logger;
         }
 
