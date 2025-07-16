@@ -197,7 +197,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("paginate_filter")]
         public async Task<ActionResult<PaginationResponse<ChecklistPaginationModel>>> PaginateAndFilter(
             [FromServices] IDBProcedureRepository dBProcedureRepository,
-            ChecklistPaginationRequest paginationRequest)
+            ChecklistTemplatePaginationRequest paginationRequest)
         {
             int start = 0;
             int length = 10;
@@ -232,6 +232,20 @@ namespace Avalia.Urdal.API.Controllers
 
             parameters.Add("@sortcolumn", paginationRequest.sortBy);
             parameters.Add("@order", sortOrder);
+
+            var moduleIds = string.Empty;
+            if (paginationRequest.ModuleIds != null && paginationRequest.ModuleIds.Any())
+            {
+                moduleIds = JsonConvert.SerializeObject(paginationRequest.ModuleIds);
+            }
+            parameters.Add("@moduleIds", moduleIds);
+
+            var status = string.Empty;
+            if (paginationRequest.Status != null && paginationRequest.Status.Any())
+            {
+                status = JsonConvert.SerializeObject(paginationRequest.Status);
+            }
+            parameters.Add("@status", status);
 
             PaginationResponse<ChecklistPaginationModel> paginationResult = new PaginationResponse<ChecklistPaginationModel>();
             paginationResult.items = await dBProcedureRepository.PaginateChecklists(parameters);
