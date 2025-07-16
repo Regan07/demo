@@ -18,6 +18,7 @@ namespace Avalia.Urdal.DTO
         public string MailFrom { get; set; }
         public int? AssignedTo { get; set; }
         public string AssignedToName { get; set; }
+        public int? CustomerId { get; set; }
         public string CustomerName { get; set; }
         public int? AssignedTo_Group { get; set; }
         public string AssignedTo_Group_Name { get; set; }

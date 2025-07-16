@@ -222,6 +222,12 @@ namespace Avalia.Urdal.API.Controllers.Ticketing
             parameters.Add("@categoryId", paginationRequest.category);
             parameters.Add("@unread", paginationRequest.unread);
             parameters.Add("@type", paginationRequest.type);
+            var customerIds = string.Empty;
+            if (paginationRequest.customerids != null && paginationRequest.customerids.Count > 0)
+            {
+                customerIds = JsonConvert.SerializeObject(paginationRequest.customerids);
+            }
+            parameters.Add("@customerIds", customerIds);
 
             return parameters;
         }

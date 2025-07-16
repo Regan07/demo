@@ -37,6 +37,7 @@ namespace Avalia.Urdal.DTO
     {
         public int? mailbox { get; set; }
         public List<int?> status { get; set; }
+        public List<int?> customerids { get; set; }
         public int? assignedto { get; set; }
         public int? priority { get; set; }
         public int? category { get; set; }
