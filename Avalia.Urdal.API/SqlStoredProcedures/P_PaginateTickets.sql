@@ -10,7 +10,8 @@
     @sortBy NVARCHAR(50) = 'modified_at',
     @sortOrder INT = 0,
     @offset INT = 0,
-    @limit INT = 25
+    @limit INT = 25,
+    @customerIds NVARCHAR(1000) = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -68,6 +69,7 @@ BEGIN
                  CAST(t.Number AS NVARCHAR) LIKE ''%'' + @search + ''%'' OR
                  LOWER(t.FromEmail) LIKE ''%'' + LOWER(@search) + ''%'')
             )
+            AND (@customerIds = '''' OR (t.Customer_Id IN (SELECT value FROM OPENJSON(@customerIds))))
     )
     SELECT
         t.Id,
@@ -80,7 +82,8 @@ BEGIN
         t.FromEmail AS MailFrom,
         t.AssignedTo,
         assignedUser.Name AS AssignedToName,
-		[Customer].Name AS CustomerName,
+        [Customer].Id AS CustomerId,
+        [Customer].Name AS CustomerName,
         t.AssignedTo_Group,
         '''' AS AssignedTo_Group_Name,
         t.Status,
@@ -121,8 +124,8 @@ BEGIN
     EXEC sp_executesql @sql,
         N'@mailboxId INT, @assignedTo INT, @priority INT, @status NVARCHAR(1000),
           @categoryId INT, @unread BIT, @type INT, @search NVARCHAR(255),
-          @offset INT, @limit INT, @sortBy NVARCHAR(50), @sortOrder INT',
+          @offset INT, @limit INT, @sortBy NVARCHAR(50), @sortOrder INT, @customerIds NVARCHAR(1000)',
         @mailboxId, @assignedTo, @priority, @status,
         @categoryId, @unread, @type, @search,
-        @offset, @limit, @sortBy, @sortOrder
+        @offset, @limit, @sortBy, @sortOrder, @customerIds
 END
