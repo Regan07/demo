@@ -943,7 +943,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? LastLoggedInAt { get; set; }
         public virtual int? Cordel_Id { get; set; }
         public virtual string HR_ResponsibleIds { get; set; }
-        public virtual bool? VisibleForResourcePlanner { get; set; }
+        public virtual bool? VisibleForResourcePlanner { get; set; } // changed its use, HideUserFromDropDown
+        public virtual bool? HideFromResourcePlanner { get; set; }
         public virtual bool? DoNotShowInDropdown { get; set; }
         public virtual bool? IsSystemUser { get; set; }
         public virtual string Default_Dashboard { get; set; }
@@ -970,6 +971,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? SendMonthlyExpenseReport { get; set; }
         public virtual DateTime? LastMonthlyExpenseReportSentAt { get; set; }
         public virtual string RecipientsMonthlyExpenseReport { get; set; }
+
+
     }
 
     /// <summary>
