@@ -321,7 +321,7 @@ namespace Avalia.Urdal.API.Controllers
 
                         if (isLastChunk)
                         {
-                            if (ModuleImagesHelper.CheckImageIsNotCorrupted(fullPath))
+                            if (ModuleImagesHelper.CheckImageIsNotCorrupted(fullPath) || file.ContentType == "image/webp")
                             {
                                 var fileExtension = Path.GetFileNameWithoutExtension(Path.GetFileName(fullPath));
                                 string finalFileName = Guid.NewGuid() + Path.GetExtension(fileExtension);
