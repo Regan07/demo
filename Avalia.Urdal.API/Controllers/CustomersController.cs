@@ -366,7 +366,7 @@ namespace Avalia.Urdal.API.Controllers
 
                 if (dbAuditLogs != null && dbAuditLogs.Any())
                 {
-                    var emptyValues = new List<string>() { "0", "" };
+                    var emptyValues = new List<string>() { "0", "", "[]" };
 
                     var crmFields = await fieldCustomizationRepository.GetMultiple(x => x.Module == "customer" && x.Type == "field");
 

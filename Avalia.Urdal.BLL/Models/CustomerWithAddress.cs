@@ -54,6 +54,30 @@ namespace Avalia.Urdal.BLL.Models
         public bool IsLead { get; set; }
     }
 
+    public class OrderHistoryWrapper
+    {
+        public int Id { get; set; }
+        public bool IsDBAudit { get; set; }
+        public DateTime? UpdatedOn { get; set; }
+        public int? UpdatedBy { get; set; }
+        public string UpdatedByName { get; set; }
+
+
+        // Customer History
+        public string Comments { get; set; }
+        public string Type { get; set; }
+        public string MailSentId { get; set; }
+        public string MailId { get; set; }
+        public int? NoteId { get; set; }
+        public int? Status { get; set; }
+        //
+        public string StatusName { get; set; }
+        public string UpdatedByCustomerName { get; set; }
+
+        // List of related DB audit logs for grouped changes
+        public List<DBAuditLog> DBAuditLogs { get; set; }
+    }
+
     public class CustomerHistoryWrapper
     {
         public int Id { get; set; }
