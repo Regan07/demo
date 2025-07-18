@@ -390,9 +390,15 @@ namespace Avalia.Urdal.API.Controllers
 
                         if (auditLogsInGroup.Any())
                         {
+                            // If same property is updated multiple times, take only the latest record for each property
+                            var latestLogsPerProperty = auditLogsInGroup
+                                .GroupBy(x => x.PropertyName.ToLower())
+                                .Select(group => group.OrderByDescending(x => x.Id).First())
+                                .ToList();
+
                             // Create a single history entry for the group
                             CustomerHistoryWrapper history = new CustomerHistoryWrapper();
-                            var firstAuditLog = auditLogsInGroup.First();
+                            var firstAuditLog = latestLogsPerProperty.First();
                             
                             history.Id = firstAuditLog.Id;
                             history.UpdatedOn = firstAuditLog.DateOn;
@@ -403,7 +409,7 @@ namespace Avalia.Urdal.API.Controllers
                             history.UpdatedByName = updatedBy != null ? updatedBy.Name : string.Empty;
 
                             // Add the list of related DB audit logs
-                            history.DBAuditLogs = auditLogsInGroup;
+                            history.DBAuditLogs = latestLogsPerProperty;
 
                             histories.Add(history);
                         }
