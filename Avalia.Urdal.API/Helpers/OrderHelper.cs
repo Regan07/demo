@@ -7,9 +7,10 @@ namespace Avalia.Urdal.API.Helpers
 {
     public class OrderHelper
     {
-        public static int GetNextOrderNumber(IEnumerable<DTO_OrderSimplifiedModel> allRecords, string tenantDomain)
+        public static int GetNextOrderNumber(IEnumerable<DTO_OrderSimplifiedModel> allRecords, string tenantDomain, SystemConfiguration systemConfig = null)
         {
-            int numStarts = 10000;
+            // Get start number from system configuration, fallback to default if not configured
+            int numStarts = systemConfig?.OrderNumberStartsAt ?? 10000;
 
             //Only for lakks as asked at #24917
             if (tenantDomain == "lakkspesialisten_no")
