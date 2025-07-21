@@ -1196,7 +1196,14 @@ namespace Avalia.Urdal.API.Controllers
                         type = invoiceParams.Print ? Constants.INVOICE_COMPLETION_TYPE_STRALFORS_WEMAILNO : (invoiceParams.IsEinvoice ? Constants.INVOICE_COMPLETION_TYPE_STRALFORS_EFAKTURA : Constants.INVOICE_COMPLETION_TYPE_STRALFORS_EHF);
                     }
 
-                    await _invoiceServices.AddInvoiceSendActivity(invoiceObj, type, subject, null, Path.GetFileName(pdfPath));
+                    var ehfStatus = string.Empty;
+                    if (type == Constants.INVOICE_COMPLETION_TYPE_STRALFORS_EFAKTURA || type == Constants.INVOICE_COMPLETION_TYPE_STRALFORS_EHF || type == Constants.INVOICE_COMPLETION_TYPE_STRALFORS_WEMAILNO)
+                    {
+                        if (ehfResult) ehfStatus = "EHF Sent";
+                        else ehfStatus = "EHF Failed";
+                    }
+
+                    await _invoiceServices.AddInvoiceSendActivity(invoiceObj, type, subject, null, Path.GetFileName(pdfPath), null, 0, ehfStatus);
                 }
 
                 if (invoiceObj != null)
@@ -1932,6 +1939,7 @@ namespace Avalia.Urdal.API.Controllers
                             smsModel.ScheduleType = model.ScheduleType;
                             smsModel.SendAfterHours = model.SendAfterHours;
                             smsModel.SendAtSpecificTime = model.SendAtSpecificTime;
+                            smsModel.SendFromOwnNumber = model.SendFromOwnNumber;
                             smsModel.SmsContent = await defaultMailContentServices.ReplacePlaceHoldersValues(model.Body, (int)ModuleIdConstants.INVOICE, obj.Id);
                             smsList.Add(smsModel);
                         }

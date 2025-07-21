@@ -943,7 +943,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? LastLoggedInAt { get; set; }
         public virtual int? Cordel_Id { get; set; }
         public virtual string HR_ResponsibleIds { get; set; }
-        public virtual bool? VisibleForResourcePlanner { get; set; }
+        public virtual bool? VisibleForResourcePlanner { get; set; } // changed its use, HideUserFromDropDown
+        public virtual bool? HideFromResourcePlanner { get; set; }
         public virtual bool? DoNotShowInDropdown { get; set; }
         public virtual bool? IsSystemUser { get; set; }
         public virtual string Default_Dashboard { get; set; }
@@ -970,6 +971,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? SendMonthlyExpenseReport { get; set; }
         public virtual DateTime? LastMonthlyExpenseReportSentAt { get; set; }
         public virtual string RecipientsMonthlyExpenseReport { get; set; }
+
+
     }
 
     /// <summary>
@@ -9104,7 +9107,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Id { get; set; }
         public virtual string Module { get; set; }
         public virtual int ShiftId { get; set; }
-        public virtual int ChecklistId  { get; set; }
+        public virtual int ChecklistId { get; set; }
         public virtual string CheckpointId { get; set; }
         public virtual DateTime CreatedAt { get; set; }
         public virtual decimal ReadingValue { get; set; }
@@ -9254,5 +9257,24 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Id { get; set; }
         public virtual int EquipmentId { get; set; }
         public virtual int ServiceContractId { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the ClickSendOwnNumber table.
+    /// </summary>
+    [Table("ClickSendOwnNumber", Schema = "dbo")]
+    public partial class ClickSendOwnNumber
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int EmployeeId { get; set; }
+        public virtual string PhoneNumber { get; set; }
+        public virtual string ClickSendOwnNumberId { get; set; }
+        public virtual string VerificationId { get; set; }
+        public virtual string Status { get; set; }
+        public virtual DateTime? ExpiresAt { get; set; }
+        public virtual DateTime CreatedAt { get; set; }
+        public virtual DateTime UpdatedAt { get; set; }
     }
 }
