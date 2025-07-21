@@ -30,7 +30,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<Invoice> PerformInvoicePUTMethod(Invoice obj, Dictionary<string, object> parameters, bool updateOrderStatus);
         Task CheckIfCreditNoteAndReleaseInvoice(Invoice obj);
         Task ReleaseInvoicedHoursAndOrderlines(Invoice invoiceObj, List<int> invoiceItemsIds);
-        Task AddInvoiceSendActivity(Invoice invoiceObj, int type, string subject, List<string> recipients, string pdfName, string mailId = null, int openInvoiceLinkObjId = 0);
+        Task AddInvoiceSendActivity(Invoice invoiceObj, int type, string subject, List<string> recipients, string pdfName, string mailId = null, int openInvoiceLinkObjId = 0, string status = null);
         Task<string> GenerateExcelReport(IEnumerable<InvoiceReportPaginationModel> records);
         Task<string> GenerateExcelReportPerInvoiceRow(IEnumerable<InvoiceReportModelPerInvoiceRow> records);
         Task<string> GenerateExcelReserveReport(IEnumerable<InvoiceReserveModel> records);
