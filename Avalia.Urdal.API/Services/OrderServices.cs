@@ -3354,7 +3354,6 @@ namespace Avalia.Urdal.API.Services
                                             {
                                                 if (storedYear == DateTime.Now.Year)
                                                 {
-                                                    lastNumber = 999;
                                                     // Same year - increment number
                                                     lastNumber++;
                                                     value = lastNumber.ToString("D3"); // Format as 3 digits with leading zeros
