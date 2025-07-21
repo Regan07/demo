@@ -3263,7 +3263,7 @@ namespace Avalia.Urdal.API.Services
             if (!string.IsNullOrEmpty(order.Name))
             {
                 var orderName = order.Name;
-                var orderNamePlaceholders = new List<string>() { "{Year}", "{ResponsibleInitial}", "{AutoNumber}" };
+                var orderNamePlaceholders = new List<string>() { "{Year}", "{ResponsibleInitial}", "{ResponsibleAutoNumber}" };
                 var responsibleUserId = order.Responsible_Id ?? 0;
                 foreach (var placeholder in orderNamePlaceholders)
                 {
