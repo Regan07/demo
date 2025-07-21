@@ -1,0 +1,1 @@
+﻿ALTER TABLE Hour ADD StoppedBySystem BIT NULL;
