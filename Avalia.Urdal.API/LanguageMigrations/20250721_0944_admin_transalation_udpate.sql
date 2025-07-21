@@ -4,5 +4,5 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'produ
     END
 ELSE 
     BEGIN
-        Update [dbo].[Translation] SET [No_Value] = 'Vis alle mine ordre' where [SectionKey] = 'production' AND [Key] = 'productionText'
+        Update [dbo].[Translation] SET [No_Value] = 'Produksjon' where [SectionKey] = 'production' AND [Key] = 'productionText'
     END;
