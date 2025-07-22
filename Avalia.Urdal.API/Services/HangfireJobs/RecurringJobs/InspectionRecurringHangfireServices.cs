@@ -201,6 +201,8 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                 var allEquipments = await equipmentRepo.GetMultiple(x => x.IsActive == true && (x.DeactivateNotification == null || x.DeactivateNotification == false) && equipmentIds.Contains(x.Id));
                                 if (allEquipments != null && allEquipments.Any())
                                 {
+                                    var dueDate = notificationDate;
+
                                     DBRepository<Customer> customerRepo = new DBRepository<Customer>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                                     DBRepository<User> userRepo = new DBRepository<User>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                                     DBRepository<DAL.Models.Translation> translationRepo = new DBRepository<DAL.Models.Translation>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
@@ -225,17 +227,23 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                         IModuleServices moduleServices = new ModuleServices(tenant.DBName, _configuration, _backgroundActionsManager, _connectionStringProvider, _loggerManager);
                                         var moduleFieldValues = await moduleServices.GetModuleRecordPlaceholderValues((int)ModuleIdConstants.EQUIPMENT, equipment.Id, userId, new Dictionary<string, string>());
 
-                                        foreach (var item in moduleFieldValues)
+                                        //
+                                        if (moduleFieldValues != null && moduleFieldValues.Any())
                                         {
-                                            emailContent = emailContent.Replace("{" + item.Key + "}", item.Value != null ? item.Value.ToString() : string.Empty);
-                                            subject = subject.Replace("{" + item.Key + "}", item.Value != null ? item.Value.ToString() : string.Empty);
+                                            moduleFieldValues["Next_Visit"] = dueDate.ToString("dd.MM.yyyy");
 
-                                            smsContent = smsContent.Replace("{" + item.Key + "}", item.Value != null ? item.Value.ToString() : string.Empty);
+                                            foreach (var item in moduleFieldValues)
+                                            {
+                                                emailContent = emailContent.Replace("{" + item.Key + "}", item.Value != null ? item.Value.ToString() : string.Empty);
+                                                subject = subject.Replace("{" + item.Key + "}", item.Value != null ? item.Value.ToString() : string.Empty);
+
+                                                smsContent = smsContent.Replace("{" + item.Key + "}", item.Value != null ? item.Value.ToString() : string.Empty);
+                                            }
                                         }
+
 
                                         var customerObj = customers.FirstOrDefault(x => x.Id == equipment.Customer_Id);
 
-                                        var dueDate = notificationDate;
 
 
                                         if (customerObj != null)
