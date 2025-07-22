@@ -1796,6 +1796,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? OrderCopyOptionChecklist { get; set; }
         public virtual bool? OrderCopyOptionSetCost { get; set; }
         public virtual string InvoiceStralforsActionId { get; set; }
+        public virtual bool? OrderCopyFixedPriceLine { get; set; }
     }
 
     /// <summary>
