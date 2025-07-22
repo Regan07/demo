@@ -36,6 +36,20 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? Modified_At { get; set; }
     }
 
+
+    /// <summary>
+    /// A class which represents the UserRunningNumber table.
+    /// </summary>
+    [Table("UserRunningNumber", Schema = "dbo")]
+    public partial class UserRunningNumber
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int UserId { get; set; }
+        public virtual string OrderNameAutomateNumber { get; set; }
+    }
+
     /// <summary>
     /// A class which represents the Bin table.
     /// </summary>
@@ -1782,6 +1796,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? OrderCopyOptionChecklist { get; set; }
         public virtual bool? OrderCopyOptionSetCost { get; set; }
         public virtual string InvoiceStralforsActionId { get; set; }
+        public virtual bool? OrderCopyFixedPriceLine { get; set; }
     }
 
     /// <summary>
