@@ -1,0 +1,3 @@
+﻿INSERT [dbo].[WebPage] ([Name_EN], [Name_NO], [Name_PO], [Name_SW], [IsEnabled], [ModuleId], [Path], [Icon], [Order_No], [Is_Mobile_Page], [Parent_Id], [Is_Setting_Page], [TranslationKey])
+                VALUES (N'Time Range', N'Time Range', N'Time Range', N'Time Range', 1, N'timer', '/time_range' ,N'mdi-clock-start', (Select (Order_No + 1) From WebPage where Path = '/hour_pricing'), 0, (Select (Parent_Id) From WebPage where Path = '/hour_pricing'), 1, 'layout.timerange')
+GO
