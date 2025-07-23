@@ -283,7 +283,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                                 IMailHistoryTrackingServices mailHistoryTrackingServices = new MailHistoryTrackingServices(_configuration, _connectionStringProvider, _backgroundActionsManager, tenant);
 
                                                 //log the mail sent history
-                                                await mailHistoryTrackingServices.LogTracking((int)ModuleIdConstants.EQUIPMENT, equipment.Id, _smtpConfiguration.From, toAddress, null, null, subject, emailContent, mailId, 0);
+                                                await mailHistoryTrackingServices.LogTracking((int)ModuleIdConstants.EQUIPMENT, equipment.Id, smtpConfiguration.From, toAddress, null, null, subject, emailContent, mailId, 0);
                                             }
                                         }
                                     }
