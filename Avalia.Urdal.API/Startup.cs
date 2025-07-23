@@ -330,6 +330,7 @@ namespace Avalia.Urdal.API
             RecurringJob.AddOrUpdate<RecurringJobServices>("SendProductsForPicking", x => x.SendProductsToBePicked(), "0 */1 * * *"); // it runs for every 1 hour!
             RecurringJob.AddOrUpdate<RecurringJobServices>("SyncAllTenantAzureConfigeOnChecklistApiUsingHangfire", x => x.SyncAllTenantAzureConfigeOnChecklistApiUsingHangfire(), "0 0 * * *"); // run a job at midnight (12:00 AM) every day
             RecurringJob.AddOrUpdate<RecurringJobServices>("UpdateUnInvoicedRowsCountOnAllOrders", x => x.UpdateUnInvoicedRowsCountOnAllOrders(), "0 0 * * *"); // run a job at midnight (12:00 AM) every day
+            RecurringJob.AddOrUpdate<RecurringJobServices>("UpdateWrepOrderTotals", x => x.UpdateWrepOrderTotals(1), "30 0 * * *"); // run a job at 12:30 AM every day
             RecurringJob.AddOrUpdate<RecurringJobServices>("CloseAllOpenTimerForAllTenants", x => x.CloseAllOpenTimerForAllTenants(), "0 0 * * *"); // run a job at midnight (12:00 AM) every day
             //RecurringJob.AddOrUpdate<RecurringJobServices>("AutoUpdateCurrencies", x => x.AutoUpdateCurrencies(), "0 0 * * *"); // run a job at midnight (12:00 AM) every day // using serviceworker
             RecurringJob.AddOrUpdate<RecurringJobServices>("UpdateWrepOrderTotals", x => x.UpdateWrepOrderTotals(1), "30 0 * * *"); // run a job at 12:30 AM every day
