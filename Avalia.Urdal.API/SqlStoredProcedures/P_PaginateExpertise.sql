@@ -9,7 +9,8 @@
 	@expiresFrom varchar(50),
 	@userId int,
 	@typeId int,
-	@progressId int
+	@progressId int,
+	@subtypeId int
 AS
 BEGIN
 	-- SET NOCOUNT ON added to prevent extra result sets from
@@ -22,14 +23,17 @@ BEGIN
 	Expertise.*,
 	[USER].Name As User_Name,
 	ET.Name As Type_Name,
-	EP.Name As Progress_Name
+	EP.Name As Progress_Name,
+	ES.Name AS Subtype_Name
 	From Expertise
 	LEFT JOIN [USER] ON [USER].Id = Expertise.UserId
 	LEFT JOIN ExpertiseType AS ET ON ET.Id = Expertise.ExpertiseType
 	LEFT JOIN ExpertiseProgress AS EP ON EP.Id = Expertise.ProgressId
+	LEFT JOIN ExpertiseSubtype AS ES ON ES.Id = Expertise.SubtypeId
 	WHERE (@userId = 0 OR @userId = Expertise.UserId) -- user filter
 	AND (@typeId = 0 OR @typeId = Expertise.ExpertiseType) -- type filter
 	AND (@progressId = 0 OR @progressId = Expertise.ProgressId) -- progress filter
+	AND (@subtypeId = 0 OR @subtypeId = Expertise.SubtypeId) -- subtype filter
 	AND ((@expiresFrom = '1950-01-01 00:00:00' AND  @expiresTo = '9999-01-01 00:00:00') OR 
 		(Expires >= CONVERT(DATETIME, @expiresFrom, 102) AND Expires <= CONVERT(DATETIME, @expiresTo, 102)))
 	)

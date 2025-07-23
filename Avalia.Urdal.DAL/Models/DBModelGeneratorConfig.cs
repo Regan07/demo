@@ -985,6 +985,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? SendMonthlyExpenseReport { get; set; }
         public virtual DateTime? LastMonthlyExpenseReportSentAt { get; set; }
         public virtual string RecipientsMonthlyExpenseReport { get; set; }
+        public virtual string? ImageUrl { get; set; }
 
 
     }
@@ -4041,6 +4042,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string NotifyTo { get; set; }
         public virtual string ExpertiseExpiredReminderJobId { get; set; }
         public virtual int? ProgressId { get; set; }
+        public virtual int? SubtypeId { get; set; }
+        public virtual string IssuedBy { get; set; }
     }
 
     /// <summary>
@@ -9324,5 +9327,19 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? DateTimeStart { get; set; }
         public virtual DateTime? DateTimeEnd { get; set; }
         public virtual int? Status { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the ExpertiseSubtype table.
+    /// </summary>
+    [Table("ExpertiseSubtype", Schema = "dbo")]
+    public partial class ExpertiseSubtype
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual bool? IsActive { get; set; }
+        public virtual bool? IsDefault { get; set; }
     }
 }
