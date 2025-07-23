@@ -33,7 +33,8 @@
 	@bookingsentconfirmation int,
 	@showInvoicedStateWithUninvoicedLinesOnly int,
 	@latestbookingstatus NVARCHAR(MAX),
-	@citiesfilter varchar(MAX) = ''
+	@citiesfilter varchar(MAX) = '',
+	@enoughStockForPacking int = 0
 AS
 BEGIN
 	-- SET NOCOUNT ON added to prevent extra result sets from
@@ -216,9 +217,53 @@ BEGIN
 						OR ([Order].Id IN (Select OrderEquipment.Order_Id from OrderEquipment WHERE OrderEquipment.Equipment_Id IN
 									(Select Equipment.Id from Equipment WHERE Equipment.Number LIKE '%'+@search+'%' OR Equipment.Serial_Number LIKE '%'+@search+'%' OR Equipment.Barcode LIKE '%'+@search+'%')))
 					)
-			
+					-- Optimized stock availability filter - same logic as P_PaginateOrders
+					AND (@enoughStockForPacking = 0 OR (@enoughStockForPacking = 1 AND (
+						CASE
+							WHEN [Order].Status = 5 THEN 0
+							WHEN EXISTS (SELECT 1 FROM OrderStatusList osl WHERE osl.Status = [Order].Status AND osl.IsClosed = 1) THEN 0
+							-- First check: Are there any unpacked products at all?
+							WHEN NOT EXISTS (
+								SELECT 1
+								FROM [OrderOverview] oo
+								INNER JOIN [Product] p ON p.Id = oo.Product_Id
+								WHERE oo.Order_Id = [Order].Id
+									AND oo.Entry_Type IN (1, 4)
+									AND p.StockItem = 1
+									AND (oo.Is_Excluded IS NULL OR oo.Is_Excluded = 0)
+									AND (oo.Is_Excluded_From_Invoice IS NULL OR oo.Is_Excluded_From_Invoice = 0)
+									AND oo.Invoice_Id IS NULL
+									AND oo.Qty > 0
+									AND (oo.IsPackedAndStockAdjusted IS NULL OR oo.IsPackedAndStockAdjusted = 0)
+							) THEN 0  -- No unpacked products = not ready for packing
+							-- Second check: Do any unpacked products have insufficient stock?
+							WHEN EXISTS (
+								SELECT 1
+								FROM [OrderOverview] oo
+								INNER JOIN [Product] p ON p.Id = oo.Product_Id
+								LEFT JOIN (
+									SELECT
+										ProductId,
+										SUM(ReceivedQty + ISNULL(AdjustedQty, 0)) as AvailableStock
+									FROM [WarehouseReceivedOrder]
+									GROUP BY ProductId
+								) stock ON stock.ProductId = oo.Product_Id
+								WHERE oo.Order_Id = [Order].Id
+									AND oo.Entry_Type IN (1, 4)
+									AND p.StockItem = 1
+									AND (oo.Is_Excluded IS NULL OR oo.Is_Excluded = 0)
+									AND (oo.Is_Excluded_From_Invoice IS NULL OR oo.Is_Excluded_From_Invoice = 0)
+									AND oo.Invoice_Id IS NULL
+									AND oo.Qty > 0
+									AND (oo.IsPackedAndStockAdjusted IS NULL OR oo.IsPackedAndStockAdjusted = 0)
+									AND oo.Qty > ISNULL(stock.AvailableStock, 0)
+							) THEN 0  -- Has unpacked products with insufficient stock = not enough
+							ELSE 1    -- Has unpacked products AND all have sufficient stock = enough
+						END
+					) = 1))
+
 			) AS OrderRecords --just adding some content here
-			WHERE 
+			WHERE
 				((ResponsibleFilter IN (select * FROM SplitString(@responsibleid, ','))) OR  (ParticipantCount > 0))
 				-- 20233 my order should return only ongoing (stateId: 2) orders
 				AND (@orderlistType != 'user' OR (@orderlistType = 'user' AND IsUserIncluded = 1))
