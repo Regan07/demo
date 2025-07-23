@@ -36,6 +36,20 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? Modified_At { get; set; }
     }
 
+
+    /// <summary>
+    /// A class which represents the UserRunningNumber table.
+    /// </summary>
+    [Table("UserRunningNumber", Schema = "dbo")]
+    public partial class UserRunningNumber
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int UserId { get; set; }
+        public virtual string OrderNameAutomateNumber { get; set; }
+    }
+
     /// <summary>
     /// A class which represents the Bin table.
     /// </summary>
@@ -1782,6 +1796,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? OrderCopyOptionChecklist { get; set; }
         public virtual bool? OrderCopyOptionSetCost { get; set; }
         public virtual string InvoiceStralforsActionId { get; set; }
+        public virtual bool? EnableTimeStamp { get; set; }
+        public virtual bool? OrderCopyFixedPriceLine { get; set; }
     }
 
     /// <summary>
@@ -5709,6 +5725,7 @@ namespace Avalia.Urdal.DAL.Models
 
         public virtual bool? AddToFixedPriceRow { get; set; }
         public virtual int? FieldOfExpertiseId { get; set; }
+        public virtual bool? StoppedBySystem { get; set; }
 
     }
 
@@ -9276,5 +9293,36 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? ExpiresAt { get; set; }
         public virtual DateTime CreatedAt { get; set; }
         public virtual DateTime UpdatedAt { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the TimeRange table.
+    /// </summary>
+    [Table("TimeRange", Schema = "dbo")]
+    public partial class TimeRange
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string FromTime { get; set; }
+        public virtual string ToTime { get; set; }
+        public virtual int WorkTypeId { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the Timer table.
+    /// </summary>
+    [Table("Timer", Schema = "dbo")]
+    public partial class Timer
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int ModuleId { get; set; }
+        public virtual int RecordId { get; set; }
+        public virtual int UserId { get; set; }
+        public virtual DateTime? DateTimeStart { get; set; }
+        public virtual DateTime? DateTimeEnd { get; set; }
+        public virtual int? Status { get; set; }
     }
 }

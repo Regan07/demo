@@ -52,6 +52,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IDBRepository<HSEProcessDiagram>, DBRepository<HSEProcessDiagram>>();
             services.AddScoped<IPDOData<HSEProcessDiagram>, PDOData<HSEProcessDiagram>>();
 
+            services.AddScoped<IDBRepository<UserRunningNumber>, DBRepository<UserRunningNumber>>();
+            services.AddScoped<IPDOData<UserRunningNumber>, PDOData<UserRunningNumber>>();
+
             services.AddScoped<IDBRepository<ShiftSetting>, DBRepository<ShiftSetting>>();
             services.AddScoped<IPDOData<ShiftSetting>, PDOData<ShiftSetting>>();
             
@@ -1161,6 +1164,12 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IDBRepository<ClickSendOwnNumber>, DBRepository<ClickSendOwnNumber>>();
             services.AddScoped<IPDOData<ClickSendOwnNumber>, PDOData<ClickSendOwnNumber>>();
+
+            services.AddScoped<IDBRepository<TimeRange>, DBRepository<TimeRange>>();
+            services.AddScoped<IPDOData<TimeRange>, PDOData<TimeRange>>();
+
+            services.AddScoped<IDBRepository<Timer>, DBRepository<Timer>>();
+            services.AddScoped<IPDOData<Timer>, PDOData<Timer>>();
         }
     }
 }
