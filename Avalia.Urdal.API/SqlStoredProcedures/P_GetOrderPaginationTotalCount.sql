@@ -212,13 +212,14 @@ BEGIN
 						OR ([Order].Id IN (Select OrderEquipment.Order_Id from OrderEquipment WHERE OrderEquipment.Equipment_Id IN
 									(Select Equipment.Id from Equipment WHERE Equipment.Number LIKE '%'+@search+'%' OR Equipment.Serial_Number LIKE '%'+@search+'%' OR Equipment.Barcode LIKE '%'+@search+'%')))
 					)
-					-- Stock availability filter - same logic as P_PaginateOrders
+					-- Optimized stock availability filter - same logic as P_PaginateOrders
 					AND (@enoughStockForPacking = 0 OR (@enoughStockForPacking = 1 AND (
 						CASE
 							WHEN [Order].Status = 5 THEN 0
 							WHEN EXISTS (SELECT 1 FROM OrderStatusList osl WHERE osl.Status = [Order].Status AND osl.IsClosed = 1) THEN 0
-							WHEN (
-								SELECT COUNT(*)
+							-- First check: Are there any unpacked products at all?
+							WHEN NOT EXISTS (
+								SELECT 1
 								FROM [OrderOverview] oo
 								INNER JOIN [Product] p ON p.Id = oo.Product_Id
 								WHERE oo.Order_Id = [Order].Id
@@ -229,26 +230,30 @@ BEGIN
 									AND oo.Invoice_Id IS NULL
 									AND oo.Qty > 0
 									AND (oo.IsPackedAndStockAdjusted IS NULL OR oo.IsPackedAndStockAdjusted = 0)
-									AND oo.Qty > ISNULL((
-										SELECT SUM(ReceivedQty + ISNULL(AdjustedQty, 0))
-										FROM [WarehouseReceivedOrder]
-										WHERE ProductId = oo.Product_Id
-									), 0)
-							) > 0 THEN 0
-							WHEN (
-								SELECT COUNT(*)
-								FROM [OrderOverview] oo2
-								INNER JOIN [Product] p2 ON p2.Id = oo2.Product_Id
-								WHERE oo2.Order_Id = [Order].Id
-									AND oo2.Entry_Type IN (1, 4)
-									AND p2.StockItem = 1
-									AND (oo2.Is_Excluded IS NULL OR oo2.Is_Excluded = 0)
-									AND (oo2.Is_Excluded_From_Invoice IS NULL OR oo2.Is_Excluded_From_Invoice = 0)
-									AND oo2.Invoice_Id IS NULL
-									AND oo2.Qty > 0
-									AND (oo2.IsPackedAndStockAdjusted IS NULL OR oo2.IsPackedAndStockAdjusted = 0)
-							) = 0 THEN 0
-							ELSE 1
+							) THEN 0  -- No unpacked products = not ready for packing
+							-- Second check: Do any unpacked products have insufficient stock?
+							WHEN EXISTS (
+								SELECT 1
+								FROM [OrderOverview] oo
+								INNER JOIN [Product] p ON p.Id = oo.Product_Id
+								LEFT JOIN (
+									SELECT
+										ProductId,
+										SUM(ReceivedQty + ISNULL(AdjustedQty, 0)) as AvailableStock
+									FROM [WarehouseReceivedOrder]
+									GROUP BY ProductId
+								) stock ON stock.ProductId = oo.Product_Id
+								WHERE oo.Order_Id = [Order].Id
+									AND oo.Entry_Type IN (1, 4)
+									AND p.StockItem = 1
+									AND (oo.Is_Excluded IS NULL OR oo.Is_Excluded = 0)
+									AND (oo.Is_Excluded_From_Invoice IS NULL OR oo.Is_Excluded_From_Invoice = 0)
+									AND oo.Invoice_Id IS NULL
+									AND oo.Qty > 0
+									AND (oo.IsPackedAndStockAdjusted IS NULL OR oo.IsPackedAndStockAdjusted = 0)
+									AND oo.Qty > ISNULL(stock.AvailableStock, 0)
+							) THEN 0  -- Has unpacked products with insufficient stock = not enough
+							ELSE 1    -- Has unpacked products AND all have sufficient stock = enough
 						END
 					) = 1))
 
