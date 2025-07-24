@@ -248,33 +248,22 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
                                         if (customerObj != null)
                                         {
-                                            var phone = string.Empty;
-                                            var email = string.Empty;
-                                            if (!string.IsNullOrEmpty(customerObj.Phone))
-                                            {
-                                                var dialCode = string.IsNullOrEmpty(customerObj.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : customerObj.Phone_Dialcode;
-                                                phone = $"{dialCode}{customerObj.Phone}";
-                                            }
-
-                                            if (!string.IsNullOrEmpty(customerObj.Email))
-                                            {
-                                                email = customerObj.Email;
-                                            }
-
                                             ISmsServices _smsServices = new SmsServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _loggerManager, tenant);
-                                            ISmtpMailboxServices _smtpMailboxServices = new SmtpMailboxServices(_smtpConfiguration, _configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                                            
                                             DBRepository<ClickSendConfiguration> clickSendConfigurationRepository = new DBRepository<ClickSendConfiguration>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-
                                             var clickSendConfiguration = await clickSendConfigurationRepository.GetSingle(x => x.Id != 0);
                                             bool hasClickSendConfig = clickSendConfiguration != null && !string.IsNullOrEmpty(clickSendConfiguration.UserName) && !string.IsNullOrEmpty(clickSendConfiguration.Password);
 
 
                                             // sms send logic
-                                            if (hasClickSendConfig && !string.IsNullOrEmpty(smsContent))
+                                            if (hasClickSendConfig && !string.IsNullOrEmpty(customerObj.Phone) &&!string.IsNullOrEmpty(smsContent))
                                             {
+                                                var dialCode = string.IsNullOrEmpty(customerObj.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : customerObj.Phone_Dialcode;
+                                                var phoneWithDialCode = $"{dialCode}{customerObj.Phone}";
+
                                                 SmsSendModel smsSendModel = new SmsSendModel()
                                                 {
-                                                    PhoneNumbers = new List<string>() { phone },
+                                                    PhoneNumbers = new List<string>() { phoneWithDialCode },
                                                     SmsContent = smsContent,
                                                     ModuleId = (int)ModuleIdConstants.EQUIPMENT,
                                                     RecordId = equipment.Id
@@ -284,15 +273,17 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                             }
 
                                             // email sending
-                                            if (!string.IsNullOrEmpty(emailContent))
+                                            ISmtpMailboxServices _smtpMailboxServices = new SmtpMailboxServices(_smtpConfiguration, _configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                                            if (!string.IsNullOrEmpty(emailContent) && !string.IsNullOrEmpty(customerObj.Email))
                                             {
-                                                var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
-                                                var mailId = await MailSender.SendMailByApiKey(_smtpConfiguration, _smtpConfiguration.From, new List<string>() { email }, null, null, subject, emailContent, new List<AttachmentModel>());
+                                                var toAddress = new List<string>() { customerObj.Email };
+                                                var smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
+                                                var mailId = await MailSender.SendMailByApiKey(smtpConfiguration, smtpConfiguration.From, toAddress, null, null, subject, emailContent, new List<AttachmentModel>());
 
                                                 IMailHistoryTrackingServices mailHistoryTrackingServices = new MailHistoryTrackingServices(_configuration, _connectionStringProvider, _backgroundActionsManager, tenant);
 
                                                 //log the mail sent history
-                                                await mailHistoryTrackingServices.LogTracking((int)ModuleIdConstants.EQUIPMENT, equipment.Id, _smtpConfiguration.From, new List<string>() { email }, null, null, subject, emailContent, mailId, 0);
+                                                await mailHistoryTrackingServices.LogTracking((int)ModuleIdConstants.EQUIPMENT, equipment.Id, smtpConfiguration.From, toAddress, null, null, subject, emailContent, mailId, 0);
                                             }
                                         }
                                     }
