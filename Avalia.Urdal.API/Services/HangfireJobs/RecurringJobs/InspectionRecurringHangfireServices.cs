@@ -187,6 +187,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                         if (templateObj != null && templateObj.IsActive == true)
                         {
                             var notifyDaysBefore = templateObj.NotifyBefore != null && templateObj.NotifyBefore > 0 ? (int)templateObj.NotifyBefore : 30;
+                            notifyDaysBefore = 21;
                             var notificationDate = todaysDate.AddDays(notifyDaysBefore);
                             
                             DBRepository<EquipmentInspectionDetail> equipmentInspectionDetailRepo = new DBRepository<EquipmentInspectionDetail>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
@@ -256,7 +257,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
 
                                             // sms send logic
-                                            if (hasClickSendConfig && !string.IsNullOrEmpty(customerObj.Phone) &&!string.IsNullOrEmpty(smsContent))
+                                            if (hasClickSendConfig && !string.IsNullOrEmpty(customerObj.Phone) && !string.IsNullOrEmpty(smsContent))
                                             {
                                                 var dialCode = string.IsNullOrEmpty(customerObj.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : customerObj.Phone_Dialcode;
                                                 var phoneWithDialCode = $"{dialCode}{customerObj.Phone}";
