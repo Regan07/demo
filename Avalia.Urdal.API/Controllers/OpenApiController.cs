@@ -280,8 +280,9 @@ namespace Avalia.Urdal.API.Controllers
                 result.CommonSetting_CertificationBody = systemCertificate.CertificationBody;
                 result.InspectionCompanyLogo = systemCertificate.CertificateLogo;
             }
-            
+
             // #26643 - if DigiQuipId is not null and barcode is not null and length of barcode is not 7, then get the qr code from DigiQuip
+            result.QrCodeSource = string.Empty;
             if (!string.IsNullOrEmpty(result.DigiQuipId) && !string.IsNullOrEmpty(result.Barcode) && result.Barcode.Length != 7)
             {
                 IAzureStorageServices azureStorageServices = new AzureStorageServices(configuration, _connectionStringProvider, _backgroundActionsManager, mapper, _logger, _serviceScopeFactory, tenant);
