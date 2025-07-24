@@ -256,7 +256,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
 
                                             // sms send logic
-                                            if (hasClickSendConfig && !string.IsNullOrEmpty(customerObj.Phone) &&!string.IsNullOrEmpty(smsContent))
+                                            if (hasClickSendConfig && !string.IsNullOrEmpty(customerObj.Phone) && !string.IsNullOrEmpty(smsContent))
                                             {
                                                 var dialCode = string.IsNullOrEmpty(customerObj.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : customerObj.Phone_Dialcode;
                                                 var phoneWithDialCode = $"{dialCode}{customerObj.Phone}";
