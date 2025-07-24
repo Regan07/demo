@@ -20,7 +20,8 @@ namespace Avalia.Urdal.API.Services.Interfaces
 
         Task<List<Inspection>> CreateInspectionsFromOrder(List<Order> orders, int controltype_id, DateTime? inspectionDate, int? inspectionBy);
         Task<IEnumerable<EquipmentInspectionDetailViewModel>> ReadEquipmentInspectionDetails(int equipmentId);
-        Task<List<EquipmentInspectionDetailViewModel>> FilterInspecitonDetails(List<InspectionSettingFilter> filters, int equipmentId);
+        // Task<List<EquipmentInspectionDetailViewModel>> FilterInspecitonDetails(List<InspectionSettingFilter> filters, int equipmentId);
+        // Task<List<int>> FilterInspecitonDetailsOptimized(List<InspectionSettingFilter> filters);
         bool IsInspectionFilterApplied(List<InspectionSettingFilter> inspectionSettingFilters);
 
         Task<DateTime> CalculateNextInspectionDate(Equipment equipment, InspectionControlType inspectionControlType, DateTime inspectionDate);
