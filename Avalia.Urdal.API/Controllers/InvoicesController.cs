@@ -831,9 +831,15 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("create_invoice_from_order/{order_id}")]
-        public async Task<ActionResult<Invoice>> Create_Invoice(int order_id, bool include_hours_and_products, MultipleIntIds ids, bool isVippsPayment)
+        public async Task<ActionResult<Invoice>> Create_Invoice(int order_id, bool include_hours_and_products, MultipleIntIds ids, bool isVippsPayment, bool createRestOrder)
         {
             var invoice = await _invoiceServices.CreateInvoiceFromOrderOverview(order_id, include_hours_and_products, ids.ids, isVippsPayment);
+
+            // create rest order
+            if (invoice != null && createRestOrder)
+            {
+                await _orderServices.CreateRestOrderFromUninvoicedItems(order_id);
+            }
             return invoice;
         }
 

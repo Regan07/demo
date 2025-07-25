@@ -1,6 +1,7 @@
 ﻿using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.Extensions;
 using Newtonsoft.Json;
+using System;
 using System.Collections.Generic;
 
 namespace Avalia.Urdal.DAL.ViewModels
@@ -21,7 +22,7 @@ namespace Avalia.Urdal.DAL.ViewModels
         public int? InvoiceTo_Custom_Number { get; set; }
 
         public string CategoryName { get; set; }
-        
+
         public string TypeName { get; set; }
         public bool TypeIsRental { get; set; }
         public bool? Type_SetEndDateAsEmpty { get; set; }
@@ -30,7 +31,7 @@ namespace Avalia.Urdal.DAL.ViewModels
         public decimal? TypeDefaultHours { get; set; }
         public string TypeAvailableOrderTabs { get; set; }
         public string TypeAvailableOrderPanels { get; set; }
-        
+
         public string StatusName { get; set; }
         public string StatusColor { get; set; }
         public bool? Status_RestrictInvoiceCreation { get; set; }
@@ -75,6 +76,16 @@ namespace Avalia.Urdal.DAL.ViewModels
 
         public bool? OrderDetailReportExists { get; set; }
         public string InvoiceTo_OrganizationNumber { get; set; }
+        public int? RestCreatedFrom_Id { get; set; }
+        public string RestCreatedFrom_Number { get; set; }
+    }
 
+    public class RestOrderModel
+    {
+        public int Id { get; set; }
+        public int Number { get; set; }
+        public DateTime? Created_On { get; set; }
+        public int? Created_By { get; set; }
+        public string Created_By_Name { get; set; }
     }
 }
