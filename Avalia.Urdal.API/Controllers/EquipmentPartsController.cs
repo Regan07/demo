@@ -86,17 +86,20 @@ namespace Avalia.Urdal.API.Controllers
             {
                 for (int i = 0; i < list.Count; i++)
                 {
-                    if (!string.IsNullOrEmpty(list[i].Model) || !string.IsNullOrEmpty(list[i].Description) || !string.IsNullOrEmpty(list[i].SerialNumber))
+                    var equipmentPart = list[i];
+                    if ((equipmentPart.Model_Id != null && equipmentPart.Model_Id > 0) 
+                        || !string.IsNullOrEmpty(list[i].Description) 
+                        || !string.IsNullOrEmpty(list[i].SerialNumber))
                     {
-                        list[i].EquipmentId = id;
-                        var obj = new EquipmentPart();
-                        if (list[i].Id != 0)
+                        equipmentPart.EquipmentId = id;
+                        EquipmentPart obj = new EquipmentPart();
+                        if (equipmentPart.Id != 0)
                         {
-                            obj = await _commonManipulations.Update(list[i]);
+                            obj = await _commonManipulations.Update(equipmentPart);
                         }
                         else
                         {
-                            obj = await _commonManipulations.Add(list[i]);
+                            obj = await _commonManipulations.Add(equipmentPart);
                         }
                         result.Add(obj);
                     }
