@@ -121,4 +121,6 @@ BEGIN
 
     -- Clean up
     DROP TABLE #FilterCriteria;
+
+    EXEC sp_recompile P_FilterEquipmentInspectionDetails;
 END
