@@ -933,6 +933,15 @@ namespace Avalia.Urdal.DAL
             }
         }
 
+        public async Task<IEnumerable<int>> FilterEquipmentInspectionDetails(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                await _con.OpenAsync();
+                return await _con.QueryAsync<int>("P_FilterEquipmentInspectionDetails", parameters, commandType: CommandType.StoredProcedure);
+            }
+        }
+
         #endregion
 
         #region orderimage
