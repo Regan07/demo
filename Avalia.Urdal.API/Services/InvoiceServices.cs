@@ -594,7 +594,7 @@ namespace Avalia.Urdal.API.Services
                         }
 
                         // eFaktura - check valid postcode
-                        if (string.IsNullOrEmpty(customerAddressData.PostCode))
+                        if (string.IsNullOrEmpty(customerAddressData.PostCode) || !IsValidPostal(customerAddressData.PostCode))
                         {
                             customerDetailfields.Add(formatValidationErrorMessage(t_errCustomerDetails, t_custZip, customerData));
                             fieldDisabled = true;
@@ -651,7 +651,7 @@ namespace Avalia.Urdal.API.Services
                         }
 
                         // Edi - check valid postcode
-                        if (string.IsNullOrEmpty(customerData.PostCode))
+                        if (string.IsNullOrEmpty(customerData.PostCode) || !IsValidPostal(customerData.PostCode))
                         {
                             customerDetailfields.Add(formatValidationErrorMessage(t_errCustomerDetails, t_custZip, customerData));
                             fieldDisabled = true;
@@ -4490,6 +4490,12 @@ namespace Avalia.Urdal.API.Services
         {
             // Accepts formats like +474712345678
             string pattern = @"^\+\d{6,}$";
+            return Regex.IsMatch(input, pattern);
+        }
+
+        public static bool IsValidPostal(string input)
+        {
+            string pattern = @"^\d+$";
             return Regex.IsMatch(input, pattern);
         }
     }
