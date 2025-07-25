@@ -59,4 +59,6 @@ BEGIN
     FROM EquipmentDetailType epd
     left JOIN  EquipmentDetail ed ON epd.EquipmentDetailId = ed.Id
     DROP TABLE #TempFilter;
+
+    EXEC sp_recompile P_GetFilteredEquipmentDetails
 END;
