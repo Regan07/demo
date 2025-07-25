@@ -88,7 +88,8 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     var equipmentPart = list[i];
                     if ((equipmentPart.Model_Id != null && equipmentPart.Model_Id > 0) 
-                        || !string.IsNullOrEmpty(list[i].Description) 
+                        || !string.IsNullOrEmpty(list[i].Type)
+                        || !string.IsNullOrEmpty(list[i].Description)
                         || !string.IsNullOrEmpty(list[i].SerialNumber))
                     {
                         equipmentPart.EquipmentId = id;
