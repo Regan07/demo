@@ -2680,7 +2680,8 @@ namespace Avalia.Urdal.API.Services
         }
 
         public async Task<Order> CreateOrder(CreateOrderModel model, int equipment_id, int building_id, string from_module,
-                                                    bool isfromequipmentrental, bool isfrompartialcredit = false, int clonedorder = 0, string selectedequipments = "", bool includeEquipmentProducts = true)
+                                                    bool isfromequipmentrental, bool isfrompartialcredit = false, int clonedorder = 0, string selectedequipments = "", bool includeEquipmentProducts = true,
+                                                    bool isRestOrder = false)
         {
             Order obj = JsonConvert.DeserializeObject<Order>(JsonConvert.SerializeObject(model));
             var blacklistedCustomer = await checkCustomerBlackListed(obj.CustomerId);
@@ -3120,7 +3121,7 @@ namespace Avalia.Urdal.API.Services
             }
 
             //do auto add products
-            if (!isfrompartialcredit && from_module != "servicecontracts" && clonedorder == 0)
+            if (!isfrompartialcredit && from_module != "servicecontracts" && clonedorder == 0 && !isRestOrder)
             {
                 if (buildingObj == null && building_id != 0)
                 {
@@ -3152,7 +3153,8 @@ namespace Avalia.Urdal.API.Services
                     orderEquipment.Equipment_Id = equipment.Id;
                     orderEquipment = await _orderEquipmentsRepository.Add(orderEquipment);
 
-                    if (includeEquipmentProducts && !equipment.AvailableForRental) {
+                    if (includeEquipmentProducts && !equipment.AvailableForRental)
+                    {
                         //include the equipment products to orderoverview
                         var allProducts = await _productsRepository.GetAllWithProjection<DTO_ProductSimplifiedModelWithPriceAndSupplierId>();
                         await _orderOverviewServices.AddProductsToOrderFromEquipment(equipment.Id, newObj.Id, allProducts.ToList(), userId, isfromequipmentrental);
@@ -3345,7 +3347,7 @@ namespace Avalia.Urdal.API.Services
                 restOrder.RestCreatedFrom = originalOrder.Id;
 
                 var orderSaveModel = JsonConvert.DeserializeObject<CreateOrderModel>(JsonConvert.SerializeObject(restOrder));
-                restOrder = await CreateOrder(orderSaveModel, 0, 0, null, false);
+                restOrder = await CreateOrder(orderSaveModel, 0, 0, null, false, false, 0, string.Empty, false, true);
 
                 if (restOrder == null || restOrder.Id == 0)
                 {
