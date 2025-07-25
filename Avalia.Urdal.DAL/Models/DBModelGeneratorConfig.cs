@@ -6507,6 +6507,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual decimal? Progress { get; set; }
         public virtual int? UnInvoicedRowsCount { get; set; }
         public virtual int? TicketId { get; set; }
+        public virtual int? RestCreatedFrom { get; set; }
     }
 
     /// <summary>

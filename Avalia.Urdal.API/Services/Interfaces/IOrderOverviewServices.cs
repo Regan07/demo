@@ -84,5 +84,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task SyncDeviationEntries(List<OrderOverview> items);
         Task<List<OrderOverview>> BulkAddOrUpdateOrderOverview(int order_id, List<OrderOverview> items, bool singleRecordUpdate);
         Task<List<ProformaInvoiceWithPackingHistoryViewModel>> GetOrderOverviewWithPackingHistory(int orderId, List<int> orderOverviewIds);
+        Task<int> GetNextPackingListNumber();
     }
 }
