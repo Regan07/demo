@@ -112,7 +112,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             paginationRequest.rowsPerPage = equipmentsCount;
             paginationRequest.page = 1;
             //
-            var parameters = GetPaginateParameters(tenant, paginationRequest);
+            var parameters = await GetPaginateParameters(tenant.DBName, paginationRequest);
             var list = await _dBProcedureRepository.PaginateEquipments(parameters);
 
             return list;
@@ -1121,8 +1121,10 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             Hangfire.BackgroundJob.Enqueue(() => ImportEquipmentsInBackground(tenant, userId, filePath));
         }
 
-        public DynamicParameters GetPaginateParameters(Tenant tenant, EquipmentPaginationRequest paginationRequest)
+        public async Task<DynamicParameters> GetPaginateParameters(string dbName, EquipmentPaginationRequest paginationRequest)
         {
+            var tenant = await getTenantByDbName(dbName);
+
             string searchTerm = string.Empty;
             string sortOrder = paginationRequest.descending ? "DESC" : "ASC";//0 - ASC , 1 - DESC
 
@@ -1143,7 +1145,6 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             parameters.Add("@search", searchTerm);
             parameters.Add("@offset", offset);
             parameters.Add("@limit", rowsPerPage + 1);
-
 
             if (string.IsNullOrEmpty(paginationRequest.sortBy)) paginationRequest.sortBy = "number";
 
@@ -1214,6 +1215,8 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             parameters.Add("@status", paginationRequest.Status ?? -1);
             parameters.Add("@number", string.IsNullOrEmpty(paginationRequest.Number) ? string.Empty : paginationRequest.Number);
 
+
+            IDBProcedureRepository _dBProcedureRepository = new DBProcedureRepository(_configuration, _connectionStringProvider, tenant);
 
             // InspectionStatuses filter
             var InspectionStatuses = string.Empty;
@@ -1290,13 +1293,11 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
             if (paginationRequest.DetailFilters != null && paginationRequest.DetailFilters.Any())
             {
-                IDBProcedureRepository _dBProcedureRepository = new DBProcedureRepository(_configuration, _connectionStringProvider, tenant);
-
                 DynamicParameters parameters1 = new DynamicParameters();
                 var detailsFiltersJson = JsonConvert.SerializeObject(paginationRequest.DetailFilters, Formatting.None);
 
                 parameters1.Add("@JsonFilter", detailsFiltersJson);
-                var equipmentDetails = _dBProcedureRepository.GetFilteredEquipmentDetails(parameters1).Result;
+                var equipmentDetails = await _dBProcedureRepository.GetFilteredEquipmentDetails(parameters1);
 
                 if (equipmentDetails != null && equipmentDetails.Any())
                 {
@@ -1322,38 +1323,23 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             // pass the ids param to next filter
             ids = paginationRequest.Ids != null && paginationRequest.Ids.Any() ? JsonConvert.SerializeObject(paginationRequest.Ids) : string.Empty;
 
-            if (paginationRequest.InspectionFilters != null && paginationRequest.InspectionFilters.Any())
+            var filteredEquipmentIds = await filterEquipmentInspecitonDetailsOptimized(tenant, paginationRequest.InspectionFilters);
+            if (filteredEquipmentIds == null)
             {
-                var filterInspectionEquipments = filterInspecitonDetails(tenant, paginationRequest.InspectionFilters).Result;
-                if (filterInspectionEquipments == null)
+                // no filter applied
+            }
+            else
+            {
+                inspectionFilterApplied = true;
+                if (filteredEquipmentIds != null && filteredEquipmentIds.Any())
                 {
-                    // no filter applied
+                    paginationRequest.Ids.AddRange(filteredEquipmentIds);
                 }
                 else
                 {
-                    inspectionFilterApplied = true;
-                    if (filterInspectionEquipments != null && filterInspectionEquipments.Any())
-                    {
-                        paginationRequest.Ids.AddRange(filterInspectionEquipments);
-                    }
-                    else
-                    {
-                        // no record should returned
-                    }
+                    // no record should returned - add impossible equipment ID to return empty result
+                    // paginationRequest.Ids.Add(-1);
                 }
-                //DynamicParameters parameters2 = new DynamicParameters();
-                //var inspectionSettingsFiltersJson = JsonConvert.SerializeObject(paginationRequest.InspectionFilters, Formatting.None);
-
-                //parameters2.Add("@JsonFilter", inspectionSettingsFiltersJson);
-                //parameters2.Add("@ids", ids);
-                //var inspectionSettings = _dBProcedureRepository.GetFilteredEquipmentInspectionDetails(parameters2).Result;
-
-                //if (inspectionSettings != null && inspectionSettings.Any())
-                //{
-                //    var equipmentIds = inspectionSettings.Select(x => x.EquipmentId).Distinct().ToList();
-
-                //    paginationRequest.Ids.AddRange(equipmentIds);
-                //}
             }
 
             ids = paginationRequest.Ids != null && paginationRequest.Ids.Any() ? JsonConvert.SerializeObject(paginationRequest.Ids) : string.Empty;
@@ -1366,78 +1352,124 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             return parameters;
         }
 
-        private async Task<List<int>> filterInspecitonDetails(Tenant tenant, List<InspectionSettingFilter> filters)
+        public async Task<List<int>> filterEquipmentInspecitonDetailsOptimized(Tenant tenant, List<InspectionSettingFilter> filters)
         {
-            IDBProcedureRepository _dBProcedureRepository = new DBProcedureRepository(_configuration, _connectionStringProvider, tenant);
-
-            var allInspectionDetails = await _dBProcedureRepository.ReadEquipmentInspectionDetails(0);
-
-            bool controlTypeFilterApplied = false;
-
-            var filteredEquipments = new Dictionary<int, List<int>>();
-            var equipmentIds = new List<int>();
-            foreach (var filter in filters)
-            {
-                var controlTypeRecords = allInspectionDetails.Where(x => x.ControlTypeId == filter.InspectionControlTypeId);
-                if (controlTypeRecords != null && controlTypeRecords.Any())
-                {
-                    if (filter.NextVisitFrom != null || filter.NextVisitTo != null)
-                    {
-                        controlTypeFilterApplied = true;
-                        filter.IsFilterApplied = true;
-                        if (filter.NextVisitFrom != null)
-                        {
-                            controlTypeRecords = controlTypeRecords.Where(x => x.CalculatedNextVisitDate != null
-                                            && x.CalculatedNextVisitDate.Value.Date >= filter.NextVisitFrom.Value.Date);
-                        }
-                        if (filter.NextVisitTo != null)
-                        {
-                            controlTypeRecords = controlTypeRecords.Where(x => x.CalculatedNextVisitDate != null
-                                            && x.CalculatedNextVisitDate.Value.Date <= filter.NextVisitTo.Value.Date);
-                        }
-                    }
-
-
-                    if (filter.LastVisitFrom != null || filter.LastVisitTo != null)
-                    {
-                        controlTypeFilterApplied = true;
-                        filter.IsFilterApplied = true;
-                        if (filter.LastVisitFrom != null)
-                        {
-                            controlTypeRecords = controlTypeRecords.Where(x => x.CalculatedLastVisitDate != null
-                                            && x.CalculatedLastVisitDate.Value.Date >= filter.LastVisitFrom.Value.Date);
-                        }
-                        if (filter.LastVisitTo != null)
-                        {
-                            controlTypeRecords = controlTypeRecords.Where(x => x.CalculatedLastVisitDate != null
-                                            && x.CalculatedLastVisitDate.Value.Date <= filter.LastVisitTo.Value.Date);
-                        }
-                    }
-
-                    if (filter.InspectionStatus != null && filter.InspectionStatus.Any())
-                    {
-                        controlTypeFilterApplied = true;
-                        filter.IsFilterApplied = true;
-                        controlTypeRecords = controlTypeRecords.Where(x => !string.IsNullOrEmpty(x.Status) && filter.InspectionStatus.Contains(x.Status));
-                    }
-
-                    if (filter.IsFilterApplied == true && controlTypeRecords != null && controlTypeRecords.Any())
-                    {
-                        // filter.FilteredEquipmentIds = new List<int>() { };
-                        equipmentIds.AddRange(controlTypeRecords.Select(x => x.EquipmentId));
-                    }
-                }
-            }
-
-            if (controlTypeFilterApplied)
-            {
-                return equipmentIds;
-            }
-            else
+            if (filters == null || !filters.Any())
             {
                 return null;
             }
+
+            DynamicParameters parameters = new DynamicParameters();
+
+            // Build the filter parameters for database-level filtering
+            var controlTypeFilters = new List<object>();
+
+            foreach (var filter in filters)
+            {
+                if ((filter.NextVisitFrom != null || filter.NextVisitTo != null) ||
+                    (filter.LastVisitFrom != null || filter.LastVisitTo != null) ||
+                    (filter.InspectionStatus != null && filter.InspectionStatus.Any()))
+                {
+                    var filterObj = new
+                    {
+                        InspectionControlTypeId = filter.InspectionControlTypeId ?? 0,
+                        NextVisitFrom = filter.NextVisitFrom?.ToString("yyyy-MM-dd") ?? "1950-01-01",
+                        NextVisitTo = filter.NextVisitTo?.ToString("yyyy-MM-dd") ?? "9999-01-01",
+                        LastVisitFrom = filter.LastVisitFrom?.ToString("yyyy-MM-dd") ?? "1950-01-01",
+                        LastVisitTo = filter.LastVisitTo?.ToString("yyyy-MM-dd") ?? "9999-01-01",
+                        InspectionStatus = JsonConvert.SerializeObject(filter.InspectionStatus ?? new List<string>()) // Pass as array for JSON
+                    };
+                    controlTypeFilters.Add(filterObj);
+                }
+            }
+
+            if (!controlTypeFilters.Any())
+            {
+                return null;
+            }
+
+            // Serialize the filters to JSON for the stored procedure
+            string filtersJson = Newtonsoft.Json.JsonConvert.SerializeObject(controlTypeFilters);
+            parameters.Add("@filtersJson", filtersJson);
+
+            IDBProcedureRepository _dBProcedureRepository = new DBProcedureRepository(_configuration, _connectionStringProvider, tenant);
+            var equipmentIds = await _dBProcedureRepository.FilterEquipmentInspectionDetails(parameters);
+
+            return equipmentIds?.ToList() ?? new List<int>();
         }
+
+        //private async Task<List<int>> filterInspecitonDetails(Tenant tenant, List<InspectionSettingFilter> filters)
+        //{
+        //    IDBProcedureRepository _dBProcedureRepository = new DBProcedureRepository(_configuration, _connectionStringProvider, tenant);
+
+        //    var allInspectionDetails = await _dBProcedureRepository.ReadEquipmentInspectionDetails(0);
+
+        //    bool controlTypeFilterApplied = false;
+
+        //    var filteredEquipments = new Dictionary<int, List<int>>();
+        //    var equipmentIds = new List<int>();
+        //    foreach (var filter in filters)
+        //    {
+        //        var controlTypeRecords = allInspectionDetails.Where(x => x.ControlTypeId == filter.InspectionControlTypeId);
+        //        if (controlTypeRecords != null && controlTypeRecords.Any())
+        //        {
+        //            if (filter.NextVisitFrom != null || filter.NextVisitTo != null)
+        //            {
+        //                controlTypeFilterApplied = true;
+        //                filter.IsFilterApplied = true;
+        //                if (filter.NextVisitFrom != null)
+        //                {
+        //                    controlTypeRecords = controlTypeRecords.Where(x => x.CalculatedNextVisitDate != null
+        //                                    && x.CalculatedNextVisitDate.Value.Date >= filter.NextVisitFrom.Value.Date);
+        //                }
+        //                if (filter.NextVisitTo != null)
+        //                {
+        //                    controlTypeRecords = controlTypeRecords.Where(x => x.CalculatedNextVisitDate != null
+        //                                    && x.CalculatedNextVisitDate.Value.Date <= filter.NextVisitTo.Value.Date);
+        //                }
+        //            }
+
+
+        //            if (filter.LastVisitFrom != null || filter.LastVisitTo != null)
+        //            {
+        //                controlTypeFilterApplied = true;
+        //                filter.IsFilterApplied = true;
+        //                if (filter.LastVisitFrom != null)
+        //                {
+        //                    controlTypeRecords = controlTypeRecords.Where(x => x.CalculatedLastVisitDate != null
+        //                                    && x.CalculatedLastVisitDate.Value.Date >= filter.LastVisitFrom.Value.Date);
+        //                }
+        //                if (filter.LastVisitTo != null)
+        //                {
+        //                    controlTypeRecords = controlTypeRecords.Where(x => x.CalculatedLastVisitDate != null
+        //                                    && x.CalculatedLastVisitDate.Value.Date <= filter.LastVisitTo.Value.Date);
+        //                }
+        //            }
+
+        //            if (filter.InspectionStatus != null && filter.InspectionStatus.Any())
+        //            {
+        //                controlTypeFilterApplied = true;
+        //                filter.IsFilterApplied = true;
+        //                controlTypeRecords = controlTypeRecords.Where(x => !string.IsNullOrEmpty(x.Status) && filter.InspectionStatus.Contains(x.Status));
+        //            }
+
+        //            if (filter.IsFilterApplied == true && controlTypeRecords != null && controlTypeRecords.Any())
+        //            {
+        //                // filter.FilteredEquipmentIds = new List<int>() { };
+        //                equipmentIds.AddRange(controlTypeRecords.Select(x => x.EquipmentId));
+        //            }
+        //        }
+        //    }
+
+        //    if (controlTypeFilterApplied)
+        //    {
+        //        return equipmentIds;
+        //    }
+        //    else
+        //    {
+        //        return null;
+        //    }
+        //}
 
         [AutomaticRetry(Attempts = 0)]
         public async Task ImportEquipmentsInBackground(Tenant tenant, int userId, string filePath)
