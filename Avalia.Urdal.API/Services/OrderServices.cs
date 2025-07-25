@@ -2680,7 +2680,8 @@ namespace Avalia.Urdal.API.Services
         }
 
         public async Task<Order> CreateOrder(Order obj, int equipment_id, int building_id, string from_module,
-                                                    bool isfromequipmentrental, bool isfrompartialcredit = false, int clonedorder = 0, string selectedequipments = "", bool includeEquipmentProducts = true)
+                                                    bool isfromequipmentrental, bool isfrompartialcredit = false, int clonedorder = 0, string selectedequipments = "",
+                                                    bool includeEquipmentProducts = true, bool isRestOrder = false)
         {
             var blacklistedCustomer = await checkCustomerBlackListed(obj.CustomerId);
             if (blacklistedCustomer)
@@ -3101,7 +3102,7 @@ namespace Avalia.Urdal.API.Services
             }
 
             //do auto add products
-            if (!isfrompartialcredit && from_module != "servicecontracts" && clonedorder == 0)
+            if (!isfrompartialcredit && from_module != "servicecontracts" && clonedorder == 0 && !isRestOrder)
             {
                 if (buildingObj == null && building_id != 0)
                 {
@@ -3122,7 +3123,7 @@ namespace Avalia.Urdal.API.Services
                     orderEquipment.Equipment_Id = equipment_id;
                     orderEquipment = await _orderEquipmentsRepository.Add(orderEquipment);
 
-                    if(includeEquipmentProducts && !equipment.AvailableForRental)
+                    if (includeEquipmentProducts && !equipment.AvailableForRental)
                     {
                         //include the equipment products to orderoverview
                         var allProducts = await _productsRepository.GetAllWithProjection<DTO_ProductSimplifiedModelWithPriceAndSupplierId>();
@@ -3314,7 +3315,7 @@ namespace Avalia.Urdal.API.Services
                 restOrder.ShopifyId = null;
                 restOrder.RestCreatedFrom = originalOrder.Id;
 
-                restOrder = await CreateOrder(restOrder, 0, 0, null, false);
+                restOrder = await CreateOrder(restOrder, 0, 0, null, false, false, 0, string.Empty, false, true);
 
                 if (restOrder == null || restOrder.Id == 0)
                 {
