@@ -4524,6 +4524,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string SharePoint_Id { get; set; }
         public virtual string SharePoint_Link { get; set; }
         public virtual string AzureSharePath { get; set; }
+        public virtual bool? UseMermaidDiagram { get; set; }
+        public virtual string MermaidDiagram { get; set; }
     }
 
     /// <summary>
