@@ -92,9 +92,9 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
                         continue;
                     }
 
-
-                    var oldValue = property.GetValue(oldObj)?.ToString();
-                    var newValue = property.GetValue(newObj)?.ToString();
+                    // Handle DateTime properties with consistent formatting
+                    var oldValue = GetConsistentStringValue(property.GetValue(oldObj));
+                    var newValue = GetConsistentStringValue(property.GetValue(newObj));
 
                     if (!Equals(oldValue, newValue))
                     {
@@ -246,6 +246,39 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
                                 END";
 
             return query;
+        }
+
+        private string GetConsistentStringValue(object value)
+        {
+            if (value == null)
+            {
+                return null;
+            }
+
+            // Handle DateTime and DateTime? with consistent formatting
+            if (value is DateTime dateTime)
+            {
+                return dateTime.ToString("dd.MM.yyyy HH:mm", System.Globalization.CultureInfo.InvariantCulture);
+            }
+
+            if (value is DateTime?)
+            {
+                var nullableDateTime = (DateTime?)value;
+                if (nullableDateTime.HasValue)
+                {
+                    return nullableDateTime.Value.ToString("dd.MM.yyyy HH:mm", System.Globalization.CultureInfo.InvariantCulture);
+                }
+                return null;
+            }
+
+            // Handle other numeric types with invariant culture to avoid locale-specific formatting
+            if (value is decimal || value is double || value is float)
+            {
+                return value.ToString();
+            }
+
+            // For all other types, use default ToString()
+            return value.ToString();
         }
     }
 }

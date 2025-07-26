@@ -162,7 +162,7 @@ namespace Avalia.Urdal.API.Controllers
             WarehouseOrderPaginationRequest paginationRequest)
         {
             var myWarehouses = await warehousServices.GetMyWarehouses();
-            if (myWarehouses != null && myWarehouses.Count() > 0)
+            if (myWarehouses != null && myWarehouses.Any())
             {
                 if (paginationRequest.rowsPerPage <= 0) paginationRequest.rowsPerPage = Int32.MaxValue - 1; // for safety
 
@@ -244,7 +244,7 @@ namespace Avalia.Urdal.API.Controllers
             WarehouseOrderPaginationRequest paginationRequest)
         {
             var myWarehouses = await warehousServices.GetMyWarehouses();
-            if (myWarehouses != null && myWarehouses.Count() > 0)
+            if (myWarehouses != null && myWarehouses.Any())
             {
                 var parameters = constructProductPaginationParams(paginationRequest, myWarehouses);
                 return await _dBProcedureRepository.GetWarehouseOrdersPaginationCount(parameters);
@@ -269,8 +269,20 @@ namespace Avalia.Urdal.API.Controllers
 
             var parameters = new DynamicParameters();
             parameters.Add("@search", searchTerm);
-            parameters.Add("@status", paginationRequest.status ?? string.Empty);
-            parameters.Add("@type", paginationRequest.type ?? string.Empty);
+            var statusFilter = string.Empty;
+            if (paginationRequest.status != null && paginationRequest.status.Any())
+            {
+                statusFilter = JsonConvert.SerializeObject(paginationRequest.status);
+            }
+            parameters.Add("@status", statusFilter);
+
+            var typeFilter = string.Empty;
+            if (paginationRequest.type != null && paginationRequest.type.Any())
+            {
+                typeFilter = JsonConvert.SerializeObject(paginationRequest.type);
+            }
+
+            parameters.Add("@type", typeFilter);
 
             string ids = string.Empty;
             if (paginationRequest.ids != null && paginationRequest.ids.Any())
@@ -293,7 +305,7 @@ namespace Avalia.Urdal.API.Controllers
 
             /* Warehouse ids pass */
             var warehouseIds = new List<int>();
-            if (myWarehouses != null && myWarehouses.Count() > 0)
+            if (myWarehouses != null && myWarehouses.Any())
             {
                 warehouseIds = myWarehouses.Select(x => x.Id).ToList();
             }
@@ -311,7 +323,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             var results = new List<WarehouseOrderPaginationModel>();
             var myWarehouses = await warehousServices.GetMyWarehouses();
-            if (myWarehouses != null && myWarehouses.Count() > 0)
+            if (myWarehouses != null && myWarehouses.Any())
             {
                 paginationRequest.page = 1;
                 paginationRequest.rowsPerPage = -1;
@@ -319,7 +331,7 @@ namespace Avalia.Urdal.API.Controllers
                 var parameters = constructProductPaginationParams(paginationRequest, myWarehouses);
 
                 var response = await _dBProcedureRepository.PaginateWarehouseOrders(parameters);
-                if (response != null && response.Count() > 0)
+                if (response != null && response.Any())
                 {
                     results = response.ToList();
                 }
