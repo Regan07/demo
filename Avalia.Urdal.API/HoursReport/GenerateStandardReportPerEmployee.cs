@@ -589,16 +589,16 @@ namespace Avalia.Urdal.API.TimeSheetReportServices
 
                 foreach (var item in records)
                 {
-                    //Employee row
-                    row++;
-                    var projectCell = worksheet.Cells[$"A{row}:{_excelColumns[columns.Count - 1]}{row}"];
-                    projectCell.Merge = true;
-                    projectCell.Value = $"{employeename_transText}: {item.EmployeeName}";
-                    Color colFromHex = ColorTranslator.FromHtml("#354759");
-                    Color textColFromHex = ColorTranslator.FromHtml("#ffffff");
-                    projectCell.Style.Fill.PatternType = ExcelFillStyle.Solid;
-                    projectCell.Style.Fill.BackgroundColor.SetColor(colFromHex);
-                    projectCell.Style.Font.Color.SetColor(textColFromHex);
+                    ////Employee row
+                    //row++;
+                    //var projectCell = worksheet.Cells[$"A{row}:{_excelColumns[columns.Count - 1]}{row}"];
+                    //projectCell.Merge = true;
+                    //projectCell.Value = $"{employeename_transText}: {item.EmployeeName}";
+                    //Color colFromHex = ColorTranslator.FromHtml("#354759");
+                    //Color textColFromHex = ColorTranslator.FromHtml("#ffffff");
+                    //projectCell.Style.Fill.PatternType = ExcelFillStyle.Solid;
+                    //projectCell.Style.Fill.BackgroundColor.SetColor(colFromHex);
+                    //projectCell.Style.Font.Color.SetColor(textColFromHex);
 
                     decimal orderSum = 0;
                     decimal invoiceSum = 0;
@@ -790,6 +790,11 @@ namespace Avalia.Urdal.API.TimeSheetReportServices
                             object value = string.Empty;
                             switch (columns[i])
                             {
+                                case "employeename":
+                                    {
+                                        value = item.EmployeeName;
+                                    }
+                                    break;
                                 case "amount":
                                     {
                                         var totalAmount = Math.Round(order.Hours.Sum(x => x.Amount) ?? 0, 2, MidpointRounding.AwayFromZero);
@@ -835,6 +840,11 @@ namespace Avalia.Urdal.API.TimeSheetReportServices
                         object value = string.Empty;
                         switch (columns[i])
                         {
+                            case "employeename":
+                                {
+                                    value = item.EmployeeName;
+                                }
+                                break;
                             case "amount":
                                 {
                                     orderSum = Math.Round(orderSum, 2, MidpointRounding.AwayFromZero);
