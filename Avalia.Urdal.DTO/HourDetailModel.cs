@@ -69,6 +69,7 @@ namespace Avalia.Urdal.DTO
         public string OrderProjectName { get; set; }
         public int? OrderProjectId { get; set; }
         public bool OrderHasIncompleteChecklists { get; set; }
+        public bool? StoppedBySystem { get; set; }
 
     }
 }

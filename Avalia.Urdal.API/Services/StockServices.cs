@@ -1008,6 +1008,7 @@ namespace Avalia.Urdal.API.Services
         public async Task<List<ProductUsageResponse>> GetProductUsageData(ProductUsageReportRequestModel reportRequestModel)
         {
             List<int> groupIds = reportRequestModel.ProductGroupIds;
+            List<int> warehouseIds = reportRequestModel.WarehouseIds;
 
             var unitMatrices = await _unitMatrixManipulations.GetAll();
             var getProducts = await _productManipulations.GetMultipleWithProjection<DTO_ProductSimplifiedModelWithNameAndGroupId>(x => x.StockItem == true);
@@ -1070,6 +1071,16 @@ namespace Avalia.Urdal.API.Services
                 var getProduct = getProducts.FirstOrDefault(x => x.Id == productId);
                 var getSaleUnit = unitMatrices.FirstOrDefault(x => x.ProductId == productId && x.IsSaleUnit == true);
                 var getUnits = unitMatrices.Where(x => x.ProductId == productId && x.IsSupplier == true).ToList();
+
+                if (getProduct != null && warehouseIds != null && warehouseIds.Count > 0)
+                {
+                    var getItem = item.First();
+                    if (getItem != null && !warehouseIds.Contains(getItem.WarehouseId))
+                    {
+                        continue;
+                    }
+                }
+
                 if (getUnits != null && getUnits.Any())
                 {
                     var currentReceivedItems = allReceivedOrderItems.Where(x => x.ProductId == productId).ToList();

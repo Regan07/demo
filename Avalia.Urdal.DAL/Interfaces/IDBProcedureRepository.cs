@@ -117,6 +117,7 @@ namespace Avalia.Urdal.DAL.Interfaces
 
         Task<IEnumerable<DTO_OrderOverviewSimplifiedModelForStockListPage>> GetOrderOverviewForStockListPage(List<int> productIds = null, List<int> warehouseIds = null, List<int> locationIds = null);
         Task<IEnumerable<EquipmentInspectionDetailViewModel>> ReadEquipmentInspectionDetails(int equipmentId);
+        Task<IEnumerable<int>> FilterEquipmentInspectionDetails(DynamicParameters parameters);
 
         #region WarehouseProcedures
 
@@ -207,5 +208,7 @@ namespace Avalia.Urdal.DAL.Interfaces
         Task<List<ProductStockSummary>> GetTotalStockByProduct(List<int> productIds);
         Task<int> UpsertOrderForShopify(long shopifyId, int orderNumber);
         Task<int> UpsertCustomerForShopify(long shopifyId);
+        Task<IEnumerable<EquipmentWithLastInspectionReportResult>> GetEquipmentWithLastInspectionReport(DynamicParameters parameters);
+        Task<IEnumerable<InspectionReportResult>> GetInspectionReport(DynamicParameters parameters);
     }
 }

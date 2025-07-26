@@ -2260,3 +2260,78 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'folde
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'folderName', N'checklists', N'Checklists folder', N'Checklists folder', N'Checklists folder', N'Checklists folder')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'clickSend' AND [Key] = 'ownNumberInfo')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'clickSend', N'ownNumberInfo', N'Config your own number at ClickSend', N'Config your own number at ClickSend', N'Config your own number at ClickSend', N'Config your own number at ClickSend')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'clickSend' AND [Key] = 'displayName')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'clickSend', N'displayName', N'Display name', N'Display name', N'Display name', N'Display name')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'clickSend' AND [Key] = 'displayNamePlaceholder')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'clickSend', N'displayNamePlaceholder', N'Enter display name for SMS sender', N'Enter display name for SMS sender', N'Enter display name for SMS sender', N'Enter display name for SMS sender')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'clickSend' AND [Key] = 'requestOtp')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'clickSend', N'requestOtp', N'Request OTP', N'Request OTP', N'Request OTP', N'Request OTP')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'clickSend' AND [Key] = 'otpSent')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'clickSend', N'otpSent', N'OTP sent to your phone.', N'OTP sent to your phone.', N'OTP sent to your phone.', N'OTP sent to your phone.')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'verify')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'verify', N'Verify', N'Verify', N'Verify', N'Verify')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'clickSend' AND [Key] = 'somethingWrongWhileRequestingOTP')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'clickSend', N'somethingWrongWhileRequestingOTP', N'Something went wrong while sending the OTP!', N'Something went wrong while sending the OTP!', N'Something went wrong while sending the OTP!', N'Something went wrong while sending the OTP!')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'clickSend' AND [Key] = 'verifiedSuccess')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'clickSend', N'verifiedSuccess', N'Verification completed successfully. All subsequent messages will be sent to your registered mobile number.', N'Verification completed successfully. All subsequent messages will be sent to your registered mobile number.', N'Verification completed successfully. All subsequent messages will be sent to your registered mobile number.', N'Verification completed successfully. All subsequent messages will be sent to your registered mobile number.')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'clickSend' AND [Key] = 'somethingWrongWhenVerification')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'clickSend', N'somethingWrongWhenVerification', N'Something went wrong while sending the OTP!', N'Something went wrong while sending the OTP!', N'Something went wrong while sending the OTP!', N'Something went wrong while sending the OTP!')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'clickSend' AND [Key] = 'resendOtp')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'clickSend', N'resendOtp', N'Resend OTP', N'Resend OTP', N'Resend OTP', N'Resend OTP')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'clickSend' AND [Key] = 'approachingExpiryIn')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'clickSend', N'approachingExpiryIn', N'Own number verification expires in {days} days. Re-verify to keep sending from your number.', N'Own number verification expires in {days} days. Re-verify to keep sending from your number.', N'Own number verification expires in {days} days. Re-verify to keep sending from your number.', N'Own number verification expires in {days} days. Re-verify to keep sending from your number.')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'clickSend' AND [Key] = 'configuredSuccess')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'clickSend', N'configuredSuccess', N'Your number is set at ClickSend. Messages will be sent from it.', N'Your number is set at ClickSend. Messages will be sent from it.', N'Your number is set at ClickSend. Messages will be sent from it.', N'Your number is set at ClickSend. Messages will be sent from it.')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'clickSend' AND [Key] = 'verificationExpired')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'clickSend', N'verificationExpired', N'Verification expired. Re-verify to use your own number for sending.', N'Verification expired. Re-verify to use your own number for sending.', N'Verification expired. Re-verify to use your own number for sending.', N'Verification expired. Re-verify to use your own number for sending.')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'sms' AND [Key] = 'senderDefault')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'sms', N'senderDefault', N'Default sender', N'Default sender', N'Default sender', N'Default sender')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'sms' AND [Key] = 'senderOwn')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'sms', N'senderOwn', N'Send from own number', N'Send from own number', N'Send from own number', N'Send from own number')
+END;

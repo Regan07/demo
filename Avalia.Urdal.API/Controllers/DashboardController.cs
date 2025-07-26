@@ -273,5 +273,17 @@ namespace Avalia.Urdal.API.Controllers
             if (year == 0) year = DateTime.Now.Year;
             return await _budgetService.GetProjectsBudgetDashboardOverview(year);
         }
+
+        [HttpGet]
+        [Route("get_order_totals/{orderId}")]
+        public async Task<ActionResult<WRepOrderTotals>> GetOrderTotals(
+            [FromServices] IDBRepository<WRepOrderTotals> orderTotalsRepository,
+            int orderId)
+        {
+            var orderTotals = await orderTotalsRepository.GetSingle(x => x.Id == orderId);
+            if (orderTotals == null)
+                return NotFound();
+            return orderTotals;
+        }
     }
 }

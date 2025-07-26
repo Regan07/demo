@@ -726,6 +726,11 @@ namespace Avalia.Urdal.API.Services
                 var offerProducts = await _offerProductsRepository.GetMultiple(x => x.OrderId == offerId);
                 var offerOverviews = await _offerOverviewRepository.GetMultiple(x => x.Offer_Id == offerId);
 
+                if (copySubModuleRecordsSelect.copy_fixedpriceline)
+                {
+                    offerOverviews = offerOverviews.Where(x => x.IsFixedPriceRow == true || x.AddToFixedPriceRow == true).ToList();
+                }
+
                 var overviewPackageContents = offerOverviews.Where(x => (x.PackageId != null || x.MainPackageId != null));
                 overviewPackageContents = overviewPackageContents.OrderBy(x => x.Order_Index).ThenBy(x => x.Created_On);
 
