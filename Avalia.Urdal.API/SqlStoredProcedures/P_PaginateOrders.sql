@@ -300,6 +300,7 @@ BEGIN
             [Order].Status,
 			OrderStatusList.Name AS Status_Name,
 			OrderStatusList.Color AS Status_Color,
+			(TRY_CAST(ProjectAddress.PostCode as int)) AS ProjectAddress_Zip,
 			(SELECT CONCAT_WS('', '', IIF (ProjectAddress.Address1 = '''', NULL, ProjectAddress.Address1), 
 								IIF (ProjectAddress.Address2 = '''', NULL, ProjectAddress.Address2), 
 								IIF (ProjectAddress.City = '''', NULL, ProjectAddress.City),
