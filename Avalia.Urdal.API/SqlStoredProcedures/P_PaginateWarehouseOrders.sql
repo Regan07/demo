@@ -133,7 +133,7 @@ BEGIN
     WHERE RowNum BETWEEN (@offset + 1) AND (@limit + @offset)
     '
 
-	EXEC sp_executesql @SqlQuery, N'@offset int, @limit int, @search varchar(255), @sortcolumn NVARCHAR(MAX), @sortOrder NVARCHAR(MAX),  @status varchar(50), @type varchar(50), @ids varchar(MAX), @warehouseIds varchar(MAX)',
+	EXEC sp_executesql @SqlQuery, N'@offset int, @limit int, @search varchar(255), @sortcolumn NVARCHAR(MAX), @sortOrder NVARCHAR(MAX),  @status varchar(MAX), @type varchar(MAX), @ids varchar(MAX), @warehouseIds varchar(MAX)',
                                     @offset, @limit, @search, @sortcolumn, @sortOrder,  @status, @type, @ids, @warehouseIds
 
 
