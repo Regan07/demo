@@ -178,6 +178,7 @@ BEGIN
 			[Order].Description,
 			[Order].Tasks_Performed,
             [Order].Status,
+			(TRY_CAST(ProjectAddress.PostCode as int)) AS ProjectAddress_Zip,
 			OurReference.Name as OurReference_Name,
 			OrderStatusList.Name AS Status_Name,
 			OrderStatusList.Color AS Status_Color,
