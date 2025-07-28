@@ -611,5 +611,9 @@ namespace Avalia.Urdal.BLL.Models
         public const string EMAIL_MUST_BE_TO = "to";
 
         public static string NO_MESSAGE_ID_PREFIX = "no_mail_id";
+        
+        // New pricing source type constants
+        public const string PRICING_SOURCE_ORDER_CUSTOMER = "OrderCustomer";
+        public const string PRICING_SOURCE_INVOICE_TO = "InvoiceTo";
     }
 }
