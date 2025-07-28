@@ -57,6 +57,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IMailShareHangfireServices _mailShareHangfireServices;
         private readonly ISharePointGraphServices _sharePointGraphServices;
         private readonly IAuthServices _authServices;
+        private readonly IDefaultMailContentServices _defaultMailContentServices;
 
         public ExpensesController(IDBRepository<Expense> commonManipulations,
             IDBRepository<SystemConfiguration> systemConfigRepo,
@@ -70,7 +71,8 @@ namespace Avalia.Urdal.API.Controllers
             ISharePointGraphServices sharePointGraphServices,
             IMailShareHangfireServices mailShareHangfireServices,
             IConfiguration configuration,
-            IAuthServices authServices)
+            IAuthServices authServices,
+            IDefaultMailContentServices defaultMailContentServices)
         {
             _configuration = configuration;
             _commonManipulations = commonManipulations;
@@ -86,6 +88,7 @@ namespace Avalia.Urdal.API.Controllers
             _expensePaymentTypeManipulations = expensePaymentTypeManipulations;
             _sharePointGraphServices = sharePointGraphServices;
             _authServices = authServices;
+            _defaultMailContentServices = defaultMailContentServices;
         }
 
         [HttpGet]
@@ -524,7 +527,6 @@ namespace Avalia.Urdal.API.Controllers
         [Route("share")]
         public async Task<ActionResult<bool>> ShareReport(
             [FromServices] ISmtpMailboxServices smtpMailboxServices,
-            [FromServices] IMailServices mailServices,
             [FromServices] IDBRepository<DefaultMailContent> defaultMailContentRepo,
             ShareAttachmentWithRecepientsRemember model)
         {
@@ -543,7 +545,7 @@ namespace Avalia.Urdal.API.Controllers
 
             string body = model.Body;
             string subject = model.Subject;
-            await mailServices.SendMail(_smtpConfiguration, _smtpConfiguration.From, model.To, null, null, subject, body, new List<AttachmentModel>() { });
+            MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, model.To, null, null, subject, body, new List<AttachmentModel>() { });
             return true;
         }
 
@@ -557,7 +559,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("generate_report_pdf")]
-        public ActionResult<string> GeneratePdf(
+        public async Task<ActionResult<string>> GeneratePdf(
             [FromServices] IAuthServices authServices,
             // [FromServices] IBackgroundJobServices backgroundJobServices,
             BackgroundJobExpensesReportShareModel model)
@@ -565,7 +567,16 @@ namespace Avalia.Urdal.API.Controllers
             var dbName = authServices.GetDbName();
             var userId = authServices.GetUserId();
 
-            Hangfire.BackgroundJob.Enqueue(() => _mailShareHangfireServices.CreateExpenseReportPdfAndSend(dbName, userId, model));
+            MailContentGetModel mailContentGetModel = new MailContentGetModel();
+            mailContentGetModel.RecordId = 0;
+            mailContentGetModel.Action = Constants.EXPENSE_SENDPDF_NOTIFICATION;
+            mailContentGetModel.Module = (int)ModuleIdConstants.EXPENSE;
+
+            MsgFileInfo message = new MsgFileInfo();
+            message.Subject = await _defaultMailContentServices.GetMailSubjectContent(mailContentGetModel);
+            message.Body = await _defaultMailContentServices.GetBodyContent(mailContentGetModel);
+
+            Hangfire.BackgroundJob.Enqueue(() => _mailShareHangfireServices.CreateExpenseReportPdfAndSend(dbName, userId, model, message));
 
             // var backgroundJob = await backgroundJobServices.AddNewJob(new BackgroundJobDetailModel() { Action = Constants.BG_JOB_ACTION_EXPENSE_REPORT_SHARE, ExpensesReportShareObj = model });
 

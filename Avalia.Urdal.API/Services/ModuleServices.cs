@@ -81,6 +81,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<SystemConfiguration> _systemConfigurationRepository;
 
         private readonly IDBProcedureRepository _dbProcedureRepository;
+        private readonly IUserAccessService _userAccessServices;
         private readonly IPricesCalculationServices _pricesCalculationServices;
         private readonly IDBBackgroundActionsManager _backgroundActionsManager;
         private readonly IConnectionStringProvider _connectionStringProvider;
@@ -147,7 +148,8 @@ namespace Avalia.Urdal.API.Services
 
             IDBProcedureRepository dbProcedureRepository,
             IPricesCalculationServices pricesCalculationServices,
-            
+            IUserAccessService userAccessServices,
+
             IDBBackgroundActionsManager backgroundActionsManager,
             IConnectionStringProvider connectionStringProvider,
             IConfiguration configuration,
@@ -211,7 +213,8 @@ namespace Avalia.Urdal.API.Services
             
             _dbProcedureRepository = dbProcedureRepository;
             _pricesCalculationServices = pricesCalculationServices;
-            
+            _userAccessServices = userAccessServices;
+
             _backgroundActionsManager = backgroundActionsManager;
             _connectionStringProvider = connectionStringProvider;
             _configuration = configuration;
@@ -286,6 +289,7 @@ namespace Avalia.Urdal.API.Services
 
             _dbProcedureRepository = new DBProcedureRepository(_configuration, _connectionStringProvider, tenant);
             _pricesCalculationServices = new PricesCalculationServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _logger, tenant);
+            _userAccessServices = new UserAccessService(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
         }
 
         public async Task<Dictionary<string, object>> GetModuleRecordPlaceholderValues(int module, int recordId, int userId, Dictionary<string, string> properties, int parentModuleId = 0, int parentRecordId = 0)
@@ -1762,7 +1766,18 @@ namespace Avalia.Urdal.API.Services
 
             moduleFieldValues["SenderEmail"] = senderEmail;
             moduleFieldValues["SenderName"] = senderName;
+            moduleFieldValues["DateTime"] = DateTime.Now.ToString("dd.MM.yyyy HH:mm");
 
+            // logged in user info
+            moduleFieldValues["LoggedinUserName"] = senderName;
+            moduleFieldValues["LoggedinUserEmail"] = senderEmail;
+
+            var loggedInCertificateNumber = string.Empty;
+            if (_userAccessServices != null)
+            {
+                loggedInCertificateNumber = await _userAccessServices.GetUserCertificateNumber(userId);
+            }
+            moduleFieldValues["LoggedinUserCertificateNumber"] = loggedInCertificateNumber;
 
             // do the template filling action here
             foreach (var item in properties)
@@ -1783,7 +1798,7 @@ namespace Avalia.Urdal.API.Services
             return moduleFieldValues;
         }
 
-        public async Task<KidNumberStringObject> GenerateKidNunmber(string invoiceNumber, int customerId)
+        private async Task<KidNumberStringObject> GenerateKidNunmber(string invoiceNumber, int customerId)
         {
             KidNumberStringObject kidNumberObject = new KidNumberStringObject();
             string customerAccNumber = string.Empty;

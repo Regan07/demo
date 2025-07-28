@@ -28,6 +28,7 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IAdminDBRepository<OpenBookingLink>, AdminDBRepository<OpenBookingLink>>();
             services.AddScoped<IAdminDBRepository<OpenCallbackConfig>, AdminDBRepository<OpenCallbackConfig>>();
             services.AddScoped<IAdminDBRepository<DigiQuipConfig>, AdminDBRepository<DigiQuipConfig>>();
+            services.AddScoped<IAdminDBRepository<TenantApiCredential>, AdminDBRepository<TenantApiCredential>>();
 
 
             //customer portal db entities
@@ -53,6 +54,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IDBRepository<ShiftSetting>, DBRepository<ShiftSetting>>();
             services.AddScoped<IPDOData<ShiftSetting>, PDOData<ShiftSetting>>();
+            
+            services.AddScoped<IDBRepository<AutomatedSmsEntry>, DBRepository<AutomatedSmsEntry>>();
+            services.AddScoped<IPDOData<AutomatedSmsEntry>, PDOData<AutomatedSmsEntry>>();
 
             services.AddScoped<IDBRepository<ChecklistBackgroundJob>, DBRepository<ChecklistBackgroundJob>>();
             services.AddScoped<IPDOData<ChecklistBackgroundJob>, PDOData<ChecklistBackgroundJob>>();
@@ -1134,6 +1138,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IDBRepository<SystemCertificate>, DBRepository<SystemCertificate>>();
             services.AddScoped<IPDOData<SystemCertificate>, PDOData<SystemCertificate>>();
 
+            services.AddScoped<IDBRepository<WRepOrderTotals>, DBRepository<WRepOrderTotals>>();
+            services.AddScoped<IPDOData<WRepOrderTotals>, PDOData<WRepOrderTotals>>();
+
             services.AddScoped<IDBRepository<DocumentFileName>, DBRepository<DocumentFileName>>();
             services.AddScoped<IPDOData<DocumentFileName>, PDOData<DocumentFileName>>();
 
@@ -1210,6 +1217,19 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IDBRepository<EmailAccount>, DBRepository<EmailAccount>>();
             services.AddScoped<IPDOData<EmailAccount>, PDOData<EmailAccount>>();
+            services.AddScoped<IDBRepository<EquipmentServiceContract>, DBRepository<EquipmentServiceContract>>();
+
+            services.AddScoped<IDBRepository<DAL.Models.AvaliaTransparencyConfiguration>, DBRepository<DAL.Models.AvaliaTransparencyConfiguration>>();
+            services.AddScoped<IDBRepository<CustomerIntegrationReference>, DBRepository<CustomerIntegrationReference>>();
+
+            services.AddScoped<IDBRepository<OrderIntegrationReference>, DBRepository<OrderIntegrationReference>>();
+
+            services.AddScoped<IDBRepository<ModuleFoldersForDMS>, DBRepository<ModuleFoldersForDMS>>();
+            services.AddScoped<IPDOData<ModuleFoldersForDMS>, PDOData<ModuleFoldersForDMS>>();
+            services.AddScoped<IDBRepository<ProductFavorite>, DBRepository<ProductFavorite>>();
+
+            services.AddScoped<IDBRepository<ClickSendOwnNumber>, DBRepository<ClickSendOwnNumber>>();
+            services.AddScoped<IPDOData<ClickSendOwnNumber>, PDOData<ClickSendOwnNumber>>();
         }
     }
 }

@@ -72,7 +72,6 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<OrderEquipment> _orderEquipmentRepository;
         private readonly IDBRepository<Equipment> _equipmentRepository;
         private readonly IStralforsServices _stralforsServices;
-        private readonly IMailServices _mailServices;
 
         public InvoicesController(IDBRepository<Invoice> dBRepository,
             IInvoiceServices invoiceServices,
@@ -102,8 +101,7 @@ namespace Avalia.Urdal.API.Controllers
             IMapper mapper,
             IDBRepository<OrderEquipment> orderEquipmentRepository,
             IDBRepository<Equipment> equipmentRepository,
-            IStralforsServices stralforsServices,
-            IMailServices mailServices)
+            IStralforsServices stralforsServices)
         {
             _dBRepository = dBRepository;
             _invoiceServices = invoiceServices;
@@ -133,8 +131,7 @@ namespace Avalia.Urdal.API.Controllers
             _mapper = mapper;
             _orderEquipmentRepository = orderEquipmentRepository;
             _equipmentRepository = equipmentRepository;
-            _stralforsServices = stralforsServices;
-            _mailServices = mailServices;
+            _stralforsServices = stralforsServices; 
         }
 
         [HttpGet]
@@ -451,6 +448,9 @@ namespace Avalia.Urdal.API.Controllers
             var parameters = await constructPaginationParams(paginationRequest);
             var filteredInvoices = await _dBProcedureRepository.PaginateInvoices(parameters);
 
+            //make sure to filter only the completed ones
+            filteredInvoices = filteredInvoices.Where(x => x.Number != null && x.Number > 0);
+
             var results = new List<InvoiceReportPaginationModel>();
 
             if (filteredInvoices != null && filteredInvoices.Any())
@@ -555,7 +555,7 @@ namespace Avalia.Urdal.API.Controllers
 
             string body = string.Empty;
             string subject = $"{_configuration["SystemName"]} Faktura rapport";
-            await _mailServices.SendMail(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, subject, body, attachments);
+            MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, subject, body, attachments);
             return true;
         }
 
@@ -594,7 +594,7 @@ namespace Avalia.Urdal.API.Controllers
 
             string body = string.Empty;
             string subject = $"{_configuration["SystemName"]} Faktura rapport";
-            await _mailServices.SendMail(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, subject, body, attachments);
+            MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, subject, body, attachments);
             return true;
         }
          private async Task<DynamicParameters> constructPaginationParams(InvoicePaginationRequest paginationRequest)
@@ -789,7 +789,7 @@ namespace Avalia.Urdal.API.Controllers
 
             string body = string.Empty;
             string subject = $"{_configuration["SystemName"]} Faktura reserve rapport";
-            await _mailServices.SendMail(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, subject, body, attachments);
+            MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, subject, body, attachments);
             return true;
         }
 
@@ -1193,10 +1193,17 @@ namespace Avalia.Urdal.API.Controllers
                     var type = Constants.INVOICE_COMPLETION_TYPE_SAVE_AND_EHF;
                     if (useStralforsApi)
                     {
-                        type = invoiceParams.IsEinvoice ? Constants.INVOICE_COMPLETION_TYPE_STRALFORS_EFAKTURA : Constants.INVOICE_COMPLETION_TYPE_STRALFORS_EHF;
+                        type = invoiceParams.Print ? Constants.INVOICE_COMPLETION_TYPE_STRALFORS_WEMAILNO : (invoiceParams.IsEinvoice ? Constants.INVOICE_COMPLETION_TYPE_STRALFORS_EFAKTURA : Constants.INVOICE_COMPLETION_TYPE_STRALFORS_EHF);
                     }
 
-                    await _invoiceServices.AddInvoiceSendActivity(invoiceObj, type, subject, null, Path.GetFileName(pdfPath));
+                    var ehfStatus = string.Empty;
+                    if (type == Constants.INVOICE_COMPLETION_TYPE_STRALFORS_EFAKTURA || type == Constants.INVOICE_COMPLETION_TYPE_STRALFORS_EHF || type == Constants.INVOICE_COMPLETION_TYPE_STRALFORS_WEMAILNO)
+                    {
+                        if (ehfResult) ehfStatus = "EHF Sent";
+                        else ehfStatus = "EHF Failed";
+                    }
+
+                    await _invoiceServices.AddInvoiceSendActivity(invoiceObj, type, subject, null, Path.GetFileName(pdfPath), null, 0, ehfStatus);
                 }
 
                 if (invoiceObj != null)
@@ -1266,7 +1273,6 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<Contact> contactsRepository,
             [FromServices] IDBRepository<CommonSetting> commonSettings,
             [FromServices] IMailHistoryTrackingServices mailHistoryTrackingServices,
-            [FromServices] IMailServices mailServices,
             ShareAttachment share, int invoice_id, bool is_reminder = false, bool is_avalia_print = false)
         {
             InvoiceCompleteActionResult actionResult = new InvoiceCompleteActionResult();
@@ -1403,7 +1409,7 @@ namespace Avalia.Urdal.API.Controllers
                     bodyContent = bodyContent.Replace("{{system_email}}", systemEmail);
                     bodyContent = bodyContent.Replace("{{system_name}}", systemName);
 
-                    var mailId = await mailServices.SendMail(_smtpConfiguration, fromAddress, share.To, share.Cc, share.Bcc, share.Subject, bodyContent, new List<AttachmentModel>() { }, true);
+                    var mailId = await MailSender.SendMailByApiKey(_smtpConfiguration, fromAddress, share.To, share.Cc, share.Bcc, share.Subject, bodyContent, new List<AttachmentModel>() { });
 
                     //log the mail sent history
                     await mailHistoryTrackingServices.LogTracking((int)ModuleIdConstants.INVOICE, invoiceObj.Id, fromAddress, share.To, share.Cc, share.Bcc, share.Subject, getBody, mailId, 0);
@@ -1413,9 +1419,15 @@ namespace Avalia.Urdal.API.Controllers
                 }
                 else
                 {
-                    var mailId = await mailServices.SendMail(_smtpConfiguration, fromAddress, share.To, share.Cc, share.Bcc, share.Subject, getBody, attachments, true);
+                    var mailId = await MailSender.SendMailByApiKey(_smtpConfiguration, fromAddress, share.To, share.Cc, share.Bcc, share.Subject, getBody, attachments);
 
                     await _invoiceServices.AddInvoiceSendActivity(invoiceObj, actionType, share.Subject, share.To, Path.GetFileName(filePath), mailId);
+
+                    ////schedule the job to poll the mail status
+                    /// 07.03.24 this is no longer needed
+                    //Hangfire.BackgroundJob.Schedule(() => invoiceHangfireServices.UpdateEmailSentStatus(_authServices.GetDbName(), mailId), TimeSpan.FromMinutes(1));//after 1 mins once
+                    //Hangfire.BackgroundJob.Schedule(() => invoiceHangfireServices.UpdateEmailSentStatus(_authServices.GetDbName(), mailId), TimeSpan.FromMinutes(3));//after 3 mins once
+                    //Hangfire.BackgroundJob.Schedule(() => invoiceHangfireServices.UpdateEmailSentStatus(_authServices.GetDbName(), mailId), TimeSpan.FromMinutes(7));//after 7 mins once
 
                     //log the mail sent history
                     await mailHistoryTrackingServices.LogTracking((int)ModuleIdConstants.INVOICE, invoiceObj.Id, fromAddress, share.To, share.Cc, share.Bcc, share.Subject, getBody, mailId, 0);
@@ -1927,6 +1939,7 @@ namespace Avalia.Urdal.API.Controllers
                             smsModel.ScheduleType = model.ScheduleType;
                             smsModel.SendAfterHours = model.SendAfterHours;
                             smsModel.SendAtSpecificTime = model.SendAtSpecificTime;
+                            smsModel.SendFromOwnNumber = model.SendFromOwnNumber;
                             smsModel.SmsContent = await defaultMailContentServices.ReplacePlaceHoldersValues(model.Body, (int)ModuleIdConstants.INVOICE, obj.Id);
                             smsList.Add(smsModel);
                         }

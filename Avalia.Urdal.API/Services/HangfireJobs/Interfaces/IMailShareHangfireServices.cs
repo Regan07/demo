@@ -13,7 +13,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs.Interfaces
         Task DoBulkInspectionChecklistsShare(ShareInspectionChecklistAttachment model, string dbName, int userId);
         Task<List<AttachmentModel>> GetModuleRecordAttachments(Tenant tenant, int moduleId, int recordId);
 
-        Task CreateExpenseReportPdfAndSend(string dbName, int userId, BackgroundJobExpensesReportShareModel model);
+        Task CreateExpenseReportPdfAndSend(string dbName, int userId, BackgroundJobExpensesReportShareModel model, MsgFileInfo message);
         Task SendMail(SmtpConfiguration smtpConfiguration, int ModuleId, int RecordId, string fromAddress, List<string> toAddress, List<string> ccAddress, List<string> bccAddress, string subject, string body, Tenant tenant, int mailSentHistoryId = 0, int mailTemplateId = 0);
     }
 }

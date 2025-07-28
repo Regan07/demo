@@ -39,6 +39,7 @@ namespace Avalia.Urdal.Test
                 _backgroundActionsManager.Object,
                 _mapper.Object,
                 _digiQuipAppSettings.Object,
+                null,
                 _secondarySharePointGraphServices.Object
             );
         }

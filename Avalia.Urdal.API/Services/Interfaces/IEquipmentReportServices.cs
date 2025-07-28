@@ -17,6 +17,8 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<List<EquipmentStatusReportResult>> GetStatusReport(EquipmentStatusReportFilter filter);
         Task<string> CreateSerialNumberReport(EquipmentSerialReportFilter filter);
         Task<string> CreateStatusExcelReport(EquipmentStatusReportFilter filter);
+        Task<IEnumerable<EquipmentWithLastInspectionReportResult>> GetEquipmentWithLastInspectionReports(EquipmentWithLastInspectionReportFilter filter);
+        Task<string> GetEquipmentWithLastInspectionReportsAsXlsx(IEnumerable<EquipmentWithLastInspectionReportResult> records);
         // Task<string> ExportEquipmentsAsExcel(IEnumerable<EquipmentPaginationModel> list, string lang);
         // Task ImportEquipments(string filePath);
     }

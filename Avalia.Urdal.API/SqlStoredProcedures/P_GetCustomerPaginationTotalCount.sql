@@ -32,7 +32,8 @@
 	@lastservicedateto varchar(50),
 	@nextservicedatefrom varchar(50),
 	@nextservicedateto varchar(50),
-	@latestbookingstatus varchar(MAX)
+	@latestbookingstatus varchar(MAX),
+	@citiesfilter varchar(MAX) = ''
 AS
 BEGIN
 
@@ -188,6 +189,7 @@ BEGIN
 										   OR Customer.City LIKE '%' + @search + '%'
 										   OR Customer.Country LIKE '%' + @search + '%'
 										   OR Customer.OrganizationNumber LIKE '%' + @search + '%'
+										   OR Customer.Description LIKE '%' + @search + '%'
 										   OR Customer.Industry LIKE '%' + @search + '%'
 										   OR U.Name LIKE '%' + @search + '%'
 										   OR secondaryResponsible.Name LIKE '%' + @search + '%'
@@ -201,6 +203,7 @@ BEGIN
 							)
 							AND ((@lastservicedatefrom = '1950-01-01 00:00:00' AND @lastservicedateto = '9999-01-01 00:00:00') OR (Customer.LastServiceDate >= CONVERT(DATETIME, @lastservicedatefrom, 102) AND Customer.LastServiceDate <= CONVERT(DATETIME, @lastservicedateto, 102)))
 							AND ((@nextservicedatefrom = '1950-01-01 00:00:00' AND @nextservicedateto = '9999-01-01 00:00:00') OR (Customer.NextServiceDate >= CONVERT(DATETIME, @nextservicedatefrom, 102) AND Customer.NextServiceDate <= CONVERT(DATETIME, @nextservicedateto, 102)))
+							AND (@citiesfilter = '' OR (Customer.City IN (SELECT value FROM OPENJSON(@citiesfilter))))
            -- Add additional fields as needed
     ) AS CustomersWithRowNumbers
 	WHERE (NextVisitDate >= @nextVisitFrom OR @nextVisitFrom IS NULL)

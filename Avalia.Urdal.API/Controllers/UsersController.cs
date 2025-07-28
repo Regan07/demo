@@ -37,15 +37,10 @@ namespace Avalia.Urdal.API.Controllers
     {
         private readonly IDBRepository<User> _commonManipulations;
         private readonly IAuthServices _authServices;
-        private readonly ISmtpMailboxServices _smtpMailboxServices;
-        private readonly IConfiguration _configuration;
-        private readonly IWebHostEnvironment _hostingEnvironment;
         private readonly IMapper _mapper;
         private readonly IModuleFolderServices _sharePointFolderServices;
         private readonly IDBRepository<Permission> _permissionsRepository;
-        private readonly IDBRepository<UserSignature> _userSignatureRepository;
         private readonly IUserServices _userServices;
-        private readonly IAzureBlobServices _azureBlobServices;
 
         private readonly List<string> TimerOthersPermissions = new List<string>
         {
@@ -70,16 +65,11 @@ namespace Avalia.Urdal.API.Controllers
             )
         {
             _commonManipulations = commonManipulations;
-            _hostingEnvironment = hostingEnvironment;
             _authServices = authServices;
-            _smtpMailboxServices = smtpMailboxServices;
-            _configuration = configuration;
             _mapper = mapper;
             _sharePointFolderServices = sharePointFolderServices;
             _permissionsRepository = permissionsRepository;
-            _userSignatureRepository = userSignatureRepository;
             _userServices = userServices;
-            _azureBlobServices = azureBlobServices;
         }
 
         [HttpGet]
@@ -287,7 +277,6 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet("{id}")]
         public async Task<ActionResult<UserWithSignature>> Get(
             [FromServices] IDBRepository<UserSignature> userSignatureRepository,
-            [FromServices] IAdminDBRepository<SystemUser> systemUserRepository,
             int id)
         {
             var obj = await _userServices.GetById(id);
@@ -310,12 +299,6 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         userWithSignature.UserSignature = userSignature.Signature;
                     }
-                }
-
-                var systemUserObj = await systemUserRepository.GetSingle(x => x.UserName != null && x.UserName.ToLower().Trim() == obj.UserName.ToLower().Trim());
-                if(systemUserObj != null)
-                {
-                    userWithSignature.SendMailWithO365 = systemUserObj.SendMailWithO365;
                 }
 
                 return userWithSignature;
@@ -617,12 +600,18 @@ namespace Avalia.Urdal.API.Controllers
                     var smsList = new List<SmsSendModel>();
                     foreach (var user in users)
                     {
-                        if (!string.IsNullOrEmpty(user.Mobile))
+                        var phoneNumber = user.Mobile;
+                        var dialCode = string.IsNullOrEmpty(user.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : user.Phone_Dialcode;
+                        if (string.IsNullOrEmpty(phoneNumber)) {
+                            phoneNumber = user.WorkPhone;
+                            dialCode = string.IsNullOrEmpty(user.WorkPhone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : user.WorkPhone_Dialcode;
+                        }
+
+                        if (!string.IsNullOrEmpty(phoneNumber))
                         {
-                            var dialCode = string.IsNullOrEmpty(user.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : user.Phone_Dialcode;
                             var smsModel = new SmsSendModel
                             {
-                                PhoneNumbers = new List<string>() { $"{dialCode}{user.Mobile}" },
+                                PhoneNumbers = new List<string>() { $"{dialCode}{phoneNumber}" },
                                 SmsContent = model.Body,
                                 ModuleId = (int)ModuleIdConstants.EMPLOYEE,
                                 RecordId = user.Id

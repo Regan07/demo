@@ -45,6 +45,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.SqlServer.Server;
 using Hangfire.Storage;
+using Microsoft.Extensions.Options;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -82,12 +83,26 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
-        //[Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+        [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
         [Route("test")]
-        public async Task<ActionResult<bool>> Test()//
+        public async Task<ActionResult<bool>> Test(
+            [FromServices] IDigiQuipServices digiquipServices
+
+        )//
         {
             try
             {
+                string accessToken = "eyJhbGciOiJFUzM4NCIsInR5cCI6ImF0K2p3dCIsImtpZCI6IkItWUhKOFQzcFRyRm1vRkx6eHRBUWtkdWNpRjVtQ1JPY2hhYklGVkIwVkEifQ.eyJqdGkiOiJPZ19rQXVyOHYwRWpYbThVY1piSFEiLCJzdWIiOiJjdWNvamRnbGZwbGR6ZWdqODV6dmMiLCJpYXQiOjE3NTA2NTY0OTEsImV4cCI6MTc1MDY2MDA5MSwic2NvcGUiOiJhbGw6ZXZlcnl0aGluZyIsImNsaWVudF9pZCI6ImN1Y29qZGdsZnBsZHplZ2o4NXp2YyIsImlzcyI6Imh0dHBzOi8vbG9naW4uZGlnaXF1aXAuY29tL29pZGMiLCJhdWQiOiJodHRwczovL3JlZ2lzdHJ5Lmt2aXBwLmlvIn0.98QuLRb5yJSCWGRu7_X1f89EoQF1qq0SsKSgccujSSjM2yCY5T7pOXytiYFDXm45HxURDCgCj-Uq_4fbOK9ztZ8OLWGQzF8tvdtXhdix2xAgDUQxIu-e841Wg1XlWvKO";
+                var existingIdentifier = await digiquipServices.GetIdentifier(accessToken, "QCIMEEA", "digiquip_qr");
+                if (existingIdentifier != null
+                                    && existingIdentifier.identity == "QCIMEEA"
+                                    && existingIdentifier.source == "digiquip_qr"
+                                    && existingIdentifier.external_content != null
+                                    && existingIdentifier.external_content.Url != null
+                                    && existingIdentifier.external_content.Url.StartsWith($"https://mob.digitool.no/gantic_no"))
+                {
+                    Console.WriteLine("Identifier found successfully.");
+                }
 
                 var val = EncryptDecryptHelper.Decrypt("gPJ3K/x91BD9Rh8TXGcgnuM+evdiCAS8y4cE9DEKSys=");
 
@@ -1161,6 +1176,275 @@ namespace Avalia.Urdal.API.Controllers
 
             return Ok(new { message = "Logged out successfully" });
         }
+
+        [AllowAnonymous]
+        [HttpPost]
+        [Route("get_api_token")]
+        public async Task<ActionResult<ApiTokenResponse>> GetApiToken(
+            [FromServices] IAdminDBRepository<Tenant> _tenantsRepository,
+            [FromServices] IAdminDBRepository<TenantApiCredential> apiCredentialsRepository,
+            [FromServices] IAdminDBRepository<Tenant> adminDBRepository,
+            [FromServices] IOptions<ApiAuthenticationConfig> apiConfig,
+            ApiTokenRequest request)
+        {
+            try
+            {
+                if (!ModelState.IsValid)
+                {
+                    return BadRequest("Invalid client credentials");
+                }
+
+                // Find the API credential
+                var apiCredential = await apiCredentialsRepository.GetSingle(x =>
+                    x.ClientId == request.ClientId && x.IsActive);
+
+                if (apiCredential == null)
+                {
+                    return Unauthorized("Invalid client credentials");
+                }
+
+                // Verify client secret
+                var encryptedSecret = EncryptDecryptHelper.Encrypt(request.ClientSecret);
+                if (apiCredential.ClientSecret != encryptedSecret)
+                {
+                    return Unauthorized("Invalid client credentials");
+                }
+
+                // Check if credential has expired
+                if (apiCredential.ExpiresAt.HasValue && apiCredential.ExpiresAt.Value < DateTime.UtcNow)
+                {
+                    return Unauthorized("Client credentials have expired");
+                }
+
+                // Get tenant information
+                var tenant = await _tenantsRepository.GetById(apiCredential.TenantId);
+                if (tenant == null || tenant.IsActive != true)
+                {
+                    return Unauthorized("Tenant not found or inactive");
+                }
+
+                IDBRepository<User> usersRepository = new DBRepository<User>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                var systemUserConfig = apiConfig.Value.SystemUser;
+
+                bool use_cookies = false;
+                User user = await usersRepository.GetSingle(x => x.UserName != null && x.UserName.ToLower() == systemUserConfig.Email.ToLower());
+                if(user == null)
+                {
+                    return Unauthorized("User not found or inactive");
+                }
+                SystemUser systemUser = null;
+                MicrosoftAccessTokenResponse authResult = null;
+                List<int> permissionIds = new List<int>();
+
+                string dbName = string.Empty;//default for now
+                string connectionStringId = string.Empty;
+                string domain = string.Empty;
+                string tenantCustomerDomain = string.Empty;
+
+                var sharePointConfigDone = false;
+                bool isSharePointUser = false;
+                bool isSharePointUserFromAnotherDomain = false;
+
+                checkIfTenantIsActive(tenant);
+
+                var userId = user.Id;
+                var currentUser = user;
+                if (currentUser == null)
+                {
+                    return Unauthorized();
+                }
+
+                dbName = tenant.DBName;
+                connectionStringId = tenant.ConnectionString;
+                domain = tenant.Domain;
+                tenantCustomerDomain = tenant.CustomerSubDomain;
+
+                //if the tenant is not using sharepoint set sharepointconfigdone flag to true so that they will not get redirected to the sharepoint setting page after login
+                if (tenant.NotUsingSharePoint != null && (bool)tenant.NotUsingSharePoint)
+                {
+                    sharePointConfigDone = true;
+                }
+
+                IDBRepository<User> _usersRepository = new DBRepository<User>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                user = await _usersRepository.GetSingle(x => x.UserName != null && x.UserName.ToLower() == currentUser.UserName.ToLower());
+                if (user == null || user.Is_Active != true || user.IsVismaSeller == true)
+                {
+                    return Unauthorized();
+                }
+
+                systemUser = await _systemUsersRepository.GetSingle(x => x.UserName != null && x.UserName.ToLower().Trim() == user.UserName.ToLower().Trim());
+                if (systemUser == null)
+                {
+                    return Unauthorized();
+                }
+
+                var listOfDomains = JsonConvert.DeserializeObject<List<string>>(systemUser.Tenants);
+                if (listOfDomains == null || listOfDomains.Count == 0)
+                {
+                    return Unauthorized();
+                }
+
+                if (!listOfDomains.Contains(tenant.CustomerSubDomain, StringComparer.OrdinalIgnoreCase))
+                {
+                    return Unauthorized();
+                }
+
+                IAdminDBRepository<SharePointCredential> _sharePointCredential = new AdminDBRepository<SharePointCredential>(_configuration);
+
+                IDBRepository<CommonSetting> _commonSettingRepo = new DBRepository<CommonSetting>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                IDBRepository<Module> _modulesRepo = new DBRepository<Module>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                IDBRepository<SharePointSetting> _sharePointSettingRepository = new DBRepository<SharePointSetting>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                IDBRepository<Permission> permissionsRepository = new DBRepository<Permission>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                IDBRepository<ChecklistApiSetting> _checklistApiConfigRepo = new DBRepository<ChecklistApiSetting>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+
+                if (!sharePointConfigDone)
+                {
+                    var _sharePointSetting = await _sharePointSettingRepository.GetSingle(x => x.Id != 0);
+                    if (_sharePointSetting != null && !string.IsNullOrEmpty(_sharePointSetting.BaseUrl))
+                    {
+                        sharePointConfigDone = true;
+                    }
+                }
+
+                //save or update sp creds to our db
+                if (authResult != null && !isSharePointUserFromAnotherDomain)
+                {
+                    var expiresIn = DateTime.Now.AddSeconds(authResult.ExpiresIn).AddMinutes(-5);//adding -5 mins for safety
+                    await MakeSureSharePointCreds(_sharePointCredential, user, authResult.AccessToken, authResult.RefreshToken, expiresIn, false);
+                }
+                string roleid = string.Empty;
+
+                //get all available domains for the user
+                Dictionary<string, string> availableTenants = new Dictionary<string, string>();
+                var availableTenantsV2 = new List<AvailableTenantsViewModel>();
+                if (systemUser != null)
+                {
+                    if (listOfDomains != null && listOfDomains.Any())
+                    {
+                        var tenants = await adminDBRepository.GetMultiple(x => listOfDomains.Contains(x.CustomerSubDomain, StringComparer.OrdinalIgnoreCase) && x.IsActive != null && (bool)x.IsActive);
+                        if (tenants != null && tenants.Any())
+                        {
+                            tenants = tenants.OrderBy(x => x.Name).ToList();
+                            foreach (var tenantObj in tenants)
+                            {
+                                availableTenants.Add(tenantObj.Domain, tenantObj.Name);
+                                availableTenantsV2.Add(new AvailableTenantsViewModel() { Name = tenant.Name, Domain = tenant.Domain, CustomerDomain = tenant.CustomerSubDomain });
+                            }
+                        }
+                    }
+                }
+
+
+                bool isExternalEmployee = user.IsExternalEmployee ?? false;
+
+                var claims = new[]
+                {
+                    new Claim(Constants.USERNAME, user.UserName),
+                    new Claim(Constants.ID, user.Id.ToString()),
+                    new Claim(Constants.IS_ADMIN, user.IsAdmin.ToString()),
+                    new Claim(Constants.USER_ROLE, roleid),
+                    new Claim(Constants.FROM_PWA, "false"),
+                    new Claim(Constants.DOMAIN, domain),
+                    new Claim(Constants.DBNAME, dbName),
+                    new Claim(Constants.CONNECTIONSTRING, connectionStringId),
+                    new Claim(Constants.IS_SHAREPOINT_USER, isSharePointUser.ToString()),
+                   // new Claim(Constants.AVAILABLE_TENANTS, JsonConvert.SerializeObject(availableTenants)),
+                    new Claim(Constants.IS_SHAREPOINT_USER_FROM_ANOTHER_DOMAIN, isSharePointUserFromAnotherDomain.ToString()),
+                    new Claim(Constants.IS_EXTERNAL_EMPLOYEE, isExternalEmployee.ToString()),
+                    new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
+                };
+
+                DateTime tokenExpiration = DateTime.UtcNow.AddDays(6);
+                var token = new JwtSecurityToken
+                (
+                    issuer: _configuration["Issuer"],
+                    audience: _configuration["Audience"],
+                    claims: claims,
+                    expires: tokenExpiration,
+                    notBefore: DateTime.UtcNow,
+                    signingCredentials: new SigningCredentials(new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_configuration["SigningKey"])),
+                            SecurityAlgorithms.HmacSha256)
+                );
+
+                var commonSetting = await _commonSettingRepo.GetSingle(x => x.Id != 0);
+                var modules = await _modulesRepo.GetAll();
+
+                if (commonSetting == null)
+                {
+                    commonSetting = new CommonSetting();
+                }
+
+                var checklistApiConfig = await _checklistApiConfigRepo.GetSingle(x => x.Id != 0);
+
+                if (checklistApiConfig == null)
+                {
+                    checklistApiConfig = new ChecklistApiSetting();
+                }
+
+                bool isSuperAdmin = false;
+
+                if (Constants.SuperAdmins.Contains(user.UserName))
+                {
+                    isSuperAdmin = true;
+                }
+
+                List<string> permissions = new List<string>();
+                var permissionRecords = await permissionsRepository.GetMultiple(x => x.RoleId == user.Role_Id);
+                if (permissionRecords != null && permissionRecords.Count() > 0)
+                {
+                    permissions = permissionRecords.Select(x => x.Action).ToList();
+                }
+
+                var EmployeesIdWhomIamHR = new List<int>();
+                var allEmployees = await usersRepository.GetAllWithProjection<DTO_UserSimplifiedModelWithOnlyHrResponsible>();
+                foreach (var employee in allEmployees)
+                {
+                    if (employee.Id != user.Id && !string.IsNullOrEmpty(employee.HR_ResponsibleIds))
+                    {
+                        var HR_ResponsipleIds = JsonConvert.DeserializeObject<List<int>>(employee.HR_ResponsibleIds);
+                        if (HR_ResponsipleIds != null && HR_ResponsipleIds.Contains(user.Id)) EmployeesIdWhomIamHR.Add(employee.Id);
+                    }
+                }
+
+                string accessToken = new JwtSecurityTokenHandler().WriteToken(token);
+
+                if (use_cookies)
+                {
+                    // Store the token in an HttpOnly cookie
+                    var cookieOptions = constructCookieOptions();
+
+                    Response.Cookies.Append("access_token", accessToken, cookieOptions);
+                }
+
+                return Ok(new
+                {
+                    Token = use_cookies ? null : accessToken,
+                    expires_at = tokenExpiration.ToString("dd.MM.yyyy HH:mm:ss"),
+                    customerDomain = tenantCustomerDomain, // Aevin requested on 31-1-2024
+                    domain,
+                    availableTenants,
+                    availableTenantsV2,
+                    user.Name,
+                    user.Id,
+                    user.Email,
+                    user.UserName,
+                    user.IsAdmin,
+                    user.Role_Id,
+                    user.Initial,
+                    isSuperAdmin,
+                    isSharePointUser,
+                    sharePointConfigDone,
+                    isSharePointUserFromAnotherDomain,
+                    permissions,
+                    EmployeesIdWhomIamHR
+                });
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, $"Error while generating API token: {ex.Message}");
+            }
+        }
+
 
         #region CustomerPortalAuth
 

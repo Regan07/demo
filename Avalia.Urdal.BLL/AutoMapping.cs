@@ -114,6 +114,9 @@ namespace Avalia.Urdal.BLL
             CreateMap<Contact, ContactSimplifiedModel>();
             CreateMap<ShopifyProductVariant, ShopifyVariantModel>();
             CreateMap<MailAttachment, MailAttachmentModel>();
+
+            CreateMap<AvaliaTransparencySupplier, AvaliaTransparencySupplierForUpdate>();
+            CreateMap<TripletexCustomer, TripletexSupplier>();
         }
     }
 }

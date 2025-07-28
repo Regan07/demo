@@ -41,7 +41,6 @@ namespace Avalia.Urdal.API.Services
         private readonly ILoggerManager _logger;
         private readonly ISmtpMailboxServices _smtpMailboxServices;
         private readonly IInvoicePdfServices _invoicePdfServices;
-        private readonly IMailServices _mailServices;
 
         public FactoringServices(IDBRepository<Invoice> invoicesRepository,
             IDBRepository<InvoiceItem> invoiceItemsRepository,
@@ -56,7 +55,6 @@ namespace Avalia.Urdal.API.Services
             IWebHostEnvironment hostingEnvironment,
             ISmtpMailboxServices smtpMailboxServices,
             IInvoicePdfServices invoicePdfServices,
-            IMailServices mailServices,
             ILoggerManager logger,
             IMapper mapper)
         {
@@ -73,7 +71,6 @@ namespace Avalia.Urdal.API.Services
             _hostingEnvironment = hostingEnvironment;
             _smtpMailboxServices = smtpMailboxServices;
             _invoicePdfServices = invoicePdfServices;
-            _mailServices = mailServices;   
             _mapper = mapper;
             _logger = logger;
         }
@@ -626,7 +623,7 @@ namespace Avalia.Urdal.API.Services
                 string body = factoringModel.InvoiceFactoringMail_Body;
 
                 var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
-                await _mailServices.SendMail(_smtpConfiguration, _smtpConfiguration.From, model.To, null, null, subject, body, attachments);
+                MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, model.To, null, null, subject, body, attachments);
 
                 //set the invoices as exported
                 if (model.InvoiceIds != null && model.InvoiceIds.Count > 0)

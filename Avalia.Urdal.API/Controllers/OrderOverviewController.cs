@@ -51,8 +51,6 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IStockServices _stockServices;
         private readonly ILoggerManager _loggerManager;
         private readonly IOrderServices _orderServices;
-        private readonly IMailServices _mailServices;
-
         public OrderOverviewController(IOrderOverviewServices orderOverviewServices,
             IDBRepository<OrderOverview> dBRepository,
             IDBRepository<Order> ordersRepository,
@@ -70,8 +68,7 @@ namespace Avalia.Urdal.API.Controllers
             IAuthServices authServices,
             IStockServices stockServices,
             ILoggerManager loggerManager,
-            IOrderServices orderServices,
-            IMailServices mailServices)
+            IOrderServices orderServices)
         {
             _orderOverviewServices = orderOverviewServices;
             _dBRepository = dBRepository;
@@ -91,10 +88,24 @@ namespace Avalia.Urdal.API.Controllers
             _productRepository = productRepository;
             _loggerManager = loggerManager;
             _orderServices = orderServices;
-            _mailServices = mailServices;
 
             //delete temp files older than 1 hr
             CommonHelper.DeleteTempFiles(CommonHelper.GetTempFolderPath(), DateTime.Now.AddHours(-1), null);
+        }
+
+        [HttpPost]
+        [Route("get_customer_overview/{customer_id}")]
+        public async Task<List<CustomerOverviewModel>> GetCustomerOverView(
+            [FromServices] IDBProcedureRepository dBProcedureRepository,
+            int customer_id, OrderOverviewGetViewFilter filter)
+        {
+            var parameters = _orderOverviewServices.GetCustomerOrderOverviewProcedureParams(customer_id, filter);
+
+            var list = await dBProcedureRepository.GetCustomerOrderOverviewView(parameters, true);
+
+            var materials = list.ToList();
+
+            return materials;
         }
 
         [HttpPost]
@@ -234,7 +245,25 @@ namespace Avalia.Urdal.API.Controllers
 
             var parameters = _orderOverviewServices.GetOrderOverviewProcedureParams(order_id, filter);
             var list = await dBProcedureRepository.GetOrderOverviewView(parameters, true);
-            var resultFileName = Path.GetFileName(await _orderOverviewServices.ExportAsXlsx(orderObj, list));
+            var filePath = await _orderOverviewServices.ExportAsXlsx(orderObj, list);
+            var resultFileName = Path.GetFileName(filePath);
+            return resultFileName;
+        }
+
+        [HttpPost]
+        [Route("customer_overview_generate_xlsx/{customer_id}")]
+        public async Task<ActionResult<string>> GenerateCustomerOverviewXlsxReport(
+            [FromServices] IDBProcedureRepository dBProcedureRepository,
+            int customer_id, OrderOverviewGetViewFilter filter)
+        {
+            var parameters = _orderOverviewServices.GetCustomerOrderOverviewProcedureParams(customer_id, filter);
+            var list = await dBProcedureRepository.GetCustomerOrderOverviewView(parameters, true);
+
+            list = list.OrderBy(x => x.OrderNumber);
+
+            var filePath = await _orderOverviewServices.ExportCustomerOverviewsAsXlsx(list);
+            var resultFileName = Path.GetFileName(filePath);
+
             return resultFileName;
         }
 
@@ -1501,7 +1530,7 @@ namespace Avalia.Urdal.API.Controllers
 
             string body = string.Empty;
             string subject = $"{_configuration["SystemName"]} Order sale account rapport";
-            await _mailServices.SendMail(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, subject, body, attachments);
+            MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, subject, body, attachments);
             return true;
         }
 
@@ -1606,7 +1635,7 @@ namespace Avalia.Urdal.API.Controllers
 
             string body = string.Empty;
             string subject = $"{_configuration["SystemName"]} Provision rapport";
-            await _mailServices.SendMail(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, subject, body, attachments);
+            MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, subject, body, attachments);
             return true;
         }
 

@@ -70,7 +70,6 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<CommonSetting> _settingsRepository;
         private readonly IDBRepository<CustomerFixedPricing> _customerFixedPricingRepository;
         private readonly IDBRepository<OfferHourPricing> _offerHoursPricingRepository;
-        private readonly IMailServices _mailServices;
 
         private readonly IMapper _mapper;
         private int userId = 0;
@@ -107,7 +106,6 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<CustomerFixedPricing> customerFixedPricingRepository,
             IDBRepository<OfferHourPricing> offerHoursPricingRepository,
             IDBRepository<OfferOrderOverview> offerOverviewRepository,
-            IMailServices mailServices,
             IMapper mapper
             )
         {
@@ -144,8 +142,6 @@ namespace Avalia.Urdal.API.Controllers
             _customerFixedPricingRepository = customerFixedPricingRepository;
             _offerHoursPricingRepository = offerHoursPricingRepository;
             _offerOverviewRepository = offerOverviewRepository;
-
-            _mailServices = mailServices;
 
             userId = _authServices.GetUserId();
             _mapper = mapper;
@@ -1104,7 +1100,7 @@ namespace Avalia.Urdal.API.Controllers
                     fromUser = smtpConfiguration.From;
                 }
 
-                string mailId = await _mailServices.SendMail(smtpConfiguration, fromUser, model.To, null, null, subject, bodyContent, attachments, true);
+                string mailId = await MailSender.SendMailByApiKey(smtpConfiguration, fromUser, model.To, null, null, subject, bodyContent, attachments);
 
                 obj.Status = Constants.OFFER_STATE_SENT;
 
@@ -1372,7 +1368,7 @@ namespace Avalia.Urdal.API.Controllers
 
             string body = string.Empty;
             string subject = $"{_configuration["SystemName"]} Tilbud rapport";
-            var mailId = await _mailServices.SendMail(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, subject, body, attachments, true);
+            var mailId = await MailSender.SendMailByApiKey(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, subject, body, attachments);
 
 
             //add history
@@ -1572,6 +1568,7 @@ namespace Avalia.Urdal.API.Controllers
                             smsModel.ScheduleType = model.ScheduleType;
                             smsModel.SendAfterHours = model.SendAfterHours;
                             smsModel.SendAtSpecificTime = model.SendAtSpecificTime;
+                            smsModel.SendFromOwnNumber = model.SendFromOwnNumber;
                             smsModel.SmsContent = await defaultMailContentServices.ReplacePlaceHoldersValues(model.Body, (int)ModuleIdConstants.ORDER, obj.Id);
                             smsModel.ModuleRecordId = obj.Id;
                             smsList.Add(smsModel);

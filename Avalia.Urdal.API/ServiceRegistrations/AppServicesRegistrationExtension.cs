@@ -17,7 +17,6 @@ using Avalia.Urdal.API.Services.Integration.Shopify;
 using Avalia.Urdal.API.Services.Integration.Shopify.Interfaces;
 using Avalia.Urdal.API.Services.Interface;
 using Avalia.Urdal.API.Services.Interfaces;
-using Avalia.Urdal.API.Services.NotificationServices;
 using Avalia.Urdal.API.Services.Production;
 using Avalia.Urdal.API.Services.Ticketing;
 using Avalia.Urdal.API.Services.Ticketing.Interfaces;
@@ -65,6 +64,7 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IVismaBusinessServices, VismaBusinessServices>();
             services.AddScoped<ITwentyFourSevenServices, TwentyFourSevenServices>();
             services.AddScoped<IDashboardServices, DashboardServices>();
+            services.AddScoped<IChemicalListServices, ChemicalListServices>();
             services.AddScoped<IOrderDashboardServices, OrderDashboardServices>();
             services.AddScoped<IUniMicroReportServices, UniMicroReportServices>();
             services.AddScoped<ISpireDocServices, SpireDocServices>();
@@ -93,7 +93,6 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IInvoicePdfServices, InvoicePdfServices>();
             services.AddScoped<IChecklistApiServices, ChecklistApiServices>();
             services.AddScoped<IChecklistServices, ChecklistServices>();
-            services.AddScoped<INotificationTemplateService, NotificationTemplateService>();
             services.AddScoped<IDashbaordCalenderService, DashbaordCalenderService>();
             services.AddScoped<IOrderChartsService, OrderChartsService>();
             services.AddScoped<ICoBuilderService, CoBuilderService>();
@@ -110,6 +109,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IOutlookServices, OutlookServices>();
             services.AddScoped<IDnbCurrencyServices, DnbCurrencyServices>();
 
+            services.AddScoped<IAvaliaTransparencyServices, AvaliaTransparencyServices>();
+            services.AddScoped<INorgesBankCurrencyServices, NorgesBankCurrencyServices>();
+
             services.AddScoped<IUniMicroServices, UniMicroServices>();
             services.AddScoped<IFikenServices, FikenServices>();
             services.AddScoped<IDuettServices, DuettServices>();
@@ -123,21 +125,12 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             //document management related
             services.AddScoped<IDocumentManagementServices, DocumentManagementServices>();
             services.AddScoped<ISharePointGraphServices, SharePointGraphServices>();
-
-            services.AddScoped<IMailServices, MailServices>();
-            services.AddScoped<IMailGraphServices, MailGraphServices>();
-
             services.AddScoped<IAzureStorageServices, AzureStorageServices>();
             services.AddScoped<ISharePointFolderServices, SharePointFolderServices>();
             services.AddScoped<IModuleFolderServices, ModuleFolderServices>();
             services.AddScoped<IAzureFolderServices, AzureFolderServices>();
             services.AddScoped<IAzureBlobServices, AzureBlobServices>();
 
-            //NotificationsQueueEmail & HostedService services
-            //services.AddSingleton<IReminderProcedureRepository, ReminderProcedureRepository>();
-            //services.AddSingleton<IManageNotificationsService, ManageNotificationsService>();
-            //services.AddSingleton<ISendNotificationsService, SendNotificationsService>();
-            //services.AddSingleton<INotificationTypesService, NotificationTypesService>();// Iho
 
             //offer
             services.AddScoped<IOfferOrderOverviewService, OfferOrderOverviewService>();
@@ -175,8 +168,6 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IReturnProductionServices, ReturnProductionServices>();
 
             services.AddScoped<ICurrencyServices, CurrencyServices>();
-
-            services.AddScoped<IProductionProcedureRepository, ProductionProcedureRepository>();
             services.AddScoped<ICalendarServices, CalendarServices>();
 
             services.AddScoped<ILeadService, LeadService>();
@@ -200,6 +191,7 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IDigiQuipServices, DigiQuipServices>();
             services.AddScoped<IModuleServices, ModuleServices>();
+
 
             //Hangfire services
             services.AddScoped<IAppointmentBackgroundServices, AppointmentBackgroundServices>();
@@ -231,18 +223,21 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IFIFOCostCalculationServices, FIFOCostCalculationServices>();
             services.AddScoped<IShopifyFixedPriceFromDiscountMatrixHangfireServices, ShopifyFixedPriceFromDiscountMatrixHangfireServices>();
             services.AddScoped<IEmailAccountServices, EmailAccountServices>();
-            services.AddScoped<IMailGraphServices, MailGraphServices>();
+            services.AddScoped<ITicketMailGraphServices, TicketMailGraphServices>();
             services.AddScoped<ISharePointSettingAndCredentialServices, SharePointSettingAndCredentialServices>();
             services.AddScoped<ITicketCategoriesService, TicketCategoriesService>();
             services.AddScoped<ITicketPriorityService, TicketPriorityService>();
             services.AddScoped<ITicketService, TicketService>();
             services.AddScoped<ITicketStatusService, TicketStatusService>();
             services.AddScoped<ITicketHistoryService, TicketHistoryService>();
-            services.AddScoped<IMailServices, MailServices>();
+            services.AddScoped<ITicketMailServices, TicketMailServices>();
 
 
             services.AddScoped<ITicketReminderHangfireServices, TicketReminderHangfireServices>();
             services.AddScoped<ITicketHangfireServices, TicketHangfireServices>();
+            services.AddScoped<IShopifyStockHangfireServices, ShopifyStockHangfireServices>();
+            services.AddScoped<IShopifyCustomerServicesNew, ShopifyCustomerServicesNew>();
+            services.AddScoped<IClickSendServices, ClickSendServices>();
         }
     }
 }

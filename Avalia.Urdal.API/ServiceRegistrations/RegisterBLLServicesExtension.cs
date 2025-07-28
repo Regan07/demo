@@ -1,4 +1,5 @@
 ﻿using Avalia.Urdal.API.ReportServices.Interfaces;
+using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.BLL;
 using Avalia.Urdal.BLL.Interfaces;
 using Avalia.Urdal.BLL.Models.Ticketing;
@@ -129,6 +130,8 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<ICacheServices<TicketStatus>, CacheServices<TicketStatus>>();
             services.AddScoped<ICacheServices<TicketCategory>, CacheServices<TicketCategory>>();
             services.AddScoped<ICacheServices<TicketPriority>, CacheServices<TicketPriority>>();
+            //
+
         }
     }
 }

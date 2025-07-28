@@ -4,5 +4,8 @@
 {"title":"Order name","name":"Order_Name"},
 {"title":"Order number","name":"Order_Number"},
 {"title":"Project name","name":"Project_Name"},
-{"title":"Project number","name":"Project_Number"}
+{"title":"Project number","name":"Project_Number"},
+{"title":"Sender name","name":"SenderName"},
+{"title":"Sender email","name":"SenderEmail"},
+{"title":"Datetime","name":"DateTime"}
 ]

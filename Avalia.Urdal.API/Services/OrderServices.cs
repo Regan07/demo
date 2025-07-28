@@ -59,6 +59,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Customer> _customersRepository;
         private readonly IDBRepository<CustomerAddress> _customerAddressRepository;
         private readonly IDBRepository<Department> _departmentRepository;
+        private readonly IDBRepository<AutomatedSmsEntry> _automatedSmsEntryRepository;
 
         private readonly IDBRepository<OrderBalance> _orderBalanceRepository;
         private readonly IDBRepository<OrderStandard> _orderStandardRepository;
@@ -123,8 +124,8 @@ namespace Avalia.Urdal.API.Services
         private readonly IInspectionServices _inspectionServices;
         private readonly ISmsServices _smsServices;
         private readonly IMailHistoryTrackingServices _mailHistoryTrackingServices;
-        private readonly IMailServices _mailServices;
 
+        private readonly IDBRepository<EquipmentServiceContract> _equipmentServiceContractRepository;
 
         private readonly IMapper _mapper;
         private int userId = 0;
@@ -155,6 +156,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<WorkType> workTypesRepository,
             IDBRepository<Invoice> invoicesRepository, 
             IDBRepository<Department> departmentRepository,
+            IDBRepository<AutomatedSmsEntry> automatedSmsEntryRepository,
 
             IDBRepository<OrderStandard> orderStandardRepository,
             IDBRepository<OrderEquipment> orderEquipmentsRepository,
@@ -219,8 +221,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<EquipmentInspectionDetail> equipmentInspectionRepository,
             IDBRepository<PackingListItem> packingListItemRepository,
             IDBRepository<WarehouseLocation> locationsRepository,
-            IMailServices mailServices,
-            IMapper mapper)
+            IMapper mapper,
+            IDBRepository<EquipmentServiceContract> equipmentServiceContractRepository)
         {
             _checklistApiConfiguration = checklistApiConfiguration;
             _configuration = configuration;
@@ -252,6 +254,7 @@ namespace Avalia.Urdal.API.Services
             // _orderStatusNotificationRepository = orderStatusNotificationRepository;
             _customersRepository = customersRepository;
             _departmentRepository = departmentRepository;
+            _automatedSmsEntryRepository = automatedSmsEntryRepository;
 
             _orderStandardRepository = orderStandardRepository;
             _customerAddressRepository = customerAddressRepository;
@@ -315,9 +318,10 @@ namespace Avalia.Urdal.API.Services
             _checklistApiServices = checklistApiServices;
             _packingListItemRepository = packingListItemRepository;
             _currencyRepository = currencyRepository;
-            _mailServices = mailServices;
+            _orderNotificationBackgroundJobRepo = orderNotificationBackgroundJobRepo;
             _mapper = mapper;
             userId = _authServices.GetUserId();
+            _equipmentServiceContractRepository = equipmentServiceContractRepository;
         }
 
         public async Task<List<OrderReportResult>> GetProjectReportResult(OrderReportRequestModel request)
@@ -649,13 +653,19 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
 
+                    reportItem.Responsible_Id = order.Responsible_Id ?? 0;
+                    var responsibleObj = allUsers.FirstOrDefault(x => x.Id == reportItem.Responsible_Id);
+                    if (responsibleObj != null)
+                    {
+                        reportItem.ResponsibleName = responsibleObj.Name;
+                    }
+
                     reportItem.Name = order.Name;
                     reportItem.Number = order.Number.ToString();
                     reportItem.StartDate = order.StartDate;
                     reportItem.EndDate = order.EndDate;
 
                     reportItem.Status = order.Status ?? 0;
-                    reportItem.Responsible_Id = order.Responsible_Id;
                     reportItem.SharePoint_Id = order.SharePoint_Id;
                     reportItem.ProjectLead_Id = order.ProjectLead_Id;
                     reportItem.Participant = order.Participant;
@@ -1212,6 +1222,9 @@ namespace Avalia.Urdal.API.Services
                             case "createdbyinitial":
                                 title = TranslationHelper.GetTextByTranslationKey("message.unimicro.createdBy", lang, translations);
                                 break;
+                            case "responsiblename":
+                                title = TranslationHelper.GetTextByTranslationKey("message.common.responsible", lang, translations);
+                                break;
                             case "total_cost_nok":
                                 title = TranslationHelper.GetTextByTranslationKey("message.order.totalCost", lang, translations) + " (NOK)";
                                 break;
@@ -1441,6 +1454,9 @@ namespace Avalia.Urdal.API.Services
                                 case "createdbyinitial":
                                     value = item.CreatedByInitial;
                                     break;
+                                case "responsiblename":
+                                    value = item.ResponsibleName;
+                                    break;
                                 case "total_cost_nok":
                                     {
                                         var total_cost_nok = Math.Round(item.Total_Cost_Nok, 2, MidpointRounding.AwayFromZero);
@@ -1568,6 +1584,8 @@ namespace Avalia.Urdal.API.Services
                             case "currency":
                                 break;
                             case "createdbyinitial":
+                                break;
+                            case "responsiblename":
                                 break;
                             case "total_cost_nok":
                                 value = recordsList.Sum(x => Math.Round(x.Total_Cost_Nok, 2, MidpointRounding.AwayFromZero));
@@ -2905,7 +2923,15 @@ namespace Avalia.Urdal.API.Services
             obj.Tasks_Performed = await _azureBlobServices.ReplaceBase64ImagesByBlobUrl(obj.Tasks_Performed);
             obj.Internal_Comments = await _azureBlobServices.ReplaceBase64ImagesByBlobUrl(obj.Internal_Comments);
 
-            var newObj = await _ordersRepository.Add(obj);
+            var newObj = new Order();
+            if (obj.Id != 0)
+            {
+                newObj = await _ordersRepository.Update(obj);
+            }
+            else
+            {
+                newObj = await _ordersRepository.Add(obj);
+            }
 
             bool pricesWereCopiedFromBuilding = false;
             if (wasAddedFromBuilding)
@@ -2993,11 +3019,14 @@ namespace Avalia.Urdal.API.Services
                 // add service contract related equipments to order
                 if (serviceContractObj != null)
                 {
-                    var equipments = await _equipmentRepository.GetMultiple(x => x.ServiceContractId == serviceContractObj.Id);
+                    List<EquipmentServiceContract> equipmentServiceContracts = (List<EquipmentServiceContract>)await _equipmentServiceContractRepository.GetMultiple(x => x.ServiceContractId == serviceContractObj.Id);
+                    List<int> equipmentServiceContractIds = equipmentServiceContracts.Select(x => x.EquipmentId).ToList();
+
+                    var equipments = await _equipmentRepository.GetMultiple(x => equipmentServiceContractIds.Contains(x.Id));
                     if (!string.IsNullOrEmpty(selectedequipments))
                     {
                         var equipmentIdsFromServiceContract = selectedequipments.Split(",").Select(x => int.Parse(x));
-                        equipments = await _equipmentRepository.GetMultiple(x => x.ServiceContractId == serviceContractObj.Id && equipmentIdsFromServiceContract.Contains(x.Id));
+                        equipments = await _equipmentRepository.GetMultiple(x => equipmentIdsFromServiceContract.Contains(x.Id));
                     }
 
                     if (equipments.Any())
@@ -3482,7 +3511,17 @@ namespace Avalia.Urdal.API.Services
                             {
                                 case Constants.SMS_SETTING_NOTIFY_AT_ORDER_CREATION:
                                     {
-                                        if (action == Constants.SMS_SETTING_NOTIFY_AT_ORDER_CREATION)
+                                        var isAutomatedSmsEntryExists = await _automatedSmsEntryRepository.GetSingle(x => x.OrderId != null && x.OrderId == order.Id && x.SmsSettingId != null && x.SmsSettingId == setting.Id);
+                                        
+                                        bool creationSmsSentAlready = true;
+                                        // automated sms entry check logic added on 17-6-2025
+                                        if (order.Created_On != null && order.Created_On.Value.Date >= new DateTime(2025, 6, 16)
+                                            && isAutomatedSmsEntryExists == null)
+                                        {
+                                            creationSmsSentAlready = false;
+                                        }
+
+                                        if (action == Constants.SMS_SETTING_NOTIFY_AT_ORDER_CREATION || !creationSmsSentAlready)
                                         {
                                             var jobId = Hangfire.BackgroundJob.Enqueue(() => _notificationHangfireServices.SendOrderNotification(dbName, order.Id, setting.Id));
                                         }
@@ -3522,9 +3561,9 @@ namespace Avalia.Urdal.API.Services
                                         {
                                             // delete the existing jobs
                                             var existingJobs = await _orderNotificationBackgroundJobRepo.GetMultiple(x => x.NotificationSettingId == setting.Id && x.OrderId == order.Id);
-                                            if (existingJobs != null && existingJobs.Any())
+                                            if (existingJobs != null && existingJobs.Any()) 
                                             {
-                                                foreach (var job in existingJobs)
+                                                foreach(var job in existingJobs)
                                                 {
                                                     Hangfire.BackgroundJob.Delete(job.HangfireJobId);
                                                     await _orderNotificationBackgroundJobRepo.Delete(job);
@@ -3572,11 +3611,11 @@ namespace Avalia.Urdal.API.Services
                                         }
                                     }
                                     break;
+                                }
+
                             }
 
                         }
-
-                    }
                 }
             }
         }
@@ -4006,6 +4045,13 @@ namespace Avalia.Urdal.API.Services
                 item.ParentOfferId = null;
                 item.ChildOfferId = null;
                 item.Id = 0;
+                // 
+                var userId = _authServices.GetUserId();
+                item.Created_On = DateTime.Now;
+                item.Created_By = userId;
+
+                item.Updated_On = DateTime.Now;
+                item.Updated_By = userId;
 
                 // sync to sharepoint
                 if (string.IsNullOrEmpty(item.SharePoint_Id))
@@ -5619,7 +5665,7 @@ namespace Avalia.Urdal.API.Services
 
                             body = constructOrderUpdateNotificationContent(body, newOrderObj.Id);
 
-                            var mailId = await _mailServices.SendMail(_smtpConfiguration, _smtpConfiguration.From, new List<string>() { projectLeader.Email }, null, null, subject, body, null, true);
+                            var mailId = await MailSender.SendMailByApiKey(_smtpConfiguration, _smtpConfiguration.From, new List<string>() { projectLeader.Email }, null, null, subject, body, null);
                         }
                     }
                 }

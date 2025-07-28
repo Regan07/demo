@@ -671,7 +671,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-               await _con.OpenAsync();
+                await _con.OpenAsync();
                 var records = await _con.QueryAsync<OrderOverviewViewModel>("P_GetOrderOverview", parameters, commandType: CommandType.StoredProcedure);
 
                 if (!include_package_content)
@@ -690,6 +690,33 @@ namespace Avalia.Urdal.DAL
                         }
                     }
                 }
+                return records;
+            }
+        }
+
+        public async Task<IEnumerable<CustomerOverviewModel>> GetCustomerOrderOverviewView(DynamicParameters parameters, bool include_package_content = false)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+               await _con.OpenAsync();
+                var records = await _con.QueryAsync<CustomerOverviewModel>("P_GetCustomerOrderOverview", parameters, commandType: CommandType.StoredProcedure);
+
+                if (!include_package_content)
+                {
+                    records = records.Where(x => (x.PackageId == null || x.PackageId == 0)
+                                                    && (x.MainPackageId == null || x.MainPackageId == 0));
+                }
+                //if (records.Any())
+                //{
+                //    foreach (var item in records)
+                //    {
+                //        if (!string.IsNullOrEmpty(item.PackingListData))
+                //        {
+                //            item.PackingListDataModel = JsonConvert.DeserializeObject<List<OrderOverviewWithPackModel>>(item.PackingListData);
+                //            item.TotalPackedQty = item.PackingListDataModel.Sum(x => x.PackedQty);
+                //        }
+                //    }
+                //}
                 return records;
             }
         }
@@ -1037,6 +1064,40 @@ namespace Avalia.Urdal.DAL
                 DynamicParameters parameters = new DynamicParameters();
 
                 parameters.Add("@tripletexid", tripletexId);
+                var result = await _con.QueryAsync<int>(_query, parameters, commandType: CommandType.Text);
+                return result.FirstOrDefault();
+            }
+        }
+
+        public async Task<int> UpsertOrderForShopify(long shopifyId, int orderNumber)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                await _con.OpenAsync();
+                string _query = string.Empty;
+                _query = @"BEGIN IF NOT EXISTS (SELECT * FROM [Order] WHERE ShopifyId = @shopifyId) 
+                                BEGIN INSERT INTO [Order] (Number, ShopifyId, CustomerId) OUTPUT Inserted.Id VALUES (@orderNumber, @shopifyId, 0) END ELSE SELECT [Order].Id FROM [Order] WHERE ShopifyId = @shopifyId END";
+                DynamicParameters parameters = new DynamicParameters();
+
+                parameters.Add("@shopifyId", shopifyId);
+                parameters.Add("@orderNumber", orderNumber);
+                var result = await _con.QueryAsync<int>(_query, parameters, commandType: CommandType.Text);
+                return result.FirstOrDefault();
+            }
+        }
+
+        public async Task<int> UpsertCustomerForShopify(long shopifyId)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                await _con.OpenAsync();
+
+                string _query = string.Empty;
+                _query = @"BEGIN IF NOT EXISTS (SELECT * FROM Customer WHERE ShopifyId = @shopifyId) 
+                                    BEGIN INSERT INTO Customer (ShopifyId) OUTPUT Inserted.Id VALUES (@shopifyId) END ELSE SELECT Customer.Id FROM Customer WHERE ShopifyId = @shopifyId END";
+                DynamicParameters parameters = new DynamicParameters();
+
+                parameters.Add("@shopifyId", shopifyId);
                 var result = await _con.QueryAsync<int>(_query, parameters, commandType: CommandType.Text);
                 return result.FirstOrDefault();
             }
@@ -1957,6 +2018,24 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
             }
         }
 
+        public async Task<IEnumerable<EquipmentWithLastInspectionReportResult>> GetEquipmentWithLastInspectionReport(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                await _con.OpenAsync();
+                return await _con.QueryAsync<EquipmentWithLastInspectionReportResult>("P_GetEquipmentWithLastInspectionReport", parameters, commandType: CommandType.StoredProcedure);
+            }
+        }
+
+        public async Task<IEnumerable<InspectionReportResult>> GetInspectionReport(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                await _con.OpenAsync();
+                return await _con.QueryAsync<InspectionReportResult>("P_GetInspectionReport", parameters, commandType: CommandType.StoredProcedure);
+            }
+        }
+
         #region TabsCount
         public async Task<OrderTabsCountModel> GetOrderTabsCount(int orderId)
         {
@@ -2063,6 +2142,44 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
                 DynamicParameters parameters = new DynamicParameters();
                 parameters.Add("@variantId", variantId);
                 var result = await _con.QueryAsync<ShopifyVariantModelWithSourceData>(_query, parameters, commandType: CommandType.Text);
+                return result.FirstOrDefault();
+            }
+        }
+
+        public async Task<List<ProductStockSummary>> GetTotalStockByProduct(List<int> productIds)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                await _con.OpenAsync();
+
+                string query = @"
+                SELECT ProductId, SUM(OnStock) AS TotalStock
+                FROM [Stock]
+                WHERE ProductId IN @productIds
+                GROUP BY ProductId";
+
+                DynamicParameters parameters = new DynamicParameters();
+                parameters.Add("@productIds", productIds); // productIds is List<int>
+
+                var result = await _con.QueryAsync<ProductStockSummary>(query, parameters);
+                return result.ToList();
+            }
+        }
+        #endregion
+
+        #region Sharepoint/Azure_Document_Name
+        public async Task<string> GetFolderNameForDMSByModule(int moduleId)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                await _con.OpenAsync();
+
+                const string query = @"SELECT [FolderName] FROM [ModuleFoldersForDMS] WHERE Module_Id = @moduleId";
+
+                var parameters = new DynamicParameters();
+                parameters.Add("@moduleId", moduleId);
+
+                var result = await _con.QueryAsync<string>(query, parameters, commandType: CommandType.Text);
                 return result.FirstOrDefault();
             }
         }

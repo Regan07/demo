@@ -78,6 +78,7 @@ namespace Avalia.Urdal.DAL.Interfaces
         // Task<IEnumerable<OrderPaginationModel>> GetMyProjectsWithGlobalState(DynamicParameters parameters);
         Task<IEnumerable<OrderPaginationModel>> GetOrders(DynamicParameters parameters);
         Task<IEnumerable<OrderPaginationModelWithCompleted>> GetMyOrdersIncludingCompleted(DynamicParameters parameters);
+        Task<IEnumerable<CustomerOverviewModel>> GetCustomerOrderOverviewView(DynamicParameters parameters, bool include_package_content = false);
         Task<IEnumerable<OrderOverviewViewModel>> GetOrderOverviewView(DynamicParameters parameters, bool include_package_content = false);
         Task<IEnumerable<OfferOrderOverviewViewModel>> GetOfferOverviewView(DynamicParameters parameters, bool include_package_content = false);
         Task<IEnumerable<CustomerRelateBuildingModel>> GetCustomerRelateBuildings(DynamicParameters parameters);
@@ -204,5 +205,11 @@ namespace Avalia.Urdal.DAL.Interfaces
         Task<ShopifyVariantModelWithSourceData> GetProductForVariant(long variantId);
 
         Task<IEnumerable<TicketModelForPagination>> PaginateTickets(DynamicParameters parameters);
+        Task<string> GetFolderNameForDMSByModule(int moduleId);
+        Task<List<ProductStockSummary>> GetTotalStockByProduct(List<int> productIds);
+        Task<int> UpsertOrderForShopify(long shopifyId, int orderNumber);
+        Task<int> UpsertCustomerForShopify(long shopifyId);
+        Task<IEnumerable<EquipmentWithLastInspectionReportResult>> GetEquipmentWithLastInspectionReport(DynamicParameters parameters);
+        Task<IEnumerable<InspectionReportResult>> GetInspectionReport(DynamicParameters parameters);
     }
 }

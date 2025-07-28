@@ -35,7 +35,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<ToDoStatusType> _toDoStatusType;
         private readonly IAuthServices _authServices;
         private readonly INotificationHangfireServices _notificationHangfireServices;
-        private readonly IMailServices _mailServices;
+
 
         public TaskAssigneeController(IDBRepository<TaskAssignee> commonManipulations,
             ISmtpMailboxServices smtpMailboxServices,
@@ -45,8 +45,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<ToDo> toDoList,
             IDBRepository<ToDoStatusType> toDoStatusType,
             IAuthServices authServices,
-            INotificationHangfireServices notificationHangfireServices,
-            IMailServices mailServices
+            INotificationHangfireServices notificationHangfireServices
             )
         {
             _commonManipulations = commonManipulations;
@@ -58,7 +57,6 @@ namespace Avalia.Urdal.API.Controllers
             _toDoStatusType = toDoStatusType;
             _authServices = authServices;
             _notificationHangfireServices = notificationHangfireServices;
-            _mailServices = mailServices;
         }
 
         [HttpGet]
@@ -259,7 +257,7 @@ namespace Avalia.Urdal.API.Controllers
                     var subject = await _defaultMailContentServices.GetMailSubjectContent(mailContentGetModel);
                     var body = await _defaultMailContentServices.GetBodyContent(mailContentGetModel);
 
-                    await _mailServices.SendMail(_smtpConfiguration, from, new List<string>() { userObj.Email }, null, null, subject, body, null);
+                    MailSender.SendMailAsync(_smtpConfiguration, from, new List<string>() { userObj.Email }, null, null, subject, body, null);
                 }
             }
         }

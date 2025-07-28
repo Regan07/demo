@@ -135,6 +135,7 @@ namespace Avalia.Urdal.BLL.Models
         public const int INVOICE_ERROR = 9;
         public const int INVOICE_COMPLETION_TYPE_STRALFORS_EFAKTURA = 10;
         public const int INVOICE_COMPLETION_TYPE_STRALFORS_EHF = 11;
+        public const int INVOICE_COMPLETION_TYPE_STRALFORS_WEMAILNO = 12;
 
 
         public const int CHECKLIST_STATUS_NOT_COMPLETED = 1;
@@ -480,7 +481,7 @@ namespace Avalia.Urdal.BLL.Models
         public const string LAKK_SPESIALISTEN_AS_FIRST_PAGE_TEMPLATE = "LAKK_SPESIALISTEN_AS_FIRST_PAGE_TEMPLATE";
 
         //MS consents
-        public const string MS_CONSENTS = "all_basics,outlook_sync,mail,mail_send";
+        public const string MS_CONSENTS = "all_basics,outlook_sync,mail";
 
         // Customer history types
         public const string CUSTOMER_CREATED = "customer_created";
@@ -506,6 +507,9 @@ namespace Avalia.Urdal.BLL.Models
         public const int BOOKING_STATUS_OPEN = 1;
         public const int BOOKING_STATUS_CANCELLED = 3;
         public const int BOOKING_STATUS_CLOSED = 2;
+
+        // expense constants
+        public const string EXPENSE_SENDPDF_NOTIFICATION = "expense_sendpdf_email";
 
         //notification status
         public const int NOTIFICATION_STATUS_INFO = 1;
@@ -581,5 +585,7 @@ namespace Avalia.Urdal.BLL.Models
         public const string EMAIL_MUST_BE_TO = "to";
 
         public static string NO_MESSAGE_ID_PREFIX = "no_mail_id";
+        // Equipment
+        public const int MAX_EQUIPMENT_EXPORT_LIMIT = 501;
     }
 }

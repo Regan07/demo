@@ -90,6 +90,20 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
             }
         }
 
+        [AutomaticRetry(Attempts = 2)]
+        public async Task UpdateWRepOrderTotals(string dbName, string connectionStringId, int orderId)
+        {
+            string connString = _connectionStringProvider.GetConnectionString(connectionStringId);
+            connString = string.Format(connString, dbName);
+            using (var _con = new SqlConnection(connString))
+            {
+                _con.Open();
+                DynamicParameters parameters = new DynamicParameters();
+                parameters.Add("@OrderId", orderId);
+                await _con.QueryAsync($"P_CollectOrderTotals", parameters, commandType: CommandType.StoredProcedure);
+            }
+        }
+
         public class OrderMetaModel
         {
             public int Project_Id { get; set; }

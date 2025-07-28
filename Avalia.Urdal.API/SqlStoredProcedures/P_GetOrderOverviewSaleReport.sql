@@ -62,7 +62,9 @@ Select
 				) A
 				ON A.Id = [InvoiceItem].[Invoice_Id]
 				WHERE
-				(@saleAccountIds = '' OR ([InvoiceItem].SaleAccountId IN (SELECT value FROM OPENJSON(@saleAccountIds)))) -- sale filter
+				A.InvoiceNumber is NOT NULL
+				And A.InvoiceNumber > 0
+				AND (@saleAccountIds = '' OR ([InvoiceItem].SaleAccountId IN (SELECT value FROM OPENJSON(@saleAccountIds)))) -- sale filter
 				AND (@powerofficeDepartmentCodeIds = '' OR (A.PowerOfficeDepartmentCodeId IN (SELECT value FROM OPENJSON(@powerofficeDepartmentCodeIds)))) -- powerofficeDepartmentCodeIds filter
 				AND (A.Invoice_Date >= @dateFrom OR @dateFrom IS NULL)
 				AND (A.Invoice_Date <= @dateTill OR @dateTill IS NULL)
