@@ -2878,7 +2878,7 @@ namespace Avalia.Urdal.API.Services
                 var servicecontract = await _serviceContractRepository.GetById(obj.ServiceContractId ?? 0);
                 if (servicecontract != null)
                 {
-                    bool fixedPriceOrder = false;
+                    bool fixedPriceOrder = servicecontract.FixedPriceAgreement ?? false;
                     var fixedPriceProducts = await _serviceContractFixedPriceAgreementRepository.GetMultiple(x => x.ServiceContractId == servicecontract.Id && x.OrderType == obj.Type_Id);
                     if (fixedPriceProducts.Any())
                     {
