@@ -4524,6 +4524,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string SharePoint_Id { get; set; }
         public virtual string SharePoint_Link { get; set; }
         public virtual string AzureSharePath { get; set; }
+        public virtual bool? UseMermaidDiagram { get; set; }
+        public virtual string MermaidDiagram { get; set; }
     }
 
     /// <summary>
@@ -8082,6 +8084,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Name { get; set; }
         public virtual bool IsActive { get; set; }
         public virtual bool? IsDefault { get; set; }
+        public virtual bool? IsDefault2 { get; set; }
         public virtual bool ForExpense { get; set; }
         public virtual int? VatId { get; set; }
         public virtual string Keywords { get; set; }
