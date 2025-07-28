@@ -118,7 +118,7 @@ BEGIN
 								AND p.StockItem = 1
 								AND (oo.Is_Excluded IS NULL OR oo.Is_Excluded = 0)
 								AND (oo.Is_Excluded_From_Invoice IS NULL OR oo.Is_Excluded_From_Invoice = 0)
-								AND oo.Invoice_Id IS NULL
+								AND (oo.Invoice_Id IS NULL OR oo.Invoice_Id = 0)
 								AND oo.Qty > 0
 								AND (oo.IsPackedAndStockAdjusted IS NULL OR oo.IsPackedAndStockAdjusted = 0)
 				) THEN 0  -- No unpacked products = not ready for packing
@@ -162,7 +162,7 @@ BEGIN
 								AND p.StockItem = 1
 								AND (oo.Is_Excluded IS NULL OR oo.Is_Excluded = 0)
 								AND (oo.Is_Excluded_From_Invoice IS NULL OR oo.Is_Excluded_From_Invoice = 0)
-								AND oo.Invoice_Id IS NULL
+								AND (oo.Invoice_Id IS NULL OR oo.Invoice_Id = 0)
 								AND oo.Qty > 0
 								AND (oo.IsPackedAndStockAdjusted IS NULL OR oo.IsPackedAndStockAdjusted = 0)
 								AND oo.Qty > ISNULL(stock.AvailableStock, 0)
@@ -182,7 +182,7 @@ BEGIN
 								AND p.StockItem = 1
 								AND (oo.Is_Excluded IS NULL OR oo.Is_Excluded = 0)
 								AND (oo.Is_Excluded_From_Invoice IS NULL OR oo.Is_Excluded_From_Invoice = 0)
-								AND oo.Invoice_Id IS NULL
+								AND (oo.Invoice_Id IS NULL OR oo.Invoice_Id = 0)
 								AND oo.Qty > 0
 								AND (oo.IsPackedAndStockAdjusted IS NULL OR oo.IsPackedAndStockAdjusted = 0)
 				) THEN 0  -- No unpacked products = not ready for packing
@@ -226,7 +226,7 @@ BEGIN
 								AND p.StockItem = 1
 								AND (oo.Is_Excluded IS NULL OR oo.Is_Excluded = 0)
 								AND (oo.Is_Excluded_From_Invoice IS NULL OR oo.Is_Excluded_From_Invoice = 0)
-								AND oo.Invoice_Id IS NULL
+								AND (oo.Invoice_Id IS NULL OR oo.Invoice_Id = 0)
 								AND oo.Qty > 0
 								AND (oo.IsPackedAndStockAdjusted IS NULL OR oo.IsPackedAndStockAdjusted = 0)
 								AND oo.Qty > ISNULL(stock.AvailableStock, 0)
