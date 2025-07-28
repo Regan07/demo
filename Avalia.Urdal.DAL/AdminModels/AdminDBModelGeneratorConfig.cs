@@ -170,6 +170,7 @@ namespace Avalia.Urdal.DAL.AdminModels
         public virtual string Tenants { get; set; }
         public virtual bool? IsCustomerUser { get; set; }
         public DateTime? GraphWebHookRenewAt { get; set; }
+        public virtual bool? SendMailWithO365 { get; set; }
     }
 
     /// <summary>

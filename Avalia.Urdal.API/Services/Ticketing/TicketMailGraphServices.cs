@@ -22,7 +22,7 @@ using Message = Microsoft.Graph.Message;
 
 namespace Avalia.Urdal.API.Services.Ticketing
 {
-    public class MailGraphServices : IMailGraphServices
+    public class TicketMailGraphServices : ITicketMailGraphServices
     {
         private readonly IDBRepository<MailConfiguration> _mailConfigurationRepository;
         private readonly IMicrosoftIMAPConfig _microsoftIMAPConfig;
@@ -30,7 +30,7 @@ namespace Avalia.Urdal.API.Services.Ticketing
         private readonly IWebHostEnvironment _webHostEnvironment;
         private readonly IEmailAccountServices _emailAccountServices;
         private readonly IAuthServices _authServices;
-        public MailGraphServices(IDBRepository<MailConfiguration> mailConfigurationRepository,
+        public TicketMailGraphServices(IDBRepository<MailConfiguration> mailConfigurationRepository,
             IMicrosoftIMAPConfig microsoftIMAPConfig,
             IConfiguration configuration, IWebHostEnvironment webHostEnvironment,
             IEmailAccountServices emailAccountServices,

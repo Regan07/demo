@@ -20,7 +20,7 @@ using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Services.Ticketing
 {
-    public class MailServices : IMailServices
+    public class TicketMailServices : ITicketMailServices
     {
         private readonly IDBRepository<Mail> _mailRepository;
         private readonly IDBRepository<MailAttachment> _attachmentsRepository;
@@ -37,7 +37,7 @@ namespace Avalia.Urdal.API.Services.Ticketing
         private readonly IMapper _mapper;
 
         [Obsolete]
-        public MailServices(IDBRepository<Mail> mailRepository,
+        public TicketMailServices(IDBRepository<Mail> mailRepository,
             IDBRepository<MailAttachment> attachmentsRepository,
             IDBRepository<MergedMail> mergeMailRepository,
             IAdminDBRepository<Tenant> tenantsRepository,

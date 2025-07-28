@@ -54,7 +54,7 @@ namespace Avalia.Urdal.API.Services.Ticketing
         private string _webRootPath;
         private string _domain;
         private readonly ISmtpConfiguration _smtpConfiguration;
-        private readonly IMailServices _mailServices;
+        private readonly ITicketMailServices _mailServices;
         private readonly Tenant _tenant;
 
         public TicketGenerator(ILoggerManager logger,
@@ -62,7 +62,7 @@ namespace Avalia.Urdal.API.Services.Ticketing
             ISmtpConfiguration smtpConfiguration,
             IDBBackgroundActionsManager backgroundActionsManager,
             IConnectionStringProvider connectionStringProvider,
-            IMailServices mailServices,
+            ITicketMailServices mailServices,
             string webRootPath,
             Tenant tenant)
         {
