@@ -251,7 +251,8 @@ namespace Avalia.Urdal.API.Controllers
         [Route("upload_document/{id}/{module_id}")]
         public async Task<ActionResult<List<ShareFileClient>>> Upload(int id, int module_id, string current_folder_path,
             [FromServices] IDBRepository<ProductInvoiceAttachment> productInvoiceAttachmentRepository,
-            [FromServices] IDBRepository<ProductOfferAttachment> productOfferAttachmentRepository
+            [FromServices] IDBRepository<ProductOfferAttachment> productOfferAttachmentRepository,
+            [FromServices] IDBRepository<WarehouseOrderItem> warehourseOrderItemRepository
             )
         {
             if (string.IsNullOrEmpty(current_folder_path))
@@ -293,8 +294,21 @@ namespace Avalia.Urdal.API.Controllers
                         }
 
                         var uploadedFile = await _azureStorageServices.UploadFile(current_folder_path, fullPath, null);
-
                         result.Add(uploadedFile);
+
+                        if (module_id == (int)ModuleIdConstants.WARHOUSE_SUPPLIER_ORDER)
+                        {
+                            var firstOrderItem = await warehourseOrderItemRepository.GetSingle(x => x.OrderId == id && x.SaleOrderId > 0);
+                            if (firstOrderItem != null && (int)firstOrderItem.SaleOrderId > 0)
+                            {
+                                int saleOrderId = (int)firstOrderItem.SaleOrderId;
+                                if (saleOrderId > 0)
+                                {
+                                    string orderFolderPath = await _azureFolderServices.GetRecordsFolderPath((int)ModuleIdConstants.ORDER, saleOrderId);
+                                    await _azureStorageServices.UploadFile(orderFolderPath, fullPath, null);
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -324,6 +338,7 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
             }
+
             return result;
         }
 
