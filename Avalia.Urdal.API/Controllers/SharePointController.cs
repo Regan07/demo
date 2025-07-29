@@ -938,6 +938,9 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     var signTrack = new VismaSignTrack();
                     signTrack.FilePath = model.SharepointId;
+                    signTrack.CreatedOn = DateTime.Now;
+                    signTrack.CreatedBy = _authServices.GetUserId();
+                    signTrack.SharePointId = model.SharepointId;
                     signTrack.DocumentId = documentObj.uuid;
                     await vismaSignTrackRepo.Add(signTrack);
                 }

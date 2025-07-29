@@ -12,6 +12,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
         private readonly IProductsToBePickedHangfireServices _productsToBePickedHangfireServices;
         private readonly IOrderRecurringJobServices _orderRecurringJobServices;
         private readonly ITimerRecurringJobServices _timerRecurringJobServices;
+        private readonly IVismaSignRecurringJobServices _vismaSignRecurringJobServices;
 
         public RecurringJobServices(IBoligmappaTokenServices boligmappaTokenServices, 
                                     ISharepointTokenRenewalServices sharepointTokenRenewalServices, 
@@ -20,7 +21,8 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                     IEquipmentRecurringHangfireServices equipmentRecurringHangfireServices,
                                     IProductsToBePickedHangfireServices productsToBePickedHangfireServices,
                                     IOrderRecurringJobServices orderRecurringJobServices,
-                                    ITimerRecurringJobServices timerRecurringJobServices)
+                                    ITimerRecurringJobServices timerRecurringJobServices,
+                                    IVismaSignRecurringJobServices vismaSignRecurringJobServices)
         {
             _boligmappaTokenServices = boligmappaTokenServices;
             _sharepointTokenRenewalServices = sharepointTokenRenewalServices;
@@ -30,6 +32,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             _productsToBePickedHangfireServices = productsToBePickedHangfireServices;
             _orderRecurringJobServices = orderRecurringJobServices;
             _timerRecurringJobServices = timerRecurringJobServices;
+            _vismaSignRecurringJobServices = vismaSignRecurringJobServices;
         }
 
         // This method will be called by Hangfire at the specified interval
@@ -63,6 +66,11 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
         public void UpdateEquipmentOwnStatusWhenPastDueDate()
         {
             _equipmentRecurringHangfireServices.UpdateEquipmentOwnStatusWhenPastDueDate();
+        }
+
+        public void UploadVismaSignedDocumentsToDms()
+        {
+            _vismaSignRecurringJobServices.UploadAllSignedDocumentToDms();
         }
 
         public void SendEquipmentInspecitonSummary()

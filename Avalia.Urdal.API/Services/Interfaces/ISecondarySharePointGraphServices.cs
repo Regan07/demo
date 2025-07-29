@@ -28,6 +28,8 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<List<SharePointDocument>> UploadFile(string accessToken, SharePointSetting sharePointSetting, string parent_id, List<string> filePaths,
             Dictionary<string, object> properties);
 
+        Task<SharePointDocument> UploadFileVersion(string accessToken, SharePointSetting sharePointSetting, string document_id, string filePath, Dictionary<string, object> properties);
+
         Task<string> GeSystemUser_SharePointAccessToken(SharePointSetting sharePointSetting, IDBRepository<SharePointSetting> _sharePointSettingRepository);
     }
 }
