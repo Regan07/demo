@@ -16,8 +16,9 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
         private readonly ITimerRecurringJobServices _timerRecurringJobServices;
         private readonly ITicketHangfireServices _ticketingJobServices;
         private readonly ICurrencyHangfireServices _currencyHangfireServices;
+        private readonly IVismaSignRecurringJobServices _vismaSignRecurringJobServices;
 
-        public RecurringJobServices(IBoligmappaTokenServices boligmappaTokenServices, 
+        public RecurringJobServices(IBoligmappaTokenServices boligmappaTokenServices,
                                     ISharepointTokenRenewalServices sharepointTokenRenewalServices,
                                     IBookingRecurringJobServices bookingRecurringJobServices,
                                     IInspectionRecurringHangfireServices inspectionRecurringJobServices,
@@ -27,7 +28,8 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                     IOrderRecurringJobServices orderRecurringJobServices,
                                     ITimerRecurringJobServices timerRecurringJobServices,
                                     ITicketHangfireServices ticketingJobServices,
-                                    ICurrencyHangfireServices currencyHangfireServices)
+                                    ICurrencyHangfireServices currencyHangfireServices,
+                                    IVismaSignRecurringJobServices vismaSignRecurringJobServices)
         {
             _boligmappaTokenServices = boligmappaTokenServices;
             _sharepointTokenRenewalServices = sharepointTokenRenewalServices;
@@ -40,6 +42,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             _timerRecurringJobServices = timerRecurringJobServices;
             _ticketingJobServices = ticketingJobServices;
             _currencyHangfireServices = currencyHangfireServices;
+            _vismaSignRecurringJobServices = vismaSignRecurringJobServices;
         }
 
         // This method will be called by Hangfire at the specified interval
@@ -80,6 +83,11 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
         public void UpdateEquipmentOwnStatusWhenPastDueDate()
         {
             _equipmentRecurringHangfireServices.UpdateEquipmentOwnStatusWhenPastDueDate();
+        }
+
+        public void UploadVismaSignedDocumentsToDms()
+        {
+            _vismaSignRecurringJobServices.UploadAllSignedDocumentToDms();
         }
 
         public void SendEquipmentInspecitonSummary()

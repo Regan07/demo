@@ -1,4 +1,5 @@
 ﻿using Avalia.Urdal.BLL.Models;
+using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.Models;
 using HtmlAgilityPack;
 using Microsoft.Extensions.Configuration;
@@ -23,7 +24,16 @@ namespace Avalia.Urdal.API.Helpers
 {
     public static class CommonHelper
     {
-        
+        public static int GetDMSType(Tenant tenantObj)
+        {
+            int type = Constants.DMS_TYPE_SHAREPOINT;
+            if (tenantObj.NotUsingSharePoint != null && (bool)tenantObj.NotUsingSharePoint)
+            {
+                type = Constants.DMS_TYPE_AZURE_SHARE;
+            }
+            return type;
+        }
+
         public static GlobalPhoneNumberModel SplitPhoneNumber(string phoneNumber)
         {
             var match = Regex.Match(phoneNumber, @"^\+(\d{1,3})[-\s]?(.+)$");
@@ -1272,7 +1282,7 @@ namespace Avalia.Urdal.API.Helpers
             return result;
         }
 
-        public static ExpandoObject GetTranslationExpandoResult(string locale, IEnumerable<Translation> allTranslations, List<InvoiceReportTranslatons> translations) // InvoiceReportTranslatons - Class initially added with this name
+        public static ExpandoObject GetTranslationExpandoResult(string locale, IEnumerable<DAL.Models.Translation> allTranslations, List<InvoiceReportTranslatons> translations) // InvoiceReportTranslatons - Class initially added with this name
         {
             dynamic expando = new ExpandoObject();
             if (string.IsNullOrEmpty(locale)) return expando;
