@@ -135,6 +135,7 @@ namespace Avalia.Urdal.BLL.Models
         public const int INVOICE_ERROR = 9;
         public const int INVOICE_COMPLETION_TYPE_STRALFORS_EFAKTURA = 10;
         public const int INVOICE_COMPLETION_TYPE_STRALFORS_EHF = 11;
+        public const int INVOICE_COMPLETION_TYPE_STRALFORS_WEMAILNO = 12;
 
 
         public const int CHECKLIST_STATUS_NOT_COMPLETED = 1;
@@ -582,5 +583,9 @@ namespace Avalia.Urdal.BLL.Models
 
         // Equipment
         public const int MAX_EQUIPMENT_EXPORT_LIMIT = 501;
+
+        // Timer Status
+        public const int TIMER_STATUS_ACTIVE = 1;
+        public const int TIMER_STATUS_INACTIVE = 0;
     }
 }

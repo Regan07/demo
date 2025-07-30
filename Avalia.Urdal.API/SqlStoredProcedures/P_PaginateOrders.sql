@@ -199,20 +199,60 @@ BEGIN
 			UpcomoingTask.DueDate as UpcomoingTaskDueDate,
 			SmsSentTrack.DateOn As LastSmsSent,
 			MailSentHistory.SentOn As LastMailSent,
+
 			(SELECT COUNT(*) FROM  [OrderOverview] 
 					WHERE 
 						Order_Id = OrderRecords_3.Id 
 						AND ([OrderOverview].Invoice_Id is null OR [OrderOverview].Invoice_Id = 0)
-						AND (([OrderOverview].Is_Excluded is null OR [OrderOverview].Is_Excluded = 0) AND ([OrderOverview].Is_Excluded_From_Invoice is null OR [OrderOverview].Is_Excluded_From_Invoice = 0))
+						AND (([OrderOverview].Is_Excluded is null OR [OrderOverview].Is_Excluded = 0) 
+						AND ([OrderOverview].Is_Excluded_From_Invoice is null OR [OrderOverview].Is_Excluded_From_Invoice = 0))
 					) AS Total_UninvoicedRows_Count,
-			(SELECT ISNULL(SUM(Sum_Ex_Vat), 0) FROM  [OrderOverview] WHERE Order_Id = OrderRecords_3.Id AND ([OrderOverview].Parent_Row is null OR [OrderOverview].Parent_Row = 0) AND ([OrderOverview].PackageId is null OR [OrderOverview].PackageId = 0) AND ([OrderOverview].MainPackageId is null OR [OrderOverview].MainPackageId = 0)) AS Total_Ex_Vat,
-			(SELECT ISNULL(SUM(DB), 0) FROM  [OrderOverview] WHERE Order_Id = OrderRecords_3.Id AND ([OrderOverview].Parent_Row is null OR [OrderOverview].Parent_Row = 0) AND ([OrderOverview].PackageId is null OR [OrderOverview].PackageId = 0) AND ([OrderOverview].MainPackageId is null OR [OrderOverview].MainPackageId = 0)) AS Total_DB,
-			(SELECT ISNULL(SUM(Price), 0) FROM  [OrderOverview] WHERE Order_Id = OrderRecords_3.Id AND ([OrderOverview].Parent_Row is null OR [OrderOverview].Parent_Row = 0) AND ([OrderOverview].PackageId is null OR [OrderOverview].PackageId = 0) AND ([OrderOverview].MainPackageId is null OR [OrderOverview].MainPackageId = 0)) AS Total_Incl_Vat,
-			(SELECT ISNULL(SUM(Cost), 0) FROM  [OrderOverview] WHERE Order_Id = OrderRecords_3.Id AND ([OrderOverview].Parent_Row is null OR [OrderOverview].Parent_Row = 0) AND ([OrderOverview].PackageId is null OR [OrderOverview].PackageId = 0) AND ([OrderOverview].MainPackageId is null OR [OrderOverview].MainPackageId = 0)) AS Total_Cost,
-			(SELECT ISNULL(SUM(Cost), 0) FROM  [OrderOverview] WHERE Order_Id = OrderRecords_3.Id AND ([OrderOverview].Parent_Row is null OR [OrderOverview].Parent_Row = 0) AND ([OrderOverview].PackageId is null OR [OrderOverview].PackageId = 0) AND ([OrderOverview].MainPackageId is null OR [OrderOverview].MainPackageId = 0) AND ([OrderOverview].Invoice_Id is not null OR [OrderOverview].Invoice_Id != 0)) AS Total_Invoiced_Cost,
+
+			(SELECT ISNULL(SUM(Sum_Ex_Vat), 0) FROM  [OrderOverview] 
+				WHERE Order_Id = OrderRecords_3.Id 
+				AND (([OrderOverview].Is_Excluded is null OR [OrderOverview].Is_Excluded = 0) 
+				AND ([OrderOverview].Is_Excluded_From_Invoice is null OR [OrderOverview].Is_Excluded_From_Invoice = 0))
+				AND ([OrderOverview].Parent_Row is null OR [OrderOverview].Parent_Row = 0) 
+				AND ([OrderOverview].PackageId is null OR [OrderOverview].PackageId = 0) 
+				AND ([OrderOverview].MainPackageId is null OR [OrderOverview].MainPackageId = 0)) AS Total_Ex_Vat,
+			
+			(SELECT ISNULL(SUM(DB), 0) FROM  [OrderOverview] 
+				WHERE Order_Id = OrderRecords_3.Id 
+				AND (([OrderOverview].Is_Excluded is null OR [OrderOverview].Is_Excluded = 0) 
+				AND ([OrderOverview].Is_Excluded_From_Invoice is null OR [OrderOverview].Is_Excluded_From_Invoice = 0))
+				AND ([OrderOverview].Parent_Row is null OR [OrderOverview].Parent_Row = 0) 
+				AND ([OrderOverview].PackageId is null OR [OrderOverview].PackageId = 0) 
+				AND ([OrderOverview].MainPackageId is null OR [OrderOverview].MainPackageId = 0)) AS Total_DB,
+			
+			(SELECT ISNULL(SUM(Price), 0) FROM  [OrderOverview] 
+				WHERE Order_Id = OrderRecords_3.Id
+				AND (([OrderOverview].Is_Excluded is null OR [OrderOverview].Is_Excluded = 0) 
+				AND ([OrderOverview].Is_Excluded_From_Invoice is null OR [OrderOverview].Is_Excluded_From_Invoice = 0))
+				AND ([OrderOverview].Parent_Row is null OR [OrderOverview].Parent_Row = 0) 
+				AND ([OrderOverview].PackageId is null OR [OrderOverview].PackageId = 0) 
+				AND ([OrderOverview].MainPackageId is null OR [OrderOverview].MainPackageId = 0)) AS Total_Incl_Vat,
+			
+			(SELECT ISNULL(SUM(Cost), 0) FROM  [OrderOverview] 
+				WHERE Order_Id = OrderRecords_3.Id 
+				AND (([OrderOverview].Is_Excluded is null OR [OrderOverview].Is_Excluded = 0) 
+				AND ([OrderOverview].Is_Excluded_From_Invoice is null OR [OrderOverview].Is_Excluded_From_Invoice = 0))
+				AND ([OrderOverview].Parent_Row is null OR [OrderOverview].Parent_Row = 0) 
+				AND ([OrderOverview].PackageId is null OR [OrderOverview].PackageId = 0) 
+				AND ([OrderOverview].MainPackageId is null OR [OrderOverview].MainPackageId = 0)) AS Total_Cost,
+			
+			(SELECT ISNULL(SUM(Cost), 0) FROM  [OrderOverview] 
+				WHERE Order_Id = OrderRecords_3.Id
+				AND (([OrderOverview].Is_Excluded is null OR [OrderOverview].Is_Excluded = 0) 
+				AND ([OrderOverview].Is_Excluded_From_Invoice is null OR [OrderOverview].Is_Excluded_From_Invoice = 0))
+				AND ([OrderOverview].Parent_Row is null OR [OrderOverview].Parent_Row = 0) 
+				AND ([OrderOverview].PackageId is null OR [OrderOverview].PackageId = 0) 
+				AND ([OrderOverview].MainPackageId is null OR [OrderOverview].MainPackageId = 0) 
+				AND ([OrderOverview].Invoice_Id is not null OR [OrderOverview].Invoice_Id != 0)) AS Total_Invoiced_Cost,
+			
 			( Select Building.Address, Building.Short_Name FROM Building Where Building.Id 
 				IN (Select OrderBuilding.Building_Id FROM OrderBuilding Where OrderBuilding.Order_Id = OrderRecords_3.Id) FOR JSON AUTO
 			) AS Buildings
+
 			FROM 
 				(SELECT * FROM 
 					(SELECT *, ROW_NUMBER() OVER (ORDER BY ' + QUOTENAME(@sortcolumn) + N' ' + @sortOrder + N') AS RowNum FROM 
@@ -260,6 +300,7 @@ BEGIN
             [Order].Status,
 			OrderStatusList.Name AS Status_Name,
 			OrderStatusList.Color AS Status_Color,
+			(TRY_CAST(ProjectAddress.PostCode as int)) AS ProjectAddress_Zip,
 			(SELECT CONCAT_WS('', '', IIF (ProjectAddress.Address1 = '''', NULL, ProjectAddress.Address1), 
 								IIF (ProjectAddress.Address2 = '''', NULL, ProjectAddress.Address2), 
 								IIF (ProjectAddress.City = '''', NULL, ProjectAddress.City),

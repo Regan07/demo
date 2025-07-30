@@ -16,6 +16,7 @@ using System.Threading.Tasks;
 using System.Linq;
 using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 using Avalia.Urdal.DAL.AdminModels;
+using OfficeOpenXml.FormulaParsing.Excel.Functions.Text;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -27,12 +28,14 @@ namespace Avalia.Urdal.API.Services
         private readonly IAuthServices _authServices;
         private readonly IDBBackgroundActionsManager _backgroundActionsManager;
         private readonly IConnectionStringProvider _connectionStringProvider;
+        private readonly IClickSendServices _clickSendServices;
         private readonly int _userId = -1;
         public SmsServices(IDBRepository<ClickSendConfiguration> clickSendConfigurationRepository,
                             IDBRepository<SmsSentTrack> smsSentTrackRepository,
                             ILoggerManager loggerManager,
                             IDBBackgroundActionsManager backgroundActionsManager,
                             IConnectionStringProvider connectionStringProvider,
+                            IClickSendServices clickSendServices,
                             IAuthServices authServices)
         {
             _clickSendConfigurationRepository = clickSendConfigurationRepository;
@@ -41,6 +44,7 @@ namespace Avalia.Urdal.API.Services
             _connectionStringProvider = connectionStringProvider;
             _backgroundActionsManager = backgroundActionsManager;
             _authServices = authServices;
+            _clickSendServices = clickSendServices;
 
             _userId = _authServices.GetUserId();
         }
@@ -56,6 +60,7 @@ namespace Avalia.Urdal.API.Services
             _backgroundActionsManager = backgroundActionsManager;
             _clickSendConfigurationRepository = new DBRepository<ClickSendConfiguration>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _smsSentTrackRepository = new DBRepository<SmsSentTrack>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _clickSendServices = new ClickSendServices(configuration, _connectionStringProvider, _backgroundActionsManager, _loggerManager, tenant);
         }
 
         public async Task<List<SmsViewModel>> GetMessages(string phonenumber)
@@ -116,7 +121,7 @@ namespace Avalia.Urdal.API.Services
             if (smsList.Any())
             {
                 string userName = string.Empty;
-                if(_authServices != null)
+                if (_authServices != null)
                 {
                     userName = _authServices.GetUserName();
                 }
@@ -125,6 +130,8 @@ namespace Avalia.Urdal.API.Services
                 var messages = new ClickSendComposeSmsArray();
                 messages.messages = new List<ClickSendComposeSms>();
                 var authTokenAndSender = await getAuthToken();
+
+                var clickSendOwnConfig = await _clickSendServices.GetEmployeeMobileToSendSMS(_userId);
                 string url = $"https://rest.clicksend.com/v3/sms/send?from={authTokenAndSender.sender}";
 
                 foreach (var sms in smsList)
@@ -135,13 +142,19 @@ namespace Avalia.Urdal.API.Services
                     composeSms.source = "Digitool";
                     composeSms.to = string.Empty;
                     composeSms.from = authTokenAndSender.sender;
+                    if (clickSendOwnConfig != null && sms.SendFromOwnNumber && !string.IsNullOrEmpty(clickSendOwnConfig.PhoneNumber))
+                    {
+                        composeSms.from = clickSendOwnConfig.PhoneNumber;
+                        url = $"https://rest.clicksend.com/v3/sms/send?from={composeSms.from}";
+                    }
 
                     if (sms.ModuleId != null && sms.RecordId != null)
                     {
-                        var moduleRef = new SmsSentTrackModuleRef() { 
-                                                                        ModuleId = sms.ModuleId ?? 0, 
-                                                                        RecordId = sms.RecordId ?? 0  
-                                                                    };
+                        var moduleRef = new SmsSentTrackModuleRef()
+                        {
+                            ModuleId = sms.ModuleId ?? 0,
+                            RecordId = sms.RecordId ?? 0
+                        };
 
 
                         composeSms.custom_string = JsonConvert.SerializeObject(moduleRef);

@@ -112,6 +112,12 @@ namespace Avalia.Urdal.BLL.Models
         public int IsFavorite { get; set; }
     }
 
+    public class ChecklistTemplatePaginationRequest : PaginationRequest 
+    {
+        public List<int> ModuleIds { get; set; }
+        public List<int> Status { get; set; }
+    }
+
     public class ChecklistPaginationRequest : PaginationRequest
     {
         public int Module { get; set; }
@@ -402,8 +408,8 @@ namespace Avalia.Urdal.BLL.Models
 
     public class WarehouseOrderPaginationRequest : PaginationRequest
     {
-        public string type { get; set; }
-        public string status { get; set; }
+        public List<string> type { get; set; }
+        public List<string> status { get; set; }
         public List<int> products { get; set; }
         public List<int> ids { get; set; }
     }
