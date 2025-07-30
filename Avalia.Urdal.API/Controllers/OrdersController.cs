@@ -1516,20 +1516,31 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
 
-                // Handle pricing source changes and update pricing
-                var pricingChange = detectPricingSourceChange(oldOrder, newObj);
-
-                // Always set OrderEarningAndDiscountAndSaleTypeFrom (handles existing orders with null values)
-                newObj.OrderEarningAndDiscountAndSaleTypeFrom = (newObj.InvoiceTo != 0 && newObj.CustomerId != newObj.InvoiceTo)
-                    ? Constants.ORDER_EARNINGANDDISCOUNT_SALETYPE_FROM_INVOICETO_CUSTOMER
-                    : Constants.ORDER_EARNINGANDDISCOUNT_SALETYPE_FROM_CUSTOMER;
-
-                // Update pricing if there's a change and user confirmed, or if customer changed and settings should update
-                if ((pricingChange.HasChange && isPriceOverwriteRequired) ||
-                    (oldCustomerId != newObj.CustomerId && updateSettingIfCustomerChanged))
+                // Determine source customer based on OrderEarningAndDiscountAndSaleTypeFrom from frontend
+                if (isPriceOverwriteRequired)
                 {
-                    int sourceCustomerId = (newObj.InvoiceTo != 0 && newObj.CustomerId != newObj.InvoiceTo) ? newObj.InvoiceTo : newObj.CustomerId;
-                    await updatePriceSettingForSelectedCustomer(newObj, sourceCustomerId);
+                    if (newObj.OrderEarningAndDiscountAndSaleTypeFrom == Constants.ORDER_EARNINGANDDISCOUNT_SALETYPE_FROM_INVOICETO_CUSTOMER)
+                    {
+                        await updatePriceSettingForSelectedCustomer(newObj, newObj.InvoiceTo);
+                    }
+                    else
+                    {
+                        await updatePriceSettingForSelectedCustomer(newObj, newObj.CustomerId);
+                    }
+                }
+                else if (oldCustomerId != newObj.CustomerId && updateSettingIfCustomerChanged)
+                {
+                    int customerOrInvoiceToId = newObj.CustomerId;
+                    if (newObj.InvoiceTo != 0)
+                    {
+                        customerOrInvoiceToId = newObj.InvoiceTo;
+                        newObj.OrderEarningAndDiscountAndSaleTypeFrom = Constants.ORDER_EARNINGANDDISCOUNT_SALETYPE_FROM_INVOICETO_CUSTOMER;
+                    }
+                    else
+                    {
+                        newObj.OrderEarningAndDiscountAndSaleTypeFrom = Constants.ORDER_EARNINGANDDISCOUNT_SALETYPE_FROM_CUSTOMER;
+                    }
+                    await updatePriceSettingForSelectedCustomer(newObj, customerOrInvoiceToId);
                 }
 
                 if (oldOrder.Bank_Guarantee_Date != newObjClone.Bank_Guarantee_Date)
@@ -1551,32 +1562,6 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
-
-
-        [HttpPost]
-        [Route("is_customer_invoiceto_vary")]
-        public async Task<ActionResult<bool>> IsCustomerInvoiceToVary(DTO_OrderSimplifiedModelWithCustomerAndInvoiceTo orderObj)
-        {
-            bool result = await isCustomerAndInvoiceToDifferent(orderObj);
-            return Ok(result);
-        }
-
-        [HttpPost]
-        [Route("check_pricing_source_change")]
-        public async Task<ActionResult<PricingChangeInfo>> CheckPricingSourceChange(DTO_OrderSimplifiedModelWithCustomerAndInvoiceTo orderObj)
-        {
-            var oldOrder = await _dBRepository.GetSingle(x => x.Id == orderObj.Id);
-            if (oldOrder == null)
-            {
-                return new PricingChangeInfo { HasChange = false };
-            }
-            var newOrder = new Order {
-                CustomerId = orderObj.CustomerId,
-                InvoiceTo = orderObj.InvoiceTo
-            };
-            return detectPricingSourceChange(oldOrder, newOrder);
-        }
-
         private async Task updatePriceSettingForSelectedCustomer(Order newObj, int customerId)
         {
             var customerObj = await _customerRepository.GetById(customerId);
@@ -1589,80 +1574,6 @@ namespace Avalia.Urdal.API.Controllers
             // This will remove the existing prices from Order and add new!
             await _orderServices.CloneEarningAndDiscountsFromCustomer(newObj.Id, customerId, true);
             await _orderServices.CloneFixedPricingFromCustomerIntoOrder(newObj.Id, customerId, true);
-        }
-
-        private async Task<bool> isCustomerAndInvoiceToDifferent(DTO_OrderSimplifiedModelWithCustomerAndInvoiceTo toBeUpdatedObj)
-        {
-            var oldOrder = await _dBRepository.GetSingle(x => x.Id == toBeUpdatedObj.Id);
-            if (oldOrder == null)
-            {
-                return toBeUpdatedObj.InvoiceTo != 0 && toBeUpdatedObj.CustomerId != toBeUpdatedObj.InvoiceTo;
-            }
-
-            bool isInvoiceToChanged = oldOrder.InvoiceTo != toBeUpdatedObj.InvoiceTo;
-            bool isCustomerIdDifferentFromInvoiceTo = toBeUpdatedObj.CustomerId != toBeUpdatedObj.InvoiceTo;
-
-            if (oldOrder.InvoiceTo != 0)
-            {
-                if (toBeUpdatedObj.InvoiceTo == 0)
-                {
-                    return oldOrder.OrderEarningAndDiscountAndSaleTypeFrom == Constants.ORDER_EARNINGANDDISCOUNT_SALETYPE_FROM_INVOICETO_CUSTOMER
-                        && toBeUpdatedObj.CustomerId != oldOrder.InvoiceTo;
-                }
-                if (toBeUpdatedObj.InvoiceTo != oldOrder.InvoiceTo)
-                {
-                    return oldOrder.OrderEarningAndDiscountAndSaleTypeFrom == Constants.ORDER_EARNINGANDDISCOUNT_SALETYPE_FROM_INVOICETO_CUSTOMER;
-                }
-                return false;
-            }
-            return isInvoiceToChanged && isCustomerIdDifferentFromInvoiceTo;
-        }
-
-        private PricingChangeInfo detectPricingSourceChange(Order oldOrder, Order newOrder)
-        {
-            // For existing orders, determine current pricing source from actual state
-            bool oldUsedInvoiceTo;
-            bool newUsesInvoiceTo = newOrder.InvoiceTo != 0 && newOrder.CustomerId != newOrder.InvoiceTo;
-
-            // If OrderEarningAndDiscountAndSaleTypeFrom is null or 'customer', pricing is from OrderCustomer
-            if (string.IsNullOrEmpty(oldOrder.OrderEarningAndDiscountAndSaleTypeFrom) || 
-                oldOrder.OrderEarningAndDiscountAndSaleTypeFrom == Constants.ORDER_EARNINGANDDISCOUNT_SALETYPE_FROM_CUSTOMER)
-            {
-                oldUsedInvoiceTo = false; // Pricing was from OrderCustomer
-            }
-            else
-            {
-                oldUsedInvoiceTo = oldOrder.OrderEarningAndDiscountAndSaleTypeFrom == Constants.ORDER_EARNINGANDDISCOUNT_SALETYPE_FROM_INVOICETO_CUSTOMER;
-            }
-
-            // Only return change if pricing source actually changes
-            if (oldUsedInvoiceTo == newUsesInvoiceTo)
-            {
-                // If both old and new use the same pricing source type, check if the actual customer changed
-                if (newUsesInvoiceTo && oldOrder.InvoiceTo != newOrder.InvoiceTo)
-                {
-                    // Invoice-to customer changed
-                    return new PricingChangeInfo { 
-                        HasChange = true,
-                        NewSourceCustomerId = newOrder.InvoiceTo
-                    };
-                }
-                else if (!newUsesInvoiceTo && oldOrder.CustomerId != newOrder.CustomerId)
-                {
-                    // Order customer changed
-                    return new PricingChangeInfo { 
-                        HasChange = true,
-                        NewSourceCustomerId = newOrder.CustomerId
-                    };
-                }
-                return new PricingChangeInfo { HasChange = false };
-            }
-            
-            // Pricing source type changed (customer <-> invoice-to)
-            return new PricingChangeInfo { 
-                HasChange = true,
-                NewSourceCustomerId = newUsesInvoiceTo ? newOrder.InvoiceTo : newOrder.CustomerId
-            };
         }
 
         private async Task<Order> udpateMainStatusByParticipantOrResponsible(Order oldOrder, Order newObj, bool orderStatusFollowsResponsibleStatus)
