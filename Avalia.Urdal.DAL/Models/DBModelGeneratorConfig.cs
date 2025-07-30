@@ -36,6 +36,20 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? Modified_At { get; set; }
     }
 
+
+    /// <summary>
+    /// A class which represents the UserRunningNumber table.
+    /// </summary>
+    [Table("UserRunningNumber", Schema = "dbo")]
+    public partial class UserRunningNumber
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int UserId { get; set; }
+        public virtual string OrderNameAutomateNumber { get; set; }
+    }
+
     /// <summary>
     /// A class which represents the Bin table.
     /// </summary>
@@ -943,7 +957,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? LastLoggedInAt { get; set; }
         public virtual int? Cordel_Id { get; set; }
         public virtual string HR_ResponsibleIds { get; set; }
-        public virtual bool? VisibleForResourcePlanner { get; set; }
+        public virtual bool? VisibleForResourcePlanner { get; set; } // changed its use, HideUserFromDropDown
+        public virtual bool? HideFromResourcePlanner { get; set; }
         public virtual bool? DoNotShowInDropdown { get; set; }
         public virtual bool? IsSystemUser { get; set; }
         public virtual string Default_Dashboard { get; set; }
@@ -970,6 +985,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? SendMonthlyExpenseReport { get; set; }
         public virtual DateTime? LastMonthlyExpenseReportSentAt { get; set; }
         public virtual string RecipientsMonthlyExpenseReport { get; set; }
+        public virtual bool? EquipmentSaveAsPrivateView { get; set; }
     }
 
     /// <summary>
@@ -1779,6 +1795,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? OrderCopyOptionChecklist { get; set; }
         public virtual bool? OrderCopyOptionSetCost { get; set; }
         public virtual string InvoiceStralforsActionId { get; set; }
+        public virtual bool? EnableTimeStamp { get; set; }
+        public virtual bool? OrderCopyFixedPriceLine { get; set; }
     }
 
     /// <summary>
@@ -4506,6 +4524,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string SharePoint_Id { get; set; }
         public virtual string SharePoint_Link { get; set; }
         public virtual string AzureSharePath { get; set; }
+        public virtual bool? UseMermaidDiagram { get; set; }
+        public virtual string MermaidDiagram { get; set; }
     }
 
     /// <summary>
@@ -5706,6 +5726,7 @@ namespace Avalia.Urdal.DAL.Models
 
         public virtual bool? AddToFixedPriceRow { get; set; }
         public virtual int? FieldOfExpertiseId { get; set; }
+        public virtual bool? StoppedBySystem { get; set; }
 
     }
 
@@ -8064,6 +8085,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Name { get; set; }
         public virtual bool IsActive { get; set; }
         public virtual bool? IsDefault { get; set; }
+        public virtual bool? IsDefault2 { get; set; }
         public virtual bool ForExpense { get; set; }
         public virtual int? VatId { get; set; }
         public virtual string Keywords { get; set; }
@@ -9105,7 +9127,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Id { get; set; }
         public virtual string Module { get; set; }
         public virtual int ShiftId { get; set; }
-        public virtual int ChecklistId  { get; set; }
+        public virtual int ChecklistId { get; set; }
         public virtual string CheckpointId { get; set; }
         public virtual DateTime CreatedAt { get; set; }
         public virtual decimal ReadingValue { get; set; }
@@ -9258,5 +9280,55 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Id { get; set; }
         public virtual int EquipmentId { get; set; }
         public virtual int ServiceContractId { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the ClickSendOwnNumber table.
+    /// </summary>
+    [Table("ClickSendOwnNumber", Schema = "dbo")]
+    public partial class ClickSendOwnNumber
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int EmployeeId { get; set; }
+        public virtual string PhoneNumber { get; set; }
+        public virtual string ClickSendOwnNumberId { get; set; }
+        public virtual string VerificationId { get; set; }
+        public virtual string Status { get; set; }
+        public virtual DateTime? ExpiresAt { get; set; }
+        public virtual DateTime CreatedAt { get; set; }
+        public virtual DateTime UpdatedAt { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the TimeRange table.
+    /// </summary>
+    [Table("TimeRange", Schema = "dbo")]
+    public partial class TimeRange
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string FromTime { get; set; }
+        public virtual string ToTime { get; set; }
+        public virtual int WorkTypeId { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the Timer table.
+    /// </summary>
+    [Table("Timer", Schema = "dbo")]
+    public partial class Timer
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int ModuleId { get; set; }
+        public virtual int RecordId { get; set; }
+        public virtual int UserId { get; set; }
+        public virtual DateTime? DateTimeStart { get; set; }
+        public virtual DateTime? DateTimeEnd { get; set; }
+        public virtual int? Status { get; set; }
     }
 }

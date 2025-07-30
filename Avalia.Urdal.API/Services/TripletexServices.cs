@@ -680,7 +680,7 @@ namespace Avalia.Urdal.API.Services
             }
             else
             {
-                tripletexCustomer.isInactive = false;
+                tripletexCustomer.isInactive = true;
             }
             //if (tripletexCustomer.isCustomer)
             // {

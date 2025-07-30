@@ -378,6 +378,15 @@ namespace Avalia.Urdal.API.Services
             return assetObj;
         }
 
+        public async Task<DigiQuipAssetWithIdentifiers> GetAsset(string assetId)
+        {
+            string url = $"assets/{assetId}";
+            var accessToken = await GetAccessToken();
+            var response = await MakeAPIRequest("GET", accessToken, url);
+            var assetObj = JsonConvert.DeserializeObject<DigiQuipAssetWithIdentifiers>(response);
+            return assetObj;
+        }
+
         public async Task UpdateAsset(string accessToken, string assetId, DigiQuipAsset digiQuipAsset, string serialNumber)
         {
             string url = $"assets/{assetId}";

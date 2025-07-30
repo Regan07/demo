@@ -25,6 +25,7 @@ using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 using Avalia.Urdal.DTO;
 using AutoMapper;
 using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -110,7 +111,11 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IAdminDBRepository<Tenant> adminDBRepository,
             [FromServices] IConfiguration configuration,
             [FromServices] ITenantProvider tenantProvider,
+            [FromServices] IDigiQuipAppSettings digiQuipAppSettings,
+            [FromServices] ILoggerManager _logger,
             [FromServices] ISecondarySharePointGraphServices secondarySharePointGraphServices,
+            [FromServices] IMapper mapper,
+            [FromServices] IServiceScopeFactory _serviceScopeFactory,
             OpenApiEquipmentRequestModel model)
         {
             if (model.Secret != configuration["OpenApiSecrectKey"]) return Unauthorized();
@@ -128,6 +133,7 @@ namespace Avalia.Urdal.API.Controllers
 
 
             IDBRepository<SystemCertificate> systemCertificateRepo = new DBRepository<SystemCertificate>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+
             var systemCertificate = await systemCertificateRepo.GetSingle(x => x.IsDefault);
             if (systemCertificate == null)
             {
@@ -275,6 +281,23 @@ namespace Avalia.Urdal.API.Controllers
                 result.InspectionCompanyLogo = systemCertificate.CertificateLogo;
             }
 
+            // #26643 - if DigiQuipId is not null and barcode is not null and length of barcode is not 7, then get the qr code from DigiQuip
+            result.QrCodeSource = string.Empty;
+            if (!string.IsNullOrEmpty(result.DigiQuipId) && !string.IsNullOrEmpty(result.Barcode) && result.Barcode.Length != 7)
+            {
+                IAzureStorageServices azureStorageServices = new AzureStorageServices(configuration, _connectionStringProvider, _backgroundActionsManager, mapper, _logger, _serviceScopeFactory, tenant);
+                IDigiQuipServices digiQuipServices = new DigiQuipServices(configuration, digiQuipAppSettings, _connectionStringProvider, _backgroundActionsManager, _logger, mapper, tenant, secondarySharePointGraphServices, azureStorageServices);
+                var digiEquipAsset = await digiQuipServices.GetAsset(result.DigiQuipId);
+                if (digiEquipAsset != null && digiEquipAsset.identifiers != null && digiEquipAsset.identifiers.Count > 0)
+                {
+                    var barcodeIdentifier = digiEquipAsset.identifiers.FirstOrDefault(x => x.source.ToLower() == "digiquip_qr");
+                    if (barcodeIdentifier != null && !string.IsNullOrEmpty(barcodeIdentifier.identity))
+                    {
+                        result.QrCodeSource = barcodeIdentifier.identity;
+                    }
+                }
+            }
+            
             return result;
         }
 

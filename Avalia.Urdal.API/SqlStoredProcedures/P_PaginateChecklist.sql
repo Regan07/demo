@@ -4,7 +4,9 @@
     @limit int,
     @search varchar(255),
     @sortcolumn varchar(50),
-    @order int
+    @order int,
+	@status varchar(255),
+	@moduleIds varchar(255)
 AS
 BEGIN
 	-- SET NOCOUNT ON added to prevent extra result sets from
@@ -67,6 +69,8 @@ BEGIN
 		Name LIKE '%'+@search+'%'
 		OR Module LIKE '%'+@search+'%'
     )
+	AND (@moduleIds = '' OR (Records.Module IN (SELECT value FROM OPENJSON(@moduleIds))))
+	AND (@status = '' OR (Records.Status IN (SELECT value FROM OPENJSON(@status))))
 
     ORDER BY
     CASE WHEN @sortcolumn = 'name' AND @order = 0 THEN Name END ASC,
