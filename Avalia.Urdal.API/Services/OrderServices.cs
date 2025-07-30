@@ -3091,6 +3091,10 @@ namespace Avalia.Urdal.API.Services
                 {
                     // Check if the Order is selected with Customer/InvoiceToCustomer!
                     Customer customerToDecideOnPrices = null;
+                    if (invoiceCustomerObj != null)
+                    {
+                        newObj.OrderEarningAndDiscountAndSaleTypeFrom = Constants.ORDER_EARNINGANDDISCOUNT_SALETYPE_FROM_INVOICETO_CUSTOMER;
+                    }
                     if (newObj.OrderEarningAndDiscountAndSaleTypeFrom == Constants.ORDER_EARNINGANDDISCOUNT_SALETYPE_FROM_INVOICETO_CUSTOMER)
                     {
                         customerToDecideOnPrices = invoiceCustomerObj;
@@ -3098,6 +3102,7 @@ namespace Avalia.Urdal.API.Services
                     else
                     {
                         customerToDecideOnPrices = customerObj;
+                        newObj.OrderEarningAndDiscountAndSaleTypeFrom = Constants.ORDER_EARNINGANDDISCOUNT_SALETYPE_FROM_CUSTOMER;
                     }
 
                     if (customerToDecideOnPrices != null)
