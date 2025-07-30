@@ -221,10 +221,11 @@ namespace Avalia.Urdal.API.Controllers
 
                         ProductHistoryResponse historyRecord = new ProductHistoryResponse()
                         {
-                            Type = "metadata",
-                            DetailHistory = detailHistory,
+                            RecordType = "metadata",
                             CreatedOn = detailHistory.CreatedOn,
-                            CreatedByName = createdBy != null ? createdBy.Name : string.Empty
+                            CreatedByName = createdBy != null ? createdBy.Name : string.Empty,
+                            WayOfUpdate = detailHistory.Type,
+                            DetailHistory_Comments = detailHistory.Comments
                         };
 
                         histories.Add(historyRecord);
@@ -244,11 +245,18 @@ namespace Avalia.Urdal.API.Controllers
 
                         ProductHistoryResponse historyRecord = new ProductHistoryResponse()
                         {
-                            Type = "price",
-                            ProductPriceHistory = priceHistory,
+                            RecordType = "price",
                             CreatedOn = priceHistory.CreatedAt,
                             CreatedByName = createdBy != null ? createdBy.Name : string.Empty,
-                            SupplierName = supplier != null ? supplier.Name : string.Empty
+                            WayOfUpdate = priceHistory.WayOfUpdate,
+                            //
+                            PriceHistory_SupplierPrice = priceHistory.SupplierPrice,
+                            PriceHistory_RealCostNOK = priceHistory.RealCostNOK,
+                            PriceHistory_SalePrice = priceHistory.SalePrice,
+                            PriceHistory_PriceValidFrom = priceHistory.PriceValidFrom,
+                            PriceHistory_SupplierId = priceHistory.SupplierId,
+                            //
+                            PriceHistory_SupplierName = supplier != null ? supplier.Name : string.Empty,
                         };
 
                         histories.Add(historyRecord);
