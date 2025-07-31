@@ -526,7 +526,7 @@ namespace Avalia.Urdal.API.TimeSheetReportServices
             return filePath;
         }
 
-        public async Task<string> GenerateWithDetails(List<HourReportsByEmployee> records, List<string> columns, string fileName, string reportLogoUrl, IEnumerable<Translation> translations, string lang)
+        public async Task<string> GenerateWithDetails(List<HourReportsByEmployee> records, List<string> columns, string fileName, string reportLogoUrl, IEnumerable<Translation> translations, string lang, List<WorkType> workTypes)
         {
             string tempDir = CommonHelper.GetTempFolderPath();
             string filePath = tempDir + fileName + ".xlsx";
@@ -584,6 +584,13 @@ namespace Avalia.Urdal.API.TimeSheetReportServices
                 var updatedbyinitial_transText = TranslationHelper.GetTextByTranslationKey("message.timer.updated", lang, translations);
                 var invoicesetbyinitial_transText = TranslationHelper.GetTextByTranslationKey("message.timer.devInv", lang, translations);
 
+                var total_transText = TranslationHelper.GetTextByTranslationKey("message.common.total", lang, translations);
+                var normalHoursTotal_transText = TranslationHelper.GetTextByTranslationKey("message.common.normalHours", lang, translations);
+                var overtimeHoursTotal_transText = TranslationHelper.GetTextByTranslationKey("message.common.overtimeHours", lang, translations);
+
+                var normalHoursWorkTypeIds = workTypes.Where(x => x.IsOvertime != true).Select(x => x.Id).ToArray();
+                var overtimeHoursWorkTypeIds = workTypes.Where(x => x.IsOvertime == true).Select(x => x.Id).ToArray();
+
                 foreach (var item in records)
                 {
                     //customer row
@@ -600,10 +607,17 @@ namespace Avalia.Urdal.API.TimeSheetReportServices
 
                     decimal orderSum = 0;
                     decimal invoiceSum = 0;
+
                     int excelColumnIndex = 0;
                     //Orders
                     foreach (var order in item.Orders)
                     {
+                        decimal orderNormalHourSum = 0;
+                        decimal invoiceNormalHourSum = 0;
+
+                        decimal orderOvertimeHourSum = 0;
+                        decimal invoiceOvertimeHourSum = 0;
+
                         row++;
                         //Headers
                         excelColumnIndex = 0;
@@ -774,6 +788,105 @@ namespace Avalia.Urdal.API.TimeSheetReportServices
                             }
                         }
 
+                        // ORDER SUM - NORMAL HOURS
+                        orderNormalHourSum += order.Hours.Where(x => normalHoursWorkTypeIds.Contains(x.Work_Id.GetValueOrDefault())).Sum(x => x.Amount ?? 0);
+                        invoiceNormalHourSum += order.Hours.Where(x => normalHoursWorkTypeIds.Contains(x.Work_Id.GetValueOrDefault())).Sum(x => x.To_Invoice ?? 0);
+
+                        row++;
+                        var sumNormalHoursTotalCell = worksheet.Cells[$"A{row}:{_excelColumns[columns.Count - 1]}{row}"];
+                        Color colNormalHoursTotalFromHexForSum = ColorTranslator.FromHtml("#dee1e2");
+                        sumNormalHoursTotalCell.Style.Fill.PatternType = ExcelFillStyle.Solid;
+                        sumNormalHoursTotalCell.Style.Fill.BackgroundColor.SetColor(colNormalHoursTotalFromHexForSum);
+
+                        excelColumnIndex = 0;
+                        for (int i = 0; i < columns.Count; i++)
+                        {
+                            object value = string.Empty;
+
+                            if (i == 0)
+                            {
+                                value = normalHoursTotal_transText;
+                                worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Font.Bold = true;
+                            }
+
+                            switch (columns[i])
+                            {
+                                case "amount":
+                                    {
+                                        orderNormalHourSum = Math.Round(orderNormalHourSum, 2, MidpointRounding.AwayFromZero);
+                                        if (orderNormalHourSum != 0)
+                                        {
+                                            value = orderNormalHourSum;
+                                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                        }
+                                    }
+                                    break;
+                                case "to_invoice":
+                                    {
+                                        invoiceNormalHourSum = Math.Round(invoiceNormalHourSum, 2, MidpointRounding.AwayFromZero);
+                                        if (invoiceNormalHourSum != 0)
+                                        {
+                                            value = invoiceNormalHourSum;
+                                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                        }
+                                    }
+                                    break;
+                            }
+
+
+                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Value = value;
+                            excelColumnIndex++;
+                        }
+
+                        // ORDER SUM - OVERTIME HOURS
+                        orderOvertimeHourSum += order.Hours.Where(x => overtimeHoursWorkTypeIds.Contains(x.Work_Id.GetValueOrDefault())).Sum(x => x.Amount ?? 0);
+                        invoiceOvertimeHourSum += order.Hours.Where(x => overtimeHoursWorkTypeIds.Contains(x.Work_Id.GetValueOrDefault())).Sum(x => x.To_Invoice ?? 0);
+
+                        row++;
+                        var sumOvertimeHoursTotalCell = worksheet.Cells[$"A{row}:{_excelColumns[columns.Count - 1]}{row}"];
+                        Color colOvertimeHoursTotalFromHexForSum = ColorTranslator.FromHtml("#dee1e2");
+                        sumOvertimeHoursTotalCell.Style.Fill.PatternType = ExcelFillStyle.Solid;
+                        sumOvertimeHoursTotalCell.Style.Fill.BackgroundColor.SetColor(colOvertimeHoursTotalFromHexForSum);
+
+                        excelColumnIndex = 0;
+                        for (int i = 0; i < columns.Count; i++)
+                        {
+                            object value = string.Empty;
+
+                            if (i == 0)
+                            {
+                                value = overtimeHoursTotal_transText;
+                                worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Font.Bold = true;
+
+                            }
+                            switch (columns[i])
+                            {
+                                case "amount":
+                                    {
+                                        orderOvertimeHourSum = Math.Round(orderOvertimeHourSum, 2, MidpointRounding.AwayFromZero);
+                                        if (orderOvertimeHourSum != 0)
+                                        {
+                                            value = orderOvertimeHourSum;
+                                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                        }
+                                    }
+                                    break;
+                                case "to_invoice":
+                                    {
+                                        invoiceOvertimeHourSum = Math.Round(invoiceOvertimeHourSum, 2, MidpointRounding.AwayFromZero);
+                                        if (invoiceOvertimeHourSum != 0)
+                                        {
+                                            value = invoiceOvertimeHourSum;
+                                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                        }
+                                    }
+                                    break;
+                            }
+
+
+                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Value = value;
+                            excelColumnIndex++;
+                        }
 
                         // SUM
                         row++;
@@ -786,6 +899,14 @@ namespace Avalia.Urdal.API.TimeSheetReportServices
                         for (int i = 0; i < columns.Count; i++)
                         {
                             object value = string.Empty;
+
+                            if (i == 0)
+                            {
+                                value = total_transText;
+                                worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Font.Bold = true;
+
+                            }
+
                             switch (columns[i])
                             {
                                 case "amount":
