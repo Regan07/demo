@@ -43,6 +43,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<SystemConfiguration> _systemConfigRepo;
         private readonly IDBRepository<CommonSetting> _commonSettingRepo;
         private readonly IDBRepository<Translation> _translationRepo;
+        private readonly IDBRepository<WorkType> _workTypeRepo;
         private readonly IDBProcedureRepository _dBProcedureRepository;
         private readonly IConfiguration _configuration;
         private readonly IMapper _mapper;
@@ -61,6 +62,7 @@ namespace Avalia.Urdal.API.Controllers
            IDBRepository<SystemConfiguration> systemConfigRepo,
            IDBRepository<CommonSetting> commonSettingRepo,
            IDBRepository<Translation> translationRepo,
+           IDBRepository<WorkType> workTypeRepo,
            IConfiguration configuration,
            IMapper mapper,
            IAuthServices authServices,
@@ -80,6 +82,7 @@ namespace Avalia.Urdal.API.Controllers
             _mapper = mapper;
             _authServices = authServices;
             _documentManagementServices = documentManagementServices;
+            _workTypeRepo = workTypeRepo;
         }
 
 
@@ -964,6 +967,7 @@ namespace Avalia.Urdal.API.Controllers
         private async Task<string> GenerateReportPerOrder(OrderHourReportFilter filter, List<HourAddition> hourAdditions, bool havingProjectModule, string reportLogoUrl, IEnumerable<Translation> translations, string lang)
         {
             GenerateStandardReportPerOrder generator = new GenerateStandardReportPerOrder();
+            List<WorkType> workTypes = (List<WorkType>)await _workTypeRepo.GetAll();
             var records = await GetStandardReportResultPerOrder(filter);
             string reportFile = string.Empty;
             string fileName = getReportFileName(filter);
@@ -980,7 +984,7 @@ namespace Avalia.Urdal.API.Controllers
 
                 records = sortWorkTypeHourReportRecords(records, filter.SortBy, filter.SortDesc ?? false);
 
-                reportFile = await generator.GenerateWithDetails(records, filter.Columns, hourAdditions, havingProjectModule, fileName, reportLogoUrl, translations, lang);
+                reportFile = await generator.GenerateWithDetails(records, filter.Columns, hourAdditions, havingProjectModule, fileName, reportLogoUrl, translations, lang, workTypes);
             }
             return reportFile;
         }
@@ -988,6 +992,7 @@ namespace Avalia.Urdal.API.Controllers
         private async Task<string> GenerateReportPerEmployee(OrderHourReportFilter filter, string reportLogoUrl, IEnumerable<Translation> translations, string lang)
         {
             GenerateStandardReportPerEmployee generator = new GenerateStandardReportPerEmployee();
+            List<WorkType> workTypes = (List<WorkType>)await _workTypeRepo.GetAll();
             string reportFile = string.Empty;
             string fileName = getReportFileName(filter);
             if (filter.ExportForTripletex)
@@ -1017,7 +1022,7 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     records = sortEmployeeHourReportRecords(records, filter.SortBy, filter.SortDesc ?? false);
 
-                    reportFile = await generator.GenerateWithDetails(records, filter.Columns, fileName, reportLogoUrl, translations, lang);
+                    reportFile = await generator.GenerateWithDetails(records, filter.Columns, fileName, reportLogoUrl, translations, lang, workTypes);
                 }
             }
             return reportFile;
@@ -1045,6 +1050,7 @@ namespace Avalia.Urdal.API.Controllers
         private async Task<string> GenerateReportPerCustomer(OrderHourReportFilter filter, string reportLogoUrl, IEnumerable<Translation> translations, string lang)
         {
             GenerateStandardReportPerCustomer generator = new GenerateStandardReportPerCustomer();
+            List<WorkType> workTypes = (List<WorkType>)await _workTypeRepo.GetAll();
             var records = await GetStandardReportResultPerCustomer(filter);
             string reportFile = string.Empty;
             string fileName = getReportFileName(filter);
@@ -1056,7 +1062,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 records = sortCustomerHourReportRecords(records, filter.SortBy, filter.SortDesc ?? false);
 
-                reportFile = await generator.GenerateWithDetails(records, filter.Columns, fileName, reportLogoUrl, translations, lang);
+                reportFile = await generator.GenerateWithDetails(records, filter.Columns, fileName, reportLogoUrl, translations, lang, workTypes);
             }
             return reportFile;
         }
@@ -1661,6 +1667,7 @@ namespace Avalia.Urdal.API.Controllers
         private async Task<string> GenerateReportPerProject(OrderHourReportFilter filter, List<HourAddition> hourAdditions, string reportLogoUrl, IEnumerable<Translation> translations, string lang)
         {
             GenerateStandardReportPerProject generator = new GenerateStandardReportPerProject();
+            List<WorkType> workTypes = (List<WorkType>)await _workTypeRepo.GetAll();
             var records = await GetStandardReportResultPerProject(filter);
             string reportFile = string.Empty;
             string fileName = getReportFileName(filter);
@@ -1672,7 +1679,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 records = sortProjectHourReportRecords(records, filter.SortBy, filter.SortDesc ?? false);
 
-                reportFile = await generator.GenerateWithDetails(records, filter.Columns, hourAdditions, fileName, reportLogoUrl, translations, lang);
+                reportFile = await generator.GenerateWithDetails(records, filter.Columns, hourAdditions, fileName, reportLogoUrl, translations, lang, workTypes);
             }
             return reportFile;
         }
