@@ -65,9 +65,9 @@ namespace Avalia.Urdal.API.Services
             _shopifyPriceUpdateServices = new ShopifyFixedPriceFromDiscountMatrixHangfireServices(configuration, _connectionStringProvider, _backgroundActionsManager, loggerManager);
         }
 
-        public async Task<Product> HandlePriceHistoryUpdateOnProductOrSupplierUpdate(Tenant tenant, Product oldObject, Product newObject, string wayOfUpdate, int userId)
+        public async Task<bool> HandlePriceHistoryUpdateOnProductOrSupplierUpdate(Tenant tenant, Product oldObject, Product newObject, string wayOfUpdate, int userId)
         {
-
+            var priceHistoryAdded = false;
             var singleRecord = await _productPriceHistoryRepository.GetSingle(x => x.Id != 0 && x.ProductId == newObject.Id);
             bool hasNoHistory = singleRecord == null; // Just to make sure it has the history while adding the product itself!
             if (newObject.PriceValidFrom != null
@@ -125,8 +125,11 @@ namespace Avalia.Urdal.API.Services
                 productPriceHistory.UpdatedBy = userId;
                 productPriceHistory.CreatedAt = DateTime.Now;
                 await _productPriceHistoryRepository.Add(productPriceHistory);
+
+                priceHistoryAdded = true;
+
             }
-            return newObject;
+            return priceHistoryAdded;
         }
     
         public async Task<bool> UpdatePackagePrices(Product product)
