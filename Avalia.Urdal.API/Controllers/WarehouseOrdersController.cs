@@ -939,6 +939,10 @@ namespace Avalia.Urdal.API.Controllers
             {
                 invoiceTemplateFooterFileName = "PowermecConfirmationReportFooterTemplate.txt";
             }
+            else if (systemConfig.Supplier_Order_Pdf_Template_File_Id == 4) // NORFLO
+            {
+                invoiceTemplateFooterFileName = "NorfloCommonFooter.txt";
+            }
             var footerText = string.Empty;
             string headerString = string.Empty;
 
@@ -1059,6 +1063,7 @@ namespace Avalia.Urdal.API.Controllers
                 Title = $"{_configuration["SystemName"]} Rapport",
                 Content = htmlContent,
                 OutputPath = filePath,
+                Margins = new PdfPageMargins() { Top = 18 },
                 PdfToolPath = _configuration["WkHtmlExePath"],
                 PageFooterHtml = footerText,
                 PageHeaderHtml = headerString,
