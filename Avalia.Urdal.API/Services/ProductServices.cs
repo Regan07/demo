@@ -30,6 +30,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Product> _productRepository;
         private readonly IDBRepository<ProductSupplier> _productSupplierRepository;
         private readonly IDBRepository<ProductUnit> _productUnitRepository;
+        private readonly IDBRepository<ProductHistory> _productHistoryRepository;
         private readonly IDBRepository<Currency> _currencyManipulations;
         private readonly IDBRepository<CurrencyList> _currencyNamesRepository;
         private readonly IDBRepository<Customer> _customersRepository;
@@ -56,6 +57,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<ProductUnit> productUnitRepository,
             IDBRepository<Currency> currencyManipulations,
             IDBRepository<CurrencyList> currencyNamesRepository,
+            IDBRepository<ProductHistory> productHistoryRepository,
             IDBRepository<Customer> customersRepository,
             IDBRepository<DiscountGroup> discountGroupsRepository,
             IDBRepository<ProductGroup> productGroupsRepository,
@@ -81,6 +83,7 @@ namespace Avalia.Urdal.API.Services
             _currencyNamesRepository = currencyNamesRepository;
             _customersRepository = customersRepository;
             _discountGroupsRepository = discountGroupsRepository;
+            _productHistoryRepository = productHistoryRepository;
             _productGroupsRepository = productGroupsRepository;
             _productPriceHistoryRepository = productPriceHistoryRepository;
             _customerNetPricesRepository = customerNetPricesRepository;
@@ -565,12 +568,14 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        public async Task<Product> HandlePriceHistoryUpdateOnProductOrSupplierUpdate(Product oldObject, Product newObject, string wayOfUpdate)
+        public async Task<bool> HandlePriceHistoryUpdateOnProductOrSupplierUpdate(Product oldObject, Product newObject, string wayOfUpdate)
         {
             int userId = _authServices.GetUserId();
             string dbName = _authServices.GetDbName();
             var tenant = await getTenantByDbName(dbName);
-            return await _productPriceServices.HandlePriceHistoryUpdateOnProductOrSupplierUpdate(tenant, oldObject, newObject, wayOfUpdate, userId);
+            var priceHistoryAdded = await _productPriceServices.HandlePriceHistoryUpdateOnProductOrSupplierUpdate(tenant, oldObject, newObject, wayOfUpdate, userId);
+
+            return priceHistoryAdded;
         }
 
         private List<ProductDefaultWarehouseLocationReportViewModel> ExtractDataFromXlsxForProductDefaultWarehouseLocations(string filePath)
@@ -899,6 +904,18 @@ namespace Avalia.Urdal.API.Services
                 }
             }
             return listOfProductIds;
+        }
+
+        public async Task AddProductHistory(int productId, string type)
+        {
+            ProductHistory historyObj = new ProductHistory();
+            historyObj.ProductId = productId;
+            historyObj.Type = type;
+            if (type == Constants.PRODUCT_CREATED) historyObj.Comments = "product.productCreated";
+            else if (type == Constants.PRODUCT_UPDATED) historyObj.Comments = "product.productUpdated";
+            historyObj.CreatedOn = DateTime.Now;
+            historyObj.CreatedBy = _authServices.GetUserId();
+            await _productHistoryRepository.Add(historyObj);
         }
 
         public async Task RecalculateProductPrices(GrossMargin margin)
