@@ -710,7 +710,8 @@ namespace Avalia.Urdal.API.Services
                     var addressObj = contactAddresses.FirstOrDefault(x => x.Type == Constants.CUSTOMER_VISITING_ADDRESS);
                     if (addressObj != null)
                     {
-                        var physicalAddress = new TripletexCustomerAddress();
+                        var physicalAddress = tripletexCustomer.physicalAddress;
+                        if (physicalAddress == null) physicalAddress = new TripletexCustomerAddress();
                         physicalAddress.addressLine1 = addressObj.Address1;
                         physicalAddress.addressLine2 = addressObj.Address2;
                         physicalAddress.city = addressObj.City;
@@ -725,7 +726,8 @@ namespace Avalia.Urdal.API.Services
                     var addressObj = contactAddresses.FirstOrDefault(x => x.Type == Constants.CUSTOMER_POSTAL_ADDRESS);
                     if (addressObj != null)
                     {
-                        var postalAddress = new TripletexCustomerAddress();
+                        var postalAddress = tripletexCustomer.physicalAddress;
+                        if (postalAddress == null) postalAddress = new TripletexCustomerAddress();
                         postalAddress.addressLine1 = addressObj.Address1;
                         postalAddress.addressLine2 = addressObj.Address2;
                         postalAddress.city = addressObj.City;
