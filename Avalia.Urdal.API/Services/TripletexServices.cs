@@ -726,7 +726,7 @@ namespace Avalia.Urdal.API.Services
                     var addressObj = contactAddresses.FirstOrDefault(x => x.Type == Constants.CUSTOMER_POSTAL_ADDRESS);
                     if (addressObj != null)
                     {
-                        var postalAddress = tripletexCustomer.physicalAddress;
+                        var postalAddress = tripletexCustomer.postalAddress;
                         if (postalAddress == null) postalAddress = new TripletexCustomerAddress();
                         postalAddress.addressLine1 = addressObj.Address1;
                         postalAddress.addressLine2 = addressObj.Address2;
