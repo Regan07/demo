@@ -777,7 +777,7 @@ namespace Avalia.Urdal.API.Services
                 if (!response.Status)
                 {
                     List<string> errors = new List<string>();
-                    if (response.Text.Contains("max request body"))
+                    if (response.StatusCode == HttpStatusCode.RequestEntityTooLarge || response.Text.Contains("max request body"))
                     {
                         var limitExceedMessage = "The total size of the invoice attachments exceeds the allowed limit. Please update or remove one or more attachments and attempt to resend the invoice.";
                         response.Text = limitExceedMessage;
@@ -942,6 +942,7 @@ namespace Avalia.Urdal.API.Services
                 var stralforsResponse = new StralforsResponse();
                 stralforsResponse.Status = response.IsSuccessStatusCode;
                 stralforsResponse.Text = responseText;
+                stralforsResponse.StatusCode = response.StatusCode;
                 return stralforsResponse;
             }
             catch (WebException ex)
