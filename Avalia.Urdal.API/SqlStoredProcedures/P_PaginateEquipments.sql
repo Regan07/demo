@@ -1,4 +1,7 @@
-﻿CREATE OR ALTER   PROCEDURE [dbo].[P_PaginateEquipments]
+﻿-- Paginate equipments with inspection filtering capability
+-- Uses P_FilterEquipmentInspectionDetails to pre-filter equipments by inspection criteria
+-- and stores filtered equipment IDs in temp table for performance optimization
+CREATE OR ALTER   PROCEDURE [dbo].[P_PaginateEquipments]
     -- Add the parameters for the stored procedure here
     @offset int,
     @limit int,
@@ -46,7 +49,8 @@
 	@number varchar(100),
 	@inspectionTypeColumnIdForSort int,
 	@inspectionTypeColumnNameForSort varchar(max),
-	@citiesfilter varchar(MAX) = ''
+	@citiesfilter varchar(MAX) = '',
+	@inspectionFiltersJson NVARCHAR(MAX) = ''
 AS
 BEGIN
     
@@ -76,6 +80,133 @@ BEGIN
 			[EquipmentInspectionDetail]
 		WHERE 
 			[ControlTypeId] = @inspectionTypeColumnIdForSort;
+	END
+
+	-- Step 3: Create and populate inspection filter temp table
+	IF OBJECT_ID('tempdb..#InspectionFilteredEquipmentIds') IS NOT NULL
+		DROP TABLE #InspectionFilteredEquipmentIds;
+
+	CREATE TABLE #InspectionFilteredEquipmentIds (
+		EquipmentId INT
+	);
+
+	-- Step 4: Conditionally fill the inspection filter temp table with inline filtering logic
+	IF @inspectionFilterApplied = 1 AND @inspectionFiltersJson IS NOT NULL AND @inspectionFiltersJson != '' AND ISJSON(@inspectionFiltersJson) = 1
+	BEGIN
+		-- Create temp table to store filter criteria
+		CREATE TABLE #FilterCriteria (
+			InspectionControlTypeId INT,
+			NextVisitFrom NVARCHAR(50),
+			NextVisitTo NVARCHAR(50),
+			LastVisitFrom NVARCHAR(50),
+			LastVisitTo NVARCHAR(50),
+			InspectionStatus NVARCHAR(MAX)
+		);
+
+		-- Parse JSON filters and insert into temp table
+		INSERT INTO #FilterCriteria (InspectionControlTypeId, NextVisitFrom, NextVisitTo, LastVisitFrom, LastVisitTo, InspectionStatus)
+		SELECT 
+			InspectionControlTypeId,
+			NextVisitFrom,
+			NextVisitTo,
+			LastVisitFrom,
+			LastVisitTo,
+			InspectionStatus
+		FROM OPENJSON(@inspectionFiltersJson)
+		WITH (
+			InspectionControlTypeId INT '$.InspectionControlTypeId',
+			NextVisitFrom NVARCHAR(50) '$.NextVisitFrom',
+			NextVisitTo NVARCHAR(50) '$.NextVisitTo',
+			LastVisitFrom NVARCHAR(50) '$.LastVisitFrom',
+			LastVisitTo NVARCHAR(50) '$.LastVisitTo',
+			InspectionStatus NVARCHAR(MAX) '$.InspectionStatus'
+		);
+
+		-- Main query with layered CTEs for cleaner logic
+		WITH PreAggregatedInspection AS (
+			SELECT 
+				EquipmentId,
+				TypeId,
+				Id AS LatestInspectionId,
+				Status,
+				ROW_NUMBER() OVER (
+					PARTITION BY EquipmentId, TypeId 
+					ORDER BY Date DESC
+				) AS RowNum
+			FROM Inspection
+		),
+		-- First layer: Calculate all date logic once
+		InspectionDetailsWithDates AS (
+			SELECT 
+				EID.EquipmentId,
+				EID.ControlTypeId,
+				EID.CalculatedLastVisitDate,
+				-- Calculate Next Visit Date once
+				COALESCE(
+					EID.CalculatedNextVisitDate,
+					CASE 
+						WHEN EID.CalculatedLastVisitDate IS NOT NULL THEN
+							CASE 
+								WHEN InspectionControlType.SetDueDateToEndOfMonth = 1 THEN 
+									EOMONTH(DATEADD(MONTH, COALESCE(EID.ServiceInterval, 0), EID.CalculatedLastVisitDate))
+								ELSE 
+									DATEADD(MONTH, COALESCE(EID.ServiceInterval, 0), EID.CalculatedLastVisitDate)
+							END
+						ELSE NULL
+					END
+				) AS CalculatedNextVisitDate,
+				-- Calculate Status once
+				CASE 
+					WHEN COALESCE(EID.CalculatedNextVisitDate, GETDATE()) < CAST(GETDATE() AS DATE) THEN 'overdue'
+					ELSE IFS.Status
+				END AS Status
+			FROM EquipmentInspectionDetail AS EID
+			LEFT JOIN InspectionControlType 
+				ON InspectionControlType.Id = EID.ControlTypeId
+			LEFT JOIN PreAggregatedInspection AS IFS 
+				ON IFS.EquipmentId = EID.EquipmentId
+				AND IFS.TypeId = EID.ControlTypeId
+				AND IFS.RowNum = 1 -- Only take the latest inspection
+		),
+		-- Second layer: Apply filters using simple comparisons
+		FilteredInspectionDetails AS (
+			SELECT DISTINCT IDWD.EquipmentId
+			FROM InspectionDetailsWithDates AS IDWD
+			INNER JOIN #FilterCriteria fc ON IDWD.ControlTypeId = fc.InspectionControlTypeId
+			WHERE 1 = 1
+				-- Next visit date filter (simple comparison)
+				AND (
+					(fc.NextVisitFrom = '1950-01-01' AND fc.NextVisitTo = '9999-01-01') -- No date filter applied
+					OR (
+						IDWD.CalculatedNextVisitDate IS NOT NULL
+						AND IDWD.CalculatedNextVisitDate >= CAST(fc.NextVisitFrom AS DATE)
+						AND IDWD.CalculatedNextVisitDate <= CAST(fc.NextVisitTo AS DATE)
+					)
+				)
+				-- Last visit date filter (simple comparison)
+				AND (
+					(fc.LastVisitFrom = '1950-01-01' AND fc.LastVisitTo = '9999-01-01') -- No date filter applied
+					OR (
+						IDWD.CalculatedLastVisitDate IS NOT NULL
+						AND IDWD.CalculatedLastVisitDate >= CAST(fc.LastVisitFrom AS DATE)
+						AND IDWD.CalculatedLastVisitDate <= CAST(fc.LastVisitTo AS DATE)
+					)
+				)
+				-- Status filter using OPENJSON
+				AND (
+					fc.InspectionStatus = '[]' -- No status filter applied
+					OR (
+						IDWD.Status IS NOT NULL 
+						AND IDWD.Status IN (SELECT value FROM OPENJSON(fc.InspectionStatus))
+					)
+				)
+		)
+		INSERT INTO #InspectionFilteredEquipmentIds (EquipmentId)
+		SELECT EquipmentId
+		FROM FilteredInspectionDetails;
+
+		-- Clean up filter criteria temp table
+		DROP TABLE #FilterCriteria;
 	END
 
     SET NOCOUNT ON;
@@ -246,7 +377,8 @@ BEGIN
         AND (@modelIds = '''' OR (EquipmentPaginationView.Model_Id in (SELECT value FROM OPENJSON(@modelIds))))  -- model filter (multiple)
 		AND (@buildingid = 0 OR @buildingid = EquipmentPaginationView.Building_Id) -- building filter
 		AND (@categoryId = 0 OR @categoryId = EquipmentPaginationView.CategoryId) -- category filter
-		AND ((@ids = '''' AND @inspectionFilterApplied = 0) OR (ISJSON(@ids) = 1 AND EquipmentPaginationView.EquipmentId in (SELECT value FROM OPENJSON(@ids))))
+		AND ((@ids = '''') OR (ISJSON(@ids) = 1 AND EquipmentPaginationView.EquipmentId in (SELECT value FROM OPENJSON(@ids))))
+		AND ((@inspectionFilterApplied = 0) OR (@inspectionFilterApplied = 1 AND EquipmentPaginationView.EquipmentId IN (SELECT EquipmentId FROM #InspectionFilteredEquipmentIds)))
 		AND (@ownStatusIds = '''' OR (EquipmentPaginationView.Status_Id in (SELECT value FROM OPENJSON(@ownStatusIds)))) -- ownstatus filter
 		AND (@order_id = 0 OR EquipmentPaginationView.EquipmentId in (Select OrderEquipment.Equipment_Id FROM OrderEquipment Where OrderEquipment.Order_Id = @order_id))
 		AND (@offer_id = 0 OR EquipmentPaginationView.EquipmentId in (Select OfferEquipment.Equipment_Id FROM OfferEquipment Where OfferEquipment.Offer_Id = @offer_id))
@@ -548,6 +680,10 @@ EXEC sp_executesql @SqlQuery,
         @followupFrom, @followupTo, @districtSearchTerm, @customer_id, @customer_customfieldid, @customer_ids_for_cp, @order_id, @offer_id, @typeId, @typeIds, @ids, 
 		@fabricateId, @fabricateIds, @modelId, @modelIds, @orderEquipmentStatusId, @categoryId,
         @availableForRental, @inspectionStatuses, @status, @ownStatusIds, @detailFilterApplied, @inspectionFilterApplied, @responsibleIds, @latestbookingstatus, @equipmentareaid, @servicecontractid, @customerpriorityid, @number, @citiesfilter;
+
+-- Clean up temp tables
+IF OBJECT_ID('tempdb..#InspectionFilteredEquipmentIds') IS NOT NULL
+	DROP TABLE #InspectionFilteredEquipmentIds;
 
 EXEC sp_recompile P_PaginateEquipments
 

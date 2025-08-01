@@ -1356,7 +1356,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
             parameters.Add("@detailFilterApplied", detailFilterApplied ? 1 : 0);
             parameters.Add("@inspectionFilterApplied", inspectionFilterApplied ? 1 : 0);
-            parameters.Add("@inspectionFiltersJson", inspectionFiltersJson);
+            parameters.Add("@inspectionFiltersJson", inspectionFiltersJson ?? string.Empty);
 
             parameters.Add("@ids", ids);
 
