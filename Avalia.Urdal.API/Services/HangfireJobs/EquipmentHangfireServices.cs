@@ -1223,51 +1223,51 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             return parameters;
         }
 
-        public async Task<List<int>> filterEquipmentInspecitonDetailsOptimized(Tenant tenant, List<InspectionSettingFilter> filters)
-        {
-            if (filters == null || !filters.Any())
-            {
-                return null;
-            }
+        //public async Task<List<int>> filterEquipmentInspecitonDetailsOptimized(Tenant tenant, List<InspectionSettingFilter> filters)
+        //{
+        //    if (filters == null || !filters.Any())
+        //    {
+        //        return null;
+        //    }
 
-            DynamicParameters parameters = new DynamicParameters();
+        //    DynamicParameters parameters = new DynamicParameters();
 
-            // Build the filter parameters for database-level filtering
-            var controlTypeFilters = new List<object>();
+        //    // Build the filter parameters for database-level filtering
+        //    var controlTypeFilters = new List<object>();
 
-            foreach (var filter in filters)
-            {
-                if ((filter.NextVisitFrom != null || filter.NextVisitTo != null) ||
-                    (filter.LastVisitFrom != null || filter.LastVisitTo != null) ||
-                    (filter.InspectionStatus != null && filter.InspectionStatus.Any()))
-                {
-                    var filterObj = new
-                    {
-                        InspectionControlTypeId = filter.InspectionControlTypeId ?? 0,
-                        NextVisitFrom = filter.NextVisitFrom?.ToString("yyyy-MM-dd") ?? "1950-01-01",
-                        NextVisitTo = filter.NextVisitTo?.ToString("yyyy-MM-dd") ?? "9999-01-01",
-                        LastVisitFrom = filter.LastVisitFrom?.ToString("yyyy-MM-dd") ?? "1950-01-01",
-                        LastVisitTo = filter.LastVisitTo?.ToString("yyyy-MM-dd") ?? "9999-01-01",
-                        InspectionStatus = JsonConvert.SerializeObject(filter.InspectionStatus ?? new List<string>()) // Pass as array for JSON
-                    };
-                    controlTypeFilters.Add(filterObj);
-                }
-            }
+        //    foreach (var filter in filters)
+        //    {
+        //        if ((filter.NextVisitFrom != null || filter.NextVisitTo != null) ||
+        //            (filter.LastVisitFrom != null || filter.LastVisitTo != null) ||
+        //            (filter.InspectionStatus != null && filter.InspectionStatus.Any()))
+        //        {
+        //            var filterObj = new
+        //            {
+        //                InspectionControlTypeId = filter.InspectionControlTypeId ?? 0,
+        //                NextVisitFrom = filter.NextVisitFrom?.ToString("yyyy-MM-dd") ?? "1950-01-01",
+        //                NextVisitTo = filter.NextVisitTo?.ToString("yyyy-MM-dd") ?? "9999-01-01",
+        //                LastVisitFrom = filter.LastVisitFrom?.ToString("yyyy-MM-dd") ?? "1950-01-01",
+        //                LastVisitTo = filter.LastVisitTo?.ToString("yyyy-MM-dd") ?? "9999-01-01",
+        //                InspectionStatus = JsonConvert.SerializeObject(filter.InspectionStatus ?? new List<string>()) // Pass as array for JSON
+        //            };
+        //            controlTypeFilters.Add(filterObj);
+        //        }
+        //    }
 
-            if (!controlTypeFilters.Any())
-            {
-                return null;
-            }
+        //    if (!controlTypeFilters.Any())
+        //    {
+        //        return null;
+        //    }
 
-            // Serialize the filters to JSON for the stored procedure
-            string filtersJson = Newtonsoft.Json.JsonConvert.SerializeObject(controlTypeFilters);
-            parameters.Add("@filtersJson", filtersJson);
+        //    // Serialize the filters to JSON for the stored procedure
+        //    string filtersJson = Newtonsoft.Json.JsonConvert.SerializeObject(controlTypeFilters);
+        //    parameters.Add("@filtersJson", filtersJson);
 
-            IDBProcedureRepository _dBProcedureRepository = new DBProcedureRepository(_configuration, _connectionStringProvider, tenant);
-            var equipmentIds = await _dBProcedureRepository.FilterEquipmentInspectionDetails(parameters);
+        //    IDBProcedureRepository _dBProcedureRepository = new DBProcedureRepository(_configuration, _connectionStringProvider, tenant);
+        //    var equipmentIds = await _dBProcedureRepository.FilterEquipmentInspectionDetails(parameters);
 
-            return equipmentIds?.ToList() ?? new List<int>();
-        }
+        //    return equipmentIds?.ToList() ?? new List<int>();
+        //}
 
         //private async Task<List<int>> filterInspecitonDetails(Tenant tenant, List<InspectionSettingFilter> filters)
         //{
