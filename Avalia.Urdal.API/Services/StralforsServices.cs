@@ -105,7 +105,7 @@ namespace Avalia.Urdal.API.Services
             return result;
         }
 
-        public async Task<bool> GenerateInvoiceDTO(InvoiceResultEHF getInvoice, InvoiceParams invoiceParams)
+        public async Task<StralforsResponse> GenerateInvoiceDTO(InvoiceResultEHF getInvoice, InvoiceParams invoiceParams)
         {
             try
             {
@@ -776,10 +776,20 @@ namespace Avalia.Urdal.API.Services
                 StralforsResponse response = await MakeAPIRequest("POST", $"{url}", root);
                 if (!response.Status)
                 {
-                    string errorJson = response.Text;
-                    List<string> errors = decodeStralforsErrorMessage(errorJson);
-
-                    _logger.LogError("[Stralfors Invoice: " + getInvoice.InvoiceEHF.Number + "] " + errorJson);
+                    List<string> errors = new List<string>();
+                    if (response.Text.Contains("max request body"))
+                    {
+                        var limitExceedMessage = "The total size of the invoice attachments exceeds the allowed limit. Please update or remove one or more attachments and attempt to resend the invoice.";
+                        response.Text = limitExceedMessage;
+                        errors.Add(limitExceedMessage);
+                        _logger.LogError("[Stralfors Invoice: " + getInvoice.InvoiceEHF.Number + "] " + limitExceedMessage);
+                    } else
+                    {
+                        string errorJson = response.Text;
+                        response.Text = string.Empty; // Empty this to use the global error in ehf invoice
+                        errors = decodeStralforsErrorMessage(errorJson);
+                        _logger.LogError("[Stralfors Invoice: " + getInvoice.InvoiceEHF.Number + "] " + errorJson);
+                    }
 
                     var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
                     var supportTeams = _configuration.GetSection("SupportTeams").Get<List<string>>();
@@ -800,7 +810,7 @@ namespace Avalia.Urdal.API.Services
                         supportTeams, null, null, subject, mailBody, null);
                 }
 
-                return response.Status;
+                return response;
             } catch (Exception ex)
             {
                 var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
@@ -812,7 +822,11 @@ namespace Avalia.Urdal.API.Services
                     $"following error: <br/> {ex.ToString()}";
                 MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From,
                     supportTeams, null, null, subject, mailBody, null);
-                return false;
+
+                var response = new StralforsResponse();
+                response.Text = string.Empty;
+                response.Status = false;
+                return response;
             }
             
         }
@@ -945,13 +959,16 @@ namespace Avalia.Urdal.API.Services
             List<string> messages = new List<string>();
             messages.Add(error.message);
 
-            error.compositeFault.faults.ForEach(x =>
+            if (error.compositeFault?.faults != null)
             {
-                x.paramValues.ForEach(y =>
+                error.compositeFault.faults.ForEach(x =>
                 {
-                    messages.Add($"{y.param} - {y.value}");
+                    x.paramValues.ForEach(y =>
+                    {
+                        messages.Add($"{y.param} - {y.value}");
+                    });
                 });
-            });
+            }
 
             return messages;
         }
