@@ -249,7 +249,13 @@ namespace Avalia.Urdal.API.Services
                 // InvoiceData
                 invoice.Id = getInvoice.InvoiceEHF.Number.ToString();
                 invoice.IssueDate = getInvoice.InvoiceEHF.Invoice_Date != null ? getInvoice.InvoiceEHF.Invoice_Date.Value.ToString("yyyy-MM-dd") : null;
+
                 invoice.Note = (!string.IsNullOrEmpty(getInvoice.InvoiceEHF.Comments) && !string.IsNullOrWhiteSpace(getInvoice.InvoiceEHF.Comments)) ? getInvoice.InvoiceEHF.Comments : null;
+                if (!string.IsNullOrEmpty(invoice.Note))
+                {
+                    invoice.Note = ToPlainText(invoice.Note);
+                }
+
                 invoice.AccountingCost = !string.IsNullOrEmpty(getInvoice.InvoiceEHF.Your_Contact) ? getInvoice.InvoiceEHF.Your_Contact.Trim() : null;
                 invoice.BuyerReference = !string.IsNullOrEmpty(getInvoice.InvoiceEHF.Your_Reference) ? getInvoice.InvoiceEHF.Your_Reference.Trim() : "-";
                 invoice.InvoiceTypeCode = typeCodeValue;
@@ -781,6 +787,7 @@ namespace Avalia.Urdal.API.Services
                     {
                         var limitExceedMessage = "The total size of the invoice attachments exceeds the allowed limit. Please update or remove one or more attachments and attempt to resend the invoice.";
                         response.Text = limitExceedMessage;
+                        response.StatusCode = HttpStatusCode.RequestEntityTooLarge;
                         errors.Add(limitExceedMessage);
                         _logger.LogError("[Stralfors Invoice: " + getInvoice.InvoiceEHF.Number + "] " + limitExceedMessage);
                     } else
@@ -791,23 +798,26 @@ namespace Avalia.Urdal.API.Services
                         _logger.LogError("[Stralfors Invoice: " + getInvoice.InvoiceEHF.Number + "] " + errorJson);
                     }
 
-                    var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
-                    var supportTeams = _configuration.GetSection("SupportTeams").Get<List<string>>();
-
-                    string subject = $"{_authServices.GetDomain()}: Stralfors EHF generation failed!";
-                    string mailBody = $"Hi, the Stralfors EHF generation for the invoice {getInvoice.InvoiceEHF.Number} failed with following error: <br/><br/>";
-                    foreach (var error in errors)
+                    if (response.StatusCode != HttpStatusCode.RequestEntityTooLarge)
                     {
-                        mailBody += HttpUtility.HtmlEncode(error) + "<br/>";
+                        var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
+                        var supportTeams = _configuration.GetSection("SupportTeams").Get<List<string>>();
+
+                        string subject = $"{_authServices.GetDomain()}: Stralfors EHF generation failed!";
+                        string mailBody = $"Hi, the Stralfors EHF generation for the invoice {getInvoice.InvoiceEHF.Number} failed with following error: <br/><br/>";
+                        foreach (var error in errors)
+                        {
+                            mailBody += HttpUtility.HtmlEncode(error) + "<br/>";
+                        }
+
+                        mailBody += "<br/><br/>";
+                        mailBody += "=====================================================================================";
+                        mailBody += "<br/><br/>Json Data:<br/><br/>";
+                        mailBody += JsonConvert.SerializeObject(root);
+
+                        MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From,
+                            supportTeams, null, null, subject, mailBody, null);
                     }
-
-                    mailBody += "<br/><br/>";
-                    mailBody += "=====================================================================================";
-                    mailBody += "<br/><br/>Json Data:<br/><br/>";
-                    mailBody += JsonConvert.SerializeObject(root);
-
-                    MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From,
-                        supportTeams, null, null, subject, mailBody, null);
                 }
 
                 return response;
