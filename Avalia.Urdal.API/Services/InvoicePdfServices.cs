@@ -691,6 +691,7 @@ namespace Avalia.Urdal.API.Services
                     }
 
                     creationModel.ParentOfferName = string.Empty;
+                    creationModel.ParentOfferNumber = string.Empty;
 
                     if (orderObj.ParentOfferId != null && orderObj.ParentOfferId > 0)
                     {
@@ -698,6 +699,7 @@ namespace Avalia.Urdal.API.Services
                         if (parentOfferObj != null)
                         {
                             creationModel.ParentOfferName = parentOfferObj.Name ?? string.Empty;
+                            creationModel.ParentOfferNumber = parentOfferObj.Number.ToString();
                         }
                     }
 
@@ -1076,6 +1078,10 @@ namespace Avalia.Urdal.API.Services
                 {
                     base64Content = await hkMaskinServiceInvoiceHTML(headers, listOfInvoiceItems.ToList(), creationModel, translationsList, systemInfomation, isCreditNote, locale, allTranslations);
                 }
+                else if (invoiceFileType == Constants.INVOICE_PDF_TEMPLATE_NORFLO)
+                {
+                    base64Content = await NorfloInvoiceHTML(headers, listOfInvoiceItems.ToList(), creationModel, translationsList, systemInfomation, isCreditNote, locale, allTranslations);
+                }
                 return base64Content;
             }
             else
@@ -1136,7 +1142,8 @@ namespace Avalia.Urdal.API.Services
                 Invoice_Pdf_Template_File_Id == Constants.INVOICE_PDF_TEMPLATE_TRUCKTECH ||
                 Invoice_Pdf_Template_File_Id == Constants.INVOICE_PDF_TEMPLATE_DF_RENTAL ||
                 Invoice_Pdf_Template_File_Id == Constants.INVOICE_PDF_TEMPLATE_PRIVATE_CUSTOMER ||
-                Invoice_Pdf_Template_File_Id == Constants.INVOICE_PDF_TEMPLATE_TERMOTEAM)
+                Invoice_Pdf_Template_File_Id == Constants.INVOICE_PDF_TEMPLATE_TERMOTEAM ||
+                Invoice_Pdf_Template_File_Id == Constants.INVOICE_PDF_TEMPLATE_NORFLO)
             {
                 invoiceTemplateHeaderFileName = "PdfHeaderTemplate_Trucktech.txt";
             }
@@ -1309,6 +1316,10 @@ namespace Avalia.Urdal.API.Services
             else if (Invoice_Pdf_Template_File_Id == Constants.INVOICE_PDF_TEMPLATE_URD_KLIMA)
             {
                 invoiceTemplateFooterFileName = "PdfFooterTemplate_UrdKlima.txt";
+            }
+            else if (Invoice_Pdf_Template_File_Id == Constants.INVOICE_PDF_TEMPLATE_NORFLO)
+            {
+                invoiceTemplateFooterFileName = "PdfFooterTemplate_Norflo.txt";
             }
             var footerTemplateFile = _hostingEnvironment.WebRootPath + "/InvoicePDFTemplates/" + invoiceTemplateFooterFileName;
             var footerText = string.Empty;
@@ -6428,7 +6439,7 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        private async Task<string> strysseMekASInvoiceHTML(List<InvoiceReportProductHeader> headers, List<InvoiceItem> invoiceItems,
+        private async Task<string> NorfloInvoiceHTML(List<InvoiceReportProductHeader> headers, List<InvoiceItem> invoiceItems,
           InvoicePayloadForHtmlCreationModel payload, dynamic translation, SystemConfiguration systemInfo, bool isCreditNote, string locale, IEnumerable<DAL.Models.Translation> allTranslations)
         {
             try
@@ -6552,6 +6563,11 @@ namespace Avalia.Urdal.API.Services
                 {
                     invoiceDate = payload.Invoice_Date.Value.ToString("dd.MM.yyyy");
                 }
+                string deliveryDate = string.Empty;
+                if (payload.OrderObj.DeliveryDate != null)
+                {
+                  deliveryDate = payload.OrderObj.DeliveryDate.Value.ToString("dd.MM.yyyy");
+                }
                 string reminderDate = string.Empty;
                 if (payload.Reminder_Invoice_Date != null)
                 {
@@ -6565,6 +6581,440 @@ namespace Avalia.Urdal.API.Services
                 var customerCountry = payload.CustomerAddressObjData?.Country ?? payload.CustomerObjData?.Country;
 
                 string content = @"<!DOCTYPE html><html>
+                      <head>
+                        <meta charset='utf-8'>
+                        <meta name='viewport' content='width=device-width, initial-scale=1'>
+                        <link rel='stylesheet' href='https://maxcdn.bootstrapcdn.com/bootstrap/3.4.1/css/bootstrap.min.css'>
+                        <link rel='stylesheet' href='https://cdn.jsdelivr.net/npm/bootstrap-utilities@4.1.3/bootstrap-utilities.css'>
+                        <style>
+                          body {
+                            padding-top: 6mm;
+                          }
+                          .table-xs>:not(caption)>*>* {
+                            padding: 0.125rem 0.125rem !important;
+                          }
+                          .table {
+                            width: 100% !important;
+                          }
+                          .table-border {
+                            border: 1px solid rgba(0,0,0,0.4) !important;
+                          }
+                          .table-sm>:not(caption)>*>* {
+                            padding: 0.25rem 0.5rem !important;
+                          }
+                          .table-sm > thead > tr > th{
+                            padding: 0.5rem !important;
+                          }
+                          .table-borderless > :not(caption) > * > * {
+                            border-bottom-width: 0 !important;
+                            border: none !important;
+                          }
+                          .table-borderless > :not(:first-child) {
+                            border-top-width: 0 !important;
+                            border: none !important;
+                          }
+                          .col-xs-12  {
+                            padding-right: 15px;
+                            padding-left: 15px;
+                          }
+                          .fw-light {
+                            font-weight: 300 !important;
+                          }
+                          .fw-lighter {
+                            font-weight: lighter !important;
+                          }
+                          .fw-normal {
+                            font-weight: 400 !important;
+                          }
+                          .fw-bold {
+                            font-weight: 700 !important;
+                          }
+                          .fw-semibold {
+                            font-weight: 600 !important;
+                          }
+                          .fw-bolder {
+                            font-weight: bolder !important;
+                          }
+                        .hide-element { display: none !important; }
+                        .products_list tr { page-break-inside: avoid; }
+                        .customer-address {
+                            width: 82mm;
+                            height: 27mm;
+                            padding-left: 0;
+                        }
+                        .products-table-header th {
+                          border-top: 1px solid #322828 !important;
+                          border-bottom: 1px solid #322828 !important;
+                        }
+                        .dashed-border {
+                          font-weight: 100 !important;
+                        }
+                        .table-main td {
+                          border-top: none !important;
+                        }
+                        .header-section th, .header-section td {
+                          font-size: 12px;
+                          padding: 4px;
+                        }
+                        hr {
+                          height: 1px;
+                          background-color: #322828;
+                          border: none;
+                        }
+                        .pl-0 {
+                            padding-left: 0;
+                        }
+                        .reduced_title_font_size {
+                            font-size: 28px !important;
+                        }
+                        .word-wrapper {
+                            word-wrap: break-word;
+                        }
+                        .word-wrapper div {
+                          width: auto !important;
+                        }
+                        .keep-content-together {
+                          page-break-inside: avoid;
+                          break-inside: avoid;
+                        }
+                        </style>
+                      </head>
+                      <body>
+                        <div class='container-fluid mt-3'>
+                          <div class='row mb-3'>
+                            <div class='col-xs-6' style='padding: 0px;'>
+                              <div class='col-xs-12 customer-address' style='margin-top: 3.5mm;padding: 0px;'>
+                                <div class='col-xs-12' style='padding: 0px;'>
+                                    <h4><strong>" + payload.CustomerObjData.Name + @"</strong></h4>
+                                </div>
+                                <div class='col-xs-12' style='padding: 0px;'>
+                                    " + payload.CustomerAddressObjData.Address1 + @"
+                                </div>
+                                <div class='col-xs-12' style='padding: 0px;'>
+                                    " + payload.CustomerAddressObjData.Address2 + @"
+                                </div>
+                                <div class='col-xs-12' style='padding: 0px;'>
+                                    " + payload.CustomerAddressObjData.PostCode + " " + payload.CustomerAddressObjData.City + " " + customerCountry + @"
+                                </div>
+                                <div class='col-xs-12' style='padding: 0px;'>
+                                    PH" + payload.CustomerObjData.Phone_Dialcode + " " + payload.CustomerObjData.Phone + @"
+                                </div>
+                                <div class='col-xs-12' style='padding: 0px;'>
+                                    VAT no:" + payload.CustomerObjData.OrganizationNumber + @"
+                                </div>
+                               </div>
+                            </div>
+                            <div class='col-xs-6'>
+                              <div class='col-xs-12 customer-address' style='margin-top: 3.5mm;'>
+                                <p><b>"+TranslationHelper.GetTextByTranslationKey("message.order.deliveryAddress", locale, allTranslations) + @"</b></p>
+                                <p>" + payload.ProjectAddressObjData.Address1 + @"</p>
+                                <p class='" + (string.IsNullOrEmpty(payload.ProjectAddressObjData.Address2) ? "hide-element" : "") + @"'>" + payload.ProjectAddressObjData.Address2 + @"</p>
+                                <p>" + payload.ProjectAddressObjData.PostCode + " " + payload.ProjectAddressObjData.City + @"</p>
+                                <p>" + payload.ProjectAddressObjData.Country + @"</p>
+                               </div>
+                            </div>
+                          </div>
+                          <div class='row'>
+                            <br><br>
+                            <div class='col-xs-6' style='padding: 0px;'>
+                              <h4><b>OB"+ payload.Order_Number + @" - "+ payload.OrderObj.Your_Reference + @"</b></h4>
+                              <hr style='margin-top: 0px;'/>
+                              <span>"+ TranslationHelper.GetTextByTranslationKey("message.norflo.packingDetails", locale, allTranslations) + @": </span><br>
+                              <span>"+ payload.OrderObj.DeliveryTerm + @"</span>
+                            </div>
+                            <div class='col-xs-6'>
+                              <h4>
+                                <span class='fw-bold " + (payload.IsReminderInvoice ? " reduced_title_font_size" : "") + @"'>" + (isCreditNote ? translation.creditNote : (payload.IsReminderInvoice ? translation.reminderInvoiceTitle : translation.invoice)) + @"</span> 
+                                <span class='fw-normal " + (payload.IsReminderInvoice ? " reduced_title_font_size" : "") + @"'>#" + (payload.Number == null || payload.Number == 0 ? String.Empty : payload.Number.ToString()) + @"</span>
+                              </h4>
+                              <hr style='margin-top: 0px;'/>
+                              <div style='padding-left: 0px;' class='col-xs-12'>
+                                <table style='width: 100%' class='header-section'>
+                                  <tr>
+                                    <th width='40%' class='dashed-border'>
+                                      <span style='float: right'>:</span>
+                                      " + (isCreditNote ? translation.creditNote : translation.invoice_num) + @"
+                                    </th>
+                                    <td width='60%' class='text-left pl-3'>
+                                    " + (payload.Number == null || payload.Number == 0 ? String.Empty : payload.Number.ToString()) + @"
+                                    </td>
+                                  </tr>
+                                  <tr>
+                                    <th width='40%' class='dashed-border'>
+                                      <span style='float: right'>:</span>
+                                      " + translation.orderNumber + @"
+                                    </th>
+                                    <td width='60%' class='text-left pl-3'>" + payload.Order_Number + @"</td>
+                                  </tr>
+                                  <tr>
+                                    <th width='40%' class='dashed-border'>
+                                      <span style='float: right'>:</span>
+                                      " + (payload.IsReminderInvoice ? translation.originalInvoiceDate : translation.invoiced_date) + @"
+                                    </th>
+                                    <td width='60%' class='text-left pl-3'>" + invoiceDate + @"</td>
+                                  </tr>
+                                  <tr>
+                                    <th width='40%' class='dashed-border'>
+                                      <span style='float: right'>:</span>
+                                      " + TranslationHelper.GetTextByTranslationKey("message.whOrder.deliveryDate", locale, allTranslations)  + @"
+                                    </th>
+                                    <td width='60%' class='text-left pl-3'>" + deliveryDate + @"</td>
+                                  </tr>
+                                  <tr>
+                                    <th width='40%' class='dashed-border'>
+                                      <span style='float: right'>:</span>
+                                      " + translation.custom_number + @"
+                                    </th>
+                                    <td width='60%' class='text-left pl-3'>
+                                    " + payload.CustomerObjData.Custom_Number + @"
+                                    </td>
+                                  </tr>
+                                  <tr>
+                                    <th width='40%' class='dashed-border'>
+                                      <span style='float: right'>:</span>
+                                      " + TranslationHelper.GetTextByTranslationKey("message.norflo.theirRef", locale, allTranslations)  + @"
+                                    </th>
+                                    <td width='60%' class='text-left pl-3'>" + payload.ContactName + @"</td>
+                                  </tr>
+                                  <tr>
+                                    <th width='40%' class='dashed-border'>
+                                      <span style='float: right'>:</span>
+                                      " + translation.our_ref + @"
+                                      </th>
+                                    <td width='60%' class='text-left pl-3'>
+                                    " + payload.OurReferenceName + @"
+                                    </td>
+                                  </tr>
+                                  <tr>
+                                    <th width='40%' class='dashed-border'>
+                                      <span style='float: right'>:</span>
+                                      " + TranslationHelper.GetTextByTranslationKey("message.norflo.otherRef", locale, allTranslations)  + @"
+                                    </th>
+                                    <td width='60%' class='text-left pl-3'>
+                                    " + payload.Your_Reference + @"
+                                    </td>
+                                  </tr>
+                                  <tr>
+                                    <th width='40%' class='dashed-border'>
+                                      <span style='float: right'>:</span>
+                                      " + TranslationHelper.GetTextByTranslationKey("message.norflo.attention", locale, allTranslations)  + @"
+                                    </th>
+                                    <td width='60%' class='text-left pl-3'>
+                                    " + payload.OrderObj.InvoiceReference + @"
+                                    </td>
+                                  </tr>
+                                  <tr>
+                                    <th width='40%' class='dashed-border'>
+                                      <span style='float: right'>:</span>
+                                      " + TranslationHelper.GetTextByTranslationKey("message.confirmationReport.deliveryTerms", locale, allTranslations)  + @"
+                                    </th>
+                                    <td width='60%' class='text-left pl-3'>"+ payload.DeliveryTermName + @"</td>
+                                  </tr>
+                                  <tr>
+                                    <th width='40%' class='dashed-border'>
+                                      <span style='float: right'>:</span>
+                                      " + TranslationHelper.GetTextByTranslationKey("message.confirmationReport.offerNumber", locale, allTranslations)  + @"
+                                    </th>
+                                    <td width='60%' class='text-left pl-3'>"+ payload.ParentOfferNumber + @"</td>
+                                  </tr>
+                                </table>
+                              </div>
+                            </div>
+                          </div><br><br>
+                          <div class='row'>
+                            <div class='col-xs-12' style='padding: 0px;'>
+                              <table class='table table-borderless table-sm table-main products_list'>
+                                <thead class='table-custom-grey1'>
+                                  <tr class='products-table-header'>
+                                    " + getHeaders + @"
+                                  </tr>
+                                </thead>
+                                <tbody>
+                                  " + getContent + @"
+                                </tbody>
+                              </table>
+                              <hr style='margin: 4px' />
+                            </div>
+                          </div>
+                          <div class='row keep-content-together'>
+                            <div class='col-xs-6'></div>
+                            <div class='col-xs-6' style='padding: 0px;'>
+                              <table class='table table-borderless pull-right table-sm'>
+                                <tbody>
+                                  <tr>
+                                    <td class='text-right'>" + translation.sumExclMva + @"</td>
+                                    <td style='padding: 5px;' class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(sumExVat, true) + " " + payload.CurrencyName + @"</td>
+                                  </tr>
+                                  <tr>
+                                    <td class='text-right'>" + translation.sumMva + @"</td>
+                                    <td style='padding: 5px;' class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(sumMva, true) + " " + payload.CurrencyName + @"</td>
+                                  </tr>
+                                  <tr>
+                                    <td class='text-right'>" + translation.rounding + @"</td>
+                                    <td style='padding: 5px;' class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(roundValue, true) + " " + payload.CurrencyName + @"</td>
+                                  </tr>
+                                  <tr>
+                                    <td class='text-right'><strong>" + translation.totalPay + @"</strong></td>
+                                    <td style='padding: 5px;' class='text-right'><strong>" + CommonHelper.FormatNumberToNorwegianFormat(totalSumRoundedValue, true) + " " + payload.CurrencyName + @"</strong></td>
+                                  </tr>
+                                  <tr>
+                                  <td colspan='2'>
+                                    <hr style='margin: 4px' />
+                                  </td>
+                                </tr>
+                                </tbody>
+                              </table>
+                            </div>
+                          </div>
+                        </div>
+                      </body>
+                    </html>";
+
+                return content;
+            }
+            catch (Exception e)
+            {
+                throw e.InnerException;
+            }
+        }
+
+        private async Task<string> strysseMekASInvoiceHTML(List<InvoiceReportProductHeader> headers, List<InvoiceItem> invoiceItems,
+          InvoicePayloadForHtmlCreationModel payload, dynamic translation, SystemConfiguration systemInfo, bool isCreditNote, string locale, IEnumerable<DAL.Models.Translation> allTranslations)
+        {
+          try
+          {
+            string getHeaders = string.Empty;
+            string getContent = string.Empty;
+            string vatContent = string.Empty;
+            foreach (var head in headers)
+            {
+              if (head.Value == "Qty" || head.Value == "Price" || head.Value == "Base_Price" || head.Value == "Discount" || head.Value == "Sum_Ex_Vat" || head.Value == "Vat")
+              {
+                getHeaders += $"<th class='th-fontsize text-right' width='{head.ReportWidth}'>{head.Text}</th>";
+              }
+              else
+              {
+                getHeaders += $"<th class='th-fontsize' width='{head.ReportWidth}'>{head.Text}</th>";
+              }
+            }
+            foreach (var item in invoiceItems)
+            {
+              getContent += "<tr>";
+              foreach (var head in headers)
+              {
+                string propertyName = head.Value;
+                PropertyInfo propertyInfo = item.GetType().GetProperty(propertyName);
+
+                if (head.Value == "Qty" || head.Value == "Price" || head.Value == "Base_Price" || head.Value == "Discount" || head.Value == "Sum_Ex_Vat")
+                {
+                  object propertyValue = propertyInfo.GetValue(item);
+                  double propVal = 0;
+                  if (propertyValue != null)
+                  {
+                    propVal = decimal.ToDouble((decimal)propertyValue);
+                  }
+
+                  getContent += $"<td class='th-fontsize text-right' style = 'border-top:none;'>{CommonHelper.FormatNumberToNorwegianFormat(propVal, true)}</ td >";
+                }
+                else if (head.Value == "Vat")
+                {
+                  object propertyValue = propertyInfo.GetValue(item);
+                  decimal propVal = 0;
+                  if (propertyValue != null)
+                  {
+                    propVal = (decimal)propertyValue;
+                  }
+                  propVal = Math.Round(propVal, 0, MidpointRounding.AwayFromZero);
+                  getContent += $"<td class= 'th-fontsize text-right' style='border-top:none;'>{(propVal != 0 ? propVal + "%" : "")}</td>";
+                }
+                else
+                {
+                  object propertyValue = propertyInfo.GetValue(item);
+                  string propVal = string.Empty;
+                  if (propertyValue != null)
+                  {
+                    propVal = (string)propertyValue;
+                  }
+
+                  getContent += $"<td class='th-fontsize' style='border-top:none;'>{propVal}</td>";
+                }
+              }
+              getContent += "</tr>";
+              if (!string.IsNullOrEmpty(item.Comments))
+              {
+                getContent += $"<tr><td style='border-top:none;' class='{(systemInfo.DontShowProductNumberInInvoicePDFAndEHF != null && (bool)systemInfo.DontShowProductNumberInInvoicePDFAndEHF ? "hide-element" : "")}'></td></tr><tr><td colspan='{headers.Count}' style='border-top:none;font-style: italic;'>{item.Comments}</td></tr>";
+              }
+              // find mva-sats - if atleast one has 25% then 25% or 0%
+              if (invoiceItems.Any(x => x.Vat >= 25))
+              {
+                payload.TT_MvaSats = 25;
+              }
+            }
+
+            var invoiceItemsGroupedByVat = invoiceItems.GroupBy(x => x.Vat).ToList();
+            foreach (var i in invoiceItemsGroupedByVat)
+            {
+              var sameVatInvoiceItems = i.ToList();
+              var vat = sameVatInvoiceItems.FirstOrDefault()?.Vat ?? 0;
+              decimal totalSumOfSumExVat = 0;
+              decimal totalSumOfMVA = 0;
+              foreach (var invoice in sameVatInvoiceItems)
+              {
+                decimal Sum_Ex_Vat = invoice.Sum_Ex_Vat ?? 0;
+                totalSumOfSumExVat += Sum_Ex_Vat;
+                totalSumOfMVA += (((invoice.Sum_Ex_Vat ?? 0) * (invoice.Vat ?? 0)) / 100);
+
+              }
+
+              totalSumOfMVA = Math.Round(totalSumOfMVA, 2, MidpointRounding.AwayFromZero);
+              totalSumOfSumExVat = Math.Round(totalSumOfSumExVat, 2, MidpointRounding.AwayFromZero);
+              vatContent += "<tr>";
+              vatContent += $"<td>{vat}%</td>";
+              vatContent += $"<td class='text-right'>{CommonHelper.FormatNumberToNorwegianFormat(totalSumOfSumExVat, true)}</td>";
+              vatContent += $"<td class='text-right'>{CommonHelper.FormatNumberToNorwegianFormat(totalSumOfMVA, true)}</td>";
+              vatContent += "</tr>";
+
+            }
+
+            if (payload.CustomerObjData == null) payload.CustomerObjData = new Customer();
+            if (payload.CustomerAddressObjData == null) payload.CustomerAddressObjData = new CustomerAddress();
+            if (payload.CommonSettingObjData == null) payload.CommonSettingObjData = new CommonSettingForInvoiceRendering();
+            if (payload.CommonSettingDataForInvoiceDetails == null) payload.CommonSettingDataForInvoiceDetails = new CommonSettingDataForInvoiceDetails();
+            if (payload.InvoiceEquipmentModel == null) payload.InvoiceEquipmentModel = new InvoiceEquipmentModel();
+
+            decimal sumExVat = payload.TotalValues.Sum;
+            sumExVat = Math.Round(sumExVat, 2, MidpointRounding.AwayFromZero);
+            decimal sumMva = payload.TotalValues.Mva;
+            sumMva = Math.Round(sumMva, 2, MidpointRounding.AwayFromZero);
+            var getTotalAmount = Math.Round(sumExVat + sumMva, 2, MidpointRounding.AwayFromZero);
+
+            var invoiceTotalAndRoundValue = _pricesCalculationServices.CalculateInvoiceGrandTotalAndRound(payload.DontDoTotalRounding, getTotalAmount);
+            decimal totalSumRoundedValue = invoiceTotalAndRoundValue.GrandTotal;// Math.Round(getTotalAmount, MidpointRounding.AwayFromZero);
+            decimal roundValue = invoiceTotalAndRoundValue.RoundingValue;// Math.Round(totalSumRoundedValue - getTotalAmount, 2, MidpointRounding.AwayFromZero);
+
+            string dueDate = string.Empty;
+            if (payload.Due_Date != null)
+            {
+              dueDate = payload.Due_Date.Value.ToString("dd.MM.yyyy");
+            }
+            string invoiceDate = string.Empty;
+            if (payload.Invoice_Date != null)
+            {
+              invoiceDate = payload.Invoice_Date.Value.ToString("dd.MM.yyyy");
+            }
+            string reminderDate = string.Empty;
+            if (payload.Reminder_Invoice_Date != null)
+            {
+              reminderDate = payload.Reminder_Invoice_Date.Value.ToString("dd.MM.yyyy");
+            }
+            string reminderDueDate = string.Empty;
+            if (payload.Reminder_Due_Date != null)
+            {
+              reminderDueDate = payload.Reminder_Due_Date.Value.ToString("dd.MM.yyyy");
+            }
+            var customerCountry = payload.CustomerAddressObjData?.Country ?? payload.CustomerObjData?.Country;
+
+            string content = @"<!DOCTYPE html><html>
                       <head>
                         <meta charset='utf-8'>
                         <meta name='viewport' content='width=device-width, initial-scale=1'>
@@ -6787,8 +7237,8 @@ namespace Avalia.Urdal.API.Services
                                   </tr>
                                 </thead>
                                 <tbody>"
-                                + vatContent
-                            + @"</tbody>
+                        + vatContent
+                    + @"</tbody>
                               </table>
                             </div>
                             <div class='col-xs-6'>
@@ -6818,13 +7268,13 @@ namespace Avalia.Urdal.API.Services
                       </body>
                     </html>";
 
-                return content;
-            }
-            catch (Exception e)
-            {
-                throw e.InnerException;
-            }
-        }
+        return content;
+      }
+      catch (Exception e)
+      {
+        throw e.InnerException;
+      }
+    }
 
         private async Task<string> alphaMaskinInvoiceHTML(List<InvoiceReportProductHeader> headers, List<InvoiceItem> invoiceItems,
           InvoicePayloadForHtmlCreationModel payload, dynamic translation, SystemConfiguration systemInfo, bool isCreditNote, string locale, IEnumerable<DAL.Models.Translation> allTranslations)

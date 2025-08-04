@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+        <script>
+        function setFooter() {
+          var vars={};
+          var x=document.location.search.substring(1).split('&');
+          for (var i in x) {var z=x[i].split('=',2);vars[z[0]] = unescape(z[1]);}
+          var x=['topage','page'];
+          for (var i in x) {
+            var y = document.getElementsByClassName(x[i]);
+            for (var j=0; j<y.length; ++j) y[j].textContent = vars[x[i]];
+          }
+        }
+        </script>
+        <style>
+        	html {
+              font-family: "Times New Roman", Times, serif;
+    		  font-size: 14px;
+              letter-spacing: 0.3px;
+    		}
+        hr {
+          height: 1px;
+          background-color: #322828;
+          border: none;
+        }
+        </style>
+    </head>
+    <body onload="setFooter()">
+		<hr style="margin: 1px;">
+		<div class="container">
+        <div style="text-align: center;">
+        	<p style="margin-bottom: 3px">NORFLO AS - Moseidveien 13 - 4033 Stavanger - Norge - 985901465MVA Foretaksregisteret</p>
+          <p style="margin: 0px">Phone: +47 51 60 56 30 - E-mail: post@norflo.no - Invoice: norflo@faktura.poweroffice.net - Web: www.norflo.no</p>
+          <p style="margin: 0px">Konto nr. NOK: NO24 9686 10 29260 - USD: NO51 8396 04 49560</p>
+          <p style="margin: 0px">Konto nr. Euro: NO76 8396 04 69480 - GBP: NO20 8396 04 34598</p>
+        </div>
+         <div style="text-align: center;margin-top: 3px;">
+			        <b class="page"></b> <b>of</b> <b class="topage"></b>
+          </div>
+      </div>
+	</body>
+</html>
