@@ -96,9 +96,20 @@ namespace Avalia.Urdal.BLL.Models
         public Dictionary<string, EquipmentInspectionDetail> InspectionTypes { get; set; }
     }
 
-
+    public class ParentEquipment
+    {
+        public virtual int Id { get; set; }
+        public virtual string Number { get; set; }
+        public virtual string Machine { get; set; }
+        public virtual string Serial_Number { get; set; }
+        //
+        public string Model_Name { get; set; }
+        public string Fabricate_Name { get; set; }
+        public string CustomerName { get; set; }
+    }
     public class EquipmentViewWithBuilding : Equipment
     {
+        public ParentEquipment ParentEquipment { get; set; }
         public Building Building { get; set; }
         public User UpdatedByUser { get; set; }
         public bool IsDailyChecklistCreated { get; set; }

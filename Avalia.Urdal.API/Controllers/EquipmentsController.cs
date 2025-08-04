@@ -350,10 +350,53 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
+        [Route("get_parent")]
+        public async Task<ActionResult<ParentEquipment>> GetParent(
+            [FromServices] IDBRepository<RelatedEquipmentParts> relatedEquipmentPartRepo,
+            int equipmentid)
+        {
+            var relatedEquipmentPartObj = await relatedEquipmentPartRepo.GetSingle(x => x.ChildEquipmentId == equipmentid);
+            if (relatedEquipmentPartObj != null)
+            {
+                var parentEquipmentObj = await _dBRepository.GetById(relatedEquipmentPartObj.EquipmentId);
+                if (parentEquipmentObj != null)
+                {
+                    var parentEquipment = new ParentEquipment()
+                    {
+                        Id = parentEquipmentObj.Id,
+                        Machine = parentEquipmentObj.Machine,
+                        Number = parentEquipmentObj.Number,
+                        Serial_Number = parentEquipmentObj.Serial_Number
+                    };
+
+                    return parentEquipment;
+                }
+            }
+            return null;
+        }
+
+        [HttpGet]
+        [Route("remove_existing_child/{equipmentid}")]
+        public async Task<ActionResult> RemoveExistingChild(
+            [FromServices] IDBRepository<RelatedEquipmentParts> relatedEquipmentPartRepo,
+            int equipmentid)
+        {
+            var relatedEquipmentPartObj = await relatedEquipmentPartRepo.GetSingle(x => x.ChildEquipmentId == equipmentid);
+            if (relatedEquipmentPartObj != null)
+            {
+                relatedEquipmentPartObj.ChildEquipmentId = 0;
+                await relatedEquipmentPartRepo.Update(relatedEquipmentPartObj);
+                return Ok();
+            }
+            return null;
+        }
+
+        [HttpGet]
         [Route("get_with_building/{id}")]
         public async Task<ActionResult<EquipmentViewWithBuilding>> GetWithBuilding(
             [FromServices] IDBRepository<Building> _buildingRepository,
             [FromServices] IDBRepository<InspectionControlType> inspectionControlTypeRepository,
+            [FromServices] IDBRepository<RelatedEquipmentParts> relatedEquipmentPartRepo,
             [FromServices] IDBRepository<User> userRepository,
             int id)
         {
@@ -387,6 +430,48 @@ namespace Avalia.Urdal.API.Controllers
                         model.CustomerEmail = customerObj.Email;
                         model.CustomerName = customerObj.Name;
                     }
+                }
+
+                var relatedEquipmentPartObj = await relatedEquipmentPartRepo.GetSingle(x => x.ChildEquipmentId == obj.Id);
+                if (relatedEquipmentPartObj != null)
+                {
+                    var parentEquipmentObj = await _dBRepository.GetById(relatedEquipmentPartObj.EquipmentId);
+                    if (parentEquipmentObj != null)
+                    {
+                        model.ParentEquipment = new ParentEquipment()
+                        {
+                            Id = parentEquipmentObj.Id,
+                            Machine = parentEquipmentObj.Machine,
+                            Number = parentEquipmentObj.Number,
+                            Serial_Number = parentEquipmentObj.Serial_Number
+                        };
+
+                        if (parentEquipmentObj.Model_Id != 0 && parentEquipmentObj.Model_Id != null)
+                        {
+                            var modelObj = await _equipmentModelRepository.GetById(parentEquipmentObj.Model_Id ?? 0);
+                            if (modelObj != null)
+                            {
+                                model.ParentEquipment.Model_Name = modelObj.Name;
+                            }
+                        }
+                        if (parentEquipmentObj.Fabricate_Id != 0 && parentEquipmentObj.Fabricate_Id != null)
+                        {
+                            var fabricateObj = await _equipmentFabricateRepository.GetById(parentEquipmentObj.Fabricate_Id ?? 0);
+                            if (fabricateObj != null)
+                            {
+                                model.ParentEquipment.Fabricate_Name = fabricateObj.Name;
+                            }
+                        }
+                        if (model.Customer_Id != 0 && model.Customer_Id != null)
+                        {
+                            var customerObj = await _customersRepository.GetById(parentEquipmentObj.Customer_Id ?? 0);
+                            if (customerObj != null)
+                            {
+                                model.ParentEquipment.CustomerName = customerObj.Name;
+                            }
+                        }
+                    }
+
                 }
 
                 model.InspectionDetails = await _inspectionServices.ReadEquipmentInspectionDetails(obj.Id);
