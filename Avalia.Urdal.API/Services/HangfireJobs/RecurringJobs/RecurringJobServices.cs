@@ -17,6 +17,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
         private readonly ITicketHangfireServices _ticketingJobServices;
         private readonly ICurrencyHangfireServices _currencyHangfireServices;
         private readonly IVismaSignRecurringJobServices _vismaSignRecurringJobServices;
+        private readonly IUnimicroTokenServices _unimicroTokenServices;
 
         public RecurringJobServices(IBoligmappaTokenServices boligmappaTokenServices,
                                     ISharepointTokenRenewalServices sharepointTokenRenewalServices,
@@ -29,7 +30,8 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                     ITimerRecurringJobServices timerRecurringJobServices,
                                     ITicketHangfireServices ticketingJobServices,
                                     ICurrencyHangfireServices currencyHangfireServices,
-                                    IVismaSignRecurringJobServices vismaSignRecurringJobServices)
+                                    IVismaSignRecurringJobServices vismaSignRecurringJobServices,
+                                    IUnimicroTokenServices unimicroTokenServices)
         {
             _boligmappaTokenServices = boligmappaTokenServices;
             _sharepointTokenRenewalServices = sharepointTokenRenewalServices;
@@ -43,6 +45,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             _ticketingJobServices = ticketingJobServices;
             _currencyHangfireServices = currencyHangfireServices;
             _vismaSignRecurringJobServices = vismaSignRecurringJobServices;
+            _unimicroTokenServices = unimicroTokenServices;
         }
 
         // This method will be called by Hangfire at the specified interval
@@ -57,6 +60,13 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
         {
             // Call the RenewTokensUsingHangfire method with the necessary parameters
             _boligmappaTokenServices.RenewAllTenantTokensUsingHangfire();
+        }
+
+        // This method will be called by Hangfire at the specified interval
+        public void RenewAllTenantUniMicroTokensUsingHangfire()
+        {
+            // Call the RenewTokensUsingHangfire method with the necessary parameters
+            _unimicroTokenServices.RenewAllTenantTokensUsingHangfire();
         }
 
         public void UpdateUnInvoicedRowsCountOnAllOrders()
