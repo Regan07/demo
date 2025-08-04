@@ -34,7 +34,7 @@ namespace Avalia.Urdal.BLL.Models
         public const string DOMAIN = "domain";
         public const string IS_SHAREPOINT_USER = "is_sharepoint_user";
         public const string IS_CUSTOMER_USER = "is_customer_user";
-       // public const string AVAILABLE_TENANTS = "available_tenants";
+        // public const string AVAILABLE_TENANTS = "available_tenants";
         public const string IS_SHAREPOINT_USER_FROM_ANOTHER_DOMAIN = "is_sharepoint_user_from_another_domain";
         public const string IS_EXTERNAL_EMPLOYEE = "is_external_employee";
 
@@ -122,7 +122,7 @@ namespace Avalia.Urdal.BLL.Models
 
         public static string INVOICE_STATUS_DRAFT = "draft";
         public static string INVOICE_STATUS_COMPLETED = "completed";
-        
+
         public static string SCHEDULED_NOTIFICATION_BY_SPECiFIC_TIME = "specific_time";
         public static string SCHEDULED_NOTIFICATION_BY_AFTER_HOURS = "after_hours";
 
@@ -328,7 +328,7 @@ namespace Avalia.Urdal.BLL.Models
         public const int SUPPLIER_INVOICE_STATUS_WAITING_FOR_CLARIFICATION = 1;
         public const int SUPPLIER_INVOICE_STATUS_CLARIFIED = 2;
 
-        
+
 
         public const int EVENT_TYPE_DEVIATION = 1;
 
@@ -601,7 +601,6 @@ namespace Avalia.Urdal.BLL.Models
         // Timer Status
         public const int TIMER_STATUS_ACTIVE = 1;
         public const int TIMER_STATUS_INACTIVE = 0;
-       
         //Auth types
         public const string GOOGLE_AUTH = "google";
         public const string MICROSOFT_AUTH = "microsoft";
@@ -612,9 +611,14 @@ namespace Avalia.Urdal.BLL.Models
         public const string EMAIL_MUST_BE_TO = "to";
 
         public static string NO_MESSAGE_ID_PREFIX = "no_mail_id";
-        
+
         // New pricing source type constants
         public const string PRICING_SOURCE_ORDER_CUSTOMER = "OrderCustomer";
         public const string PRICING_SOURCE_INVOICE_TO = "InvoiceTo";
+
+        // Mail bounce handler
+        public const string EMAIL_BOUNCED = "bounced";
+        public const string NOTIFICATION_TYPE_WHEN_MAIL_BOUNCED_FOR_SENDER = "sender";
+        public const string NOTIFICATION_TYPE_WHEN_MAIL_BOUNCED_CUSTOM_RECEIVER = "default_receivers";
     }
 }
