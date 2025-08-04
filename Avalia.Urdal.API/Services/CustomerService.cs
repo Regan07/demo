@@ -443,7 +443,13 @@ namespace Avalia.Urdal.API.Services
                     existingObj.Country = item.Country;
                     existingObj.CustomerClub = item.CustomerClub;
 
-                    existingObj.CustomerType = string.IsNullOrEmpty(existingObj.OrganizationNumber) ? Constants.CUSTOMER_PRIVATE : Constants.CUSTOMER_BUSINESS;
+                    existingObj.CustomerType = Constants.CUSTOMER_BUSINESS;
+
+                    // #26540 - fix
+                    if (existingObj.IsPrivateCustomer != null && existingObj.IsPrivateCustomer == true)
+                    {
+                        existingObj.CustomerType = Constants.CUSTOMER_PRIVATE;
+                    } 
 
                     if (existingObj.Id == 0)
                     {

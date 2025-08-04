@@ -37,6 +37,7 @@ BEGIN
 
 		InvCus.Name as InvoiceToName,
 		InvCus.Custom_Number as InvoiceTo_Custom_Number,
+		InvCus.OrganizationNumber as InvoiceTo_OrganizationNumber,
 		OrderCategory.Name as CategoryName,
 
 		OrderType.Name as TypeName,
@@ -49,6 +50,8 @@ BEGIN
 		OrderStatusList.Name as StatusName,
 		OrderStatusList.Color as StatusColor,
 		OrderStatusList.IsClosed as Status_IsClosed,
+		OrderStatusList.IsLocked as Status_IsLocked,
+		OrderStatusList.RestrictEditing as Status_RestrictEditing,
 		OrderStatusList.RestrictInvoiceCreation as Status_RestrictInvoiceCreation,
 
 		OrderStandard.Name as StandardName,

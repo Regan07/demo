@@ -59,5 +59,11 @@ namespace Avalia.Urdal.DTO
     {
         public int LocationId { get; set; }
     }
+    public class ProductStockSummary
+    {
+        public int ProductId { get; set; }
+        public long TotalStock { get; set; }
+    }
+
 
 }

@@ -103,6 +103,7 @@ namespace Avalia.Urdal.BLL.Models
         //
         public IEnumerable<EquipmentInspectionDetailViewModel> InspectionDetails { get; set; }
         public int DefaultControlTypeId { get; set; }
+        public int[] ServiceContractId { get; set; }
     }
 
     public class EquipmentSosTrackingResponse : DTO_EquipmentSosTrackingSimplifiedModel
@@ -204,5 +205,10 @@ namespace Avalia.Urdal.BLL.Models
         public int CustomerId { get; set; }
         public int? FacilityId { get; set; }
         public string ZipCode { get; set; }
+    }
+
+    public class EquipmentRequestModel : Equipment
+    {
+        public int[] ServiceContractId { get; set; }
     }
 }

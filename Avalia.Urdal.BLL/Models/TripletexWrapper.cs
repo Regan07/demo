@@ -167,6 +167,28 @@ namespace Avalia.Urdal.BLL.Models
         public bool isInactive { get; set; }
     }
 
+    public class TripletexSupplier : TripletexEntity
+    {
+        public string name { get; set; }
+        public string organizationNumber { get; set; }
+        public int supplierNumber { get; set; }
+        public int customerNumber { get; set; }
+        public bool isSupplier { get; set; }
+        public bool isCustomer { get; set; }
+        public bool isInactive { get; set; }
+        public string email { get; set; }
+        public string invoiceEmail { get; set; }
+        public string phoneNumber { get; set; }
+        public string phoneNumberMobile { get; set; }
+        public string description { get; set; }
+
+        public bool isPrivateIndividual { get; set; }
+
+        public TripletexCustomerAddress postalAddress { get; set; }
+        public TripletexCustomerAddress physicalAddress { get; set; }
+        public TripletexCustomerAddress deliveryAddress { get; set; }
+    }
+
 
     //public class TripletexSupplierProduct : TripletexEntity
     //{
@@ -174,7 +196,7 @@ namespace Avalia.Urdal.BLL.Models
     //    public string number { get; set; }
     //    public string description { get; set; }
     //    public string ean { get; set; }
-        
+
     //    [JsonConverter(typeof(NumericConverter<decimal>))]
     //    public decimal costExcludingVatCurrency { get; set; }
 
@@ -201,15 +223,15 @@ namespace Avalia.Urdal.BLL.Models
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal costExcludingVatCurrency { get; set; }
 
-       // [JsonConverter(typeof(NumericConverter<decimal>))]
-       // public decimal priceExcludingVatCurrency { get; set; }
+        // [JsonConverter(typeof(NumericConverter<decimal>))]
+        // public decimal priceExcludingVatCurrency { get; set; }
         public bool isStockItem { get; set; }
 
         public TripletexEntity productUnit { get; set; }
         public TripletexEntity supplier { get; set; }
         public TripletexEntity currency { get; set; }
         // public TripletexEntity resaleProduct { get; set; }
-       // public TripletexVatType vatType { get; set; }
+        // public TripletexVatType vatType { get; set; }
         public bool isMainSupplierProduct { get; set; }
         public bool isInactive { get; set; }
     }

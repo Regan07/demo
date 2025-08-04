@@ -2,6 +2,7 @@
 using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DAL.ViewModels;
+using Avalia.Urdal.DTO;
 using Dapper;
 using System;
 using System.Collections.Generic;
@@ -19,7 +20,8 @@ namespace Avalia.Urdal.API.Services.Interfaces
 
         Task<List<Inspection>> CreateInspectionsFromOrder(List<Order> orders, int controltype_id, DateTime? inspectionDate, int? inspectionBy);
         Task<IEnumerable<EquipmentInspectionDetailViewModel>> ReadEquipmentInspectionDetails(int equipmentId);
-        Task<List<EquipmentInspectionDetailViewModel>> FilterInspecitonDetails(List<InspectionSettingFilter> filters, int equipmentId);
+        // Task<List<EquipmentInspectionDetailViewModel>> FilterInspecitonDetails(List<InspectionSettingFilter> filters, int equipmentId);
+        // Task<List<int>> FilterInspecitonDetailsOptimized(List<InspectionSettingFilter> filters);
         bool IsInspectionFilterApplied(List<InspectionSettingFilter> inspectionSettingFilters);
 
         Task<DateTime> CalculateNextInspectionDate(Equipment equipment, InspectionControlType inspectionControlType, DateTime inspectionDate);
@@ -31,5 +33,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         DynamicParameters GetPaginationParams(InspectionSearchRequest paginationRequest);
         Task<bool> IsSameControlNumberExists(int inspectionId, string inspectionNumber);
         Task<List<InspectionPaginationModel>> FilterInspecitons(List<InspectionSettingFilter> filters);
+        Task<IEnumerable<InspectionReportResult>> GetInspectionReport(InspectionReportFilter filter);
+        Task<string> GetInspectionReportsAsXlsx(IEnumerable<InspectionReportResult> records);
     }
 }

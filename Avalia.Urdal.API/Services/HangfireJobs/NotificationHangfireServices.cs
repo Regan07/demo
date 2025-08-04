@@ -2,7 +2,6 @@
 using Avalia.Urdal.API.Interfaces;
 using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
 using Avalia.Urdal.API.Services.Interfaces;
-using Avalia.Urdal.API.Services.NotificationServices.NotificationTypeServices;
 using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.AdminModels;
@@ -56,6 +55,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     return;
                 }
 
+                IDBRepository<AutomatedSmsEntry> automatedSmsEntryRepo = new DBRepository<AutomatedSmsEntry>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
                 IDBRepository<Order> orderRepo = new DBRepository<Order>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
                 IDBRepository<SmsSetting> smsSettingRepo = new DBRepository<SmsSetting>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
 
@@ -173,6 +173,8 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                 await mailHistoryTrackingServices.LogTracking((int)ModuleIdConstants.ORDER, orderObj.Id, _smtpConfiguration.From, new List<string>() { email }, null, null, subject, body, mailId, 0);
                             }
 
+                            var automatedSmsSentEntryObj = new AutomatedSmsEntry() { OrderId = orderObj.Id, NotifiedTime = DateTime.Now, SmsSettingId = smsSettingObj.Id };
+                            await automatedSmsEntryRepo.Add(automatedSmsSentEntryObj);
                         }
                     }
                 }
@@ -341,8 +343,15 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 return;
             }
 
-            IDBRepository<Expertise> expertiseRepo = new DBRepository<Expertise>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
+            IDBRepository<NotificationTemplate> notificationTemplateRepo = new DBRepository<NotificationTemplate>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
+            var templateObj = await notificationTemplateRepo.GetSingle(x => x.TypeCode == Enum_NotificationCode.Expertise_Expires_Reminder.ToString());
 
+            if (templateObj == null || (templateObj.IsActive == null || templateObj.IsActive == false))
+            {
+                return;
+            }
+
+            IDBRepository<Expertise> expertiseRepo = new DBRepository<Expertise>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
             var expertiseObj = await expertiseRepo.GetById(id);
 
             if (expertiseObj != null && expertiseObj.Notification != null)
@@ -380,7 +389,6 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 if (to.Any())
                 {
                     ISmtpMailboxServices smtpMailboxServices = new SmtpMailboxServices(_smtpConfiguration, _configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
-                    INotificationTypesService notificationTemplateService = new NotificationTypesService(_configuration, _connectionStringProvider, tenantObj);
                     var smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
 
                     //get email body
@@ -392,10 +400,16 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
                     string expertiseExpiresDate = expertiseObj.Expires != null ? expertiseObj.Expires.Value.ToString("dd.MM.yyyy") : string.Empty;
 
-                    var templateContent = await notificationTemplateService.GetNotificationTemplateByCode(Enum_NotificationCode.Expertise_Expires_Reminder);
+                    // var templateContent = await notificationTemplateService.GetNotificationTemplateByCode(Enum_NotificationCode.Expertise_Expires_Reminder.ToString());
+                    
+                    string body = templateObj.EmailTemplate
+                                    .Replace("{Title}", expertiseUrl)
+                                    .Replace("{ExpireDate}", expertiseExpiresDate);
 
-                    string body = templateContent.EmailTemplate.Replace("{Title}", expertiseUrl).Replace("{ExpireDate}", expertiseExpiresDate);
-                    string subject = "Expertise expires reminder for " + expertiseObj.Title;
+                    string subject = (templateObj.Subject ?? string.Empty)
+                                            .Replace("{Title}", expertiseObj.Title ?? string.Empty); 
+                    
+                    // "Expertise expires reminder for " + expertiseObj.Title;
 
                     var mailId = await MailSender.SendMailByApiKey(smtpConfiguration, smtpConfiguration.From, to, cc, null, subject, body, null);
 
@@ -412,6 +426,15 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
         {
             var tenantObj = await getTenantByDbName(dbName);
             if (tenantObj == null)
+            {
+                return;
+            }
+
+            
+            IDBRepository<NotificationTemplate> notificationTemplateRepo = new DBRepository<NotificationTemplate>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
+            var templateObj = await notificationTemplateRepo.GetSingle(x => x.TypeCode == Enum_NotificationCode.Due_Task_Reminder.ToString());
+
+            if (templateObj == null || (templateObj.IsActive == null || templateObj.IsActive == false))
             {
                 return;
             }
@@ -440,28 +463,22 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                         if (userObj != null && !string.IsNullOrEmpty(userObj.Email))
                         {
                             ISmtpMailboxServices smtpMailboxServices = new SmtpMailboxServices(_smtpConfiguration, _configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
-                            INotificationTypesService notificationTemplateService = new NotificationTypesService(_configuration, _connectionStringProvider, tenantObj);
                             var smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
-
-                            //get email body
-                            var mailTemplateContent = await notificationTemplateService.GetNotificationTemplateByCode(Enum_NotificationCode.Due_Task_Reminder);
 
                             string webUrl = _configuration["WebUrl"];
                             string taskUrl = $"{webUrl}tasks/actions/{toDoObj.Id}";
                             string taskLink = $"<a href='{taskUrl}'>{toDoObj.Title}</a>";
 
-                            string mailBody = mailTemplateContent.EmailTemplate.Replace("{Task}", taskLink).Replace("{Name}", userObj.Name);
+                            string mailBody = templateObj.EmailTemplate
+                                                    .Replace("{Task}", taskLink)
+                                                    .Replace("{Name}", userObj.Name ?? string.Empty)
+                                                    .Replace("{DueDate}", toDoObj.DueDate != null ? toDoObj.DueDate.Value.Date.ToString("dd.MM.yyyy") : string.Empty);
 
-                            if (toDoObj.DueDate != null)
-                            {
-                                mailBody = mailBody.Replace("{DueDate}", toDoObj.DueDate.Value.Date.ToString("dd.MM.yyyy"));
-                            }
-
-
-                            // : MailSender.SendMailAsync(smtpConfiguration, smtpConfiguration.From, to, null, null, $"Task #{toDoObj.Title} - Due Date Reminder", mailBody, null);
 
                             var to = new List<string>() { userObj.Email };
-                            var subject = $"Task #{toDoObj.Title} - Due Date Reminder";
+                            var subject = (templateObj.Subject ?? string.Empty)
+                                                    .Replace("{Task}", toDoObj.Title ?? string.Empty);
+                            //  $"Task #{toDoObj.Title} - Due Date Reminder";
 
                             var mailId = await MailSender.SendMailByApiKey(smtpConfiguration, smtpConfiguration.From, to, null, null, subject, mailBody, null);
 
@@ -480,6 +497,14 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
         {
             var tenantObj = await getTenantByDbName(dbName);
             if (tenantObj == null)
+            {
+                return;
+            }
+
+            IDBRepository<NotificationTemplate> notificationTemplateRepo = new DBRepository<NotificationTemplate>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
+            var templateObj = await notificationTemplateRepo.GetSingle(x => x.TypeCode == Enum_NotificationCode.Bank_Guarantee.ToString());
+
+            if (templateObj == null || (templateObj.IsActive == null || templateObj.IsActive == false))
             {
                 return;
             }
@@ -543,16 +568,17 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 if (to.Any())
                 {
                     ISmtpMailboxServices smtpMailboxServices = new SmtpMailboxServices(_smtpConfiguration, _configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
-                    INotificationTypesService notificationTemplateService = new NotificationTypesService(_configuration, _connectionStringProvider, tenantObj);
                     var smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
 
                     string orderNumber = orderObj.Number != null ? orderObj.Number.ToString() : string.Empty;
 
-                    var _messageBody = await notificationTemplateService.GetNotificationTemplateByCode(Enum_NotificationCode.Bank_Guarantee);
+                    string subject = (templateObj.Subject ?? string.Empty)
+                                            .Replace("{ProjectCode}", orderNumber);
 
-                    //string _emailBody = _messageBody.EmailTemplate.Replace("{ProjectCode}", orderNumber);
-                    //_emailResult = MailSender.SendMailWithReults(_smtpConfiguration, _smtpConfiguration.From, to, null, null, "Bank guarantee notification order#" + orderNumber, _emailBody, null);
+                    string _emailBody = templateObj.EmailTemplate.
+                                            Replace("{ProjectCode}", orderNumber);
 
+                    // _emailResult = MailSender.SendMailWithReults(_smtpConfiguration, _smtpConfiguration.From, to, null, null, "Bank guarantee notification order#" + orderNumber, _emailBody, null);
                 }
             }
         }

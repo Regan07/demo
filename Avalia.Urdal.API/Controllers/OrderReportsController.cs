@@ -576,6 +576,10 @@ namespace Avalia.Urdal.API.Controllers
                     invoiceTemplateFooterFileName = "PdfFooterTemplate_UrdKlima.txt";
                 }
             }
+            else if (systemConfig.Proforma_Faktura_Pdf_Template_Id == 5) // norflo
+            {
+                invoiceTemplateFooterFileName = "NorfloConfirmationReportFooterTemplate.txt";
+            }
 
             var domain = authServices.GetDomain();
             if (domain == "urdklima.no" || domain == "urdklima_no")

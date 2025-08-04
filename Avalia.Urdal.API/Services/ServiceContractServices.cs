@@ -11,6 +11,7 @@ using Dapper;
 using Newtonsoft.Json;
 using OfficeOpenXml;
 using OfficeOpenXml.FormulaParsing.Excel.Functions.Text;
+using ProcessDrive.Libs.PDOData.Models;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -25,6 +26,7 @@ namespace Avalia.Urdal.API.Services
     {
         private readonly IDBRepository<ServiceContract> _serviceContractRepository;
         private readonly IDBRepository<Equipment> _equipmentRepository;
+        private readonly IDBRepository<EquipmentServiceContract> _equipmentServiceContractRepository;
         private readonly IDBRepository<Order> _orderRepository;
         private readonly IDBRepository<User> _usersRepo;
         private readonly IDBRepository<Translation> _translationRepository;
@@ -44,6 +46,8 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Product> _productRepository;
         private readonly IDBRepository<OrderType> _orderTypeRepository;
         private readonly IDBRepository<DBAuditLog> _dbAuditLogRepo;
+        private readonly IDBRepository<DBAuditLogArchive> _dbAuditLogArchiveRepository;
+        private readonly IAzureBlobServices _azureBlobServices;
 
         private readonly IAuthServices _authServices;
         private readonly IDBProcedureRepository _dBProcedureRepository;
@@ -59,6 +63,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Product> productRepository,
             IDBRepository<OrderType> orderTypeRepository,
             IDBRepository<DBAuditLog> dbAuditLogRepo,
+            IDBRepository<DBAuditLogArchive> dbAuditLogArchiveRepository,
             IDBRepository<ServiceContractSetting> serviceContractSettingRepository,
             IDBRepository<ServiceContractEarningAndDiscount> serviceContractEarningAndDiscountManipulations,
             IDBRepository<ServiceContractEarningAndDiscountHistory> serviceContractEarningAndDiscountHistoryManipulations,
@@ -67,7 +72,9 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<ServiceContractFixedPriceAgreement> serviceContractFixedPriceAgreementManipulations,
             IDBRepository<ServiceContractFixedPriceAgreementHistory> serviceContractFixedPriceAgreementHistoryManipulations,
             IAuthServices authServices,
-            IDBProcedureRepository dBProcedureRepository)
+            IDBProcedureRepository dBProcedureRepository,
+            IAzureBlobServices azureBlobServices,
+            IDBRepository<EquipmentServiceContract> equipmentServiceContractRepository)
         {
             _serviceContractRepository = serviceContractRepository;
             _equipmentRepository = equipmentRepository;
@@ -91,9 +98,12 @@ namespace Avalia.Urdal.API.Services
             _orderTypeRepository = orderTypeRepository;
             _dBProcedureRepository = dBProcedureRepository;
             _dbAuditLogRepo = dbAuditLogRepo;
+            _dbAuditLogArchiveRepository = dbAuditLogArchiveRepository;
 
             _authServices = authServices;
             _dBProcedureRepository = dBProcedureRepository;
+            _azureBlobServices = azureBlobServices;
+            _equipmentServiceContractRepository = equipmentServiceContractRepository;
         }
 
         public async Task<List<ServiceContractHistory>> GetServiceContractHisory(int id)
@@ -128,7 +138,22 @@ namespace Avalia.Urdal.API.Services
             List<ServiceContractHistory> histories = new List<ServiceContractHistory>();
             if (id > 0)
             {
-                var dbAuditLog = await _dbAuditLogRepo.GetMultiple(x => x.TableName == "ServiceContract" && x.RecordId == id);
+                var dbAuditLog = await _dbAuditLogRepo.GetMultiple(x => x.TableName == nameof(ServiceContract) && x.RecordId == id);
+                //read the archived dbauditlogs as well
+                var archivedLogs = await _dbAuditLogArchiveRepository.GetSingle(x => x.TableName == nameof(ServiceContract) && x.RecordId == id);
+                if (archivedLogs != null)
+                {
+                    var archivedAuditLogs = await _azureBlobServices.GetDBAuditLogArchiveAsync(nameof(ServiceContract), id);
+                    if (archivedAuditLogs != null && archivedAuditLogs.Any())
+                    {
+                        //make sure the dbAuditLog is not null and concat the archived logs
+                        if (dbAuditLog == null || !dbAuditLog.Any())
+                        {
+                            dbAuditLog = new List<DBAuditLog>();
+                        }
+                        dbAuditLog = dbAuditLog.Concat(archivedAuditLogs).ToList();
+                    }
+                }
                 if (dbAuditLog != null && dbAuditLog.Any())
                 {
                     // From Earning and Discount History
@@ -631,15 +656,15 @@ namespace Avalia.Urdal.API.Services
             List<Equipment> equipments = new List<Equipment>();
             if (customerId != null && customerId > 0 && buildingId != null && buildingId > 0)
             {
-                equipments = (List<Equipment>)await _equipmentRepository.GetMultiple(x => x.Customer_Id == customerId && x.Building_Id == buildingId && x.ServiceContractId == null);
+                equipments = (List<Equipment>)await _equipmentRepository.GetMultiple(x => x.Customer_Id == customerId && x.Building_Id == buildingId);
             }
             else if (customerId > 0 && (buildingId == null || buildingId == 0))
             {
-                equipments = (List<Equipment>)await _equipmentRepository.GetMultiple(x => x.Customer_Id == customerId && x.ServiceContractId == null);
+                equipments = (List<Equipment>)await _equipmentRepository.GetMultiple(x => x.Customer_Id == customerId);
             }
             else if ((customerId == null || customerId == 0) && buildingId > 0)
             {
-                equipments = (List<Equipment>)await _equipmentRepository.GetMultiple(x => x.Building_Id == buildingId && x.ServiceContractId == null);
+                equipments = (List<Equipment>)await _equipmentRepository.GetMultiple(x => x.Building_Id == buildingId);
             }
             return equipments;
         }
@@ -654,8 +679,16 @@ namespace Avalia.Urdal.API.Services
                 List<Equipment> equipments = await GetExistingEquipments(customerId, buildingId);
                 foreach(Equipment equipment in equipments)
                 {
-                    equipment.ServiceContractId = obj.Id;
-                    await _equipmentRepository.Update(equipment);
+                    var existObj = await _equipmentServiceContractRepository.GetSingle(x => x.EquipmentId == equipment.Id && x.ServiceContractId == obj.Id);
+                    if (existObj == null)
+                    {
+                        var equipmentServiceContract = new EquipmentServiceContract
+                        {
+                            EquipmentId = equipment.Id,
+                            ServiceContractId = obj.Id
+                        };
+                        await _equipmentServiceContractRepository.Add(equipmentServiceContract);
+                    }
                 }
             }
             return true;
@@ -668,9 +701,17 @@ namespace Avalia.Urdal.API.Services
             {
                 int customerId = obj.CustomerId ?? 0;
                 int buildingId = obj.FacilityId ?? 0;
-                Equipment equipment = await _equipmentRepository.GetById(request.EquipmentId);
-                equipment.ServiceContractId = obj.Id;
-                await _equipmentRepository.Update(equipment);
+
+                var existObj = await _equipmentServiceContractRepository.GetSingle(x => x.EquipmentId == request.EquipmentId && x.ServiceContractId == obj.Id);
+                if (existObj == null)
+                {
+                    var equipmentServiceContract = new EquipmentServiceContract
+                    {
+                        EquipmentId = request.EquipmentId,
+                        ServiceContractId = obj.Id
+                    };
+                    await _equipmentServiceContractRepository.Add(equipmentServiceContract);
+                }
             }
             return true;
         }
@@ -680,9 +721,7 @@ namespace Avalia.Urdal.API.Services
             ServiceContract obj = await _serviceContractRepository.GetById(request.ServiceContractId);
             if (obj != null)
             {
-                Equipment equipment = await _equipmentRepository.GetById(request.EquipmentId);
-                equipment.ServiceContractId = null;
-                await _equipmentRepository.Update(equipment);
+                await _equipmentServiceContractRepository.DeleteMultiple(x => x.EquipmentId == request.EquipmentId && x.ServiceContractId == obj.Id);
             }
             return true;
         }
@@ -913,7 +952,10 @@ namespace Avalia.Urdal.API.Services
             ServiceContract obj = await _serviceContractRepository.GetById(id);
             if (obj != null && obj.FacilityId > 0)
             {
-                List<Equipment> equipments = (List<Equipment>)await _equipmentRepository.GetMultiple(x => x.ServiceContractId == obj.Id);
+                List<EquipmentServiceContract> equipmentServiceContracts = (List<EquipmentServiceContract>)await _equipmentServiceContractRepository.GetMultiple(x => x.ServiceContractId == obj.Id);
+                List<int> equipmentServiceContractIds = equipmentServiceContracts.Select(x => x.EquipmentId).ToList();
+
+                List<Equipment> equipments = (List<Equipment>)await _equipmentRepository.GetMultiple(x => equipmentServiceContractIds.Contains(x.Id));
                 if (equipments.Any())
                 {
                     var equipmentParameters = new Dictionary<string, object>();

@@ -41,6 +41,7 @@ namespace Avalia.Urdal.DTO
         public string ProjectData { get; set; }
 
         public string Comments { get; set; }
+        public string Tasks_Performed { get; set; }
         public string PaymentMethodBankDetailData { get; set; }
     }
 

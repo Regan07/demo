@@ -91,7 +91,7 @@ namespace Avalia.Urdal.API.Services
         {
             var config = _stralforsAPIConfiguration;
 
-            string actionId = config.ActionId;
+            string actionId = await GetActionId();
             string url = $"outputmanagement/apiomni/v1/invoices/channels/{actionId}";
 
             var result = new List<string>();
@@ -105,13 +105,13 @@ namespace Avalia.Urdal.API.Services
             return result;
         }
 
-        public async Task<bool> GenerateInvoiceDTO(InvoiceResultEHF getInvoice, InvoiceParams invoiceParams)
+        public async Task<StralforsResponse> GenerateInvoiceDTO(InvoiceResultEHF getInvoice, InvoiceParams invoiceParams)
         {
             try
             {
                 var config = _stralforsAPIConfiguration;
 
-                string actionId = config.ActionId;
+                string actionId = await GetActionId();
                 Boolean isTest = config.isTest;
                 string swiftCode = config.SwiftCode;
                 string url = $"outputmanagement/apiomni/v1/invoices{(isTest ? "/true" : "")}";
@@ -170,7 +170,7 @@ namespace Avalia.Urdal.API.Services
                 }
 
                 StralforsRoot root = new StralforsRoot();
-                root.ActionId = config.ActionId;
+                root.ActionId = actionId;
 
                 StralforsDocument document = new StralforsDocument();
 
@@ -249,7 +249,13 @@ namespace Avalia.Urdal.API.Services
                 // InvoiceData
                 invoice.Id = getInvoice.InvoiceEHF.Number.ToString();
                 invoice.IssueDate = getInvoice.InvoiceEHF.Invoice_Date != null ? getInvoice.InvoiceEHF.Invoice_Date.Value.ToString("yyyy-MM-dd") : null;
+
                 invoice.Note = (!string.IsNullOrEmpty(getInvoice.InvoiceEHF.Comments) && !string.IsNullOrWhiteSpace(getInvoice.InvoiceEHF.Comments)) ? getInvoice.InvoiceEHF.Comments : null;
+                if (!string.IsNullOrEmpty(invoice.Note))
+                {
+                    invoice.Note = ToPlainText(invoice.Note);
+                }
+
                 invoice.AccountingCost = !string.IsNullOrEmpty(getInvoice.InvoiceEHF.Your_Contact) ? getInvoice.InvoiceEHF.Your_Contact.Trim() : null;
                 invoice.BuyerReference = !string.IsNullOrEmpty(getInvoice.InvoiceEHF.Your_Reference) ? getInvoice.InvoiceEHF.Your_Reference.Trim() : "-";
                 invoice.InvoiceTypeCode = typeCodeValue;
@@ -776,31 +782,45 @@ namespace Avalia.Urdal.API.Services
                 StralforsResponse response = await MakeAPIRequest("POST", $"{url}", root);
                 if (!response.Status)
                 {
-                    string errorJson = response.Text;
-                    List<string> errors = decodeStralforsErrorMessage(errorJson);
-
-                    _logger.LogError("[Stralfors Invoice: " + getInvoice.InvoiceEHF.Number + "] " + errorJson);
-
-                    var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
-                    var supportTeams = _configuration.GetSection("SupportTeams").Get<List<string>>();
-
-                    string subject = $"{_authServices.GetDomain()}: Stralfors EHF generation failed!";
-                    string mailBody = $"Hi, the Stralfors EHF generation for the invoice {getInvoice.InvoiceEHF.Number} failed with following error: <br/><br/>";
-                    foreach (var error in errors)
+                    List<string> errors = new List<string>();
+                    if (response.StatusCode == HttpStatusCode.RequestEntityTooLarge || response.Text.Contains("max request body"))
                     {
-                        mailBody += HttpUtility.HtmlEncode(error) + "<br/>";
+                        var limitExceedMessage = "The total size of the invoice attachments exceeds the allowed limit. Please update or remove one or more attachments and attempt to resend the invoice.";
+                        response.Text = limitExceedMessage;
+                        response.StatusCode = HttpStatusCode.RequestEntityTooLarge;
+                        errors.Add(limitExceedMessage);
+                        _logger.LogError("[Stralfors Invoice: " + getInvoice.InvoiceEHF.Number + "] " + limitExceedMessage);
+                    } else
+                    {
+                        string errorJson = response.Text;
+                        response.Text = string.Empty; // Empty this to use the global error in ehf invoice
+                        errors = decodeStralforsErrorMessage(errorJson);
+                        _logger.LogError("[Stralfors Invoice: " + getInvoice.InvoiceEHF.Number + "] " + errorJson);
                     }
 
-                    mailBody += "<br/><br/>";
-                    mailBody += "=====================================================================================";
-                    mailBody += "<br/><br/>Json Data:<br/><br/>";
-                    mailBody += JsonConvert.SerializeObject(root);
+                    if (response.StatusCode != HttpStatusCode.RequestEntityTooLarge)
+                    {
+                        var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
+                        var supportTeams = _configuration.GetSection("SupportTeams").Get<List<string>>();
 
-                    MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From,
-                        supportTeams, null, null, subject, mailBody, null);
+                        string subject = $"{_authServices.GetDomain()}: Stralfors EHF generation failed!";
+                        string mailBody = $"Hi, the Stralfors EHF generation for the invoice {getInvoice.InvoiceEHF.Number} failed with following error: <br/><br/>";
+                        foreach (var error in errors)
+                        {
+                            mailBody += HttpUtility.HtmlEncode(error) + "<br/>";
+                        }
+
+                        mailBody += "<br/><br/>";
+                        mailBody += "=====================================================================================";
+                        mailBody += "<br/><br/>Json Data:<br/><br/>";
+                        mailBody += JsonConvert.SerializeObject(root);
+
+                        MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From,
+                            supportTeams, null, null, subject, mailBody, null);
+                    }
                 }
 
-                return response.Status;
+                return response;
             } catch (Exception ex)
             {
                 var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
@@ -812,7 +832,11 @@ namespace Avalia.Urdal.API.Services
                     $"following error: <br/> {ex.ToString()}";
                 MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From,
                     supportTeams, null, null, subject, mailBody, null);
-                return false;
+
+                var response = new StralforsResponse();
+                response.Text = string.Empty;
+                response.Status = false;
+                return response;
             }
             
         }
@@ -928,6 +952,7 @@ namespace Avalia.Urdal.API.Services
                 var stralforsResponse = new StralforsResponse();
                 stralforsResponse.Status = response.IsSuccessStatusCode;
                 stralforsResponse.Text = responseText;
+                stralforsResponse.StatusCode = response.StatusCode;
                 return stralforsResponse;
             }
             catch (WebException ex)
@@ -943,13 +968,16 @@ namespace Avalia.Urdal.API.Services
             List<string> messages = new List<string>();
             messages.Add(error.message);
 
-            error.compositeFault.faults.ForEach(x =>
+            if (error.compositeFault?.faults != null)
             {
-                x.paramValues.ForEach(y =>
+                error.compositeFault.faults.ForEach(x =>
                 {
-                    messages.Add($"{y.param} - {y.value}");
+                    x.paramValues.ForEach(y =>
+                    {
+                        messages.Add($"{y.param} - {y.value}");
+                    });
                 });
-            });
+            }
 
             return messages;
         }
@@ -1178,6 +1206,20 @@ namespace Avalia.Urdal.API.Services
             text = Regex.Replace(text, @"\n{2,}", "\n\n");
 
             return text.Trim();
+        }
+
+        private async Task<string> GetActionId()
+        {
+            var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
+            var config = _stralforsAPIConfiguration;
+
+            string actionId = config.ActionId;
+            if (systemConfig != null && !string.IsNullOrEmpty(systemConfig.InvoiceStralforsActionId))
+            {
+                actionId = systemConfig.InvoiceStralforsActionId.Trim();
+            }
+
+            return actionId;
         }
     }
 }

@@ -10,7 +10,7 @@ namespace Avalia.Urdal.BLL.Models
     {
     }
 
-    public class OrderOverviewGetViewFilter
+    public class OrderOverviewGetViewFilter : PaginationRequest
     {
         public int InvoicedFilter { get; set; }//1 = invoiced , 2 = not invoiced
         public int ProductHourFilter { get; set; }// 1- only products, 2 - only hours

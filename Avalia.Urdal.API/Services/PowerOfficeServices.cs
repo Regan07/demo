@@ -58,6 +58,8 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<HourCostMatrix> _hourCostMatrixRepository;
         private readonly IPricesCalculationServices _pricesCalculationServices;
 
+        private readonly string _domain;
+
         public PowerOfficeServices(
             IDBRepository<PowerOfficeConfiguration> powerOfficeConfigRepository,
             IDBRepository<Product> productManipulations,
@@ -116,6 +118,7 @@ namespace Avalia.Urdal.API.Services
             _hourCostMatrixRepository = hourCostMatrixRepository;
             _pricesCalculationServices = pricesCalculationServices;
 
+            _domain = _authServices.GetDomain();
             //TestPO();
         }
 
@@ -125,6 +128,8 @@ namespace Avalia.Urdal.API.Services
         ILoggerManager logger,
             Tenant tenant)
         {
+            _domain = tenant.Domain;
+
             _customerManipulations = new DBRepository<DAL.Models.Customer>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
             _powerOfficeConfigRepository = new DBRepository<PowerOfficeConfiguration>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
             _productManipulations = new DBRepository<Product>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
@@ -382,7 +387,7 @@ namespace Avalia.Urdal.API.Services
             {
                 throw new Exception("No hours records found!");
             }
-            var usersIntegrationReferences = await _userIntegrationReferenceRepository.GetAll();
+           // var usersIntegrationReferences = await _userIntegrationReferenceRepository.GetAll();
             var powerOfficeDepartments = await _powerOfficeDepartmentCodeRepository.GetAll();
             var allUsers = await _usersRepository.GetAllWithProjection<DTO_UserSimplifiedModelWithPowerOfficeDepartment>();
             var hourCostMatrices = await _hourCostMatrixRepository.GetAll();
@@ -394,8 +399,8 @@ namespace Avalia.Urdal.API.Services
                 {
                     throw new Exception("User is not found!");
                 }
-                var userIntegrationRefObj = usersIntegrationReferences.FirstOrDefault(x => x.UserId == hourReport.EmployeeId);
-                if (userIntegrationRefObj == null || string.IsNullOrEmpty(userIntegrationRefObj.PowerOfficeId))
+                //var userIntegrationRefObj = usersIntegrationReferences.FirstOrDefault(x => x.UserId == hourReport.EmployeeId);
+                if (string.IsNullOrEmpty(userObj.Employee_Number))
                 {
                     throw new Exception($"PowerOffice code not found for the user {hourReport.EmployeeName}");
                 }
@@ -413,7 +418,7 @@ namespace Avalia.Urdal.API.Services
                     throw new Exception($"PO deparment code is not found for the user {hourReport.EmployeeName}");
                 }
 
-                string userPONumber = userIntegrationRefObj.PowerOfficeId;
+                string userPONumber = userObj.Employee_Number;
 
                 foreach (var hourReportPerOrder in hourReport.Orders)
                 {
@@ -509,7 +514,7 @@ namespace Avalia.Urdal.API.Services
                 File.Delete(filePath);
             }
 
-            var usersIntegrationReferences = await _userIntegrationReferenceRepository.GetAll();
+           // var usersIntegrationReferences = await _userIntegrationReferenceRepository.GetAll();
             var powerOfficeDepartments = await _powerOfficeDepartmentCodeRepository.GetAll();
             var allUsers = await _usersRepository.GetAllWithProjection<DTO_UserSimplifiedModelWithPowerOfficeDepartment>();
             var hourCostMatrices = await _hourCostMatrixRepository.GetAll();
@@ -550,8 +555,8 @@ namespace Avalia.Urdal.API.Services
                     {
                         throw new Exception("User is not found!");
                     }
-                    var userIntegrationRefObj = usersIntegrationReferences.FirstOrDefault(x => x.UserId == hourReport.EmployeeId);
-                    if (userIntegrationRefObj == null || string.IsNullOrEmpty(userIntegrationRefObj.PowerOfficeId))
+                   // var userIntegrationRefObj = usersIntegrationReferences.FirstOrDefault(x => x.UserId == hourReport.EmployeeId);
+                    if (string.IsNullOrEmpty(userObj.Employee_Number))
                     {
                         throw new Exception($"PowerOffice code not found for the user {hourReport.EmployeeName}");
                     }
@@ -569,7 +574,7 @@ namespace Avalia.Urdal.API.Services
                         throw new Exception($"PO deparment code is not found for the user {hourReport.EmployeeName}");
                     }
 
-                    string userPONumber = userIntegrationRefObj.PowerOfficeId;
+                    string userPONumber = userObj.Employee_Number;
 
                     foreach (var hourReportPerOrder in hourReport.Orders)
                     {
@@ -875,6 +880,11 @@ namespace Avalia.Urdal.API.Services
             _customer.WebsiteUrl = customerFromDb.Website;
             _customer.EmailAddress = customerFromDb.Email;
             _customer.InvoiceEmailAddress = customerFromDb.Invoice_Email ?? customerFromDb.Email;
+            _customer.ReminderEmailAddress = _customer.InvoiceEmailAddress;
+            if(string.IsNullOrEmpty(_customer.ReminderEmailAddress))
+            {
+                _customer.ReminderEmailAddress = _customer.EmailAddress;
+            }
             _customer.PhoneNumber = customerFromDb.Phone;
             _customer.PaymentTerms = customerFromDb.PaymentTerm;
 
@@ -1141,11 +1151,10 @@ namespace Avalia.Urdal.API.Services
 
                 if (equipment.Number != null)
                 {
-                    newProject.Code = equipment.Number.ToString();
+                    newProject.Code = equipment.Number;
                 }
 
-
-                string orderName = equipment.Machine;
+                string orderName = $"{equipment.Number ?? string.Empty} {equipment.Machine ?? string.Empty}, serienr.: {equipment.Serial_Number ?? string.Empty}";
                 if (string.IsNullOrEmpty(orderName) && equipment.Number != null)
                 {
                     //if the name is empty then set the order's number as the name
@@ -1548,6 +1557,13 @@ namespace Avalia.Urdal.API.Services
                 {
                     equipmentNumber = equipment.Serial_Number;
                 }
+
+                //for #26417
+                if (!string.IsNullOrEmpty(_domain) && _domain == "seabrokers_no")
+                {
+                    equipmentNumber = $"{equipment.Number ?? string.Empty}-{equipment.Machine ?? string.Empty}";
+                }
+
                 if (!string.IsNullOrEmpty(equipmentNumber))
                 {
                     var api = await Authenticate();

@@ -15,9 +15,14 @@ using System.Security.Cryptography.X509Certificates;
 using System.Threading.Tasks;
 using Microsoft.Graph;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Configuration;
+using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
+using Avalia.Urdal.DAL.AdminModels;
+using Avalia.Urdal.DAL;
 
 namespace Avalia.Urdal.API.Services
 {
+    [System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
     public class AzureStorageServices : IAzureStorageServices
     {
         private readonly IDBRepository<AzureStorageSetting> _azureStorageSettingsRepository;
@@ -34,6 +39,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IMapper _mapper;
         private readonly ILoggerManager _logger;
         private readonly IServiceScopeFactory _serviceScopeFactory;
+        private readonly string _domain;
 
         public AzureStorageServices(
             IDBRepository<AzureStorageSetting> azureStorageSettingsRepository,
@@ -61,6 +67,32 @@ namespace Avalia.Urdal.API.Services
             _mapper = mapper;
             _logger = logger;
             _serviceScopeFactory = serviceScopeFactory;
+            _domain = _authServices.GetDomain();
+        }
+
+        //exclude from code coverage
+
+        [System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
+        public AzureStorageServices(IConfiguration configuration,
+            IConnectionStringProvider connectionStringProvider,
+            IDBBackgroundActionsManager backgroundActionsManager,
+            IMapper mapper,
+            ILoggerManager logger,
+            IServiceScopeFactory serviceScopeFactory,
+            Tenant tenant)
+        {
+            _domain = tenant.Domain;
+            _mapper = mapper;
+            _logger = logger;
+            _azureStorageSettingsRepository = new DBRepository<AzureStorageSetting>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
+            _openDocumentRepository = new DBRepository<OpenDocument>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
+            _productOfferAttachmentRepository = new DBRepository<ProductOfferAttachment>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
+            _productInvoiceAttachmentRepository = new DBRepository<ProductInvoiceAttachment>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
+            _offerAttachmentFileRepository = new DBRepository<OfferAttachmentFile>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
+            _moduleAttachmentFileRepository = new DBRepository<ModuleAttachmentFile>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
+            _invoiceAttachmentFileRepository = new DBRepository<InvoiceAttachmentFile>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
+            _commonSettingRepo = new DBRepository<CommonSetting>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
+            _serviceScopeFactory = serviceScopeFactory; // Not used in this constructor
         }
 
         private async Task<AzureStorageSettingViewModel> getSetting()
@@ -77,7 +109,7 @@ namespace Avalia.Urdal.API.Services
 
         private string getShareName()
         {
-            string domain = _authServices.GetDomain();
+            string domain = _domain;
             domain = domain.Replace("_", "-");
             if (domain.EndsWith("-"))
             {
@@ -245,11 +277,11 @@ namespace Avalia.Urdal.API.Services
                     if (commonSettingObj != null && commonSettingObj.Show_All_Files_To_CustomerPortal == true)
                     {
                         accessToParent = true;
-                    } 
+                    }
 
                     if (!accessToParent)
                     {
-                        if (_authServices.IsCustomerUser())
+                        if (_authServices != null && _authServices.IsCustomerUser())
                         {
                             folderItems = folderItems.Where(x => x.ShowInCustomerPortal == true).ToList();
                         }
