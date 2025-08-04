@@ -42,6 +42,7 @@ namespace Avalia.Urdal.Test
             return new UniMicroServices(
                 _configurationMock.Object,
                 _uniMicroAPIConfigurationMock.Object,
+                null, // Assuming IUnimicroTokenServices is not used in this test setup
                 _uniMicroConfigRepositoryMock.Object,
                 _customerAddressRepositoryMock.Object,
                 _customerRepositoryMock.Object,
@@ -58,7 +59,7 @@ namespace Avalia.Urdal.Test
                 _hoursRepositoryMock.Object,
                 _currencyListRepositoryMock.Object,
                 _systemConfigurationRepositoryMock.Object,
-                _loggerMock.Object
+                _loggerMock.Object // Pass the required 'logger' parameter
             );
         }
 
