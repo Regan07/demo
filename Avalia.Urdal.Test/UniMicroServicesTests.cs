@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Reflection;
 using System.Threading.Tasks;
 using Avalia.Urdal.API.Services;
+using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL.Interfaces;
@@ -36,13 +37,14 @@ namespace Avalia.Urdal.Test
         private readonly Mock<IDBRepository<CurrencyList>> _currencyListRepositoryMock = new();
         private readonly Mock<IDBRepository<SystemConfiguration>> _systemConfigurationRepositoryMock = new();
         private readonly Mock<ILoggerManager> _loggerMock = new();
+        private readonly Mock<IUnimicroTokenServices> _unimicroTokenServicesMock = new();
 
         private UniMicroServices CreateService()
         {
             return new UniMicroServices(
                 _configurationMock.Object,
                 _uniMicroAPIConfigurationMock.Object,
-                null, // Assuming IUnimicroTokenServices is not used in this test setup
+                _unimicroTokenServicesMock.Object, // Assuming IUnimicroTokenServices is not used in this test setup
                 _uniMicroConfigRepositoryMock.Object,
                 _customerAddressRepositoryMock.Object,
                 _customerRepositoryMock.Object,
