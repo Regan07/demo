@@ -5516,6 +5516,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? CategoryId { get; set; }
         public virtual int? DefaultChecklistId { get; set; }
         public virtual bool? HasParts { get; set; }
+        public virtual bool? CanRelateToEquipment { get; set; }
     }
 
     /// <summary>
@@ -8363,6 +8364,7 @@ namespace Avalia.Urdal.DAL.Models
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
         public virtual int Id { get; set; }
         public virtual int EquipmentId { get; set; }
+        public virtual int? ChildEquipmentId { get; set; }
         public virtual int RelatedEquipmentTypeId { get; set; }
         public virtual string ColumnValues { get; set; }
     }
