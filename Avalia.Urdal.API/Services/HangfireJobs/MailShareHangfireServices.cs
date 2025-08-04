@@ -158,7 +158,11 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                             orderConfirmationFooterFileName = "PdfFooterTemplate_UrdKlima.txt";
                         }
                     }
-                } 
+                    else if (systemConfigurationObj.Order_Packing_Slip_Pdf_Template_Id == 17) // norflo
+                    {
+                        orderConfirmationFooterFileName = "NorfloCommonFooter.txt";
+                    }
+                }
                 else // Order confirmation
                 {
                     if (systemConfigurationObj.Order_Confirmation_Pdf_Template_File_Id == 13) // powermec
@@ -177,6 +181,10 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     {
                         footerFileFolderPath = "InvoicePDFTemplates";
                         orderConfirmationFooterFileName = "PdfFooterTemplate_UrdKlima.txt";
+                    }
+                    else if (systemConfigurationObj.Order_Packing_Slip_Pdf_Template_Id == 17) // norflo
+                    {
+                        orderConfirmationFooterFileName = "NorfloConfirmationReportFooterTemplate.txt";
                     }
                 }
             }
