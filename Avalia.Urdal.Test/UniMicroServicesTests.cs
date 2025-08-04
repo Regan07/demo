@@ -129,6 +129,7 @@ namespace Avalia.Urdal.Test
             var uniMicroServices = new Mock<UniMicroServices>(
                 _configurationMock.Object,
                 _uniMicroAPIConfigurationMock.Object,
+                 _unimicroTokenServicesMock.Object,
                 _uniMicroConfigRepositoryMock.Object,
                 _customerAddressRepositoryMock.Object,
                 _customerRepositoryMock.Object,
@@ -212,6 +213,7 @@ namespace Avalia.Urdal.Test
             var uniMicroServices = new Mock<UniMicroServices>(
                 _configurationMock.Object,
                 _uniMicroAPIConfigurationMock.Object,
+                 _unimicroTokenServicesMock.Object,
                 _uniMicroConfigRepositoryMock.Object,
                 _customerAddressRepositoryMock.Object,
                 _customerRepositoryMock.Object,
