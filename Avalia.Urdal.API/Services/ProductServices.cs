@@ -180,17 +180,17 @@ namespace Avalia.Urdal.API.Services
                             viewModel.LocationName = locationObj.Name;
                         }
 
-                        //if (defaultWarehouse.UnitId != null && defaultWarehouse.UnitId > 0)
-                        //{
-                        //    var unitObj = allProductUnits.FirstOrDefault(x => x.Id == (defaultWarehouse.UnitId ?? 0));
-                        //    if (unitObj != null)
-                        //    {
-                        //        viewModel.UnitName = unitObj.Name;
-                        //    }
-                        //}
+                        if (defaultWarehouse.UnitId != null && defaultWarehouse.UnitId > 0)
+                        {
+                            var unitObj = allProductUnits.FirstOrDefault(x => x.Id == (defaultWarehouse.UnitId ?? 0));
+                            if (unitObj != null)
+                            {
+                                viewModel.UnitName = unitObj.Name;
+                            }
+                        }
 
-                        //viewModel.MinQty = defaultWarehouse.MinQty;
-                        //viewModel.OrderQty = defaultWarehouse.OrderQty;
+                        viewModel.MinQty = defaultWarehouse.MinQty;
+                        viewModel.OrderQty = defaultWarehouse.OrderQty;
 
                         productsViewModels.Add(viewModel);
                     }
@@ -608,11 +608,11 @@ namespace Avalia.Urdal.API.Services
                         //
                         model.LocationName = cells[$"E{row}"].Text;
                         //
-                        // model.UnitName = cells[$"F{row}"].Text;
+                        model.UnitName = cells[$"F{row}"].Text;
                         //
-                        // model.MinQty = CommonHelper.ParseStringToDecimal(cells[$"G{row}"].Text);
+                        model.MinQty = CommonHelper.ParseStringToDecimal(cells[$"G{row}"].Text);
                         //
-                        // model.OrderQty = CommonHelper.ParseStringToDecimal(cells[$"H{row}"].Text);
+                        model.OrderQty = CommonHelper.ParseStringToDecimal(cells[$"H{row}"].Text);
 
                         productsViewModels.Add(model);
                     }
