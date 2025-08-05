@@ -61,3 +61,20 @@ ELSE
         [Po_Value] = 'EHF: Customer {customer_name} zip must not be empty', 
         [Sw_Value] = 'EHF: Customer {customer_name} zip must not be empty'
         WHERE [SectionKey] = 'stralfors' AND [Key] = 'errCustomerZip';  
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'stralfors' AND [Key] = 'errCustomerPhoneInvalid')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'stralfors', N'errCustomerPhoneInvalid',
+        N'EHF: Invalid phone number format. Example +4712345678',
+        N'EHF: Invalid phone number format. Example +4712345678',
+        N'EHF: Invalid phone number format. Example +4712345678',
+        N'EHF: Invalid phone number format. Example +4712345678'
+    )
+END
+ELSE
+    UPDATE [dbo].[Translation] set 
+        [En_value] = 'Invalid phone number format. Example +4712345678', 
+        [No_Value] = 'Invalid phone number format. Example +4712345678', 
+        [Po_Value] = 'Invalid phone number format. Example +4712345678', 
+        [Sw_Value] = 'Invalid phone number format. Example +4712345678'
+        WHERE [SectionKey] = 'stralfors' AND [Key] = 'errCustomerPhoneInvalid';  
