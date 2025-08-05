@@ -165,31 +165,32 @@ namespace Avalia.Urdal.API.Services
 
                     foreach (var defaultWarehouse in productWarehouseLocations) 
                     {
+                        var clonedViewModel = CommonHelper.Clone(viewModel);
                         var warehouseObj = allWarehosues.FirstOrDefault(x => x.Id == defaultWarehouse.WarehouseId);
                         if (warehouseObj != null)
                         {
-                            viewModel.WarehouseName = warehouseObj.Name;
+                            clonedViewModel.WarehouseName = warehouseObj.Name;
                         }
 
                         var locationObj = allWarehouseLocations.FirstOrDefault(x => x.Id == defaultWarehouse.LocationId);
                         if (locationObj != null)
                         {
-                            viewModel.LocationName = locationObj.Name;
+                            clonedViewModel.LocationName = locationObj.Name;
                         }
 
-                        //if (defaultWarehouse.UnitId != null && defaultWarehouse.UnitId > 0)
-                        //{
-                        //    var unitObj = allProductUnits.FirstOrDefault(x => x.Id == (defaultWarehouse.UnitId ?? 0));
-                        //    if (unitObj != null)
-                        //    {
-                        //        viewModel.UnitName = unitObj.Name;
-                        //    }
-                        //}
+                        if (defaultWarehouse.UnitId != null && defaultWarehouse.UnitId > 0)
+                        {
+                            var unitObj = allProductUnits.FirstOrDefault(x => x.Id == (defaultWarehouse.UnitId ?? 0));
+                            if (unitObj != null)
+                            {
+                                clonedViewModel.UnitName = unitObj.Name;
+                            }
+                        }
 
-                        //viewModel.MinQty = defaultWarehouse.MinQty;
-                        //viewModel.OrderQty = defaultWarehouse.OrderQty;
+                        clonedViewModel.MinQty = defaultWarehouse.MinQty;
+                        clonedViewModel.OrderQty = defaultWarehouse.OrderQty;
 
-                        productsViewModels.Add(viewModel);
+                        productsViewModels.Add(clonedViewModel);
                     }
                 }
 
