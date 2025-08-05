@@ -1,31 +1,32 @@
 ﻿using AutoMapper;
 using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.BLL.Models;
+using Avalia.Urdal.API.Interfaces;
+using Avalia.Urdal.API.Services.HangfireJobs;
+using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
 using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DAL.ViewModels;
 using Avalia.Urdal.DTO;
 using Avalia.Urdal.DTO.Projections;
 using Dapper;
 using Microsoft.Extensions.Configuration;
+using Microsoft.IdentityModel.Tokens;
 using Newtonsoft.Json;
 using OfficeOpenXml;
+using OfficeOpenXml.FormulaParsing.Excel.Functions.Text;
 using OfficeOpenXml.Style;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.Eventing.Reader;
 using System.Drawing;
 using System.IO;
 using System.Linq;
 using System.Net.Http;
 using System.Text;
 using System.Threading.Tasks;
-using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
-using Avalia.Urdal.API.Interfaces;
-using Avalia.Urdal.DAL.ViewModels;
-using OfficeOpenXml.FormulaParsing.Excel.Functions.Text;
-using System.Diagnostics.Eventing.Reader;
-using Avalia.Urdal.API.Services.HangfireJobs;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -60,6 +61,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<CustomerAddress> _customerAddressRepository;
         private readonly IDBRepository<Department> _departmentRepository;
         private readonly IDBRepository<AutomatedSmsEntry> _automatedSmsEntryRepository;
+        private readonly IDBRepository<UserRunningNumber> _userRunningNumberRepository;
 
         private readonly IDBRepository<OrderBalance> _orderBalanceRepository;
         private readonly IDBRepository<OrderStandard> _orderStandardRepository;
@@ -125,6 +127,7 @@ namespace Avalia.Urdal.API.Services
         private readonly ISmsServices _smsServices;
         private readonly IMailHistoryTrackingServices _mailHistoryTrackingServices;
 
+        private readonly IDBRepository<EquipmentServiceContract> _equipmentServiceContractRepository;
 
         private readonly IMapper _mapper;
         private int userId = 0;
@@ -156,6 +159,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Invoice> invoicesRepository, 
             IDBRepository<Department> departmentRepository,
             IDBRepository<AutomatedSmsEntry> automatedSmsEntryRepository,
+            IDBRepository<UserRunningNumber> userRunningNumberRepository,
 
             IDBRepository<OrderStandard> orderStandardRepository,
             IDBRepository<OrderEquipment> orderEquipmentsRepository,
@@ -220,7 +224,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<EquipmentInspectionDetail> equipmentInspectionRepository,
             IDBRepository<PackingListItem> packingListItemRepository,
             IDBRepository<WarehouseLocation> locationsRepository,
-            IMapper mapper)
+            IMapper mapper,
+            IDBRepository<EquipmentServiceContract> equipmentServiceContractRepository)
         {
             _checklistApiConfiguration = checklistApiConfiguration;
             _configuration = configuration;
@@ -253,6 +258,7 @@ namespace Avalia.Urdal.API.Services
             _customersRepository = customersRepository;
             _departmentRepository = departmentRepository;
             _automatedSmsEntryRepository = automatedSmsEntryRepository;
+            _userRunningNumberRepository = userRunningNumberRepository;
 
             _orderStandardRepository = orderStandardRepository;
             _customerAddressRepository = customerAddressRepository;
@@ -319,6 +325,7 @@ namespace Avalia.Urdal.API.Services
             _orderNotificationBackgroundJobRepo = orderNotificationBackgroundJobRepo;
             _mapper = mapper;
             userId = _authServices.GetUserId();
+            _equipmentServiceContractRepository = equipmentServiceContractRepository;
         }
 
         public async Task<List<OrderReportResult>> GetProjectReportResult(OrderReportRequestModel request)
@@ -2927,6 +2934,9 @@ namespace Avalia.Urdal.API.Services
             }
             else
             {
+                // add logic to replace the placeholders in 
+                obj.Name = await ReplacePlaceholdersInOrderName(obj);
+
                 newObj = await _ordersRepository.Add(obj);
             }
 
@@ -3016,11 +3026,14 @@ namespace Avalia.Urdal.API.Services
                 // add service contract related equipments to order
                 if (serviceContractObj != null)
                 {
-                    var equipments = await _equipmentRepository.GetMultiple(x => x.ServiceContractId == serviceContractObj.Id);
+                    List<EquipmentServiceContract> equipmentServiceContracts = (List<EquipmentServiceContract>)await _equipmentServiceContractRepository.GetMultiple(x => x.ServiceContractId == serviceContractObj.Id);
+                    List<int> equipmentServiceContractIds = equipmentServiceContracts.Select(x => x.EquipmentId).ToList();
+
+                    var equipments = await _equipmentRepository.GetMultiple(x => equipmentServiceContractIds.Contains(x.Id));
                     if (!string.IsNullOrEmpty(selectedequipments))
                     {
                         var equipmentIdsFromServiceContract = selectedequipments.Split(",").Select(x => int.Parse(x));
-                        equipments = await _equipmentRepository.GetMultiple(x => x.ServiceContractId == serviceContractObj.Id && equipmentIdsFromServiceContract.Contains(x.Id));
+                        equipments = await _equipmentRepository.GetMultiple(x => equipmentIdsFromServiceContract.Contains(x.Id));
                     }
 
                     if (equipments.Any())
@@ -3243,6 +3256,110 @@ namespace Avalia.Urdal.API.Services
             await Task.Run(() => SendOrderNotificationFromSmsSetting(newObj, Constants.SMS_SETTING_NOTIFY_AT_ORDER_CREATION));
 
             return newObj;
+        }
+
+        public async Task<string> ReplacePlaceholdersInOrderName(Order order)
+        {
+            if (!string.IsNullOrEmpty(order.Name))
+            {
+                var orderName = order.Name;
+                var orderNamePlaceholders = new List<string>() { "{Year}", "{ResponsibleInitial}", "{ResponsibleAutoNumber}" };
+                var responsibleUserId = order.Responsible_Id ?? 0;
+                foreach (var placeholder in orderNamePlaceholders)
+                {
+                    if (orderName.Contains(placeholder))
+                    {
+                        string value = string.Empty;
+                        switch(placeholder)
+                        {
+                            case "{Year}":
+                                {
+                                    value = DateTime.Now.Year.ToString();
+                                }
+                                break;
+                            case "{ResponsibleInitial}":
+                                {
+                                    if (responsibleUserId > 0)
+                                    {
+                                        var responsibleUserObj = await _usersRepository.GetById(responsibleUserId);
+                                        if (responsibleUserObj != null)
+                                        {
+                                            if (!string.IsNullOrEmpty(responsibleUserObj.Initial))
+                                            {
+                                                value = responsibleUserObj.Initial;
+                                            } else
+                                            {
+                                                value = CommonHelper.GetInitialFromName(responsibleUserObj.Name);
+                                            }
+                                        } 
+                                    }
+                                }
+                                break;
+                            case "{ResponsibleAutoNumber}":
+                                {
+                                    if (responsibleUserId > 0)
+                                    {
+                                        // Get or create user running number record for current year
+                                        var currentYear = DateTime.Now.Year.ToString();
+                                        var userRunningNumber = await _userRunningNumberRepository.GetSingle(x => x.UserId == responsibleUserId);
+
+                                        if (userRunningNumber == null)
+                                        {
+                                            // Create new record if it doesn't exist
+                                            userRunningNumber = new UserRunningNumber
+                                            {
+                                                UserId = responsibleUserId,
+                                                OrderNameAutomateNumber = $"{currentYear}_1"
+                                            };
+                                            userRunningNumber = await _userRunningNumberRepository.Add(userRunningNumber);
+                                            value = "001"; // Format as 3 digits
+                                        }
+                                        else
+                                        {
+                                            // Parse existing number format (Year-Number)
+                                            var parts = userRunningNumber.OrderNameAutomateNumber?.Split('_');
+                                            if (parts != null && parts.Length == 2 &&
+                                                int.TryParse(parts[0], out int storedYear) &&
+                                                int.TryParse(parts[1], out int lastNumber))
+                                            {
+                                                if (storedYear == DateTime.Now.Year)
+                                                {
+                                                    // Same year - increment number
+                                                    lastNumber++;
+                                                    value = lastNumber.ToString("D3"); // Format as 3 digits with leading zeros
+                                                    userRunningNumber.OrderNameAutomateNumber = $"{currentYear}_{lastNumber}";
+                                                }
+                                                else
+                                                {
+                                                    // New year - reset to 1
+                                                    value = "001"; // Format as 3 digits
+                                                    userRunningNumber.OrderNameAutomateNumber = $"{currentYear}_1";
+                                                }
+                                            }
+                                            else
+                                            {
+                                                // Invalid format - reset
+                                                value = "001"; // Format as 3 digits
+                                                userRunningNumber.OrderNameAutomateNumber = $"{currentYear}_1";
+                                            }
+
+                                            await _userRunningNumberRepository.Update(userRunningNumber);
+                                        }
+                                    }
+                                }
+                                break;
+                        }
+
+                        orderName = orderName.Replace(placeholder, value);
+                    }
+                }
+
+                return orderName;
+            } 
+            else
+            {
+                return string.Empty;
+            }
         }
 
         public async Task<bool> UpdatePriceFromSource(int orderId, string source)

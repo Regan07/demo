@@ -26,5 +26,8 @@ namespace Avalia.Urdal.BLL.Models
 
         public const string MAKE_PRODUCT_NUMBER_NOT_REQUIRED = "Make_Product_Number_Not_Required";
         public const string SET_SYNCTOPO_FLASG_AS_TRUE_WHILE_EQUIP_CREATE = "set_synctopo_flag_as_true_while_equip_create";
+
+
+        public const string SHOW_CHECKLIST_IMAGES_IN_MODULE_IMAGES_TAB = "Show_checklist_images_in_module_images_tab";
     }
 }

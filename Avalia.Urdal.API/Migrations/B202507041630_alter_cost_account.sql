@@ -1,0 +1,2 @@
+ALTER TABLE CostAccount
+ADD IsDefault2 BIT NULL;

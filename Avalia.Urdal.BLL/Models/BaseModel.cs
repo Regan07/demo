@@ -3,6 +3,7 @@
     public class BaseModel
     {
         public int id { get; set; }
+        public string ChecklistImageUrl { get; set; }
     }
 
     public class EditImageModel

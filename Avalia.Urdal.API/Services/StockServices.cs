@@ -1008,6 +1008,7 @@ namespace Avalia.Urdal.API.Services
         public async Task<List<ProductUsageResponse>> GetProductUsageData(ProductUsageReportRequestModel reportRequestModel)
         {
             List<int> groupIds = reportRequestModel.ProductGroupIds;
+            List<int> warehouseIds = reportRequestModel.WarehouseIds;
 
             var unitMatrices = await _unitMatrixManipulations.GetAll();
             var getProducts = await _productManipulations.GetMultipleWithProjection<DTO_ProductSimplifiedModelWithNameAndGroupId>(x => x.StockItem == true);
@@ -1070,6 +1071,16 @@ namespace Avalia.Urdal.API.Services
                 var getProduct = getProducts.FirstOrDefault(x => x.Id == productId);
                 var getSaleUnit = unitMatrices.FirstOrDefault(x => x.ProductId == productId && x.IsSaleUnit == true);
                 var getUnits = unitMatrices.Where(x => x.ProductId == productId && x.IsSupplier == true).ToList();
+
+                if (getProduct != null && warehouseIds != null && warehouseIds.Count > 0)
+                {
+                    var getItem = item.First();
+                    if (getItem != null && !warehouseIds.Contains(getItem.WarehouseId))
+                    {
+                        continue;
+                    }
+                }
+
                 if (getUnits != null && getUnits.Any())
                 {
                     var currentReceivedItems = allReceivedOrderItems.Where(x => x.ProductId == productId).ToList();
@@ -1380,7 +1391,7 @@ namespace Avalia.Urdal.API.Services
             List<OpenOrder> openOrders = new List<OpenOrder>();
             List<OpenOrderData> customerOrders = new List<OpenOrderData>();
             var productObj = await _productManipulations.GetById(productId);
-            var getAllOrderMaterials = await _orderMaterialManipulations.GetMultipleWithProjection<DTO_OrderOverviewSimplifiedModelForOrderReport>(x => x.Product_Id != null && x.Product_Id == productId && x.Invoice_Id == null && x.IsPackedAndStockAdjusted != true);
+            var getAllOrderMaterials = await _orderMaterialManipulations.GetMultipleWithProjection<DTO_OrderOverviewSimplifiedModelForOrderReport>(x => x.Product_Id != null && x.Product_Id == productId && x.Invoice_Id == null && x.IsPackedAndStockAdjusted != true && x.Is_Excluded_From_Invoice != true && x.Is_Excluded != true);
             var getAllOrders = await _customerOrderManipulations.GetAllWithProjection<DTO_OrderSimplifiedModelWithStartAndEndDate>();
             var getAllWarehouseOrders = await _orderManipulations.GetAllWithProjection<DTO_WarehouseOrderSimplifiedModelWithMinimalRequiredFields>();
             var getAllCustomers = await _customerManipulations.GetAllWithProjection<DTO_CustomerSimplifiedModel>();
