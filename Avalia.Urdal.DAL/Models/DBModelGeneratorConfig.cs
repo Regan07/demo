@@ -6441,6 +6441,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual long? ShopifyId { get; set; }
         public virtual string ShopifyOrderName { get; set; }
         public virtual string ShopifyShippingMethod { get; set; } // "Shop location", "Standard", "Bring", "PostNord"
+        public virtual string OrderEarningAndDiscountAndSaleTypeFrom { get; set; }
         public virtual int? OrderBudgetType { get; set; }
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Progress { get; set; }

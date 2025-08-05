@@ -2871,6 +2871,12 @@ namespace Avalia.Urdal.API.Services
                 obj.InvoiceCurrencyId = nokCurrency.Id;
             }
 
+            Customer invoiceCustomerObj = null;
+            if (obj.InvoiceTo > 0)
+            {
+                invoiceCustomerObj = await _customersRepository.GetSingle(x => x.Id == obj.InvoiceTo);
+            }
+
             //sync to sharepoint
             obj = await _sharePointFolderServices.SyncOrderFolder(obj); //commenting as asked in task 8670, to create only during doc uploading
 
@@ -3178,14 +3184,30 @@ namespace Avalia.Urdal.API.Services
                 }
                 else if (newObj.CustomerId > 0)
                 {
-                    if (customerObj != null)
+                    // Check if the Order is selected with Customer/InvoiceToCustomer!
+                    Customer customerToDecideOnPrices = null;
+                    if (invoiceCustomerObj != null)
                     {
-                        newObj.HasFixedPrice = customerObj.HasFixedPrice;
-                        newObj.IsHourlyBased = customerObj.IsHourlyBased;
+                        newObj.OrderEarningAndDiscountAndSaleTypeFrom = Constants.ORDER_EARNINGANDDISCOUNT_SALETYPE_FROM_INVOICETO_CUSTOMER;
+                    }
+                    if (newObj.OrderEarningAndDiscountAndSaleTypeFrom == Constants.ORDER_EARNINGANDDISCOUNT_SALETYPE_FROM_INVOICETO_CUSTOMER)
+                    {
+                        customerToDecideOnPrices = invoiceCustomerObj;
+                    }
+                    else
+                    {
+                        customerToDecideOnPrices = customerObj;
+                        newObj.OrderEarningAndDiscountAndSaleTypeFrom = Constants.ORDER_EARNINGANDDISCOUNT_SALETYPE_FROM_CUSTOMER;
+                    }
+
+                    if (customerToDecideOnPrices != null)
+                    {
+                        newObj.HasFixedPrice = customerToDecideOnPrices.HasFixedPrice;
+                        newObj.IsHourlyBased = customerToDecideOnPrices.IsHourlyBased;
                         newObj = await _ordersRepository.Update(newObj);
                     }
-                    await CloneEarningAndDiscountsFromCustomer(newObj.Id, newObj.CustomerId);
-                    await CloneFixedPricingFromCustomerIntoOrder(newObj.Id, newObj.CustomerId);
+                    await CloneEarningAndDiscountsFromCustomer(newObj.Id, customerToDecideOnPrices.Id);
+                    await CloneFixedPricingFromCustomerIntoOrder(newObj.Id, customerToDecideOnPrices.Id);
                 }
             }
 
@@ -4617,8 +4639,14 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        public async Task CloneEarningAndDiscountsFromCustomer(int orderId, int customerId)
+        public async Task CloneEarningAndDiscountsFromCustomer(int orderId, int customerId, bool canOverwrite = false)
         {
+            if (canOverwrite)
+            {
+                // Remove all entries from the customer.
+                await _orderEarningAndDiscountRepository.DeleteMultiple(x => x.OrderId == orderId);
+            }
+
             if (customerId > 0)
             {
                 var customerEarningAndDiscounts = await _customerEarningAndDiscountRepository.GetMultiple(x => x.CustomerId == customerId);
@@ -4678,8 +4706,14 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        public async Task CloneFixedPricingFromCustomerIntoOrder(int orderId, int? customerId)
+        public async Task CloneFixedPricingFromCustomerIntoOrder(int orderId, int? customerId, bool canOverwrite = false)
         {
+            if (canOverwrite)
+            {
+                // Remove all entries from the customer.
+                await _orderHourPricingRepository.DeleteMultiple(x => x.OrderId == orderId);
+            }
+
             if (customerId > 0)
             {
                 var customerFixedPricings = await _customerFixedPricingRepository.GetMultiple(x => x.CustomerId == customerId);
