@@ -24,6 +24,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Contact> _contactRepository;
         private readonly IDBRepository<ProductUnit> _productUnitRepository;
         private readonly IDBRepository<Customer> _customerRepository;
+        private readonly IDBRepository<CustomerAddress> _customerAddressRepository;
         private readonly IDBRepository<SystemConfiguration> _systemConfigurationRepository;
         private readonly IDBRepository<CurrencyList> _currencyListRepository;
         private readonly IDBRepository<Invoice> _invoiceRepository;
@@ -39,6 +40,10 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<OrderHourPricing> _orderHourPricingRepository;
         private readonly IDBRepository<WorkType> _workTypesRepository;
         private readonly IDBRepository<Product> _productsRepository;
+        private readonly IDBRepository<User> _userRepository;
+        private readonly IDBRepository<Department> _departmentRepository;
+        private readonly IDBRepository<Project> _projectRepository;
+        private readonly ICurrencyServices _currencyServices;
 
         private readonly string _duettApiVersion = "v2";
         private readonly string _duettApiUrl = "https://api.duett.no/";
@@ -48,6 +53,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Contact> contactRepository,
             IDBRepository<ProductUnit> productUnitRepository,
             IDBRepository<Customer> customerRepository,
+            IDBRepository<CustomerAddress> customerAddressRepository,
             IDBRepository<SystemConfiguration> systemConfigurationRepository,
             IDBRepository<CurrencyList> currencyListRepository,
             IDBRepository<Invoice> invoiceRepository,
@@ -62,13 +68,18 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<OrderIntegrationReference> orderIntegrationRepository,
             IDBRepository<OrderHourPricing> orderHourPricingRepository,
             IDBRepository<WorkType> workTypesRepository,
-            IDBRepository<Product> productsRepository
+            IDBRepository<Product> productsRepository,
+            IDBRepository<User> userRepository,
+            IDBRepository<Department> departmentRepository,
+            IDBRepository<Project> projectRepository,
+            ICurrencyServices currencyServices
             )
         {
             _duettConfiguration = duettConfiguration;
             _contactRepository = contactRepository;
             _productUnitRepository = productUnitRepository;
             _customerRepository = customerRepository;
+            _customerAddressRepository = customerAddressRepository;
             _systemConfigurationRepository = systemConfigurationRepository;
             _currencyListRepository = currencyListRepository;
             _invoiceRepository = invoiceRepository;
@@ -84,6 +95,10 @@ namespace Avalia.Urdal.API.Services
             _orderHourPricingRepository = orderHourPricingRepository;
             _workTypesRepository = workTypesRepository;
             _productsRepository = productsRepository;
+            _userRepository = userRepository;
+            _departmentRepository = departmentRepository;
+            _projectRepository = projectRepository;
+            _currencyServices = currencyServices;
         }
 
         public async Task<DuettCustomerModel> SyncCustomer(Customer customer)
@@ -175,7 +190,15 @@ namespace Avalia.Urdal.API.Services
             duettOrder.orderCategory = "order"; // Always "order" for actual orders
             duettOrder.customerId = await EnsureCustomerSynced(order);
             duettOrder.invoiceYear = order.StartDate?.Year ?? DateTime.Now.Year;
-            duettOrder.ourReference = order.InternalReference ?? _authServices.GetUserName();
+            if (order.Our_Reference != null && order.Our_Reference > 0)
+            {
+                //get the user record of the order ourreference
+                var user = await _userRepository.GetById((int)order.Our_Reference);
+                if (user != null)
+                {
+                    duettOrder.ourReference = user.Name;
+                }
+            }
             duettOrder.payType = "invoice"; // Default payment type
             
             // Optional but important fields
@@ -197,16 +220,54 @@ namespace Avalia.Urdal.API.Services
             }
             
             // Customer and address information
-            var customer = await _customerRepository.GetById(order.Customer_Id ?? 0);
+            var customer = await _customerRepository.GetById((int)order.CustomerId);
             if (customer != null)
             {
-                duettOrder.deliveryAddress = FormatAddress(order.Delivery_Address ?? customer.Address, customer.PostCode, customer.City);
-                duettOrder.invoiceAddress = FormatAddress(customer.Address, customer.PostCode, customer.City);
+                // Get delivery address (order.ProjectAddressId)
+                string deliveryAddress = null;
+                if (order.ProjectAddressId.HasValue)
+                {
+                    var projectAddress = await _customerAddressRepository.GetById(order.ProjectAddressId.Value);
+                    if (projectAddress != null)
+                    {
+                        deliveryAddress = FormatAddressFromCustomerAddress(projectAddress);
+                    }
+                }
+                
+                // Get invoice address (order.DeliveryAddress)
+                string invoiceAddress = null;
+                if (order.DeliveryAddress > 0)
+                {
+                    var deliveryAddressObj = await _customerAddressRepository.GetById(order.DeliveryAddress);
+                    if (deliveryAddressObj != null)
+                    {
+                        invoiceAddress = FormatAddressFromCustomerAddress(deliveryAddressObj);
+                    }
+                }
+                
+                // Fallback to customer's default address if not found
+                duettOrder.deliveryAddress = deliveryAddress ?? FormatAddress(customer.Address, customer.PostCode, customer.City);
+                duettOrder.invoiceAddress = invoiceAddress ?? FormatAddress(customer.Address, customer.PostCode, customer.City);
                 duettOrder.payDays = customer.PaymentTerm;
                 
-                // Department and project references
-                duettOrder.yourDepartmentReference = customer.Department;
-                duettOrder.yourProjectReference = order.ProjectReference;
+                // Department and project references - get names from respective tables
+                if (order.DepartmentId.HasValue)
+                {
+                    var department = await _departmentRepository.GetById(order.DepartmentId.Value);
+                    if (department != null)
+                    {
+                        duettOrder.yourDepartmentReference = department.Name;
+                    }
+                }
+                
+                if (order.Project_Id.HasValue)
+                {
+                    var project = await _projectRepository.GetById(order.Project_Id.Value);
+                    if (project != null)
+                    {
+                        duettOrder.yourProjectReference = project.Name;
+                    }
+                }
             }
             
             // Currency handling
@@ -215,9 +276,9 @@ namespace Avalia.Urdal.API.Services
                 var currency = await _currencyListRepository.GetById(customer.CurrencyId.Value);
                 if (currency != null && !string.IsNullOrEmpty(currency.Name))
                 {
-                    duettOrder.currencyCodeReference = MapCurrencyToDuett(currency.Name);
+                    duettOrder.currencyCodeReference = currency.Name;
                     // You might need to get actual conversion rate from your system
-                    duettOrder.currencyConversionRate = GetCurrencyConversionRate(currency.Name);
+                    duettOrder.currencyConversionRate = await _currencyServices.GetCurrencyConversionRate(currency.Name);
                 }
             }
             
@@ -235,18 +296,12 @@ namespace Avalia.Urdal.API.Services
             // Order lines - always include for both creation and updates
             duettOrder.orderLines = await MapOrderLines(order);
 
-            // Attachments - only for financial updates or if specifically requested
-            if (isFinancialUpdate)
-            {
-                duettOrder.attachments = await GetOrderAttachments(order);
-            }
-
             return duettOrder;
         }
 
         private async Task<int> EnsureCustomerSynced(Order order)
         {
-            var customer = await _customerRepository.GetById(order.Customer_Id ?? 0);
+            var customer = await _customerRepository.GetById((int)order.CustomerId);
             if (customer == null)
             {
                 throw new Exception("Customer not found for order");
@@ -265,7 +320,7 @@ namespace Avalia.Urdal.API.Services
                 throw new Exception("Failed to sync customer to Duett");
             }
 
-            return customer.Duett_Id.Value;
+            return (int)customer.Duett_Id.Value;
         }
 
         private string FormatAddress(string address, string postCode, string city)
@@ -281,12 +336,32 @@ namespace Avalia.Urdal.API.Services
             return formattedAddress;
         }
 
-        private decimal GetCurrencyConversionRate(string currencyCode)
+        private string FormatAddressFromCustomerAddress(CustomerAddress customerAddress)
         {
-            // Implement currency conversion rate logic here
-            // For now, return 1 (you might want to integrate with a currency service)
-            return 1;
+            if (customerAddress == null) return null;
+            
+            var addressLines = new List<string>();
+            
+            if (!string.IsNullOrEmpty(customerAddress.Address1))
+                addressLines.Add(customerAddress.Address1);
+                
+            if (!string.IsNullOrEmpty(customerAddress.Address2))
+                addressLines.Add(customerAddress.Address2);
+            
+            // Add postal code and city on same line
+            var postalLine = new List<string>();
+            if (!string.IsNullOrEmpty(customerAddress.PostCode))
+                postalLine.Add(customerAddress.PostCode);
+                
+            if (!string.IsNullOrEmpty(customerAddress.City))
+                postalLine.Add(customerAddress.City);
+                
+            if (postalLine.Any())
+                addressLines.Add(string.Join(" ", postalLine));
+            
+            return addressLines.Any() ? string.Join("\r\n", addressLines) : null;
         }
+
         #endregion
 
 
@@ -642,6 +717,33 @@ namespace Avalia.Urdal.API.Services
                 throw new Exception("Duett Configuration not found");
             }
             return config;
+        }
+        
+        private Task<List<DuettOrderLine>> MapOrderLines(Order order)
+        {
+            // This is a placeholder implementation - you'll need to define the proper structure
+            // based on your OrderLine entity and Duett API requirements
+            var orderLines = new List<DuettOrderLine>();
+
+            // Example implementation - adjust based on your actual Order entity structure
+            // if (order.OrderLines != null)
+            // {
+            //     foreach (var line in order.OrderLines)
+            //     {
+            //         orderLines.Add(new DuettOrderLine
+            //         {
+            //             key = line.ProductCode,
+            //             name = line.Description,
+            //             countAgreed = line.Quantity,
+            //             salesPrice = line.UnitPrice,
+            //             lineType = "normal",
+            //             unit = "stk", // Default unit
+            //             taxSaleId = "vat" // Default tax
+            //         });
+            //     }
+            // }
+
+            return Task.FromResult(orderLines);
         }
 
     }
