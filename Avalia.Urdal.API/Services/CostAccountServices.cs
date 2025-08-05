@@ -52,6 +52,10 @@ namespace Avalia.Urdal.API.Services
                 worksheet.Cells[$"D{row}"].Style.Font.Bold = true;
                 worksheet.Cells[$"E{row}"].Value = "Til kostnader";
                 worksheet.Cells[$"E{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"F{row}"].Value = "Standard Kostnadskonto";
+                worksheet.Cells[$"F{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"G{row}"].Value = "Standard Kostnadskonto 2";
+                worksheet.Cells[$"G{row}"].Style.Font.Bold = true;
 
                 foreach (var item in costAccounts)
                 {
@@ -61,9 +65,11 @@ namespace Avalia.Urdal.API.Services
                     worksheet.Cells[$"C{row}"].Value = item.Name ?? String.Empty;
                     worksheet.Cells[$"D{row}"].Value = item.IsActive;
                     worksheet.Cells[$"E{row}"].Value = item.ForExpense;
+                    worksheet.Cells[$"F{row}"].Value = item.IsDefault;
+                    worksheet.Cells[$"G{row}"].Value = item.IsDefault2;
                 }
 
-                for (int i = 1; i <= 5; i++)
+                for (int i = 1; i <= 7; i++)
                 {
                     worksheet.Column(i).AutoFit();
                 }
@@ -121,6 +127,12 @@ namespace Avalia.Urdal.API.Services
                         {
                             model.ForExpense = CommonHelper.ParseStringToBoolean(cells[$"E{row}"].Text);
                         }
+                        {
+                            model.IsDefault = CommonHelper.ParseStringToBoolean(cells[$"F{row}"].Text);
+                        }
+                        {
+                            model.IsDefault2 = CommonHelper.ParseStringToBoolean(cells[$"G{row}"].Text);
+                        }
 
                         models.Add(model);
                     }
@@ -149,6 +161,8 @@ namespace Avalia.Urdal.API.Services
                     existingObj.IsActive = item.IsActive;
                     existingObj.ForExpense = item.ForExpense;
                     existingObj.AccountNumber = item.AccountNumber;
+                    existingObj.IsDefault = item.IsDefault;
+                    existingObj.IsDefault2 = item.IsDefault2;
 
                     if (existingObj.Id == 0)
                     {
@@ -158,11 +172,42 @@ namespace Avalia.Urdal.API.Services
                     {
                         existingObj = await _costAccountRepository.Update(existingObj);
                     }
+                    await UpdateDefaultListItem(existingObj);
 
                 }
                 catch (Exception ex)
                 {
                     throw new Exception(ex.Message);
+                }
+            }
+        }
+
+        public async Task UpdateDefaultListItem(CostAccount obj)
+        {
+            if (obj.IsDefault != null && (bool)obj.IsDefault)
+            {
+                var allRecords = await _costAccountRepository.GetMultiple(x => x.IsDefault != null && (bool)x.IsDefault);
+                foreach (var item in allRecords)
+                {
+                    if (item.Id != obj.Id)
+                    {
+                        var param = new Dictionary<string, object>();
+                        param.Add(nameof(item.IsDefault).ToLower(), false);
+                        await _costAccountRepository.Update(item, param);
+                    }
+                }
+            }
+            if (obj.IsDefault2 != null && (bool)obj.IsDefault2)
+            {
+                var allRecords2 = await _costAccountRepository.GetMultiple(x => x.IsDefault2 != null && (bool)x.IsDefault2);
+                foreach (var item in allRecords2)
+                {
+                    if (item.Id != obj.Id)
+                    {
+                        var param = new Dictionary<string, object>();
+                        param.Add(nameof(item.IsDefault2).ToLower(), false);
+                        await _costAccountRepository.Update(item, param);
+                    }
                 }
             }
         }

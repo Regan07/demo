@@ -21,23 +21,29 @@ namespace Avalia.Urdal.API.Services
     {
         private readonly IVismaEAccountingAPIConfiguration _vismaEAccountingAPIConfiguration;
         private readonly IDBRepository<VismaEAccountingConfiguration> _configRepository;
+        private readonly IDBRepository<Invoice> _invoicesRepository;
         private readonly IDBRepository<Customer> _customerRepository;
         private readonly IDBRepository<Product> _productsRepository;
         private readonly IPricesCalculationServices _pricesCalculationServices;
+        private readonly ILoggerManager _logger;
         private readonly int _fetchRecordsCount = 10000;
         public VismaEAccountingServices(
             IVismaEAccountingAPIConfiguration vismaEAccountingAPIConfiguration,
             IDBRepository<VismaEAccountingConfiguration> configRepository,
+            IDBRepository<Invoice> invoicesRepository,
             IDBRepository<Customer> customerRepository,
             IDBRepository<Product> productsRepository,
+            ILoggerManager logger,
             IPricesCalculationServices pricesCalculationServices
             )
         {
             _vismaEAccountingAPIConfiguration = vismaEAccountingAPIConfiguration;
             _configRepository = configRepository;
+            _invoicesRepository = invoicesRepository;
             _customerRepository = customerRepository;
             _productsRepository = productsRepository;
             _pricesCalculationServices = pricesCalculationServices;
+            _logger = logger;
         }
 
         // test environment link
@@ -335,136 +341,157 @@ namespace Avalia.Urdal.API.Services
 
         #region Invoice
 
-        public async Task<VismaEAccountingCustomerInvoice> SyncInvoice(Invoice invoice, IEnumerable<InvoiceItem> invoiceItems)
+        public async Task<Invoice> SyncInvoice(Invoice invoice, IEnumerable<InvoiceItem> invoiceItems)
         {
-            var config = await getConfiguration();
-
             var vismaInvoice = new VismaEAccountingCustomerInvoice();
-            vismaInvoice.Id = Guid.Empty.ToString();
-            vismaInvoice.InvoiceNumber = invoice.Number;
-            vismaInvoice.CurrencyCode = "NOK";
-            vismaInvoice.CurrencyRate = 1;
+            try
+            {
+                var config = await getConfiguration();
 
-            if (invoice.Invoice_Date != null)
-            {
-                vismaInvoice.InvoiceDate = invoice.Invoice_Date.Value.Date;
-            }
-            if (invoice.Due_Date != null)
-            {
-                vismaInvoice.DueDate = invoice.Due_Date.Value.Date;
-            }
-            var customerObj = await _customerRepository.GetSingle(x => x.Id == invoice.Customer_Id);
-            if (customerObj != null)
-            {
-                vismaInvoice.CustomerName = customerObj.Name;
-                vismaInvoice.InvoiceCustomerName = customerObj.Name;
-                vismaInvoice.CustomerEmail  = customerObj.Email;
-                vismaInvoice.CustomerIsPrivatePerson = customerObj.IsPrivateCustomer == true;
-                if (!string.IsNullOrEmpty(customerObj.VismaBusiness_Id))
+                vismaInvoice.Id = Guid.Empty.ToString();
+                vismaInvoice.InvoiceNumber = invoice.Number;
+                vismaInvoice.CurrencyCode = "NOK";
+                vismaInvoice.CurrencyRate = 1;
+
+                if (invoice.Invoice_Date != null)
                 {
-                    vismaInvoice.CustomerId = customerObj.VismaBusiness_Id;
+                    vismaInvoice.InvoiceDate = invoice.Invoice_Date.Value.Date;
                 }
-                else
+                if (invoice.Due_Date != null)
                 {
-                    //sync the customer
-                    var vismaCustomer = await SyncCustomer(customerObj);
-                    if (vismaCustomer != null && !string.IsNullOrEmpty(vismaCustomer.Id))
+                    vismaInvoice.DueDate = invoice.Due_Date.Value.Date;
+                }
+                var customerObj = await _customerRepository.GetSingle(x => x.Id == invoice.Customer_Id);
+                if (customerObj != null)
+                {
+                    vismaInvoice.CustomerName = customerObj.Name;
+                    vismaInvoice.InvoiceCustomerName = customerObj.Name;
+                    vismaInvoice.CustomerEmail = customerObj.Email;
+                    vismaInvoice.CustomerIsPrivatePerson = customerObj.IsPrivateCustomer == true;
+                    if (!string.IsNullOrEmpty(customerObj.VismaBusiness_Id))
                     {
-                        customerObj.VismaBusiness_Id = vismaCustomer.Id;
-                        customerObj.Custom_Number = CommonHelper.ParseStringToInt(vismaCustomer.CustomerNumber);
-                        customerObj = await _customerRepository.Update(customerObj);
                         vismaInvoice.CustomerId = customerObj.VismaBusiness_Id;
                     }
-                }
-            }
-
-            vismaInvoice.OurReference = invoice.OurReferenceName ?? String.Empty;
-            vismaInvoice.YourReference = invoice.Your_Reference;
-            vismaInvoice.IsCreditInvoice = invoice.Type == Constants.INVOICE_TYPE_CREDITNOTE || invoice.Type == Constants.INVOICE_TYPE_VIPPS_CREDITNOTE;
-            vismaInvoice.IncludesVat = true;
-            vismaInvoice.EuThirdParty = true;
-            vismaInvoice.RotReducedInvoicingType = 0;
-
-            if (string.IsNullOrEmpty(vismaInvoice.TermsOfPaymentId))
-            {
-                // change the logic read payment terms and set the default here
-                if (string.IsNullOrEmpty(config.DefaultCustomerPaytmentTermId))
-                {
-                    throw new Exception("Please configure default payment term in visma e-accounting settings");
-                }
-
-                vismaInvoice.TermsOfPaymentId = config.DefaultCustomerPaytmentTermId;
-            }
-
-            // vismaInvoice.Notes = new List<string>() { CommonHelper.StripHTML(invoice.Comments) };
-
-            vismaInvoice.Rows = new List<VismaEAccountingCustomerInvoiceRow>();
-
-            IEnumerable<int> allInvoiceableIds = invoiceItems.Where(x => x.Product_Id != null && x.Product_Id > 0).Select(x => x.Product_Id ?? 0);
-            if (allInvoiceableIds == null) allInvoiceableIds = new List<int>();
-            var invoiceProducts = await _productsRepository.GetMultiple(x => allInvoiceableIds.Contains(x.Id));
-
-            var index = 0;
-
-            foreach (var invoiceItem in invoiceItems)
-            {
-                var vismaInvoiceItemRow = new VismaEAccountingCustomerInvoiceRow();
-                vismaInvoiceItemRow.Id = Guid.Empty.ToString();
-                vismaInvoiceItemRow.Text = invoiceItem.Description;
-                if (invoiceItem.Product_Id != null)
-                {
-                    var productObj = invoiceProducts.FirstOrDefault(x => x.Id == invoiceItem.Product_Id);
-                    if (productObj != null)
+                    else
                     {
-                        if (!string.IsNullOrEmpty(productObj.VismaBusiness_Id))
+                        //sync the customer
+                        var vismaCustomer = await SyncCustomer(customerObj);
+                        if (vismaCustomer != null && !string.IsNullOrEmpty(vismaCustomer.Id))
                         {
-                            vismaInvoiceItemRow.ArticleNumber = productObj.Number;
-                        } else
-                        {
-                            //sync the customer
-                            var vismaProduct = await SyncProduct(productObj);
-                            if (vismaProduct != null && !string.IsNullOrEmpty(vismaProduct.Id))
-                            {
-                                productObj.VismaBusiness_Id = vismaProduct.Id;
-                                productObj.Number = vismaProduct.Number;
-                                productObj = await _productsRepository.Update(productObj);
-
-                                vismaInvoiceItemRow.ArticleNumber = productObj?.Number;
-                            }
+                            customerObj.VismaBusiness_Id = vismaCustomer.Id;
+                            customerObj.Custom_Number = CommonHelper.ParseStringToInt(vismaCustomer.CustomerNumber);
+                            customerObj = await _customerRepository.Update(customerObj);
+                            vismaInvoice.CustomerId = customerObj.VismaBusiness_Id;
                         }
                     }
                 }
 
-                vismaInvoiceItemRow.DiscountPercentage = invoiceItem.Discount ?? 0;
-                vismaInvoiceItemRow.Quantity = invoiceItem.Qty ?? 1;
-                vismaInvoiceItemRow.UnitPrice = invoiceItem.Net_Price ?? 0;
-                vismaInvoiceItemRow.AmountNoVat = invoiceItem.Net_Price ?? 0;
-                vismaInvoiceItemRow.PercentVat = invoiceItem.Vat ?? 0;
-                vismaInvoiceItemRow.IsServiceArticle = false;
-                index++;
-                vismaInvoiceItemRow.LineNumber = index;
+                vismaInvoice.OurReference = invoice.OurReferenceName ?? String.Empty;
+                vismaInvoice.YourReference = invoice.Your_Reference;
+                vismaInvoice.IsCreditInvoice = invoice.Type == Constants.INVOICE_TYPE_CREDITNOTE || invoice.Type == Constants.INVOICE_TYPE_VIPPS_CREDITNOTE;
+                vismaInvoice.IncludesVat = true;
+                vismaInvoice.EuThirdParty = true;
+                vismaInvoice.RotReducedInvoicingType = 0;
 
-                vismaInvoice.Rows.Add(vismaInvoiceItemRow);
+                if (string.IsNullOrEmpty(vismaInvoice.TermsOfPaymentId))
+                {
+                    // change the logic read payment terms and set the default here
+                    if (string.IsNullOrEmpty(config.DefaultCustomerPaytmentTermId))
+                    {
+                        throw new Exception("Please configure default payment term in visma e-accounting settings");
+                    }
+
+                    vismaInvoice.TermsOfPaymentId = config.DefaultCustomerPaytmentTermId;
+                }
+
+                // vismaInvoice.Notes = new List<string>() { CommonHelper.StripHTML(invoice.Comments) };
+
+                vismaInvoice.Rows = new List<VismaEAccountingCustomerInvoiceRow>();
+
+                IEnumerable<int> allInvoiceableIds = invoiceItems.Where(x => x.Product_Id != null && x.Product_Id > 0).Select(x => x.Product_Id ?? 0);
+                if (allInvoiceableIds == null) allInvoiceableIds = new List<int>();
+                var invoiceProducts = await _productsRepository.GetMultiple(x => allInvoiceableIds.Contains(x.Id));
+
+                var index = 0;
+
+                foreach (var invoiceItem in invoiceItems)
+                {
+                    var vismaInvoiceItemRow = new VismaEAccountingCustomerInvoiceRow();
+                    vismaInvoiceItemRow.Id = Guid.Empty.ToString();
+                    vismaInvoiceItemRow.Text = invoiceItem.Description;
+                    if (invoiceItem.Product_Id != null)
+                    {
+                        var productObj = invoiceProducts.FirstOrDefault(x => x.Id == invoiceItem.Product_Id);
+                        if (productObj != null)
+                        {
+                            if (!string.IsNullOrEmpty(productObj.VismaBusiness_Id))
+                            {
+                                vismaInvoiceItemRow.ArticleNumber = productObj.Number;
+                            }
+                            else
+                            {
+                                //sync the customer
+                                var vismaProduct = await SyncProduct(productObj);
+                                if (vismaProduct != null && !string.IsNullOrEmpty(vismaProduct.Id))
+                                {
+                                    productObj.VismaBusiness_Id = vismaProduct.Id;
+                                    productObj.Number = vismaProduct.Number;
+                                    productObj = await _productsRepository.Update(productObj);
+
+                                    vismaInvoiceItemRow.ArticleNumber = productObj?.Number;
+                                }
+                            }
+                        }
+                    }
+
+                    vismaInvoiceItemRow.DiscountPercentage = invoiceItem.Discount ?? 0;
+                    vismaInvoiceItemRow.Quantity = invoiceItem.Qty ?? 1;
+                    vismaInvoiceItemRow.UnitPrice = invoiceItem.Net_Price ?? 0;
+                    vismaInvoiceItemRow.AmountNoVat = invoiceItem.Net_Price ?? 0;
+                    vismaInvoiceItemRow.PercentVat = invoiceItem.Vat ?? 0;
+                    vismaInvoiceItemRow.IsServiceArticle = false;
+                    index++;
+                    vismaInvoiceItemRow.LineNumber = index;
+
+                    vismaInvoice.Rows.Add(vismaInvoiceItemRow);
+                }
+
+                var invoiceTotalAndRoundValue = _pricesCalculationServices.CalculateInvoiceGrandTotalAndRound(invoice.DontDoTotalRounding, invoice.Grand_Total ?? 0);
+                decimal totalSumRoundedValue = invoiceTotalAndRoundValue.GrandTotal;// Math.Round(getTotalAmount, MidpointRounding.AwayFromZero);
+                decimal roundValue = invoiceTotalAndRoundValue.RoundingValue;
+
+                vismaInvoice.TotalRoundings = roundValue;
+                vismaInvoice.TotalVatAmount = (invoice.Grand_Total - invoice.Total_Sum);
+                vismaInvoice.TotalAmount = totalSumRoundedValue;
+
+
+                vismaInvoice.TotalAmountInvoiceCurrency = totalSumRoundedValue;
+                vismaInvoice.TotalVatAmountInvoiceCurrency = vismaInvoice.TotalVatAmount;
+                vismaInvoice.SetOffAmountInvoiceCurrency = totalSumRoundedValue;
+
+                string url = $"customerinvoices";
+                string response = await MakeAPIRequest("POST", url, vismaInvoice);
+                var invoiceResponse = JsonConvert.DeserializeObject<VismaEAccountingCustomerInvoice>(response);
+
+                if (invoiceResponse != null && !string.IsNullOrEmpty(invoiceResponse.Id))
+                {
+                    invoice.VismaBusiness_Id = invoiceResponse.Id;
+                    invoice.Number = invoiceResponse.InvoiceNumber;
+                    await _invoicesRepository.Update(invoice);
+                }
+                return invoice;
             }
+            catch
+            {
+                //if the invoice sync fails then reset the invoice to draft again.
+                invoice.Number = null;
+                invoice.Status = Constants.INVOICE_STATUS_DRAFT;
+                await _invoicesRepository.Update(invoice);
 
-            var invoiceTotalAndRoundValue = _pricesCalculationServices.CalculateInvoiceGrandTotalAndRound(invoice.DontDoTotalRounding, invoice.Grand_Total ?? 0);
-            decimal totalSumRoundedValue = invoiceTotalAndRoundValue.GrandTotal;// Math.Round(getTotalAmount, MidpointRounding.AwayFromZero);
-            decimal roundValue = invoiceTotalAndRoundValue.RoundingValue;
+                _logger.LogInfo($"Invoice id: {invoice.Id} , Model posted : {JsonConvert.SerializeObject(vismaInvoice)}");
 
-            vismaInvoice.TotalRoundings = roundValue;
-            vismaInvoice.TotalVatAmount = (invoice.Grand_Total - invoice.Total_Sum);
-            vismaInvoice.TotalAmount = totalSumRoundedValue;
-
-
-            vismaInvoice.TotalAmountInvoiceCurrency = totalSumRoundedValue;
-            vismaInvoice.TotalVatAmountInvoiceCurrency = vismaInvoice.TotalVatAmount;
-            vismaInvoice.SetOffAmountInvoiceCurrency = totalSumRoundedValue;
-
-            string url = $"customerinvoices";
-            string response = await MakeAPIRequest("POST", url, vismaInvoice);
-            var invoiceResponse = JsonConvert.DeserializeObject<VismaEAccountingCustomerInvoice>(response);
-
-            return vismaInvoice;
+                throw;
+            }
         }
         #endregion Invoice
         private async Task<VismaEAccountingConfiguration> updateTokenValues(VismaEAccountingConfiguration model, BoligmappaAuthTokenResponse tokenObj)

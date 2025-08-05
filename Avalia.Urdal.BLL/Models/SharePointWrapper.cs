@@ -139,6 +139,11 @@ namespace Avalia.Urdal.BLL.Models
 
     }
 
+    public class SharePointParentIds
+    {
+        public List<string> ParentIds { get; set; }
+    }
+
     public class SharePointItem
     {
         public string Id { get; set; }
@@ -283,15 +288,22 @@ namespace Avalia.Urdal.BLL.Models
         public string properties { get; set; }
     }
 
-    public class SharePointCreateUrlFile
+    public class SharePointUrlFileModel
     {
-        public string Parent_Id { get; set; }
+        public string Sharepoint_Id { get; set; }
         public string FileName { get; set; }
         public string Url { get; set; }
     }
-    public class SharePointEditUrlFile : SharePointCreateUrlFile
+
+    public class SharePointCreateUrlFile
     {
-        public string Sharepoint_Id { get; set; }
+        public string Parent_Id { get; set; }
+        public List<SharePointUrlFileModel> Urls { get; set; }
+    }
+    public class SharePointEditUrlFile : SharePointUrlFileModel
+    {
+
+        
     }
 
     public class SharePointCreateFolder
@@ -466,6 +478,11 @@ namespace Avalia.Urdal.BLL.Models
         public string RefreshToken { get; set; }
     }
 
+    public class SharepointUpdateImageRequest
+    {
+        public string SharepointId { get; set; }
+        public string Base64 { get; set; }
+    }
     public enum SharePointFieldType
     {
         Invalid = 0,

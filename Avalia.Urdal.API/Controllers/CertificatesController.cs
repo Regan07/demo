@@ -39,36 +39,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<CertificateViewModel>> Get(int id,
             [FromServices] ICertificateServices certificateServices)
         {
-            var certObj = await _dbRepository.GetSingle(x => x.OrderId == id);
-            if (certObj == null)
-            {
-                return new CertificateViewModel();
-            }
-            CertificateViewModel model = new CertificateViewModel();
-            model.Date = certObj.Date;
-            model.Id = certObj.Id;
-            model.OrderId = certObj.OrderId;
-            model.Supplier = certObj.Supplier;
-
-            var getOrder = await _orderRepository.GetSingle(x => x.Id == certObj.OrderId);
-            if (getOrder != null)
-            {
-                model.OrderNumber = getOrder.Number.ToString();
-                var getCustomer = await _customerRepository.GetSingle(x => x.Id == getOrder.CustomerId);
-                if (getCustomer != null)
-                {
-                    model.CustomerName = getCustomer.Name;
-                    model.CustomerLang = getCustomer.Language;
-                }
-            }
-
-            if (certObj.Number == null)
-            {
-                certObj.Number = await certificateServices.CreateCertNumber();
-                await _dbRepository.Update(certObj);
-            }
-            model.Number = certObj.Number;
-            return model;
+            return await certificateServices.GetCertificateData(id);
         }
 
         [HttpPost]
@@ -100,17 +71,8 @@ namespace Avalia.Urdal.API.Controllers
             model.Supplier = certObj.Supplier;
             model.Number = certObj.Number;
 
-            var getOrder = await _orderRepository.GetSingle(x => x.Id == certObj.OrderId);
-            if (getOrder != null)
-            {
-                model.OrderNumber = getOrder.Number.ToString();
-                var getCustomer = await _customerRepository.GetSingle(x => x.Id == getOrder.CustomerId);
-                if (getCustomer != null)
-                {
-                    model.CustomerName = getCustomer.Name;
-                    model.CustomerLang = getCustomer.Language;
-                }
-            }
+            model = await certificateServices.GetOrderDataOnCertificate(certObj.OrderId, model);
+
             return model;
         }
 
@@ -153,88 +115,24 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("generate_pdf/{order_id}")]
-        public async Task<ActionResult<string>> GeneratePdf(HtmlContentModel htmlContent, int order_id)
+        public async Task<ActionResult<string>> GeneratePdf(int order_id,
+            [FromBody] List<CertificateProductViewModel> products,
+            [FromServices] ICertificateServices certificateServices)
         {
             var getOrder = await _orderRepository.GetSingle(x => x.Id == order_id);
             string orderNumber = string.Empty;
             if (getOrder != null) orderNumber = getOrder.Number.ToString();
-            return Path.GetFileName(GeneratePdfReport(htmlContent.Content, orderNumber));
+
+            string htmlContent = await certificateServices.GenerateCertificateContent(order_id, "no", products);
+            return Path.GetFileName(certificateServices.GeneratePdfReport(htmlContent, orderNumber));
         }
 
         [HttpPost]
         [Route("share/{order_id}")]
-        public async Task<ActionResult<bool>> Share([FromServices] ISmtpConfiguration _smtpConfiguration,
-            [FromServices] IDBRepository<Order> orderRepo,
-            [FromServices] IDBRepository<Contact> contactsRepo,
-            int order_id,
-            ShareCertificate share)
+        public async Task<ActionResult<bool>> Share(int order_id, ShareCertificate share,
+            [FromServices] ICertificateServices certificateServices)
         {
-            string tempDir = CommonHelper.GetTempFolderPath();
-            string filePath = tempDir + share.FileName;
-            if (!System.IO.File.Exists(filePath))
-            {
-                return false;
-            }
-            List<AttachmentModel> attachments = new List<AttachmentModel>();
-            AttachmentModel attachment = new AttachmentModel();
-            attachment.OriginalFileName = Path.GetFileName(filePath);
-            if (!string.IsNullOrEmpty(share.VisibleFileName))
-            {
-                attachment.OriginalFileName = share.VisibleFileName;
-            }
-
-            attachment.PhysicalPath = filePath;
-            attachments.Add(attachment);
-            string body = string.Empty;
-            if (!string.IsNullOrEmpty(share.Body))
-            {
-                body = share.Body;
-            }
-
-            if (share.Share_To_Defined_Customers)
-            {
-                var orderObj = await orderRepo.GetSingle(x => x.Id == order_id);
-                if (orderObj != null)
-                {
-                    var contacts = await contactsRepo.GetMultiple(x => x.Customer_Id == orderObj.CustomerId && x.Email != null
-                                    && x.Receive_Certificate != null && (bool)x.Receive_Certificate);
-                    if (contacts != null)
-                    {
-                        share.To = new List<string>();
-                        share.Bcc = new List<string>();
-                        share.Cc = new List<string>();
-                        foreach (var item in contacts)
-                        {
-                            if (!string.IsNullOrEmpty(item.Email))
-                            {
-                                share.To.Add(item.Email);
-                            }
-                        }
-                    }
-                }
-            }
-
-            MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, share.To, share.Cc, share.Bcc, share.Subject, body, attachments);
-            return true;
-        }
-
-        private string GeneratePdfReport(string content, string orderNumber)
-        {
-            string tempDir = CommonHelper.GetTempFolderPath();
-            string filePath = tempDir + $"certificate_{orderNumber}.pdf";
-
-            string htmlContent = CommonHelper.Base64Decode(content);
-            PdfConvert.Convert(new PdfConversionSettings
-            {
-                // Title = $"{_configuration["SystemName"]} Rapport",
-                Title = Path.GetFileNameWithoutExtension(filePath),
-                Content = htmlContent,
-                OutputPath = filePath,
-                Margins = new PdfPageMargins() { Top = 18 },
-                PdfToolPath = _configuration["WkHtmlExePath"]
-            });
-
-            return filePath;
+            return await certificateServices.ShareCertificate(order_id, share);
         }
     }
 }

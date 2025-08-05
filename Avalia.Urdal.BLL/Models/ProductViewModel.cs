@@ -62,6 +62,7 @@ namespace Avalia.Urdal.BLL.Models
     public class ProductWithWorkFlow : Product
     {
         public string ProductWorkflow_States { get; set; }
+        public int? IsFavorite { get; set; }
     }
 
     public class ProductWithDefaultWarehouseAndLocationId : Product
@@ -124,5 +125,11 @@ namespace Avalia.Urdal.BLL.Models
     {
         public bool HasRate { get; set; }
         // public decimal? Rate { get; set; }
+    }
+
+    public class ShopifyVariantModel : ShopifyProductVariant
+    {
+        public string ProductName { get; set; }
+        public string ProductNumber { get; set; }
     }
 }

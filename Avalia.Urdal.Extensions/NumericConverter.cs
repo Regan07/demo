@@ -24,8 +24,11 @@ namespace Avalia.Urdal.Extensions
                         throw new Exception($"Invalid {typeof(T).Name} format.");
                     }
 
+                    // If the type is Nullable<T>, we need to get the underlying type (decimal in case of decimal?)
+                    Type targetType = Nullable.GetUnderlyingType(typeof(T)) ?? typeof(T);
+
                     // Ensure that the conversion uses CultureInfo.InvariantCulture
-                    return (T)Convert.ChangeType(stringValue, typeof(T), CultureInfo.InvariantCulture);
+                    return (T)Convert.ChangeType(stringValue, targetType, CultureInfo.InvariantCulture);
                 }
 
                 // Handle null values if necessary

@@ -12,6 +12,7 @@
 	@followupFrom varchar(50),
 	@followupTo varchar(50),
 	@typeId int,
+    @typeIds varchar(MAX),
 	@responsibleIds varchar(MAX),
 	@fabricateId int,
 	@modelId int,
@@ -68,6 +69,7 @@ BEGIN
 	LEFT JOIN [User] AS Approver ON Approver.Id = CurrentInternalEquipmentApproval.ApprovedBy
 	WHERE 
 	(@typeId = 0 OR @typeId = InternalEquipment.Type_Id) -- type filter
+    AND (@typeIds = '' OR (InternalEquipment.Type_Id IN (SELECT value FROM OPENJSON(@typeIds)))) -- type filter (multiple)
 	AND (@fabricateId = 0 OR @fabricateId = InternalEquipment.Fabricate_Id) -- fabricate filter
 	AND (@modelId = 0 OR @modelId = InternalEquipment.Model_Id) -- model filter
 	AND (@responsibleIds = '' OR (InternalEquipment.Responsible_Id IN (SELECT value FROM OPENJSON(@responsibleIds)))) -- responsible filter

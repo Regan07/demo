@@ -25,6 +25,9 @@ using Avalia.Urdal.DAL;
 using GoApi.Party;
 using Newtonsoft.Json;
 using GoApi.Client;
+using System.Security.Cryptography;
+using Avalia.Urdal.DTO.Projections;
+using NuGet.Packaging.Signing;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -34,21 +37,25 @@ namespace Avalia.Urdal.API.Controllers
     [ApiController]
     public class ServiceContractsController : ControllerBase
     {
-        private readonly IServiceContractServices _serviceContractService;
+        private readonly IAuthServices _authServices;
         private readonly IDBRepository<ServiceContract> _dbRepository;
-        private readonly IDBRepository<ServiceContractSetting> _serviceContractSettingRepository;
+        private readonly IDBRepository<EquipmentServiceContract> _equipmentServiceContractRepository;
+        private readonly IServiceContractServices _serviceContractService;
         private readonly IDBProcedureRepository _dBProcedureRepository;
+
         public ServiceContractsController(
-            IServiceContractServices serviceContractService,
             IDBRepository<ServiceContract> dbRepository,
+            IServiceContractServices serviceContractService,
             IDBProcedureRepository dBProcedureRepository,
-            IDBRepository<ServiceContractSetting> serviceContractSettingRepository
+            IAuthServices authServices,
+            IDBRepository<EquipmentServiceContract> equipmentServiceContractRepository
         )
         {
             _serviceContractService = serviceContractService;
             _dbRepository = dbRepository;
-            _serviceContractSettingRepository = serviceContractSettingRepository;
             _dBProcedureRepository = dBProcedureRepository;
+            _authServices = authServices;
+            _equipmentServiceContractRepository = equipmentServiceContractRepository;
         }
 
         [HttpGet]
@@ -75,25 +82,40 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         [Route("paginate_filter")]
         public async Task<ActionResult<PaginationResponse<ServiceContractPaginationModel>>> PaginateAndFilter(
-            [FromServices] IDBProcedureRepository dBProcedureRepository,
             ServiceContractPaginationRequest paginationRequest
         )
         {
             PaginationResponse<ServiceContractPaginationModel> paginationResult = new PaginationResponse<ServiceContractPaginationModel>();
-            var parameters = await constructPaginationParams(paginationRequest);
-            paginationResult.items = await dBProcedureRepository.PaginateServiceContracts(parameters);
-            paginationResult.total = paginationResult.items != null && paginationResult.items.Count() > 0 ? (int)paginationResult.items.FirstOrDefault().Total : 0;
+            var parameters = await _serviceContractService.ConstructPaginationParams(paginationRequest);
+            paginationResult.items = await _dBProcedureRepository.PaginateServiceContracts(parameters);
+            paginationResult.total = paginationResult.items != null && paginationResult.items.Any() ? (int)paginationResult.items.FirstOrDefault().Total : 0;
             return paginationResult;
         }
 
         [HttpPost]
         [Route("get_paginate_filter_count")]
         public async Task<ActionResult<int>> GetPaginateAndFilterCount(
-            [FromServices] IDBProcedureRepository dBProcedureRepository,
             ServiceContractPaginationRequest paginationRequest)
         {
-            var parameters = await constructPaginationParams(paginationRequest);
-            return await dBProcedureRepository.GetPaginateServiceContractCount(parameters);
+            var parameters = await _serviceContractService.ConstructPaginationParams(paginationRequest);
+            return await _dBProcedureRepository.GetPaginateServiceContractCount(parameters);
+        }
+
+        [HttpPost]
+        [Route("export")]
+        public async Task<string> ExportXlsx(
+            ServiceContractPaginationRequest paginationRequest)
+        {
+
+            // to get all the records
+            paginationRequest.rowsPerPage = 0;
+            paginationRequest.page = 1;
+
+            var parameters = await _serviceContractService.ConstructPaginationParams(paginationRequest);
+            var items = await _dBProcedureRepository.PaginateServiceContracts(parameters);
+
+            var filePath = await _serviceContractService.ExportAsXlsx(items);
+            return Path.GetFileName(filePath);
         }
 
         [HttpPost]
@@ -109,14 +131,17 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         public async Task<ActionResult<ServiceContract>> Post([FromServices] IModuleFolderServices sharePointFolderServices, ServiceContract obj)
         {
-            obj.Number = await GetNextServiceContractNumber();
+            var userId = _authServices.GetUserId();
+            obj.Number = await _serviceContractService.GetNextServiceContractNumber();
+            obj.CreatedOn = DateTime.Now;
+            obj.CreatedBy = userId;
+            obj = await sharePointFolderServices.SyncServiceContractFolder(obj);
             var newObj = await _dbRepository.Add(obj);
-            newObj = await sharePointFolderServices.SyncServiceContractFolder(newObj);
             return newObj;
         }
 
         [HttpPut("{id}")]
-        public async Task<ActionResult<ServiceContract>> Put([FromServices] IModuleFolderServices sharePointFolderServices, 
+        public async Task<ActionResult<ServiceContract>> Put([FromServices] IModuleFolderServices sharePointFolderServices, bool? updateFacilityRelatedModule,
             [FromBody] Dictionary<string, object> parameters,
             int id)
         {
@@ -124,6 +149,10 @@ namespace Avalia.Urdal.API.Controllers
             if (obj != null)
             {
                 var newObj = await _dbRepository.Update(obj, parameters);
+                if (updateFacilityRelatedModule == true)
+                {
+                    await _serviceContractService.UpdateFacilityRelatedModule(id);
+                }
                 newObj = await sharePointFolderServices.SyncServiceContractFolder(newObj);
                 return newObj;
             }
@@ -134,12 +163,16 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpDelete("{id}")]
-        public async Task<ActionResult<bool>> Delete(int id)
+        public async Task<ActionResult<bool>> Delete(
+            [FromServices] IDBRepository<Equipment> equipmentRepository,
+            int id)
         {
             var obj = await _dbRepository.GetById(id);
             if (obj != null)
             {
-                return await _dbRepository.Delete(obj);
+                await _dbRepository.Delete(obj);
+                await _equipmentServiceContractRepository.DeleteMultiple(x => x.ServiceContractId == obj.Id);
+                return true;
             }
             else
             {
@@ -149,11 +182,15 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpDelete]
         [Route("delete_multiple")]
-        public async Task<ActionResult<bool>> DeleteMultiple(MultipleIntIds ids)
+        public async Task<ActionResult<bool>> DeleteMultiple(
+            [FromServices] IDBRepository<Equipment> equipmentRepository,
+            MultipleIntIds ids)
         {
             if (ids != null && ids.ids != null)
             {
-                return await _dbRepository.DeleteMultiple(x => ids.ids.Contains(x.Id));
+                await _dbRepository.DeleteMultiple(x => ids.ids.Contains(x.Id));
+                await _equipmentServiceContractRepository.DeleteMultiple(x => ids.ids.Contains(x.ServiceContractId));
+                return true;
             }
             else
             {
@@ -169,122 +206,50 @@ namespace Avalia.Urdal.API.Controllers
             if (obj != null)
             {
                 List<Equipment> equipments = await _serviceContractService.GetExistingEquipments(obj.CustomerId, obj.FacilityId);
-                return equipments.Count > 0 ? true : false;
+                return equipments.Any() ? true : false;
             }
             return false;
         }
 
         [HttpPost]
-        [Route("relate_equipments/{id}")]
-        public async Task<ActionResult<bool>> RelateEquipments(int id)
+        [Route("relate_existing_equipments/{id}")]
+        public async Task<ActionResult<bool>> RelateExistingEquipments(int id)
         {
-            return await _serviceContractService.relateEquipmentToServiceContract(id);
+            return await _serviceContractService.relateExistingEquipmentToServiceContract(id);
         }
 
-        private async Task<int> GetNextServiceContractNumber()
+        [HttpPost]
+        [Route("relate_selected_equipments")]
+        public async Task<ActionResult<bool>> RelateSelectedEquipments(ServiceContractRelateEquipmentRequest request)
         {
-            ServiceContractSetting settingObj = await _serviceContractSettingRepository.GetById(1);
-            string query = @"SELECT ISNULL(MAX(Number), 0) AS Count FROM ServiceContract";
-
-            DynamicParameters parameters = new DynamicParameters();
-            List<ServiceContractMaxCount> records = (List<ServiceContractMaxCount>) await _dBProcedureRepository.ExecuteCustomScript<ServiceContractMaxCount>(query, parameters);
-            ServiceContractMaxCount record = records.Count > 0 ? records.First() : null;
-
-            return (int)(record != null && record.Count > 0 ? record.Count + 1 : (settingObj != null ? settingObj.StartingNumber : 1));
+            return await _serviceContractService.relateSelectedEquipmentToServiceContract(request);
         }
 
-        private async Task<DynamicParameters> constructPaginationParams(ServiceContractPaginationRequest paginationRequest)
+        [HttpPost]
+        [Route("delete_equipment")]
+        public async Task<ActionResult<bool>> DeleteRelatedEquipment(ServiceContractDeleteEquipmentRequest request)
         {
-            int start = 0;
-            int length = 10;
-            string searchTerm = string.Empty;
+            return await _serviceContractService.deleteRelatedEquipment(request);
+        }
 
-            int sortOrder = 0;//0 - ASC , 1 - DESC
-            if (paginationRequest.descending)
-            {
-                sortOrder = 1;
-            }
+        [HttpPost]
+        [Route("recalculate")]
+        public async Task<ActionResult<bool>> RecalculatePriceIndexAndPercentage(ServiceContractRecalculateRequest request)
+        {
+            return await _serviceContractService.recalculatePriceIndexAndPercentage(request);
+        }
 
-            start = paginationRequest.page;
-            length = paginationRequest.rowsPerPage;
+        [HttpPost]
+        [Route("copy/{id}")]
+        public async Task<ActionResult<ServiceContract>> Copy(int id)
+        {
+            return await _serviceContractService.cloneServiceContract(id);
+        }
 
-            if (!string.IsNullOrEmpty(paginationRequest.search))
-            {
-                searchTerm = paginationRequest.search;
-            }
-
-            DynamicParameters parameters = new DynamicParameters();
-            parameters.Add("@search", searchTerm);
-
-            if (length <= 0) length = Int32.MaxValue;
-
-            int offset = (start * length) - length;
-            if (offset < 0)
-            {
-                offset = 0;
-            }
-
-            parameters.Add("@offset", offset);
-            parameters.Add("@limit", length);
-
-            parameters.Add("@sortcolumn", paginationRequest.sortBy);
-            parameters.Add("@order", sortOrder);
-
-            parameters.Add("@customerid", paginationRequest.CustomerId ?? 0);
-            parameters.Add("@facilityid", paginationRequest.FacilityId ?? 0);
-            parameters.Add("@id", paginationRequest.Id ?? 0);
-            parameters.Add("@typeid", paginationRequest.TypeId ?? 0);
-            parameters.Add("@statusid", paginationRequest.StatusId ?? 0);
-            parameters.Add("@responsibleid", paginationRequest.ResponsibleId ?? 0);
-            parameters.Add("@interval", paginationRequest.Interval ?? 0);
-
-            parameters.Add("@datefrom", paginationRequest.DateFrom != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.DateFrom) : "1950-01-01 00:00:00");
-            parameters.Add("@dateto", paginationRequest.DateTo != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.DateTo) : "9999-01-01 00:00:00");
-
-            bool filterFixedPriceAgreement = (paginationRequest.FixedPriceAgreement != null && paginationRequest.FixedPriceAgreement == true);
-            parameters.Add("@fixedpriceagreement", filterFixedPriceAgreement);
-
-            // Ids
-            string ids = string.Empty;
-            if (paginationRequest.Ids != null && paginationRequest.Ids.Any())
-            {
-                ids = JsonConvert.SerializeObject(paginationRequest.Ids);
-            }
-            parameters.Add("@ids", ids);
-
-            // Responsible Ids
-            string responsibleIds = string.Empty;
-            if (paginationRequest.ResponsibleIds != null && paginationRequest.ResponsibleIds.Any())
-            {
-                responsibleIds = JsonConvert.SerializeObject(paginationRequest.ResponsibleIds);
-            }
-            parameters.Add("@responsibleids", responsibleIds);
-
-            // Types
-            string typeIds = string.Empty;
-            if (paginationRequest.TypeIds != null && paginationRequest.TypeIds.Any())
-            {
-                typeIds = JsonConvert.SerializeObject(paginationRequest.TypeIds);
-            }
-            parameters.Add("@typeids", typeIds);
-
-            // Statuses
-            string statusIds = string.Empty;
-            if (paginationRequest.StatusIds != null && paginationRequest.StatusIds.Any())
-            {
-                statusIds = JsonConvert.SerializeObject(paginationRequest.StatusIds);
-            }
-            parameters.Add("@statusids", statusIds);
-
-            // Months
-            string monthIds = string.Empty;
-            if (paginationRequest.MonthIds != null && paginationRequest.MonthIds.Any())
-            {
-                monthIds = JsonConvert.SerializeObject(paginationRequest.MonthIds);
-            }
-            parameters.Add("@monthids", monthIds);
-
-            return parameters;
+        [HttpGet("get_history/{id}")]
+        public async Task<ActionResult<List<ServiceContractHistory>>> GetHistoryForLead(int id)
+        {
+            return await _serviceContractService.GetServiceContractHisory(id);
         }
     }
 }

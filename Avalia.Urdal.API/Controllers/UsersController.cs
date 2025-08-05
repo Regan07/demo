@@ -37,15 +37,10 @@ namespace Avalia.Urdal.API.Controllers
     {
         private readonly IDBRepository<User> _commonManipulations;
         private readonly IAuthServices _authServices;
-        private readonly ISmtpMailboxServices _smtpMailboxServices;
-        private readonly IConfiguration _configuration;
-        private readonly IWebHostEnvironment _hostingEnvironment;
         private readonly IMapper _mapper;
         private readonly IModuleFolderServices _sharePointFolderServices;
         private readonly IDBRepository<Permission> _permissionsRepository;
-        private readonly IDBRepository<UserSignature> _userSignatureRepository;
         private readonly IUserServices _userServices;
-        private readonly IAzureBlobServices _azureBlobServices;
 
         private readonly List<string> TimerOthersPermissions = new List<string>
         {
@@ -70,16 +65,11 @@ namespace Avalia.Urdal.API.Controllers
             )
         {
             _commonManipulations = commonManipulations;
-            _hostingEnvironment = hostingEnvironment;
             _authServices = authServices;
-            _smtpMailboxServices = smtpMailboxServices;
-            _configuration = configuration;
             _mapper = mapper;
             _sharePointFolderServices = sharePointFolderServices;
             _permissionsRepository = permissionsRepository;
-            _userSignatureRepository = userSignatureRepository;
             _userServices = userServices;
-            _azureBlobServices = azureBlobServices;
         }
 
         [HttpGet]
@@ -222,17 +212,13 @@ namespace Avalia.Urdal.API.Controllers
             {
                 EmployeeViewModel employeeView = _mapper.Map<EmployeeViewModel>(employee);
 
-                if (!string.IsNullOrEmpty(employeeView.DepartmentIds))
+                if (employee.Employee_DepartmentId != null && employee.Employee_DepartmentId != 0)
                 {
-                    
-                    if (employee.Employee_DepartmentId != null && employee.Employee_DepartmentId != 0)
-                    {
-                        var userDepartment = allDepartments.FirstOrDefault(x => x.Id == employee.Employee_DepartmentId);
+                    var userDepartment = allDepartments.FirstOrDefault(x => x.Id == employee.Employee_DepartmentId);
 
-                        if (userDepartment != null)
-                        {
-                            employeeView.Department_Name = userDepartment.Name;
-                        }
+                    if (userDepartment != null)
+                    {
+                        employeeView.Department_Name = userDepartment.Name;
                     }
                 }
 
@@ -305,7 +291,14 @@ namespace Avalia.Urdal.API.Controllers
 
                 if (userSignature != null)
                 {
-                    userWithSignature.UserSignature = userSignature.Signature;
+                    if (!string.IsNullOrEmpty(userSignature.SignatureUrl))
+                    {
+                        userWithSignature.UserSignature = userSignature.SignatureUrl;
+                    }
+                    else
+                    {
+                        userWithSignature.UserSignature = userSignature.Signature;
+                    }
                 }
 
                 return userWithSignature;
@@ -482,6 +475,11 @@ namespace Avalia.Urdal.API.Controllers
                 var otp = CommonHelper.GenerateCode();
                 obj.Password = otp;
 
+                if (obj != null && !string.IsNullOrEmpty(obj.UserName) && Constants.SuperAdmins.Contains(obj.UserName))
+                {
+                    obj.IsSystemUser = true;//if the user is a superadmin, then set him as system user by default to reduce we having go inside each tenant and set it always
+                }
+
                 var userObj = await _userServices.Add(obj);
 
                 userObj = await SyncEmployeeFolder(userObj);
@@ -558,6 +556,22 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
+        [HttpPut]
+        [Route("update_specific_properties/{id}")]
+        public async Task<ActionResult<User>> UpdateSpecific(int id, Dictionary<string, object> parameters)
+        {
+            var obj = await _commonManipulations.GetById(id);
+            if (obj != null)
+            {
+                var newObj = await _commonManipulations.Update(obj, parameters);
+                return newObj;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
         [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
         [HttpDelete("{id}")]
         public async Task<ActionResult<bool>> Delete(int id)
@@ -602,12 +616,18 @@ namespace Avalia.Urdal.API.Controllers
                     var smsList = new List<SmsSendModel>();
                     foreach (var user in users)
                     {
-                        if (!string.IsNullOrEmpty(user.Mobile))
+                        var phoneNumber = user.Mobile;
+                        var dialCode = string.IsNullOrEmpty(user.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : user.Phone_Dialcode;
+                        if (string.IsNullOrEmpty(phoneNumber)) {
+                            phoneNumber = user.WorkPhone;
+                            dialCode = string.IsNullOrEmpty(user.WorkPhone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : user.WorkPhone_Dialcode;
+                        }
+
+                        if (!string.IsNullOrEmpty(phoneNumber))
                         {
-                            var dialCode = string.IsNullOrEmpty(user.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : user.Phone_Dialcode;
                             var smsModel = new SmsSendModel
                             {
-                                PhoneNumbers = new List<string>() { $"{dialCode}{user.Mobile}" },
+                                PhoneNumbers = new List<string>() { $"{dialCode}{phoneNumber}" },
                                 SmsContent = model.Body,
                                 ModuleId = (int)ModuleIdConstants.EMPLOYEE,
                                 RecordId = user.Id

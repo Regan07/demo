@@ -48,6 +48,7 @@ namespace Avalia.Urdal.API.Services
             _authServices = authServices;
             _leadHistoryRepo = leadHistoryRepo;
         }
+
         public async Task<bool> IsCustomerNameExists(int id, string name)
         {
             if (string.IsNullOrEmpty(name)) return false;

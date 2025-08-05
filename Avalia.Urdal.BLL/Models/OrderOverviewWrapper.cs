@@ -1,4 +1,5 @@
-﻿using Avalia.Urdal.Extensions;
+﻿using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.Extensions;
 using System;
 using System.Collections.Generic;
 using System.Text.Json.Serialization;
@@ -9,7 +10,7 @@ namespace Avalia.Urdal.BLL.Models
     {
     }
 
-    public class OrderOverviewGetViewFilter
+    public class OrderOverviewGetViewFilter : PaginationRequest
     {
         public int InvoicedFilter { get; set; }//1 = invoiced , 2 = not invoiced
         public int ProductHourFilter { get; set; }// 1- only products, 2 - only hours
@@ -42,6 +43,7 @@ namespace Avalia.Urdal.BLL.Models
         public string ProductText { get; set; }
         public string UnitName { get; set; }
         public decimal? Qty { get; set; }
+        public int? Order_Index { get; set; }
     }
 
     public class HosePackageModel
@@ -78,5 +80,11 @@ namespace Avalia.Urdal.BLL.Models
         StockAvailable,
         Backlog,
         Picked
+    }
+
+    public class OrderOverviewForPriceUpdate
+    {
+        public int OrderId { get; set; }
+        public List<OrderOverview> OrderOverviews { get; set; }
     }
 }

@@ -37,6 +37,131 @@ namespace Avalia.Urdal.API.Services
             _hostingEnvironment = hostingEnvironment;
         }
 
+        public bool ReplaceHeaderFooterFromAnotherDoc(string sourcePath, string targetPath, bool replaceHeader = true, bool replaceFooter = true)
+        {
+            string rootPath = Directory.GetParent(_hostingEnvironment.WebRootPath).FullName;
+            // Spire.License.LicenseProvider.SetLicenseFileFullPath(rootPath + "/license.elic.xml");
+
+            Document sourceDocument = new Document(sourcePath);
+            Section sourceSection = sourceDocument.Sections[0];
+
+            Document targetDocument = new Document(targetPath);
+            Section targetSection = targetDocument.Sections[0];
+
+            targetSection.PageSetup.DifferentOddAndEvenPagesHeaderFooter = false;
+            targetSection.PageSetup.DifferentFirstPageHeaderFooter = false;
+
+            if (replaceHeader)
+            {
+                // Removes all child objects in odd Headers.
+                targetSection.HeadersFooters.Header.ChildObjects.Clear();
+
+                HeaderFooter sourceDefaultHeader = sourceSection.HeadersFooters.Header;
+                HeaderFooter sourceFirstPageHeader = sourceSection.HeadersFooters.FirstPageHeader;
+                HeaderFooter sourceOddHeader = sourceSection.HeadersFooters.OddHeader;
+                HeaderFooter sourceEvenHeader = sourceSection.HeadersFooters.EvenHeader;
+
+                HeaderFooter targetFirstPageHeader = targetSection.HeadersFooters.FirstPageHeader;
+                HeaderFooter targetOddHeader = targetSection.HeadersFooters.OddHeader;
+                HeaderFooter targetEvenHeader = targetSection.HeadersFooters.EvenHeader;
+
+                if (sourceSection.PageSetup.DifferentOddAndEvenPagesHeaderFooter)
+                {
+                    // Specify that the current section has a different header/footer for the odd & even pages.
+                    targetSection.PageSetup.DifferentOddAndEvenPagesHeaderFooter = true;
+
+                    foreach (DocumentObject obj in sourceOddHeader.ChildObjects)
+                    {
+                        targetOddHeader.ChildObjects.Add(obj.Clone());
+                    }
+
+                    foreach (DocumentObject obj in sourceEvenHeader.ChildObjects)
+                    {
+                        targetEvenHeader.ChildObjects.Add(obj.Clone());
+                    }
+
+                }
+                else
+                {
+                    foreach (Section section in targetDocument.Sections)
+                    {
+                        foreach (DocumentObject obj in sourceDefaultHeader.ChildObjects)
+                        {
+                            section.HeadersFooters.Header.ChildObjects.Add(obj.Clone());
+                        }
+                    }
+                }
+
+                if (sourceSection.PageSetup.DifferentFirstPageHeaderFooter)
+                {
+                    // Specify that the current section has a different header/footer for the first page.
+                    targetSection.PageSetup.DifferentFirstPageHeaderFooter = true;
+
+                    foreach (DocumentObject obj in sourceFirstPageHeader.ChildObjects)
+                    {
+                        targetFirstPageHeader.ChildObjects.Add(obj.Clone());
+                    }
+                }
+            }
+
+            if (replaceFooter)
+            {
+
+                targetSection.HeadersFooters.Footer.ChildObjects.Clear();
+
+                HeaderFooter sourceDefaultFooter = sourceSection.HeadersFooters.Footer;
+                HeaderFooter sourceFirstPageFooter = sourceSection.HeadersFooters.FirstPageFooter;
+                HeaderFooter sourceOddFooter = sourceSection.HeadersFooters.OddFooter;
+                HeaderFooter sourceEvenFooter = sourceSection.HeadersFooters.EvenFooter;
+
+                HeaderFooter targetFirstPageFooter = targetSection.HeadersFooters.FirstPageFooter;
+                HeaderFooter targetOddFooter = targetSection.HeadersFooters.OddFooter;
+                HeaderFooter targetEvenFooter = targetSection.HeadersFooters.Footer;
+
+                if (sourceSection.PageSetup.DifferentOddAndEvenPagesHeaderFooter)
+                {
+                    // Specify that the current section has a different header/footer for the odd & even pages.
+                    targetSection.PageSetup.DifferentOddAndEvenPagesHeaderFooter = true;
+
+                    foreach (DocumentObject obj in sourceOddFooter.ChildObjects)
+                    {
+                        targetOddFooter.ChildObjects.Add(obj.Clone());
+                    }
+
+                    foreach (DocumentObject obj in sourceEvenFooter.ChildObjects)
+                    {
+                        targetEvenFooter.ChildObjects.Add(obj.Clone());
+                    }
+
+                }
+                else
+                {
+                    foreach (Section section in targetDocument.Sections)
+                    {
+                        foreach (DocumentObject obj in sourceDefaultFooter.ChildObjects)
+                        {
+                            section.HeadersFooters.Footer.ChildObjects.Add(obj.Clone());
+                        }
+                    }
+                }
+
+                if (sourceSection.PageSetup.DifferentFirstPageHeaderFooter)
+                {
+                    // Specify that the current section has a different header/footer for the first page.
+                    targetSection.PageSetup.DifferentFirstPageHeaderFooter = true;
+
+                    foreach (DocumentObject obj in sourceFirstPageFooter.ChildObjects)
+                    {
+                        targetFirstPageFooter.ChildObjects.Add(obj.Clone());
+                    }
+                }
+            }
+
+            targetDocument.SaveToFile(targetPath, Spire.Doc.FileFormat.Docx2013);
+
+            return true;
+        }
+
         public List<string> ExtractPlaceHolders(string docPath)
         {
             var extension = Path.GetExtension(docPath).ToLower();
@@ -217,7 +342,7 @@ namespace Avalia.Urdal.API.Services
 
 
             //configure spire
-            string spireLicenseKey = File.ReadAllText(Path.Combine(Directory.GetCurrentDirectory(), "SpireLicenseKey.txt"));
+            string spireLicenseKey = "XJoBABlR4ZYCF0v1jyq/VWXNcLDZM+NHSiJBQrAssMEYFvofu5VCavagMKRjvbiSBkXLaMY4pL8R6bIWY7Z5ikzjXwqb8DiwaL3eli9PWXj6M/aZtfr+iIA4YmSai1O74l8AYDRW8924/kPzPqAMhKiU5MHW11PKWIsaK+VMagt9yAFKmoVhBPT5MXHcDk85NY82dt6tnYFsIgZeCbmF+Cr00cAHh1cgMg0PgoP1luQk5gb5wNOgoLDm6SMP2ugwNV/VZFjxVHYgDZhASant7rw67en3vAs9/286QjNRqh3nUA2pnP6rXKt69RC/ayOnvlUxtD1SHOw9qxcbN5b8HvN1jSBKG1gM6Am/yC7CUwi4Nfl2TPPgHwzwAfVC4L4PaT10Cglz6zVAo4wOAL7jlQdOJR12T154uk26P9lvQlqJ4D/NLn80THzEFL4NVrYMcHybYQt1Vys4Jm3UurjWclD5x3oAitQc3mxjkDRnW/KMxJrQJpjq6kdPqN9oJoJIO3yH2tDRKCA3G/p7zZguy/kL/BMnK0BHYj4yITYuIY+kuTzh0mIGuwz6cVo8l8rNKoNg5xbxlwx2rxWHV3UjqAmc3jV6QcE1JvmEa70/0vzZMYkC6QhabZGwhB1SklaLx6+JwjhqT35xcb9AWacyIhkXh854SDXEWY7WvHyXxX2ztKBoqKE+QZeIIUwkJ4bTnMeWCz/sxe58Co7IAJRNUttLjU3+nMAH7HVzFl/mjX/vqTCQB7r24u0BVraWXaLlfCBNj3AEBh185d95FzqJ+x4y4uMf7EHyDB0ArsPp9XlU0sNfT2DOr05EKClxhm4fZ5JA4KEiBOpHIGHmC4dzCgdt4Io/A/2zXJRZmK21AMTz1vTKgSYA87DoZuKGjV+f8q42d2h7a3RY4R8WMTBQ3zcmWO6zaDIBhCrBODp83+2nmcBs16PVPSgiUDdaj465YgNBguZsIMSdsatIWznRWqbQh4HdgNEWYsONXuYgXhG+JDUxhY7I7+tbZ7Twsdg3/tEkrkkgAbq5/y+3d8ghPrNEYWv/99y1upr9HkWv3eWo1fgMKon0jAwh3GLew0azmCW8jklxh5ZZVVB8ZV9H+xN2sVqcbJv0wi8a+yt5QFRqTQujIlrar4NqM6hETkeC6CngO3YU5rdUhbmHJiuETzsI+qWMoB85GXZBknKqjEPVabWXY1rd6tLyM6TqJw9IdI/TdmsXgriX6F5QaDQAZtsexBB7mVP60tMH8hod1lDfZGWko0RzUZR7cNA5CKoA6KvN7W+9ZxvZZLw8I/AZNqj3rMb1yopYcp8VRsTx2OwqMld/p1gmeHux6bHXzWkcb5+PCQQajT2fLJgwDe1TAma068M/aFMxqeoA3HYVjOYELY+nsJWHRD/EIOsZ730nQyOuENYm15nLmWVGHJYA7ZMLA+3FNCnwxFS6WIWoCuZrpxSw5mNVygvonjuIzwT5+7Ga2mHSb7Kh0BnX0J74pGrUD6YbG5ydn1XuX32p55RpvZ57VSpjpE0D76S/tsPFxqF641/0wCtrqWEQvQ7u/Q==";// File.ReadAllText(Path.Combine(Directory.GetCurrentDirectory(), "SpireLicenseKey.txt"));
             Spire.Doc.License.LicenseProvider.SetLicenseKey(spireLicenseKey);
             Spire.Xls.License.LicenseProvider.SetLicenseKey(spireLicenseKey);
             Spire.Pdf.License.LicenseProvider.SetLicenseKey(spireLicenseKey);

@@ -17,6 +17,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using Avalia.Urdal.API.Services;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -27,12 +28,15 @@ namespace Avalia.Urdal.API.Controllers
     public class OfferChecklistsController : ControllerBase
     {
         private readonly IDBRepository<OfferChecklist> _dBRepository;
+        private readonly IDBProcedureRepository _dbRepositoryProcedure;
         private readonly ILoggerManager _logger;
         public OfferChecklistsController(IDBRepository<OfferChecklist> dBRepository,
+            IDBProcedureRepository dbRepositoryProcedure,
             ILoggerManager logger)
         {
             _dBRepository = dBRepository;
             _logger = logger;
+            _dbRepositoryProcedure = dbRepositoryProcedure;
         }
 
         [HttpGet]
@@ -76,6 +80,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<Product> productsRepository,
             [FromServices] IDBRepository<CheckList> checklistTemplatesRepository,
             [FromServices] IDBRepository<Event> eventsRepository,
+            [FromServices] IDBRepository<SystemCertificate> systemCertificateRepository,
             [FromServices] IMapper mapper,
             int offer_id)
         {
@@ -88,6 +93,7 @@ namespace Avalia.Urdal.API.Controllers
             var fabricates = await equipmentFabricateRepo.GetAll();
             var allProducts = await productsRepository.GetAllWithProjection<DTO_ProductSimplifiedModel>();
             var allDeviations = await eventsRepository.GetAll();
+            var systemCertificates = await systemCertificateRepository.GetAll();
 
             foreach (var item in orderChecklists)
             {
@@ -134,6 +140,17 @@ namespace Avalia.Urdal.API.Controllers
                     checklist.AllowCustomizedChecklistDownloadName = checklistTemplate.AllowCustomizedChecklistDownloadName;
                     checklist.CustomizedChecklistDownloadName = checklistTemplate.CustomizedChecklistDownloadName;
                     checklist.Checklist_Template_Id = checklistTemplate.Id;
+                    checklist.AllowFlexibleHeaderAndFooter = checklistTemplate.AllowFlexibleHeaderAndFooter;
+                    checklist.HeaderId = checklistTemplate.HeaderId;
+                    checklist.FooterId = checklistTemplate.FooterId;
+                    checklist.CertificateId = checklistTemplate.CertificateId;
+                    checklist.CheckPointLabels = checklistTemplate.CheckPointLabels;
+
+                    var systemCertificateObj = systemCertificates.FirstOrDefault(x => x.Id == checklistTemplate.CertificateId);
+                    if (systemCertificateObj != null)
+                    {
+                        checklist.CertificateLogo = systemCertificateObj.CertificateLogo;
+                    }
                 }
 
                 if (item.DeviationId != null && item.DeviationId != 0)
@@ -250,6 +267,16 @@ namespace Avalia.Urdal.API.Controllers
                             // checklist.UpdateOrderOverview = checklistTemplate.UpdateOrderOverview != null ? (bool)checklistTemplate.UpdateOrderOverview : false; --
                             checklist.AllowCustomizedChecklistDownloadName = checklistTemplate.AllowCustomizedChecklistDownloadName;
                             checklist.CustomizedChecklistDownloadName = checklistTemplate.CustomizedChecklistDownloadName;
+                            checklist.AllowFlexibleHeaderAndFooter = checklistTemplate.AllowFlexibleHeaderAndFooter;
+                            checklist.HeaderId = checklistTemplate.HeaderId;
+                            checklist.FooterId = checklistTemplate.FooterId;
+                            checklist.CertificateId = checklistTemplate.CertificateId;
+
+                            var systemCertificateObj = systemCertificates.FirstOrDefault(x => x.Id == checklistTemplate.CertificateId);
+                            if (systemCertificateObj != null)
+                            {
+                                checklist.CertificateLogo = systemCertificateObj.CertificateLogo;
+                            }
                         }
 
                         checklists.Add(checklist);
@@ -259,63 +286,6 @@ namespace Avalia.Urdal.API.Controllers
 
             return checklists;
         }
-
-        [HttpGet]
-        [Route("get_checklists/{offer_id}")]
-        public async Task<IEnumerable<OfferChecklistViewModel>> GetOfferChecklists(
-            [FromServices] IDBRepository<User> usersRepository,
-            [FromServices] IDBRepository<Offer> offerRepository,
-            [FromServices] IDBRepository<Product> productsRepository,
-            int offer_id)
-        {
-            var allProducts = await productsRepository.GetAllWithProjection<DTO_ProductSimplifiedModel>();
-            List<OfferChecklistViewModel> checklists = new List<OfferChecklistViewModel>();
-            var offerChecklists = await _dBRepository.GetMultiple(x => x.Offer_Id == offer_id);
-            var users = await usersRepository.GetAllWithProjection<DTO_UserSimplifiedModel>();
-            var offers = await offerRepository.GetAllWithProjection<DTO_OfferSimplifiedModelWithNameAndSharepointId>();
-
-
-            foreach (var item in offerChecklists)
-            {
-                OfferChecklistViewModel checklist = new OfferChecklistViewModel();
-                checklist.Checklist_Id = item.Checklist_Id;
-                checklist.Form_Id = item.Form_Id;
-                checklist.Id = item.Id;
-                checklist.Name = item.Name;
-                checklist.IncludeFillAndDrain = item.IncludeFillAndDrain;
-                checklist.Checklist_Template_Id = item.Checklist_Template_Id;
-                var offerObj = offers.FirstOrDefault(x => x.Id == item.Offer_Id);
-                if (offerObj != null)
-                {
-                    checklist.Offer_Name = offerObj.Name;
-                    checklist.Offer_Number = offerObj.Number;
-                    checklist.Offer_SharePoint_Id = offerObj.SharePoint_Id;
-                }
-                checklist.Status = item.Status ?? 0;
-                checklist.SharePoint_Id = item.SharePoint_Id;
-                checklist.Offer_Id = item.Offer_Id;
-                checklist.Updated_On = item.Updated_On;
-                checklist.Updated_By = item.Updated_By ?? 0;
-                var userobj = users.FirstOrDefault(x => x.Id == item.Updated_By);
-                if (userobj != null)
-                {
-                    checklist.Updated_By_Name = userobj.Name;
-                    checklist.Updated_By_Initial = userobj.Initial;
-                }
-                checklist.Created_On = item.Created_On;
-                checklist.Created_By = item.Created_By ?? 0;
-                var createdByUserobj = users.FirstOrDefault(x => x.Id == item.Created_By);
-                if (createdByUserobj != null)
-                {
-                    checklist.Created_By_Name = createdByUserobj.Name;
-                    checklist.Created_By_Initial = createdByUserobj.Initial;
-                }
-
-                checklists.Add(checklist);
-            }
-            return checklists;
-        }
-
 
         [HttpPost]
         [Route("query")]
@@ -357,13 +327,16 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         public async Task<ActionResult<OfferChecklist>> Post(
+            [FromServices] IUserAccessService userAccessServices,
             [FromServices] IAuthServices authServices,
             OfferChecklist obj)
         {
+            var userId = authServices.GetUserId();
             obj.Created_On = DateTime.Now;
-            obj.Created_By = authServices.GetUserId();
+            obj.Created_By = userId;
             obj.Updated_On = DateTime.Now;
-            obj.Updated_By = authServices.GetUserId();
+            obj.Updated_By = userId;
+            obj.Created_By_CertificateNumber = await userAccessServices.GetUserCertificateNumber(userId);
             var newObj = await _dBRepository.Add(obj);
             return newObj;
         }
@@ -406,6 +379,8 @@ namespace Avalia.Urdal.API.Controllers
                     if (checklistObj.DeviationId != null) obj.DeviationId = checklistObj.DeviationId;
                     obj.ChecklistProgressPercentage = checklistObj.ChecklistProgressPercentage;
                     obj.MachineServiceRadioStatus = checklistObj.MachineServiceRadioStatus;
+                    obj.ShowWarningForOverview = checklistObj.ShowWarningForOverview;
+                    obj.OrderOverviewProducts = checklistObj.OrderOverviewProducts;
                 }
                 obj.Updated_On = DateTime.Now;
                 var userId = authServices.GetUserId();
@@ -446,7 +421,7 @@ namespace Avalia.Urdal.API.Controllers
                             offerObj = await sharePointFolderServices.SyncOfferFolder(offerObj);
                             await offerRepository.Update(offerObj);
 
-                            string subFolderName = "Checklists";
+                            string subFolderName = await _dbRepositoryProcedure.GetFolderNameForDMSByModule((int)ModuleIdConstants.CHECKLIST) ?? "Checklists";
                             var checklistFolderPath = await documentManagementServices.FindOrCreateFolder(offerObj.SharePoint_Id, offerObj.AzureSharePath, subFolderName);
                             if (!string.IsNullOrEmpty(checklistFolderPath))
                             {

@@ -29,6 +29,7 @@ namespace Avalia.Urdal.BLL.Models
     {
         public string Domain { get; set; }
         public string FileName { get; set; }
+        public string Base64 { get; set; }
     }
 
     public class InvoiceAndInvoiceItems
@@ -56,11 +57,13 @@ namespace Avalia.Urdal.BLL.Models
     public class InvoicePayloadForHtmlCreationModel : Invoice
     {
         public string KidNumber { get; set; }
+        public string ContactName { get; set; }
         public string Order_Number { get; set; }
         public string Order_Name { get; set; }
         public Order OrderObj { get; set; }
         public string Order_DeliveryTerm { get; set; }
         public string Order_Shipment { get; set; }
+        public string Order_ServiceContract_NameWithNumber { get; set; }
         public Customer CustomerObjData { get; set; }
         public CustomerAddress CustomerAddressObjData { get; set; }
         public CustomerAddress InvoiceAddressObjData { get; set; }
@@ -75,6 +78,7 @@ namespace Avalia.Urdal.BLL.Models
         public string ProjectNameNumber { get; set; }
         public string ProjectLeadName { get; set; }
         public string ParentOfferName { get; set; }
+        public string ParentOfferNumber { get; set; }
         public int TT_MvaSats { get; set; }
         public string CurrencyName { get; set; }
         public CustomerAddress ProjectAddressObjData { get; set; }

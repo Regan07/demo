@@ -147,40 +147,40 @@ namespace Avalia.Urdal.BLL.Models
 
     public class UniMicroProduct
     {
-        [JsonConverter(typeof(NumericConverter<double>))]
-        public double ListPrice { get; set; }
+        // [JsonConverter(typeof(NumericConverter<double>))]
+        // public double? ListPrice { get; set; }
         public bool CalculateGrossPriceBasedOnNetPrice { get; set; }
         public string ExternalProductNumber { get; set; }
         public string Unit { get; set; }
         public string Name { get; set; }
         public DateTime? UpdatedAt { get; set; }
         public string Type { get; set; }
-        public int VatTypeID { get; set; }
+        public int? VatTypeID { get; set; }
         public int? StatusCode { get; set; }
-        public int DimensionsID { get; set; }
+        // public int? DimensionsID { get; set; }
         public string PartName { get; set; }
         public DateTime? CreatedAt { get; set; }
         public bool Deleted { get; set; }
 
         [JsonConverter(typeof(NumericConverter<double>))]
-        public double PriceExVat { get; set; }
+        public double? PriceExVat { get; set; }
         public int ID { get; set; }
-        public int ImageFileID { get; set; }
+        // public int? ImageFileID { get; set; }
         public string UpdatedBy { get; set; }
         public int? AccountID { get; set; }
 
         [JsonConverter(typeof(NumericConverter<double>))]
-        public double CostPrice { get; set; }
+        public double? CostPrice { get; set; }
 
         [JsonConverter(typeof(NumericConverter<double>))]
-        public double PriceIncVat { get; set; }
+        public double? PriceIncVat { get; set; }
         public string CreatedBy { get; set; }
-        public int VariansParentID { get; set; }
-        public int DefaultProductCategoryID { get; set; }
+        // public int? VariansParentID { get; set; }
+        // public int? DefaultProductCategoryID { get; set; }
         public string Description { get; set; }
 
         [JsonConverter(typeof(NumericConverter<double>))]
-        public double AverageCost { get; set; }
+        public double? AverageCost { get; set; }
         public UniMicroDimensions Dimensions { get; set; }
         public Dictionary<string, object> _validationResults { get; set; }
     }
@@ -307,7 +307,7 @@ namespace Avalia.Urdal.BLL.Models
 
     public class UniMicroCustomerOrderItem
     {
-        
+
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? DiscountPercent { get; set; }
 
@@ -319,16 +319,16 @@ namespace Avalia.Urdal.BLL.Models
         public decimal? SumTotalIncVatCurrency { get; set; }
         public int? VatTypeID { get; set; }
         public int? AccountID { get; set; }
-        
+
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? PriceExVat { get; set; }
-        
+
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? SumTotalExVat { get; set; }
-        
+
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? SumTotalExVatCurrency { get; set; }
-        
+
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? SumVat { get; set; }
 
@@ -336,10 +336,10 @@ namespace Avalia.Urdal.BLL.Models
         public decimal? VatPercent { get; set; }
         public int? ProductID { get; set; }
         public int ID { get; set; }
-        
+
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? PriceIncVat { get; set; }
-        
+
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? SumCostPrice { get; set; }
 
@@ -347,7 +347,7 @@ namespace Avalia.Urdal.BLL.Models
         public decimal? DiscountCurrency { get; set; }
         public string ItemText { get; set; }
         public string Comment { get; set; }
-        
+
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? CostPrice { get; set; }
 
@@ -380,6 +380,8 @@ namespace Avalia.Urdal.BLL.Models
         public int? CustomerID { get; set; }
         public string CustomerName { get; set; }
         public string YourReference { get; set; }
+        public int CurrencyCodeID { get; set; }
+        public decimal CurrencyExchangeRate { get; set; }
         public List<UniMicroInvoiceItem> Items { get; set; }
         public string Comment { get; set; }
         public int? PaymentInfoTypeID { get; set; }
@@ -408,25 +410,25 @@ namespace Avalia.Urdal.BLL.Models
         public decimal SumVatCurrency { get; set; }
         public string _createguid { get; set; }
         public int? VatTypeID { get; set; }
-        
+
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal PriceIncVat { get; set; }
-        
+
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal PriceExVatCurrency { get; set; }
-        
+
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal PriceIncVatCurrency { get; set; }
-        
+
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal VatPercent { get; set; }
-        
+
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal SumTotalExVat { get; set; }
-        
+
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal SumTotalIncVat { get; set; }
-        
+
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal SumTotalExVatCurrency { get; set; }
 
@@ -449,5 +451,12 @@ namespace Avalia.Urdal.BLL.Models
     public class UniMicroInvoiceResponse : UniMicroInvoice
     {
         public int ID { get; set; }
+    }
+
+    public class UniMicroCurrency
+    {
+        public int ID { get; set; }
+        public string Code { get; set; }
+        public string Name { get; set; }
     }
 }

@@ -23,6 +23,12 @@
     public class HtmlContent: PDFHeaderFooter
     {
         public string Content { get; set; }
+        public List<ChecklistPdfTemplateFieldDataSet> Fields { get; set; }
+        public bool IsLandscape { get; set; }
+        public string ModuleName { get; set; }
+        public int ModuleId { get; set; }
+        public int ModuleChecklistId { get; set; }
+        public string PdfTemplatePath { get; set; }
     }
     public class MachineServiceMultipleChecklist
     {

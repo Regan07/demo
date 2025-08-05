@@ -67,27 +67,30 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<OrderBuilding> orderBuildingRepository,
             OrderEquipment obj, bool dont_add_orderlines = false)
         {
-            var newObj = await _dBRepository.Add(obj);
             //add equipment building to order building if not already exists
-            var equipment = await equipmentsRepository.GetById(newObj.Equipment_Id);
-            if (equipment.Building_Id != null)
+            var newObj = await _dBRepository.Add(obj);
+            var equipment = await equipmentsRepository.GetById(obj.Equipment_Id);
+            if (equipment != null)
             {
-                var orderBuildingObj = await orderBuildingRepository.GetSingle(x => x.Order_Id == newObj.Order_Id && x.Building_Id == equipment.Building_Id);
-                if (orderBuildingObj == null)
+                if (equipment.Building_Id != null)
                 {
-                    orderBuildingObj = new OrderBuilding();
-                    orderBuildingObj.Building_Id = (int)equipment.Building_Id;
-                    orderBuildingObj.Order_Id = newObj.Order_Id;
-                    await orderBuildingRepository.Add(orderBuildingObj);
+                    var orderBuildingObj = await orderBuildingRepository.GetSingle(x => x.Order_Id == newObj.Order_Id && x.Building_Id == equipment.Building_Id);
+                    if (orderBuildingObj == null)
+                    {
+                        orderBuildingObj = new OrderBuilding();
+                        orderBuildingObj.Building_Id = (int)equipment.Building_Id;
+                        orderBuildingObj.Order_Id = newObj.Order_Id;
+                        await orderBuildingRepository.Add(orderBuildingObj);
+                    }
                 }
-            }
 
-            if (!dont_add_orderlines)
-            {
-                //include the equipment products to orderoverview
-                var allProducts = await productsRepository.GetAllWithProjection<DTO_ProductSimplifiedModelWithPriceAndSupplierId>();
-                var userId = authServices.GetUserId();
-                await orderOverviewServices.AddProductsToOrderFromEquipment(newObj.Equipment_Id, newObj.Order_Id, allProducts.ToList(), userId);
+                if (!dont_add_orderlines && !equipment.AvailableForRental)
+                {
+                    //include the equipment products to orderoverview
+                    var allProducts = await productsRepository.GetAllWithProjection<DTO_ProductSimplifiedModelWithPriceAndSupplierId>();
+                    var userId = authServices.GetUserId();
+                    await orderOverviewServices.AddProductsToOrderFromEquipment(newObj.Equipment_Id, newObj.Order_Id, allProducts.ToList(), userId);
+                }
             }
 
             return newObj;

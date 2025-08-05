@@ -55,6 +55,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<ExpertiseType> _expertiseTypesRepository;
         private readonly IDBRepository<EquipmentRefrigerantDetail> _equipmentRefrigerantRepository;
         private readonly IDBRepository<ChecklistLeakageOrRepair> _leakageOrDisposalRepository;
+        private readonly IDBRepository<Contact> _contactRepository;
         public DrainFillsController(
             IDBRepository<User> userRepository,
             IDBRepository<DrainFill> dBRepository,
@@ -74,6 +75,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<ExpertiseType> expertiseTypesRepository,
             IDBRepository<EquipmentRefrigerantDetail> equipmentRefrigerantRepository,
             IDBRepository<ChecklistLeakageOrRepair> leakageOrDisposalRepository,
+            IDBRepository<Contact> contactRepository,
             IDBProcedureRepository dBProcedureRepository,
             IMapper mapper,
             IAuthServices authServices,
@@ -99,6 +101,7 @@ namespace Avalia.Urdal.API.Controllers
             _expertiseTypesRepository = expertiseTypesRepository;
             _equipmentRefrigerantRepository = equipmentRefrigerantRepository;
             _leakageOrDisposalRepository = leakageOrDisposalRepository;
+            _contactRepository = contactRepository;
             _mapper = mapper;
             _authServices = authServices;
             _configuration = configuration;
@@ -117,7 +120,8 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<int> GetNoOfCircles(int equipmentId)
         {
             var refrigerants = await _refrigerantRepository.GetMultiple(x => x.EquipmentId == equipmentId);
-            return refrigerants.Count();
+            int circles = refrigerants.Count();
+            return circles == 0 ? 1 : circles;
         }
 
         [HttpGet]
@@ -188,59 +192,48 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
 
-                foreach (var equipment_id in equipmentIds)
+                var allRefrigerents = await _refrigerantsRepository.GetAll();
+
+                var allEquipmentFabricates = await _equipmentFabricatesRepository.GetAll();
+
+                var allEquipmentTypes = await _equipmentTypesRepository.GetAll();
+
+                var allEquipmentModels = await _equipmentModelsRepository.GetAll();
+
+                var customerIds = equipments.Select(x => x.Customer_Id ?? 0).Where(x => x > 0).ToList();
+                var allCustomers = await _customersRepository.GetMultiple(x => customerIds.Contains(x.Id));
+
+                foreach (var equipment in equipments)
                 {
                     DrainFillReportResult result = new DrainFillReportResult();
-                    var equipment = equipments.FirstOrDefault(x => x.Id == equipment_id);
-                    if (equipment == null)
-                    {
-                        return null;
-                    }
+
                     result.Equipment = equipment;
 
-                    result.Customer = await _customersRepository.GetById(result.Equipment.Customer_Id ?? 0);
-                    if (result.Customer == null)
-                    {
-                        result.Customer = new Customer();
-                    }
-                    result.EquipmentFabricate = await _equipmentFabricatesRepository.GetById(equipment.Fabricate_Id ?? 0);
-                    if (result.EquipmentFabricate == null)
-                    {
-                        result.EquipmentFabricate = new EquipmentFabricate();
-                    }
-                    result.EquipmentType = await _equipmentTypesRepository.GetById(equipment.Type_Id ?? 0);
-                    if (result.EquipmentType == null)
-                    {
-                        result.EquipmentType = new EquipmentType();
-                    }
+                    result.Customer = allCustomers.FirstOrDefault(x => x.Id == (equipment.Customer_Id ?? 0));
+                    result.Customer ??= new Customer();
+
+                    result.EquipmentFabricate = allEquipmentFabricates.FirstOrDefault(x => x.Id == (equipment.Fabricate_Id ?? 0));
+                    result.EquipmentFabricate ??= new EquipmentFabricate();
+
+                    result.EquipmentType = allEquipmentTypes.FirstOrDefault(x => x.Id == (equipment.Type_Id ?? 0));
+                    result.EquipmentType ??= new EquipmentType();
+
                     result.Building = await _buildingsRepository.GetById(equipment.Building_Id ?? 0);
-                    if (result.Building == null)
-                    {
-                        result.Building = new Building();
-                    }
-                    result.EquipmentModel = await _equipmentModelsRepository.GetById(equipment.Model_Id ?? 0);
-                    if (result.EquipmentModel == null)
-                    {
-                        result.EquipmentModel = new EquipmentModel();
-                    }
-                    result.Refrigerant = await _refrigerantsRepository.GetById(equipment.Refrigerant_Id ?? 0);
-                    if (result.Refrigerant == null)
-                    {
-                        result.Refrigerant = new Refrigerant();
-                    }
+                    result.Building ??= new Building();
+
+                    result.EquipmentModel = allEquipmentModels.FirstOrDefault(x => x.Id == (equipment.Model_Id ?? 0));
+                    result.EquipmentModel ??= new EquipmentModel();
+
+                    result.Refrigerant = allRefrigerents.FirstOrDefault(x => x.Id == (equipment.Refrigerant_Id ?? 0));
+                    result.Refrigerant ??= new Refrigerant();
 
                     result.EquipmentRefrigerant = new List<EquipmentRefrigerantDetailViewModel>();
 
                     result.DrainFills = new List<DrainFillViewModel>();
-                    
-                    List<DTO_ExpertiseSimplifiedModelWithCertNumber> expertises = new List<DTO_ExpertiseSimplifiedModelWithCertNumber>();
-                    if (expertiseTypesForProtocol != null && allExpertises != null)
-                    {
-                        expertises = allExpertises.ToList();
-                    }
 
-                    var checklists = allRelatedChecklists.Where(x => x.Equipment_Id == equipment_id);
+                    var checklists = allRelatedChecklists.Where(x => x.Equipment_Id == equipment.Id);
                     var checklistIds = checklists.Select(x => x.Id).ToList();
+
                     if (checklistIds != null)
                     {
                         var drainFills = allDrainAndFills.Where(x => checklistIds.Contains(x.ChecklistId));
@@ -258,7 +251,7 @@ namespace Avalia.Urdal.API.Controllers
                                 {
                                     viewModel.UserInitial = userObj.Initial;
 
-                                    var expertiseObj = expertises.FirstOrDefault(x => x.UserId == userObj.Id);
+                                    var expertiseObj = allExpertises.FirstOrDefault(x => x.UserId == userObj.Id);
                                     if (expertiseObj != null)
                                     {
                                         viewModel.ExpertiseCertNumber = expertiseObj.CertificateNumber;
@@ -283,23 +276,27 @@ namespace Avalia.Urdal.API.Controllers
                         if (equipmentRefrigerants != null)
                         {
                             equipmentRefrigerants = equipmentRefrigerants.OrderBy(x => x.CircleNo).ToList();
-
                             foreach (var equipmentRefrigerant in equipmentRefrigerants)
                             {
                                 var viewModel = _mapper.Map<EquipmentRefrigerantDetailViewModel>(equipmentRefrigerant);
                                 if (equipmentRefrigerant.Refrigerant_Id != 0 && equipmentRefrigerant.Refrigerant_Id != null)
                                 {
-                                    var refrigerants = await _refrigerantsRepository.GetById(equipmentRefrigerant.Refrigerant_Id ?? 0);
-                                    viewModel.EquipmentRefrigerantName = refrigerants.Name;
+                                    var refrigerants = allRefrigerents.FirstOrDefault(x => x.Id == (equipmentRefrigerant.Refrigerant_Id ?? 0));
+                                    if (refrigerants != null)
+                                    {
+                                        viewModel.EquipmentRefrigerantName = refrigerants.Name;
+                                    }
                                 }
                                 result.EquipmentRefrigerant.Add(viewModel);
                             }
                         }
                     }
+
                     if (result.DrainFills != null)
                     {
                         result.DrainFills = result.DrainFills.OrderByDescending(x => x.DateOn).ToList();
                     }
+
                     drainFillReportResults.Add(result);
                 }
                 return drainFillReportResults;
@@ -572,34 +569,60 @@ namespace Avalia.Urdal.API.Controllers
 
 
             List<FGasReportResultModel> fGasReportResults = new List<FGasReportResultModel>();
-            foreach (var grouping in groupedResults)
+            if (results != null && results.Count() > 0 && groupedResults != null && groupedResults.Count() > 0)
             {
-                var firstRecord = grouping.ToList().FirstOrDefault();
-                FGasReportResultModel fGasReport = new FGasReportResultModel();
+                foreach (var grouping in groupedResults)
+                {
+                    var firstRecord = grouping.ToList().FirstOrDefault();
+                    FGasReportResultModel fGasReport = new FGasReportResultModel();
+                    if (request.CustomerIds != null && request.CustomerIds.Any())
+                    {
+                        fGasReport.Customer_Id = grouping.Key.Customer_Id;
+                        fGasReport.Customer_Name = grouping.Key.CustomerName;
+                        fGasReport.ContactName = string.Join(" ", new List<string>() { firstRecord.ContactFirstName, firstRecord.ContactLastName }.Where(x => !string.IsNullOrEmpty(x)).ToList());
+                    }
+                    else
+                    {
+                        fGasReport.Building_Id = grouping.Key.Building_Id;
+                        fGasReport.BuildingFullAddress = grouping.Key.BuildingFullAddress;
+                        if (firstRecord != null)
+                        {
+                            fGasReport.Customer_Name = firstRecord.BuildingMainCustomerName;
+                            fGasReport.Customer_Id = firstRecord.BuildingMainCustomerId ?? 0;
+                            fGasReport.ContactName = string.Join(" ", new List<string>() { firstRecord.BuildingMainContactFirstName, firstRecord.BuildingMainContactLastName }.Where(x => !string.IsNullOrEmpty(x)).ToList());
+                        }
+                    }
+                    fGasReport.Results = new List<FGasReportModel>();
+                    foreach (var item in grouping)
+                    {
+                        fGasReport.Results.Add(item);
+                    }
+
+                    fGasReportResults.Add(fGasReport);
+                }
+            }
+
+            if (request.ShowDataForEmptyEquipment == true)
+            {
                 if (request.CustomerIds != null && request.CustomerIds.Any())
                 {
-                    fGasReport.Customer_Id = grouping.Key.Customer_Id;
-                    fGasReport.Customer_Name = grouping.Key.CustomerName;
-                    fGasReport.ContactName = string.Join(" ", new List<string>() { firstRecord.ContactFirstName, firstRecord.ContactLastName }.Where(x => !string.IsNullOrEmpty(x)).ToList());
-                }
-                else
-                {
-                    fGasReport.Building_Id = grouping.Key.Building_Id;
-                    fGasReport.BuildingFullAddress = grouping.Key.BuildingFullAddress;
-                    if (firstRecord != null)
+                    int[] customerIdsWithData = fGasReportResults.Select(x => x.Customer_Id).ToArray();
+
+                    List<Customer> customers = (List<Customer>)await _customersRepository.GetMultiple(x => request.CustomerIds.Contains(x.Id)); // Get all customers from request
+                    foreach (var customer in customers)
                     {
-                        fGasReport.Customer_Name = firstRecord.BuildingMainCustomerName;
-                        fGasReport.Customer_Id = firstRecord.BuildingMainCustomerId ?? 0;
-                        fGasReport.ContactName = string.Join(" ", new List<string>() { firstRecord.BuildingMainContactFirstName, firstRecord.BuildingMainContactLastName }.Where(x => !string.IsNullOrEmpty(x)).ToList());
+                        if (!customerIdsWithData.Contains(customer.Id)) // Check if the customer have data
+                        {
+                            Contact contact = await _contactRepository.GetSingle(x => x.Customer_Id == customer.Id && x.IsMain == true);
+                            FGasReportResultModel fGasReport = new FGasReportResultModel();
+                            fGasReport.Customer_Id = customer.Id;
+                            fGasReport.Customer_Name = customer.Name;
+                            fGasReport.ContactName = contact != null ? string.Join(" ", new List<string>() { contact.FirstName, contact.LastName }.Where(x => !string.IsNullOrEmpty(x)).ToList()) : null;
+                            fGasReport.Results = new List<FGasReportModel>();
+                            fGasReportResults.Add(fGasReport);
+                        }
                     }
                 }
-                fGasReport.Results = new List<FGasReportModel>();
-                foreach (var item in grouping)
-                {
-                    fGasReport.Results.Add(item);
-                }
-
-                fGasReportResults.Add(fGasReport);  
             }
 
             return fGasReportResults;

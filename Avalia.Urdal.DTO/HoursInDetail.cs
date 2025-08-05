@@ -9,6 +9,8 @@ namespace Avalia.Urdal.DTO
         public int Id { get; set; }
         public string Type { get; set; }
         public int? StartDateWeekNr { get; set; }
+        public int? ProjectId { get; set; }
+        public string ProjectNumber { get; set; }
         public int? Order_Id { get; set; }
         public int? OrderTypeId { get; set; }
         public DateTime? OrderDate { get; set; }
@@ -41,6 +43,7 @@ namespace Avalia.Urdal.DTO
         public int? Status { get; set; }
         public string OrderName { get; set; }
         public string WorkTypeName { get; set; }
+        public bool? WorkTypeExcludeFromTimeBank { get; set; }
         public string WorkType_Ext_Salary_Code { get; set; }
         public string WorkTypeNumber { get; set; }
         public bool? IsOvertime { get; set; }

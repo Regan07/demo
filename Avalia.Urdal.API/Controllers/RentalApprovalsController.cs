@@ -69,6 +69,8 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<bool>> SetAsApprovedByOrder(
             [FromServices] IAuthServices authServices,
             [FromServices] IDBRepository<OrderRentalEquipment> orderRentalEquipmentRepository,
+            [FromServices] IDBRepository<ProductWorkFlow> productWorkflowRepository,
+            [FromServices] IOrderOverviewServices orderOverviewServices,
             [FromBody] List<int> order_ids)
         {
             if (order_ids == null) return false;
@@ -90,6 +92,7 @@ namespace Avalia.Urdal.API.Controllers
 
                 var equipmentRentalIds = rentalEquipments.Select(x => x.Id);
                 var allOrderRentalApprovals = await _dBRepository.GetMultiple(x => equipmentRentalIds.Contains(x.OrderRentalEquipmentId) && !x.IsApproved);
+                var allProductWorkflows = await productWorkflowRepository.GetAll();
                 foreach (var rentalApproval in allOrderRentalApprovals)
                 {
                     // check for the materials which has to be set with batch before approving for invoicing!
@@ -112,7 +115,7 @@ namespace Avalia.Urdal.API.Controllers
                                         throw new System.Exception($"Can't do the approval. Since rental {rentalEquipment.Number} is missing selection of Warehouse/Location on OrderOverview!");
                                     }
 
-                                    if (productModel?.BatchRequired == true && string.IsNullOrEmpty(orderMaterial.BatchNumber))
+                                    if (((productModel?.BatchRequired == true) || (productModel.IsPackage == true && productModel.Workflow_Id != null && orderOverviewServices.IsWINPackage(systemConfig, productModel, allProductWorkflows.ToList()))) && string.IsNullOrEmpty(orderMaterial.BatchNumber))
                                     {
                                         throw new System.Exception($"Can't do the approval. Since rental {rentalEquipment.Number} is missing selection of batches on OrderOverview!");
                                     }

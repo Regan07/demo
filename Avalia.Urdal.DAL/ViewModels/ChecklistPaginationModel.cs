@@ -5,10 +5,19 @@ using System;
 
 namespace Avalia.Urdal.DAL.ViewModels
 {
+    public class MachineServiceCheckpointLabelModel
+    {
+        public string label0 { get; set; }
+        public string label1 { get; set; }
+        public string label2 { get; set; }
+        public string label3 { get; set; }
+        public string explaination { get; set; }
+    }
     public class ChecklistPaginationModel : CheckList
     {
         public string Updated_By_Name { get; set; }
         public string Created_By_Name { get; set; }
+        public bool HasComments { get; set; }
 
         public int Total { get; set; }
     }
@@ -26,6 +35,7 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string Equipment_Barcode { get; set; }
         public string Equipment_Model_Name { get; set; }
         public string Equipment_Fabricate_Name { get; set; }
+        public string Equipment_Pnr { get; set; }
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? Equipment_HourMeter { get; set; }
@@ -36,6 +46,7 @@ namespace Avalia.Urdal.DAL.ViewModels
         public int Created_By { get; set; }
         public string Created_By_Name { get; set; }
         public string Created_By_Initial { get; set; }
+        public string Created_By_CertificateNumber { get; set; }
         public DateTime? Updated_On { get; set; }
         public int Updated_By { get; set; }
         public string Updated_By_Name { get; set; }
@@ -97,6 +108,9 @@ namespace Avalia.Urdal.DAL.ViewModels
         public int Inspection_Id { get; set; }
         public string Inspection_Status { get; set; }
         public bool? IsInspectionFinalized { get; set; }
+        public DateTime? LastInspected { get; set; }
+        public DateTime? NextInspection { get; set; }
+        public int? ControlTypeId { get; set; }
 
         // Hse checklist props
         public int? Category_Id { get; set; }
@@ -109,7 +123,9 @@ namespace Avalia.Urdal.DAL.ViewModels
         public bool? AllowFlexibleHeaderAndFooter  { get; set; }
         public int? HeaderId { get; set; }
         public int? FooterId { get; set; }
-
-
+        public int? CertificateId { get; set; }
+        public string CertificateLogo { get; set; }
+        public bool? IsPdfLandscape { get; set; }
+        public string CheckPointLabels { get; set; }
     }
 }

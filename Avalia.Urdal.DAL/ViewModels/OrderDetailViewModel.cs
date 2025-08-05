@@ -24,6 +24,7 @@ namespace Avalia.Urdal.DAL.ViewModels
         
         public string TypeName { get; set; }
         public bool TypeIsRental { get; set; }
+        public bool? Type_SetEndDateAsEmpty { get; set; }
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? TypeDefaultHours { get; set; }
@@ -34,6 +35,8 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string StatusColor { get; set; }
         public bool? Status_RestrictInvoiceCreation { get; set; }
         public bool? Status_IsClosed { get; set; }
+        public bool? Status_IsLocked { get; set; }
+        public bool? Status_RestrictEditing { get; set; }
 
         public string StandardName { get; set; }
         public string ChecklistDefaultName { get; set; }
@@ -71,6 +74,7 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string ProjectAddress_PostCode { get; set; }
 
         public bool? OrderDetailReportExists { get; set; }
+        public string InvoiceTo_OrganizationNumber { get; set; }
 
     }
 }

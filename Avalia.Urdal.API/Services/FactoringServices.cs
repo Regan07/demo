@@ -140,7 +140,7 @@ namespace Avalia.Urdal.API.Services
 
             var factoringModel = await getFactoringConfiguration();
             var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
-            int? customerNumberForKid = systemConfig.CustomerNumberForKidNumberGeneration;
+            string customerNumberForKid = $"0{systemConfig.CustomerNumberForKidNumberGeneration}";
 
             var countries = await _countriesRepository.GetAll();
             var invoicesList = await _invoicesRepository.GetAll();
@@ -619,7 +619,7 @@ namespace Avalia.Urdal.API.Services
             }
             else
             {
-                string subject = $"{systemConfig.CustomerNumberForKidNumberGeneration} {factoringModel.InvoiceFactoringMail_Subject}";
+                string subject = $"0{systemConfig.CustomerNumberForKidNumberGeneration} {factoringModel.InvoiceFactoringMail_Subject}";
                 string body = factoringModel.InvoiceFactoringMail_Body;
 
                 var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();

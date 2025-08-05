@@ -9,5 +9,9 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions.Interfaces
     public interface IOrderDBActionsServices
     {
         Task UpdateProjectStatusWhenOrderStatusIsUpdated(string dbName, string connectionStringId, int orderId);
+
+        Task UpdateUnInvoicedRowsCountWhenOrderOverviewModified(string dbName, string connectionStringId, int orderId);
+
+        Task UpdateWRepOrderTotals(string dbName, string connectionStringId, int orderId);
     }
 }

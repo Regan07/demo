@@ -49,6 +49,18 @@ namespace Avalia.Urdal.BLL.Models
         public string Term { get; set; }
     }
 
+    public class EquipmentDashbaordFilterModel
+    {
+        public List<int> OrderTypeIdsForOrderPricesChart { get; set; }
+    }
+
+    public class EquipmentDashbaordOrderPrices
+    {
+        public decimal Total_Cost { get; set; }
+        public decimal Total_Ex_Vat { get; set; }
+        public decimal Total_Incl_Vat { get; set; }
+    }
+
     public class EquipmentWithRefrigerentDetail : Equipment
     {
         public virtual int EquipmentId { get; set; }
@@ -80,6 +92,7 @@ namespace Avalia.Urdal.BLL.Models
         //
         public IEnumerable<EquipmentInspectionDetailViewModel> InspectionDetails { get; set; }
         public int DefaultControlTypeId { get; set; }
+        public int[] ServiceContractId { get; set; }
     }
 
     public class EquipmentSosTrackingResponse : DTO_EquipmentSosTrackingSimplifiedModel
@@ -173,5 +186,18 @@ namespace Avalia.Urdal.BLL.Models
         public int? Checklist_Id { get; set; }
         public bool ChecklistIdExists { get; set; }
         public bool ControlTypeExists { get; set; }
+    }
+
+    public class ModuleHaveBookingRequest
+    {
+        public int EquipmentId { get; set; }
+        public int CustomerId { get; set; }
+        public int? FacilityId { get; set; }
+        public string ZipCode { get; set; }
+    }
+
+    public class EquipmentRequestModel : Equipment
+    {
+        public int[] ServiceContractId { get; set; }
     }
 }

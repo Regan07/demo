@@ -17,6 +17,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 using Azure.Core;
+using Microsoft.AspNetCore.Http;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -170,7 +171,7 @@ namespace Avalia.Urdal.API.Services
                                     Directory.CreateDirectory(destinationTemplatePath);
                                 }
                                 string destinationFilePath = Path.Combine(destinationTemplatePath, newChecklistObj.PdfTemplatePath);
-                                File.Copy(filePath, destinationFilePath);
+                                File.Copy(filePath, destinationFilePath, true);
                             }
                         }
 
@@ -183,6 +184,76 @@ namespace Avalia.Urdal.API.Services
             return true;
         }
 
+        public async Task<string> GenerateChecklistPdf(string formId, string checklistId, ChecklistAPI_HtmlContentModel model)
+        {
+            //copy it on checklist api
+            string url = $"{_checklistApiConfiguration.Url}api/checklists/generate_pdf/{formId}/{checklistId}";
+            var httpClient = new System.Net.Http.HttpClient();
+            httpClient.DefaultRequestHeaders.Add("X-AccessToken", await GetChecklistApiAccessToken());
+
+            var json = JsonConvert.SerializeObject(model);
+            var data = new StringContent(json, Encoding.UTF8, "application/json");
+
+            var result = await httpClient.PostAsync(url, data);
+            if (result.IsSuccessStatusCode)
+            {
+                string resultContent = await result.Content.ReadAsStringAsync();
+                if (!string.IsNullOrEmpty(resultContent))
+                {
+                    var checklistPdfFileName = resultContent;
+                    return checklistPdfFileName;
+                }
+            }
+            return null;
+        }
+
+        public async Task UpdateAttachment(string checklistDocumentId, IFormFile imageFile)
+        {
+            // Checklist Document update logic
+            var httpClient = new HttpClient();
+            var url = $"{_checklistApiConfiguration.Url}api/documents/update_attachment/{checklistDocumentId}";
+
+            httpClient.DefaultRequestHeaders.Add("X-AccessToken", await GetChecklistApiAccessToken());
+
+            using (var formData = new MultipartFormDataContent())
+            {
+                using (var stream = imageFile.OpenReadStream())
+                {
+                    var fileContent = new StreamContent(stream);
+                    fileContent.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue(imageFile.ContentType);
+                    formData.Add(fileContent, "files", imageFile.FileName);
+
+                    var response = await httpClient.PostAsync(url, formData);
+                    response.EnsureSuccessStatusCode(); // throws exception on failure
+                }
+            }
+        }
+
+        public async Task<List<ChecklistAPI_ChecklistWithDocuments>> GetMultipleChecklistDocuments(ChecklistAPI_MultipleIds checklistRecordIds)
+        {
+            //copy it on checklist api
+            string url = $"{_checklistApiConfiguration.Url}api/documents/get_documents_of_all_checklists";
+            var httpClient = new System.Net.Http.HttpClient();
+            httpClient.DefaultRequestHeaders.Add("X-AccessToken", await GetChecklistApiAccessToken());
+
+            var json = JsonConvert.SerializeObject(checklistRecordIds);
+            var data = new StringContent(json, Encoding.UTF8, "application/json");
+
+            var result = await httpClient.PostAsync(url, data);
+            if (result.IsSuccessStatusCode)
+            {
+                string resultContent = await result.Content.ReadAsStringAsync();
+                if (!string.IsNullOrEmpty(resultContent))
+                {
+                    var newChecklist = JsonConvert.DeserializeObject<List<ChecklistAPI_ChecklistWithDocuments>>(resultContent);
+                    if (newChecklist != null)
+                    {
+                        return newChecklist;
+                    }
+                }
+            }
+            return null;
+        }
 
         public async Task<ApiChecklistModel> CopyChecklist(string checklistRecordId)
         {

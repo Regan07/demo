@@ -8,18 +8,20 @@ namespace Avalia.Urdal.API.Services.Interfaces
     public interface IPowerOfficeServices
     {
         //bool IsPowerOffice_Active();
-        Task<bool> TestPO();
+        //Task<bool> TestPO();
         Task<PowerOfficeCustomerSaveResponse> CreateCustomer(DAL.Models.Customer customer);
         Task<PowerOfficeCustomerSaveResponse> UpdateCustomer(DAL.Models.Customer customer);
         Task<bool> DeleteCustomer(DAL.Models.Customer customer);
         Task<bool> DeleteCustomers(List<DAL.Models.Customer> customer);
 
         Task<string> CreateOrUpdateProject(Order order);
+        Task DeleteProject(Order order);
+        Task<string> CreateOrUpdateProjectFromEquipment(Equipment equipment);
 
         Task<string> CreateOrUpdateContactPerson(Contact contact);
         Task<bool> DeleteContactPerson(Contact contact);
 
-        Task<bool> ReadProducts();
+        //Task<bool> ReadProducts();
         Task<bool> checkProductNumberExist(string productnumber);
         Task<GoApi.Products.Product> CreateProduct(Product product);
         Task<GoApi.Products.Product> UpdateProduct(Product product);
@@ -34,11 +36,15 @@ namespace Avalia.Urdal.API.Services.Interfaces
         //Task<bool> DeleteInvoiceItem(Invoice invoice, long itemId);
         //Task<bool> AddJournal(Invoice invoice, string reportContent);
 
-        Task<string> MakSureCustomDimensionExists(Equipment equipment);
+        Task<string> MakSureCustomDimensionExists(Equipment equipment, int? dimensionOrdinal, bool multipleDimAllowed = false);
         Task<Invoice> SyncInvoice(Invoice invoice, IEnumerable<InvoiceItem> invoiceItems);
 
         Task<int> GetLastInvoiceNumber(int lastInvoiceNumberInDigitool);
 
         Task<string> DownloadSupplierInoiceImage(long voucherNo, string filePath);
+        Task<string> PrepareHourReportHLTFile(List<HourReportsByEmployee> hours);
+        Task<string> PrepareHourReportEXCELFile(List<HourReportsByEmployee> hours);
+
+        Task<Invoice> BulkSync_CreateOutgoingInvoiceAndReverse(Invoice invoiceObj);
     }
 }

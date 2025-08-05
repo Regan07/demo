@@ -115,6 +115,15 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
+            //set mail sending to false, according to #24897
+            IDBRepository<SystemConfiguration> systemConfigRepo = new DBRepository<SystemConfiguration>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            var systemConfig = await systemConfigRepo.GetSingle(x => x.Id != 0);
+            if (systemConfig != null)
+            { 
+                systemConfig.AllowMailSending = false;
+                await systemConfigRepo.Update(systemConfig);
+            }
+
             // Create checklist api tenant for this tenant
             await CreateChecklistTenant(newObj);
 
@@ -224,6 +233,16 @@ namespace Avalia.Urdal.API.Services
                 {
                     await dBProcedureRepository.ExecuteCustomScript<object>(query, new Dapper.DynamicParameters());
                 }
+            }
+
+
+            //set mail sending to false, according to #24897
+            IDBRepository<SystemConfiguration> systemConfigRepo = new DBRepository<SystemConfiguration>(_configuration, _backgroundActionsManager, _connectionStringProvider, newObj);
+            var systemConfig = await systemConfigRepo.GetSingle(x => x.Id != 0);
+            if (systemConfig != null)
+            {
+                systemConfig.AllowMailSending = false;
+                await systemConfigRepo.Update(systemConfig);
             }
 
             // Create checklist api tenant for this tenant

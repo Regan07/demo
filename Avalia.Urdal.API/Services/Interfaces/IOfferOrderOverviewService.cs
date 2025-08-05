@@ -9,10 +9,11 @@ namespace Avalia.Urdal.API.Services.Interfaces
     {
         Task<List<OfferOverviewModel>> GetOverView(int offer_id, List<string> zones);
         //List<ProductViewModel> GetView(int order_id);
-        Task AddOrUpdateFromProduct(List<OfferProduct> orderProducts, bool fromVismaLakksSync = false);
+        Task AddOrUpdateFromProduct(List<OfferProduct> orderProducts, HoseModel hoseModel, bool fromVismaLakksSync = false);
         void AddOrUpdateFromDrainFill(DrainFill orderProduct, string userInitial, int sysNr, string equipmentNumber, int offer_id);
         void AdddOrUpdateFromHour(List<Hour> hours);
         void AddFromInvoiceItems(List<InvoiceItem> invoiceItems);
+        Task ModifyOrderOverviewRowsFromChecklist(int offerId, int offerchecklist_id, List<ChecklistOrderOverviewModel> checklistOrderOverviews);
         //void SetOrderIndex(List<OrderOverview> orderOverviews);
         Task SetOrderIndexForNewRows(OfferOrderOverview orderOverview);
         bool ImportFromEHFXml(int offer_id, string filePath, int userId);
@@ -23,5 +24,10 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task UpdateDataOnChildrenAndNestedChildren(Offer offerObj, OfferOrderOverview offerOrderOverview);
         Task CalculateTotalSalePriceForFixedPriceRow(List<OfferOrderOverview> allOrderOverviews, int fixedRowId);
         Task<bool> UpdateCommentFromPackageContents(int materialId, int count);
+        Task<bool> DoBulkCostPriceToSalePriceUpdate(int offerId, List<int> ids);
+        Task<bool> DoBulkEarningAndDiscountCalculation(int offerId, List<int> ids);
+        Task<bool> DoVatReCalculation(int offerId, List<int> ids);
+        Task<bool> DoBulkEarningAndDiscountUpdate(int offerId, List<int> ids, OrderOverviewEarningAndDiscountBulkUpdate model);
+        Task<List<OrderMaterialParentRow>> GetOrderMaterialParentRows(int offerId);
     }
 }

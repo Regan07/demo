@@ -1,6 +1,7 @@
 ﻿using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO;
 using OfficeOpenXml;
 using OfficeOpenXml.Drawing;
 using OfficeOpenXml.Style;
@@ -258,7 +259,7 @@ namespace Avalia.Urdal.API.TimeSheetReportServices
             return filePath;
         }
 
-        public async Task<string> GenerateWithOnlySumForTripletex(List<HourReportsByEmployeeForTripletexExport> records, string fileName, string reportLogoUrl)
+        public async Task<string> GenerateWithOnlySumForTripletex(List<HourReportsByEmployeeForTripletexExport> records, string fileName, string reportLogoUrl, OrderHourReportFilter filter)
         {
             string tempDir = CommonHelper.GetTempFolderPath();
             string filePath = tempDir + fileName + ".xlsx";
@@ -342,6 +343,12 @@ namespace Avalia.Urdal.API.TimeSheetReportServices
                     worksheet.Cells[$"F{row}"].Value = item.Amount;
                     worksheet.Cells[$"F{row}"].AutoFitColumns();
                     worksheet.Cells[$"F{row}"].Style.Numberformat.Format = "# ###.00";
+
+                    worksheet.Cells[$"G{row}"].Value = string.Empty;
+                    worksheet.Cells[$"G{row}"].AutoFitColumns();
+
+                    worksheet.Cells[$"H{row}"].Value = filter.IncludeProjectInReport == true ? string.Join(", ", item.Projects) : string.Empty;
+                    worksheet.Cells[$"H{row}"].AutoFitColumns();
                 }
 
                 package.Save(); //Save the workbook.
@@ -681,7 +688,11 @@ namespace Avalia.Urdal.API.TimeSheetReportServices
                                 switch (columns[i])
                                 {
                                     case "worktypename":
-                                        value = string.IsNullOrEmpty(hour.WorkTypeName) ? string.Empty : hour.WorkTypeName;
+                                        value = hour.WorkTypeName ?? string.Empty;
+                                        if (hour.Type == Constants.HOUR_TYPE_NON_WORKING && !string.IsNullOrEmpty(hour.AbsenceTypeName))
+                                        {
+                                            value = hour.AbsenceTypeName ?? string.Empty;
+                                        }
                                         break;
                                     case "worktype_ext_salary_code":
                                         value = string.IsNullOrEmpty(hour.WorkType_Ext_Salary_Code) ? string.Empty : hour.WorkType_Ext_Salary_Code;

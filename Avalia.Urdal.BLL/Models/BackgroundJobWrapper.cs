@@ -77,6 +77,12 @@ namespace Avalia.Urdal.BLL.Models
         public string Name { get; set; }
     }
 
+    public class BackgroundJobExpensesAttachementSection
+    {
+        public string HtmlContent { get; set; }
+        public List<string> PdfAttachments { get; set; }
+    }
+
 
     public class BackgroundJobExpensesReportShareModel
     {
@@ -87,7 +93,7 @@ namespace Avalia.Urdal.BLL.Models
 
     public class BackgroundJobDetailModel : BackgroundJob
     {
-        public BackgroundJobExpensesReportShareModel ExpensesReportShareObj { get; set; }
+        // public BackgroundJobExpensesReportShareModel ExpensesReportShareObj { get; set; }
         public BackgroundJobSharepointFolderDocsSyncModel FolderDocsSyncObj { get; set; }
         public BackgroundJobSharePointBulkUpdateMetaDataModel SharePointBulkUpdateMetaDataModel { get; set; }
 

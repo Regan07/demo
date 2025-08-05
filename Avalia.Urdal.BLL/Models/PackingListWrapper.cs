@@ -55,7 +55,11 @@ namespace Avalia.Urdal.BLL.Models
         public string OrderOverview_Batchnumber { get; set; }
         public string OrderOverview_Number { get; set; }
         public string OrderOverview_Comments { get; set; }
+        public int? OrderOverview_UnitId { get; set; }
         public int PackinglistId { get; set; }
+        public bool IsPackage { get; set; }
+        public int? PackageId { get; set; }
+        public int? MainPackageId { get; set; }
         public string ProductUnit_Translations { get; set; }
         public DateTime? Packinglist_DateOn { get; set; }
 
@@ -70,5 +74,18 @@ namespace Avalia.Urdal.BLL.Models
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal RestQty { get; set; }
+    }
+
+    public class PackedProductWithNonNegative
+    {
+        public List<NonNegativeProductInfo> NonNegativeProductInfos { get; set; }
+        public List<PackingListSaveModel> PackingListSaveModels { get; set; }
+    }
+
+    public class PackingListResponse
+    {
+        public PackingList PackingList { get; set; }
+        public List<NonNegativeProductInfo> NonNegativeProductInfos { get; set; }
+        public bool ProcessedRest { get; set; }
     }
 }

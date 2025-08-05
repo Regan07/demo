@@ -18,6 +18,7 @@ namespace Avalia.Urdal.DTO
         public decimal Qty { get; set; }
         public string BatchNumber { get; set; }
         public DateTime Date { get; set; }
+        public DateTime? ReceivedDate { get; set; }
         public string LocationName { get; set; }
         public string WarehouseName { get; set; }
         public string ToWarehouseName { get; set; }

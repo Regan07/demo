@@ -13,6 +13,11 @@ namespace Avalia.Urdal.DTO.Projections
         public virtual string Number { get; set; }
     }
 
+    public class DTO_ProductSimplifiedModelWithVismaBusinessId : DTO_ProductSimplifiedModel
+    {
+        public virtual string VismaBusiness_Id { get; set; }
+    }
+
     public class DTO_ProductSimplifiedModelWithName : DTO_ProductSimplifiedModel
     {
         public virtual string Name { get; set; }
@@ -116,6 +121,7 @@ namespace Avalia.Urdal.DTO.Projections
         public virtual bool IsPackage { get; set; }
 
         public virtual bool? StockItem { get; set; }
+        public virtual int? Workflow_Id { get; set; }
     }
 
     public class DTO_ProductSimplifiedModelWithPriceAndGroup : DTO_ProductSimplifiedModelWithPriceAndVat
@@ -125,13 +131,9 @@ namespace Avalia.Urdal.DTO.Projections
 
     public class DTO_ProductSimplifiedModelForNestedPackage : DTO_ProductSimplifiedModelWithPriceAndGroup
     {
-        public virtual bool IsPackage { get; set; }
-        public virtual bool BatchRequired { get; set; }
         public virtual int? EarningGroupId { get; set; }
         public virtual bool? Equipment { get; set; }
         public virtual bool? SetNoDiscountAndEarning { get; set; }
-        public virtual bool? StockItem { get; set; }
-        public virtual int? Workflow_Id { get; set; }
     }
 
     public class DTO_ProductSimplifiedModelWithSalePriceAndVatAndInsuranceRate : DTO_ProductSimplifiedModelWithPriceAndVat
@@ -205,5 +207,17 @@ namespace Avalia.Urdal.DTO.Projections
     {
         public virtual int UniMicro_Id { get; set; }
     }
-    
+
+    public class DTO_ProductSimplifiedWithShopify_Id : DTO_ProductSimplifiedModelWithName
+    {
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? SalesPrice { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? SalesPriceIncVat { get; set; }
+        public virtual int? EarningGroupId { get; set; }
+        public virtual long? ShopifyId { get; set; }
+        public virtual long? ShopifyVarientId { get; set; }
+        public virtual int? VATId { get; set; }
+    }
 }

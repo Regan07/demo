@@ -22,8 +22,8 @@ namespace Avalia.Urdal.DAL.ViewModels
         public bool? Equipment { get; set; }
         public bool? IsEquipmentCreated { get; set; }
 
-        [JsonConverter(typeof(NumericConverter<float>))]
-        public float Product_OnStock { get; set; }
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public decimal Product_OnStock { get; set; }
 
         [JsonConverter(typeof(NumericConverter<float>))]
         public float? Product_Reserved { get; set; }
@@ -54,6 +54,14 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string PackingListData { get; set; }
         public decimal? TotalPackedQty { get; set; }
         public List<OrderOverviewWithPackModel> PackingListDataModel { get; set; }
+    }
+
+    public class CustomerOverviewModel : OrderOverviewViewModel
+    {
+        public int? OrderNumber { get; set; }
+        public string OrderName { get; set; }
+        public int? Total { get; set; }
+        public bool? IsFixedPriceOrder { get; set; }
     }
 
     public class OrderOverviewViewModelForRentalApprovalPage : OrderOverviewViewModel

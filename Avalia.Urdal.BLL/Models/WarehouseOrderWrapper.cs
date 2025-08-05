@@ -20,6 +20,12 @@ namespace Avalia.Urdal.BLL.Models
         public HtmlContentModel PdfContent { get; set; }
     }
 
+    public class WarehouseOrderReportResponseModel
+    {
+        public string Filename { get; set; }
+        public string Domain { get; set; }
+    }
+
     public class WarehouseOrderItemViewModel : WarehouseOrderItem
     {
         public int? LocationId { get; set; }
@@ -44,6 +50,7 @@ namespace Avalia.Urdal.BLL.Models
     {
         public int? LocationId { get; set; }
         public string LocationName { get; set; }
+        public string DefaultLocationName { get; set; }
         public string ProductName { get; set; }
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? ProductCostPrice { get; set; }
@@ -51,6 +58,7 @@ namespace Avalia.Urdal.BLL.Models
         public decimal? ProductSupplierDiscountedPrice { get; set; }
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? ProductSupplierCostNOKPrice { get; set; }
+        public string? ProductSupplierNumber { get; set; }
         public string Barcode { get; set; }
         public string UnitName { get; set; }
         
@@ -75,12 +83,22 @@ namespace Avalia.Urdal.BLL.Models
 
         public int? SaleOrderNumber { get; set; }
         public string SaleOrderName { get; set; }
+        public string SaleProjectName { get; set; }
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? AvailableByWarehouse { get; set; }
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? SupplierOrderCurrencyExchangeRate { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public decimal? Stock_OnStock { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public decimal? Stock_OnOrder { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public decimal? Stock_Reserved { get; set; }
     }
 
     public class WarehouseOrderItemsModelForWeb : WarehouseOrderItemsModel
@@ -156,9 +174,25 @@ namespace Avalia.Urdal.BLL.Models
         public WarehouseAdjustOrder AdjustOrder { get; set; }
     }
 
+    public class TransferToOwnWarehouse : WarehouseOrder
+    {
+        public List<QuickLocationChange> TransferOwnProducts { get; set; }
+    }
+
+    public class TransferOwnProduct
+    {
+        public int ProductId { get; set; }
+        public int LocationId { get; set; }
+        public string BatchNumber { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public decimal Qty { get; set; }
+    }
+
     public class QuickLocationChange
     {
         public int WarehouseId { get; set; }
+        public int ToWarehouseId { get; set; } // For transfer own!
         public int FromLocationId { get; set; }
         public int ToLocationId { get; set; }
         public int ProductId { get; set; }
@@ -256,6 +290,13 @@ namespace Avalia.Urdal.BLL.Models
     {
         public List<int> SaleOrderIds { get; set; }
         public List<int> CustomerIds { get; set; }
+        public List<int> WarehouseIds { get; set; }
+    }
+
+    public class SupplierOrderCustomerAndContact
+    {
+        public int CustomerId { get; set; }
+        public List<Contact> Contacts { get; set; }
     }
 
     public class StockPickReport
@@ -263,6 +304,11 @@ namespace Avalia.Urdal.BLL.Models
         public int SaleOrderId { get; set; }
         public int SaleOrderNumber { get; set; }
         public string SaleOrderCustomerName { get; set; }
+        public string SaleOrderSharepointId { get; set; }
+        public string SaleOrderParticipant { get; set; }
+        public int SaleOrderLeadId { get; set; }
+        public int SaleOrderResponsible { get; set; }
+        public int SaleOrderStatus { get; set; }
         public List<StockPickReportProduct> Products { get; set; }
     }
 
@@ -273,6 +319,33 @@ namespace Avalia.Urdal.BLL.Models
         public string ProductNumber { get; set; }
         public string ProductName { get; set; }
         public decimal? Qty { get; set; }
+        public int? WarehouseId { get; set; }
+        public string WarehouseName { get; set; }
     }
 
+    public class StockPickReportForMail : StockPickReportProduct
+    {
+        public int SaleOrderId { get; set; }
+        public int SaleOrderNumber { get; set; }
+        public string SaleOrderCustomerName { get; set; }
+        public string SaleOrderSharepointId { get; set; }
+        public string SaleOrderParticipant { get; set; }
+        public int SaleOrderLeadId { get; set; }
+        public int SaleOrderResponsible { get; set; }
+        public int SaleOrderStatus { get; set; }
+        public string WarehouseResponsibleMail { get; set; }
+        public string WarehouseNotificationMail { get; set; }
+    }
+
+    public class BatchExistsWrapper
+    {
+        public int OrderId { get; set; }
+        public int ProductId { get; set; }
+        public string BatchNumber { get; set; }
+        public int? WarehouseId { get; set; }
+        public string WarehouseName { get; set; }
+        public int? LocationId { get; set; }
+        public string LocationName { get; set; }
+        public decimal? OnStock { get; set; }
+    }
 }

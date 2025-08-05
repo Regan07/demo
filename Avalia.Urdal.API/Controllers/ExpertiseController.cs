@@ -307,31 +307,15 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("get_certificate_no/{userId}")]
-        public async Task<string> GetCertificateNumberForUser(int userId)
+        public async Task<string> GetCertificateNumberForUser(
+            [FromServices] IUserAccessService userAccessServices,
+            int userId)
         {
             if (userId != 0)
             {
-                return await getUserCertificateNumber(userId);
+                return await userAccessServices.GetUserCertificateNumber(userId);
             }
             else return string.Empty;
-        }
-
-        private async Task<string> getUserCertificateNumber(int userId)
-        {
-            var protocolTypes = await _expertiseTypeRepository.GetMultiple(x => x.IsDefaultInProtocol == true);
-            if (protocolTypes != null)
-            {
-                var protocolList = protocolTypes.Select(x => x.Id).ToList();
-                if (protocolList != null && protocolList.Count > 0)
-                {
-                    var obj = await _dBRepository.GetSingle(x => x.UserId == userId && protocolList.Contains(x.ExpertiseType ?? 0));
-                    if (obj != null)
-                    {
-                        return obj.CertificateNumber;
-                    }
-                }
-            }
-            return string.Empty;
         }
 
         private async Task<string> ConstructXlsx(IEnumerable<ExpertisePaginationModel> expertises)
@@ -351,18 +335,27 @@ namespace Avalia.Urdal.API.Controllers
                 int row = 0;
                 //Headers
                 row++;
-                worksheet.Cells[$"A{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.documents.title", lang, translations); // "Title";
+                // "Title";
+                worksheet.Cells[$"A{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.documents.title", lang, translations);
                 worksheet.Cells[$"A{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"B{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.hse.user", lang, translations);  // "Employee";
+                // "Employee";
+                worksheet.Cells[$"B{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.hse.user", lang, translations);
                 worksheet.Cells[$"B{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"C{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.hse.expertiseType", lang, translations);  // "Expertise Type";
+                // "Expertise Type";
+                worksheet.Cells[$"C{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.hse.expertiseType", lang, translations);
                 worksheet.Cells[$"C{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"D{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.hse.expires", lang, translations);  // "Expires";
+                //
+                worksheet.Cells[$"D{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.hse.expires", lang, translations);
                 worksheet.Cells[$"D{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"E{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.customer.description", lang, translations);  // "Description";
+                //
+                worksheet.Cells[$"E{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.customer.description", lang, translations);
                 worksheet.Cells[$"E{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"F{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.hse.expertiseProgress", lang, translations);  // "Expertise Type";
+                //
+                worksheet.Cells[$"F{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.hse.expertiseProgress", lang, translations);
                 worksheet.Cells[$"F{row}"].Style.Font.Bold = true;
+                //
+                worksheet.Cells[$"G{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.employee.certificateNumber", lang, translations);
+                worksheet.Cells[$"G{row}"].Style.Font.Bold = true;
 
 
                 if (expertises.Any())
@@ -371,36 +364,23 @@ namespace Avalia.Urdal.API.Controllers
                     foreach (var expertise in expertises)
                     {
                         row++;
-                        worksheet.Cells[$"A{row}"].Value = expertise.Title;
+                        worksheet.Cells[$"A{row}"].Value = expertise.Title ?? string.Empty;
 
-                        if (!string.IsNullOrEmpty(expertise.User_Name))
-                        {
-                            worksheet.Cells[$"B{row}"].Value = expertise.User_Name;
-                        }
+                        worksheet.Cells[$"B{row}"].Value = expertise.User_Name ?? string.Empty;
 
-                        if (!string.IsNullOrEmpty(expertise.Type_Name))
-                        {
-                            worksheet.Cells[$"C{row}"].Value = expertise.Type_Name;
-                        }
+                        worksheet.Cells[$"C{row}"].Value = expertise.Type_Name ?? string.Empty;
 
-                        if (expertise.Expires != null)
-                        {
-                            worksheet.Cells[$"D{row}"].Value = expertise.Expires.Value.ToString("dd.MM.yyyy");
-                        }
+                        worksheet.Cells[$"D{row}"].Value = expertise.Expires != null ? expertise.Expires.Value.ToString("dd.MM.yyyy") : string.Empty;
 
-                        if (!string.IsNullOrEmpty(expertise.Description))
-                        {
-                            worksheet.Cells[$"E{row}"].Value = expertise.Description;
-                        }
+                        worksheet.Cells[$"E{row}"].Value = expertise.Description ?? string.Empty;
 
-                        if (!string.IsNullOrEmpty(expertise.Progress_Name))
-                        {
-                            worksheet.Cells[$"F{row}"].Value = expertise.Progress_Name;
-                        }
+                        worksheet.Cells[$"F{row}"].Value = expertise.Progress_Name ?? string.Empty;
+
+                        worksheet.Cells[$"G{row}"].Value = expertise.CertificateNumber ?? string.Empty;
                     }
                 }
 
-                for (int i = 1; i <= 6; i++)
+                for (int i = 1; i <= 7; i++)
                 {
                     worksheet.Column(i).AutoFit();
                 }

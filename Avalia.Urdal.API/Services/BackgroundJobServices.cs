@@ -29,13 +29,13 @@ namespace Avalia.Urdal.API.Services
 
             switch(payload.Action) 
             {
-                case Constants.BG_JOB_ACTION_EXPENSE_REPORT_SHARE:
-                    if (payload.ExpensesReportShareObj != null)
-                    {
-                        backgroundJob.Action = payload.Action;
-                        backgroundJob.Model = JsonConvert.SerializeObject(payload.ExpensesReportShareObj);
-                    }
-                    break;
+                //case Constants.BG_JOB_ACTION_EXPENSE_REPORT_SHARE:
+                //    if (payload.ExpensesReportShareObj != null)
+                //    {
+                //        backgroundJob.Action = payload.Action;
+                //        backgroundJob.Model = JsonConvert.SerializeObject(payload.ExpensesReportShareObj);
+                //    }
+                //    break;
 
                 case Constants.BG_JOB_ACTION_BULK_DOC_META_UPDATE:
                     if (payload.SharePointBulkUpdateMetaDataModel != null)

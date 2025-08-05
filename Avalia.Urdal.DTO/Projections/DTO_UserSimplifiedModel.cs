@@ -74,4 +74,9 @@ namespace Avalia.Urdal.DTO.Projections
     {
         public virtual string VismaBusiness_Id { get; set; }
     }
+
+    public class DTO_UserSimplifiedModelWithPowerOfficeDepartment: DTO_UserSimplifiedModelWithNumber
+    {
+        public virtual int? PowerOfficeDepartmentCodeId { get; set; }
+    }
 }

@@ -81,9 +81,11 @@ namespace Avalia.Urdal.DTO
         public string Number { get; set; }
         public string Name { get; set; }
         public string ShortName { get; set; }
+        public string Description { get; set; }
         public string Type { get; set; }
         public int? ProductGroupId { get; set; }
         public int? UnitId { get; set; }
+        public string SaleUnitName { get; set; }
         public bool? IsActive { get; set; }
         public bool? StockItem { get; set; }
         public bool? InventoryItem { get; set; }
@@ -173,6 +175,7 @@ namespace Avalia.Urdal.DTO
         public int? CostAccountId { get; set; }
         public string CostAccountNumber { get; set; }
         public string CostAccountName { get; set; }
+        public int? IsFavorite { get; set; }
     }
 
     public class ProductEarningAndDiscount
