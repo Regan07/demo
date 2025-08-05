@@ -117,7 +117,7 @@ namespace Avalia.Urdal.DAL.Interfaces
 
         Task<IEnumerable<DTO_OrderOverviewSimplifiedModelForStockListPage>> GetOrderOverviewForStockListPage(List<int> productIds = null, List<int> warehouseIds = null, List<int> locationIds = null);
         Task<IEnumerable<EquipmentInspectionDetailViewModel>> ReadEquipmentInspectionDetails(int equipmentId);
-        Task<IEnumerable<int>> FilterEquipmentInspectionDetails(DynamicParameters parameters);
+        // Task<IEnumerable<int>> FilterEquipmentInspectionDetails(DynamicParameters parameters);
 
         #region WarehouseProcedures
 

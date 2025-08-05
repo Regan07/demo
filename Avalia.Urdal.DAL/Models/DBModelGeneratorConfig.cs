@@ -2903,6 +2903,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual decimal? CurrencyExchangeRate { get; set; }
         public virtual string DeliveryTerm { get; set; }
         public virtual int? CustomerContactId { get; set; }
+        public virtual string OtherRef { get; set; }
     }
 
     /// <summary>
