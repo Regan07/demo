@@ -203,7 +203,10 @@ namespace Avalia.Urdal.API.Controllers
                     if (customerObj != null)
                     {
                         result.CustomerName = customerObj.Name;
-                        result.CustomerEmail = customerObj.Email;
+                        if (string.IsNullOrEmpty(obj.CustomerEmail))
+                        {
+                            result.CustomerEmail = customerObj.Email;
+                        }
                         result.Customer_Custom_number = customerObj.Custom_Number ?? 0;
 
                         var getCustomerSaleType = await _customerSaleTypeRepository.GetSingle(x => x.Id == customerObj.SaleTypeId);
