@@ -570,6 +570,7 @@ namespace Avalia.Urdal.API.Services
                 string t_custPhone = TranslationHelper.GetTextByTranslationKey("message.customer.phone", lang, translations);
 
                 string t_errCustomerDetails = TranslationHelper.GetTextByTranslationKey("message.stralfors.errCustomerDetails", lang, translations);
+                string t_errInvalidPhone = TranslationHelper.GetTextByTranslationKey("message.stralfors.errCustomerPhoneInvalid", lang, translations);
                 string t_errValidEmail = TranslationHelper.GetTextByTranslationKey("message.stralfors.errValidEmail", lang, translations);
                 string t_errOrgNotExist = TranslationHelper.GetTextByTranslationKey("message.stralfors.ehfNotAvailable", lang, translations);
 
@@ -578,7 +579,7 @@ namespace Avalia.Urdal.API.Services
                 if (customerData != null)
                 {
                     bool eInvoice = customerData.IsPrivateCustomer ?? false;
-                    string phoneNumber = !string.IsNullOrEmpty(customerData.Phone) ? $"{(string.IsNullOrEmpty(customerData.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : customerData.Phone_Dialcode.Trim())}{customerData.Phone.Trim()}" : null;
+                    string phoneNumber = !string.IsNullOrEmpty(customerData.Phone) ? $"{(string.IsNullOrEmpty(customerData.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : customerData.Phone_Dialcode.Trim().Replace(" ", ""))}{customerData.Phone.Trim().Replace(" ", "")}" : null;
 
                     if (eInvoice)
                     {
@@ -606,7 +607,7 @@ namespace Avalia.Urdal.API.Services
                         // eFaktura - check valid phone number
                         if (!string.IsNullOrEmpty(phoneNumber) && !IsValidPhoneNumber(phoneNumber))
                         {
-                            customerDetailfields.Add(formatValidationErrorMessage(t_errCustomerDetails, t_custPhone, customerData));
+                            customerDetailfields.Add(formatValidationErrorMessage(t_errInvalidPhone, t_custPhone, customerData));
                             fieldDisabled = true;
                         }
 
@@ -663,7 +664,7 @@ namespace Avalia.Urdal.API.Services
                         // Edi - check valid phone number
                         if (!string.IsNullOrEmpty(phoneNumber) && !IsValidPhoneNumber(phoneNumber))
                         {
-                            customerDetailfields.Add(formatValidationErrorMessage(t_errCustomerDetails, t_custPhone, customerData));
+                            customerDetailfields.Add(formatValidationErrorMessage(t_errInvalidPhone, t_custPhone, customerData));
                             fieldDisabled = true;
                         }
                     }
