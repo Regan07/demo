@@ -1,27 +1,28 @@
 ﻿using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
+using Avalia.Urdal.API.Services.Integration.Shopify;
+using Avalia.Urdal.API.Services.Integration.Shopify.Interfaces;
 using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.BLL.Models;
+using Avalia.Urdal.DAL;
+using Avalia.Urdal.DAL.AdminModels;
+using Avalia.Urdal.DAL.DBBackgroundActions;
+using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO.Projections;
+using Microsoft.Extensions.Configuration;
+using Microsoft.IdentityModel.Tokens;
 using Newtonsoft.Json;
+using NuGet.Packaging.Signing;
 using OfficeOpenXml;
+using ProcessDrive.Libs.PDOData;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
-using Microsoft.IdentityModel.Tokens;
-using Avalia.Urdal.DAL.AdminModels;
-using Avalia.Urdal.DAL;
-using Microsoft.Extensions.Configuration;
-using Avalia.Urdal.API.Services.Integration.Shopify.Interfaces;
-using Avalia.Urdal.API.Services.Integration.Shopify;
-using Avalia.Urdal.DAL.DBBackgroundActions;
-using ProcessDrive.Libs.PDOData;
-using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -104,17 +105,18 @@ namespace Avalia.Urdal.API.Services
             return tenantObj;
         }
 
-        public async Task<ProductExportResultModel> ExportProductsAsXlsx(bool? isPackage, int? groupId, int? mainSupplierId)
+        public async Task<ProductExportResultModel> ExportProductsAsXlsx(bool? isPackage, int? groupId, int? mainSupplierId, List<int> ids)
         {
-            return await _productHangfireServices.ExportProductsAsXlsx(_authServices.GetDbName(), _authServices.GetUserId(), isPackage, groupId, mainSupplierId, null);
+            if (ids !=  null && ids.Any())
+            {
+                return await _productHangfireServices.ExportProductsAsXlsx(_authServices.GetDbName(), _authServices.GetUserId(), null, null, null, ids);
+            } else
+            {
+                return await _productHangfireServices.ExportProductsAsXlsx(_authServices.GetDbName(), _authServices.GetUserId(), isPackage, groupId, mainSupplierId, null);
+            }
         }
 
-        public async Task<ProductExportResultModel> ExportProductsAsXlsx(List<int> ids)
-        {
-            return await _productHangfireServices.ExportProductsAsXlsx(_authServices.GetDbName(), _authServices.GetUserId(), null, null, null, ids);
-        }
-
-        public async Task<string> ExportProductWarehouseLocations(ProductDefaultWarehouseLocationExport_FilterModel model)
+        public async Task<string> ExportProductWarehouseLocations(ProductDefaultWarehouseLocationExportRequestModel model)
         {
             var allDefaultWarehouseLocations = await _productWarehouseLocationRepository.GetAll();
 
@@ -130,15 +132,9 @@ namespace Avalia.Urdal.API.Services
                 allProducts = allProducts.Where(x => x.IsActive == true);
             }
 
-            if (model.WarehouseIds != null && model.WarehouseIds.Any())
+            if (model.ProductIds != null && model.ProductIds.Any())
             {
-                allDefaultWarehouseLocations = allDefaultWarehouseLocations.Where(x => model.WarehouseIds.Contains(x.WarehouseId));
-
-                var productIds = allDefaultWarehouseLocations.Select(x => x.ProductId).ToList();
-                allProducts = allProducts.Where(x => productIds.Contains(x.Id)).ToList();
-
-                var warehouseIds = allDefaultWarehouseLocations.Select(x => x.WarehouseId).ToList();
-                allWarehosues = allWarehosues.Where(x => warehouseIds.Contains(x.Id));
+                allProducts = allProducts.Where(x => model.ProductIds.Contains(x.Id));
             }
 
             var allProductUnits = await _productUnitRepository.GetAll();
@@ -162,7 +158,12 @@ namespace Avalia.Urdal.API.Services
                 } 
                 else
                 {
-                    foreach(var defaultWarehouse in productWarehouseLocations) 
+                    if (model.WarehouseIds != null && model.WarehouseIds.Any())
+                    {
+                        productWarehouseLocations = allDefaultWarehouseLocations.Where(x => model.WarehouseIds.Contains(x.WarehouseId));
+                    }
+
+                    foreach (var defaultWarehouse in productWarehouseLocations) 
                     {
                         var warehouseObj = allWarehosues.FirstOrDefault(x => x.Id == defaultWarehouse.WarehouseId);
                         if (warehouseObj != null)
@@ -739,7 +740,7 @@ namespace Avalia.Urdal.API.Services
 
         private async Task<bool> saveDefaultWarehouseLocationsForProduct(List<ProductDefaultWarehouseLocationReportViewModel> allProductWarehouseLocations)
         {
-
+            // Skip rows without warehouse or location name
             allProductWarehouseLocations = allProductWarehouseLocations.Where(x => !string.IsNullOrEmpty(x.WarehouseName) && !string.IsNullOrEmpty(x.LocationName)).ToList();
 
             var productIds = allProductWarehouseLocations.Select(x => x.ProductId).ToList();
@@ -749,73 +750,77 @@ namespace Avalia.Urdal.API.Services
 
             if (groupedByProduct != null && groupedByProduct.Any())
             {
-                var allWarehosues = await _warehouseRepository.GetAll();
+                var allWarehouses = await _warehouseRepository.GetAll();
                 var allWarehouseLocations = await _warehouseLocationRepository.GetAll();
                 var allProductUnits = await _productUnitRepository.GetAll();
 
-                foreach (var gropuedProduct in groupedByProduct)
+                foreach (var groupedProduct in groupedByProduct)
                 {
-                    var productId = gropuedProduct.Key;
+                    var productId = groupedProduct.Key;
 
-                    var productWarehouseLocationsFromExcel = gropuedProduct.ToList();
+                    var productWarehouseLocationsFromExcel = groupedProduct.ToList();
                     if (productWarehouseLocationsFromExcel != null && productWarehouseLocationsFromExcel.Any())
                     {
-                        // delete the existing records
-                        var productDefaultWarehouseLocations = allDefaultWarehouseLocations.Where(x => x.ProductId == productId);
-                        if (productDefaultWarehouseLocations != null && productDefaultWarehouseLocations.Any())
-                        {
-                            var productDefaultWarehouseLocationIds = productDefaultWarehouseLocations.Select(x => x.Id).ToList();
-
-                            await _productWarehouseLocationRepository.DeleteMultiple(x => productDefaultWarehouseLocationIds.Contains(x.Id));
-                        }
-
-                        var newDefaultWarehouseLoctions = new List<ProductWarehouseLocation>();
+                        // Get existing warehouse locations for this product
+                        var existingProductWarehouseLocations = allDefaultWarehouseLocations.Where(x => x.ProductId == productId).ToList();
 
                         foreach (var productWarehouseLocation in productWarehouseLocationsFromExcel)
                         {
-                            var warehouseObj = allWarehosues.FirstOrDefault(x => x.Name.Trim().ToLower() == productWarehouseLocation.WarehouseName.Trim().ToLower());
+                            var warehouseObj = allWarehouses.FirstOrDefault(x => x.Name.Trim().ToLower() == productWarehouseLocation.WarehouseName.Trim().ToLower());
                             if (warehouseObj != null)
                             {
-                                var loccationObj = allWarehouseLocations.FirstOrDefault(x => x.Name.Trim().ToLower() == productWarehouseLocation.LocationName.Trim().ToLower());
-                                if (loccationObj != null)
+                                var locationObj = allWarehouseLocations.FirstOrDefault(x => x.Name.Trim().ToLower() == productWarehouseLocation.LocationName.Trim().ToLower());
+                                
+                                // Skip if location doesn't exist or doesn't belong to the warehouse
+                                if (locationObj == null || locationObj.WarehouseId != warehouseObj.Id)
                                 {
-                                    if (loccationObj.WarehouseId == warehouseObj.Id)
+                                    continue;
+                                }
+
+                                var unitId = 0;
+
+                                if (!string.IsNullOrEmpty(productWarehouseLocation.UnitName))
+                                {
+                                    var unitObj = allProductUnits.FirstOrDefault(x => x.Name.Trim().ToLower() == productWarehouseLocation.UnitName.Trim().ToLower());
+                                    if (unitObj != null)
                                     {
-                                        var warehouseExists = newDefaultWarehouseLoctions.FirstOrDefault(x => x.ProductId == productId && x.WarehouseId == loccationObj.WarehouseId);
-
-                                        if (warehouseExists == null)
-                                        {
-                                            var newProductWarehouseLocation = new ProductWarehouseLocation
-                                            {
-                                                ProductId = productId,
-                                                WarehouseId = loccationObj.WarehouseId,
-                                                LocationId = loccationObj.Id,
-                                                // MinQty = productWarehouseLocation.MinQty ?? 0,
-                                                // OrderQty = productWarehouseLocation.OrderQty ?? 0
-                                            };
-
-                                            //if (!string.IsNullOrEmpty(productWarehouseLocation.UnitName))
-                                            //{
-                                            //    var unitObj = allProductUnits.FirstOrDefault(x => x.Name.Trim().ToLower() == productWarehouseLocation.UnitName.Trim().ToLower());
-                                            //    if (unitObj != null)
-                                            //    {
-                                            //        newProductWarehouseLocation.UnitId = unitObj.Id;
-                                            //    }
-                                            //}
-
-                                            newProductWarehouseLocation = await _productWarehouseLocationRepository.Add(newProductWarehouseLocation);
-
-                                            newDefaultWarehouseLoctions.Add(newProductWarehouseLocation);
-                                        }
-
+                                        unitId = unitObj.Id;
                                     }
+                                }
+
+                                // Check if warehouse location already exists for this product
+                                var existingWarehouseLocation = existingProductWarehouseLocations.FirstOrDefault(x => x.ProductId == productId && x.WarehouseId == warehouseObj.Id);
+
+                                if (existingWarehouseLocation != null)
+                                {
+                                    // Update existing warehouse location
+                                    existingWarehouseLocation.LocationId = locationObj.Id;
+                                    existingWarehouseLocation.MinQty = productWarehouseLocation.MinQty ?? 0;
+                                    existingWarehouseLocation.OrderQty = productWarehouseLocation.OrderQty ?? 0;
+                                    existingWarehouseLocation.UnitId = unitId;
+
+                                    await _productWarehouseLocationRepository.Update(existingWarehouseLocation);
+                                }
+                                else
+                                {
+                                    // Create new warehouse location
+                                    var newProductWarehouseLocation = new ProductWarehouseLocation
+                                    {
+                                        ProductId = productId,
+                                        WarehouseId = warehouseObj.Id,
+                                        LocationId = locationObj.Id,
+                                        MinQty = productWarehouseLocation.MinQty ?? 0,
+                                        OrderQty = productWarehouseLocation.OrderQty ?? 0,
+                                        UnitId = unitId
+                                    };
+
+                                    await _productWarehouseLocationRepository.Add(newProductWarehouseLocation);
                                 }
                             }
                         }
                     }
                 }
             }
-
 
             return true;
         }
