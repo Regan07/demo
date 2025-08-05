@@ -3083,9 +3083,6 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? StoreSales { get; set; }
         public virtual DateTime? DeliveryDate { get; set; }
         public virtual int? InvoiceTo { get; set; }
-        public virtual int? ServiceContractId { get; set; }
-        public virtual int? DepartmentId { get; set; }
-        public virtual int? FieldOfExpertiseId { get; set; }
         public virtual string CustomerEmail { get; set; }
         public virtual string CustomerPhone { get; set; }
         public virtual string CustomerPhone_Dialcode { get; set; }
