@@ -101,13 +101,6 @@ namespace Avalia.Urdal.BLL.Models
         public List<int> Workflow_Ids { get; set; }
     }
 
-    public class ProductDefaultWarehouseLocationExport_FilterModel
-    {
-        public List<int> WarehouseIds { get; set; }
-        public bool? ActiveOnly { get; set; }
-        public bool? HavingNoWarehouseLocation_ProductsOnly { get; set; }
-    }
-
     public class ProductDefaultWarehouseLocationReportViewModel
     {
         public int ProductId { get; set; }
