@@ -8,6 +8,7 @@ using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Hangfire;
 using Microsoft.Extensions.Configuration;
+using Microsoft.IdentityModel.Tokens;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
@@ -149,8 +150,10 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                 var tokenRenewedConfig = await RenewRefreshToken(uniMicroConfigurationObj);
 
                                 await uniMicroConfigRepo.Update(tokenRenewedConfig);
+                                
+                                string status = tokenRenewedConfig != null && !string.IsNullOrEmpty(tokenRenewedConfig.RefreshToken) ? "success" : "failed";
+                                _loggerManager.LogError($"Unimicro token renewl of tenant: {tenant.Name}, status -> {status}!");
                             }
-
                         } 
                         catch (Exception ex)
                         {
