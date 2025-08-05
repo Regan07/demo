@@ -40,6 +40,7 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddTransient<IEquipmentRecurringHangfireServices, EquipmentRecurringHangfireServices>();
             services.AddTransient<IInspectionRecurringHangfireServices, InspectionRecurringHangfireServices>();
             services.AddTransient<ITimerRecurringJobServices, TimerRecurringJobServices>();
+            services.AddTransient<IUnimicroTokenServices, UnimicroTokenServices>();
 
             services.AddScoped<ITenantServices, TenantServices>();
             services.AddScoped<ITenantOpenServices, TenantOpenServices>();
