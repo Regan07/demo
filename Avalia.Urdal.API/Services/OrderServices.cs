@@ -3008,7 +3008,7 @@ namespace Avalia.Urdal.API.Services
                 }
 
                 // add products to order
-                if (serviceContractObj != null && serviceContractObj.FixedPriceAgreement == true)
+                if (serviceContractObj != null)
                 {
                     var allProducts = await _productsRepository.GetAllWithProjection<DTO_ProductSimplifiedModelWithPriceAndSupplierId>();
                     List<OrderOverview> orderOverviews = await _orderOverviewServices.AddProductsToOrderFromServiceContract((int)newObj.ServiceContractId, newObj.Id, allProducts.ToList(), userId);
@@ -3484,6 +3484,36 @@ namespace Avalia.Urdal.API.Services
                 }
             }
             return true;
+        }
+
+        public async Task<Order> CreateOrderFromServiceContract(ServiceContract obj, int orderTypeId)
+        {
+            var defaultCategory = await _orderCategoriesRepository.GetSingle(x => x.IsDefault == true);
+            var defaultOrderStandard = await _orderStandardRepository.GetSingle(x => x.IsDefault == true);
+            var allCustomers = await _customersRepository.GetAll(); // x => equipmentCustomerIds.Contains(x.Id)
+
+            var defaultCurrency = await _currencyServices.GetDefaultCurrency();
+            var nokCurrency = await _currencyListRepository.GetSingle(x => x.Name == defaultCurrency);
+            if (nokCurrency == null) nokCurrency = new CurrencyList();
+
+            OrderType defaultType = await _orderTypesRepository.GetSingle(x => x.IsDefault == true);
+
+            var orderObj = new Order();
+            orderObj = await mapOrderDefautltFields((int)obj.CustomerId, orderObj, allCustomers, nokCurrency, defaultCategory, defaultOrderStandard, defaultType);
+            orderObj.Name = obj.Name;
+            orderObj.ServiceContractId = obj.Id;
+            orderObj.Responsible_Id = _authServices.GetUserId();
+            var orderState = new OrderStateModel() { state = 2, userid = orderObj.Responsible_Id ?? 0 };
+            orderObj.Responsible_Status = JsonConvert.SerializeObject(orderState);
+            orderObj.Internal_Comments = obj.InternalComment;
+            orderObj.AdminComments = obj.Comment;
+            if (orderTypeId > 0)
+            {
+                orderObj.Type_Id = orderTypeId;
+            }
+
+            var newObj = await CreateOrder(orderObj, 0, 0, "servicecontracts", false);
+            return newObj;
         }
 
         public async Task<Order> CreateOrderFromProject(Project projectObj)
@@ -5217,6 +5247,7 @@ namespace Avalia.Urdal.API.Services
 
 
                         obj.CustomerPhone = customerObj.Phone;
+                        obj.CustomerPhone_Dialcode = customerObj.Phone_Dialcode;
                         obj.CustomerEmail = customerObj.Email;
                         if (customerObj.CurrencyId != null && customerObj.CurrencyId > 0)
                         {
@@ -5245,6 +5276,7 @@ namespace Avalia.Urdal.API.Services
 
                         // payment method
                         obj.PaymentMethod = customerObj.PaymentMethod;
+                        obj.Payment_Term = customerObj.PaymentTerm;
 
                         // invoice rental period
                         obj.RentalInvoicePeriod = customerObj.RentalInvoicePeriod;

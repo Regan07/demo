@@ -1,6 +1,7 @@
 ﻿using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.CustomerPortalModels;
+using Avalia.Urdal.DAL.DigitoolCommonModels;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.Extensions.DependencyInjection;
@@ -30,6 +31,7 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IAdminDBRepository<DigiQuipConfig>, AdminDBRepository<DigiQuipConfig>>();
             services.AddScoped<IAdminDBRepository<TenantApiCredential>, AdminDBRepository<TenantApiCredential>>();
 
+            services.AddScoped<IDigitoolCommonDBRepository<PeppolOffline>, DigitoolCommonDBRepository<PeppolOffline>>();
 
             //customer portal db entities
             services.AddScoped<ICustomerPortalDBRepository<PortalUserLogin>, CustomerPortalDBRepository<PortalUserLogin>>();

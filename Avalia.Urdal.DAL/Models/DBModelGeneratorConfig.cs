@@ -2908,6 +2908,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual decimal? CurrencyExchangeRate { get; set; }
         public virtual string DeliveryTerm { get; set; }
         public virtual int? CustomerContactId { get; set; }
+        public virtual string OtherRef { get; set; }
     }
 
     /// <summary>
@@ -3065,6 +3066,9 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? ServiceContractId { get; set; }
         public virtual int? DepartmentId { get; set; }
         public virtual int? FieldOfExpertiseId { get; set; }
+        public virtual string CustomerEmail { get; set; }
+        public virtual string CustomerPhone { get; set; }
+        public virtual string CustomerPhone_Dialcode { get; set; }
     }
 
     /// <summary>
