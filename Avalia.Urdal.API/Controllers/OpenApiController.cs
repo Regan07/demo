@@ -26,6 +26,8 @@ using Avalia.Urdal.DTO;
 using AutoMapper;
 using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
 using Microsoft.Extensions.DependencyInjection;
+using System.Net.Http;
+using Avalia.Urdal.DAL.DigitoolCommonModels;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -151,12 +153,12 @@ namespace Avalia.Urdal.API.Controllers
                     IDBRepository<Inspection> inspectionRepository = new DBRepository<Inspection>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
                     IDBProcedureRepository dBProcedureRepository = new DBProcedureRepository(configuration, _connectionStringProvider, tenant);
-                    
+
                     DynamicParameters parameters = new DynamicParameters();
                     parameters.Add("@id", equipment.Id);
                     var record = await dBProcedureRepository.GeEquipmentDetailView(parameters);
                     var equipmentObj = record.FirstOrDefault();
-                    
+
                     if (equipmentObj != null)
                     {
                         result = JsonConvert.DeserializeObject<OpenApiEquipmentResponseModel>(JsonConvert.SerializeObject(equipmentObj));
@@ -195,7 +197,7 @@ namespace Avalia.Urdal.API.Controllers
                                                 item.SharePointId = lastInspectionHistory.SharePointId;
                                             }
                                         }
-                                    } 
+                                    }
                                 }
                             }
                         }
@@ -223,7 +225,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
             }
 
-           
+
             if (systemConfig != null)
             {
                 result.Domain_Logo = systemConfig.Logo;
@@ -232,7 +234,7 @@ namespace Avalia.Urdal.API.Controllers
             result.NotUsingSharePoint = tenant.NotUsingSharePoint;
 
             result.HasDocuments = false;
-            
+
             try
             {
                 //
@@ -297,7 +299,7 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
             }
-            
+
             return result;
         }
 
@@ -764,7 +766,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             logger.LogInfo("DATA FROM GPS IS CALLED!");
 
-            
+
             logger.LogInfo("gps data : " + JsonConvert.SerializeObject(Request.Form.AsList()));
 
             return true;
@@ -820,6 +822,94 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<DAL.Models.ChecklistReading> checklistReadingRepo = new DBRepository<DAL.Models.ChecklistReading>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             var results = await checklistReadingRepo.GetMultiple(x => x.ShiftId == shiftid && x.CheckpointId == checkpointid);
             return results.OrderByDescending(x => x.CreatedAt).ToList().FirstOrDefault();
+        }
+        
+        [HttpGet]
+        [Route("peppol_lookup/{orgNumber}")]
+        public async Task<ActionResult<PeppolLookupMatch>> CheckOrganizationExists(
+            [FromServices] IDigitoolCommonDBRepository<PeppolOffline> peppolOfflineRepository,
+            string orgNumber)
+        {
+            // First check offline repository
+            var offlineRecord = peppolOfflineRepository.GetSingle(x => x.OrganizationNumber == orgNumber);
+            if (offlineRecord != null)
+            {
+                // Construct response from offline data matching PeppolLookupMatch format
+                var offlineMatch = new PeppolLookupMatch
+                {
+                    participantID = new PeppolLookupParticipantID
+                    {
+                        scheme = "iso6523-actorid-upis",
+                        value = $"0192:{orgNumber}",
+                        isoffline = true
+                    },
+                    docTypes = new List<PeppolLookupDocType>
+                    {
+                        new PeppolLookupDocType
+                        {
+                            scheme = "busdox-docid-qns",
+                            value = "urn:oasis:names:specification:ubl:schema:xsd:CreditNote-2::CreditNote##urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0::2.1"
+                        },
+                        new PeppolLookupDocType
+                        {
+                            scheme = "busdox-docid-qns",
+                            value = "urn:oasis:names:specification:ubl:schema:xsd:Invoice-2::Invoice##urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0::2.1"
+                        }
+                    },
+                    entities = new List<PeppolLookupEntity>
+                    {
+                        new PeppolLookupEntity
+                        {
+                            name = new List<PeppolLookupName>
+                            {
+                                new PeppolLookupName
+                                {
+                                    name = offlineRecord.OrganizationName
+                                }
+                            },
+                            countryCode = "NO",
+                            regDate = "2021-01-01" // Static valid date since we don't store this
+                        }
+                    }
+                };
+                
+                return offlineMatch;
+            }
+
+            // If not found offline, proceed with live API check
+            var httpClient = new HttpClient();
+            var requestUri = new Uri($"https://directory.peppol.eu/search/1.0/json?q={orgNumber}");
+
+            var response = await httpClient.GetAsync(requestUri);
+
+            if (response.IsSuccessStatusCode)
+            {
+                var result = await response.Content.ReadAsStringAsync();
+                if (!string.IsNullOrEmpty(result))
+                {
+                    var responseObj = JsonConvert.DeserializeObject<PeppolLookupModel>(result);
+                    if (responseObj != null && responseObj.matches != null && responseObj.matches.Any())
+                    {
+                        foreach (var matchobj in responseObj.matches)
+                        {
+                            if (matchobj.docTypes != null && matchobj.docTypes.Any())
+                            {
+                                if (matchobj.docTypes.Any(x => !string.IsNullOrEmpty(x.value) && x.value.ToLower().Contains("poacc:billing")))//if only this term is available in the doctype value, we can consider this.
+                                {
+                                    var match = responseObj.matches.FirstOrDefault(x => !string.IsNullOrEmpty(x.participantID?.value) &&
+                                                x.participantID.value.Contains(':') &&
+                                                x.participantID.value.Split(':').Length == 2 &&
+                                                x.participantID.value.Split(':')[1] == orgNumber);
+
+                                    return match;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            return null;
         }
     }
 }
