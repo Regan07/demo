@@ -1,31 +1,31 @@
-﻿using Avalia.Urdal.BLL.Models;
+﻿using AutoMapper;
+using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
 using Avalia.Urdal.API.Services.Interfaces;
-using System.Threading.Tasks;
-using System;
-using Avalia.Urdal.DAL.Models;
-using OfficeOpenXml;
-using System.IO;
-using Avalia.Urdal.API.Helpers;
-using System.Collections.Generic;
-using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL;
-using Microsoft.Extensions.Configuration;
-using Avalia.Urdal.DTO.Projections;
-using System.Linq;
-using NuGet.Packaging.Signing;
-using System.Globalization;
-using Newtonsoft.Json;
-using System.Xml.Linq;
-using Hangfire;
-using AutoMapper;
-using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 using Avalia.Urdal.DAL.AdminModels;
+using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
+using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DAL.ViewModels;
+using Avalia.Urdal.DTO.Projections;
 using Dapper;
-using Spire.Xls;
-using System.Threading;
+using Hangfire;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Newtonsoft.Json;
+using NuGet.Packaging.Signing;
+using OfficeOpenXml;
+using Spire.Xls;
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Xml.Linq;
 
 namespace Avalia.Urdal.API.Services.HangfireJobs
 {
@@ -68,6 +68,124 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             IAdminDBRepository<Tenant> adminDBRepository = new AdminDBRepository<Tenant>(_configuration);
             var tenantObj = await adminDBRepository.GetSingle(x => x.DBName.ToLower().Trim() == dbName.ToLower().Trim());
             return tenantObj;
+        }
+
+        public async Task<string> ExportEquipmentTypesAsXlsx(string dbName, int userId, string lang)
+        {
+            var tenant = await getTenantByDbName(dbName);
+            if (tenant == null)
+            {
+                return null;
+            }
+
+            IDBRepository<EquipmentType> equipmentTypesRepository = new DBRepository<EquipmentType>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            IDBRepository<EquipmentCategory> equipmentCategoryRepository = new DBRepository<EquipmentCategory>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            IDBRepository<CheckList> checklistsRepository = new DBRepository<CheckList>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            IDBRepository<DAL.Models.Translation> translationsRepository = new DBRepository<DAL.Models.Translation>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+
+            var allEquipmentTypes = await equipmentTypesRepository.GetAll();
+            var allEquipmentCategories = await equipmentCategoryRepository.GetAll();
+            var translations = await translationsRepository.GetAll();
+            var checklists = await checklistsRepository.GetAll();
+
+            string tempDir = CommonHelper.GetTempFolderPath();
+            string filePath = tempDir + $"EquipmentType_Export_{DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss")}.xlsx";
+            FileInfo file = new FileInfo(filePath);
+            using (ExcelPackage package = new ExcelPackage(file))
+            {
+                // add a new worksheet to the empty workbook
+                ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("Rapport");
+                int row = 2;
+                int columnIndex = 0;
+
+                //headers
+                // A
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "Id";
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+                // B
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.name", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+                // C
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.order.category", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+
+                // D
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.checklist", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+
+                // E
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.isActive", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+
+                // E
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.isDefault", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+
+                // E
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.hasRelatedEquipment", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+
+                if (allEquipmentTypes != null && allEquipmentTypes.Any())
+                {
+                    // Populate data rows
+                    foreach (var equipmentType in allEquipmentTypes)
+                    {
+                        row++;
+                        columnIndex = 0;
+
+                        // A - Id
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentType.Id;
+                        columnIndex++;
+
+                        // B - Name
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentType.Name ?? string.Empty;
+                        columnIndex++;
+
+                        // C - Category
+                        var categoryName = string.Empty;
+                        if (equipmentType.CategoryId.HasValue)
+                        {
+                            var category = allEquipmentCategories.FirstOrDefault(x => x.Id == equipmentType.CategoryId.Value);
+                            categoryName = category?.Name ?? string.Empty;
+                        }
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = categoryName;
+                        columnIndex++;
+
+                        // D - Checklist
+                        var checklistName = string.Empty;
+                        if (equipmentType.DefaultChecklistId.HasValue)
+                        {
+                            var checklist = checklists.FirstOrDefault(x => x.Id == equipmentType.DefaultChecklistId.Value);
+                            checklistName = checklist?.Name ?? string.Empty;
+                        }
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = checklistName;
+                        columnIndex++;
+
+                        // E - IsActive
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentType.IsActive?.ToString() ?? "False";
+                        columnIndex++;
+
+                        // F - IsDefault
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentType.IsDefault?.ToString() ?? "False";
+                        columnIndex++;
+
+                        // G - HasParts
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentType.HasParts?.ToString() ?? "False";
+                        columnIndex++;
+                    }
+                }
+            }
+
+
+            var fileName = Path.GetFileName(filePath);
+            return fileName;
         }
 
         public async Task<ProductExportResultModel> ExportEquipmentsAsXlsx(string dbName, EquipmentPaginationRequest paginationRequest, int userId, string lang)
