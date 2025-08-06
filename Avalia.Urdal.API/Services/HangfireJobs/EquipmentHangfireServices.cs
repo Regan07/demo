@@ -181,8 +181,557 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                         columnIndex++;
                     }
                 }
+
+                // Auto-fit columns
+                for (int i = 1; i <= 7; i++)
+                {
+                    worksheet.Column(i).AutoFit();
+                }
+
+                package.Save();
             }
 
+            var fileName = Path.GetFileName(filePath);
+            return fileName;
+        }
+
+        public async Task<string> ExportEquipmentCategoriesAsXlsx(string dbName, int userId, string lang)
+        {
+            var tenant = await getTenantByDbName(dbName);
+            if (tenant == null)
+            {
+                return null;
+            }
+
+            IDBRepository<EquipmentCategory> equipmentCategoryRepository = new DBRepository<EquipmentCategory>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            IDBRepository<DAL.Models.Translation> translationsRepository = new DBRepository<DAL.Models.Translation>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+
+            var allEquipmentCategories = await equipmentCategoryRepository.GetAll();
+            var translations = await translationsRepository.GetAll();
+
+            string tempDir = CommonHelper.GetTempFolderPath();
+            string filePath = tempDir + $"EquipmentCategory_Export_{DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss")}.xlsx";
+            FileInfo file = new FileInfo(filePath);
+            using (ExcelPackage package = new ExcelPackage(file))
+            {
+                // add a new worksheet to the empty workbook
+                ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("Rapport");
+                int row = 2;
+                int columnIndex = 0;
+
+                //headers
+                // A
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "Id";
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+                // B
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.name", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+                // C
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.isActive", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+                // D
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.isDefault", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+
+                if (allEquipmentCategories != null && allEquipmentCategories.Any())
+                {
+                    // Populate data rows
+                    foreach (var category in allEquipmentCategories)
+                    {
+                        row++;
+                        columnIndex = 0;
+
+                        // A - Id
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = category.Id;
+                        columnIndex++;
+
+                        // B - Name
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = category.Name ?? string.Empty;
+                        columnIndex++;
+
+                        // C - IsActive
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = category.IsActive?.ToString() ?? "False";
+                        columnIndex++;
+
+                        // D - IsDefault
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = category.IsDefault?.ToString() ?? "False";
+                        columnIndex++;
+                    }
+                }
+
+                // Auto-fit columns
+                for (int i = 1; i <= 4; i++)
+                {
+                    worksheet.Column(i).AutoFit();
+                }
+
+                package.Save();
+            }
+
+            var fileName = Path.GetFileName(filePath);
+            return fileName;
+        }
+
+        public async Task<string> ExportEquipmentModelsAsXlsx(string dbName, int userId, string lang)
+        {
+            var tenant = await getTenantByDbName(dbName);
+            if (tenant == null)
+            {
+                return null;
+            }
+
+            IDBRepository<EquipmentModel> equipmentModelRepository = new DBRepository<EquipmentModel>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            IDBRepository<EquipmentFabricate> equipmentFabricateRepository = new DBRepository<EquipmentFabricate>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            IDBRepository<DAL.Models.Translation> translationsRepository = new DBRepository<DAL.Models.Translation>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+
+            var allEquipmentModels = await equipmentModelRepository.GetAll();
+            var allEquipmentFabricates = await equipmentFabricateRepository.GetAll();
+            var translations = await translationsRepository.GetAll();
+
+            string tempDir = CommonHelper.GetTempFolderPath();
+            string filePath = tempDir + $"EquipmentModel_Export_{DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss")}.xlsx";
+            FileInfo file = new FileInfo(filePath);
+            using (ExcelPackage package = new ExcelPackage(file))
+            {
+                // add a new worksheet to the empty workbook
+                ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("Rapport");
+                int row = 2;
+                int columnIndex = 0;
+
+                //headers
+                // A
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "Id";
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+                // B
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.name", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+                // C
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.producer", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+                // D
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.position", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+                // E
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.isActive", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+                // F
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.isDefault", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+
+                if (allEquipmentModels != null && allEquipmentModels.Any())
+                {
+                    // Populate data rows
+                    foreach (var model in allEquipmentModels)
+                    {
+                        row++;
+                        columnIndex = 0;
+
+                        // A - Id
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = model.Id;
+                        columnIndex++;
+
+                        // B - Name
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = model.Name ?? string.Empty;
+                        columnIndex++;
+
+                        // C - Fabricate
+                        var fabricateName = string.Empty;
+                        if (model.FabricateId.HasValue)
+                        {
+                            var fabricate = allEquipmentFabricates.FirstOrDefault(x => x.Id == model.FabricateId.Value);
+                            fabricateName = fabricate?.Name ?? string.Empty;
+                        }
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = fabricateName;
+                        columnIndex++;
+
+                        // D - Position
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = model.Position?.ToString() ?? string.Empty;
+                        columnIndex++;
+
+                        // E - IsActive
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = model.IsActive?.ToString() ?? "False";
+                        columnIndex++;
+
+                        // F - IsDefault
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = model.IsDefault?.ToString() ?? "False";
+                        columnIndex++;
+                    }
+                }
+
+                // Auto-fit columns
+                for (int i = 1; i <= 6; i++)
+                {
+                    worksheet.Column(i).AutoFit();
+                }
+
+                package.Save();
+            }
+
+            var fileName = Path.GetFileName(filePath);
+            return fileName;
+        }
+
+        public async Task<string> ExportEquipmentFabricatesAsXlsx(string dbName, int userId, string lang)
+        {
+            var tenant = await getTenantByDbName(dbName);
+            if (tenant == null)
+            {
+                return null;
+            }
+
+            IDBRepository<EquipmentFabricate> equipmentFabricateRepository = new DBRepository<EquipmentFabricate>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            IDBRepository<DAL.Models.Translation> translationsRepository = new DBRepository<DAL.Models.Translation>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+
+            var allEquipmentFabricates = await equipmentFabricateRepository.GetAll();
+            var translations = await translationsRepository.GetAll();
+
+            string tempDir = CommonHelper.GetTempFolderPath();
+            string filePath = tempDir + $"EquipmentFabricate_Export_{DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss")}.xlsx";
+            FileInfo file = new FileInfo(filePath);
+            using (ExcelPackage package = new ExcelPackage(file))
+            {
+                // add a new worksheet to the empty workbook
+                ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("Rapport");
+                int row = 2;
+                int columnIndex = 0;
+
+                //headers
+                // A
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "Id";
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+                // B
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.name", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+                // C
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.position", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+                // D
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.isActive", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+                // E
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.isDefault", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+
+                if (allEquipmentFabricates != null && allEquipmentFabricates.Any())
+                {
+                    // Populate data rows
+                    foreach (var fabricate in allEquipmentFabricates)
+                    {
+                        row++;
+                        columnIndex = 0;
+
+                        // A - Id
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = fabricate.Id;
+                        columnIndex++;
+
+                        // B - Name
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = fabricate.Name ?? string.Empty;
+                        columnIndex++;
+
+                        // C - Position
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = fabricate.Position?.ToString() ?? string.Empty;
+                        columnIndex++;
+
+                        // D - IsActive
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = fabricate.IsActive?.ToString() ?? "False";
+                        columnIndex++;
+
+                        // E - IsDefault
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = fabricate.IsDefault?.ToString() ?? "False";
+                        columnIndex++;
+                    }
+                }
+
+                // Auto-fit columns
+                for (int i = 1; i <= 5; i++)
+                {
+                    worksheet.Column(i).AutoFit();
+                }
+
+                package.Save();
+            }
+
+            var fileName = Path.GetFileName(filePath);
+            return fileName;
+        }
+
+        public async Task<string> ExportEquipmentAreasAsXlsx(string dbName, int userId, string lang)
+        {
+            var tenant = await getTenantByDbName(dbName);
+            if (tenant == null)
+            {
+                return null;
+            }
+
+            IDBRepository<EquipmentArea> equipmentAreaRepository = new DBRepository<EquipmentArea>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            IDBRepository<DAL.Models.Translation> translationsRepository = new DBRepository<DAL.Models.Translation>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+
+            var allEquipmentAreas = await equipmentAreaRepository.GetAll();
+            var translations = await translationsRepository.GetAll();
+
+            string tempDir = CommonHelper.GetTempFolderPath();
+            string filePath = tempDir + $"EquipmentArea_Export_{DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss")}.xlsx";
+            FileInfo file = new FileInfo(filePath);
+            using (ExcelPackage package = new ExcelPackage(file))
+            {
+                // add a new worksheet to the empty workbook
+                ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("Rapport");
+                int row = 2;
+                int columnIndex = 0;
+
+                //headers
+                // A
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "Id";
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+                // B
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.name", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+                // C
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.responsible", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+                // D
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.isActive", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+                // E
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.isDefault", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+
+                if (allEquipmentAreas != null && allEquipmentAreas.Any())
+                {
+                    // Populate data rows
+                    foreach (var area in allEquipmentAreas)
+                    {
+                        row++;
+                        columnIndex = 0;
+
+                        // A - Id
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = area.Id;
+                        columnIndex++;
+
+                        // B - Name
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = area.Name ?? string.Empty;
+                        columnIndex++;
+
+                        // C - Responsible
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = area.Responsible ?? string.Empty;
+                        columnIndex++;
+
+                        // D - IsActive
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = area.IsActive?.ToString() ?? "False";
+                        columnIndex++;
+
+                        // E - IsDefault
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = area.IsDefault?.ToString() ?? "False";
+                        columnIndex++;
+                    }
+                }
+
+                // Auto-fit columns
+                for (int i = 1; i <= 5; i++)
+                {
+                    worksheet.Column(i).AutoFit();
+                }
+
+                package.Save();
+            }
+
+            var fileName = Path.GetFileName(filePath);
+            return fileName;
+        }
+
+        public async Task<string> ExportRefrigerantsAsXlsx(string dbName, int userId, string lang)
+        {
+            var tenant = await getTenantByDbName(dbName);
+            if (tenant == null)
+            {
+                return null;
+            }
+
+            IDBRepository<Refrigerant> refrigerantRepository = new DBRepository<Refrigerant>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            IDBRepository<DAL.Models.Translation> translationsRepository = new DBRepository<DAL.Models.Translation>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+
+            var allRefrigerants = await refrigerantRepository.GetAll();
+            var translations = await translationsRepository.GetAll();
+
+            string tempDir = CommonHelper.GetTempFolderPath();
+            string filePath = tempDir + $"Refrigerant_Export_{DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss")}.xlsx";
+            FileInfo file = new FileInfo(filePath);
+            using (ExcelPackage package = new ExcelPackage(file))
+            {
+                // add a new worksheet to the empty workbook
+                ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("Rapport");
+                int row = 2;
+                int columnIndex = 0;
+
+                //headers
+                // A
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "Id";
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+                // B
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.name", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+                // C
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.GWP", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+                // D
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.position", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+                // E
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.isActive", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+                // F
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.isDefault", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+
+                if (allRefrigerants != null && allRefrigerants.Any())
+                {
+                    // Populate data rows
+                    foreach (var refrigerant in allRefrigerants)
+                    {
+                        row++;
+                        columnIndex = 0;
+
+                        // A - Id
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = refrigerant.Id;
+                        columnIndex++;
+
+                        // B - Name
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = refrigerant.Name ?? string.Empty;
+                        columnIndex++;
+
+                        // C - GWP
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = refrigerant.GWP?.ToString() ?? string.Empty;
+                        columnIndex++;
+
+                        // D - Position
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = refrigerant.Position?.ToString() ?? string.Empty;
+                        columnIndex++;
+
+                        // E - IsActive
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = refrigerant.IsActive?.ToString() ?? "False";
+                        columnIndex++;
+
+                        // F - IsDefault
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = refrigerant.IsDefault?.ToString() ?? "False";
+                        columnIndex++;
+                    }
+                }
+
+                // Auto-fit columns
+                for (int i = 1; i <= 6; i++)
+                {
+                    worksheet.Column(i).AutoFit();
+                }
+
+                package.Save();
+            }
+
+            var fileName = Path.GetFileName(filePath);
+            return fileName;
+        }
+
+        public async Task<string> ExportEquipmentStatusListAsXlsx(string dbName, int userId, string lang)
+        {
+            var tenant = await getTenantByDbName(dbName);
+            if (tenant == null)
+            {
+                return null;
+            }
+
+            IDBRepository<EquipmentStatusList> equipmentStatusRepository = new DBRepository<EquipmentStatusList>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            IDBRepository<DAL.Models.Translation> translationsRepository = new DBRepository<DAL.Models.Translation>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+
+            var allEquipmentStatuses = await equipmentStatusRepository.GetAll();
+            var translations = await translationsRepository.GetAll();
+
+            string tempDir = CommonHelper.GetTempFolderPath();
+            string filePath = tempDir + $"EquipmentStatusList_Export_{DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss")}.xlsx";
+            FileInfo file = new FileInfo(filePath);
+            using (ExcelPackage package = new ExcelPackage(file))
+            {
+                // add a new worksheet to the empty workbook
+                ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("Rapport");
+                int row = 2;
+                int columnIndex = 0;
+
+                //headers
+                // A
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "Id";
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+                // B
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.name", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+                // C
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.isActive", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+                // D
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.isDefault", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+
+                if (allEquipmentStatuses != null && allEquipmentStatuses.Any())
+                {
+                    // Populate data rows
+                    foreach (var status in allEquipmentStatuses)
+                    {
+                        row++;
+                        columnIndex = 0;
+
+                        // A - Id
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = status.Id;
+                        columnIndex++;
+
+                        // B - Name
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = status.Name ?? string.Empty;
+                        columnIndex++;
+
+                        // C - IsActive
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = status.IsActive?.ToString() ?? "False";
+                        columnIndex++;
+
+                        // D - IsDefault
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = status.IsDefault?.ToString() ?? "False";
+                        columnIndex++;
+                    }
+                }
+
+                // Auto-fit columns
+                for (int i = 1; i <= 4; i++)
+                {
+                    worksheet.Column(i).AutoFit();
+                }
+
+                package.Save();
+            }
 
             var fileName = Path.GetFileName(filePath);
             return fileName;
