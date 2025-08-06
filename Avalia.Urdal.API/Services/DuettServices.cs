@@ -43,6 +43,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<User> _userRepository;
         private readonly IDBRepository<Department> _departmentRepository;
         private readonly IDBRepository<Project> _projectRepository;
+        private readonly IDBRepository<OrderOverview> _orderOverviewRepository;
         private readonly ICurrencyServices _currencyServices;
 
         private readonly string _duettApiVersion = "v2";
@@ -72,6 +73,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<User> userRepository,
             IDBRepository<Department> departmentRepository,
             IDBRepository<Project> projectRepository,
+            IDBRepository<OrderOverview> orderOverviewRepository,
             ICurrencyServices currencyServices
             )
         {
@@ -98,6 +100,7 @@ namespace Avalia.Urdal.API.Services
             _userRepository = userRepository;
             _departmentRepository = departmentRepository;
             _projectRepository = projectRepository;
+            _orderOverviewRepository = orderOverviewRepository;
             _currencyServices = currencyServices;
         }
 
@@ -719,32 +722,200 @@ namespace Avalia.Urdal.API.Services
             return config;
         }
         
-        private Task<List<DuettOrderLine>> MapOrderLines(Order order)
+        /// <summary>
+        /// Maps OrderOverview records to DuettOrderLine format for syncing with Duett API
+        /// This method handles product synchronization, pricing, tax calculation, and field mapping
+        /// </summary>
+        /// <param name="order">The order containing the order lines to map</param>
+        /// <returns>List of DuettOrderLine objects ready for API submission</returns>
+        private async Task<List<DuettOrderLine>> MapOrderLines(Order order)
         {
-            // This is a placeholder implementation - you'll need to define the proper structure
-            // based on your OrderLine entity and Duett API requirements
-            var orderLines = new List<DuettOrderLine>();
+            var duettOrderLines = new List<DuettOrderLine>();
+            
+            try
+            {
+                // Get all order lines for this order
+                var orderLines = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == order.Id);
+                
+                if (orderLines == null || !orderLines.Any())
+                {
+                    return duettOrderLines; // Return empty list if no order lines
+                }
 
-            // Example implementation - adjust based on your actual Order entity structure
-            // if (order.OrderLines != null)
-            // {
-            //     foreach (var line in order.OrderLines)
-            //     {
-            //         orderLines.Add(new DuettOrderLine
-            //         {
-            //             key = line.ProductCode,
-            //             name = line.Description,
-            //             countAgreed = line.Quantity,
-            //             salesPrice = line.UnitPrice,
-            //             lineType = "normal",
-            //             unit = "stk", // Default unit
-            //             taxSaleId = "vat" // Default tax
-            //         });
-            //     }
-            // }
-
-            return Task.FromResult(orderLines);
+                foreach (var orderLine in orderLines.Where(x => !x.Is_Excluded.GetValueOrDefault()))
+                {
+                    try
+                    {
+                        var duettOrderLine = new DuettOrderLine();
+                        
+                        // Basic line information
+                        duettOrderLine.name = !string.IsNullOrEmpty(orderLine.Description) ? orderLine.Description : orderLine.Number;
+                        duettOrderLine.countAgreed = orderLine.Qty ?? 0;
+                        duettOrderLine.countDimension = 1; // Default dimension multiplier
+                        duettOrderLine.discountValue = orderLine.Discount ?? 0;
+                        
+                        // Set line type - determine from entry type or product type
+                        duettOrderLine.lineType = DetermineLineType(orderLine);
+                        
+                        // Handle product-related fields
+                        await HandleProductFields(duettOrderLine, orderLine);
+                        
+                        // Set pricing
+                        duettOrderLine.salesPrice = orderLine.Base_Price ?? 0;
+                        duettOrderLine.unitCostPrice = orderLine.Net_Price;
+                        
+                        // Set tax information
+                        duettOrderLine.taxSaleId = DetermineTaxSaleId(orderLine);
+                        
+                        // Handle delivery date (use order delivery date if line doesn't have specific date)
+                        duettOrderLine.deliveryDate = order.EndDate;
+                        
+                        // Handle master line relationships (for packages/bundles)
+                        if (orderLine.Parent_Row.HasValue && orderLine.Parent_Row > 0)
+                        {
+                            duettOrderLine.masterLineId = orderLine.Parent_Row.Value;
+                        }
+                        
+                        // Set unit from product if available
+                        if (orderLine.Unit_Id.HasValue)
+                        {
+                            var unit = await _productUnitRepository.GetById(orderLine.Unit_Id.Value);
+                            if (unit != null)
+                            {
+                                duettOrderLine.unit = unit.Name;
+                            }
+                        }
+                        
+                        // Calculate net coverage if cost price is available
+                        if (orderLine.Cost.HasValue && orderLine.Net_Price.HasValue)
+                        {
+                            var totalCost = orderLine.Cost.Value * (orderLine.Qty ?? 1);
+                            var totalSales = orderLine.Net_Price.Value * (orderLine.Qty ?? 1);
+                            duettOrderLine.netCoverage = totalSales - totalCost;
+                        }
+                        
+                        duettOrderLines.Add(duettOrderLine);
+                    }
+                    catch (Exception ex)
+                    {
+                        // Log the error but continue processing other lines
+                        _logger.LogError($"Error mapping order line {orderLine.Id}: {ex.Message}");
+                    }
+                }
+                
+                return duettOrderLines;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError($"Error mapping order lines for order {order.Id}: {ex.Message}");
+                throw new Exception($"Failed to map order lines: {ex.Message}", ex);
+            }
         }
 
-    }
+        /// <summary>
+        /// Determines the appropriate line type based on the order line characteristics
+        /// </summary>
+        private string DetermineLineType(OrderOverview orderLine)
+        {
+            // Check if it's an hour/service entry
+            if (orderLine.Is_Hour_Or_UsedProduct.GetValueOrDefault())
+            {
+                return "normal"; // Hours are typically treated as normal articles
+            }
+            
+            // Check entry type - this might correspond to different line types in your system
+            // You may need to adjust this based on your business logic
+            switch (orderLine.Entry_Type)
+            {
+                case 1: // Assuming 1 = Products
+                    return "normal";
+                case 2: // Assuming 2 = Hours/Services  
+                    return "normal";
+                case 3: // Assuming 3 = Text lines
+                    return "normal"; // Duett might handle this differently
+                default:
+                    return "normal";
+            }
+        }
+
+        /// <summary>
+        /// Handles product-related fields including article ID and product synchronization
+        /// </summary>
+        private async Task HandleProductFields(DuettOrderLine duettOrderLine, OrderOverview orderLine)
+        {
+            // If there's a product associated with this order line
+            if (orderLine.Product_Id.HasValue && orderLine.Product_Id > 0)
+            {
+                var product = await _productsRepository.GetById(orderLine.Product_Id.Value);
+                if (product != null)
+                {
+                    // Set article number/key
+                    duettOrderLine.key = product.Number;
+                    
+                    // Ensure product is synced to Duett and get article ID
+                    if (product.Duett_Id == null || product.Duett_Id == 0)
+                    {
+                        // Sync product to Duett first
+                        try
+                        {
+                            var syncedProduct = await SyncProduct(product);
+                            if (syncedProduct != null && syncedProduct.id > 0)
+                            {
+                                product.Duett_Id = syncedProduct.id;
+                                await _productsRepository.Update(product);
+                                duettOrderLine.articleId = syncedProduct.id;
+                            }
+                        }
+                        catch (Exception ex)
+                        {
+                            _logger.LogInfo($"Failed to sync product {product.Id} to Duett: {ex.Message}");
+                            // Continue without article ID - use manual entry
+                        }
+                    }
+                    else
+                    {
+                        duettOrderLine.articleId = (int?)product.Duett_Id;
+                    }
+                    
+                    // Use product name if order line description is empty
+                    if (string.IsNullOrEmpty(duettOrderLine.name))
+                    {
+                        duettOrderLine.name = product.Name;
+                    }
+                }
+            }
+            else
+            {
+                // No product - this is a manual/text entry
+                duettOrderLine.key = orderLine.Number; // Use order line number as key
+            }
+        }
+
+        /// <summary>
+        /// Determines the appropriate tax sale ID based on VAT settings
+        /// </summary>
+        private string DetermineTaxSaleId(OrderOverview orderLine)
+        {
+            // Check if this is a tax row or has VAT
+            if (orderLine.IsTaxRow.GetValueOrDefault())
+            {
+                return "noVat"; // Tax rows themselves don't have VAT
+            }
+            
+            // Check VAT amount to determine tax type
+            var vatAmount = orderLine.Vat ?? 0;
+            
+            if (vatAmount == 0)
+            {
+                return "noVat"; // No VAT
+            }
+            else if (vatAmount > 0)
+            {
+                // You might need to implement more sophisticated VAT rate detection
+                // based on your business rules (e.g., food = 15%, low = 12%, normal = 25% in Norway)
+                return "vat"; // Standard VAT rate
+            }
+            
+            return "vat"; // Default to VAT
+        }    }
 }
