@@ -240,7 +240,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
 
                 // Auto-fit columns
-                for (int i = 1; i <= 4; i++)
+                for (int i = 1; i <= columnIndex; i++)
                 {
                     worksheet.Column(i).AutoFit();
                 }
