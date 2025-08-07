@@ -70,130 +70,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             return tenantObj;
         }
 
-        public async Task<string> ExportEquipmentTypesAsXlsx(string dbName, int userId, string lang)
-        {
-            var tenant = await getTenantByDbName(dbName);
-            if (tenant == null)
-            {
-                return null;
-            }
-
-            IDBRepository<EquipmentType> equipmentTypesRepository = new DBRepository<EquipmentType>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-            IDBRepository<EquipmentCategory> equipmentCategoryRepository = new DBRepository<EquipmentCategory>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-            IDBRepository<CheckList> checklistsRepository = new DBRepository<CheckList>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-            IDBRepository<DAL.Models.Translation> translationsRepository = new DBRepository<DAL.Models.Translation>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-
-            var allEquipmentTypes = await equipmentTypesRepository.GetAll();
-            var allEquipmentCategories = await equipmentCategoryRepository.GetAll();
-            var translations = await translationsRepository.GetAll();
-            var checklists = await checklistsRepository.GetAll();
-
-            string tempDir = CommonHelper.GetTempFolderPath();
-            string filePath = tempDir + $"EquipmentType_Export_{DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss")}.xlsx";
-            FileInfo file = new FileInfo(filePath);
-            using (ExcelPackage package = new ExcelPackage(file))
-            {
-                // add a new worksheet to the empty workbook
-                ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("Rapport");
-                int row = 2;
-                int columnIndex = 0;
-
-                //headers
-                // A
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "Id";
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                columnIndex++;
-                // B
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.name", lang, translations);
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                columnIndex++;
-                // C
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.order.category", lang, translations);
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                columnIndex++;
-
-                // D
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.checklist", lang, translations);
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                columnIndex++;
-
-                // E
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.isActive", lang, translations);
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                columnIndex++;
-
-                // E
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.isDefault", lang, translations);
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                columnIndex++;
-
-                // E
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.hasRelatedEquipment", lang, translations);
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                columnIndex++;
-
-                if (allEquipmentTypes != null && allEquipmentTypes.Any())
-                {
-                    // Populate data rows
-                    foreach (var equipmentType in allEquipmentTypes)
-                    {
-                        row++;
-                        columnIndex = 0;
-
-                        // A - Id
-                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentType.Id;
-                        columnIndex++;
-
-                        // B - Name
-                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentType.Name ?? string.Empty;
-                        columnIndex++;
-
-                        // C - Category
-                        var categoryName = string.Empty;
-                        if (equipmentType.CategoryId.HasValue)
-                        {
-                            var category = allEquipmentCategories.FirstOrDefault(x => x.Id == equipmentType.CategoryId.Value);
-                            categoryName = category?.Name ?? string.Empty;
-                        }
-                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = categoryName;
-                        columnIndex++;
-
-                        // D - Checklist
-                        var checklistName = string.Empty;
-                        if (equipmentType.DefaultChecklistId.HasValue)
-                        {
-                            var checklist = checklists.FirstOrDefault(x => x.Id == equipmentType.DefaultChecklistId.Value);
-                            checklistName = checklist?.Name ?? string.Empty;
-                        }
-                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = checklistName;
-                        columnIndex++;
-
-                        // E - IsActive
-                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentType.IsActive?.ToString() ?? "False";
-                        columnIndex++;
-
-                        // F - IsDefault
-                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentType.IsDefault?.ToString() ?? "False";
-                        columnIndex++;
-
-                        // G - HasParts
-                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentType.HasParts?.ToString() ?? "False";
-                        columnIndex++;
-                    }
-                }
-
-                // Auto-fit columns
-                for (int i = 1; i <= 7; i++)
-                {
-                    worksheet.Column(i).AutoFit();
-                }
-
-                package.Save();
-            }
-
-            var fileName = Path.GetFileName(filePath);
-            return fileName;
-        }
+        
 
         public async Task<string> ExportEquipmentCategoriesAsXlsx(string dbName, int userId, string lang)
         {
@@ -216,7 +93,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             {
                 // add a new worksheet to the empty workbook
                 ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("Rapport");
-                int row = 2;
+                int row = 1;
                 int columnIndex = 0;
 
                 //headers
@@ -299,7 +176,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             {
                 // add a new worksheet to the empty workbook
                 ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("Rapport");
-                int row = 2;
+                int row = 1;
                 int columnIndex = 0;
 
                 //headers
@@ -402,7 +279,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             {
                 // add a new worksheet to the empty workbook
                 ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("Rapport");
-                int row = 2;
+                int row = 1;
                 int columnIndex = 0;
 
                 //headers
@@ -491,7 +368,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             {
                 // add a new worksheet to the empty workbook
                 ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("Rapport");
-                int row = 2;
+                int row = 1;
                 int columnIndex = 0;
 
                 //headers
@@ -580,7 +457,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             {
                 // add a new worksheet to the empty workbook
                 ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("Rapport");
-                int row = 2;
+                int row = 1;
                 int columnIndex = 0;
 
                 //headers
@@ -677,7 +554,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             {
                 // add a new worksheet to the empty workbook
                 ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("Rapport");
-                int row = 2;
+                int row = 1;
                 int columnIndex = 0;
 
                 //headers
@@ -744,8 +621,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             var tenant = await getTenantByDbName(dbName);
             if (tenant != null)
             {
-                var equipmentTypes = ExtractEquipmentTypesFromExcel(filePath);
-                await importEquipmentTypes(tenant, equipmentTypes);
+                
             }
         }
 
@@ -809,44 +685,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             }
         }
 
-        private List<EquipmentType> ExtractEquipmentTypesFromExcel(string filePath)
-        {
-            List<EquipmentType> models = new List<EquipmentType>();
-            FileInfo file = new FileInfo(filePath);
-            using (ExcelPackage package = new ExcelPackage(file))
-            {
-                var workSheet = package.Workbook.Worksheets[0];
-                var cells = workSheet.Cells;
-                bool read = true;
-                int row = 2; // Start from row 2 (skip header)
-
-                while (read)
-                {
-                    var idValue = cells[$"A{row}"].Text;
-                    var name = cells[$"B{row}"].Text;
-
-                    if (!string.IsNullOrEmpty(name))
-                    {
-                        EquipmentType model = new EquipmentType();
-                        
-                        model.Id = CommonHelper.ParseStringToInt(idValue);
-
-                        model.Name = name;
-                        model.IsActive = CommonHelper.ParseStringToBoolean(cells[$"C{row}"].Text);
-                        model.IsDefault = CommonHelper.ParseStringToBoolean(cells[$"D{row}"].Text);
-                        model.HasParts = CommonHelper.ParseStringToBoolean(cells[$"E{row}"].Text);
-
-                        models.Add(model);
-                    }
-                    else
-                    {
-                        read = false;
-                    }
-                    row++;
-                }
-            }
-            return models;
-        }
+        
 
         private List<EquipmentCategory> ExtractEquipmentCategoriesFromExcel(string filePath)
         {
@@ -857,18 +696,18 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 var workSheet = package.Workbook.Worksheets[0];
                 var cells = workSheet.Cells;
                 bool read = true;
-                int row = 2; // Start from row 2 (skip header)
+                int row = 1; // Start from row 2 (skip header)
 
                 while (read)
                 {
-                    var idValue = cells[$"A{row}"].Text;
+                    row++;
                     var name = cells[$"B{row}"].Text;
 
                     if (!string.IsNullOrEmpty(name))
                     {
                         EquipmentCategory model = new EquipmentCategory();
                         
-                        model.Id = CommonHelper.ParseStringToInt(idValue);
+                        model.Id = CommonHelper.ParseStringToInt(cells[$"A{row}"].Text);
 
                         model.Name = name;
                         model.IsActive = CommonHelper.ParseStringToBoolean(cells[$"C{row}"].Text);
@@ -880,7 +719,6 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     {
                         read = false;
                     }
-                    row++;
                 }
             }
             return models;
@@ -895,18 +733,18 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 var workSheet = package.Workbook.Worksheets[0];
                 var cells = workSheet.Cells;
                 bool read = true;
-                int row = 2; // Start from row 2 (skip header)
+                int row = 1; // Start from row 2 (skip header)
 
                 while (read)
                 {
-                    var idValue = cells[$"A{row}"].Text;
+                    row++;
                     var name = cells[$"B{row}"].Text;
 
                     if (!string.IsNullOrEmpty(name))
                     {
                         EquipmentModel model = new EquipmentModel();
                         
-                        model.Id = CommonHelper.ParseStringToInt(idValue);
+                        model.Id = CommonHelper.ParseStringToInt(cells[$"A{row}"].Text);
 
                         model.Name = name;
                         
@@ -923,7 +761,6 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     {
                         read = false;
                     }
-                    row++;
                 }
             }
             return models;
@@ -938,18 +775,18 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 var workSheet = package.Workbook.Worksheets[0];
                 var cells = workSheet.Cells;
                 bool read = true;
-                int row = 2; // Start from row 2 (skip header)
+                int row = 1; // Start from row 2 (skip header)
 
                 while (read)
                 {
-                    var idValue = cells[$"A{row}"].Text;
+                    row++;
                     var name = cells[$"B{row}"].Text;
 
                     if (!string.IsNullOrEmpty(name))
                     {
                         EquipmentFabricate model = new EquipmentFabricate();
                         
-                        model.Id = CommonHelper.ParseStringToInt(idValue);
+                        model.Id = CommonHelper.ParseStringToInt(cells[$"A{row}"].Text);
 
                         model.Name = name;
                         
@@ -964,7 +801,6 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     {
                         read = false;
                     }
-                    row++;
                 }
             }
             return models;
@@ -979,18 +815,18 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 var workSheet = package.Workbook.Worksheets[0];
                 var cells = workSheet.Cells;
                 bool read = true;
-                int row = 2; // Start from row 2 (skip header)
+                int row = 1; // Start from row 2 (skip header)
 
                 while (read)
                 {
-                    var idValue = cells[$"A{row}"].Text;
+                    row++;
                     var name = cells[$"B{row}"].Text;
 
                     if (!string.IsNullOrEmpty(name))
                     {
                         EquipmentArea model = new EquipmentArea();
                         
-                        model.Id = CommonHelper.ParseStringToInt(idValue);
+                        model.Id = CommonHelper.ParseStringToInt(cells[$"A{row}"].Text);
 
                         model.Name = name;
                         model.Responsible = cells[$"C{row}"].Text;
@@ -1003,7 +839,6 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     {
                         read = false;
                     }
-                    row++;
                 }
             }
             return models;
@@ -1018,18 +853,17 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 var workSheet = package.Workbook.Worksheets[0];
                 var cells = workSheet.Cells;
                 bool read = true;
-                int row = 2; // Start from row 2 (skip header)
+                int row = 1; // Start from row 2 (skip header)
 
                 while (read)
                 {
-                    var idValue = cells[$"A{row}"].Text;
+                    row++;
                     var name = cells[$"B{row}"].Text;
-
                     if (!string.IsNullOrEmpty(name))
                     {
                         Refrigerant model = new Refrigerant();
                         
-                        model.Id = CommonHelper.ParseStringToInt(idValue);
+                        model.Id = CommonHelper.ParseStringToInt(cells[$"A{row}"].Text);
 
                         model.Name = name;
                         
@@ -1046,7 +880,6 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     {
                         read = false;
                     }
-                    row++;
                 }
             }
             return models;
@@ -1061,18 +894,17 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 var workSheet = package.Workbook.Worksheets[0];
                 var cells = workSheet.Cells;
                 bool read = true;
-                int row = 2; // Start from row 2 (skip header)
+                int row = 1; // Start from row 2 (skip header)
 
                 while (read)
                 {
-                    var idValue = cells[$"A{row}"].Text;
+                    row++;
                     var name = cells[$"B{row}"].Text;
-
                     if (!string.IsNullOrEmpty(name))
                     {
                         EquipmentStatusList model = new EquipmentStatusList();
                         
-                        model.Id = CommonHelper.ParseStringToInt(idValue);
+                        model.Id = CommonHelper.ParseStringToInt(cells[$"A{row}"].Text);
 
                         model.Name = name;
                         model.IsActive = CommonHelper.ParseStringToBoolean(cells[$"C{row}"].Text);
@@ -1084,7 +916,6 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     {
                         read = false;
                     }
-                    row++;
                 }
             }
             return models;
@@ -1094,40 +925,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
         #region Import Data Methods
 
-        private async Task importEquipmentTypes(Tenant tenant, List<EquipmentType> equipmentTypes)
-        {
-            IDBRepository<EquipmentType> repository = new DBRepository<EquipmentType>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-            var existingObjs = await repository.GetAll();
-
-            foreach (var item in equipmentTypes)
-            {
-                try
-                {
-                    var existingObj = existingObjs.FirstOrDefault(x => x.Id == item.Id);
-                    if (existingObj == null)
-                    {
-                        existingObj = new EquipmentType();
-                        existingObj.Name = item.Name;
-                        existingObj.IsActive = item.IsActive;
-                        existingObj.IsDefault = item.IsDefault;
-                        existingObj.HasParts = item.HasParts;
-                        await repository.Add(existingObj);
-                    }
-                    else
-                    {
-                        existingObj.Name = item.Name;
-                        existingObj.IsActive = item.IsActive;
-                        existingObj.IsDefault = item.IsDefault;
-                        existingObj.HasParts = item.HasParts;
-                        await repository.Update(existingObj);
-                    }
-                }
-                catch (Exception ex)
-                {
-                    throw new Exception($"Error importing Equipment Type '{item.Name}': {ex.Message}");
-                }
-            }
-        }
+        
 
         private async Task importEquipmentCategories(Tenant tenant, List<EquipmentCategory> equipmentCategories)
         {
@@ -1538,7 +1336,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             {
                 // add a new worksheet to the empty workbook
                 ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("Rapport");
-                int row = 2;
+                int row = 1;
                 int columnIndex = 0;
 
                 //headers
@@ -3164,7 +2962,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 var workSheet = package.Workbook.Worksheets[0];
                 var cells = workSheet.Cells;
                 bool read = true;
-                int row = 2;//start from the 2nd row. first row inspection type header, equipment headers
+                int row = 1;//start from the 2nd row. first row inspection type header, equipment headers
 
                 var allCustomers = await _customerRepository.GetAllWithProjection<DTO_CustomerSimplifiedModelWithNameAndCustomNumber>();
                 // var allEquipments = await _equipmentRepository.GetAll();
