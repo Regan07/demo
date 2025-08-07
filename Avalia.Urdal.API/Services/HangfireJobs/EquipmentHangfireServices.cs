@@ -737,6 +737,610 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             return fileName;
         }
 
+        #region Import Methods
+
+        public async Task ImportEquipmentTypes(string dbName, int userId, string filePath)
+        {
+            var tenant = await getTenantByDbName(dbName);
+            if (tenant != null)
+            {
+                var equipmentTypes = ExtractEquipmentTypesFromExcel(filePath);
+                await importEquipmentTypes(tenant, equipmentTypes);
+            }
+        }
+
+        public async Task ImportEquipmentCategories(string dbName, int userId, string filePath)
+        {
+            var tenant = await getTenantByDbName(dbName);
+            if (tenant != null)
+            {
+                var equipmentCategories = ExtractEquipmentCategoriesFromExcel(filePath);
+                await importEquipmentCategories(tenant, equipmentCategories);
+            }
+        }
+
+        public async Task ImportEquipmentModels(string dbName, int userId, string filePath)
+        {
+            var tenant = await getTenantByDbName(dbName);
+            if (tenant != null)
+            {
+                var equipmentModels = ExtractEquipmentModelsFromExcel(filePath);
+                await importEquipmentModels(tenant, equipmentModels);
+            }
+        }
+
+        public async Task ImportEquipmentFabricates(string dbName, int userId, string filePath)
+        {
+            var tenant = await getTenantByDbName(dbName);
+            if (tenant != null)
+            {
+                var equipmentFabricates = ExtractEquipmentFabricatesFromExcel(filePath);
+                await importEquipmentFabricates(tenant, equipmentFabricates);
+            }
+        }
+
+        public async Task ImportEquipmentAreas(string dbName, int userId, string filePath)
+        {
+            var tenant = await getTenantByDbName(dbName);
+            if (tenant != null)
+            {
+                var equipmentAreas = ExtractEquipmentAreasFromExcel(filePath);
+                await importEquipmentAreas(tenant, equipmentAreas);
+            }
+        }
+
+        public async Task ImportRefrigerants(string dbName, int userId, string filePath)
+        {
+            var tenant = await getTenantByDbName(dbName);
+            if (tenant != null)
+            {
+                var refrigerants = ExtractRefrigerantsFromExcel(filePath);
+                await importRefrigerants(tenant, refrigerants);
+            }
+        }
+
+        public async Task ImportEquipmentStatusList(string dbName, int userId, string filePath)
+        {
+            var tenant = await getTenantByDbName(dbName);
+            if (tenant != null)
+            {
+                var equipmentStatusList = ExtractEquipmentStatusListFromExcel(filePath);
+                await importEquipmentStatusList(tenant, equipmentStatusList);
+            }
+        }
+
+        private List<EquipmentType> ExtractEquipmentTypesFromExcel(string filePath)
+        {
+            List<EquipmentType> models = new List<EquipmentType>();
+            FileInfo file = new FileInfo(filePath);
+            using (ExcelPackage package = new ExcelPackage(file))
+            {
+                var workSheet = package.Workbook.Worksheets[0];
+                var cells = workSheet.Cells;
+                bool read = true;
+                int row = 2; // Start from row 2 (skip header)
+
+                while (read)
+                {
+                    var idValue = cells[$"A{row}"].Text;
+                    var name = cells[$"B{row}"].Text;
+
+                    if (!string.IsNullOrEmpty(name))
+                    {
+                        EquipmentType model = new EquipmentType();
+                        
+                        model.Id = CommonHelper.ParseStringToInt(idValue);
+
+                        model.Name = name;
+                        model.IsActive = CommonHelper.ParseStringToBoolean(cells[$"C{row}"].Text);
+                        model.IsDefault = CommonHelper.ParseStringToBoolean(cells[$"D{row}"].Text);
+                        model.HasParts = CommonHelper.ParseStringToBoolean(cells[$"E{row}"].Text);
+
+                        models.Add(model);
+                    }
+                    else
+                    {
+                        read = false;
+                    }
+                    row++;
+                }
+            }
+            return models;
+        }
+
+        private List<EquipmentCategory> ExtractEquipmentCategoriesFromExcel(string filePath)
+        {
+            List<EquipmentCategory> models = new List<EquipmentCategory>();
+            FileInfo file = new FileInfo(filePath);
+            using (ExcelPackage package = new ExcelPackage(file))
+            {
+                var workSheet = package.Workbook.Worksheets[0];
+                var cells = workSheet.Cells;
+                bool read = true;
+                int row = 2; // Start from row 2 (skip header)
+
+                while (read)
+                {
+                    var idValue = cells[$"A{row}"].Text;
+                    var name = cells[$"B{row}"].Text;
+
+                    if (!string.IsNullOrEmpty(name))
+                    {
+                        EquipmentCategory model = new EquipmentCategory();
+                        
+                        model.Id = CommonHelper.ParseStringToInt(idValue);
+
+                        model.Name = name;
+                        model.IsActive = CommonHelper.ParseStringToBoolean(cells[$"C{row}"].Text);
+                        model.IsDefault = CommonHelper.ParseStringToBoolean(cells[$"D{row}"].Text);
+
+                        models.Add(model);
+                    }
+                    else
+                    {
+                        read = false;
+                    }
+                    row++;
+                }
+            }
+            return models;
+        }
+
+        private List<EquipmentModel> ExtractEquipmentModelsFromExcel(string filePath)
+        {
+            List<EquipmentModel> models = new List<EquipmentModel>();
+            FileInfo file = new FileInfo(filePath);
+            using (ExcelPackage package = new ExcelPackage(file))
+            {
+                var workSheet = package.Workbook.Worksheets[0];
+                var cells = workSheet.Cells;
+                bool read = true;
+                int row = 2; // Start from row 2 (skip header)
+
+                while (read)
+                {
+                    var idValue = cells[$"A{row}"].Text;
+                    var name = cells[$"B{row}"].Text;
+
+                    if (!string.IsNullOrEmpty(name))
+                    {
+                        EquipmentModel model = new EquipmentModel();
+                        
+                        model.Id = CommonHelper.ParseStringToInt(idValue);
+
+                        model.Name = name;
+                        
+                        model.Position = CommonHelper.ParseStringToInt(cells[$"C{row}"].Text);
+
+                        model.IsActive = CommonHelper.ParseStringToBoolean(cells[$"D{row}"].Text);
+                        model.IsDefault = CommonHelper.ParseStringToBoolean(cells[$"E{row}"].Text);
+
+                        // Note: FabricateId would need to be looked up from fabricate name if needed
+
+                        models.Add(model);
+                    }
+                    else
+                    {
+                        read = false;
+                    }
+                    row++;
+                }
+            }
+            return models;
+        }
+
+        private List<EquipmentFabricate> ExtractEquipmentFabricatesFromExcel(string filePath)
+        {
+            List<EquipmentFabricate> models = new List<EquipmentFabricate>();
+            FileInfo file = new FileInfo(filePath);
+            using (ExcelPackage package = new ExcelPackage(file))
+            {
+                var workSheet = package.Workbook.Worksheets[0];
+                var cells = workSheet.Cells;
+                bool read = true;
+                int row = 2; // Start from row 2 (skip header)
+
+                while (read)
+                {
+                    var idValue = cells[$"A{row}"].Text;
+                    var name = cells[$"B{row}"].Text;
+
+                    if (!string.IsNullOrEmpty(name))
+                    {
+                        EquipmentFabricate model = new EquipmentFabricate();
+                        
+                        model.Id = CommonHelper.ParseStringToInt(idValue);
+
+                        model.Name = name;
+                        
+                        model.Position = CommonHelper.ParseStringToInt(cells[$"C{row}"].Text);
+
+                        model.IsActive = CommonHelper.ParseStringToBoolean(cells[$"D{row}"].Text);
+                        model.IsDefault = CommonHelper.ParseStringToBoolean(cells[$"E{row}"].Text);
+
+                        models.Add(model);
+                    }
+                    else
+                    {
+                        read = false;
+                    }
+                    row++;
+                }
+            }
+            return models;
+        }
+
+        private List<EquipmentArea> ExtractEquipmentAreasFromExcel(string filePath)
+        {
+            List<EquipmentArea> models = new List<EquipmentArea>();
+            FileInfo file = new FileInfo(filePath);
+            using (ExcelPackage package = new ExcelPackage(file))
+            {
+                var workSheet = package.Workbook.Worksheets[0];
+                var cells = workSheet.Cells;
+                bool read = true;
+                int row = 2; // Start from row 2 (skip header)
+
+                while (read)
+                {
+                    var idValue = cells[$"A{row}"].Text;
+                    var name = cells[$"B{row}"].Text;
+
+                    if (!string.IsNullOrEmpty(name))
+                    {
+                        EquipmentArea model = new EquipmentArea();
+                        
+                        model.Id = CommonHelper.ParseStringToInt(idValue);
+
+                        model.Name = name;
+                        model.Responsible = cells[$"C{row}"].Text;
+                        model.IsActive = CommonHelper.ParseStringToBoolean(cells[$"D{row}"].Text);
+                        model.IsDefault = CommonHelper.ParseStringToBoolean(cells[$"E{row}"].Text);
+
+                        models.Add(model);
+                    }
+                    else
+                    {
+                        read = false;
+                    }
+                    row++;
+                }
+            }
+            return models;
+        }
+
+        private List<Refrigerant> ExtractRefrigerantsFromExcel(string filePath)
+        {
+            List<Refrigerant> models = new List<Refrigerant>();
+            FileInfo file = new FileInfo(filePath);
+            using (ExcelPackage package = new ExcelPackage(file))
+            {
+                var workSheet = package.Workbook.Worksheets[0];
+                var cells = workSheet.Cells;
+                bool read = true;
+                int row = 2; // Start from row 2 (skip header)
+
+                while (read)
+                {
+                    var idValue = cells[$"A{row}"].Text;
+                    var name = cells[$"B{row}"].Text;
+
+                    if (!string.IsNullOrEmpty(name))
+                    {
+                        Refrigerant model = new Refrigerant();
+                        
+                        model.Id = CommonHelper.ParseStringToInt(idValue);
+
+                        model.Name = name;
+                        
+                        model.GWP = CommonHelper.ParseStringToDecimal(cells[$"C{row}"].Text);
+
+                        model.Position = CommonHelper.ParseStringToInt(cells[$"D{row}"].Text);
+
+                        model.IsActive = CommonHelper.ParseStringToBoolean(cells[$"E{row}"].Text);
+                        model.IsDefault = CommonHelper.ParseStringToBoolean(cells[$"F{row}"].Text);
+
+                        models.Add(model);
+                    }
+                    else
+                    {
+                        read = false;
+                    }
+                    row++;
+                }
+            }
+            return models;
+        }
+
+        private List<EquipmentStatusList> ExtractEquipmentStatusListFromExcel(string filePath)
+        {
+            List<EquipmentStatusList> models = new List<EquipmentStatusList>();
+            FileInfo file = new FileInfo(filePath);
+            using (ExcelPackage package = new ExcelPackage(file))
+            {
+                var workSheet = package.Workbook.Worksheets[0];
+                var cells = workSheet.Cells;
+                bool read = true;
+                int row = 2; // Start from row 2 (skip header)
+
+                while (read)
+                {
+                    var idValue = cells[$"A{row}"].Text;
+                    var name = cells[$"B{row}"].Text;
+
+                    if (!string.IsNullOrEmpty(name))
+                    {
+                        EquipmentStatusList model = new EquipmentStatusList();
+                        
+                        model.Id = CommonHelper.ParseStringToInt(idValue);
+
+                        model.Name = name;
+                        model.IsActive = CommonHelper.ParseStringToBoolean(cells[$"C{row}"].Text);
+                        model.IsDefault = CommonHelper.ParseStringToBoolean(cells[$"D{row}"].Text);
+
+                        models.Add(model);
+                    }
+                    else
+                    {
+                        read = false;
+                    }
+                    row++;
+                }
+            }
+            return models;
+        }
+
+        #endregion
+
+        #region Import Data Methods
+
+        private async Task importEquipmentTypes(Tenant tenant, List<EquipmentType> equipmentTypes)
+        {
+            IDBRepository<EquipmentType> repository = new DBRepository<EquipmentType>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            var existingObjs = await repository.GetAll();
+
+            foreach (var item in equipmentTypes)
+            {
+                try
+                {
+                    var existingObj = existingObjs.FirstOrDefault(x => x.Id == item.Id);
+                    if (existingObj == null)
+                    {
+                        existingObj = new EquipmentType();
+                        existingObj.Name = item.Name;
+                        existingObj.IsActive = item.IsActive;
+                        existingObj.IsDefault = item.IsDefault;
+                        existingObj.HasParts = item.HasParts;
+                        await repository.Add(existingObj);
+                    }
+                    else
+                    {
+                        existingObj.Name = item.Name;
+                        existingObj.IsActive = item.IsActive;
+                        existingObj.IsDefault = item.IsDefault;
+                        existingObj.HasParts = item.HasParts;
+                        await repository.Update(existingObj);
+                    }
+                }
+                catch (Exception ex)
+                {
+                    throw new Exception($"Error importing Equipment Type '{item.Name}': {ex.Message}");
+                }
+            }
+        }
+
+        private async Task importEquipmentCategories(Tenant tenant, List<EquipmentCategory> equipmentCategories)
+        {
+            IDBRepository<EquipmentCategory> repository = new DBRepository<EquipmentCategory>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            var existingObjs = await repository.GetAll();
+
+            foreach (var item in equipmentCategories)
+            {
+                try
+                {
+                    var existingObj = existingObjs.FirstOrDefault(x => x.Id == item.Id);
+                    if (existingObj == null)
+                    {
+                        existingObj = new EquipmentCategory();
+                        existingObj.Name = item.Name;
+                        existingObj.IsActive = item.IsActive;
+                        existingObj.IsDefault = item.IsDefault;
+                        await repository.Add(existingObj);
+                    }
+                    else
+                    {
+                        existingObj.Name = item.Name;
+                        existingObj.IsActive = item.IsActive;
+                        existingObj.IsDefault = item.IsDefault;
+                        await repository.Update(existingObj);
+                    }
+                }
+                catch (Exception ex)
+                {
+                    throw new Exception($"Error importing Equipment Category '{item.Name}': {ex.Message}");
+                }
+            }
+        }
+
+        private async Task importEquipmentModels(Tenant tenant, List<EquipmentModel> equipmentModels)
+        {
+            IDBRepository<EquipmentModel> repository = new DBRepository<EquipmentModel>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            var existingObjs = await repository.GetAll();
+
+            foreach (var item in equipmentModels)
+            {
+                try
+                {
+                    var existingObj = existingObjs.FirstOrDefault(x => x.Id == item.Id);
+                    if (existingObj == null)
+                    {
+                        existingObj = new EquipmentModel();
+                        existingObj.Name = item.Name;
+                        existingObj.Position = item.Position;
+                        existingObj.IsActive = item.IsActive;
+                        existingObj.IsDefault = item.IsDefault;
+                        existingObj.FabricateId = item.FabricateId;
+                        await repository.Add(existingObj);
+                    }
+                    else
+                    {
+                        existingObj.Name = item.Name;
+                        existingObj.Position = item.Position;
+                        existingObj.IsActive = item.IsActive;
+                        existingObj.IsDefault = item.IsDefault;
+                        existingObj.FabricateId = item.FabricateId;
+                        await repository.Update(existingObj);
+                    }
+                }
+                catch (Exception ex)
+                {
+                    throw new Exception($"Error importing Equipment Model '{item.Name}': {ex.Message}");
+                }
+            }
+        }
+
+        private async Task importEquipmentFabricates(Tenant tenant, List<EquipmentFabricate> equipmentFabricates)
+        {
+            IDBRepository<EquipmentFabricate> repository = new DBRepository<EquipmentFabricate>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            var existingObjs = await repository.GetAll();
+
+            foreach (var item in equipmentFabricates)
+            {
+                try
+                {
+                    var existingObj = existingObjs.FirstOrDefault(x => x.Id == item.Id);
+                    if (existingObj == null)
+                    {
+                        existingObj = new EquipmentFabricate();
+                        existingObj.Name = item.Name;
+                        existingObj.Position = item.Position;
+                        existingObj.IsActive = item.IsActive;
+                        existingObj.IsDefault = item.IsDefault;
+                        await repository.Add(existingObj);
+                    }
+                    else
+                    {
+                        existingObj.Name = item.Name;
+                        existingObj.Position = item.Position;
+                        existingObj.IsActive = item.IsActive;
+                        existingObj.IsDefault = item.IsDefault;
+                        await repository.Update(existingObj);
+                    }
+                }
+                catch (Exception ex)
+                {
+                    throw new Exception($"Error importing Equipment Fabricate '{item.Name}': {ex.Message}");
+                }
+            }
+        }
+
+        private async Task importEquipmentAreas(Tenant tenant, List<EquipmentArea> equipmentAreas)
+        {
+            IDBRepository<EquipmentArea> repository = new DBRepository<EquipmentArea>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            var existingObjs = await repository.GetAll();
+
+            foreach (var item in equipmentAreas)
+            {
+                try
+                {
+                    var existingObj = existingObjs.FirstOrDefault(x => x.Id == item.Id);
+                    if (existingObj == null)
+                    {
+                        existingObj = new EquipmentArea();
+                        existingObj.Name = item.Name;
+                        existingObj.Responsible = item.Responsible;
+                        existingObj.IsActive = item.IsActive;
+                        existingObj.IsDefault = item.IsDefault;
+                        await repository.Add(existingObj);
+                    }
+                    else
+                    {
+                        existingObj.Name = item.Name;
+                        existingObj.Responsible = item.Responsible;
+                        existingObj.IsActive = item.IsActive;
+                        existingObj.IsDefault = item.IsDefault;
+                        await repository.Update(existingObj);
+                    }
+                }
+                catch (Exception ex)
+                {
+                    throw new Exception($"Error importing Equipment Area '{item.Name}': {ex.Message}");
+                }
+            }
+        }
+
+        private async Task importRefrigerants(Tenant tenant, List<Refrigerant> refrigerants)
+        {
+            IDBRepository<Refrigerant> repository = new DBRepository<Refrigerant>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            var existingObjs = await repository.GetAll();
+
+            foreach (var item in refrigerants)
+            {
+                try
+                {
+                    var existingObj = existingObjs.FirstOrDefault(x => x.Id == item.Id);
+                    if (existingObj == null)
+                    {
+                        existingObj = new Refrigerant();
+                        existingObj.Name = item.Name;
+                        existingObj.GWP = item.GWP;
+                        existingObj.Position = item.Position;
+                        existingObj.IsActive = item.IsActive;
+                        existingObj.IsDefault = item.IsDefault;
+                        await repository.Add(existingObj);
+                    }
+                    else
+                    {
+                        existingObj.Name = item.Name;
+                        existingObj.GWP = item.GWP;
+                        existingObj.Position = item.Position;
+                        existingObj.IsActive = item.IsActive;
+                        existingObj.IsDefault = item.IsDefault;
+                        await repository.Update(existingObj);
+                    }
+                }
+                catch (Exception ex)
+                {
+                    throw new Exception($"Error importing Refrigerant '{item.Name}': {ex.Message}");
+                }
+            }
+        }
+
+        private async Task importEquipmentStatusList(Tenant tenant, List<EquipmentStatusList> equipmentStatusList)
+        {
+            IDBRepository<EquipmentStatusList> repository = new DBRepository<EquipmentStatusList>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            var existingObjs = await repository.GetAll();
+
+            foreach (var item in equipmentStatusList)
+            {
+                try
+                {
+                    var existingObj = existingObjs.FirstOrDefault(x => x.Id == item.Id);
+                    if (existingObj == null)
+                    {
+                        existingObj = new EquipmentStatusList();
+                        existingObj.Name = item.Name;
+                        existingObj.IsActive = item.IsActive;
+                        existingObj.IsDefault = item.IsDefault;
+                        await repository.Add(existingObj);
+                    }
+                    else
+                    {
+                        existingObj.Name = item.Name;
+                        existingObj.IsActive = item.IsActive;
+                        existingObj.IsDefault = item.IsDefault;
+                        await repository.Update(existingObj);
+                    }
+                }
+                catch (Exception ex)
+                {
+                    throw new Exception($"Error importing Equipment Status '{item.Name}': {ex.Message}");
+                }
+            }
+        }
+
+        #endregion
+
         public async Task<ProductExportResultModel> ExportEquipmentsAsXlsx(string dbName, EquipmentPaginationRequest paginationRequest, int userId, string lang)
         {
             var tenant = await getTenantByDbName(dbName);
