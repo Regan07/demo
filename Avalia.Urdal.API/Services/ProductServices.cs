@@ -166,37 +166,43 @@ namespace Avalia.Urdal.API.Services
                         productWarehouseLocations = allDefaultWarehouseLocations.Where(x => model.WarehouseIds.Contains(x.WarehouseId));
                     }
 
-                    foreach (var defaultWarehouse in productWarehouseLocations) 
+                    if (productWarehouseLocations != null && productWarehouseLocations.Any())
                     {
-                        var clonedViewModel = CommonHelper.Clone(viewModel);
-                        var warehouseObj = allWarehosues.FirstOrDefault(x => x.Id == defaultWarehouse.WarehouseId);
-                        if (warehouseObj != null)
+                        foreach (var defaultWarehouse in productWarehouseLocations) 
                         {
-                            clonedViewModel.WarehouseName = warehouseObj.Name;
-                        }
-
-                        var locationObj = allWarehouseLocations.FirstOrDefault(x => x.Id == defaultWarehouse.LocationId);
-                        if (locationObj != null)
-                        {
-                            clonedViewModel.LocationName = locationObj.Name;
-                        }
-
-                        if (defaultWarehouse.UnitId != null && defaultWarehouse.UnitId > 0)
-                        {
-                            var unitObj = allProductUnits.FirstOrDefault(x => x.Id == (defaultWarehouse.UnitId ?? 0));
-                            if (unitObj != null)
+                            var clonedViewModel = CommonHelper.Clone(viewModel);
+                            var warehouseObj = allWarehosues.FirstOrDefault(x => x.Id == defaultWarehouse.WarehouseId);
+                            if (warehouseObj != null)
                             {
-                                clonedViewModel.UnitName = unitObj.Name;
+                                clonedViewModel.WarehouseName = warehouseObj.Name;
                             }
+
+                            var locationObj = allWarehouseLocations.FirstOrDefault(x => x.Id == defaultWarehouse.LocationId);
+                            if (locationObj != null)
+                            {
+                                clonedViewModel.LocationName = locationObj.Name;
+                            }
+
+                            if (defaultWarehouse.UnitId != null && defaultWarehouse.UnitId > 0)
+                            {
+                                var unitObj = allProductUnits.FirstOrDefault(x => x.Id == (defaultWarehouse.UnitId ?? 0));
+                                if (unitObj != null)
+                                {
+                                    clonedViewModel.UnitName = unitObj.Name;
+                                }
+                            }
+
+                            clonedViewModel.MinQty = defaultWarehouse.MinQty;
+                            clonedViewModel.OrderQty = defaultWarehouse.OrderQty;
+
+                            productsViewModels.Add(clonedViewModel);
                         }
-
-                        clonedViewModel.MinQty = defaultWarehouse.MinQty;
-                        clonedViewModel.OrderQty = defaultWarehouse.OrderQty;
-
-                        productsViewModels.Add(clonedViewModel);
+                    }
+                    else
+                    {
+                        productsViewModels.Add(viewModel);
                     }
                 }
-
             }
 
             var filePath = ConstructProductWarehouseLocationsXlsx(productsViewModels);
