@@ -715,8 +715,24 @@ namespace Avalia.Urdal.API.Controllers
                 parameters.Add("@orderId", string.Empty);
                 parameters.Add("@offerId", string.Empty);
             }
+
+            bool doSimplifiedSearch= false;
+            var systemConfigObj = await _systemConfigV2Repository.GetSingle(x => x.KeyName == SystemConfigurationV2_Constants.ENABLE_SIMPLIFIED_PRODUCT_SEARCH);
+            if (systemConfigObj != null && !string.IsNullOrEmpty(systemConfigObj.Value) && systemConfigObj.Value == "true")
+            {
+                doSimplifiedSearch = true;
+            }
+
             IEnumerable<ProductSearchModel> productSearchModels = new List<ProductSearchModel>();
-            productSearchModels = await dBProcedureRepository.SearchForProduct(parameters);
+            if (doSimplifiedSearch)
+            {
+                productSearchModels = await dBProcedureRepository.SearchForProductSimplified(parameters);
+            }
+            else
+            {
+                productSearchModels = await dBProcedureRepository.SearchForProduct(parameters);
+            }
+
             if (excludeopenstructure)
             {
                 productSearchModels = productSearchModels.Where(x => x.OpenStructure == null || !(bool)x.OpenStructure).ToList();
