@@ -378,31 +378,24 @@ namespace Avalia.Urdal.API.Controllers
 
             foreach (var item in equipmentTypes)
             {
-                try
+                var existingObj = existingObjs.FirstOrDefault(x => x.Id == item.Id);
+                if (existingObj == null) existingObj = new EquipmentType();
+
+                existingObj.Name = item.Name;
+                existingObj.CategoryId = item.CategoryId;
+                existingObj.IsActive = item.IsActive;
+
+                existingObj.IsDefault = item.IsDefault;
+                existingObj.HasParts = item.HasParts;
+                existingObj.DefaultChecklistId = item.DefaultChecklistId;
+
+                if (existingObj.Id == 0)
                 {
-                    var existingObj = existingObjs.FirstOrDefault(x => x.Id == item.Id);
-                    if (existingObj == null) existingObj = new EquipmentType();
-
-                    existingObj.Name = item.Name;
-                    existingObj.CategoryId = item.CategoryId;
-                    existingObj.IsActive = item.IsActive;
-
-                    existingObj.IsDefault = item.IsDefault;
-                    existingObj.HasParts = item.HasParts;
-                    existingObj.DefaultChecklistId = item.DefaultChecklistId;
-
-                    if (existingObj.Id == 0)
-                    {
-                        await _services.Add(existingObj);
-                    }
-                    else
-                    {
-                        await _services.Update(existingObj);
-                    }
+                    await _services.Add(existingObj);
                 }
-                catch (Exception ex)
+                else
                 {
-                    throw new Exception($"Error importing Equipment Type '{item.Name}': {ex.Message}");
+                    await _services.Update(existingObj);
                 }
             }
         }

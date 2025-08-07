@@ -153,110 +153,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             return fileName;
         }
 
-        public async Task<string> ExportEquipmentModelsAsXlsx(string dbName, int userId, string lang)
-        {
-            var tenant = await getTenantByDbName(dbName);
-            if (tenant == null)
-            {
-                return null;
-            }
-
-            IDBRepository<EquipmentModel> equipmentModelRepository = new DBRepository<EquipmentModel>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-            IDBRepository<EquipmentFabricate> equipmentFabricateRepository = new DBRepository<EquipmentFabricate>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-            IDBRepository<DAL.Models.Translation> translationsRepository = new DBRepository<DAL.Models.Translation>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-
-            var allEquipmentModels = await equipmentModelRepository.GetAll();
-            var allEquipmentFabricates = await equipmentFabricateRepository.GetAll();
-            var translations = await translationsRepository.GetAll();
-
-            string tempDir = CommonHelper.GetTempFolderPath();
-            string filePath = tempDir + $"EquipmentModel_Export_{DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss")}.xlsx";
-            FileInfo file = new FileInfo(filePath);
-            using (ExcelPackage package = new ExcelPackage(file))
-            {
-                // add a new worksheet to the empty workbook
-                ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("Rapport");
-                int row = 1;
-                int columnIndex = 0;
-
-                //headers
-                // A
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "Id";
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                columnIndex++;
-                // B
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.name", lang, translations);
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                columnIndex++;
-                // C
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.producer", lang, translations);
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                columnIndex++;
-                // D
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.position", lang, translations);
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                columnIndex++;
-                // E
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.isActive", lang, translations);
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                columnIndex++;
-                // F
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.isDefault", lang, translations);
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                columnIndex++;
-
-                if (allEquipmentModels != null && allEquipmentModels.Any())
-                {
-                    // Populate data rows
-                    foreach (var model in allEquipmentModels)
-                    {
-                        row++;
-                        columnIndex = 0;
-
-                        // A - Id
-                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = model.Id;
-                        columnIndex++;
-
-                        // B - Name
-                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = model.Name ?? string.Empty;
-                        columnIndex++;
-
-                        // C - Fabricate
-                        var fabricateName = string.Empty;
-                        if (model.FabricateId.HasValue)
-                        {
-                            var fabricate = allEquipmentFabricates.FirstOrDefault(x => x.Id == model.FabricateId.Value);
-                            fabricateName = fabricate?.Name ?? string.Empty;
-                        }
-                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = fabricateName;
-                        columnIndex++;
-
-                        // D - Position
-                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = model.Position?.ToString() ?? string.Empty;
-                        columnIndex++;
-
-                        // E - IsActive
-                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = model.IsActive?.ToString() ?? "False";
-                        columnIndex++;
-
-                        // F - IsDefault
-                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = model.IsDefault?.ToString() ?? "False";
-                        columnIndex++;
-                    }
-                }
-
-                // Auto-fit columns
-                for (int i = 1; i <= 6; i++)
-                {
-                    worksheet.Column(i).AutoFit();
-                }
-
-                package.Save();
-            }
-
-            var fileName = Path.GetFileName(filePath);
-            return fileName;
-        }
+        
 
         public async Task<string> ExportEquipmentFabricatesAsXlsx(string dbName, int userId, string lang)
         {
@@ -635,16 +532,6 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             }
         }
 
-        public async Task ImportEquipmentModels(string dbName, int userId, string filePath)
-        {
-            var tenant = await getTenantByDbName(dbName);
-            if (tenant != null)
-            {
-                var equipmentModels = ExtractEquipmentModelsFromExcel(filePath);
-                await importEquipmentModels(tenant, equipmentModels);
-            }
-        }
-
         public async Task ImportEquipmentFabricates(string dbName, int userId, string filePath)
         {
             var tenant = await getTenantByDbName(dbName);
@@ -724,47 +611,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             return models;
         }
 
-        private List<EquipmentModel> ExtractEquipmentModelsFromExcel(string filePath)
-        {
-            List<EquipmentModel> models = new List<EquipmentModel>();
-            FileInfo file = new FileInfo(filePath);
-            using (ExcelPackage package = new ExcelPackage(file))
-            {
-                var workSheet = package.Workbook.Worksheets[0];
-                var cells = workSheet.Cells;
-                bool read = true;
-                int row = 1; // Start from row 2 (skip header)
-
-                while (read)
-                {
-                    row++;
-                    var name = cells[$"B{row}"].Text;
-
-                    if (!string.IsNullOrEmpty(name))
-                    {
-                        EquipmentModel model = new EquipmentModel();
-                        
-                        model.Id = CommonHelper.ParseStringToInt(cells[$"A{row}"].Text);
-
-                        model.Name = name;
-                        
-                        model.Position = CommonHelper.ParseStringToInt(cells[$"C{row}"].Text);
-
-                        model.IsActive = CommonHelper.ParseStringToBoolean(cells[$"D{row}"].Text);
-                        model.IsDefault = CommonHelper.ParseStringToBoolean(cells[$"E{row}"].Text);
-
-                        // Note: FabricateId would need to be looked up from fabricate name if needed
-
-                        models.Add(model);
-                    }
-                    else
-                    {
-                        read = false;
-                    }
-                }
-            }
-            return models;
-        }
+        
 
         private List<EquipmentFabricate> ExtractEquipmentFabricatesFromExcel(string filePath)
         {
@@ -960,42 +807,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             }
         }
 
-        private async Task importEquipmentModels(Tenant tenant, List<EquipmentModel> equipmentModels)
-        {
-            IDBRepository<EquipmentModel> repository = new DBRepository<EquipmentModel>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-            var existingObjs = await repository.GetAll();
-
-            foreach (var item in equipmentModels)
-            {
-                try
-                {
-                    var existingObj = existingObjs.FirstOrDefault(x => x.Id == item.Id);
-                    if (existingObj == null)
-                    {
-                        existingObj = new EquipmentModel();
-                        existingObj.Name = item.Name;
-                        existingObj.Position = item.Position;
-                        existingObj.IsActive = item.IsActive;
-                        existingObj.IsDefault = item.IsDefault;
-                        existingObj.FabricateId = item.FabricateId;
-                        await repository.Add(existingObj);
-                    }
-                    else
-                    {
-                        existingObj.Name = item.Name;
-                        existingObj.Position = item.Position;
-                        existingObj.IsActive = item.IsActive;
-                        existingObj.IsDefault = item.IsDefault;
-                        existingObj.FabricateId = item.FabricateId;
-                        await repository.Update(existingObj);
-                    }
-                }
-                catch (Exception ex)
-                {
-                    throw new Exception($"Error importing Equipment Model '{item.Name}': {ex.Message}");
-                }
-            }
-        }
+        
 
         private async Task importEquipmentFabricates(Tenant tenant, List<EquipmentFabricate> equipmentFabricates)
         {
