@@ -226,6 +226,11 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Id { get; set; }
         public virtual string DocumentId { get; set; }
         public virtual string FilePath { get; set; }
+        public virtual DateTime? CreatedOn { get; set; }
+        public virtual int? CreatedBy { get; set; }
+        public virtual string SharePointId { get; set; }
+        public virtual string AzureSharePath { get; set; }
+        public virtual DateTime? DocumentUpdatedOnDms { get; set; }
     }
 
     /// <summary>
@@ -3061,6 +3066,9 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? ServiceContractId { get; set; }
         public virtual int? DepartmentId { get; set; }
         public virtual int? FieldOfExpertiseId { get; set; }
+        public virtual string CustomerEmail { get; set; }
+        public virtual string CustomerPhone { get; set; }
+        public virtual string CustomerPhone_Dialcode { get; set; }
     }
 
     /// <summary>
@@ -3143,6 +3151,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Id { get; set; }
         // public virtual string ClientId { get; set; }
         // public virtual string ClientSecret { get; set; }
+        public virtual string IDToken { get; set; }
         public virtual string AccessToken { get; set; }
         public virtual string RefreshToken { get; set; }
         public virtual DateTime? ExpiresIn { get; set; }
@@ -3405,6 +3414,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual decimal? AmountInCurrency { get; set; }
         public virtual string CurrencyCode { get; set; }
         public virtual int? FieldOfExpertiseId { get; set; }
+        public virtual string VoucherType { get; set; }
     }
 
     /// <summary>
