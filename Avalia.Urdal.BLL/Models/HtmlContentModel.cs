@@ -12,6 +12,7 @@
         public bool IsPdfForPrint { get; set; }
         public bool? IsforPdfShare { get; set; }
         public int? ReportType { get; set; } // service, orderconfirmation
+        public int PackingListId { get; set; }
     }
 
 
