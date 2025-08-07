@@ -1,4 +1,8 @@
 ﻿using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.API.Helpers;
+using Avalia.Urdal.API.Services;
+using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
+using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.BLL.Interfaces;
 using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL.Interfaces;
@@ -9,8 +13,11 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
+using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
+using System.Net.Http.Headers;
 using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
@@ -87,6 +94,55 @@ namespace Avalia.Urdal.API.Controllers
                 return NotFound();
             }
         }
+
+        [HttpPost, DisableRequestSizeLimit]
+        [Route("import")]
+        public async Task<ActionResult<bool>> ImportEquipmentTypes(
+            [FromServices] IEquipmentHangfireServices _equipmentHangfireServices,
+            [FromServices] IAuthServices authServices)
+        {
+            var files = Request.Form.Files;
+            if (files != null && files.Any())
+            {
+                for (int i = 0; i < files.Count; i++)
+                {
+                    var file = files[i];
+                    string storagePath = CommonHelper.GetTempFolderPath();
+                    if (!Directory.Exists(storagePath))
+                    {
+                        Directory.CreateDirectory(storagePath);
+                    }
+                    if (file.Length > 0)
+                    {
+                        string fileName = ContentDispositionHeaderValue.Parse(file.ContentDisposition).FileName.Trim('"');
+                        string newFileName = Guid.NewGuid() + Path.GetExtension(fileName);
+                        string fullPath = Path.Combine(storagePath, newFileName);
+                        using (var stream = new FileStream(fullPath, FileMode.Create))
+                        {
+                            await file.CopyToAsync(stream);
+                        }
+                        await _equipmentHangfireServices.ImportEquipmentTypes(authServices.GetDbName(), authServices.GetUserId(), fullPath);
+                    }
+                }
+            }
+            else
+            {
+                throw new Exception("Import file is missing!");
+            }
+            return true;
+        }
+
+        [HttpPost]
+        [Route("export")]
+        public async Task<string> ExportXlsx(
+            [FromServices] IEquipmentHangfireServices _equipmentHangfireServices,
+            [FromServices] IAuthServices authServices)
+        {
+
+            var filePath = await _equipmentHangfireServices.ExportEquipmentTypesAsXlsx(authServices.GetDbName(), authServices.GetUserId(), authServices.GetSystemLang());
+            return Path.GetFileName(filePath);
+        }
+
 
         [HttpDelete("{id}")]
         public async Task<ActionResult<bool>> Delete(int id)
