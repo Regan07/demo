@@ -112,9 +112,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost, DisableRequestSizeLimit]
         [Route("import")]
-        public async Task<ActionResult<bool>> ImportEquipmentTypes(
-            [FromServices] IEquipmentHangfireServices _equipmentHangfireServices,
-            [FromServices] IAuthServices authServices)
+        public async Task<ActionResult<bool>> ImportEquipmentTypes()
         {
             var files = Request.Form.Files;
             if (files != null && files.Any())
@@ -151,9 +149,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("export")]
-        public async Task<string> ExportXlsx(
-            [FromServices] IEquipmentHangfireServices _equipmentHangfireServices,
-            [FromServices] IAuthServices authServices)
+        public async Task<string> ExportXlsx()
         {
 
             var filePath = await exportEquipmentModelsAsXlsx();
@@ -301,7 +297,7 @@ namespace Avalia.Urdal.API.Controllers
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
                 // C
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.producer", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.fabricate", lang, translations);
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
                 // E
@@ -350,7 +346,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
 
                 // Auto-fit columns
-                for (int i = 1; i <= 6; i++)
+                for (int i = 1; i <= columnIndex; i++)
                 {
                     worksheet.Column(i).AutoFit();
                 }
