@@ -563,6 +563,22 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
+        [HttpPut]
+        [Route("update_specific_properties/{id}")]
+        public async Task<ActionResult<User>> UpdateSpecific(int id, Dictionary<string, object> parameters)
+        {
+            var obj = await _commonManipulations.GetById(id);
+            if (obj != null)
+            {
+                var newObj = await _commonManipulations.Update(obj, parameters);
+                return newObj;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
         [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
         [HttpDelete("{id}")]
         public async Task<ActionResult<bool>> Delete(int id)

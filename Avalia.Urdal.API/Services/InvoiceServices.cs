@@ -1,7 +1,8 @@
 ﻿using AutoMapper;
 using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.BLL.Models;
+using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DAL.ViewModels;
@@ -10,6 +11,7 @@ using Avalia.Urdal.DTO.Projections;
 using CsvHelper;
 using CsvHelper.Configuration;
 using GoApi.Invoices;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
 using OfficeOpenXml;
@@ -23,11 +25,10 @@ using System.Globalization;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
-using System.Reflection;
-using System.Threading.Tasks;
-using Avalia.Urdal.DAL;
-using Microsoft.AspNetCore.Mvc;
 using System.Net.Http;
+using System.Reflection;
+using System.Text.RegularExpressions;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -542,18 +543,19 @@ namespace Avalia.Urdal.API.Services
             return invoice;
         }
 
-        public async Task<ActionResult<StralforsValidationErrorList>> ValidateStralfors(int order_id)
+        public async Task<ActionResult<StralforsValidationErrorList>> ValidateStralfors(int invoice_id)
         {
             var lang = _authServices.GetSystemLang();
             var translations = await _translationRepository.GetAll();
 
             StralforsValidationErrorList result = new StralforsValidationErrorList();
 
-            Order order = await _orderRepository.GetById(order_id);
+            Invoice invoice = await _invoiceRepository.GetById(invoice_id);
 
-            if (order != null)
+            if (invoice != null)
             {
-                Invoice invoice = await constructNewInvoiceObj(order, false, null);
+                invoice = await updateInvoiceCustomerData(invoice);
+
                 Customer customerData = JsonConvert.DeserializeObject<Customer>(invoice.CustomerData);
                 CustomerAddress customerAddressData = JsonConvert.DeserializeObject<CustomerAddress>(invoice.CustomerAddressData);
 
@@ -561,9 +563,11 @@ namespace Avalia.Urdal.API.Services
                 string t_custEmail = TranslationHelper.GetTextByTranslationKey("message.customer.email", lang, translations);
                 string t_custAddress = TranslationHelper.GetTextByTranslationKey("message.employee.address", lang, translations);
                 string t_custZip = TranslationHelper.GetTextByTranslationKey("message.customer.zip", lang, translations);
-                string t_custCity= TranslationHelper.GetTextByTranslationKey("message.customer.city", lang, translations);
+                string t_custCity = TranslationHelper.GetTextByTranslationKey("message.customer.city", lang, translations);
+                string t_custPhone = TranslationHelper.GetTextByTranslationKey("message.customer.phone", lang, translations);
 
                 string t_errCustomerDetails = TranslationHelper.GetTextByTranslationKey("message.stralfors.errCustomerDetails", lang, translations);
+                string t_errInvalidPhone = TranslationHelper.GetTextByTranslationKey("message.stralfors.errCustomerPhoneInvalid", lang, translations);
                 string t_errValidEmail = TranslationHelper.GetTextByTranslationKey("message.stralfors.errValidEmail", lang, translations);
                 string t_errOrgNotExist = TranslationHelper.GetTextByTranslationKey("message.stralfors.ehfNotAvailable", lang, translations);
 
@@ -572,6 +576,7 @@ namespace Avalia.Urdal.API.Services
                 if (customerData != null)
                 {
                     bool eInvoice = customerData.IsPrivateCustomer ?? false;
+                    string phoneNumber = !string.IsNullOrEmpty(customerData.Phone) ? $"{(string.IsNullOrEmpty(customerData.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : customerData.Phone_Dialcode.Trim().Replace(" ", ""))}{customerData.Phone.Trim().Replace(" ", "")}" : null;
 
                     if (eInvoice)
                     {
@@ -590,9 +595,16 @@ namespace Avalia.Urdal.API.Services
                         }
 
                         // eFaktura - check valid postcode
-                        if (string.IsNullOrEmpty(customerAddressData.PostCode))
+                        if (string.IsNullOrEmpty(customerAddressData.PostCode) || !IsValidPostal(customerAddressData.PostCode))
                         {
                             customerDetailfields.Add(formatValidationErrorMessage(t_errCustomerDetails, t_custZip, customerData));
+                            fieldDisabled = true;
+                        }
+
+                        // eFaktura - check valid phone number
+                        if (!string.IsNullOrEmpty(phoneNumber) && !IsValidPhoneNumber(phoneNumber))
+                        {
+                            customerDetailfields.Add(formatValidationErrorMessage(t_errInvalidPhone, t_custPhone, customerData));
                             fieldDisabled = true;
                         }
 
@@ -640,9 +652,16 @@ namespace Avalia.Urdal.API.Services
                         }
 
                         // Edi - check valid postcode
-                        if (string.IsNullOrEmpty(customerData.PostCode))
+                        if (string.IsNullOrEmpty(customerData.PostCode) || !IsValidPostal(customerData.PostCode))
                         {
                             customerDetailfields.Add(formatValidationErrorMessage(t_errCustomerDetails, t_custZip, customerData));
+                            fieldDisabled = true;
+                        }
+
+                        // Edi - check valid phone number
+                        if (!string.IsNullOrEmpty(phoneNumber) && !IsValidPhoneNumber(phoneNumber))
+                        {
+                            customerDetailfields.Add(formatValidationErrorMessage(t_errInvalidPhone, t_custPhone, customerData));
                             fieldDisabled = true;
                         }
                     }
@@ -1477,6 +1496,8 @@ namespace Avalia.Urdal.API.Services
                     customerData.PostCode = customerObj.PostCode;
                     customerData.Email = customerObj.Email;
                     customerData.Invoice_Email = customerObj.Invoice_Email;
+                    customerData.Phone = customerObj.Phone;
+                    customerData.Phone_Dialcode = customerObj.Phone_Dialcode;
                     customerData.OrganizationNumber = customerObj.OrganizationNumber;
 
                     customerAddressData.Address1 = customerObj.Address;
@@ -1485,6 +1506,8 @@ namespace Avalia.Urdal.API.Services
 
                     invoice.CustomerData = JsonConvert.SerializeObject(customerData);
                     invoice.CustomerAddressData = JsonConvert.SerializeObject(customerAddressData);
+
+                    invoice = await _invoiceRepository.Update(invoice);
                 }
             }
 
@@ -1566,7 +1589,6 @@ namespace Avalia.Urdal.API.Services
             obj.VismaBusiness_Id = null;
             obj.ExportedForNordea = false;
             obj.ExportedForXledger = false;
-            obj = await updateInvoiceCustomerData(obj);
 
             var newObj = await _invoiceRepository.Add(obj);
 
@@ -1660,7 +1682,7 @@ namespace Avalia.Urdal.API.Services
                         {
                             orderObj.Status = restOrderStatusId;
                         }
-                        orderObj.Updated_On = DateTime.Now; 
+                        orderObj.Updated_On = DateTime.Now;
                         orderObj.Updated_By = _authServices.GetUserId();
 
                         orderObj = await _orderRepository.Update(orderObj);
@@ -1754,8 +1776,8 @@ namespace Avalia.Urdal.API.Services
                 newObj.ModifiedByInitial = userObj.Initial;
             }
             newObj.Modified_On = DateTime.Now;
-            newObj = await updateInvoiceCustomerData(newObj);
             newObj = await _invoiceRepository.Update(newObj);
+            newObj = await updateInvoiceCustomerData(newObj);
 
             var orderObj = await _orderRepository.GetById(newObj.Order_Id);
 
@@ -4463,6 +4485,19 @@ namespace Avalia.Urdal.API.Services
                 }
             }
             return null;
+        }
+
+        public static bool IsValidPhoneNumber(string input)
+        {
+            // Accepts formats like +474712345678
+            string pattern = @"^\+\d{6,}$";
+            return Regex.IsMatch(input, pattern);
+        }
+
+        public static bool IsValidPostal(string input)
+        {
+            string pattern = @"^\d+$";
+            return Regex.IsMatch(input, pattern);
         }
     }
 }

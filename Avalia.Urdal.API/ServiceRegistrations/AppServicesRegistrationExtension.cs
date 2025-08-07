@@ -43,6 +43,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddTransient<IOrderRecurringJobServices, OrderRecurringJobServices>();
             services.AddTransient<IEquipmentRecurringHangfireServices, EquipmentRecurringHangfireServices>();
             services.AddTransient<IInspectionRecurringHangfireServices, InspectionRecurringHangfireServices>();
+            services.AddTransient<ITimerRecurringJobServices, TimerRecurringJobServices>();
+            services.AddTransient<IVismaSignRecurringJobServices, VismaSignRecurringJobServices>();
+            services.AddTransient<IUnimicroTokenServices, UnimicroTokenServices>();
 
             services.AddScoped<ITenantServices, TenantServices>();
             services.AddScoped<ITenantOpenServices, TenantOpenServices>();
@@ -196,6 +199,7 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IDigiQuipServices, DigiQuipServices>();
             services.AddScoped<IModuleServices, ModuleServices>();
 
+            services.AddScoped<ITimerServices, TimerServices>();
 
             //Hangfire services
             services.AddScoped<IAppointmentBackgroundServices, AppointmentBackgroundServices>();

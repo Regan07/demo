@@ -13,6 +13,9 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
         private readonly IProductsToBePickedHangfireServices _productsToBePickedHangfireServices;
         private readonly IOrderRecurringJobServices _orderRecurringJobServices;
         private readonly ITicketHangfireServices _ticketingJobServices;
+        private readonly ITimerRecurringJobServices _timerRecurringJobServices;
+        private readonly IVismaSignRecurringJobServices _vismaSignRecurringJobServices;
+        private readonly IUnimicroTokenServices _unimicroTokenServices;
 
         public RecurringJobServices(IBoligmappaTokenServices boligmappaTokenServices, 
                                     ISharepointTokenRenewalServices sharepointTokenRenewalServices, 
@@ -21,7 +24,10 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                     IEquipmentRecurringHangfireServices equipmentRecurringHangfireServices,
                                     IProductsToBePickedHangfireServices productsToBePickedHangfireServices,
                                     IOrderRecurringJobServices orderRecurringJobServices,
-                                    ITicketHangfireServices ticketingJobServices)
+                                    ITicketHangfireServices ticketingJobServices,
+                                    ITimerRecurringJobServices timerRecurringJobServices,
+                                    IVismaSignRecurringJobServices vismaSignRecurringJobServices,
+                                    IUnimicroTokenServices unimicroTokenServices)
         {
             _boligmappaTokenServices = boligmappaTokenServices;
             _sharepointTokenRenewalServices = sharepointTokenRenewalServices;
@@ -31,6 +37,9 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             _productsToBePickedHangfireServices = productsToBePickedHangfireServices;
             _orderRecurringJobServices = orderRecurringJobServices;
             _ticketingJobServices = ticketingJobServices;
+            _timerRecurringJobServices = timerRecurringJobServices;
+            _vismaSignRecurringJobServices = vismaSignRecurringJobServices;
+            _unimicroTokenServices = unimicroTokenServices;
         }
 
         // This method will be called by Hangfire at the specified interval
@@ -38,6 +47,13 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
         {
             // Call the RenewTokensUsingHangfire method with the necessary parameters
             _boligmappaTokenServices.RenewAllTenantTokensUsingHangfire();
+        }
+
+        // This method will be called by Hangfire at the specified interval
+        public void RenewAllTenantUniMicroTokensUsingHangfire()
+        {
+            // Call the RenewTokensUsingHangfire method with the necessary parameters
+            _unimicroTokenServices.RenewAllTenantTokensUsingHangfire();
         }
 
         public void UpdateUnInvoicedRowsCountOnAllOrders()
@@ -66,9 +82,19 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             _equipmentRecurringHangfireServices.UpdateEquipmentOwnStatusWhenPastDueDate();
         }
 
+        public void UploadVismaSignedDocumentsToDms()
+        {
+            _vismaSignRecurringJobServices.UploadAllSignedDocumentToDms();
+        }
+
         public void SendEquipmentInspecitonSummary()
         {
             _inspectionRecurringJobServices.SendInspecitonSummary();
+        }
+
+        public void SendEquipmentDueDateReminderToCustomer()
+        {
+            _inspectionRecurringJobServices.SendInspecitonDueDateNotificationToCustomer();
         }
 
         public void SendProductsToBePicked()
@@ -79,6 +105,10 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
         public void AutoRenewSubscriptionsAndTokens()
         {
             _ticketingJobServices.CreateGraphWebhookOutlookMail();
+        }
+        public void CloseAllOpenTimerForAllTenants()
+        {
+            _timerRecurringJobServices.CloseAllOpenTimerForAllTenants();
         }
     }
 }

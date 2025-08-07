@@ -481,6 +481,11 @@ namespace Avalia.Urdal.BLL.Models
         public string Scope { get; }
     }
 
+    public class SharepointUpdateImageRequest
+    {
+        public string SharepointId { get; set; }
+        public string Base64 { get; set; }
+    }
     public enum SharePointFieldType
     {
         Invalid = 0,

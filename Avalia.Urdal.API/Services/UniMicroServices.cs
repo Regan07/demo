@@ -1,6 +1,8 @@
 ﻿using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.BLL.Models;
+using Avalia.Urdal.API.Services.HangfireJobs;
+using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
 using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO.Projections;
@@ -21,6 +23,7 @@ namespace Avalia.Urdal.API.Services
     public class UniMicroServices : IUniMicroServices
     {
         private readonly IUniMicroAPIConfiguration _uniMicroAPIConfiguration;
+        private readonly IUnimicroTokenServices _unimicroTokenServices;
         private readonly IConfiguration _configuration;
         private readonly IDBRepository<UniMicroConfiguration> _uniMicroConfigRepository;
         private readonly IDBRepository<CustomerAddress> _customerAddressRepository;
@@ -44,6 +47,7 @@ namespace Avalia.Urdal.API.Services
         public UniMicroServices(
             IConfiguration configuration,
             IUniMicroAPIConfiguration uniMicroAPIConfiguration,
+            IUnimicroTokenServices unimicroTokenServices,
             IDBRepository<UniMicroConfiguration> uniMicroConfigRepository,
             IDBRepository<CustomerAddress> customerAddressRepository,
             IDBRepository<Customer> customerRepository,
@@ -63,6 +67,7 @@ namespace Avalia.Urdal.API.Services
             ILoggerManager logger)
         {
             _configuration = configuration;
+            _unimicroTokenServices = unimicroTokenServices;
             _uniMicroAPIConfiguration = uniMicroAPIConfiguration;
             _uniMicroConfigRepository = uniMicroConfigRepository;
             _customerAddressRepository = customerAddressRepository;
@@ -92,86 +97,16 @@ namespace Avalia.Urdal.API.Services
                 throw new Exception("UniMicro configuration is missing");
             }
 
-            _uniMicroConfiguration = await GetAccessTokenFromRefreshToken(_uniMicroConfiguration);
-            return _uniMicroConfiguration;
-        }
+            var uniMicroConfigurationObj = await _unimicroTokenServices.RenewRefreshToken(_uniMicroConfiguration);
 
-        public async Task<UniMicroConfiguration> GetAccessTokenFromCode(UniMicroConfiguration model, string code)
-        {
-            var httpClient = new HttpClient();
-            var pairs = new List<KeyValuePair<string, string>>
-            {
-                new KeyValuePair<string, string>("client_id", model.ClientId),
-                new KeyValuePair<string, string>("code", code),
-                new KeyValuePair<string, string>("grant_type", "authorization_code"),
-                new KeyValuePair<string, string>("client_secret", model.ClientSecret),
-                new KeyValuePair<string, string>("redirect_uri", _uniMicroAPIConfiguration.RedirectUrl)
-            };
+            uniMicroConfigurationObj = await _uniMicroConfigRepository.Update(uniMicroConfigurationObj);
 
-            var content = new FormUrlEncodedContent(pairs);
-            string baseUrl = _uniMicroAPIConfiguration.Uni_BaseUrl;
-
-            if(model.IsDnB != null && (bool)model.IsDnB)
-            {
-                baseUrl = _uniMicroAPIConfiguration.DnB_BaseUrl;
-            }
-            var result = await httpClient.PostAsync(new Uri($"{baseUrl}connect/token"), content);
-            var responseText = await result.Content.ReadAsStringAsync();
-            _logger.LogInfo("Uni response: " + responseText);
-            var tokenObj = JsonConvert.DeserializeObject<UniMicroAccessTokenFromCodeModel>(responseText);
-            if (tokenObj == null || string.IsNullOrEmpty(tokenObj.access_token))
-            {
-                throw new Exception("UniMicro: Login Failed");
-            }
-            return await updateTokenValues(model, tokenObj);
-        }
-
-        public async Task<UniMicroConfiguration> GetAccessTokenFromRefreshToken(UniMicroConfiguration model)
-        {
-            if (string.IsNullOrEmpty(model.RefreshToken))
+            if (string.IsNullOrEmpty(uniMicroConfigurationObj.RefreshToken))
             {
                 throw new Exception("UniMicro: Authentication failed (Refresh token is missing).");
             }
-            if (model.ExpiresIn < DateTime.Now) // reduced 10 mins for safety
-            {
-                var httpClient = new HttpClient();
-                var pairs = new List<KeyValuePair<string, string>>
-                {
-                    new KeyValuePair<string, string>("client_id", model.ClientId),
-                    new KeyValuePair<string, string>("refresh_token", model.RefreshToken),
-                    new KeyValuePair<string, string>("grant_type", "refresh_token"),
-                    new KeyValuePair<string, string>("client_secret", model.ClientSecret),
-                    new KeyValuePair<string, string>("redirect_uri", _uniMicroAPIConfiguration.RedirectUrl)
-                };
 
-                var content = new FormUrlEncodedContent(pairs); 
-
-                string baseUrl = _uniMicroAPIConfiguration.Uni_BaseUrl;
-
-                if (model.IsDnB != null && (bool)model.IsDnB)
-                {
-                    baseUrl = _uniMicroAPIConfiguration.DnB_BaseUrl;
-                }
-                var result = await httpClient.PostAsync(new Uri($"{baseUrl}connect/token"), content);
-                var resposnseText = await result.Content.ReadAsStringAsync();
-                if (!result.IsSuccessStatusCode)
-                {
-                    //throw new Exception($"UniMicro: Refresh token failed with status code {result.StatusCode}.");
-                    throw new Exception($"UniMicro: Refresh token failed with status code {result.StatusCode}. Response: {resposnseText}.");
-                }
-                var tokenObj = JsonConvert.DeserializeObject<UniMicroAccessTokenFromCodeModel>(resposnseText);
-                return await updateTokenValues(model, tokenObj);
-            }
-            return model;
-
-        }
-
-        private async Task<UniMicroConfiguration> updateTokenValues(UniMicroConfiguration model, UniMicroAccessTokenFromCodeModel tokenObj)
-        {
-            model.AccessToken = tokenObj.access_token;
-            model.RefreshToken = tokenObj.refresh_token;
-            model.ExpiresIn = DateTime.Now.AddSeconds(tokenObj.expires_in).AddMinutes(-10); // for safety
-            return await _uniMicroConfigRepository.Update(model);
+            return uniMicroConfigurationObj;
         }
 
 

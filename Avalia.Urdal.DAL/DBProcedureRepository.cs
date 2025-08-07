@@ -933,6 +933,15 @@ namespace Avalia.Urdal.DAL
             }
         }
 
+        //public async Task<IEnumerable<int>> FilterEquipmentInspectionDetails(DynamicParameters parameters)
+        //{
+        //    using (var _con = new SqlConnection(_connString))
+        //    {
+        //        await _con.OpenAsync();
+        //        return await _con.QueryAsync<int>("P_FilterEquipmentInspectionDetails", parameters, commandType: CommandType.StoredProcedure);
+        //    }
+        //}
+
         #endregion
 
         #region orderimage
@@ -1642,6 +1651,15 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
             {
                 await _con.OpenAsync();
                 return await _con.QueryAsync<ProductSearchModel>("P_SearchForProduct", parameters, commandType: CommandType.StoredProcedure);
+            }
+        }
+
+        public async Task<IEnumerable<ProductSearchModel>> SearchForProductSimplified(DynamicParameters parameters)//added
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                await _con.OpenAsync();
+                return await _con.QueryAsync<ProductSearchModel>("P_SearchForProductSimplified", parameters, commandType: CommandType.StoredProcedure);
             }
         }
 

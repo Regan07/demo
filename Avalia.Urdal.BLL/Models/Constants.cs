@@ -448,6 +448,7 @@ namespace Avalia.Urdal.BLL.Models
         public const int INVOICE_PDF_TEMPLATE_URD_KLIMA = 17;
         public const int INVOICE_PDF_TEMPLATE_HK_MASKINSERVICE = 18;
         public const int INVOICE_PDF_TEMPLATE_STRYSSE_MEK_AS = 19;
+        public const int INVOICE_PDF_TEMPLATE_NORFLO = 20;
 
         // Lead excel import
         public const string LEAD_IMPORT_DUPLICATES_IN_EXCEL = "duplicates_from_excel";
@@ -587,5 +588,9 @@ namespace Avalia.Urdal.BLL.Models
         public static string NO_MESSAGE_ID_PREFIX = "no_mail_id";
         // Equipment
         public const int MAX_EQUIPMENT_EXPORT_LIMIT = 501;
+
+        // Timer Status
+        public const int TIMER_STATUS_ACTIVE = 1;
+        public const int TIMER_STATUS_INACTIVE = 0;
     }
 }

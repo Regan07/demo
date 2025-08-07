@@ -36,6 +36,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<List<SharePointDocumentVersion>> GetDocumentVersions(string id);
         Task<string> DownloadFile(string id, string downloadDir = null, string fileNamePrefix = null);
         Task<Stream> DownloadFile_GetStream(string id, string downloadPath = null);
+        Task<Stream> FileToStream(string id);
         Task<SharePointDocument> UploadFileVersion(string document_id, string filePath,
              Dictionary<string, object> properties
              );

@@ -36,6 +36,20 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? Modified_At { get; set; }
     }
 
+
+    /// <summary>
+    /// A class which represents the UserRunningNumber table.
+    /// </summary>
+    [Table("UserRunningNumber", Schema = "dbo")]
+    public partial class UserRunningNumber
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int UserId { get; set; }
+        public virtual string OrderNameAutomateNumber { get; set; }
+    }
+
     /// <summary>
     /// A class which represents the Bin table.
     /// </summary>
@@ -212,6 +226,11 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Id { get; set; }
         public virtual string DocumentId { get; set; }
         public virtual string FilePath { get; set; }
+        public virtual DateTime? CreatedOn { get; set; }
+        public virtual int? CreatedBy { get; set; }
+        public virtual string SharePointId { get; set; }
+        public virtual string AzureSharePath { get; set; }
+        public virtual DateTime? DocumentUpdatedOnDms { get; set; }
     }
 
     /// <summary>
@@ -972,6 +991,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? LastMonthlyExpenseReportSentAt { get; set; }
         public virtual string RecipientsMonthlyExpenseReport { get; set; }
         public virtual bool? SendMailNotification { get; set; }
+        public virtual bool? EquipmentSaveAsPrivateView { get; set; }
     }
 
     /// <summary>
@@ -1783,6 +1803,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string TicketTerm { get; set; }
         public int? SyncInterval { get; set; }
         public virtual string InvoiceStralforsActionId { get; set; }
+        public virtual bool? EnableTimeStamp { get; set; }
+        public virtual bool? OrderCopyFixedPriceLine { get; set; }
     }
 
     /// <summary>
@@ -2889,6 +2911,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual decimal? CurrencyExchangeRate { get; set; }
         public virtual string DeliveryTerm { get; set; }
         public virtual int? CustomerContactId { get; set; }
+        public virtual string OtherRef { get; set; }
     }
 
     /// <summary>
@@ -3047,6 +3070,9 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? DepartmentId { get; set; }
         public virtual int? FieldOfExpertiseId { get; set; }
         public virtual int? TicketId { get; set; }
+        public virtual string CustomerEmail { get; set; }
+        public virtual string CustomerPhone { get; set; }
+        public virtual string CustomerPhone_Dialcode { get; set; }
     }
 
     /// <summary>
@@ -3129,6 +3155,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Id { get; set; }
         // public virtual string ClientId { get; set; }
         // public virtual string ClientSecret { get; set; }
+        public virtual string IDToken { get; set; }
         public virtual string AccessToken { get; set; }
         public virtual string RefreshToken { get; set; }
         public virtual DateTime? ExpiresIn { get; set; }
@@ -3391,6 +3418,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual decimal? AmountInCurrency { get; set; }
         public virtual string CurrencyCode { get; set; }
         public virtual int? FieldOfExpertiseId { get; set; }
+        public virtual string VoucherType { get; set; }
     }
 
     /// <summary>
@@ -4511,6 +4539,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string SharePoint_Id { get; set; }
         public virtual string SharePoint_Link { get; set; }
         public virtual string AzureSharePath { get; set; }
+        public virtual bool? UseMermaidDiagram { get; set; }
+        public virtual string MermaidDiagram { get; set; }
     }
 
     /// <summary>
@@ -5711,6 +5741,7 @@ namespace Avalia.Urdal.DAL.Models
 
         public virtual bool? AddToFixedPriceRow { get; set; }
         public virtual int? FieldOfExpertiseId { get; set; }
+        public virtual bool? StoppedBySystem { get; set; }
 
     }
 
@@ -8069,6 +8100,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Name { get; set; }
         public virtual bool IsActive { get; set; }
         public virtual bool? IsDefault { get; set; }
+        public virtual bool? IsDefault2 { get; set; }
         public virtual bool ForExpense { get; set; }
         public virtual int? VatId { get; set; }
         public virtual string Keywords { get; set; }
@@ -9775,5 +9807,36 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? ExpiresAt { get; set; }
         public virtual DateTime CreatedAt { get; set; }
         public virtual DateTime UpdatedAt { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the TimeRange table.
+    /// </summary>
+    [Table("TimeRange", Schema = "dbo")]
+    public partial class TimeRange
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string FromTime { get; set; }
+        public virtual string ToTime { get; set; }
+        public virtual int WorkTypeId { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the Timer table.
+    /// </summary>
+    [Table("Timer", Schema = "dbo")]
+    public partial class Timer
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int ModuleId { get; set; }
+        public virtual int RecordId { get; set; }
+        public virtual int UserId { get; set; }
+        public virtual DateTime? DateTimeStart { get; set; }
+        public virtual DateTime? DateTimeEnd { get; set; }
+        public virtual int? Status { get; set; }
     }
 }

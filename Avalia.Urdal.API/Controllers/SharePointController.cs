@@ -19,6 +19,7 @@ using System.Net.Http.Headers;
 using System.Threading.Tasks;
 using Avalia.Urdal.API.Services;
 using static MsgReader.Outlook.Storage;
+using Microsoft.IdentityModel.Tokens;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -937,6 +938,9 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     var signTrack = new VismaSignTrack();
                     signTrack.FilePath = model.SharepointId;
+                    signTrack.CreatedOn = DateTime.Now;
+                    signTrack.CreatedBy = _authServices.GetUserId();
+                    signTrack.SharePointId = model.SharepointId;
                     signTrack.DocumentId = documentObj.uuid;
                     await vismaSignTrackRepo.Add(signTrack);
                 }
@@ -1097,6 +1101,85 @@ namespace Avalia.Urdal.API.Controllers
             return true;
         }
 
+        [HttpPost]
+        [Route("weburl_to_base64/{sharepointId}")]
+        public async Task<ActionResult<string>> WebUrlToBase64(string sharepointId)
+        {
+            var item = await _sharePointGraphServices.GetDocument(sharepointId);
+            var stream = await _sharePointGraphServices.FileToStream(sharepointId);
+
+            if (stream == null || item == null) return NotFound();
+
+            using var memoryStream = new MemoryStream();
+            await stream.CopyToAsync(memoryStream);
+            var bytes = memoryStream.ToArray();
+
+            var base64 = Convert.ToBase64String(bytes);
+            var extension = Path.GetExtension(item.Name).ToLowerInvariant().TrimStart('.');
+
+            var result = new
+            {
+                FileName = item.Name,
+                Extension = extension,
+                MimeType = GetMimeType(extension),
+                Base64 = $"data:{GetMimeType(extension)};base64,{base64}"
+            };
+
+            return Ok(result);
+        }
+
+        [HttpPost, DisableRequestSizeLimit]
+        [Route("update_image_from_base64/{sharePointId}")]
+        //public async Task<SharePointDocument> ReplaceImageWithBase64(string sharePointId, string base64File, string fileName = null, Dictionary<string, object> properties = null)
+        public async Task<SharePointDocument> ReplaceImageWithBase64(string sharepointId, [FromForm] IFormFile imageFile)
+        {
+            var item = await _sharePointGraphServices.GetDocument(sharepointId);
+            var properties = new Dictionary<string, object>();
+
+            if (item != null && imageFile != null && imageFile.Length > 0)
+            {
+                using (var memoryStream = new MemoryStream())
+                {
+                    await imageFile.CopyToAsync(memoryStream);
+                    byte[] fileBytes = memoryStream.ToArray();
+
+                    string base64 = Convert.ToBase64String(fileBytes);
+
+                    // Write bytes to a temporary file
+                    string tempFilePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + "_" + item.Name);
+                    await System.IO.File.WriteAllBytesAsync(tempFilePath, fileBytes);
+
+                    try
+                    {
+                        // Replace the file using versioning
+                        var result = await _sharePointGraphServices.UploadFileVersion(sharepointId, tempFilePath, properties);
+                        return result;
+                    }
+                    finally
+                    {
+                        // Clean up temp file
+                        if (System.IO.File.Exists(tempFilePath))
+                            System.IO.File.Delete(tempFilePath);
+                    }
+                }
+            }
+
+            return null;
+        }
+
+        private string GetMimeType(string extension)
+        {
+            extension = extension?.ToLowerInvariant();
+
+            if (extension == "png")
+                return "image/png";
+            else if (extension == "jpg" || extension == "jpeg")
+                return "image/jpeg";
+            else if (extension == "gif")
+                return "image/gif";
+            else
+                return "application/octet-stream";
+        }
 
         #region PrivateMethods
 

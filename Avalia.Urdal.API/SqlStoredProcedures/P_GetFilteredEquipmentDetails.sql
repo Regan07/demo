@@ -1,4 +1,4 @@
-﻿CREATE OR ALTER   PROCEDURE [dbo].[P_GetFilteredEquipmentDetails]
+﻿CREATE OR ALTER PROCEDURE [P_GetFilteredEquipmentDetails]
     @jsonFilter NVARCHAR(MAX)
 AS
 BEGIN
@@ -7,17 +7,17 @@ BEGIN
     (
         EquipmentDetailId INT,
         EquipmentDetailText NVARCHAR(MAX),
-        EquipmentDetailOptionValue NVARCHAR(MAX),
+        EquipmentDetailOptionValues NVARCHAR(MAX),
         EquipmentDetailNumericValueFrom DECIMAL(18, 2) NULL,
         EquipmentDetailNumericValueTill DECIMAL(18, 2) NULL
     );
 
     -- Parse the JSON and insert into the temporary table
-    INSERT INTO #TempFilter (EquipmentDetailId, EquipmentDetailText, EquipmentDetailOptionValue, EquipmentDetailNumericValueFrom, EquipmentDetailNumericValueTill)
+    INSERT INTO #TempFilter (EquipmentDetailId, EquipmentDetailText, EquipmentDetailOptionValues, EquipmentDetailNumericValueFrom, EquipmentDetailNumericValueTill)
     SELECT 
         EquipmentDetailId,
         EquipmentDetailText,
-        EquipmentDetailOptionValue,
+        EquipmentDetailOptionValues,
         EquipmentDetailNumericValueFrom,
         EquipmentDetailNumericValueTill
     FROM 
@@ -26,7 +26,7 @@ BEGIN
     (
         EquipmentDetailId INT,
         EquipmentDetailText NVARCHAR(MAX),
-        EquipmentDetailOptionValue NVARCHAR(MAX),
+        EquipmentDetailOptionValues NVARCHAR(MAX),
         EquipmentDetailNumericValueFrom DECIMAL(18, 2),
         EquipmentDetailNumericValueTill DECIMAL(18, 2)
     );
@@ -52,11 +52,14 @@ BEGIN
 									)
 
 								)
-						 or (ed.InputType = 'select' And (f.EquipmentDetailOptionValue = epd.OptionValue))
+						 or (ed.InputType = 'select' And (epd.OptionValue IN (SELECT value FROM OPENJSON(f.EquipmentDetailOptionValues))))
 						)
 				))  
 				, 1, 0) As IsFilterSucceed
     FROM EquipmentDetailType epd
     left JOIN  EquipmentDetail ed ON epd.EquipmentDetailId = ed.Id
     DROP TABLE #TempFilter;
+
+    EXEC sp_recompile P_GetFilteredEquipmentDetails;
+
 END;
