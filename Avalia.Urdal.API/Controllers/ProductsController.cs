@@ -1033,19 +1033,27 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("export")]
-        public async Task<ProductExportResultModel> ExportProducts([FromServices] IProductServices productServices,
-            bool? is_package, int? group_id, int? main_supplier)
+        public async Task<ProductExportResultModel> ExportProducts(
+            [FromBody] ProductExportRequestModel model,
+            [FromServices] IProductServices productServices,
+            bool? is_package, 
+            int? group_id, 
+            int? main_supplier)
         {
-            return await productServices.ExportProductsAsXlsx(is_package, group_id, main_supplier);
+            var isPackage = model.IsPackage != null ? model.IsPackage : is_package;
+            var groupId = model.GroupId != null ? model.GroupId : group_id;
+            var mainSupplier = model.MainSupplier != null ? model.MainSupplier : main_supplier;
+
+            return await productServices.ExportProductsAsXlsx(isPackage, groupId, mainSupplier, model.ProductIds);
         }
 
-        [HttpPost]
-        [Route("export_selected")]
-        public async Task<ProductExportResultModel> Export([FromServices] IProductServices productServices,
-            [FromBody] List<int> ids)
-        {
-            return await productServices.ExportProductsAsXlsx(ids);
-        }
+        //[HttpPost]
+        //[Route("export_selected")]
+        //public async Task<ProductExportResultModel> Export([FromServices] IProductServices productServices,
+        //    [FromBody] List<int> ids)
+        //{
+        //    return await productServices.ExportProductsAsXlsx(ids);
+        //}
 
         [HttpPost]
         [Route("export_suppliers")]
@@ -1060,7 +1068,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("export_warehouse_locations")]
         public async Task<string> ExportWarehouseLocations(
             [FromServices] IProductServices productServices,
-            [FromBody] ProductDefaultWarehouseLocationExport_FilterModel model)
+            [FromBody] ProductDefaultWarehouseLocationExportRequestModel model)
         {
             var filePath = await productServices.ExportProductWarehouseLocations(model);
             return Path.GetFileName(filePath);
