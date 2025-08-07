@@ -303,7 +303,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
             //need to upload the file to sharepoint/azure
             string sharePointOrAzurePath = orderObj.SharePoint_Id;
-            var dmsType = getDMSType(tenant);
+            var dmsType = CommonHelper.GetDMSType(tenant);
             if (dmsType == Constants.DMS_TYPE_AZURE_SHARE)
             {
                 sharePointOrAzurePath = orderObj.AzureSharePath;
@@ -582,7 +582,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
         {
             if (!string.IsNullOrEmpty(sharePointOrAzurePath))
             {
-                var dmsType = getDMSType(tenant);
+                var dmsType = CommonHelper.GetDMSType(tenant);
 
                 ISecondaryAzureStorageServices azureStorageServices = new SecondaryAzureStorageServices(_mapper, _configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                 IDBRepository<SharePointSetting> _sharePointSettingRepository = new DBRepository<SharePointSetting>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
@@ -672,7 +672,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                     var getProduct = await _productRepository.GetSingle(x => x.Id == material.Product_Id);
                                     if (getProduct != null)
                                     {
-                                        var sharepointAccessToken = await getSharePointAccessToken(sharePointSetting, _sharePointSettingRepository);
+                                        var sharepointAccessToken = await _secondarySharePointGraphServices.GeSystemUser_SharePointAccessToken(sharePointSetting, _sharePointSettingRepository);
                                         var getDocuments = await _secondarySharePointGraphServices.GetFolderItems(getProduct.SharePoint_Id, sharepointAccessToken, sharePointSetting);
                                         if (getDocuments != null)
                                         {
@@ -695,7 +695,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                             var getProduct = await _productRepository.GetSingle(x => x.Id == item.Product_Id);
                             if (getProduct != null)
                             {
-                                var sharepointAccessToken = await getSharePointAccessToken(sharePointSetting, _sharePointSettingRepository);
+                                var sharepointAccessToken = await _secondarySharePointGraphServices.GeSystemUser_SharePointAccessToken(sharePointSetting, _sharePointSettingRepository);
                                 var getDocuments = await _secondarySharePointGraphServices.GetFolderItems(getProduct.SharePoint_Id, sharepointAccessToken, sharePointSetting);
                                 if (getDocuments != null)
                                 {
@@ -732,7 +732,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 }
                 System.IO.File.Copy(pdfPath, Path.Combine(filesLocation, Path.GetFileName(pdfPath)));
 
-                var dmsType = getDMSType(tenant);
+                var dmsType = CommonHelper.GetDMSType(tenant);
                 foreach (var item in azureOrSharepointFileRefs)
                 {
                     var filePath = await downloadFile(dmsType, tenant, item.SharePoint_Id, item.AzureSharePath, sharePointSetting, _sharePointSettingRepository, azureStorageServices);
@@ -891,101 +891,6 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             return content;
         }
 
-        //[AutomaticRetry(Attempts = 0)]
-        //public async Task BulkDocumentsHeaderFooterUpdate(string dbName, int userId, BackgroundJobBulkDocHFUpdateModel model)
-        //{
-        //    var tenant = await getTenantByDbName(dbName);
-        //    if (tenant != null)
-        //    {
-        //        NotificationSaverServices notificationSaverServices = new NotificationSaverServices(_configuration, _connectionStringProvider, _backgroundActionsManager, tenant);
-        //        IDBRepository<User> userRepo = new DBRepository<User>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-        //        var user = await userRepo.GetById(userId);
-        //        if (user != null)
-        //        {
-        //            try
-        //            {
-        //                var dmsType = getDMSType(tenant);
-        //                IDBRepository<SharePointSetting> _sharePointSettingRepository = new DBRepository<SharePointSetting>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-
-        //                var sharePointSetting = await _sharePointSettingRepository.GetSingle(x => x.Id != 0);
-
-        //                if (dmsType == Constants.DMS_TYPE_SHAREPOINT)
-        //                {
-        //                    if (sharePointSetting == null)
-        //                    {
-        //                        throw new Exception("No sharepoint setting found!");
-        //                    }
-
-        //                    var sharepointAccessToken = await getSharePointAccessToken(sharePointSetting, _sharePointSettingRepository);
-
-        //                    if (string.IsNullOrEmpty(sharePointSetting.AccessToken))
-        //                    {
-        //                        throw new Exception("No super admin sharepoint token found! Please contact the administrator");
-        //                    }
-        //                    if (model.Items != null && model.Items.Any() && !string.IsNullOrEmpty(model.TemplateId))
-        //                    {
-        //                        var templateFilePathFromSP = await downloadFile(dmsType, tenant, model.TemplateId, null, sharePointSetting, _sharePointSettingRepository, null);
-
-        //                        if (File.Exists(templateFilePathFromSP))
-        //                        {
-        //                            var templateFileName = Path.GetFileName(templateFilePathFromSP);
-        //                            string[] docs = new string[] { ".doc", ".docx" };
-        //                            if (docs.Contains(Path.GetExtension(templateFileName)))
-        //                            {
-        //                                string templateFilePath = Path.Combine(CommonHelper.GetTempFolderPath(), Guid.NewGuid().ToString());
-
-        //                                var parameters = new List<SharePointPropertySaveModel>();
-        //                                Dictionary<string, object> properties = prepareSharePointProperties(sharePointSetting, parameters);
-
-        //                                foreach (var item in model.Items)
-        //                                {
-        //                                    if (item.Status != Constants.BG_JOB_STATUS_COMPLETED)
-        //                                    {
-        //                                        var itemUpdated = UpdateDocHeaderFooterFromTemplate(tenant, user.UserName, item, templateFilePath, properties).Result;
-        //                                        item.Status = itemUpdated.Status;
-        //                                        item.FileName = itemUpdated.FileName;
-
-        //                                        // update each documents progress
-        //                                        job.Model = JsonConvert.SerializeObject(model);
-        //                                        backgroundJobRepository.Update(job);
-
-        //                                        Thread.Sleep(5000);//sleep for 5 secs
-        //                                    }
-        //                                }
-        //                            }
-        //                        }
-        //                    }
-
-        //                    if (model.Items != null && model.Items.Any())
-        //                    {
-        //                        if (model.Items.All(x => x.Status != Constants.BG_JOB_STATUS_COMPLETED))
-        //                        {
-        //                            job.Status = Constants.BG_JOB_STATUS_FAILED;
-        //                        }
-        //                        else if (model.Items.Any(x => x.Status != Constants.BG_JOB_STATUS_COMPLETED))
-        //                        {
-        //                            job.Status = Constants.BG_JOB_STATUS_PARTIALLY_COMPLETED;
-        //                        }
-        //                        else
-        //                        {
-        //                            job.Status = Constants.BG_JOB_STATUS_COMPLETED;
-        //                        }
-        //                    }
-        //                }
-
-
-        //                job.CompletedAt = DateTime.Now;
-        //                backgroundJobRepository.Update(job);
-        //            }
-        //            catch(Exception ex)
-        //            {
-
-        //            }
-        //        }
-
-        //    }
-        //}
-
         [AutomaticRetry(Attempts = 0)]
         public async Task CreateExpenseReportPdfAndSend(string dbName, int userId, BackgroundJobExpensesReportShareModel model, MsgFileInfo message)
         {
@@ -1128,7 +1033,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 PdfAttachments = new List<string>()
             };
 
-            var dmsType = getDMSType(tenant);
+            var dmsType = CommonHelper.GetDMSType(tenant);
 
             ISecondaryAzureStorageServices azureStorageServices = new SecondaryAzureStorageServices(_mapper, _configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             IDBRepository<SharePointSetting> _sharePointSettingRepository = new DBRepository<SharePointSetting>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
@@ -1142,7 +1047,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     throw new Exception("No sharepoint setting found!");
                 }
 
-                var sharepointAccessToken = await getSharePointAccessToken(sharePointSetting, _sharePointSettingRepository);
+                var sharepointAccessToken = await _secondarySharePointGraphServices.GeSystemUser_SharePointAccessToken(sharePointSetting, _sharePointSettingRepository);
 
                 if (string.IsNullOrEmpty(sharePointSetting.AccessToken))
                 {
@@ -1352,7 +1257,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             {
                 if (!string.IsNullOrEmpty(sharepointId))
                 {
-                    var sharepointAccessToken = await getSharePointAccessToken(sharePointSetting, _sharePointSettingRepository);
+                    var sharepointAccessToken = await _secondarySharePointGraphServices.GeSystemUser_SharePointAccessToken(sharePointSetting, _sharePointSettingRepository);
                     filePath = await _secondarySharePointGraphServices.DownloadFile(sharepointId, sharepointAccessToken, sharePointSetting, downloadDir);
                 }
             }
@@ -1366,6 +1271,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
             return filePath;
         }
+
         private async Task<string> uploadFile(int dmsType, Tenant tenant, string sharePointOrAzurePath, string pdfPath,
             SharePointSetting sharePointSetting,
             IDBRepository<SharePointSetting> _sharePointSettingRepository,
@@ -1377,7 +1283,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             {
                 if (!string.IsNullOrEmpty(sharePointOrAzurePath))
                 {
-                    var sharepointAccessToken = await getSharePointAccessToken(sharePointSetting, _sharePointSettingRepository);
+                    var sharepointAccessToken = await _secondarySharePointGraphServices.GeSystemUser_SharePointAccessToken(sharePointSetting, _sharePointSettingRepository);
                     await _secondarySharePointGraphServices.UploadFile(sharepointAccessToken, sharePointSetting, sharePointOrAzurePath, new List<string>() { pdfPath }, new Dictionary<string, object>());
                 }
             }
@@ -1390,87 +1296,6 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             }
 
             return null;
-        }
-
-        //private async Task<BackgroundJobDocItem> UpdateDocHeaderFooterFromTemplate(Tenant tenant, string userName, BackgroundJobDocItem item,
-        //                                                                                string TemplatePath, Dictionary<string, object> properties)
-        //{
-        //    try
-        //    {
-        //        SpireDocServices spireDocServices = new SpireDocServices();
-        //        var fileName = await sharePointGraphServices.GetFilePath(item.SharepointId);
-        //        item.FileName = Path.GetFileName(fileName);
-        //        string[] docs = new string[] { ".doc", ".docx" };
-
-        //        if (docs.Contains(Path.GetExtension(fileName)))
-        //        {
-        //            item.Status = Constants.BG_JOB_STATUS_FAILED;
-        //            string tempPath = Path.Combine(CommonHelper.GetTempFolderPath(), Guid.NewGuid().ToString());
-        //            string filePath = string.Empty;
-
-        //            try
-        //            {
-        //                filePath = await downloadFile(item.SharepointId, tempPath);
-        //            }
-        //            catch (Exception ex)
-        //            {
-        //                _loggerManager.LogError("UpdateDocHeaderFooterFromTemplate() - DownloadFile()" + ex.ToString());
-        //            }
-        //            if (!string.IsNullOrEmpty(filePath) && File.Exists(filePath))
-        //            {
-        //                spireDocServices.ReplaceHeaderFooterFromAnotherDoc(TemplatePath, filePath);
-        //                try
-        //                {
-        //                    await sharePointGraphServices.UploadFileVersion(item.SharepointId, filePath, properties);
-        //                    item.Status = Constants.BG_JOB_STATUS_COMPLETED;
-        //                }
-        //                catch (Exception ex)
-        //                {
-        //                    _loggerManager.LogError("UpdateDocHeaderFooterFromTemplate() - UploadFileVersion()" + ex.ToString());
-        //                }
-        //            }
-
-        //        }
-        //    }
-        //    catch (Exception ex)
-        //    {
-        //        _loggerManager.LogError("UpdateDocHeaderFooterFromTemplate() - " + ex.ToString());
-        //    }
-
-        //    return item;
-        //}
-
-        private async Task<string> getSharePointAccessToken(SharePointSetting sharePointSetting, IDBRepository<SharePointSetting> _sharePointSettingRepository)
-        {
-            if (sharePointSetting.AccessTokenExpiresAt <= DateTime.Now)
-            {
-                string clientId = _graphAPIConfiguration.ClientId;
-                string secretKey = _graphAPIConfiguration.SecretKey;
-                string callBackUrl = _graphAPIConfiguration.CallbackUrl;
-                string scopes = _graphAPIConfiguration.Scopes;
-                string url = _graphAPIConfiguration.MSTokenCreationUrl;
-
-                var authResult = await GraphTokenHelper.GetAccessTokenWithRefreshToken(url, clientId, secretKey, sharePointSetting.RefreshToken, callBackUrl, scopes);
-                if (authResult != null && !string.IsNullOrEmpty(authResult.AccessToken))
-                {
-
-                    var expiresIn = DateTime.Now.AddSeconds(authResult.ExpiresIn).AddMinutes(-5);//adding -5 mins for safety
-                    sharePointSetting.AccessToken = authResult.AccessToken;
-                    sharePointSetting.RefreshToken = authResult.RefreshToken;
-                    sharePointSetting.AccessTokenExpiresAt = expiresIn;
-                    await _sharePointSettingRepository.Update(sharePointSetting);
-
-                    return sharePointSetting.AccessToken;
-                }
-                else
-                {
-                    throw new Exception("Somethign went wrong while creating authtoken for sharepoint!");
-                }
-            }
-            else
-            {
-                return sharePointSetting.AccessToken;
-            }
         }
 
         [AutomaticRetry(Attempts = 0)]
@@ -1506,7 +1331,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
                     var tempPath = CommonHelper.GetTempFolderPath();
                     string filesLocation = tempPath + $"order_{Guid.NewGuid()}/";
-                    var dmsType = getDMSType(tenant);
+                    var dmsType = CommonHelper.GetDMSType(tenant);
 
                     ISecondaryAzureStorageServices azureStorageServices = new SecondaryAzureStorageServices(_mapper, _configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
@@ -1517,7 +1342,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                             throw new Exception("No sharepoint setting found!");
                         }
 
-                        var sharepointAccessToken = await getSharePointAccessToken(sharePointSetting, _sharePointSettingRepository);
+                        var sharepointAccessToken = await _secondarySharePointGraphServices.GeSystemUser_SharePointAccessToken(sharePointSetting, _sharePointSettingRepository);
 
                         if (string.IsNullOrEmpty(sharePointSetting.AccessToken))
                         {
@@ -1660,7 +1485,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             {
                 var tempPath = CommonHelper.GetTempFolderPath();
 
-                var dmsType = getDMSType(tenant);
+                var dmsType = CommonHelper.GetDMSType(tenant);
                 ISecondaryAzureStorageServices azureStorageServices = new SecondaryAzureStorageServices(_mapper, _configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                 IDBRepository<SharePointSetting> _sharePointSettingRepository = new DBRepository<SharePointSetting>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                 var sharePointSetting = await _sharePointSettingRepository.GetSingle(x => x.Id > 0);
@@ -1702,16 +1527,6 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 });
             }
             return attachments;
-        }
-
-        public int getDMSType(Tenant tenantObj)
-        {
-            int type = Constants.DMS_TYPE_SHAREPOINT;
-            if (tenantObj.NotUsingSharePoint != null && (bool)tenantObj.NotUsingSharePoint)
-            {
-                type = Constants.DMS_TYPE_AZURE_SHARE;
-            }
-            return type;
         }
 
         private string CreateZipFile(string zipPath, List<ArchiveFile> fileList)

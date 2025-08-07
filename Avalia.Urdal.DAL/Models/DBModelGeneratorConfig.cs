@@ -226,6 +226,11 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Id { get; set; }
         public virtual string DocumentId { get; set; }
         public virtual string FilePath { get; set; }
+        public virtual DateTime? CreatedOn { get; set; }
+        public virtual int? CreatedBy { get; set; }
+        public virtual string SharePointId { get; set; }
+        public virtual string AzureSharePath { get; set; }
+        public virtual DateTime? DocumentUpdatedOnDms { get; set; }
     }
 
     /// <summary>

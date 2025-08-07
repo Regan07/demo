@@ -12,6 +12,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
         private readonly IProductsToBePickedHangfireServices _productsToBePickedHangfireServices;
         private readonly IOrderRecurringJobServices _orderRecurringJobServices;
         private readonly ITimerRecurringJobServices _timerRecurringJobServices;
+        private readonly IVismaSignRecurringJobServices _vismaSignRecurringJobServices;
         private readonly IUnimicroTokenServices _unimicroTokenServices;
 
         public RecurringJobServices(IBoligmappaTokenServices boligmappaTokenServices, 
@@ -22,6 +23,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                     IProductsToBePickedHangfireServices productsToBePickedHangfireServices,
                                     IOrderRecurringJobServices orderRecurringJobServices,
                                     ITimerRecurringJobServices timerRecurringJobServices,
+                                    IVismaSignRecurringJobServices vismaSignRecurringJobServices,
                                     IUnimicroTokenServices unimicroTokenServices)
         {
             _boligmappaTokenServices = boligmappaTokenServices;
@@ -32,6 +34,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             _productsToBePickedHangfireServices = productsToBePickedHangfireServices;
             _orderRecurringJobServices = orderRecurringJobServices;
             _timerRecurringJobServices = timerRecurringJobServices;
+            _vismaSignRecurringJobServices = vismaSignRecurringJobServices;
             _unimicroTokenServices = unimicroTokenServices;
         }
 
@@ -73,6 +76,11 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
         public void UpdateEquipmentOwnStatusWhenPastDueDate()
         {
             _equipmentRecurringHangfireServices.UpdateEquipmentOwnStatusWhenPastDueDate();
+        }
+
+        public void UploadVismaSignedDocumentsToDms()
+        {
+            _vismaSignRecurringJobServices.UploadAllSignedDocumentToDms();
         }
 
         public void SendEquipmentInspecitonSummary()
