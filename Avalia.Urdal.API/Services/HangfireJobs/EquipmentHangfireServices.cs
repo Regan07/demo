@@ -258,86 +258,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             return fileName;
         }
 
-        public async Task<string> ExportEquipmentStatusListAsXlsx(string dbName, int userId, string lang)
-        {
-            var tenant = await getTenantByDbName(dbName);
-            if (tenant == null)
-            {
-                return null;
-            }
-
-            IDBRepository<EquipmentStatusList> equipmentStatusRepository = new DBRepository<EquipmentStatusList>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-            IDBRepository<DAL.Models.Translation> translationsRepository = new DBRepository<DAL.Models.Translation>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-
-            var allEquipmentStatuses = await equipmentStatusRepository.GetAll();
-            var translations = await translationsRepository.GetAll();
-
-            string tempDir = CommonHelper.GetTempFolderPath();
-            string filePath = tempDir + $"EquipmentStatusList_Export_{DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss")}.xlsx";
-            FileInfo file = new FileInfo(filePath);
-            using (ExcelPackage package = new ExcelPackage(file))
-            {
-                // add a new worksheet to the empty workbook
-                ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("Rapport");
-                int row = 1;
-                int columnIndex = 0;
-
-                //headers
-                // A
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "Id";
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                columnIndex++;
-                // B
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.name", lang, translations);
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                columnIndex++;
-                // C
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.isActive", lang, translations);
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                columnIndex++;
-                // D
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.isDefault", lang, translations);
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                columnIndex++;
-
-                if (allEquipmentStatuses != null && allEquipmentStatuses.Any())
-                {
-                    // Populate data rows
-                    foreach (var status in allEquipmentStatuses)
-                    {
-                        row++;
-                        columnIndex = 0;
-
-                        // A - Id
-                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = status.Id;
-                        columnIndex++;
-
-                        // B - Name
-                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = status.Name ?? string.Empty;
-                        columnIndex++;
-
-                        // C - IsActive
-                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = status.IsActive?.ToString() ?? "False";
-                        columnIndex++;
-
-                        // D - IsDefault
-                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = status.IsDefault?.ToString() ?? "False";
-                        columnIndex++;
-                    }
-                }
-
-                // Auto-fit columns
-                for (int i = 1; i <= 4; i++)
-                {
-                    worksheet.Column(i).AutoFit();
-                }
-
-                package.Save();
-            }
-
-            var fileName = Path.GetFileName(filePath);
-            return fileName;
-        }
+        
 
         #region Import Methods
 
@@ -361,24 +282,6 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 await importRefrigerants(tenant, refrigerants);
             }
         }
-
-        public async Task ImportEquipmentStatusList(string dbName, int userId, string filePath)
-        {
-            var tenant = await getTenantByDbName(dbName);
-            if (tenant != null)
-            {
-                var equipmentStatusList = ExtractEquipmentStatusListFromExcel(filePath);
-                await importEquipmentStatusList(tenant, equipmentStatusList);
-            }
-        }
-
-        
-
-        
-
-        
-
-        
 
         private List<EquipmentArea> ExtractEquipmentAreasFromExcel(string filePath)
         {
@@ -459,41 +362,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             return models;
         }
 
-        private List<EquipmentStatusList> ExtractEquipmentStatusListFromExcel(string filePath)
-        {
-            List<EquipmentStatusList> models = new List<EquipmentStatusList>();
-            FileInfo file = new FileInfo(filePath);
-            using (ExcelPackage package = new ExcelPackage(file))
-            {
-                var workSheet = package.Workbook.Worksheets[0];
-                var cells = workSheet.Cells;
-                bool read = true;
-                int row = 1; // Start from row 2 (skip header)
-
-                while (read)
-                {
-                    row++;
-                    var name = cells[$"B{row}"].Text;
-                    if (!string.IsNullOrEmpty(name))
-                    {
-                        EquipmentStatusList model = new EquipmentStatusList();
-                        
-                        model.Id = CommonHelper.ParseStringToInt(cells[$"A{row}"].Text);
-
-                        model.Name = name;
-                        model.IsActive = CommonHelper.ParseStringToBoolean(cells[$"C{row}"].Text);
-                        model.IsDefault = CommonHelper.ParseStringToBoolean(cells[$"D{row}"].Text);
-
-                        models.Add(model);
-                    }
-                    else
-                    {
-                        read = false;
-                    }
-                }
-            }
-            return models;
-        }
+        
 
         #endregion
 
@@ -578,38 +447,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             }
         }
 
-        private async Task importEquipmentStatusList(Tenant tenant, List<EquipmentStatusList> equipmentStatusList)
-        {
-            IDBRepository<EquipmentStatusList> repository = new DBRepository<EquipmentStatusList>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-            var existingObjs = await repository.GetAll();
-
-            foreach (var item in equipmentStatusList)
-            {
-                try
-                {
-                    var existingObj = existingObjs.FirstOrDefault(x => x.Id == item.Id);
-                    if (existingObj == null)
-                    {
-                        existingObj = new EquipmentStatusList();
-                        existingObj.Name = item.Name;
-                        existingObj.IsActive = item.IsActive;
-                        existingObj.IsDefault = item.IsDefault;
-                        await repository.Add(existingObj);
-                    }
-                    else
-                    {
-                        existingObj.Name = item.Name;
-                        existingObj.IsActive = item.IsActive;
-                        existingObj.IsDefault = item.IsDefault;
-                        await repository.Update(existingObj);
-                    }
-                }
-                catch (Exception ex)
-                {
-                    throw new Exception($"Error importing Equipment Status '{item.Name}': {ex.Message}");
-                }
-            }
-        }
+        
 
         #endregion
 

@@ -10,12 +10,10 @@ namespace Avalia.Urdal.API.Services.HangfireJobs.Interfaces
     {
         Task<string> ExportEquipmentAreasAsXlsx(string dbName, int userId, string lang);
         Task<string> ExportRefrigerantsAsXlsx(string dbName, int userId, string lang);
-        Task<string> ExportEquipmentStatusListAsXlsx(string dbName, int userId, string lang);
 
         //
         Task ImportEquipmentAreas(string dbName, int userId, string filePath);
         Task ImportRefrigerants(string dbName, int userId, string filePath);
-        Task ImportEquipmentStatusList(string dbName, int userId, string filePath);
 
 
         Task<ProductExportResultModel> ExportEquipmentsAsXlsx(string dbName, EquipmentPaginationRequest paginationRequest, int userId, string lang);

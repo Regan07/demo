@@ -147,12 +147,10 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("export")]
-        public async Task<string> ExportXlsx(
-            [FromServices] IEquipmentHangfireServices _equipmentHangfireServices,
-            [FromServices] IAuthServices authServices)
+        public async Task<string> ExportXlsx()
         {
 
-            var filePath = await exportEquipmentFabricatesAsXlsx(authServices.GetDbName(), authServices.GetUserId(), authServices.GetSystemLang());
+            var filePath = await exportEquipmentFabricatesAsXlsx();
             return Path.GetFileName(filePath);
         }
 
@@ -184,8 +182,12 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
-        public async Task<string> exportEquipmentFabricatesAsXlsx(string dbName, int userId, string lang)
+        public async Task<string> exportEquipmentFabricatesAsXlsx()
         {
+            string dbName = _authServices.GetDbName();
+            int userId = _authServices.GetUserId();
+            string lang = _authServices.GetSystemLang();
+
             var allEquipmentFabricates = await _services.GetAll();
             var translations = await _translationsRepository.GetAll();
 
