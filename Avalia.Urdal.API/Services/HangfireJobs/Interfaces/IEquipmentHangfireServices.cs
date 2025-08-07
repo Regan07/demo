@@ -8,12 +8,6 @@ namespace Avalia.Urdal.API.Services.HangfireJobs.Interfaces
 {
     public interface IEquipmentHangfireServices
     {
-        Task<string> ExportEquipmentAreasAsXlsx(string dbName, int userId, string lang);
-
-        //
-        Task ImportEquipmentAreas(string dbName, int userId, string filePath);
-
-
         Task<ProductExportResultModel> ExportEquipmentsAsXlsx(string dbName, EquipmentPaginationRequest paginationRequest, int userId, string lang);
 
         Task ImportEquipments(string dbName, int userId, string filePath);
