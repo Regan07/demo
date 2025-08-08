@@ -7761,7 +7761,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Id { get; set; }
         public virtual int ProductId { get; set; }
         public virtual string Comments { get; set; }
-        public virtual string Type { get; set; }
+        // public virtual string Type { get; set; }
+        public virtual string WayOfUpdate { get; set; }
         public virtual string Content { get; set; }
         public virtual int? MailSentId { get; set; }
         public virtual DateTime? CreatedOn { get; set; }
