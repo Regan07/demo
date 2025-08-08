@@ -46,7 +46,7 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
             DoEquipmentPaginationView(dbName, connectionStringId, obj, dbOperationType);
 
             // report table update
-            DoWrepOrderTotalsUpdate(dbName, connectionStringId, obj, dbOperationType);
+            await DoWrepOrderTotalsUpdate(dbName, connectionStringId, obj, dbOperationType);
         }
 
         public void DoDBAuditLogs<T>(string dbName, string connectionStringId, int userId, T oldObject, T newObject)
