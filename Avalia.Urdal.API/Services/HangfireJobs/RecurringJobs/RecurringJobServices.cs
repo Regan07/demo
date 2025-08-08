@@ -14,10 +14,10 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
         private readonly IChecklistBackgroundJobHangfireServices _checklistBackgroundJobHangfireServices;
         private readonly IOrderRecurringJobServices _orderRecurringJobServices;
         private readonly ITimerRecurringJobServices _timerRecurringJobServices;
+        private readonly IUnimicroTokenServices _unimicroTokenServices;
         private readonly ITicketHangfireServices _ticketingJobServices;
         private readonly ICurrencyHangfireServices _currencyHangfireServices;
         private readonly IVismaSignRecurringJobServices _vismaSignRecurringJobServices;
-        private readonly IUnimicroTokenServices _unimicroTokenServices;
 
         public RecurringJobServices(IBoligmappaTokenServices boligmappaTokenServices,
                                     ISharepointTokenRenewalServices sharepointTokenRenewalServices,
@@ -28,10 +28,10 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                     IChecklistBackgroundJobHangfireServices checklistBackgroundJobHangfireServices,
                                     IOrderRecurringJobServices orderRecurringJobServices,
                                     ITimerRecurringJobServices timerRecurringJobServices,
+                                    IUnimicroTokenServices unimicroTokenServices,
                                     ITicketHangfireServices ticketingJobServices,
                                     ICurrencyHangfireServices currencyHangfireServices,
-                                    IVismaSignRecurringJobServices vismaSignRecurringJobServices,
-                                    IUnimicroTokenServices unimicroTokenServices)
+                                    IVismaSignRecurringJobServices vismaSignRecurringJobServices)
         {
             _boligmappaTokenServices = boligmappaTokenServices;
             _sharepointTokenRenewalServices = sharepointTokenRenewalServices;

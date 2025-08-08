@@ -2096,6 +2096,16 @@ BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'customerNotes', N'Customer notes', N'Customer notes', N'Customer notes', N'Customer notes')
 END;
 
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'product' AND [Key] = 'isNonStockableItem')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'product', N'isNonStockableItem', N'Non stock item', N'Non stock item', N'Non stock item', N'Non stock item')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'product' AND [Key] = 'nonStockItemTip')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'product', N'nonStockItemTip', N'Is used for products that are normally ordered from supplier directly to sales orders.', N'Brukes for å merke produkter som Bestillingsvare', N'Is used for products that are normally ordered from supplier directly to sales orders.', N'Is used for products that are normally ordered from supplier directly to sales orders.')
+END;
+
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'reports' AND [Key] = 'costPerUnit')
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'reports', N'costPerUnit', N'Cost per unit', N'Cost per unit', N'Cost per unit', N'Cost per unit')

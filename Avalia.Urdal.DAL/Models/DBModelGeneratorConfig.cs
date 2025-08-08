@@ -3431,6 +3431,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? SyncedOn { get; set; }
         public virtual decimal? AmountInCurrency { get; set; }
         public virtual string CurrencyCode { get; set; }
+        public virtual int? FieldOfExpertiseId { get; set; }
+        public virtual string VoucherType { get; set; }
     }
 
     /// <summary>

@@ -619,7 +619,7 @@ namespace Avalia.Urdal.API.Services
                 getProductSuppliers = getProductSuppliers.Where(x => supplierIds.Contains(x.SupplierId)).ToList();
             }
 
-            var allProducts = await _productManipulations.GetMultiple(x => x.StockItem == true && productIdsFromDefaultWarehoseLocations.Contains(x.Id));
+            var allProducts = await _productManipulations.GetMultiple(x => x.StockItem == true && x.IsNonStockableItem != true && productIdsFromDefaultWarehoseLocations.Contains(x.Id));
 
             var allWorkflows = await _productWorkFlowRepository.GetAll();
 

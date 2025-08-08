@@ -1,0 +1,1 @@
+UPDATE [ListConfiguration] SET VisibleColumns = JSON_MODIFY(VisibleColumns, 'append $', 'isnonstockableitem') WHERE Module = 'products_list'
