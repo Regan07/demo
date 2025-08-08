@@ -264,7 +264,7 @@ BEGIN
             ProductGroup.Name AS ProductGroupName,
             ProductGroup.Number AS ProductGroupNumber
         FROM @UpdateChanges cl
-        JOIN ProductGroup ON ProductGroup.Id = cl.PrimaryKeyValue
+        JOIN ProductGroup ON ProductGroup.Id = cl.PrimaryKeyValue AND ProductGroup.IsActive = 1
         WHERE cl.TableName = 'ProductGroup'
     ) AS source ON target.Group_Id = source.ProductGroupId;
 
