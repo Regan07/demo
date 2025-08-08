@@ -1,0 +1,1 @@
+﻿Insert into SystemConfiguration_V2  ([KeyName],[Value]) values ('always_show_all_equipment_details_from_settings', 'false');

@@ -20,6 +20,8 @@ using System.Linq;
 using System.Net.Http.Headers;
 using System.Threading.Tasks;
 using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
+using AutoMapper;
+using Avalia.Urdal.DTO;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -70,6 +72,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost("{tenant_id}")]
         public async Task<ActionResult<bool>> Post(
             int tenant_id,
+            [FromServices] IMapper mapper,
             [FromBody] List<WebPage> models)
         {
             makeSureSuperAdmin();
@@ -83,9 +86,47 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     await dBRepository.Update(item);
                 }
+                else
+                {
+                    Guid guid = Guid.NewGuid();
+                    var uniqueId = guid.ToString();
+
+                    var model = mapper.Map<WebPage>(item);
+                    model.ModuleId = "custom-" + uniqueId;
+                    model.Is_Custom = true;
+                    await dBRepository.Add(model);
+                }
             }
 
             return true;
+        }
+
+        [HttpPost]
+        [Route("deletemenu/{tenant_id}/{id}")]
+        public async Task<ActionResult<bool>> DeleteMenu(
+            int tenant_id,
+            int id)
+        {
+            makeSureSuperAdmin();
+
+            var tenantObj = await getTenant(tenant_id);
+            IDBRepository<WebPage> dBRepository = new DBRepository<WebPage>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
+
+            var webPageObj = await dBRepository.GetById(id);
+            if (webPageObj != null)
+            {
+                List<WebPage> menusToUpdate = (List<WebPage>)await dBRepository.GetMultiple(x => x.Parent_Id == webPageObj.Id);
+                Dictionary<string, object> updateProperty = new Dictionary<string, object>();
+                updateProperty.Add("Parent_Id", 0);
+                var updatedChecklists = await dBRepository.UpdateMultiple(menusToUpdate, updateProperty);
+
+                await dBRepository.Delete(webPageObj);
+                return true;
+            }
+            else
+            {
+                return NotFound();
+            }
         }
 
         [HttpPost, DisableRequestSizeLimit]

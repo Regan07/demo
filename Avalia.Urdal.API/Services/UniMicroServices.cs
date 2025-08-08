@@ -1,6 +1,8 @@
 ﻿using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.BLL.Models;
+using Avalia.Urdal.API.Services.HangfireJobs;
+using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
 using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO.Projections;
@@ -21,6 +23,7 @@ namespace Avalia.Urdal.API.Services
     public class UniMicroServices : IUniMicroServices
     {
         private readonly IUniMicroAPIConfiguration _uniMicroAPIConfiguration;
+        private readonly IUnimicroTokenServices _unimicroTokenServices;
         private readonly IConfiguration _configuration;
         private readonly IDBRepository<UniMicroConfiguration> _uniMicroConfigRepository;
         private readonly IDBRepository<CustomerAddress> _customerAddressRepository;
@@ -36,12 +39,15 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<WorkType> _workTypesRepository;
         private readonly IDBRepository<Hour> _hoursRepository;
         private readonly IDBRepository<Product> _productsRepository;
+        private readonly IDBRepository<CurrencyList> _currencyListRepository;
+        private readonly IDBRepository<SystemConfiguration> _systemConfigurationRepository;
         private readonly ILoggerManager _logger;
         private readonly string _uniMicroDateFormat = "yyyy-MM-dd";
 
         public UniMicroServices(
             IConfiguration configuration,
             IUniMicroAPIConfiguration uniMicroAPIConfiguration,
+            IUnimicroTokenServices unimicroTokenServices,
             IDBRepository<UniMicroConfiguration> uniMicroConfigRepository,
             IDBRepository<CustomerAddress> customerAddressRepository,
             IDBRepository<Customer> customerRepository,
@@ -56,9 +62,12 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Product> productsRepository,
             IDBRepository<WorkType> workTypesRepository,
             IDBRepository<Hour> hoursRepository,
+            IDBRepository<CurrencyList> currencyListRepository,
+            IDBRepository<SystemConfiguration> systemConfigurationRepository,
             ILoggerManager logger)
         {
             _configuration = configuration;
+            _unimicroTokenServices = unimicroTokenServices;
             _uniMicroAPIConfiguration = uniMicroAPIConfiguration;
             _uniMicroConfigRepository = uniMicroConfigRepository;
             _customerAddressRepository = customerAddressRepository;
@@ -74,6 +83,8 @@ namespace Avalia.Urdal.API.Services
             _productsRepository = productsRepository;
             _workTypesRepository = workTypesRepository;
             _hoursRepository = hoursRepository;
+            _currencyListRepository = currencyListRepository;
+            _systemConfigurationRepository = systemConfigurationRepository;
             _logger = logger;
         }
 
@@ -86,81 +97,16 @@ namespace Avalia.Urdal.API.Services
                 throw new Exception("UniMicro configuration is missing");
             }
 
-            _uniMicroConfiguration = await GetAccessTokenFromRefreshToken(_uniMicroConfiguration);
-            return _uniMicroConfiguration;
-        }
+            var uniMicroConfigurationObj = await _unimicroTokenServices.RenewRefreshToken(_uniMicroConfiguration);
 
-        public async Task<UniMicroConfiguration> GetAccessTokenFromCode(UniMicroConfiguration model, string code)
-        {
-            var httpClient = new HttpClient();
-            var pairs = new List<KeyValuePair<string, string>>
-            {
-                new KeyValuePair<string, string>("client_id", model.ClientId),
-                new KeyValuePair<string, string>("code", code),
-                new KeyValuePair<string, string>("grant_type", "authorization_code"),
-                new KeyValuePair<string, string>("client_secret", model.ClientSecret),
-                new KeyValuePair<string, string>("redirect_uri", _uniMicroAPIConfiguration.RedirectUrl)
-            };
+            uniMicroConfigurationObj = await _uniMicroConfigRepository.Update(uniMicroConfigurationObj);
 
-            var content = new FormUrlEncodedContent(pairs);
-            string baseUrl = _uniMicroAPIConfiguration.Uni_BaseUrl;
-
-            if(model.IsDnB != null && (bool)model.IsDnB)
-            {
-                baseUrl = _uniMicroAPIConfiguration.DnB_BaseUrl;
-            }
-            var result = await httpClient.PostAsync(new Uri($"{baseUrl}connect/token"), content);
-            var responseText = await result.Content.ReadAsStringAsync();
-            _logger.LogInfo("Uni response: " + responseText);
-            var tokenObj = JsonConvert.DeserializeObject<UniMicroAccessTokenFromCodeModel>(responseText);
-            if (tokenObj == null || string.IsNullOrEmpty(tokenObj.access_token))
-            {
-                throw new Exception("UniMicro: Login Failed");
-            }
-            return await updateTokenValues(model, tokenObj);
-        }
-
-        public async Task<UniMicroConfiguration> GetAccessTokenFromRefreshToken(UniMicroConfiguration model)
-        {
-            if (string.IsNullOrEmpty(model.RefreshToken))
+            if (string.IsNullOrEmpty(uniMicroConfigurationObj.RefreshToken))
             {
                 throw new Exception("UniMicro: Authentication failed (Refresh token is missing).");
             }
-            if (model.ExpiresIn < DateTime.Now) // reduced 10 mins for safety
-            {
-                var httpClient = new HttpClient();
-                var pairs = new List<KeyValuePair<string, string>>
-                {
-                    new KeyValuePair<string, string>("client_id", model.ClientId),
-                    new KeyValuePair<string, string>("refresh_token", model.RefreshToken),
-                    new KeyValuePair<string, string>("grant_type", "refresh_token"),
-                    new KeyValuePair<string, string>("client_secret", model.ClientSecret),
-                    new KeyValuePair<string, string>("redirect_uri", _uniMicroAPIConfiguration.RedirectUrl)
-                };
 
-                var content = new FormUrlEncodedContent(pairs); 
-
-                string baseUrl = _uniMicroAPIConfiguration.Uni_BaseUrl;
-
-                if (model.IsDnB != null && (bool)model.IsDnB)
-                {
-                    baseUrl = _uniMicroAPIConfiguration.DnB_BaseUrl;
-                }
-                var result = await httpClient.PostAsync(new Uri($"{baseUrl}connect/token"), content);
-                var resposnseText = await result.Content.ReadAsStringAsync();
-                var tokenObj = JsonConvert.DeserializeObject<UniMicroAccessTokenFromCodeModel>(resposnseText);
-                return await updateTokenValues(model, tokenObj);
-            }
-            return model;
-
-        }
-
-        private async Task<UniMicroConfiguration> updateTokenValues(UniMicroConfiguration model, UniMicroAccessTokenFromCodeModel tokenObj)
-        {
-            model.AccessToken = tokenObj.access_token;
-            model.RefreshToken = tokenObj.refresh_token;
-            model.ExpiresIn = DateTime.Now.AddSeconds(tokenObj.expires_in).AddMinutes(-10); // for safety
-            return await _uniMicroConfigRepository.Update(model);
+            return uniMicroConfigurationObj;
         }
 
 
@@ -768,6 +714,20 @@ namespace Avalia.Urdal.API.Services
             return lastInvoiceNumber;
         }
 
+        public virtual async Task<UniMicroCurrency> GetCurrency(string currencyCode)
+        {
+            var response = await MakeAPIRequest("GET", $"api/biz/currencycodes?filter=code eq '{currencyCode}'", null);
+            if (!string.IsNullOrEmpty(response))
+            {
+                var currencyList = JsonConvert.DeserializeObject<List<UniMicroCurrency>>(response);
+                if (currencyList != null && currencyList.Any())
+                {
+                    return currencyList.FirstOrDefault();
+                }
+            }
+            throw new Exception($"Currency with code '{currencyCode}' not found in UniMicro.");
+        }
+
         public async Task<Invoice> SyncInvoice(Invoice invoice, IEnumerable<InvoiceItem> invoiceItems)
         {
             if (invoice.Type == Constants.INVOICE_TYPE_INVOICE || invoice.Type == Constants.INVOICE_TYPE_VIPPS_INVOICE)
@@ -839,7 +799,7 @@ namespace Avalia.Urdal.API.Services
             return null;
         }
 
-        private async Task<UniMicroInvoiceResponse> createInvoice(Invoice invoice, IEnumerable<InvoiceItem> invoiceItems)
+        protected async Task<UniMicroInvoiceResponse> createInvoice(Invoice invoice, IEnumerable<InvoiceItem> invoiceItems)
         {
             UniMicroInvoice uniMicroInvoice = new UniMicroInvoice();
             if (invoice.Invoice_Date != null)
@@ -893,6 +853,43 @@ namespace Avalia.Urdal.API.Services
             var allWorkTypes = await _workTypesRepository.GetAll();
             var allHours = await _hoursRepository.GetAllWithProjection<DTO_HourSimplifiedModelWithOrderAndWorkIdAndUserId>();
             int sortOrder = 1;
+            decimal exchangeRate = 1;
+            string currencyCode = string.Empty;
+            if (invoice.CurrencyRate != null && invoice.CurrencyRate > 0)
+            {
+                exchangeRate = invoice.CurrencyRate ?? 1;
+            }
+            uniMicroInvoice.CurrencyExchangeRate = exchangeRate;
+
+            //Find and set the currency
+            int InvoiceCurrencyId = invoice.InvoiceCurrencyId ?? 0;
+            var currencyObj = await _currencyListRepository.GetById(invoice.InvoiceCurrencyId ?? 0); 
+            if(currencyObj != null)
+            {
+                currencyCode = currencyObj.Name;
+            }
+            if (string.IsNullOrEmpty(currencyCode))
+            {
+                var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
+                if (systemConfig != null && !string.IsNullOrEmpty(systemConfig.DefaultCurrency))
+                {
+                    currencyCode = systemConfig.DefaultCurrency;
+                }
+            }
+            if(string.IsNullOrEmpty(currencyCode))
+            {
+                throw new Exception("No currency code found for the invoice!");
+            }
+            var uniMicroCurrency = await GetCurrency(currencyCode);
+            if (uniMicroCurrency != null)
+            {
+                uniMicroInvoice.CurrencyCodeID = uniMicroCurrency.ID;
+            }
+            else
+            {
+                throw new Exception($"Currency with code '{currencyCode}' not found in UniMicro.");
+            }
+
             foreach (var invoiceItem in invoiceItems)
             {
                 var uniMicroOrderItem = new UniMicroInvoiceItem();
@@ -961,8 +958,8 @@ namespace Avalia.Urdal.API.Services
 
                 uniMicroOrderItem.NumberOfItems = (double)(invoiceItem.Qty ?? 0);
 
-                uniMicroOrderItem.PriceExVat = invoiceItem.Base_Price ?? 0;
-                uniMicroOrderItem.PriceExVatCurrency = uniMicroOrderItem.PriceExVat;
+                uniMicroOrderItem.PriceExVatCurrency = invoiceItem.Base_Price ?? 0;//Current currency value need to be set here
+                uniMicroOrderItem.PriceExVat = Math.Round(uniMicroOrderItem.PriceExVatCurrency * exchangeRate, 2, MidpointRounding.AwayFromZero);//Value with excange rate calculated 
 
                 uniMicroOrderItem.VatPercent = invoiceItem.Vat ?? 0;
 
@@ -991,25 +988,25 @@ namespace Avalia.Urdal.API.Services
                 }
                 else
                 {
-                    uniMicroOrderItem.PriceIncVat = (invoiceItem.Base_Price ?? 0);
+                    uniMicroOrderItem.PriceIncVat = invoiceItem.Base_Price ?? 0;
                 }
 
                 uniMicroOrderItem.DiscountPercent = invoiceItem.Discount ?? 0;
 
                 // overall calculation with qty
 
-                uniMicroOrderItem.Discount = uniMicroOrderItem.DiscountPercent == 0 ? 0 : (uniMicroOrderItem.PriceExVat / uniMicroOrderItem.DiscountPercent) * (decimal)uniMicroOrderItem.NumberOfItems;
-                uniMicroOrderItem.DiscountCurrency = uniMicroOrderItem.Discount;
+                uniMicroOrderItem.DiscountCurrency = uniMicroOrderItem.DiscountPercent == 0 ? 0 : (uniMicroOrderItem.PriceExVat / uniMicroOrderItem.DiscountPercent) * (decimal)uniMicroOrderItem.NumberOfItems;
+                uniMicroOrderItem.Discount = Math.Round(uniMicroOrderItem.DiscountCurrency * exchangeRate, 2, MidpointRounding.AwayFromZero);
 
-                uniMicroOrderItem.SumTotalExVat = invoiceItem.Sum_Ex_Vat ?? 0;
-                uniMicroOrderItem.SumTotalExVatCurrency = uniMicroOrderItem.SumTotalExVat;
+                uniMicroOrderItem.SumTotalExVatCurrency = invoiceItem.Sum_Ex_Vat ?? 0;
+                uniMicroOrderItem.SumTotalExVat = Math.Round(uniMicroOrderItem.SumTotalExVatCurrency * exchangeRate, 2, MidpointRounding.AwayFromZero);
 
 
-                uniMicroOrderItem.SumTotalIncVat = invoiceItem.Price ?? 0;
-                uniMicroOrderItem.SumTotalIncVatCurrency = uniMicroOrderItem.SumTotalIncVat;
+                uniMicroOrderItem.SumTotalIncVatCurrency = invoiceItem.Price ?? 0;
+                uniMicroOrderItem.SumTotalIncVat = Math.Round(uniMicroOrderItem.SumTotalIncVatCurrency * exchangeRate, 2, MidpointRounding.AwayFromZero);
 
-                uniMicroOrderItem.SumVat = uniMicroOrderItem.SumTotalIncVat - uniMicroOrderItem.SumTotalExVat; // sum vat = (vat % / 100) * (sale price)
-                uniMicroOrderItem.SumVatCurrency = uniMicroOrderItem.SumVat;
+                uniMicroOrderItem.SumVatCurrency = uniMicroOrderItem.SumTotalIncVat - uniMicroOrderItem.SumTotalExVat; // sum vat = (vat % / 100) * (sale price)
+                uniMicroOrderItem.SumVat = Math.Round(uniMicroOrderItem.SumVatCurrency * exchangeRate, 2, MidpointRounding.AwayFromZero);
 
 
                 uniMicroOrderItem._isDirty = true;
@@ -1027,8 +1024,7 @@ namespace Avalia.Urdal.API.Services
             return invoiceResponse;
         }
 
-
-        private async Task<UniMicroInvoiceResponse> createInvoiceUsingOrderPostMethod(Invoice invoice, IEnumerable<InvoiceItem> invoiceItems)
+        /*private async Task<UniMicroInvoiceResponse> createInvoiceUsingOrderPostMethod(Invoice invoice, IEnumerable<InvoiceItem> invoiceItems)
         {
             var allProducts = await _productsRepository.GetAllWithProjection<DTO_ProductSimplifiedWithUniMicro_Id>();
             var allUnits = await _productUnitsRepository.GetAll();
@@ -1202,11 +1198,11 @@ namespace Avalia.Urdal.API.Services
             }
 
             return null;
-        }
+        }*/
 
         #endregion Invoice
 
-        private async Task<string> MakeAPIRequest(string method, string url, object formData)
+        protected virtual async Task<string> MakeAPIRequest(string method, string url, object formData)
         {
             try
             {
@@ -1217,9 +1213,17 @@ namespace Avalia.Urdal.API.Services
                 jwtSecurityToken.Payload.TryGetValue("AppFramework", out var baseUrl);
                 jwtSecurityToken.Payload.TryGetValue("companyKey", out var companyKey);
 
+                // if (companyKey == null)
+                // {
+                //     companyKey = "751c432e-b50e-4f6b-b0b9-85f2e9da3356";//Only for local
+                // }
+
                 HttpClient httpClient = new HttpClient();
                 httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", $"{accessToken}");
-                httpClient.DefaultRequestHeaders.Add("companykey", $"{companyKey}");
+                if(companyKey != null)
+                {
+                    httpClient.DefaultRequestHeaders.Add("companykey", $"{companyKey}");
+                }
 
                 HttpResponseMessage response = new HttpResponseMessage();
                 var uri = new Uri(baseUrl + url);
@@ -1244,7 +1248,14 @@ namespace Avalia.Urdal.API.Services
                         await httpClient.DeleteAsync(uri);
                         break;
                 }
-                return await response.Content.ReadAsStringAsync();
+                if(response.IsSuccessStatusCode)
+                {
+                    return await response.Content.ReadAsStringAsync();
+                }
+                else
+                {
+                    throw new Exception($"Failed with status code {response.StatusCode}");
+                }
             }
             catch (WebException ex)
             {

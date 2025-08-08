@@ -2105,3 +2105,13 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'produ
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'product', N'nonStockItemTip', N'Is used for products that are normally ordered from supplier directly to sales orders.', N'Brukes for å merke produkter som Bestillingsvare', N'Is used for products that are normally ordered from supplier directly to sales orders.', N'Is used for products that are normally ordered from supplier directly to sales orders.')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'reports' AND [Key] = 'costPerUnit')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'reports', N'costPerUnit', N'Cost per unit', N'Cost per unit', N'Cost per unit', N'Cost per unit')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'admin' AND [Key] = 'autoSendCertificate')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'admin', N'autoSendCertificate', N'Send certificate when invoice is created', N'Send sertifikat ved fakturaopprettelse', N'Send certificate when invoice is created', N'Send certificate when invoice is created')
+END;

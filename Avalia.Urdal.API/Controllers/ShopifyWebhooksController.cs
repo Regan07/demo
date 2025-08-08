@@ -20,6 +20,7 @@ using StackExchange.Redis;
 using System;
 using System.Collections.Generic;
 using System.IdentityModel.Tokens.Jwt;
+using System.IO;
 using System.Linq;
 using System.Security.Claims;
 using System.Security.Cryptography;
@@ -64,15 +65,24 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost("event_handle")]
-        public async Task<ActionResult> EventHandle(
+        public async Task<IActionResult> EventHandle(
             [FromServices] IShopifyOrderServices shopifyServices,
             [FromServices] ILoggerManager logger,
-            [FromBody] object model,
             string topic)
         {
-            var str = JsonConvert.SerializeObject(model);
+            var hmacHeader = Request.Headers["X-Shopify-Hmac-Sha256"].ToString();
+            var secret = _configuration["ShopifyHAMCSecrectKeyForWebhook"];
 
-            logger.LogInfo($"shopify webhooks is called! content: " + str);
+            using var reader = new StreamReader(Request.Body);
+            var body = await reader.ReadToEndAsync();
+
+            var hash = ComputeHmac(secret, body);
+
+            if (!hmacHeader.Equals(hash, StringComparison.OrdinalIgnoreCase))
+                return Unauthorized();
+
+            logger.LogInfo($"Shopify webhook received: {body}");
+
             if (!string.IsNullOrEmpty(topic))
             {
                 switch (topic)
@@ -83,29 +93,22 @@ namespace Avalia.Urdal.API.Controllers
                     case "orders_delete":
                         {
                             bool isDelete = topic == "orders_delete";
-                            var shopifyOrderObj = JsonConvert.DeserializeObject<ShopifySharp.Order>(str);
+                            var shopifyOrderObj = JsonConvert.DeserializeObject<ShopifySharp.Order>(body);
                             await shopifyServices.SyncOrderFromShopify(shopifyOrderObj, isDelete);
                         }
                         break;
                 }
             }
-
             return Ok();
         }
 
-        //private bool ValidateShopifyHmac(string requestBody, string hmacHeader)
-        //{
-        //    const string shopifySecret = "your-shopify-secret";
-        //    var encoding = new System.Text.UTF8Encoding();
-        //    var keyBytes = encoding.GetBytes(shopifySecret);
-
-        //    using (var hmac = new HMACSHA256(keyBytes))
-        //    {
-        //        var hashBytes = hmac.ComputeHash(encoding.GetBytes(requestBody));
-        //        var calculatedHmac = Convert.ToBase64String(hashBytes);
-
-        //        return calculatedHmac == hmacHeader;
-        //    }
-        //}
+        private string ComputeHmac(string secret, string body)
+        {
+            var keyBytes = Encoding.UTF8.GetBytes(secret);
+            var bodyBytes = Encoding.UTF8.GetBytes(body);
+            using var hmac = new HMACSHA256(keyBytes);
+            var hashBytes = hmac.ComputeHash(bodyBytes);
+            return Convert.ToBase64String(hashBytes);
+        }
     }
 }

@@ -110,10 +110,14 @@ BEGIN
 		[CheckList].VersionDocumentNumber,
 		[CheckList].CertificateNumber,
 		[CheckList].AllowFlexibleHeaderAndFooter,
+		[CheckList].CheckPointLabels,
 		[CheckList].HeaderId,
 		[CheckList].FooterId,
+		[CheckList].CertificateId,
+		[SystemCertificate].CertificateLogo,
 		[CheckList].IsPdfLandscape,
 		[Equipment].Machine as Equipment_Name,
+		[Equipment].Pnr as Equipment_Pnr,
 		[Equipment].Number as Equipment_Number,
 		[Equipment].Serial_Number as Equipment_Serial_Number,
 		[Equipment].Barcode as Equipment_Barcode,
@@ -433,6 +437,7 @@ BEGIN
 			LEFT JOIN [User] as AssignedToUser on AssignedToUser.Id = Results.Assigned_To
 			LEFT JOIN [Event] as Deviation on Deviation.Id = Results.DeviationId
 			LEFT JOIN [CheckList] on [CheckList].Id = Results.Checklist_Template_Id
+			LEFT JOIN [SystemCertificate] on [SystemCertificate].Id = [CheckList].CertificateId
 			LEFT JOIN [Order] on [Order].Id = Results.Order_Id
 			LEFT JOIN [Offer] on [Offer].Id = Results.Offer_Id
 			LEFT JOIN [Equipment] on [Equipment].Id = Results.Equipment_Id

@@ -345,13 +345,6 @@ namespace Avalia.Urdal.API.Controllers
             return vismaContactSyncStatus;
         }
 
-        [HttpPost]
-        [Route("reassign_company/{contactId}")]
-        public async Task<bool> ReassignContactToNewCompany(int contactId)
-        {
-           return await _contactServices.ReassignContactToNewCompany(contactId);
-        }
-
         [HttpGet]
         [Route("get_shopify_email_duplicates/{customerId}")]
         public async Task<List<ContactDuplicateEmail>> GetShopifyEmailDuplicates(int customerId)
@@ -451,6 +444,22 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     return NotFound();
                 }
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpPut]
+        [Route("update_specific_properties/{id}")]
+        public async Task<ActionResult<Contact>> UpdateSpecific(int id, Dictionary<string, object> parameters)
+        {
+            var obj = await _dBRepository.GetById(id);
+            if (obj != null)
+            {
+                var newObj = await _dBRepository.Update(obj, parameters);
+                return newObj;
             }
             else
             {

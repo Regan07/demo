@@ -3,6 +3,7 @@ using Avalia.Urdal.Extensions;
 using System;
 using System.Collections.Generic;
 using Newtonsoft.Json;
+using System.Net;
 
 namespace Avalia.Urdal.BLL.Models
 {
@@ -42,6 +43,13 @@ namespace Avalia.Urdal.BLL.Models
     public class StralforsResponse
     {
         public bool Status { get; set; }
+        public HttpStatusCode StatusCode { get; set; }
         public string Text { get; set; }
+    }
+
+    public class StralforsValidationErrorList
+    {
+        public bool Disabled { get; set; }
+        public List<string> Messages { get; set; }
     }
 }

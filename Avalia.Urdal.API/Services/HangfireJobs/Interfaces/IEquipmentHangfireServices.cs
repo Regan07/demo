@@ -12,10 +12,11 @@ namespace Avalia.Urdal.API.Services.HangfireJobs.Interfaces
 
         Task ImportEquipments(string dbName, int userId, string filePath);
 
-        DynamicParameters GetPaginateParameters(Tenant tenant, EquipmentPaginationRequest paginationRequest);
+        Task<DynamicParameters> GetPaginateParameters(string dbName, EquipmentPaginationRequest paginationRequest);
         Task Hangfire_InsertChangeLogAndRunProcedureToUpdateEquipmentPaginationView(string dbName, List<int> equipmentIds);
 
         Task SyncEquipmentsToErp(string dbName, List<int> equipment_ids);
-        Task BulkSyncAllEquipmentToErp(string dbName);
+
+        Task BulkSyncAllEquipmentToErp(string dbName, bool sync_only_failed);
     }
 }

@@ -25,9 +25,11 @@ using Avalia.Urdal.DAL.ViewModels;
 using Dapper;
 using Spire.Xls;
 using System.Threading;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Avalia.Urdal.API.Services.HangfireJobs
 {
+    [System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
     public class EquipmentHangfireServices : IEquipmentHangfireServices
     {
         private readonly ILoggerManager _logger;
@@ -37,6 +39,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
         private readonly IDBBackgroundActionsManager _backgroundActionsManager;
         private readonly IMapper _mapper;
         private readonly IDigiQuipAppSettings _digiQuipAppSettings;
+        private readonly IServiceScopeFactory _serviceScopeFactory;
         private readonly ISecondarySharePointGraphServices _secondarySharePointGraphServices;
 
         public EquipmentHangfireServices(ILoggerManager logger,
@@ -46,6 +49,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             IDBBackgroundActionsManager backgroundActionsManager,
             IMapper mapper,
             IDigiQuipAppSettings digiQuipAppSettings,
+            IServiceScopeFactory serviceScopeFactory,
             ISecondarySharePointGraphServices secondarySharePointGraphServices)
         {
             _logger = logger;
@@ -55,6 +59,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             _backgroundActionsManager = backgroundActionsManager;
             _mapper = mapper;
             _digiQuipAppSettings = digiQuipAppSettings;
+            _serviceScopeFactory = serviceScopeFactory;
             _secondarySharePointGraphServices = secondarySharePointGraphServices;
         }
 
@@ -76,7 +81,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             IDBRepository<User> _usersRepository = new DBRepository<User>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
             ProductExportResultModel resultModel = new ProductExportResultModel();
-            var equipments = await getEquipmentsForExport(tenant, paginationRequest);
+            var equipments = await getEquipmentsForExport(tenant, paginationRequest, Constants.MAX_EQUIPMENT_EXPORT_LIMIT);
             if (equipments.Count() > 500)
             {
                 var userObj = await _usersRepository.GetById(userId);
@@ -98,16 +103,16 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             return resultModel;
         }
 
-        private async Task<IEnumerable<EquipmentPaginationModel>> getEquipmentsForExport(Tenant tenant, EquipmentPaginationRequest paginationRequest)
+        private async Task<IEnumerable<EquipmentPaginationModel>> getEquipmentsForExport(Tenant tenant, EquipmentPaginationRequest paginationRequest, int equipmentsCount = 0)
         {
             IDBRepository<Product> _productRepository = new DBRepository<Product>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             IDBProcedureRepository _dBProcedureRepository = new DBProcedureRepository(_configuration, _connectionStringProvider, tenant);
-            
+
             // to get all the records
-            paginationRequest.rowsPerPage = 0;
+            paginationRequest.rowsPerPage = equipmentsCount;
             paginationRequest.page = 1;
             //
-            var parameters = GetPaginateParameters(tenant, paginationRequest);
+            var parameters = await GetPaginateParameters(tenant.DBName, paginationRequest);
             var list = await _dBProcedureRepository.PaginateEquipments(parameters);
 
             return list;
@@ -231,14 +236,14 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             IDBRepository<EquipmentInspectionDetail> _equipmentInspectionTypesRepository = new DBRepository<EquipmentInspectionDetail>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             IDBRepository<InspectionControlType> _inspectionTypesRepository = new DBRepository<InspectionControlType>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             IDBRepository<FieldCustomization> _fieldCustomizationRepository = new DBRepository<FieldCustomization>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-            
+
             var equipmentFields = await _fieldCustomizationRepository.GetMultiple(x => x.Module == nameof(Equipment).ToLower() && x.Type == "field");
             var activeFieldNames = equipmentFields.Select(x => x.FieldName.ToLower());
 
             var systemConfig = await _systemConfgiurationRepo.GetSingle(x => x.Id != 0);
             bool equipmenntAsMachine = systemConfig != null && systemConfig.Equipment_As_Machine == true;
             bool hasFacilityAddress = systemConfig != null && systemConfig.ShowFaciltiesAddress == true;
-            
+
             bool isDefaultInspection = systemConfig != null && systemConfig.InspectionBy == Constants.EQUIPMENT_DEFAULT_INSPECTION;
 
             var translations = await _translationRepository.GetAll();
@@ -248,6 +253,8 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             var allRefrigerents = await _equipmentRefrigerentRepository.GetAll();
 
             var equipmentDetails = await _equipmentDetailRepository.GetAll();
+            equipmentDetails = equipmentDetails.OrderBy(x => x.Name).ToList();
+
             var equipmentDetailTypes = await _equipmentDetailTypeRepository.GetAll();
 
             var equipmentInspectionTypes = await _equipmentInspectionTypesRepository.GetAll();
@@ -374,7 +381,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                     columnIndex++;
                 }
-                
+
 
                 if (activeFieldNames.Contains(nameof(Equipment.FollowUp).ToLower()))
                 {
@@ -817,15 +824,15 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                             if (activeFieldNames.Contains(nameof(Equipment.Year).ToLower()))
                             {
                                 // AA
-                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.Year;
-                            columnIndex++;
+                                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.Year;
+                                columnIndex++;
                             }
 
                             if (activeFieldNames.Contains(nameof(Equipment.Swl).ToLower()))
                             {
                                 // AB
-                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.Swl ?? String.Empty;
-                            columnIndex++;
+                                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.Swl ?? String.Empty;
+                                columnIndex++;
                             }
 
                             if (activeFieldNames.Contains(nameof(Equipment.DeactivateNotification).ToLower()))
@@ -1085,6 +1092,10 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                 {
                                     value = selectedOption.label;
                                 }
+                                else
+                                {
+                                    value = string.Empty;
+                                }
                             }
                         }
                         catch
@@ -1110,8 +1121,10 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             Hangfire.BackgroundJob.Enqueue(() => ImportEquipmentsInBackground(tenant, userId, filePath));
         }
 
-        public DynamicParameters GetPaginateParameters(Tenant tenant, EquipmentPaginationRequest paginationRequest)
+        public async Task<DynamicParameters> GetPaginateParameters(string dbName, EquipmentPaginationRequest paginationRequest)
         {
+            var tenant = await getTenantByDbName(dbName);
+
             string searchTerm = string.Empty;
             string sortOrder = paginationRequest.descending ? "DESC" : "ASC";//0 - ASC , 1 - DESC
 
@@ -1132,6 +1145,23 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             parameters.Add("@search", searchTerm);
             parameters.Add("@offset", offset);
             parameters.Add("@limit", rowsPerPage + 1);
+
+            if (string.IsNullOrEmpty(paginationRequest.sortBy)) paginationRequest.sortBy = "number";
+
+            int insoectionTypeColumnIdForSort = 0;
+            string insoectionTypeColumnNameForSort = "";
+            if (paginationRequest.sortBy.StartsWith("inspectionControlType_"))
+            {
+                var controlTypeSortingInfo = paginationRequest.sortBy.Split("_");
+                if (controlTypeSortingInfo.Length == 3)
+                {
+                    insoectionTypeColumnIdForSort = CommonHelper.ParseStringToInt(controlTypeSortingInfo[1]);
+                    insoectionTypeColumnNameForSort = controlTypeSortingInfo[2];
+                    paginationRequest.sortBy = "controltype_sort_date";
+                }
+            }
+            parameters.Add("@inspectionTypeColumnIdForSort", insoectionTypeColumnIdForSort);
+            parameters.Add("@inspectionTypeColumnNameForSort", insoectionTypeColumnNameForSort);
 
             parameters.Add("@sortcolumn", paginationRequest.sortBy);
             parameters.Add("@sortOrder", sortOrder);
@@ -1186,6 +1216,8 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             parameters.Add("@number", string.IsNullOrEmpty(paginationRequest.Number) ? string.Empty : paginationRequest.Number);
 
 
+            IDBProcedureRepository _dBProcedureRepository = new DBProcedureRepository(_configuration, _connectionStringProvider, tenant);
+
             // InspectionStatuses filter
             var InspectionStatuses = string.Empty;
             if (paginationRequest.InspectionStatuses != null && paginationRequest.InspectionStatuses.Any())
@@ -1234,6 +1266,14 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             }
             parameters.Add("@latestbookingstatus", latestBookingStatusIds);
 
+            // Add cities filter using the same approach
+            string citiesFilterIds = string.Empty;
+            if (paginationRequest.CitiesFilter != null && paginationRequest.CitiesFilter.Any())
+            {
+                citiesFilterIds = JsonConvert.SerializeObject(paginationRequest.CitiesFilter);
+            }
+            parameters.Add("@citiesfilter", citiesFilterIds);
+
             // 
             string responsibleIds = string.Empty;
             if (paginationRequest.Responsible_Ids != null && paginationRequest.Responsible_Ids.Any())
@@ -1253,13 +1293,11 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
             if (paginationRequest.DetailFilters != null && paginationRequest.DetailFilters.Any())
             {
-                IDBProcedureRepository _dBProcedureRepository = new DBProcedureRepository(_configuration, _connectionStringProvider, tenant);
-
                 DynamicParameters parameters1 = new DynamicParameters();
                 var detailsFiltersJson = JsonConvert.SerializeObject(paginationRequest.DetailFilters, Formatting.None);
 
                 parameters1.Add("@JsonFilter", detailsFiltersJson);
-                var equipmentDetails = _dBProcedureRepository.GetFilteredEquipmentDetails(parameters1).Result;
+                var equipmentDetails = await _dBProcedureRepository.GetFilteredEquipmentDetails(parameters1);
 
                 if (equipmentDetails != null && equipmentDetails.Any())
                 {
@@ -1285,122 +1323,164 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             // pass the ids param to next filter
             ids = paginationRequest.Ids != null && paginationRequest.Ids.Any() ? JsonConvert.SerializeObject(paginationRequest.Ids) : string.Empty;
 
+            // Optimized approach: Pass inspection filters directly to main pagination procedure
+            string inspectionFiltersJson = null;
             if (paginationRequest.InspectionFilters != null && paginationRequest.InspectionFilters.Any())
             {
-                var filterInspectionEquipments = filterInspecitonDetails(tenant, paginationRequest.InspectionFilters).Result;
-                if (filterInspectionEquipments == null)
+                var controlTypeFilters = new List<object>();
+                foreach (var filter in paginationRequest.InspectionFilters)
                 {
-                    // no filter applied
+                    if ((filter.NextVisitFrom != null || filter.NextVisitTo != null) ||
+                        (filter.LastVisitFrom != null || filter.LastVisitTo != null) ||
+                        (filter.InspectionStatus != null && filter.InspectionStatus.Any()))
+                    {
+                        var filterObj = new
+                        {
+                            InspectionControlTypeId = filter.InspectionControlTypeId ?? 0,
+                            NextVisitFrom = filter.NextVisitFrom?.ToString("yyyy-MM-dd") ?? "1950-01-01",
+                            NextVisitTo = filter.NextVisitTo?.ToString("yyyy-MM-dd") ?? "9999-01-01",
+                            LastVisitFrom = filter.LastVisitFrom?.ToString("yyyy-MM-dd") ?? "1950-01-01",
+                            LastVisitTo = filter.LastVisitTo?.ToString("yyyy-MM-dd") ?? "9999-01-01",
+                            InspectionStatus = JsonConvert.SerializeObject(filter.InspectionStatus ?? new List<string>())
+                        };
+                        controlTypeFilters.Add(filterObj);
+                        inspectionFilterApplied = true;
+                    }
                 }
-                else
+                
+                if (controlTypeFilters.Any())
                 {
-                    inspectionFilterApplied = true;
-                    if (filterInspectionEquipments != null && filterInspectionEquipments.Any())
-                    {
-                        paginationRequest.Ids.AddRange(filterInspectionEquipments);
-                    }
-                    else
-                    {
-                        // no record should returned
-                    }
+                    inspectionFiltersJson = JsonConvert.SerializeObject(controlTypeFilters);
                 }
-                //DynamicParameters parameters2 = new DynamicParameters();
-                //var inspectionSettingsFiltersJson = JsonConvert.SerializeObject(paginationRequest.InspectionFilters, Formatting.None);
-
-                //parameters2.Add("@JsonFilter", inspectionSettingsFiltersJson);
-                //parameters2.Add("@ids", ids);
-                //var inspectionSettings = _dBProcedureRepository.GetFilteredEquipmentInspectionDetails(parameters2).Result;
-
-                //if (inspectionSettings != null && inspectionSettings.Any())
-                //{
-                //    var equipmentIds = inspectionSettings.Select(x => x.EquipmentId).Distinct().ToList();
-
-                //    paginationRequest.Ids.AddRange(equipmentIds);
-                //}
             }
-
-            ids = paginationRequest.Ids != null && paginationRequest.Ids.Any() ? JsonConvert.SerializeObject(paginationRequest.Ids) : string.Empty;
 
             parameters.Add("@detailFilterApplied", detailFilterApplied ? 1 : 0);
             parameters.Add("@inspectionFilterApplied", inspectionFilterApplied ? 1 : 0);
+            parameters.Add("@inspectionFiltersJson", inspectionFiltersJson ?? string.Empty);
 
             parameters.Add("@ids", ids);
 
             return parameters;
         }
 
-        private async Task<List<int>> filterInspecitonDetails(Tenant tenant, List<InspectionSettingFilter> filters)
-        {
-            IDBProcedureRepository _dBProcedureRepository = new DBProcedureRepository(_configuration, _connectionStringProvider, tenant);
+        //public async Task<List<int>> filterEquipmentInspecitonDetailsOptimized(Tenant tenant, List<InspectionSettingFilter> filters)
+        //{
+        //    if (filters == null || !filters.Any())
+        //    {
+        //        return null;
+        //    }
 
-            var allInspectionDetails = await _dBProcedureRepository.ReadEquipmentInspectionDetails(0);
+        //    DynamicParameters parameters = new DynamicParameters();
 
-            bool controlTypeFilterApplied = false;
+        //    // Build the filter parameters for database-level filtering
+        //    var controlTypeFilters = new List<object>();
 
-            var filteredEquipments = new Dictionary<int, List<int>>();
-            var equipmentIds = new List<int>();
-            foreach (var filter in filters)
-            {
-                var controlTypeRecords = allInspectionDetails.Where(x => x.ControlTypeId == filter.InspectionControlTypeId);
-                if (controlTypeRecords != null && controlTypeRecords.Any())
-                {
-                    if (filter.NextVisitFrom != null || filter.NextVisitTo != null)
-                    {
-                        controlTypeFilterApplied = true;
-                        filter.IsFilterApplied = true;
-                        if (filter.NextVisitFrom != null)
-                        {
-                            controlTypeRecords = controlTypeRecords.Where(x => x.CalculatedNextVisitDate != null
-                                            && x.CalculatedNextVisitDate.Value.Date >= filter.NextVisitFrom.Value.Date);
-                        }
-                        if (filter.NextVisitTo != null)
-                        {
-                            controlTypeRecords = controlTypeRecords.Where(x => x.CalculatedNextVisitDate != null
-                                            && x.CalculatedNextVisitDate.Value.Date <= filter.NextVisitTo.Value.Date);
-                        }
-                    }
+        //    foreach (var filter in filters)
+        //    {
+        //        if ((filter.NextVisitFrom != null || filter.NextVisitTo != null) ||
+        //            (filter.LastVisitFrom != null || filter.LastVisitTo != null) ||
+        //            (filter.InspectionStatus != null && filter.InspectionStatus.Any()))
+        //        {
+        //            var filterObj = new
+        //            {
+        //                InspectionControlTypeId = filter.InspectionControlTypeId ?? 0,
+        //                NextVisitFrom = filter.NextVisitFrom?.ToString("yyyy-MM-dd") ?? "1950-01-01",
+        //                NextVisitTo = filter.NextVisitTo?.ToString("yyyy-MM-dd") ?? "9999-01-01",
+        //                LastVisitFrom = filter.LastVisitFrom?.ToString("yyyy-MM-dd") ?? "1950-01-01",
+        //                LastVisitTo = filter.LastVisitTo?.ToString("yyyy-MM-dd") ?? "9999-01-01",
+        //                InspectionStatus = JsonConvert.SerializeObject(filter.InspectionStatus ?? new List<string>()) // Pass as array for JSON
+        //            };
+        //            controlTypeFilters.Add(filterObj);
+        //        }
+        //    }
+
+        //    if (!controlTypeFilters.Any())
+        //    {
+        //        return null;
+        //    }
+
+        //    // Serialize the filters to JSON for the stored procedure
+        //    string filtersJson = Newtonsoft.Json.JsonConvert.SerializeObject(controlTypeFilters);
+        //    parameters.Add("@filtersJson", filtersJson);
+
+        //    IDBProcedureRepository _dBProcedureRepository = new DBProcedureRepository(_configuration, _connectionStringProvider, tenant);
+        //    var equipmentIds = await _dBProcedureRepository.FilterEquipmentInspectionDetails(parameters);
+
+        //    return equipmentIds?.ToList() ?? new List<int>();
+        //}
+
+        //private async Task<List<int>> filterInspecitonDetails(Tenant tenant, List<InspectionSettingFilter> filters)
+        //{
+        //    IDBProcedureRepository _dBProcedureRepository = new DBProcedureRepository(_configuration, _connectionStringProvider, tenant);
+
+        //    var allInspectionDetails = await _dBProcedureRepository.ReadEquipmentInspectionDetails(0);
+
+        //    bool controlTypeFilterApplied = false;
+
+        //    var filteredEquipments = new Dictionary<int, List<int>>();
+        //    var equipmentIds = new List<int>();
+        //    foreach (var filter in filters)
+        //    {
+        //        var controlTypeRecords = allInspectionDetails.Where(x => x.ControlTypeId == filter.InspectionControlTypeId);
+        //        if (controlTypeRecords != null && controlTypeRecords.Any())
+        //        {
+        //            if (filter.NextVisitFrom != null || filter.NextVisitTo != null)
+        //            {
+        //                controlTypeFilterApplied = true;
+        //                filter.IsFilterApplied = true;
+        //                if (filter.NextVisitFrom != null)
+        //                {
+        //                    controlTypeRecords = controlTypeRecords.Where(x => x.CalculatedNextVisitDate != null
+        //                                    && x.CalculatedNextVisitDate.Value.Date >= filter.NextVisitFrom.Value.Date);
+        //                }
+        //                if (filter.NextVisitTo != null)
+        //                {
+        //                    controlTypeRecords = controlTypeRecords.Where(x => x.CalculatedNextVisitDate != null
+        //                                    && x.CalculatedNextVisitDate.Value.Date <= filter.NextVisitTo.Value.Date);
+        //                }
+        //            }
 
 
-                    if (filter.LastVisitFrom != null || filter.LastVisitTo != null)
-                    {
-                        controlTypeFilterApplied = true;
-                        filter.IsFilterApplied = true;
-                        if (filter.LastVisitFrom != null)
-                        {
-                            controlTypeRecords = controlTypeRecords.Where(x => x.CalculatedLastVisitDate != null
-                                            && x.CalculatedLastVisitDate.Value.Date >= filter.LastVisitFrom.Value.Date);
-                        }
-                        if (filter.LastVisitTo != null)
-                        {
-                            controlTypeRecords = controlTypeRecords.Where(x => x.CalculatedLastVisitDate != null
-                                            && x.CalculatedLastVisitDate.Value.Date <= filter.LastVisitTo.Value.Date);
-                        }
-                    }
+        //            if (filter.LastVisitFrom != null || filter.LastVisitTo != null)
+        //            {
+        //                controlTypeFilterApplied = true;
+        //                filter.IsFilterApplied = true;
+        //                if (filter.LastVisitFrom != null)
+        //                {
+        //                    controlTypeRecords = controlTypeRecords.Where(x => x.CalculatedLastVisitDate != null
+        //                                    && x.CalculatedLastVisitDate.Value.Date >= filter.LastVisitFrom.Value.Date);
+        //                }
+        //                if (filter.LastVisitTo != null)
+        //                {
+        //                    controlTypeRecords = controlTypeRecords.Where(x => x.CalculatedLastVisitDate != null
+        //                                    && x.CalculatedLastVisitDate.Value.Date <= filter.LastVisitTo.Value.Date);
+        //                }
+        //            }
 
-                    if (filter.InspectionStatus != null && filter.InspectionStatus.Any())
-                    {
-                        controlTypeFilterApplied = true;
-                        filter.IsFilterApplied = true;
-                        controlTypeRecords = controlTypeRecords.Where(x => !string.IsNullOrEmpty(x.Status) && filter.InspectionStatus.Contains(x.Status));
-                    }
+        //            if (filter.InspectionStatus != null && filter.InspectionStatus.Any())
+        //            {
+        //                controlTypeFilterApplied = true;
+        //                filter.IsFilterApplied = true;
+        //                controlTypeRecords = controlTypeRecords.Where(x => !string.IsNullOrEmpty(x.Status) && filter.InspectionStatus.Contains(x.Status));
+        //            }
 
-                    if (filter.IsFilterApplied == true && controlTypeRecords != null && controlTypeRecords.Any())
-                    {
-                        // filter.FilteredEquipmentIds = new List<int>() { };
-                        equipmentIds.AddRange(controlTypeRecords.Select(x => x.EquipmentId));
-                    }
-                }
-            }
+        //            if (filter.IsFilterApplied == true && controlTypeRecords != null && controlTypeRecords.Any())
+        //            {
+        //                // filter.FilteredEquipmentIds = new List<int>() { };
+        //                equipmentIds.AddRange(controlTypeRecords.Select(x => x.EquipmentId));
+        //            }
+        //        }
+        //    }
 
-            if (controlTypeFilterApplied)
-            {
-                return equipmentIds;
-            }
-            else
-            {
-                return null;
-            }
-        }
+        //    if (controlTypeFilterApplied)
+        //    {
+        //        return equipmentIds;
+        //    }
+        //    else
+        //    {
+        //        return null;
+        //    }
+        //}
 
         [AutomaticRetry(Attempts = 0)]
         public async Task ImportEquipmentsInBackground(Tenant tenant, int userId, string filePath)
@@ -1439,6 +1519,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 bool isDefaultInspection = systemConfig != null && systemConfig.InspectionBy == Constants.EQUIPMENT_DEFAULT_INSPECTION;
 
                 var allEquipmentDetails = await _equipmentDetailRepository.GetAll();
+                allEquipmentDetails = allEquipmentDetails.OrderBy(x => x.Name).ToList();
                 var allEquipmentDetailTypes = await _equipmentDetailTypeRepository.GetAll();
 
                 var allEquipmentInspectionTypes = await _equipmentInspectionTypesRepository.GetAll();
@@ -1492,7 +1573,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     var item = items.FirstOrDefault();
 
                     var newEquipmentObj = await constructEquipmentList(tenant, existingObjs, item, items, equipmenntAsMachine, allEquipmentDetails, allEquipmentDetailTypes, allEquipmentInspectionTypes, allInspectionTypes);
-                    if(newEquipmentObj != null && newEquipmentObj.Id != 0)
+                    if (newEquipmentObj != null && newEquipmentObj.Id != 0)
                     {
                         addedOrUpdatedEquipmentIds.Add(newEquipmentObj.Id);
                     }
@@ -1512,7 +1593,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 }
             }
 
-            if(addedOrUpdatedEquipmentIds != null && addedOrUpdatedEquipmentIds.Count > 0)
+            if (addedOrUpdatedEquipmentIds != null && addedOrUpdatedEquipmentIds.Count > 0)
             {
                 await Hangfire_InsertChangeLogAndRunProcedureToUpdateEquipmentPaginationView(tenant.DBName, addedOrUpdatedEquipmentIds);
 
@@ -1549,6 +1630,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             if (existingObj == null) existingObj = new Equipment();
 
             existingObj.Customer_Id = item.Customer_Id;
+            existingObj.Building_Id = item.Building_Id;
             existingObj.Number = item.Number;
             existingObj.Machine = item.Machine;
             existingObj.Type_Id = item.Type_Id;
@@ -1592,7 +1674,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
             if (existingObj.Id == 0)
             {
-                existingObj.IsActive = true;
+                // existingObj.IsActive = true;
                 existingObj = await _equipmentRepository.Add(existingObj, true);
             }
             else
@@ -1797,6 +1879,9 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
             IDBRepository<FieldCustomization> _fieldCustomizationRepository = new DBRepository<FieldCustomization>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
+            IDBRepository<Building> buildingRepository = new DBRepository<Building>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            IDBRepository<CustomerBuilding> customerBuildingRepository = new DBRepository<CustomerBuilding>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+
             var equipmentFields = await _fieldCustomizationRepository.GetMultiple(x => x.Module == nameof(Equipment).ToLower() && x.Type == "field");
             var activeFieldNames = equipmentFields.Select(x => x.FieldName.ToLower());
 
@@ -1884,7 +1969,56 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                         columnIndex++;
 
                         // G
-                        var builidingName = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        var buildingName = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        if (!string.IsNullOrEmpty(buildingName) && !string.IsNullOrWhiteSpace(buildingName) && model.Customer_Id != null && model.Customer_Id > 0)
+                        {
+                            string address = buildingName;
+                            string shortName = buildingName;
+
+                            if (buildingName.Contains(","))
+                            {
+                                var addressParts = buildingName.Split(',');
+                                if (addressParts != null && addressParts.Length > 0)
+                                {
+                                    shortName = addressParts[0];
+                                    address = addressParts[1];
+                                }
+                            }
+
+                            if (model.Building_Id == null || model.Building_Id == 0)
+                            {
+                                var relatedCustomerBuildings = await customerBuildingRepository.GetMultiple(x => x.Customer_Id == model.Customer_Id);
+                                if (relatedCustomerBuildings != null && relatedCustomerBuildings.Count() > 0)
+                                {
+                                    var relatedCustomerBuildingIds = relatedCustomerBuildings.Select(x => x.Building_Id).Distinct().ToList();
+                                    if (relatedCustomerBuildingIds != null)
+                                    {
+                                        var relatedBuildings = await buildingRepository.GetMultiple(x => relatedCustomerBuildingIds.Contains(x.Id));
+                                        var relatedBuilding = relatedBuildings.FirstOrDefault(x => (x.Address != null && x.Address.ToLower() == address.ToLower())
+                                                                            || (x.Short_Name != null && x.Short_Name.ToLower() == shortName.ToLower()));
+                                        if (relatedBuilding != null)
+                                        {
+                                            model.Building_Id = relatedBuilding.Id;
+                                        }
+                                    }
+                                }
+                            }
+
+                            if (model.Building_Id == null || model.Building_Id == 0)
+                            {
+                                Building building = new Building();
+                                building.Address = address;
+                                building.Short_Name = shortName;
+                                building = await buildingRepository.Add(building);
+
+                                CustomerBuilding customerBuilding = new CustomerBuilding();
+                                customerBuilding.Customer_Id = (int)model.Customer_Id;
+                                customerBuilding.Building_Id = building.Id;
+                                customerBuilding = await customerBuildingRepository.Add(customerBuilding);
+
+                                model.Building_Id = building.Id;
+                            }
+                        }
                         columnIndex++;
                     }
 
@@ -2027,9 +2161,9 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
                     if (activeFieldNames.Contains(nameof(Equipment.FollowUp).ToLower()))
                     {
-                         // S
-                    model.FollowUp = CommonHelper.ParseStringToDate(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
-                    columnIndex++;
+                        // S
+                        model.FollowUp = CommonHelper.ParseStringToDate(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                        columnIndex++;
                     }
 
                     if (activeFieldNames.Contains(nameof(Equipment.Pnr).ToLower()))
@@ -2108,7 +2242,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
                     if (equipmenntAsMachine)
                     {
-                       //
+                        //
                     }
                     else
                     {
@@ -2280,16 +2414,16 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             IDBRepository<ChangeLog> _changeLogRepository = new DBRepository<ChangeLog>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             IDBProcedureRepository _dBProcedureRepository = new DBProcedureRepository(_configuration, _connectionStringProvider, tenant);
 
-            if(equipmentIds == null || equipmentIds.Count == 0)
+            if (equipmentIds == null || equipmentIds.Count == 0)
             {
                 var allEqs = await _equipmentRepository.GetAllWithProjection<DTO_EquipmentSimplifiedModel>();
-                if(allEqs != null)
+                if (allEqs != null)
                 {
-                    equipmentIds = allEqs.Select(x =>x.Id).ToList();
+                    equipmentIds = allEqs.Select(x => x.Id).ToList();
                 }
             }
 
-            if(equipmentIds != null && equipmentIds.Count > 0)
+            if (equipmentIds != null && equipmentIds.Count > 0)
             {
                 foreach (var equipmentId in equipmentIds)
                 {
@@ -2310,7 +2444,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
         #region Equipment_ERP_Syncing
         [AutomaticRetry(Attempts = 0)]
-        public async Task BulkSyncAllEquipmentToErp(string dbName)
+        public async Task BulkSyncAllEquipmentToErp(string dbName, bool sync_only_failed)
         {
             var tenant = await getTenantByDbName(dbName);
             if (tenant == null)
@@ -2318,20 +2452,61 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 return;
             }
             IDBRepository<Equipment> _equipmentsRepository = new DBRepository<Equipment>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-            var allEquipments = await _equipmentsRepository.GetMultipleWithProjection<DTO_EquipmentSimplifiedModel>(x => !string.IsNullOrEmpty(x.Barcode) 
-                                                                                                                            && (x.SensorId == null || !string.IsNullOrEmpty(x.IntegrationErrorMessage)));
-            var allEquipmentIds = allEquipments.Where(x => !string.IsNullOrEmpty(x.Barcode) && x.Barcode.Length == 7).Select(x => x.Id).ToList();
-            // Process 10 items at a time
-            int chunkSize = 10;
-            for (int i = 0; i < allEquipmentIds.Count; i += chunkSize)
+
+            // IDBRepository<Inspection> _inspectionsRepository = new DBRepository<Inspection>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+
+            // var notApprovedInspections = await _inspectionsRepository.GetMultiple(x => x.Status == Constants.INSPECTION_STATUS_NOT_APPROVED);
+            // var notApprovedInspectionsEquipmentIds = notApprovedInspections.Where(x => x.EquipmentId != null && x.EquipmentId != 0).Select(x => x.EquipmentId);
+            var allEquipments = await _equipmentsRepository.GetMultipleWithProjection<DTO_EquipmentSimplifiedModel>(x => !string.IsNullOrEmpty(x.Barcode)
+                                                                                                                            && x.SensorId == null);
+            if (sync_only_failed)
             {
-                // Get the current chunk
-                var currentIds = allEquipmentIds.GetRange(i, Math.Min(chunkSize, allEquipmentIds.Count - i));
-
-                await SyncEquipmentsToErp(dbName, currentIds);
-
-                Thread.Sleep(1000); // Sleep for 1000 ms = 1 second
+                allEquipments = await _equipmentsRepository.GetMultipleWithProjection<DTO_EquipmentSimplifiedModel>(x => !string.IsNullOrEmpty(x.Barcode)
+                                                                                                                            && !string.IsNullOrEmpty(x.IntegrationErrorMessage));
             }
+            var allEquipmentIds = allEquipments.Where(x => !string.IsNullOrEmpty(x.Barcode) && x.Barcode.Length == 7).Select(x => x.Id).ToList();
+
+            var allEquipmentDbModels = await _equipmentsRepository.GetMultiple(x => x.Id != 0 && allEquipmentIds.Contains(x.Id));
+
+                //await SyncEquipmentsToErp(dbName, currentIds);
+            IDBRepository<EquipmentModel> _equipmentModelsRepository = new DBRepository<EquipmentModel>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            IDBRepository<EquipmentFabricate> _equipmentFabricatesRepository = new DBRepository<EquipmentFabricate>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            var allModels = await _equipmentModelsRepository.GetAll();
+            var allFabricates = await _equipmentFabricatesRepository.GetAll();
+
+            if (allEquipmentDbModels.Any())
+            {
+                IAzureStorageServices azureStorageServices = new AzureStorageServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _mapper, _logger, _serviceScopeFactory, tenant);
+                DigiQuipServices digiQuipServices = new DigiQuipServices(_configuration, _digiQuipAppSettings, _connectionStringProvider, _backgroundActionsManager, _logger, _mapper, tenant, _secondarySharePointGraphServices, azureStorageServices);
+
+                int count = 0;
+                foreach (var equipment in allEquipmentDbModels)
+                {
+                    try
+                    {
+                        EquipmentModel equipmentModel = null;
+                        if (equipment.Model_Id != null && equipment.Model_Id != 0)
+                        {
+                            equipmentModel = allModels.FirstOrDefault(x => x.Id == (int)equipment.Model_Id);
+                        }
+                        EquipmentFabricate fabricateModel = null;
+                        if (equipment.Fabricate_Id != null && equipment.Fabricate_Id != 0)
+                        {
+                            fabricateModel = allFabricates.FirstOrDefault(x => x.Id == (int)equipment.Fabricate_Id);
+                        }
+
+                        await digiQuipServices.SyncEquipment(tenant.Domain, equipment, equipmentModel, fabricateModel);
+                        count++;
+                    }
+                    catch (Exception ex)
+                    {
+                        equipment.IntegrationErrorMessage = CommonHelper.LimitString(ex.Message, 2000);
+                        await _equipmentsRepository.Update(equipment);
+                    }
+                    await Task.Delay(1000); // Sleep for 1000 ms = 1 second
+                }
+            }
+            
         }
 
         public async Task SyncEquipmentsToErp(string dbName, List<int> equipment_ids)
@@ -2344,7 +2519,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
             IDBRepository<EnabledIntegration> _enabledIntegrationRepo = new DBRepository<EnabledIntegration>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             var _enabledIntegration = await _enabledIntegrationRepo.GetSingle(x => x.Id != 0);
-            if(_enabledIntegration != null && !string.IsNullOrEmpty(_enabledIntegration.Integrations))
+            if (_enabledIntegration != null && !string.IsNullOrEmpty(_enabledIntegration.Integrations))
             {
                 var integrations = JsonConvert.DeserializeObject<List<string>>(_enabledIntegration.Integrations);
 
@@ -2403,11 +2578,12 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 //DigiQuip
                 if (integrations.Contains(Integrations.DIGIQUIP))
                 {
-                    if(equipment_ids != null && equipment_ids.Count > 0)
+                    if (equipment_ids != null && equipment_ids.Count > 0)
                     {
-                        if(equipment_ids.Count == 1)
+                        if (equipment_ids.Count == 1)
                         {
-                            DigiQuipServices digiQuipServices = new DigiQuipServices(_configuration, _digiQuipAppSettings, _connectionStringProvider, _backgroundActionsManager, _logger, _mapper, tenant, _secondarySharePointGraphServices);
+                            IAzureStorageServices azureStorageServices = new AzureStorageServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _mapper, _logger, _serviceScopeFactory, tenant);
+                            DigiQuipServices digiQuipServices = new DigiQuipServices(_configuration, _digiQuipAppSettings, _connectionStringProvider, _backgroundActionsManager, _logger, _mapper, tenant, _secondarySharePointGraphServices, azureStorageServices);
                             IDBRepository<Equipment> _equipmentsRepository = new DBRepository<Equipment>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                             IDBRepository<EquipmentModel> _equipmentModelsRepository = new DBRepository<EquipmentModel>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                             IDBRepository<EquipmentFabricate> _equipmentFabricatesRepository = new DBRepository<EquipmentFabricate>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
@@ -2445,6 +2621,133 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                         }
                     }
                 }
+
+                if (integrations.Contains(Integrations.POWEROFFICE))
+                {
+                    if (equipment_ids != null && equipment_ids.Count > 0)
+                    {
+                        if (equipment_ids.Count == 1)
+                        {
+                            PowerOfficeServices powerOfficeServices = new PowerOfficeServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _logger, tenant);
+                            IDBRepository<Equipment> _equipmentsRepository = new DBRepository<Equipment>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                            IDBRepository<PowerOfficeConfiguration> _powerOfficeConfigRepository = new DBRepository<PowerOfficeConfiguration>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+
+                            int equipmentId = equipment_ids.FirstOrDefault();
+                            var equipment = await _equipmentsRepository.GetById(equipmentId);
+                            if (equipment != null)
+                            {
+                                if (equipment.SyncToPO != null && equipment.SyncToPO == true)
+                                {
+                                    try
+                                    {
+                                        var poId = await powerOfficeServices.CreateOrUpdateProjectFromEquipment(equipment);
+                                        if (!string.IsNullOrEmpty(poId))
+                                        {
+                                            equipment.PowerOfficeProjectId = poId;
+                                            await _equipmentsRepository.Update(equipment);
+                                        }
+                                    }
+                                    catch (Exception ex)
+                                    {
+                                        equipment.IntegrationErrorMessage = CommonHelper.LimitString(ex.Message, 2000);
+                                        await _equipmentsRepository.Update(equipment);
+                                    }
+                                }
+
+                                try
+                                {
+                                    //DO the DIM sync on Equipment creation/update
+                                    var powerofficeconfig = await _powerOfficeConfigRepository.GetSingle(x => x.Id > 0);
+                                    if (powerofficeconfig != null && powerofficeconfig.SyncEQDimOnCreation != null && powerofficeconfig.SyncEQDimOnCreation == true
+                                            && (equipment.PowerOffice_Dimension_Id == null || equipment.PowerOffice_Dimension_Id == 0))
+                                    {
+                                        await powerOfficeServices.MakSureCustomDimensionExists(equipment, null);
+                                    }
+                                }
+                                catch (Exception ex)
+                                {
+                                    equipment.IntegrationErrorMessage = CommonHelper.LimitString(ex.Message, 2000);
+                                    await _equipmentsRepository.Update(equipment);
+                                }
+                            }
+                        }
+                        else
+                        {
+                            //if multiple, then run it under hangfire
+                            Hangfire.BackgroundJob.Enqueue(() => Hangfire_SyncEquipmentsToPowerOffice(dbName, equipment_ids));
+                        }
+                    }
+                }
+            }
+        }
+
+        [AutomaticRetry(Attempts = 0)]
+        public async Task Hangfire_SyncEquipmentsToPowerOffice(string dbName, List<int> equipment_ids)
+        {
+            var tenant = await getTenantByDbName(dbName);
+            if (tenant == null)
+            {
+                return;
+            }
+
+            if (equipment_ids != null && equipment_ids.Count > 0)
+            {
+                IDBRepository<Equipment> _equipmentsRepository = new DBRepository<Equipment>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                IDBRepository<PowerOfficeConfiguration> _powerOfficeConfigRepository = new DBRepository<PowerOfficeConfiguration>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+
+                var powerofficeconfig = await _powerOfficeConfigRepository.GetSingle(x => x.Id > 0);
+
+                var allEquipments = await _equipmentsRepository.GetMultiple(x => equipment_ids.Contains(x.Id));
+
+                if (allEquipments.Any())
+                {
+                    PowerOfficeServices powerOfficeServices = new PowerOfficeServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _logger, tenant);
+
+                    int count = 0;
+                    foreach (var equipment in allEquipments)
+                    {
+                        try
+                        {
+                            if (equipment.SyncToPO != null && equipment.SyncToPO == true)
+                            {
+                                var poId = await powerOfficeServices.CreateOrUpdateProjectFromEquipment(equipment);
+                                if (!string.IsNullOrEmpty(poId))
+                                {
+                                    equipment.PowerOfficeProjectId = poId;
+                                    await _equipmentsRepository.Update(equipment);
+                                }
+                                count++;
+                            }
+
+                        }
+                        catch (Exception ex)
+                        {
+                            equipment.IntegrationErrorMessage = CommonHelper.LimitString(ex.Message, 2000);
+                            await _equipmentsRepository.Update(equipment);
+                        }
+
+                        try
+                        {
+                            //DO the DIM sync on Equipment creation/update
+                            if (powerofficeconfig != null && powerofficeconfig.SyncEQDimOnCreation != null && powerofficeconfig.SyncEQDimOnCreation == true
+                                    && (equipment.PowerOffice_Dimension_Id == null || equipment.PowerOffice_Dimension_Id == 0))
+                            {
+                                await powerOfficeServices.MakSureCustomDimensionExists(equipment, null);
+                                count++;
+                            }
+                        }
+                        catch (Exception ex)
+                        {
+                            equipment.IntegrationErrorMessage = CommonHelper.LimitString(ex.Message, 2000);
+                            await _equipmentsRepository.Update(equipment);
+                        }
+
+                        if (count % 3 == 0)
+                        {
+                            await Task.Delay(1000); // Sleep for 1000 ms = 1 second
+                        }
+                    }
+                }
             }
         }
 
@@ -2469,7 +2772,8 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
                 if (allEquipments.Any())
                 {
-                    DigiQuipServices digiQuipServices = new DigiQuipServices(_configuration, _digiQuipAppSettings, _connectionStringProvider, _backgroundActionsManager, _logger, _mapper, tenant, _secondarySharePointGraphServices);
+                    IAzureStorageServices azureStorageServices = new AzureStorageServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _mapper, _logger, _serviceScopeFactory, tenant);
+                    DigiQuipServices digiQuipServices = new DigiQuipServices(_configuration, _digiQuipAppSettings, _connectionStringProvider, _backgroundActionsManager, _logger, _mapper, tenant, _secondarySharePointGraphServices, azureStorageServices);
 
                     int count = 0;
                     foreach (var equipment in allEquipments)
@@ -2479,7 +2783,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                             EquipmentModel equipmentModel = null;
                             if (equipment.Model_Id != null && equipment.Model_Id != 0)
                             {
-                                equipmentModel =  allModels.FirstOrDefault(x => x.Id == (int)equipment.Model_Id);
+                                equipmentModel = allModels.FirstOrDefault(x => x.Id == (int)equipment.Model_Id);
                             }
                             EquipmentFabricate fabricateModel = null;
                             if (equipment.Fabricate_Id != null && equipment.Fabricate_Id != 0)
@@ -2497,7 +2801,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                         }
                         if (count % 3 == 0)
                         {
-                            Thread.Sleep(1000); // Sleep for 1000 ms = 1 second
+                            await Task.Delay(1000); // Sleep for 1000 ms = 1 second
                         }
                     }
                 }
@@ -2514,7 +2818,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 return;
             }
 
-            if(equipment_ids != null && equipment_ids.Count > 0)
+            if (equipment_ids != null && equipment_ids.Count > 0)
             {
                 IDBRepository<Equipment> _equipmentsRepository = new DBRepository<Equipment>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                 IDBRepository<EquipmentModel> _equipmentModelsRepository = new DBRepository<EquipmentModel>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
@@ -2522,7 +2826,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 var allEquipments = await _equipmentsRepository.GetMultiple(x => equipment_ids.Contains(x.Id));
                 var allModels = await _equipmentModelsRepository.GetAll();
 
-                if(allEquipments.Any())
+                if (allEquipments.Any())
                 {
                     VismaBusinessServices vismaBusinessServices = new VismaBusinessServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _logger, tenant);
                     var existingVismaEqList = await vismaBusinessServices.GetAllOrgUnit7Values();
@@ -2556,7 +2860,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                 await vismaBusinessServices.Sync_EquipmentSerialNumberOn_Orgnum7(equipment.Serial_Number, equipmentNameFromModel, false);
                             }
                         }
-                        catch(Exception ex)
+                        catch (Exception ex)
                         {
                             equipment.IntegrationErrorMessage = CommonHelper.LimitString(ex.Message, 2000);
                             await _equipmentsRepository.Update(equipment);

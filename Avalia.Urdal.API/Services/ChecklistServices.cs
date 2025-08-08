@@ -1,15 +1,21 @@
 ﻿using AutoMapper;
 using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.BLL.Interfaces;
+using Avalia.Urdal.BLL.Models;
+using Avalia.Urdal.Cache;
+using Avalia.Urdal.Cache.Interfaces;
+using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DAL.ViewModels;
+using Dapper;
 using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
 using OfficeOpenXml;
+using OfficeOpenXml.FormulaParsing.Excel.Functions.Text;
 using Spire.Pdf;
 using Spire.Pdf.Conversion;
 using Spire.Pdf.Fields;
@@ -21,15 +27,10 @@ using System.Drawing;
 using System.IO;
 using System.Linq;
 using System.Net.Http;
+using System.Reflection;
 using System.Runtime;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
-using Avalia.Urdal.BLL.Interfaces;
-using Avalia.Urdal.DAL;
-using OfficeOpenXml.FormulaParsing.Excel.Functions.Text;
-using System.Reflection;
-using Avalia.Urdal.Cache.Interfaces;
-using Avalia.Urdal.Cache;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -66,6 +67,8 @@ namespace Avalia.Urdal.API.Services
         private readonly ICacheServices<EquipmentFabricate> _equipmentFabricateCacheServices;
         private readonly ICacheServices<EquipmentModel> _equipmentModelCacheServices;
 
+        private readonly IInspectionServices _inspectionServices;
+
         private readonly List<string> _excelColumns = new List<string>() { "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z" };
 
         //NO DB REFERENCE SHOULD BE ADDED HERE
@@ -97,7 +100,8 @@ namespace Avalia.Urdal.API.Services
                                         ICacheServices<EquipmentCategory> equipmentCategoryCacheServices,
                                         ICacheServices<EquipmentType> equipmentTypeCacheServices,
                                         ICacheServices<EquipmentFabricate> equipmentFabricateCacheServices,
-                                        ICacheServices<EquipmentModel> equipmentModelCacheServices)
+                                        ICacheServices<EquipmentModel> equipmentModelCacheServices,
+                                        IInspectionServices inspectionServices)
         {
             _hostingEnvironment = hostingEnvironment;
             _logger = logger;
@@ -126,7 +130,9 @@ namespace Avalia.Urdal.API.Services
             _equipmentCategoryCacheServices = equipmentCategoryCacheServices;
             _equipmentTypeCacheServices = equipmentTypeCacheServices;
             _equipmentFabricateCacheServices = equipmentFabricateCacheServices;
-            _equipmentModelCacheServices = equipmentModelCacheServices;  
+            _equipmentModelCacheServices = equipmentModelCacheServices;
+
+            _inspectionServices = inspectionServices;
         }
 
         public async Task<string> MapChecklistToPdf(string pdfTemplatePath,
@@ -199,7 +205,8 @@ namespace Avalia.Urdal.API.Services
 
                                 // check if the equipment has circles registered!
                                 var refrigerants = await _refrigerantRepository.GetMultiple(x => x.EquipmentId == equipmentChecklist.Equipment_Id);
-                                equipmentChecklist.CircleCount = refrigerants.Count();
+                                int circleCount = refrigerants.Count();
+                                equipmentChecklist.CircleCount = circleCount == 0 ? 1 : circleCount;
 
                                 await _equipmentChecklistRepository.Add(equipmentChecklist);
                             }
@@ -397,9 +404,185 @@ namespace Avalia.Urdal.API.Services
             });
         }
 
-        public async Task<string> ExportChecklistsAsXlsx(List<RecordIdAndModuleId> checklistsSelected, IEnumerable<AllModuleChecklistPagiantionModel> checklists, string lang)
+        public async Task<DynamicParameters> ConstructPaginateParameters(ChecklistPaginationRequest paginationRequest)
         {
-            List<string> CommonChecklistAllColumns = new List<string>() { "modifiedname", "order_data", "equipment_data", "offer_data", "machineserviceradiostatus", "created_by_initial", "created_on", "updated_by_initial", "updated_on", "hasopendeviation", "checklistprogresspercentage", "status_actions", "customer_name" };
+            int start = 0;
+            int length = 10;
+            string searchTerm = string.Empty;
+
+            string sortOrder = "ASC";//0 - ASC , 1 - DESC
+            if (paginationRequest.descending)
+            {
+                sortOrder = "DESC";
+            }
+
+            int rowsPerPage = paginationRequest.rowsPerPage;
+            if (rowsPerPage <= 0) rowsPerPage = Int32.MaxValue - 1;
+
+            start = paginationRequest.page;
+            length = rowsPerPage;
+            DynamicParameters parameters = new DynamicParameters();
+            if (!string.IsNullOrEmpty(paginationRequest.search))
+            {
+                searchTerm = paginationRequest.search;
+            }
+
+            parameters.Add("@search", searchTerm);
+
+            if (length <= 0) length = Int32.MaxValue;
+
+            int offset = (start * length) - length;
+            if (offset < 0) offset = 0;
+
+            parameters.Add("@offset", offset);
+            parameters.Add("@limit", length);
+
+            parameters.Add("@sortcolumn", paginationRequest.sortBy);
+            parameters.Add("@sortOrder", sortOrder);
+            parameters.Add("@user_id", _authServices.GetUserId());
+
+            // Category filter
+            var categoryIds = string.Empty;
+            if (paginationRequest.CategoryIds != null && paginationRequest.CategoryIds.Any())
+            {
+                categoryIds = JsonConvert.SerializeObject(paginationRequest.CategoryIds);
+            }
+            parameters.Add("@categoryIds", categoryIds);
+
+            // Period filter
+            var periodIds = string.Empty;
+            if (paginationRequest.PeriodIds != null && paginationRequest.PeriodIds.Any())
+            {
+                periodIds = JsonConvert.SerializeObject(paginationRequest.PeriodIds);
+            }
+            parameters.Add("@periodIds", periodIds);
+
+            // Created by filter
+            var createdByIds = string.Empty;
+            if (paginationRequest.Created_By != null && paginationRequest.Created_By.Any())
+            {
+                createdByIds = JsonConvert.SerializeObject(paginationRequest.Created_By);
+            }
+            parameters.Add("@createdByIds", createdByIds);
+
+            // Updated by filter
+            var updatedByIds = string.Empty;
+            if (paginationRequest.Updated_By != null && paginationRequest.Updated_By.Any())
+            {
+                updatedByIds = JsonConvert.SerializeObject(paginationRequest.Updated_By);
+            }
+            parameters.Add("@updatedByIds", updatedByIds);
+
+            // Asigned tofilter
+            var assignedToIds = string.Empty;
+            if (paginationRequest.Assigned_To != null && paginationRequest.Assigned_To.Any())
+            {
+                assignedToIds = JsonConvert.SerializeObject(paginationRequest.Assigned_To);
+            }
+            parameters.Add("@assignedToIds", assignedToIds);
+
+            // Date filter: Created on
+            parameters.Add("@created_from", paginationRequest.Created_From != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.Created_From) : CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MinValue));
+            parameters.Add("@created_till", paginationRequest.Created_Till != null ? CommonHelper.GetSQLDateTime(((DateTime)paginationRequest.Created_Till)) : CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MaxValue));
+
+            // Date filter: Created on
+            parameters.Add("@updated_from", paginationRequest.Updated_From != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.Updated_From) : CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MinValue));
+            parameters.Add("@updated_till", paginationRequest.Updated_Till != null ? CommonHelper.GetSQLDateTime(((DateTime)paginationRequest.Updated_Till)) : CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MaxValue));
+
+            // Date filter: Created on
+            parameters.Add("@deadline_from", paginationRequest.Deadline_From != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.Deadline_From) : CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MinValue));
+            parameters.Add("@deadline_till", paginationRequest.Deadline_Till != null ? CommonHelper.GetSQLDateTime(((DateTime)paginationRequest.Deadline_Till)) : CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MaxValue));
+
+            var checklistStatus = -1;
+            if (paginationRequest.Status > 0)
+            {
+                checklistStatus = paginationRequest.Status;
+            }
+            parameters.Add("@status", checklistStatus);
+
+            var inspectionType = -1;
+            if (paginationRequest.InspectionType != null && paginationRequest.InspectionType > 0)
+            {
+                inspectionType = paginationRequest.InspectionType ?? -1;
+            }
+            parameters.Add("@inspectionType", inspectionType);
+
+            parameters.Add("@customerId", paginationRequest.CustomerId ?? 0);
+
+            parameters.Add("@module", paginationRequest.Module);
+
+            // Module Record Id 
+            parameters.Add("@module_record_id", paginationRequest.Module_Record_Id);
+            parameters.Add("@module_checklist_id", paginationRequest.Module_Checklist_Id ?? 0);
+
+            parameters.Add("@fromCustomerPortal", paginationRequest.From_CustomerPortal == true ? 1 : 0);
+
+            paginationRequest.ActiveUserId = _authServices.GetUserId();
+            parameters.Add("@userId", paginationRequest.ActiveUserId);
+
+            // Checklist template based checklist filter
+            var checklistTemplateIds = string.Empty;
+            if (paginationRequest.ChecklistTemplateIds != null && paginationRequest.ChecklistTemplateIds.Any())
+            {
+                checklistTemplateIds = JsonConvert.SerializeObject(paginationRequest.ChecklistTemplateIds);
+            }
+            parameters.Add("@checklistTemplateIds", checklistTemplateIds);
+
+            // Checklist template based checklist filter
+            var controlTypeIds = string.Empty;
+            if (paginationRequest.ControlTypeIds != null && paginationRequest.ControlTypeIds.Any())
+            {
+                controlTypeIds = JsonConvert.SerializeObject(paginationRequest.ControlTypeIds);
+            }
+            parameters.Add("@controlTypeIds", controlTypeIds);
+
+            var inspectionIds = new List<int>();
+            var inspectionFilterApplied = false;
+            if (paginationRequest.Module == (int)ModuleIdConstants.EQUIPMENT && _inspectionServices.IsInspectionFilterApplied(paginationRequest.InspectionFilters))
+            {
+                inspectionFilterApplied = true;
+                var filterInspections = await _inspectionServices.FilterInspecitons(paginationRequest.InspectionFilters);
+                if (paginationRequest.ControlTypeIds != null && paginationRequest.ControlTypeIds.Any())
+                {
+                    filterInspections = filterInspections.Where(x => paginationRequest.ControlTypeIds.Contains(x.TypeId ?? 0)).ToList();
+                }
+
+                inspectionIds = filterInspections.Select(x => x.Id).Where(x => x > 0).ToList();
+            }
+
+            var inspectionIdsString = inspectionFilterApplied ? (inspectionIds != null && inspectionIds.Any() ? JsonConvert.SerializeObject(inspectionIds) : "[]") : string.Empty;
+            parameters.Add("@inspectionFilterApplied", inspectionFilterApplied ? 1 : 0);
+            parameters.Add("@inspectionIds", inspectionIdsString);
+
+            return parameters;
+        }
+
+        public async Task<string> ExportChecklistsAsXlsx(List<RecordIdAndModuleId> checklistsSelected, IEnumerable<AllModuleChecklistPagiantionModel> checklists)
+        {
+            var lang = _authServices.GetSystemLang();
+
+            // Get system configuration to determine if project module is enabled
+            var systemConfig = await _systemConfigRepository.GetSingle(x => x.Id != 0);
+            bool hasProjectModule = false;
+            if (systemConfig != null && systemConfig.HasProjectModule == true) hasProjectModule = true;
+
+            Dictionary<string, string> CommonChecklistAllColumns = new Dictionary<string, string>() { 
+                    { "modifiedname", "message.customer.name" },
+                    { "customer_name", "message.order.customer" },
+                    { "order_data", hasProjectModule ? "message.common.orderName" : "message.reports.projectName" },
+                    { "equipment_data", "message.equipment.machine" },
+                    { "equipment_pnr", "message.equipment.pnr" },
+                    { "offer_data", "message.common.OfferName" },
+                    { "machineserviceradiostatus", "message.checklist.BrukAnbefalt" },
+                    { "created_by_initial", "message.unimicro.createdBy" },
+                    { "created_on", "message.unimicro.createdOn" },
+                    { "updated_by_initial", "message.unimicro.updatedBy" },
+                    { "updated_on", "message.common.updatedOn" },
+                    { "hasopendeviation", "message.hse.deviation" },
+                    { "checklistprogresspercentage", "message.reports.progress" },
+                    { "status_actions", "message.common.status" },
+                    { "drainfill_certificatenumber", "message.checklist.drainfill.certificatenumber" }
+            };
             
             List<string> visibleColumns = new List<string>();
             var checklistColumnPreference = await _listConfigurationRepository.GetSingle(x => x.Module == "commonchecklists");
@@ -407,7 +590,7 @@ namespace Avalia.Urdal.API.Services
             {
                 visibleColumns = JsonConvert.DeserializeObject<List<string>>(checklistColumnPreference.VisibleColumns);
             }
-            var columns = visibleColumns.Where(x => CommonChecklistAllColumns.Contains(x)).ToList();
+            var columns = visibleColumns.Where(x => CommonChecklistAllColumns.ContainsKey(x)).ToList();
 
             List<AllModuleChecklistPagiantionModel> checklistsToExport = new List<AllModuleChecklistPagiantionModel>();
             if (checklistsSelected != null && checklistsSelected.Any())
@@ -428,9 +611,6 @@ namespace Avalia.Urdal.API.Services
             using (ExcelPackage package = new ExcelPackage(file))
             {
                 var translations = await _translationRepository.GetAll();
-                var systemConfig = await _systemConfigRepository.GetSingle(x => x.Id != 0);
-                bool hasProjectModule = false;
-                if (systemConfig != null && systemConfig.HasProjectModule == true) hasProjectModule = true;
                 // add a new worksheet to the empty workbook
                 ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("Checklists");
 
@@ -441,48 +621,11 @@ namespace Avalia.Urdal.API.Services
                 {
                     if (columns.Contains(columns[i]))
                     {
-                        string title = string.Empty;
-                        switch (columns[i])
+                        string title = columns[i];
+                        if (CommonChecklistAllColumns.ContainsKey(columns[i]))
                         {
-                            case "modifiedname":
-                                title = TranslationHelper.GetTextByTranslationKey("message.customer.name", lang, translations);
-                                break;
-                            case "customer_name":
-                                title = TranslationHelper.GetTextByTranslationKey("message.order.customer", lang, translations);
-                                break;
-                            case "order_data":
-                                title = TranslationHelper.GetTextByTranslationKey(hasProjectModule ? "message.common.orderName" : "message.reports.projectName", lang, translations);
-                                break;
-                            case "equipment_data":
-                                title = TranslationHelper.GetTextByTranslationKey("message.equipment.machine", lang, translations);
-                                break;
-                            case "offer_data":
-                                title = TranslationHelper.GetTextByTranslationKey("message.common.OfferName", lang, translations);
-                                break;
-                            case "machineserviceradiostatus":
-                                title = TranslationHelper.GetTextByTranslationKey("message.checklist.BrukAnbefalt", lang, translations);
-                                break;
-                            case "created_by_initial":
-                                title = TranslationHelper.GetTextByTranslationKey("message.unimicro.createdBy", lang, translations);
-                                break;
-                            case "created_on":
-                                title = TranslationHelper.GetTextByTranslationKey("message.unimicro.createdOn", lang, translations);
-                                break;
-                            case "updated_by_initial":
-                                title = TranslationHelper.GetTextByTranslationKey("message.unimicro.updatedBy", lang, translations);
-                                break;
-                            case "updated_on":
-                                title = TranslationHelper.GetTextByTranslationKey("message.common.updatedOn", lang, translations);
-                                break;
-                            case "hasopendeviation":
-                                title = TranslationHelper.GetTextByTranslationKey("message.hse.deviation", lang, translations);
-                                break;
-                            case "checklistprogresspercentage":
-                                title = $"{TranslationHelper.GetTextByTranslationKey("message.reports.progress", lang, translations)} %";
-                                break;
-                            case "status_actions":
-                                title = "Status"; // Completed, Not completed
-                                break;
+                            var translationKey = CommonChecklistAllColumns[columns[i]];
+                            title = TranslationHelper.GetTextByTranslationKey(translationKey, lang, translations);
                         }
 
                         worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Value = title;
@@ -521,6 +664,11 @@ namespace Avalia.Urdal.API.Services
                                     case "customer_name":
                                         {
                                             value = item.Customer_Name;
+                                        }
+                                        break;
+                                    case "equipment_pnr":
+                                        {
+                                            value = item.Equipment_Pnr ?? string.Empty;
                                         }
                                         break;
                                     case "machineserviceradiostatus":

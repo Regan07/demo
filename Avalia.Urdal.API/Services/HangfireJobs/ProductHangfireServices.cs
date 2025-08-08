@@ -24,6 +24,7 @@ using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.API.Services.Integration.Shopify.Interfaces;
 using Avalia.Urdal.API.Services.Integration.Shopify;
 using Microsoft.AspNetCore.Hosting;
+using Avalia.Urdal.Cache.Interfaces;
 
 namespace Avalia.Urdal.API.Services.HangfireJobs
 {
@@ -35,14 +36,18 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
         private readonly IConnectionStringProvider _connectionStringProvider;
         private readonly IDBBackgroundActionsManager _backgroundActionsManager;
         private readonly IMapper _mapper;
+        private readonly IAuthServices _authServices;
         private readonly IWebHostEnvironment _webHostEnvironment;
+        private readonly IRedisConnectionManager _redisConnectionManager;
         public ProductHangfireServices(ILoggerManager logger,
             ISmtpConfiguration smtpConfiguration,
             IConfiguration configuration,
             IConnectionStringProvider connectionStringProvider,
             IDBBackgroundActionsManager backgroundActionsManager,
             IWebHostEnvironment webHostEnvironment,
-            IMapper mapper)
+            IMapper mapper,
+            IAuthServices authServices,
+            IRedisConnectionManager redisConnectionManager)
         {
             _logger = logger;
             _smtpConfiguration = smtpConfiguration;
@@ -51,6 +56,8 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             _backgroundActionsManager = backgroundActionsManager;
             _webHostEnvironment = webHostEnvironment;
             _mapper = mapper;
+            _authServices = authServices;
+            _redisConnectionManager = redisConnectionManager;
         }
 
         private async Task<Tenant> getTenantByDbName(string dbName)
@@ -1170,6 +1177,10 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     existingObj.Name = string.IsNullOrEmpty(product.Name) ? existingObj.Name : product.Name;
                     existingObj.ShortName = string.IsNullOrEmpty(product.ShortName) ? existingObj.ShortName : product.ShortName;
                     existingObj.Type = string.IsNullOrEmpty(product.Type) ? existingObj.Type : product.Type;
+                    if (string.IsNullOrEmpty(existingObj.Type))
+                    {
+                        existingObj.Type = Constants.PRODUCT_TYPE_PRODUCT;
+                    }
                     if (product.Group_Id != null && product.Group_Id != 0)
                     {
                         existingObj.Group_Id = product.Group_Id;
@@ -1273,7 +1284,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                         existingObj.PriceValidFrom = product.PriceValidFrom != null ? product.PriceValidFrom : existingObj.PriceValidFrom;
                         existingObj.CostPrice = product.CostPrice != null && product.CostPrice != 0 ? product.CostPrice : existingObj.CostPrice ?? 0;
                         existingObj.GrosMargin = product.GrosMargin != null && product.GrosMargin != 0 ? product.GrosMargin : existingObj.GrosMargin ?? 0;
-                        existingObj.SalesPrice = product.SalesPrice != null ? product.SalesPrice : existingObj.SalesPrice ?? 0;
+                        existingObj.SalesPrice = product.SalesPrice != null && product.SalesPrice != 0 ? product.SalesPrice : existingObj.SalesPrice ?? 0;
                         existingObj.SalesPriceIncVat = product.SalesPriceIncVat != null ? product.SalesPriceIncVat : existingObj.SalesPriceIncVat; //  && product.SalesPriceIncVat != 0
                     }
 
@@ -1358,7 +1369,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                 }
                             }
 
-                            if (existingObj.SalesPrice == null)
+                            if (existingObj.SalesPrice == null || existingObj.SalesPrice == 0)
                             {
                                 var salesPrice = existingObj.CostPrice;
 
@@ -1411,12 +1422,6 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
             }
 
-            // Remove from fixedprice if old earning group is modified!
-            if (earningGroupsHasToBeRemoved != null && earningGroupsHasToBeRemoved.Count > 0)
-            {
-                await removeFixedPriceToShopify(tenant, earningGroupsHasToBeRemoved, shopifyPriceSyncServices);
-            }
-
             //sync to shopbox and opencart
             if (importedProducts != null && importedProducts.Count > 0)
             {
@@ -1432,11 +1437,11 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             if (_enabledIntegrations.Contains(Integrations.SHOPIFY))
             {
                 IShopifyHelperServices shopifyHelperServices = new ShopifyHelperServices(_configuration, _connectionStringProvider, _backgroundActionsManager, tenant);
-                IShopifyProductServices shopifyProductServices = new ShopifyProductServices(tenant, _connectionStringProvider, _backgroundActionsManager, _configuration, _webHostEnvironment, shopifyHelperServices);
+                IShopifyProductServices shopifyProductServices = new ShopifyProductServices(tenant, _connectionStringProvider, _backgroundActionsManager, _configuration, _webHostEnvironment, _mapper, shopifyHelperServices, _redisConnectionManager);
 
                 foreach (var product in allProducts)
                 {
-                    await shopifyProductServices.AddOrUpdateProduct(tenant.Name, product);
+                    await shopifyProductServices.AddOrUpdateProduct(tenant.Name, product, false);
                 }
 
                 var productIds = allProducts.Select(x => x.Id).ToList();
@@ -1446,25 +1451,6 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 foreach (var batch in batchedProductIds)
                 {
                     Hangfire.BackgroundJob.Enqueue(() => shopifyPriceSyncServices.AddOrUpdateProductsToCatalog(tenant.DBName, batch));
-                }
-            }
-        }
-
-        private async Task removeFixedPriceToShopify(Tenant tenant, List<Product> earnigGroupsHasToBeRemoved, IShopifyFixedPriceFromDiscountMatrixHangfireServices shopifyPriceSyncServices)
-        {
-            var _enabledIntegrations = await getEnabledIntegrations(tenant);
-            if (_enabledIntegrations.Contains(Integrations.SHOPIFY))
-            {
-                var groupByEarning = earnigGroupsHasToBeRemoved.GroupBy(x => x.EarningGroupId).ToList();
-
-                foreach (var item in groupByEarning)
-                {
-                    List<int> productIds = item.Select(x => x.Id).ToList();
-                    var batchedProductIds = productIds.Select((id, index) => new { id, index }).GroupBy(x => x.index / 100).Select(g => g.Select(x => x.id).ToList()).ToList();
-                    foreach (var batch in batchedProductIds)
-                    {
-                        Hangfire.BackgroundJob.Enqueue(() => shopifyPriceSyncServices.RemoveProductsFromOldGroup(tenant.DBName, item.Key ?? 0, batch));
-                    }
                 }
             }
         }

@@ -16,6 +16,8 @@ using Avalia.Urdal.DTO;
 using Dapper;
 using System;
 using Avalia.Urdal.DAL;
+using System.Reflection;
+using Avalia.Urdal.API.Helpers;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -28,6 +30,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly ISmsServices _smsServices;
         private readonly IDBRepository<Lead> _leadRepo;
         private readonly IDBRepository<Customer> _customerRepository;
+        private readonly IDBRepository<Contact> _contactRepository;
         private readonly IDBRepository<Order> _orderRepository;
         private readonly IDBRepository<Equipment> _equipmentRepository;
         private readonly IDBRepository<SmsSentTrack> _smsSentTrackRepository;
@@ -36,6 +39,7 @@ namespace Avalia.Urdal.API.Controllers
         public SmsController(ISmsServices smsServices,
             IDBRepository<Lead> leadRepo,
             IDBRepository<Customer> customerRepository,
+            IDBRepository<Contact> contactRepository,
             IDBRepository<Order> orderRepository,
             IDBRepository<Equipment> equipmentRepository,
             IDBRepository<SmsSentTrack> smsSentTrackRepository,
@@ -46,6 +50,7 @@ namespace Avalia.Urdal.API.Controllers
             _leadRepo = leadRepo;
             _customerRepository = customerRepository;
             _orderRepository = orderRepository;
+            _contactRepository = contactRepository;
             _equipmentRepository = equipmentRepository;
             _smsSentTrackRepository = smsSentTrackRepository;
             _invoiceRepository = invoiceRepository;
@@ -68,6 +73,308 @@ namespace Avalia.Urdal.API.Controllers
             var smsSentTracks = await _smsSentTrackRepository.GetAllWithProjection<DTO_SmsSentTrackSimplifiedModel>();
 
             return smsSentTracks;
+        }
+
+
+        [HttpGet("get_phonenumbers/{moduleid}/{record_id}")]
+        public async Task<ActionResult<List<CustomerPhoneNumber>>> GetPhoneNumbers(int record_id, int moduleId,
+           [FromServices] IDBRepository<Contact> contactRepo,
+           [FromServices] IDBRepository<LeadContact> leadContactRepo,
+           [FromServices] IDBRepository<Order> orderRepo,
+           [FromServices] IDBRepository<Offer> offerRepo,
+           [FromServices] IDBRepository<Equipment> equipmentRepo,
+           [FromServices] IDBRepository<Invoice> invoiceRepo,
+           [FromServices] IDBRepository<Customer> customerRepo,
+           [FromServices] IDBRepository<Lead> leadRepo
+            )
+        {
+            var phoneNumbers = new List<CustomerPhoneNumber>();
+            if (record_id > 0)
+            {
+                switch (moduleId)
+                {
+                    case (int)ModuleIdConstants.CUSTOMER:
+                        {
+                            var obj = await customerRepo.GetById(record_id);
+                            if (obj != null)
+                            {
+                                if (!string.IsNullOrEmpty(obj.Phone))
+                                {
+                                    phoneNumbers.Add(new CustomerPhoneNumber()
+                                    {
+                                        Name = obj.Name,
+                                        PhoneNumber = obj.Phone,
+                                        DialCode = string.IsNullOrEmpty(obj.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : obj.Phone_Dialcode,
+                                        IsCustomer = true
+                                    });
+                                }
+
+                                var contacts = await contactRepo.GetMultiple(x => x.Customer_Id == obj.Id);
+                                if (contacts != null && contacts.Any())
+                                {
+                                    foreach (var contact in contacts)
+                                    {
+                                        if (!string.IsNullOrEmpty(contact.MobilePhone))
+                                        {
+                                            phoneNumbers.Add(new CustomerPhoneNumber()
+                                            {
+                                                Name = contact.FirstName + " " + contact.LastName,
+                                                PhoneNumber = contact.MobilePhone,
+                                                DialCode = string.IsNullOrEmpty(contact.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : contact.Phone_Dialcode,
+                                                IsCustomer = false
+                                            });
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        break;
+                    case (int)ModuleIdConstants.CONTACT:
+                        {
+                            var obj = await contactRepo.GetById(record_id);
+                            if (obj != null)
+                            {
+                                if (!string.IsNullOrEmpty(obj.MobilePhone))
+                                {
+                                    phoneNumbers.Add(new CustomerPhoneNumber()
+                                    {
+                                        Name = string.Join(" ", new List<string>() { obj.FirstName, obj.LastName }),
+                                        PhoneNumber = obj.MobilePhone,
+                                        DialCode = string.IsNullOrEmpty(obj.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : obj.Phone_Dialcode,
+                                        IsLead = true
+                                    });
+                                }
+                            }
+                        }
+                        break;
+                    case (int)ModuleIdConstants.LEAD:
+                        {
+                            var obj = await leadRepo.GetById(record_id);
+                            if (obj != null)
+                            {
+                                if (!string.IsNullOrEmpty(obj.Phone))
+                                {
+                                    phoneNumbers.Add(new CustomerPhoneNumber()
+                                    {
+                                        Name = obj.Name,
+                                        PhoneNumber = obj.Phone,
+                                        DialCode = string.IsNullOrEmpty(obj.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : obj.Phone_Dialcode,
+                                        IsLead = true
+                                    });
+                                }
+
+                                var contacts = await leadContactRepo.GetMultiple(x => x.LeadId == obj.Id);
+                                if (contacts != null && contacts.Any())
+                                {
+                                    foreach (var contact in contacts)
+                                    {
+                                        if (!string.IsNullOrEmpty(contact.MobilePhone))
+                                        {
+                                            phoneNumbers.Add(new CustomerPhoneNumber()
+                                            {
+                                                Name = contact.FirstName + " " + contact.LastName,
+                                                PhoneNumber = contact.MobilePhone,
+                                                DialCode = string.IsNullOrEmpty(contact.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : contact.Phone_Dialcode,
+                                                IsLead = false
+                                            });
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        break;
+                    case (int)ModuleIdConstants.ORDER:
+                        {
+                            var orderObj = await orderRepo.GetById(record_id);
+                            if (orderObj != null)
+                            {
+                                if (!string.IsNullOrEmpty(orderObj.CustomerPhone))
+                                {
+                                    phoneNumbers.Add(new CustomerPhoneNumber()
+                                    {
+                                        Name = orderObj.Name ?? string.Empty,
+                                        PhoneNumber = orderObj.CustomerPhone,
+                                        DialCode = string.IsNullOrEmpty(orderObj.CustomerPhone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : orderObj.CustomerPhone_Dialcode,
+                                        IsCustomer = true
+                                    });
+                                }
+
+                                if (orderObj.CustomerId > 0)
+                                {
+                                    if (!phoneNumbers.Any())
+                                    {
+                                        var obj = await customerRepo.GetById(orderObj.CustomerId);
+                                        if (obj != null)
+                                        {
+                                            if (!string.IsNullOrEmpty(obj.Phone))
+                                            {
+                                                phoneNumbers.Add(new CustomerPhoneNumber()
+                                                {
+                                                    Name = obj.Name ?? string.Empty,
+                                                    PhoneNumber = obj.Phone,
+                                                    DialCode = string.IsNullOrEmpty(obj.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : obj.Phone_Dialcode,
+                                                    IsCustomer = true
+                                                });
+                                            }
+
+                                        }
+                                    }
+
+                                    var contacts = await contactRepo.GetMultiple(x => x.Customer_Id == orderObj.CustomerId);
+                                    if (contacts != null && contacts.Any())
+                                    {
+                                        foreach (var contact in contacts)
+                                        {
+                                            if (!string.IsNullOrEmpty(contact.MobilePhone))
+                                            {
+                                                phoneNumbers.Add(new CustomerPhoneNumber()
+                                                {
+                                                    Name = contact.FirstName + " " + contact.LastName,
+                                                    PhoneNumber = contact.MobilePhone,
+                                                    DialCode = string.IsNullOrEmpty(contact.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : contact.Phone_Dialcode,
+                                                    IsCustomer = false
+                                                });
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        break;
+                    case (int)ModuleIdConstants.OFFER:
+                        {
+                            var offerObj = await offerRepo.GetById(record_id);
+                            if (offerObj != null && offerObj.Customer_Id > 0)
+                            {
+                                var obj = await customerRepo.GetById(offerObj.Customer_Id ?? 0);
+                                if (obj != null)
+                                {
+                                    if (!string.IsNullOrEmpty(obj.Phone))
+                                    {
+                                        phoneNumbers.Add(new CustomerPhoneNumber()
+                                        {
+                                            Name = obj.Name ?? string.Empty,
+                                            PhoneNumber = obj.Phone,
+                                            DialCode = string.IsNullOrEmpty(obj.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : obj.Phone_Dialcode,
+                                            IsCustomer = true
+                                        });
+                                    }
+
+                                    var contacts = await contactRepo.GetMultiple(x => x.Customer_Id == offerObj.Customer_Id);
+                                    if (contacts != null && contacts.Any())
+                                    {
+                                        foreach (var contact in contacts)
+                                        {
+                                            if (!string.IsNullOrEmpty(contact.MobilePhone))
+                                            {
+                                                phoneNumbers.Add(new CustomerPhoneNumber()
+                                                {
+                                                    Name = contact.FirstName + " " + contact.LastName,
+                                                    PhoneNumber = contact.MobilePhone,
+                                                    DialCode = string.IsNullOrEmpty(contact.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : contact.Phone_Dialcode,
+                                                    IsCustomer = false
+                                                });
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        break;
+                    case (int)ModuleIdConstants.EQUIPMENT:
+                        {
+                            var equipmentObj = await equipmentRepo.GetById(record_id);
+                            if (equipmentObj != null && equipmentObj.Customer_Id > 0)
+                            {
+                                var obj = await customerRepo.GetById(equipmentObj.Customer_Id ?? 0);
+                                if (obj != null)
+                                {
+                                    if (!string.IsNullOrEmpty(obj.Phone))
+                                    {
+                                        phoneNumbers.Add(new CustomerPhoneNumber()
+                                        {
+                                            Name = obj.Name ?? string.Empty,
+                                            PhoneNumber = obj.Phone,
+                                            DialCode = string.IsNullOrEmpty(obj.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : obj.Phone_Dialcode,
+                                            IsCustomer = true
+                                        });
+                                    }
+
+                                    var contacts = await contactRepo.GetMultiple(x => x.Customer_Id == equipmentObj.Customer_Id);
+                                    if (contacts != null && contacts.Any())
+                                    {
+                                        foreach (var contact in contacts)
+                                        {
+                                            if (!string.IsNullOrEmpty(contact.MobilePhone))
+                                            {
+                                                phoneNumbers.Add(new CustomerPhoneNumber()
+                                                {
+                                                    Name = contact.FirstName + " " + contact.LastName,
+                                                    PhoneNumber = contact.MobilePhone,
+                                                    DialCode = string.IsNullOrEmpty(contact.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : contact.Phone_Dialcode,
+                                                    IsCustomer = false
+                                                });
+                                            }
+                                        }
+                                    }
+                                }
+
+                            }
+                            else
+                            {
+                                return NotFound();
+                            }
+                        }
+                        break;
+                    case (int)ModuleIdConstants.INVOICE:
+                        {
+                            var invoiceObj = await invoiceRepo.GetById(record_id);
+                            if (invoiceObj != null && invoiceObj.Customer_Id > 0)
+                            {
+                                var obj = await customerRepo.GetById(invoiceObj.Customer_Id ?? 0);
+                                if (obj != null)
+                                {
+                                    if (!string.IsNullOrEmpty(obj.Phone))
+                                    {
+                                        phoneNumbers.Add(new CustomerPhoneNumber()
+                                        {
+                                            Name = obj.Name ?? string.Empty,
+                                            PhoneNumber = obj.Phone,
+                                            DialCode = string.IsNullOrEmpty(obj.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : obj.Phone_Dialcode,
+                                            IsCustomer = true
+                                        });
+                                    }
+
+                                    var contacts = await contactRepo.GetMultiple(x => x.Customer_Id == invoiceObj.Customer_Id);
+                                    if (contacts != null && contacts.Any())
+                                    {
+                                        foreach (var contact in contacts)
+                                        {
+                                            if (!string.IsNullOrEmpty(contact.MobilePhone))
+                                            {
+                                                phoneNumbers.Add(new CustomerPhoneNumber()
+                                                {
+                                                    Name = contact.FirstName + " " + contact.LastName,
+                                                    PhoneNumber = contact.MobilePhone,
+                                                    DialCode = string.IsNullOrEmpty(contact.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : contact.Phone_Dialcode,
+                                                    IsCustomer = false
+                                                });
+                                            }
+                                        }
+                                    }
+                                }
+
+                            }
+                            else
+                            {
+                                return NotFound();
+                            }
+                        }
+                        break;
+                }
+            }
+
+            return phoneNumbers;
         }
 
         [HttpPost]
@@ -146,6 +453,28 @@ namespace Avalia.Urdal.API.Controllers
                         {
                             DialCode = string.IsNullOrEmpty(record.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : record.Phone_Dialcode,
                             PhoneNumber = record.Phone,
+                        });
+                    }
+
+                    recepients.Add(recpient);
+                }
+            }
+            else if (moduleId == (int)ModuleIdConstants.CONTACT)
+            {
+                var records = await _contactRepository.GetMultiple(x => recordIds.Contains(x.Id));
+                foreach (var record in records)
+                {
+                    var recpient = new ModuleReceordAndRecepients()
+                    {
+                        RecordId = record.Id,
+                        PhoneNumbers = new List<GlobalPhoneNumberModel>()
+                    };
+                    if (!string.IsNullOrEmpty(record.MobilePhone))
+                    {
+                        recpient.PhoneNumbers.Add(new GlobalPhoneNumberModel()
+                        {
+                            DialCode = string.IsNullOrEmpty(record.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : record.Phone_Dialcode,
+                            PhoneNumber = record.MobilePhone,
                         });
                     }
 
@@ -331,6 +660,7 @@ namespace Avalia.Urdal.API.Controllers
                                                     [FromServices] IDefaultMailContentServices defaultMailContentServices,
                                                     [FromServices] IOfferServices _offerServices,
                                                     [FromServices] IDBRepository<Customer> customerRepo,
+                                                    [FromServices] IDBRepository<Contact> contactRepo,
                                                     [FromServices] IDBRepository<Order> orderRepo,
                                                     [FromServices] IDBRepository<Equipment> equipmentRepo,
                                                     [FromServices] IDBRepository<Lead> leadRepo,
@@ -359,6 +689,31 @@ namespace Avalia.Urdal.API.Controllers
                                 smsModel.ScheduleType = model.ScheduleType;
                                 smsModel.SendAfterHours = model.SendAfterHours;
                                 smsModel.SendAtSpecificTime = model.SendAtSpecificTime;
+                                smsModel.SendFromOwnNumber = model.SendFromOwnNumber;
+                                smsList.Add(smsModel);
+                            }
+                        }
+                    }
+                }
+                else if (model.ModuleId == (int)ModuleIdConstants.CONTACT)
+                {
+                    var objs = await contactRepo.GetMultiple(x => model.ids.Contains(x.Id));
+                    if (objs != null && objs.Any())
+                    {
+                        foreach (var obj in objs)
+                        {
+                            if (!string.IsNullOrEmpty(obj.MobilePhone))
+                            {
+                                var dialCode = string.IsNullOrEmpty(obj.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : obj.Phone_Dialcode;
+                                var smsModel = new SmsSendModel();
+                                smsModel.PhoneNumbers = new List<string>() { $"{dialCode}{obj.MobilePhone}" };
+                                smsModel.SmsContent = await defaultMailContentServices.ReplacePlaceHoldersValues(model.Body, (int)ModuleIdConstants.CONTACT, obj.Id);
+                                smsModel.ModuleId = (int)ModuleIdConstants.CONTACT;
+                                smsModel.RecordId = obj.Id;
+                                smsModel.ScheduleType = model.ScheduleType;
+                                smsModel.SendAfterHours = model.SendAfterHours;
+                                smsModel.SendAtSpecificTime = model.SendAtSpecificTime;
+                                smsModel.SendFromOwnNumber = model.SendFromOwnNumber;
                                 smsList.Add(smsModel);
                             }
                         }
@@ -384,6 +739,7 @@ namespace Avalia.Urdal.API.Controllers
                                 smsModel.ScheduleType = model.ScheduleType;
                                 smsModel.SendAfterHours = model.SendAfterHours;
                                 smsModel.SendAtSpecificTime = model.SendAtSpecificTime;
+                                smsModel.SendFromOwnNumber = model.SendFromOwnNumber;
                                 smsModel.SmsContent = await defaultMailContentServices.ReplacePlaceHoldersValues(model.Body, (int)ModuleIdConstants.ORDER, obj.Id);
                                 smsModel.ModuleRecordId = obj.Id;
                                 smsList.Add(smsModel);
@@ -411,6 +767,7 @@ namespace Avalia.Urdal.API.Controllers
                                 smsModel.ScheduleType = model.ScheduleType;
                                 smsModel.SendAfterHours = model.SendAfterHours;
                                 smsModel.SendAtSpecificTime = model.SendAtSpecificTime;
+                                smsModel.SendFromOwnNumber = model.SendFromOwnNumber;
                                 smsModel.SmsContent = await defaultMailContentServices.ReplacePlaceHoldersValues(model.Body, (int)ModuleIdConstants.ORDER, obj.Id);
                                 smsList.Add(smsModel);
                             }
@@ -439,6 +796,7 @@ namespace Avalia.Urdal.API.Controllers
                                     smsModel.ScheduleType = model.ScheduleType;
                                     smsModel.SendAfterHours = model.SendAfterHours;
                                     smsModel.SendAtSpecificTime = model.SendAtSpecificTime;
+                                    smsModel.SendFromOwnNumber = model.SendFromOwnNumber;
                                     smsModel.SmsContent = await defaultMailContentServices.ReplacePlaceHoldersValues(model.Body, (int)ModuleIdConstants.EQUIPMENT, obj.Id);
                                     smsList.Add(smsModel);
                                 }
@@ -466,6 +824,7 @@ namespace Avalia.Urdal.API.Controllers
                                     smsModel.ScheduleType = model.ScheduleType;
                                     smsModel.SendAfterHours = model.SendAfterHours;
                                     smsModel.SendAtSpecificTime = model.SendAtSpecificTime;
+                                    smsModel.SendFromOwnNumber = model.SendFromOwnNumber;
                                     smsModel.SmsContent = model.Body; // await defaultMailContentServices.GetSmsBodyContent(new MailContentGetModel() { Action = "sms_to_lead", Module = (int)ModuleIdConstants.LEAD, RecordId = obj.Id });
                                     smsList.Add(smsModel);
                                 }
@@ -493,6 +852,7 @@ namespace Avalia.Urdal.API.Controllers
                                 smsModel.ScheduleType = model.ScheduleType;
                                 smsModel.SendAfterHours = model.SendAfterHours;
                                 smsModel.SendAtSpecificTime = model.SendAtSpecificTime;
+                                smsModel.SendFromOwnNumber = model.SendFromOwnNumber;
                                 smsModel.SmsContent = await defaultMailContentServices.ReplacePlaceHoldersValues(model.Body, (int)ModuleIdConstants.INVOICE, obj.Id);
                                 smsList.Add(smsModel);
                             }

@@ -211,7 +211,6 @@ namespace Avalia.Urdal.BLL.Models
         public string Telephone { get; set; }
         public string Telefax { get; set; }
         public string ElectronicMail { get; set; }
-
         public bool ShouldSerializeElectronicMail()
         {
             return !string.IsNullOrEmpty(ElectronicMail);
@@ -364,7 +363,11 @@ namespace Avalia.Urdal.BLL.Models
         public string Subject { get; set; }
         public string DeliveryDue { get; set; }
         public bool UseLayoutAsAttachment { get; set; }
+
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
         public string EmailBody { get; set; }
+
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
         public string EmailSignatureText { get; set; }
         public string EmailSignatureFileName { get; set; }
         public StralforsTemplate Template { get; set; }

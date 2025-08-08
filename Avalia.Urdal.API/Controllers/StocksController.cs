@@ -108,93 +108,15 @@ namespace Avalia.Urdal.API.Controllers
         [Route("filter_stock_for_order")]
         public async Task<ActionResult<List<StockWrapper>>> FilterStockForOrder(StockListFilter paginationRequest)
         {
-            var productIdsList = paginationRequest.ProductIds;
-            if (productIdsList != null && productIdsList.Any())
-            {
-                List<int> listOfWarehouseIds = new List<int>();
-                List<int> listOfLocationIds = new List<int>();
-                if (paginationRequest.Warehouse > 0)
-                {
-                    listOfWarehouseIds = new List<int>() { (int)paginationRequest.Warehouse };
-
-                    paginationRequest.WarehouseIds = listOfWarehouseIds;
-                }
-                else
-                {
-                    var myWarehouses = await _warehousServices.GetMyWarehouses();
-                    if (myWarehouses != null && myWarehouses.Count() > 0)
-                    {
-                        paginationRequest.WarehouseIds = myWarehouses.Select(x => x.Id).ToList();
-                    }
-                }
-                paginationRequest.LocationIds = listOfLocationIds;
-
-                string warehouseIds = string.Empty;
-                string locationIds = string.Empty;
-                if (listOfWarehouseIds != null && listOfWarehouseIds.Count > 0)
-                {
-                    warehouseIds = JsonConvert.SerializeObject(listOfWarehouseIds);
-                }
-                string productIds = string.Empty;
-                if (productIdsList != null && productIdsList.Count > 0)
-                {
-                    productIds = JsonConvert.SerializeObject(productIdsList);
-                }
-                DynamicParameters parameters = new DynamicParameters();
-                parameters.Add("@searchterm", string.Empty);
-                parameters.Add("@warehouseIds", warehouseIds);
-                parameters.Add("@locationIds", locationIds);
-                parameters.Add("@offset", 0);
-                parameters.Add("@limit", Int32.MaxValue);
-                parameters.Add("@productIds", productIds);
-                parameters.Add("@sortcolumn", "productnumber");
-                parameters.Add("@sortOrder", "ASC");
-                parameters.Add("@exclusiveSearch", true);
-                parameters.Add("@groupId", 0);
-                parameters.Add("@supplierId", 0);
-
-                var stocksResponse = await _dBProcedureRepository.GetStocksPagination(parameters);
-                var stocks = stocksResponse.ToList();
-                var stockRecords = await _stockServices.GetStockIndex(paginationRequest, stocks);
-                var productList = stockRecords.Where(x => productIdsList.Contains(x.ProductId)).ToList();
-                return productList;
-            }
-            return null;
+            return await _stockServices.GetStockDataForProducts(paginationRequest);
         }
 
         [HttpPost]
         [Route("get_paginate_filter_count")]
         public async Task<ActionResult<int>> GetPaginateAndFilterCount(StockListFilter paginationRequest)
         {
-            if (paginationRequest.rowsPerPage <= 0) paginationRequest.rowsPerPage = Int32.MaxValue - 1;
-            var myWarehouses = await _warehousServices.GetMyWarehouses();
-
-            var allWarehouseLocations = new List<WarehouseLocation>();
-            if (!string.IsNullOrEmpty(paginationRequest.LocationSearchTerm))
-            {
-                var locations = await _warehouseLocationManipulations.GetMultiple(x => !string.IsNullOrEmpty(x.Name) && x.Name.ToLower().Contains(paginationRequest.LocationSearchTerm.ToLower()));
-                allWarehouseLocations = locations.ToList();
-            }
-            if (myWarehouses != null && myWarehouses.Count() > 0)
-            {
-                paginationRequest.WarehouseIds = myWarehouses.Select(x => x.Id).ToList();
-
-                if (paginationRequest.WarehouseIds != null && paginationRequest.WarehouseIds.Any())
-                {
-                    var filteredLocationIds = allWarehouseLocations.Where(x => paginationRequest.WarehouseIds.Contains(x.WarehouseId)).Select(x => x.Id);
-                    paginationRequest.LocationIds = filteredLocationIds.ToList();
-
-                    // just take only the location's warehouse not any all my warehouses when location search performed!
-                    if (allWarehouseLocations != null && allWarehouseLocations.Any())
-                    {
-                        paginationRequest.WarehouseIds = allWarehouseLocations.Select(x => x.WarehouseId).ToList();
-                    }
-                }
-
-                var parameters = constructPaginationParams(paginationRequest, myWarehouses);
-                return await _dBProcedureRepository.GetPaginateStocksCount(parameters);
-            }
-            else return 0;
+            var result = await stockFilter(paginationRequest);
+            return result?.items?.Count() ?? 0;
         }
 
         private async Task<PaginationResponse<StockWrapper>> stockFilter(StockListFilter paginationRequest)
@@ -1143,7 +1065,7 @@ namespace Avalia.Urdal.API.Controllers
                     productObj.UnitQty = unitObj.Qty;
                     productObj.UnitMatrixId = unitObj.Id;
                 }
-                var onCustomerOrderQty = getOnCustomerStockValuePerProduct(getAllSupplierProducts[i].Id, orderMaterials.Where(x => x.Product_Id == getAllSupplierProducts[i].Id));
+                var onCustomerOrderQty = _stockServices.GetOnCustomerStockValuePerProduct(getAllSupplierProducts[i].Id, orderMaterials.Where(x => x.Product_Id == getAllSupplierProducts[i].Id));
                 decimal finalStockValue = availableStockCount;
                 if (onCustomerOrderQty != 0 || onOrderQty != 0)
                 {
@@ -1200,251 +1122,22 @@ namespace Avalia.Urdal.API.Controllers
             return getProductWithMinStock;
         }
 
+        [HttpPost]
+        [Route("export_low_stock_proposal")]
+        public async Task<string> ExportLowStockProposal(
+            [FromBody] List<int> supplierIds, int warehouseId)
+        {
+            var result = await _stockServices.GetLowStockProposalData(supplierIds, warehouseId);
+            var filePath = _stockServices.ConstructLowStockProposalXlsx(result);
+            return Path.GetFileName(filePath);
+        }
 
         [HttpPost]
         [Route("get_available_products_for_low_stock_proposal/")]
         public async Task<ActionResult<List<PackageProductWithSupplierName>>> GetAvailableProducts(
-            [FromServices] IDBRepository<Product> productsRepository,
-            [FromServices] IDBRepository<Warehouse> warehouseRepository,
-            [FromServices] IDBRepository<ProductWarehouseLocation> productWarehouseLocationRepository,
-            [FromServices] IDBRepository<ProductWorkFlow> productWorkflowRepository,
-            [FromServices] IDBRepository<UnitMatrix> unitmatricesRepository,
-            [FromServices] IDBRepository<ProductUnit> productUnitsRepository,
-            [FromServices] IMapper mapper,
             [FromBody] List<int> supplierIds, int warehouseId)
         {
-            var warehouseObj = await warehouseRepository.GetSingle(x => x.Id == warehouseId);
-
-            if (warehouseObj == null)
-            {
-                throw new Exception("Warehouse not found...");
-            }
-
-            _logger.LogInfo("Low stock proposal started: " + DateTime.Now);
-
-            var productDefaultWarehouses = await productWarehouseLocationRepository.GetMultiple(x => x.WarehouseId == warehouseObj.Id);
-
-            var productIdsFromDefaultWarehoseLocations = productDefaultWarehouses.Select(x => x.ProductId).ToList();
-
-            _logger.LogInfo("finished productDefaultWarehouses: " + DateTime.Now);
-
-            var getProductSuppliers = await _dBProcedureRepository.GetAllMainProductSuppliers();
-            var getAllProductSuppliers = CommonHelper.Clone(getProductSuppliers);
-            if (supplierIds != null && supplierIds.Any())
-            {
-                getProductSuppliers = getProductSuppliers.Where(x => supplierIds.Contains(x.SupplierId)).ToList();
-            }
-
-            _logger.LogInfo("finished getProductSuppliers: " + DateTime.Now);
-
-            var allProducts = await productsRepository.GetMultiple(x => x.StockItem == true && x.IsNonStockableItem != true && productIdsFromDefaultWarehoseLocations.Contains(x.Id));
-
-            _logger.LogInfo("finished allProducts: " + DateTime.Now);
-
-            var allWorkflows = await productWorkflowRepository.GetAll();
-
-            _logger.LogInfo("finished allWorkflows: " + DateTime.Now);
-
-            List<int> allProductIds = new List<int>();
-            List<int> totalProductIds = new List<int>();
-
-            totalProductIds = allProducts.Select(x => x.Id).ToList(); // getProductSuppliers.Select(x => x.ProductId ?? 0).ToList();
-
-            if (getProductSuppliers != null && getProductSuppliers.Any())
-            {
-                allProductIds = getProductSuppliers.Select(x => x.ProductId ?? 0).ToList();
-            }
-
-            List<int> productsWithNoSupplier = new List<int>();
-            if (((supplierIds != null && supplierIds.Any() && supplierIds.Contains(-100)) || (supplierIds == null || supplierIds != null && supplierIds.Count == 0)))
-            {
-                var suppliersIds = getAllProductSuppliers.Select(x => (int)x.ProductId).ToList();
-                productsWithNoSupplier = totalProductIds.Where(x => !suppliersIds.Contains(x)).ToList();
-            }
-            IEnumerable<DTO_OrderOverviewSimplifiedModelForLowStock> orderMaterials = new List<DTO_OrderOverviewSimplifiedModelForLowStock>();
-            if (allProductIds.Any() || productsWithNoSupplier.Any())
-            {
-                var orderMaterialsList = await _dBProcedureRepository.GetMaterialsForLowStockProposal();
-                orderMaterials = orderMaterialsList.Where(x => (allProductIds.Contains((int)x.Product_Id) || productsWithNoSupplier.Contains((int)x.Product_Id)));
-
-                _logger.LogInfo("finished orderMaterialsList: " + DateTime.Now);
-            }
-            IEnumerable<UnitMatrix> productUnitMatices = new List<UnitMatrix>();
-            if (allProductIds.Any() || productsWithNoSupplier.Any())
-            {
-                var productUnitMaticesList = await unitmatricesRepository.GetAll();
-                productUnitMatices = productUnitMaticesList.Where(x => (allProductIds.Contains((int)x.ProductId) || productsWithNoSupplier.Contains((int)x.ProductId)));
-
-                _logger.LogInfo("finished productUnitMaticesList: " + DateTime.Now);
-            }
-
-            var getAllSupplierProducts = new List<Product>();
-            if ((allProductIds != null && allProductIds.Any()) || (productsWithNoSupplier != null && productsWithNoSupplier.Any()))
-            {
-                getAllSupplierProducts = allProducts.Where(x => (x.StockItem != null && (bool)x.StockItem)
-                    && (allProductIds.Contains(x.Id) || productsWithNoSupplier.Contains(x.Id)) && ((x.IsPackage) || !x.IsPackage)).ToList();
-            }
-
-            _logger.LogInfo("finished getAllSupplierProducts: " + DateTime.Now);
-
-            var allOrderItems = await _dBProcedureRepository.GetWarehouseOrderItems();
-
-            _logger.LogInfo("finished allOrderItems: " + DateTime.Now);
-
-            var productUnits = await productUnitsRepository.GetAll();
-
-            _logger.LogInfo("finished productUnits: " + DateTime.Now);
-
-            var getStockData = await _commonManipulations.GetMultiple(x => (allProductIds.Contains(x.ProductId) || productsWithNoSupplier.Contains(x.ProductId)));
-
-            _logger.LogInfo("finished getStockData: " + DateTime.Now);
-
-            var onOrderQuantities = allOrderItems.GroupBy(x => x.ProductId).ToDictionary(g => g.Key, g => g.Sum(x => x.Qty * (x.UnitQty ?? 0) - ((x.ReceivedQty ?? 0 * (x.UnitQty ?? 0)))));
-
-            _logger.LogInfo("finished onOrderQuantities: " + DateTime.Now);
-
-            List<PackageProductWithSupplierName> getProductWithMinStock = new List<PackageProductWithSupplierName>();
-
-            _logger.LogInfo("prepare groupby: " + DateTime.Now);
-
-            // Pre-cache data to avoid repetitive LINQ queries
-            var stockDataLookup = new Dictionary<int, List<Stock>>();
-            if (getStockData != null && getStockData.Any())
-            {
-                stockDataLookup = getStockData.GroupBy(x => x.ProductId).ToDictionary(g => g.Key, g => g.ToList());
-            }
-
-            var productUnitMatrixesLookup = new Dictionary<int?, List<UnitMatrix>>();
-            if (productUnitMatices != null && productUnitMatices.Any())
-            {
-                productUnitMatrixesLookup = productUnitMatices.GroupBy(x => x.ProductId).ToDictionary(g => g.Key, g => g.ToList());
-            }
-            var onOrderQuantitiesLookup = onOrderQuantities.ToDictionary(x => x.Key, x => x.Value);
-
-            var orderMaterialsLookup = new Dictionary<int?, List<DTO_OrderOverviewSimplifiedModelForLowStock>>();
-            if (orderMaterials != null && orderMaterials.Any())
-            {
-                orderMaterialsLookup = orderMaterials.GroupBy(x => x.Product_Id).ToDictionary(g => g.Key, g => g.ToList());
-            }
-
-            var allWorkflowsLookup = new Dictionary<int, ProductWorkFlow>();
-            if (allWorkflows != null && allWorkflows.Any())
-            {
-                allWorkflowsLookup = allWorkflows.ToDictionary(x => x.Id, x => x);
-            }
-
-            var productUnitsLookup = new Dictionary<int, ProductUnit>();
-            if (productUnits != null && productUnits.Any())
-            {
-                productUnitsLookup = productUnits.ToDictionary(x => x.Id, x => x);
-            }
-
-            var productSuppliersLookup = new Dictionary<int?, DTO_ProductSupplierSimplifiedModelForLowStock>();
-            if (getProductSuppliers != null && getProductSuppliers.Any())
-            {
-                productSuppliersLookup = getProductSuppliers.GroupBy(x => x.ProductId).ToDictionary(g => g.Key, g => g.FirstOrDefault());
-            }
-
-            _logger.LogInfo("before all loop: " + DateTime.Now);
-
-            // Process each product
-            foreach (var product in getAllSupplierProducts)
-            {
-                decimal availableStockCount = 0;
-                decimal onOrderQty = 0;
-                decimal minStock = 0;
-
-                // Get stock data
-                if (stockDataLookup.TryGetValue(product.Id, out var stockObjs))
-                {
-                    availableStockCount = stockObjs.Sum(x => x.OnStock);
-                }
-
-                // Get on order quantity
-                onOrderQty = onOrderQuantitiesLookup.TryGetValue(product.Id, out var orderedQty) ? orderedQty : 0;
-
-                // Create package product
-                var packageProduct = new PackageProductWithSupplierName { UnitMatrices = new List<UnitMatrixViewModel>() };
-
-                // Get unit matrices
-                if (productUnitMatrixesLookup.TryGetValue(product.Id, out var unitMatrixes))
-                {
-                    foreach (var item in unitMatrixes)
-                    {
-                        var matrixViewModel = mapper.Map<UnitMatrixViewModel>(item);
-                        if (productUnitsLookup.TryGetValue(matrixViewModel.UnitId ?? 0, out var productUnitObj))
-                        {
-                            matrixViewModel.ProductUnit_Name = productUnitObj.Name;
-                        }
-                        packageProduct.UnitMatrices.Add(matrixViewModel);
-                    }
-                }
-
-                // Process supplier unit
-                var unitObj = packageProduct.UnitMatrices.FirstOrDefault(x => x.IsSupplier == true);
-                if (unitObj != null)
-                {
-                    decimal qty = unitObj.Qty ?? 0;
-                    decimal minqty = unitObj.MinQty ?? 0;
-                    minStock = qty * minqty;
-                }
-
-                // Get customer order quantity
-                decimal onCustomerOrderQty = 0;
-                if (orderMaterialsLookup.TryGetValue(product.Id, out var productOrders))
-                {
-                    onCustomerOrderQty = getOnCustomerStockValuePerProduct(product.Id, productOrders);
-                }
-
-                // Calculate final stock
-                decimal finalStockValue = availableStockCount;
-                if (onCustomerOrderQty != 0 || onOrderQty != 0)
-                {
-                    availableStockCount -= onCustomerOrderQty;
-                    finalStockValue = (finalStockValue + onOrderQty) - onCustomerOrderQty;
-                }
-
-                // Check stock against minimum stock
-                if (minStock != 0 && finalStockValue < minStock)
-                {
-                    var workflow = allWorkflowsLookup.TryGetValue(product.Workflow_Id ?? 0, out var isGenerateWIN) ? isGenerateWIN.Is_Generate_WIN : false;
-
-                    var productObj = mapper.Map<ProductWithWorkflowWIN>(product);
-                    productObj.MinQty = unitObj?.MinQty;
-                    productObj.OrderQty = unitObj?.OrderQty;
-                    productObj.UnitId = unitObj?.UnitId;
-                    productObj.UnitQty = unitObj?.Qty;
-                    productObj.UnitMatrixId = unitObj?.Id;
-                    productObj.ProductWorkflow_Is_Generate_Win = workflow == true;
-
-                    packageProduct.Product = productObj;
-                    packageProduct.OnOrderQty = onOrderQty;
-                    packageProduct.OnCustomerOrder = onCustomerOrderQty;
-                    packageProduct.Product.Available = availableStockCount;
-
-                    // Get supplier data
-                    if (productSuppliersLookup.TryGetValue(product.Id, out var supplier))
-                    {
-                        packageProduct.SupplierDiscount = supplier.Discounted ?? 0;
-                        packageProduct.CostPriceNok = supplier.RealCostNOK ?? 0;
-                        packageProduct.SupplierArticleNumber = supplier.ArticleNumber;
-                        packageProduct.SupplierCurrency = supplier.CurrencyName;
-                        packageProduct.SupplierCurrencyId = supplier.CurrencyId;
-                        packageProduct.SupplierId = supplier.SupplierId;
-                        packageProduct.SupplierName = supplier.SupplierName;
-                    }
-                    else
-                    {
-                        packageProduct.SupplierName = "No supplier";
-                    }
-
-                    getProductWithMinStock.Add(packageProduct);
-                }
-            }
-            getProductWithMinStock = getProductWithMinStock.OrderBy(x => x.SupplierName).ToList();
-
-            _logger.LogInfo("after all loop: " + DateTime.Now);
-            return getProductWithMinStock;
+            return await _stockServices.GetLowStockProposalData(supplierIds, warehouseId);
         }
 
         [HttpPost]
@@ -1461,20 +1154,6 @@ namespace Avalia.Urdal.API.Controllers
             return await _orderOverviewServices.CalculateFIFOPriceForProduct(priceModel);
         }
 
-        private decimal getOnCustomerStockValuePerProduct(int productId, IEnumerable<DTO_OrderOverviewSimplifiedModelForLowStock> orderMaterials)
-        {
-            //logic is taken from stockservices.cs
-            decimal onCustomerOrder = 0;
-            if (orderMaterials.Any())
-            {
-                var getCustomerOrderMaterials = orderMaterials.Where(x => x.Product_Id != null && x.Product_Id == productId && x.Invoice_Id == null && x.IsPackedAndStockAdjusted != true);
-                var qty = getCustomerOrderMaterials.Sum(x => x.Qty ?? 0);
-
-                onCustomerOrder = qty;
-            }
-            return onCustomerOrder;
-        }
-
         private decimal getOnOrderedStockValuesPerProduct(int productId, List<DTO_WarehouseOrderItemSimplifiedModel> warehouseOrderItems)
         {
             var currentProductItems = warehouseOrderItems.Where(x => x.ProductId == productId).ToList();
@@ -1489,4 +1168,5 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
     }
+
 }

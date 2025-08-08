@@ -8,6 +8,8 @@ namespace Avalia.Urdal.API.Services.HangfireJobs.Interfaces
     {
         Task RenewAllTenantTokensUsingHangfire();
         // Task RenewTokensUsingHangfire(string dbName);
+        BoligmappaConfiguration MapTokenToConfigurationModel(BoligmappaAuthTokenResponse tokenResponse, BoligmappaConfiguration model);
+        Task<BoligmappaAuthTokenResponse> GetAccessTokenFromCode(BoligmappaConfiguration model, string code);
         Task<BoligmappaAuthTokenResponse> GetAccessTokenFromRefreshToken(BoligmappaConfiguration boligmappaConfiguration);
     }
 }

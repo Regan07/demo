@@ -25,6 +25,9 @@ using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 using Avalia.Urdal.DTO;
 using AutoMapper;
 using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
+using Microsoft.Extensions.DependencyInjection;
+using System.Net.Http;
+using Avalia.Urdal.DAL.DigitoolCommonModels;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -110,7 +113,11 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IAdminDBRepository<Tenant> adminDBRepository,
             [FromServices] IConfiguration configuration,
             [FromServices] ITenantProvider tenantProvider,
+            [FromServices] IDigiQuipAppSettings digiQuipAppSettings,
+            [FromServices] ILoggerManager _logger,
             [FromServices] ISecondarySharePointGraphServices secondarySharePointGraphServices,
+            [FromServices] IMapper mapper,
+            [FromServices] IServiceScopeFactory _serviceScopeFactory,
             OpenApiEquipmentRequestModel model)
         {
             if (model.Secret != configuration["OpenApiSecrectKey"]) return Unauthorized();
@@ -126,6 +133,15 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<CommonSetting> commonSettingRepo = new DBRepository<CommonSetting>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             var commonSetting = await commonSettingRepo.GetSingle(x => x.Id != 0);
 
+
+            IDBRepository<SystemCertificate> systemCertificateRepo = new DBRepository<SystemCertificate>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+
+            var systemCertificate = await systemCertificateRepo.GetSingle(x => x.IsDefault);
+            if (systemCertificate == null)
+            {
+                systemCertificate = await systemCertificateRepo.GetSingle(x => x.Id != 0);
+            }
+
             if (!string.IsNullOrEmpty(model.Barcode))
             {
                 IDBRepository<Equipment> equipmentRepository = new DBRepository<Equipment>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
@@ -137,12 +153,12 @@ namespace Avalia.Urdal.API.Controllers
                     IDBRepository<Inspection> inspectionRepository = new DBRepository<Inspection>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
                     IDBProcedureRepository dBProcedureRepository = new DBProcedureRepository(configuration, _connectionStringProvider, tenant);
-                    
+
                     DynamicParameters parameters = new DynamicParameters();
                     parameters.Add("@id", equipment.Id);
                     var record = await dBProcedureRepository.GeEquipmentDetailView(parameters);
                     var equipmentObj = record.FirstOrDefault();
-                    
+
                     if (equipmentObj != null)
                     {
                         result = JsonConvert.DeserializeObject<OpenApiEquipmentResponseModel>(JsonConvert.SerializeObject(equipmentObj));
@@ -181,7 +197,7 @@ namespace Avalia.Urdal.API.Controllers
                                                 item.SharePointId = lastInspectionHistory.SharePointId;
                                             }
                                         }
-                                    } 
+                                    }
                                 }
                             }
                         }
@@ -209,7 +225,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
             }
 
-           
+
             if (systemConfig != null)
             {
                 result.Domain_Logo = systemConfig.Logo;
@@ -218,7 +234,7 @@ namespace Avalia.Urdal.API.Controllers
             result.NotUsingSharePoint = tenant.NotUsingSharePoint;
 
             result.HasDocuments = false;
-            
+
             try
             {
                 //
@@ -231,7 +247,9 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     // sharepoint
                     IDBRepository<SharePointSetting> _sharePointSettingRepository = new DBRepository<SharePointSetting>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                    IDBRepository<CommonSetting> commonSettingRepository = new DBRepository<CommonSetting>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                     var sharePointSetting = await _sharePointSettingRepository.GetSingle(x => x.Id != 0);
+                    var commonSettingObj = await commonSettingRepository.GetSingle(x => x.Id != 0);
 
                     if (sharePointSetting != null && !string.IsNullOrEmpty(sharePointSetting.AccessToken) && !string.IsNullOrEmpty(result.SharePoint_Id))
                     {
@@ -258,9 +276,29 @@ namespace Avalia.Urdal.API.Controllers
 
             }
 
-            result.InspectionCompanyName = commonSetting?.CaseBusiness;
-            result.CommonSetting_CertificationBody = commonSetting?.CertificationBody;
-            result.InspectionCompanyLogo = systemConfig?.Certification_Logo;
+            if (systemCertificate != null)
+            {
+                result.InspectionCompanyName = systemCertificate.CaseBusiness;
+                result.CommonSetting_CertificationBody = systemCertificate.CertificationBody;
+                result.InspectionCompanyLogo = systemCertificate.CertificateLogo;
+            }
+
+            // #26643 - if DigiQuipId is not null and barcode is not null and length of barcode is not 7, then get the qr code from DigiQuip
+            result.QrCodeSource = string.Empty;
+            if (!string.IsNullOrEmpty(result.DigiQuipId) && !string.IsNullOrEmpty(result.Barcode) && result.Barcode.Length != 7)
+            {
+                IAzureStorageServices azureStorageServices = new AzureStorageServices(configuration, _connectionStringProvider, _backgroundActionsManager, mapper, _logger, _serviceScopeFactory, tenant);
+                IDigiQuipServices digiQuipServices = new DigiQuipServices(configuration, digiQuipAppSettings, _connectionStringProvider, _backgroundActionsManager, _logger, mapper, tenant, secondarySharePointGraphServices, azureStorageServices);
+                var digiEquipAsset = await digiQuipServices.GetAsset(result.DigiQuipId);
+                if (digiEquipAsset != null && digiEquipAsset.identifiers != null && digiEquipAsset.identifiers.Count > 0)
+                {
+                    var barcodeIdentifier = digiEquipAsset.identifiers.FirstOrDefault(x => x.source.ToLower() == "digiquip_qr");
+                    if (barcodeIdentifier != null && !string.IsNullOrEmpty(barcodeIdentifier.identity))
+                    {
+                        result.QrCodeSource = barcodeIdentifier.identity;
+                    }
+                }
+            }
 
             return result;
         }
@@ -404,6 +442,58 @@ namespace Avalia.Urdal.API.Controllers
             string pdfPath = string.Empty;
             if (fileWithPath != null) pdfPath = fileWithPath.FilePath;
             return Path.GetFileName(pdfPath);
+        }
+
+
+
+        [HttpPost]
+        [Route("sharepoint_get_url_from_urlfile/{sharepoint_id}")]
+        public async Task<ActionResult<string>> GetUrlFromUrlFile(string sharepoint_id,
+            [FromServices] ISecondarySharePointGraphServices secondarySharePointGraphServices,
+            [FromServices] IAdminDBRepository<Tenant> adminDBRepository,
+            [FromServices] IConfiguration configuration,
+            [FromBody] OpenApiAuthorizationModel model)
+        {
+            if (model.Secret != configuration["OpenApiSecrectKey"]) return Unauthorized();
+
+            var tenant = await adminDBRepository.GetSingle(x => x.Domain.ToLower() == model.Domain.ToLower());
+            if (tenant == null) return Unauthorized();
+
+            IDBRepository<SharePointSetting> _sharePointSettingRepository = new DBRepository<SharePointSetting>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            var sharePointSetting = await _sharePointSettingRepository.GetSingle(x => x.Id != 0);
+
+            if (sharePointSetting == null)
+            {
+                throw new Exception("No sharepoint setting found!");
+            }
+
+            if (string.IsNullOrEmpty(sharePointSetting.AccessToken))
+            {
+                throw new Exception("No super admin sharepoint token found! Please contact the administrator");
+            }
+
+            var accessToken = await getSharePointAccessToken(sharePointSetting, _sharePointSettingRepository);
+
+            var spFilePath = await secondarySharePointGraphServices.DownloadFile(sharepoint_id, accessToken, sharePointSetting);
+            if (System.IO.File.Exists(spFilePath))
+            {
+                string[] lines = System.IO.File.ReadAllLines(spFilePath);
+                string urlLine = Array.Find(lines, line => line.StartsWith("URL="));
+
+                if (!string.IsNullOrEmpty(urlLine))
+                {
+                    string url = urlLine.Substring(4); // Skip "URL=" prefix
+                    return url;
+                }
+                else
+                {
+                    throw new Exception("URL not found in the .url file.");
+                }
+            }
+            else
+            {
+                throw new Exception("Unable to download the .url file.");
+            }
         }
 
         [HttpPost]
@@ -676,7 +766,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             logger.LogInfo("DATA FROM GPS IS CALLED!");
 
-            
+
             logger.LogInfo("gps data : " + JsonConvert.SerializeObject(Request.Form.AsList()));
 
             return true;
@@ -732,6 +822,94 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<DAL.Models.ChecklistReading> checklistReadingRepo = new DBRepository<DAL.Models.ChecklistReading>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             var results = await checklistReadingRepo.GetMultiple(x => x.ShiftId == shiftid && x.CheckpointId == checkpointid);
             return results.OrderByDescending(x => x.CreatedAt).ToList().FirstOrDefault();
+        }
+        
+        [HttpGet]
+        [Route("peppol_lookup/{orgNumber}")]
+        public async Task<ActionResult<PeppolLookupMatch>> CheckOrganizationExists(
+            [FromServices] IDigitoolCommonDBRepository<PeppolOffline> peppolOfflineRepository,
+            string orgNumber)
+        {
+            // First check offline repository
+            var offlineRecord = peppolOfflineRepository.GetSingle(x => x.OrganizationNumber == orgNumber);
+            if (offlineRecord != null)
+            {
+                // Construct response from offline data matching PeppolLookupMatch format
+                var offlineMatch = new PeppolLookupMatch
+                {
+                    participantID = new PeppolLookupParticipantID
+                    {
+                        scheme = "iso6523-actorid-upis",
+                        value = $"0192:{orgNumber}",
+                        isoffline = true
+                    },
+                    docTypes = new List<PeppolLookupDocType>
+                    {
+                        new PeppolLookupDocType
+                        {
+                            scheme = "busdox-docid-qns",
+                            value = "urn:oasis:names:specification:ubl:schema:xsd:CreditNote-2::CreditNote##urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0::2.1"
+                        },
+                        new PeppolLookupDocType
+                        {
+                            scheme = "busdox-docid-qns",
+                            value = "urn:oasis:names:specification:ubl:schema:xsd:Invoice-2::Invoice##urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0::2.1"
+                        }
+                    },
+                    entities = new List<PeppolLookupEntity>
+                    {
+                        new PeppolLookupEntity
+                        {
+                            name = new List<PeppolLookupName>
+                            {
+                                new PeppolLookupName
+                                {
+                                    name = offlineRecord.OrganizationName
+                                }
+                            },
+                            countryCode = "NO",
+                            regDate = "2021-01-01" // Static valid date since we don't store this
+                        }
+                    }
+                };
+                
+                return offlineMatch;
+            }
+
+            // If not found offline, proceed with live API check
+            var httpClient = new HttpClient();
+            var requestUri = new Uri($"https://directory.peppol.eu/search/1.0/json?q={orgNumber}");
+
+            var response = await httpClient.GetAsync(requestUri);
+
+            if (response.IsSuccessStatusCode)
+            {
+                var result = await response.Content.ReadAsStringAsync();
+                if (!string.IsNullOrEmpty(result))
+                {
+                    var responseObj = JsonConvert.DeserializeObject<PeppolLookupModel>(result);
+                    if (responseObj != null && responseObj.matches != null && responseObj.matches.Any())
+                    {
+                        foreach (var matchobj in responseObj.matches)
+                        {
+                            if (matchobj.docTypes != null && matchobj.docTypes.Any())
+                            {
+                                if (matchobj.docTypes.Any(x => !string.IsNullOrEmpty(x.value) && x.value.ToLower().Contains("poacc:billing")))//if only this term is available in the doctype value, we can consider this.
+                                {
+                                    var match = responseObj.matches.FirstOrDefault(x => !string.IsNullOrEmpty(x.participantID?.value) &&
+                                                x.participantID.value.Contains(':') &&
+                                                x.participantID.value.Split(':').Length == 2 &&
+                                                x.participantID.value.Split(':')[1] == orgNumber);
+
+                                    return match;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            return null;
         }
     }
 }

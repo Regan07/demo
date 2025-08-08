@@ -190,9 +190,9 @@ namespace Avalia.Urdal.API.Controllers
         //}
 
         [HttpPost]
-        public async Task<ActionResult<Invoice>> Post(Invoice obj, bool doReverseStock = true)
+        public async Task<ActionResult<Invoice>> Post(Invoice obj, bool doReverseStock = true, bool updateOrderStatus = true)
         {
-            return await _invoiceServices.PerformInvoicePOSTMethod(obj, doReverseStock);
+            return await _invoiceServices.PerformInvoicePOSTMethod(obj, doReverseStock, updateOrderStatus);
         }
 
         [HttpGet]
@@ -278,12 +278,12 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPut("{id}")]
         public async Task<ActionResult<Invoice>> Put(
-            int id, [FromBody] Dictionary<string, object> parameters)
+            int id, [FromBody] Dictionary<string, object> parameters, bool updateOrderStatus = true)
         {
             var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
-                return await _invoiceServices.PerformInvoicePUTMethod(obj, parameters);
+                return await _invoiceServices.PerformInvoicePUTMethod(obj, parameters, updateOrderStatus);
             }
             else
             {
@@ -319,7 +319,7 @@ namespace Avalia.Urdal.API.Controllers
                 updateProperty.Add("completion_type", 5);
                 updateProperty.Add("status", Constants.INVOICE_STATUS_COMPLETED);
 
-                return await _invoiceServices.PerformInvoicePUTMethod(obj, updateProperty);
+                return await _invoiceServices.PerformInvoicePUTMethod(obj, updateProperty, true);
             }
             else
             {
@@ -447,6 +447,9 @@ namespace Avalia.Urdal.API.Controllers
         {
             var parameters = await constructPaginationParams(paginationRequest);
             var filteredInvoices = await _dBProcedureRepository.PaginateInvoices(parameters);
+
+            //make sure to filter only the completed ones
+            filteredInvoices = filteredInvoices.Where(x => x.Number != null && x.Number > 0);
 
             var results = new List<InvoiceReportPaginationModel>();
 
@@ -732,6 +735,9 @@ namespace Avalia.Urdal.API.Controllers
             }
             parameters.Add("@projectLeadIds", projectLeadIds);
 
+            //var domainValue = _authServices.GetDomain();
+            //parameters.Add("@tenantDomain", domainValue);
+
             return parameters;
         }
 
@@ -854,7 +860,7 @@ namespace Avalia.Urdal.API.Controllers
                         creditNote.IsVipps = true;
                         creditNote.Invoice_Ref = id;
 
-                        await _invoiceServices.PerformInvoicePOSTMethod(creditNote, false);
+                        await _invoiceServices.PerformInvoicePOSTMethod(creditNote, false, true);
 
                         InvoiceItemBulkSave invoiceItems = new InvoiceItemBulkSave();
                         List<InvoiceItem> creditnoteItems = new List<InvoiceItem>();
@@ -963,7 +969,7 @@ namespace Avalia.Urdal.API.Controllers
                 parameters.Add(nameof(Invoice.Rounding_Value).ToLower(), totalValues.Rounding_Value);
                 parameters.Add(nameof(Invoice.DG_Percentage).ToLower(), totalValues.DG_Percentage);
                 parameters.Add(nameof(Invoice.DG_Sum).ToLower(), totalValues.DB);
-                invoice = await _invoiceServices.PerformInvoicePUTMethod(invoice, parameters);
+                invoice = await _invoiceServices.PerformInvoicePUTMethod(invoice, parameters, true);
 
                 InvoiceItemBulkSave itemBulkSave = new InvoiceItemBulkSave();
                 itemBulkSave.Items = invoiceItems.ToList();
@@ -1125,10 +1131,10 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
-        [Route("validate_stralfors/{order_id}")]
-        public async Task<ActionResult<List<string>>> ValidateStralfors(int order_id)
+        [Route("validate_stralfors/{invoice_id}")]
+        public async Task<ActionResult<StralforsValidationErrorList>> ValidateStralfors(int invoice_id)
         {
-            return await _invoiceServices.ValidateStralfors(order_id);
+            return await _invoiceServices.ValidateStralfors(invoice_id);
         }
 
         [HttpPost]
@@ -1163,11 +1169,24 @@ namespace Avalia.Urdal.API.Controllers
 
             if (recordsCount != null)
             {
+                var ehfResult = false;
                 bool useStralforsApi = false;
                 var invoiceConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
                 if (invoiceConfig != null) useStralforsApi = (bool)invoiceConfig.InvoiceUseStralforsAPI;
 
-                var ehfResult = useStralforsApi ? await _stralforsServices.GenerateInvoiceDTO(recordsCount, invoiceParams) : await iEHFServices.GenerateEHFInvoiceReport(webRootPath, recordsCount, invoiceParams);
+                if (useStralforsApi)
+                {
+                    var response = await _stralforsServices.GenerateInvoiceDTO(recordsCount, invoiceParams);
+                    ehfResult = response.Status;
+                    if (!string.IsNullOrEmpty(response.Text))
+                    {
+                        result.ErrorMessage = response.Text;
+                    }
+                } else
+                {
+                    ehfResult = await iEHFServices.GenerateEHFInvoiceReport(webRootPath, recordsCount, invoiceParams);
+                }
+
                 if (ehfResult)
                 {
                     result.Status = 200;
@@ -1183,7 +1202,21 @@ namespace Avalia.Urdal.API.Controllers
                 if (recordsCount.InvoiceEHF != null)
                 {
                     string subject = $"FakturaNr.:{recordsCount.InvoiceEHF.Number}";
-                    await _invoiceServices.AddInvoiceSendActivity(invoiceObj, Constants.INVOICE_COMPLETION_TYPE_SAVE_AND_EHF, subject, null, Path.GetFileName(pdfPath));
+
+                    var type = Constants.INVOICE_COMPLETION_TYPE_SAVE_AND_EHF;
+                    if (useStralforsApi)
+                    {
+                        type = invoiceParams.Print ? Constants.INVOICE_COMPLETION_TYPE_STRALFORS_WEMAILNO : (invoiceParams.IsEinvoice ? Constants.INVOICE_COMPLETION_TYPE_STRALFORS_EFAKTURA : Constants.INVOICE_COMPLETION_TYPE_STRALFORS_EHF);
+                    }
+
+                    var ehfStatus = string.Empty;
+                    if (type == Constants.INVOICE_COMPLETION_TYPE_STRALFORS_EFAKTURA || type == Constants.INVOICE_COMPLETION_TYPE_STRALFORS_EHF || type == Constants.INVOICE_COMPLETION_TYPE_STRALFORS_WEMAILNO)
+                    {
+                        if (ehfResult) ehfStatus = "EHF Sent";
+                        else ehfStatus = "EHF Failed";
+                    }
+
+                    await _invoiceServices.AddInvoiceSendActivity(invoiceObj, type, subject, null, Path.GetFileName(pdfPath), null, 0, ehfStatus);
                 }
 
                 if (invoiceObj != null)
@@ -1919,6 +1952,7 @@ namespace Avalia.Urdal.API.Controllers
                             smsModel.ScheduleType = model.ScheduleType;
                             smsModel.SendAfterHours = model.SendAfterHours;
                             smsModel.SendAtSpecificTime = model.SendAtSpecificTime;
+                            smsModel.SendFromOwnNumber = model.SendFromOwnNumber;
                             smsModel.SmsContent = await defaultMailContentServices.ReplacePlaceHoldersValues(model.Body, (int)ModuleIdConstants.INVOICE, obj.Id);
                             smsList.Add(smsModel);
                         }
@@ -2008,6 +2042,8 @@ namespace Avalia.Urdal.API.Controllers
             }
             string invoiceOrCreditNoteName = (invoiceObj.Type == Constants.INVOICE_TYPE_CREDITNOTE || invoiceObj.Type == Constants.INVOICE_TYPE_VIPPS_CREDITNOTE) ? "kreditnota" : "faktura";
             string fileName = $"{invoiceOrCreditNoteName}{(invoiceObj.Number != null ? ("_" + invoiceObj.Number) : string.Empty)}.pdf";
+
+            fileName = await _invoicePdfServices.AppendTenantNameToInvoiceFileName(fileName, invoiceObj);
 
             var fileWithPath = await _invoicePdfServices.GenerateInvoicePdf(invoiceObj, fileName, null, locale, isReminderInvoice);
             string pdfPath = string.Empty;

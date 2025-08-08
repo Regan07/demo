@@ -8,7 +8,9 @@
 	@fromdate varchar(50),
     @tilldate varchar(50),
 	@zipfrom int,
-	@zipto int
+	@zipto int,
+	@serviceintervalfrom int,
+	@serviceintervalto int
 AS
 BEGIN
 	-- SET NOCOUNT ON added to prevent extra result sets from
@@ -30,6 +32,7 @@ BEGIN
 		Building.Visits_Qty_Year,
 		Building.Comment,
 		Building.SharePoint_Id,
+		Building.ServiceInterval,
 		--IIF((Select COUNT(*) FROM CustomerBuilding Where CustomerBuilding.Building_Id = Building.Id) > 1, 'multiple', 
 		--	(Select Customer.Name FROM Customer Where Customer.Id = 
 		--			(Select TOP(1) CustomerBuilding.Customer_Id FROM CustomerBuilding Where CustomerBuilding.Building_Id = Building.Id))
@@ -65,6 +68,7 @@ BEGIN
 	Customer.Phone AS Customer_Phone,
 	Comment,
 	Records.SharePoint_Id,
+	ServiceInterval,
 	CustomerId,
 	ServiceContractCount,
 	ServiceContractIds,
@@ -78,6 +82,10 @@ BEGIN
 			(@zipfrom > 0 AND @zipto > 0 AND TRY_CAST(Zip as int) >= @zipfrom AND TRY_CAST(Zip as int) <= @zipto) OR
 			(@zipfrom > 0 AND @zipto = 0 AND TRY_CAST(Zip as int) >= @zipfrom) OR
 			(@zipfrom = 0 AND @zipto > 0 AND TRY_CAST(Zip as int) <= @zipto))
+	AND ((@serviceintervalfrom = 0 AND @serviceintervalto = 0) OR 
+			(@serviceintervalfrom > 0 AND @serviceintervalto > 0 AND ServiceInterval >= @serviceintervalfrom AND ServiceInterval <= @serviceintervalto) OR
+			(@serviceintervalfrom > 0 AND @serviceintervalto = 0 AND ServiceInterval >= @serviceintervalfrom) OR
+			(@serviceintervalfrom = 0 AND @serviceintervalto > 0 AND ServiceInterval <= @serviceintervalto))
 	AND
         (
         Short_Name LIKE '%'+@search+'%'
@@ -98,6 +106,8 @@ BEGIN
     CASE WHEN @sortcolumn = 'city' AND @order = 1 THEN Records.City END DESC,
 	CASE WHEN @sortcolumn = 'zip' AND @order = 0 THEN Zip END ASC,
     CASE WHEN @sortcolumn = 'zip' AND @order = 1 THEN Zip END DESC,
+	CASE WHEN @sortcolumn = 'serviceinterval' AND @order = 0 THEN ServiceInterval END ASC,
+    CASE WHEN @sortcolumn = 'serviceinterval' AND @order = 1 THEN ServiceInterval END DESC,
 	CASE WHEN @sortcolumn = 'hours_per_visit' AND @order = 0 THEN Hours_Per_Visit END ASC,
     CASE WHEN @sortcolumn = 'hours_per_visit' AND @order = 1 THEN Hours_Per_Visit END DESC,
 	CASE WHEN @sortcolumn = 'visits_qty_year' AND @order = 0 THEN Visits_Qty_Year END ASC,

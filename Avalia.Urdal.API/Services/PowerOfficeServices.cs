@@ -22,6 +22,9 @@ using Avalia.Urdal.DAL.AdminModels;
 using GoApi.Invoices;
 using System.Text;
 using Avalia.Urdal.DTO.Projections;
+using Avalia.Urdal.DAL;
+using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
+using OfficeOpenXml;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -54,6 +57,8 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<UserIntegrationReference> _userIntegrationReferenceRepository;
         private readonly IDBRepository<HourCostMatrix> _hourCostMatrixRepository;
         private readonly IPricesCalculationServices _pricesCalculationServices;
+
+        private readonly string _domain;
 
         public PowerOfficeServices(
             IDBRepository<PowerOfficeConfiguration> powerOfficeConfigRepository,
@@ -113,7 +118,42 @@ namespace Avalia.Urdal.API.Services
             _hourCostMatrixRepository = hourCostMatrixRepository;
             _pricesCalculationServices = pricesCalculationServices;
 
+            _domain = _authServices.GetDomain();
             //TestPO();
+        }
+
+        public PowerOfficeServices(IConfiguration configuration,
+            IConnectionStringProvider connectionStringProvider,
+            IDBBackgroundActionsManager backgroundActionsManager,
+        ILoggerManager logger,
+            Tenant tenant)
+        {
+            _domain = tenant.Domain;
+
+            _customerManipulations = new DBRepository<DAL.Models.Customer>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
+            _powerOfficeConfigRepository = new DBRepository<PowerOfficeConfiguration>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
+            _productManipulations = new DBRepository<Product>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
+            _customerAddressManipulations = new DBRepository<CustomerAddress>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
+            _ordersRepository = new DBRepository<Order>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
+            _invoicesRepository = new DBRepository<Invoice>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
+            _usersRepository = new DBRepository<User>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
+            _workTypeManipulations = new DBRepository<WorkType>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
+            _systemConfigurationRepository = new DBRepository<SystemConfiguration>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
+            _salesAccountRepository = new DBRepository<SalesAccount>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
+            _costAccountsRepository = new DBRepository<CostAccount>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
+            _dBProcedureRepository = new DBProcedureRepository(configuration, connectionStringProvider, tenant);
+            _productTaxRepository = new DBRepository<ProductTax>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
+            _currencyListRepository = new DBRepository<CurrencyList>(configuration,  backgroundActionsManager, connectionStringProvider, tenant);
+            _currencyRepository = new DBRepository<Currency>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
+            _logger = logger;
+            _configuration = configuration;
+            _powerOfficeDepartmentCodeRepository = new DBRepository<PowerOfficeDepartmentCode>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
+            _orderEquipmentsRepository = new DBRepository<OrderEquipment>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
+            _equipmentRepository = new DBRepository<Equipment>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
+            _projectsRepository = new DBRepository<Project>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
+            _userIntegrationReferenceRepository = new DBRepository<UserIntegrationReference>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
+            _hourCostMatrixRepository = new DBRepository<HourCostMatrix>(configuration,  backgroundActionsManager, connectionStringProvider, tenant);
+            _pricesCalculationServices = new PricesCalculationServices(configuration, connectionStringProvider, backgroundActionsManager, logger, tenant);
         }
         //public bool IsPowerOffice_Active()//TODO we need to make this from DB or with best way
         //{
@@ -238,6 +278,21 @@ namespace Avalia.Urdal.API.Services
             return await createOrUpdateProject(order);
         }
 
+        public async Task DeleteProject(Order order)
+        {
+            var api = await Authenticate();
+
+            long projectPoId = CommonHelper.ParseStringToLong(order.PowerOfficeId ?? string.Empty);
+            if (projectPoId != 0)
+            {
+                var newProject = api.Project.Get(projectPoId);
+                if (newProject != null)
+                {
+                    await api.Project.DeleteAsync(newProject);
+                }
+            }
+        }
+
         public async Task<string> CreateOrUpdateContactPerson(Contact contact)
         {
             var result = await createOrUpdateContactPerson(contact);
@@ -332,7 +387,7 @@ namespace Avalia.Urdal.API.Services
             {
                 throw new Exception("No hours records found!");
             }
-            var usersIntegrationReferences = await _userIntegrationReferenceRepository.GetAll();
+           // var usersIntegrationReferences = await _userIntegrationReferenceRepository.GetAll();
             var powerOfficeDepartments = await _powerOfficeDepartmentCodeRepository.GetAll();
             var allUsers = await _usersRepository.GetAllWithProjection<DTO_UserSimplifiedModelWithPowerOfficeDepartment>();
             var hourCostMatrices = await _hourCostMatrixRepository.GetAll();
@@ -344,8 +399,8 @@ namespace Avalia.Urdal.API.Services
                 {
                     throw new Exception("User is not found!");
                 }
-                var userIntegrationRefObj = usersIntegrationReferences.FirstOrDefault(x => x.UserId == hourReport.EmployeeId);
-                if (userIntegrationRefObj == null || string.IsNullOrEmpty(userIntegrationRefObj.PowerOfficeId))
+                //var userIntegrationRefObj = usersIntegrationReferences.FirstOrDefault(x => x.UserId == hourReport.EmployeeId);
+                if (string.IsNullOrEmpty(userObj.Employee_Number))
                 {
                     throw new Exception($"PowerOffice code not found for the user {hourReport.EmployeeName}");
                 }
@@ -363,7 +418,7 @@ namespace Avalia.Urdal.API.Services
                     throw new Exception($"PO deparment code is not found for the user {hourReport.EmployeeName}");
                 }
 
-                string userPONumber = userIntegrationRefObj.PowerOfficeId;
+                string userPONumber = userObj.Employee_Number;
 
                 foreach (var hourReportPerOrder in hourReport.Orders)
                 {
@@ -437,6 +492,129 @@ namespace Avalia.Urdal.API.Services
 
             // Create the file
             File.WriteAllText(filePath, stringBuilder.ToString(), Encoding.UTF8);
+
+            return filePath;
+        }
+
+        public async Task<string> PrepareHourReportEXCELFile(List<HourReportsByEmployee> hours)
+        {
+            var api = await Authenticate();
+            var poClient = api.Client.Get();
+
+            string tempPath = CommonHelper.GetTempFolderPath();
+
+            if (hours == null || hours.Count == 0)
+            {
+                throw new Exception("No hours records found!");
+            }
+
+            string filePath = Path.Combine(tempPath, "SalaryBasis_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx");
+            if (File.Exists(filePath))
+            {
+                File.Delete(filePath);
+            }
+
+           // var usersIntegrationReferences = await _userIntegrationReferenceRepository.GetAll();
+            var powerOfficeDepartments = await _powerOfficeDepartmentCodeRepository.GetAll();
+            var allUsers = await _usersRepository.GetAllWithProjection<DTO_UserSimplifiedModelWithPowerOfficeDepartment>();
+            var hourCostMatrices = await _hourCostMatrixRepository.GetAll();
+
+            FileInfo file = new FileInfo(filePath);
+            using (ExcelPackage package = new ExcelPackage(file))
+            {
+                // add a new worksheet to the empty workbook
+                ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("Eksempelfil lønnsgrunnlag");
+                int row = 0;
+                row++;
+                worksheet.Cells[$"A{row}"].Value = "[SalaryBasis]";
+
+                //Headers
+                row++;
+                worksheet.Cells[$"A{row}"].Value = "EmployeeNo";
+
+                worksheet.Cells[$"B{row}"].Value = "DepartmentCode";
+
+                worksheet.Cells[$"C{row}"].Value = "ProjectCode";
+
+                worksheet.Cells[$"D{row}"].Value = "PayItemCode";
+
+                worksheet.Cells[$"E{row}"].Value = "Rate";
+
+                worksheet.Cells[$"F{row}"].Value = "Amount";
+
+                worksheet.Cells[$"G{row}"].Value = "Quantity";
+
+                worksheet.Cells[$"H{row}"].Value = "Comment";
+
+                worksheet.Cells[$"I{row}"].Value = "PersonType";
+
+                foreach (HourReportsByEmployee hourReport in hours)
+                {
+                    var userObj = allUsers.FirstOrDefault(x => x.Id == hourReport.EmployeeId);
+                    if (userObj == null)
+                    {
+                        throw new Exception("User is not found!");
+                    }
+                   // var userIntegrationRefObj = usersIntegrationReferences.FirstOrDefault(x => x.UserId == hourReport.EmployeeId);
+                    if (string.IsNullOrEmpty(userObj.Employee_Number))
+                    {
+                        throw new Exception($"PowerOffice code not found for the user {hourReport.EmployeeName}");
+                    }
+                    string userDepartmentCode = string.Empty;
+                    if (userObj.PowerOfficeDepartmentCodeId != null)
+                    {
+                        var powerOfficeDepartmentObj = powerOfficeDepartments.FirstOrDefault(x => x.Id == userObj.PowerOfficeDepartmentCodeId);
+                        if (powerOfficeDepartmentObj != null)
+                        {
+                            userDepartmentCode = powerOfficeDepartmentObj.Code;
+                        }
+                    }
+                    if (string.IsNullOrEmpty(userDepartmentCode))
+                    {
+                        throw new Exception($"PO deparment code is not found for the user {hourReport.EmployeeName}");
+                    }
+
+                    string userPONumber = userObj.Employee_Number;
+
+                    foreach (var hourReportPerOrder in hourReport.Orders)
+                    {
+                        foreach (var hourEntry in hourReportPerOrder.Hours)
+                        {
+                            row++;
+
+                            worksheet.Cells[$"A{row}"].Value = userPONumber;
+
+                            worksheet.Cells[$"B{row}"].Value = userDepartmentCode;
+
+                            worksheet.Cells[$"C{row}"].Value = hourEntry.OrderNumber;
+
+                            worksheet.Cells[$"D{row}"].Value = hourEntry.WorkType_Ext_Salary_Code;
+
+                            //Rate
+                            decimal? costPrice = 0;
+                            var hourCostMartix = hourCostMatrices.FirstOrDefault(x => x.UserId == hourEntry.User_Id && x.WorktypeId == hourEntry.Work_Id);
+                            if (hourCostMartix != null)
+                            {
+                                costPrice = hourCostMartix.CostPrice;
+                            }
+                            worksheet.Cells[$"E{row}"].Value = costPrice;
+
+                            //Amount
+                            decimal? sumCostPrice = (hourEntry.Amount ?? 0) * (costPrice ?? 0);
+                            worksheet.Cells[$"F{row}"].Value = sumCostPrice;
+
+                            //Quantity
+                            worksheet.Cells[$"G{row}"].Value = hourEntry.Amount ?? 0;
+
+                            //Comments
+                            worksheet.Cells[$"H{row}"].Value = hourEntry.Comments;
+
+                        }
+                    }
+                }
+
+                package.Save(); //Save the workbook.
+            }
 
             return filePath;
         }
@@ -533,6 +711,7 @@ namespace Avalia.Urdal.API.Services
                         var customerObj = api.Customer.Get(poId);
                         if (customerObj != null)
                         {
+
                             //then this customer
                             isCustomer = true;
                             customerObj = await mapCustomer(customer, customerObj);
@@ -701,6 +880,11 @@ namespace Avalia.Urdal.API.Services
             _customer.WebsiteUrl = customerFromDb.Website;
             _customer.EmailAddress = customerFromDb.Email;
             _customer.InvoiceEmailAddress = customerFromDb.Invoice_Email ?? customerFromDb.Email;
+            _customer.ReminderEmailAddress = _customer.InvoiceEmailAddress;
+            if(string.IsNullOrEmpty(_customer.ReminderEmailAddress))
+            {
+                _customer.ReminderEmailAddress = _customer.EmailAddress;
+            }
             _customer.PhoneNumber = customerFromDb.Phone;
             _customer.PaymentTerms = customerFromDb.PaymentTerm;
 
@@ -920,6 +1104,104 @@ namespace Avalia.Urdal.API.Services
             //newProject.DepartmentCode = 
             _logger.LogInfo("order payload: " + JsonConvert.SerializeObject(newProject));
             return api.Project.Save(newProject).Id.ToString();
+        }
+
+        public async Task<string> CreateOrUpdateProjectFromEquipment(Equipment equipment)
+        {
+            var powerOfficeConfig = await getPowerOfficeConfiguration();
+            if(equipment.SyncToPO != null && equipment.SyncToPO == true && powerOfficeConfig != null && powerOfficeConfig.SyncEquipmentAsProject != null && (bool)powerOfficeConfig.SyncEquipmentAsProject == true)
+            {
+                var api = await Authenticate();
+                GoApi.Projects.Project newProject = null;
+
+                long projectPoId = CommonHelper.ParseStringToLong(equipment.PowerOfficeProjectId ?? string.Empty);
+                if (projectPoId != 0)
+                {
+                    try
+                    {
+                        newProject = api.Project.Get(projectPoId);
+                        _logger.LogInfo("getting new project was called for id " + projectPoId);
+                    }
+                    catch
+                    {
+
+                    }
+                }
+
+                //get by number
+                if (newProject == null)
+                {
+                    try
+                    {
+                        // _logger.LogInfo("get by number section is executing..");
+                        string projectCode = equipment.Number.ToString();
+                        newProject = api.Project.Get().FirstOrDefault(x => x.Code == projectCode);
+                        //_logger.LogInfo(JsonConvert.SerializeObject(newProject));
+                    }
+                    catch (Exception ex)
+                    {
+                        _logger.LogError("Error when trying to get project by number : " + ex.ToString());
+                    }
+                }
+
+                if (newProject == null)
+                {
+                    newProject = new GoApi.Projects.Project();
+                }
+
+                if (equipment.Number != null)
+                {
+                    newProject.Code = equipment.Number;
+                }
+
+                string orderName = $"{equipment.Number ?? string.Empty} {equipment.Machine ?? string.Empty}, serienr.: {equipment.Serial_Number ?? string.Empty}";
+                if (string.IsNullOrEmpty(orderName) && equipment.Number != null)
+                {
+                    //if the name is empty then set the order's number as the name
+                    orderName = equipment.Number.ToString();
+                }
+                if (string.IsNullOrEmpty(orderName))
+                {
+                    orderName = "(no name)";
+                }
+                newProject.Name = orderName;
+
+                //#24662 set project lead
+                if (equipment.Responsible_Id != null && equipment.Responsible_Id != 0)
+                {
+                    var userIntegrationRefObj = await _userIntegrationReferenceRepository.GetSingle(x => x.UserId == (int)equipment.Responsible_Id);
+                    if (userIntegrationRefObj != null && !string.IsNullOrEmpty(userIntegrationRefObj.PowerOfficeId))
+                    {
+                        var powerOfficeCode = CommonHelper.ParseStringToLong(userIntegrationRefObj.PowerOfficeId);
+                        if (powerOfficeCode != 0)
+                        {
+                            newProject.ProjectManagerCode = powerOfficeCode;
+                        }
+                    }
+                }
+
+                if (equipment.Customer_Id != 0)
+                {
+                    var customerObj = await _customerManipulations.GetById((int)equipment.Customer_Id);
+
+                    if (customerObj != null)
+                    {
+                        long poId = CommonHelper.ParseStringToLong(customerObj.External_Id);
+                        if (poId != 0)
+                        {
+                            var poCustomer = api.Customer.Get(poId);
+                            if (poCustomer != null)
+                            {
+                                newProject.CustomerCode = poCustomer.Code;
+                            }
+                        }
+                    }
+                }
+                //newProject.DepartmentCode = 
+                _logger.LogInfo("equipment payload: " + JsonConvert.SerializeObject(newProject));
+                return api.Project.Save(newProject).Id.ToString();
+            }
+            return null;
         }
 
         #endregion ProjectsHandling
@@ -1258,9 +1540,15 @@ namespace Avalia.Urdal.API.Services
 
         #region CustomDimension
 
-        public async Task<string> MakSureCustomDimensionExists(Equipment equipment)
+        public async Task<string> MakSureCustomDimensionExists(Equipment equipment, int? dimensionOrdinal, bool multipleDimAllowed = false)
         {
             var _powerOfficeConfiguration = await getPowerOfficeConfiguration();
+            if (dimensionOrdinal == null || dimensionOrdinal == 0)
+            {
+                dimensionOrdinal = _powerOfficeConfiguration.DimensionOrdinal ?? 1;
+            }
+
+            
             if (_powerOfficeConfiguration.DoSyncDimension != null && (bool)_powerOfficeConfiguration.DoSyncDimension)
             {
                 string equipmentNumber = equipment.Number;
@@ -1269,32 +1557,54 @@ namespace Avalia.Urdal.API.Services
                 {
                     equipmentNumber = equipment.Serial_Number;
                 }
+
+                //for #26417
+                if (!string.IsNullOrEmpty(_domain) && _domain == "seabrokers_no")
+                {
+                    equipmentNumber = $"{equipment.Number ?? string.Empty}-{equipment.Machine ?? string.Empty}";
+                }
+
                 if (!string.IsNullOrEmpty(equipmentNumber))
                 {
                     var api = await Authenticate();
 
-                    if (equipment.PowerOffice_Dimension_Id != null && equipment.PowerOffice_Dimension_Id != 0)
+                    if(!multipleDimAllowed)//DO this only when multi DIM setting is not setup
                     {
-                        //check if the dimension exists
-                        try
+                        if (equipment.PowerOffice_Dimension_Id != null && equipment.PowerOffice_Dimension_Id != 0)
                         {
-                            var dimensionObj = api.CustomDimensionValues.Get((long)equipment.PowerOffice_Dimension_Id);
-                            if (dimensionObj != null)
+                            //check if the dimension exists
+                            try
                             {
-                                return dimensionObj.Code;
+                                var dimensionObj = api.CustomDimensionValues.Get((long)equipment.PowerOffice_Dimension_Id);
+                                if (dimensionObj != null)
+                                {
+                                    return dimensionObj.Code;
+                                }
+                            }
+                            catch (Exception ex)
+                            {
+                                //if it throws error it means the dimension must be missing
+
                             }
                         }
-                        catch (Exception ex)
-                        {
-                            //if it throws error it means the dimension must be missing
+                    }
+                    
 
-                        }
+                    //check if the dimension already exists, if yes take it
+                    var existingDimensionObj = api.CustomDimensionValues.Get().FirstOrDefault(x => x.Name == equipmentNumber && x.CustomDimensionOrdinal == (int)dimensionOrdinal);
+                    if (existingDimensionObj != null)
+                    {
+                        //save the dimension id on the equipment
+                        equipment.PowerOffice_Dimension_Id = existingDimensionObj.Id;
+                        await _equipmentRepository.Update(equipment);
+
+                        return existingDimensionObj.Code;
                     }
 
                     //if above code did not return the code, then create the dimension
                     CustomDimensionValue customDimensionValue = new CustomDimensionValue();
                     customDimensionValue.Name = equipmentNumber;
-                    customDimensionValue.CustomDimensionOrdinal = _powerOfficeConfiguration.DimensionOrdinal ?? 1;
+                    customDimensionValue.CustomDimensionOrdinal = (int)dimensionOrdinal;
                     customDimensionValue.IsActive = true;
                     customDimensionValue.Code = equipment.Id.ToString();
                     customDimensionValue = api.CustomDimensionValues.Save(customDimensionValue);
@@ -1379,32 +1689,77 @@ namespace Avalia.Urdal.API.Services
                 //set equipment references
                 if (_powerOfficeConfiguration.DoSyncDimension != null && (bool)_powerOfficeConfiguration.DoSyncDimension)
                 {
-                    var orderEquipmentObj = await _orderEquipmentsRepository.GetSingle(x => x.Order_Id == invoiceObj.Order_Id);
-                    if (orderEquipmentObj != null)
+                    if(_powerOfficeConfiguration.SyncMultipleEquipments != null && _powerOfficeConfiguration.SyncMultipleEquipments == true)
                     {
-                        var equipment = await _equipmentRepository.GetSingle(x => x.Id == orderEquipmentObj.Equipment_Id);
-                        if (equipment != null)
+                        //sync equipments in all 3 Dims as mentioned in #25743
+
+                        // Sync up to the first 3 equipments
+                        var orderEquipments = await _orderEquipmentsRepository.GetMultiple(x => x.Order_Id == invoiceObj.Order_Id);
+                        if (orderEquipments != null && orderEquipments.Any())
                         {
-                            var dimensionCode = await MakSureCustomDimensionExists(equipment);
-                            if (!string.IsNullOrEmpty(dimensionCode))
+                            var equipmentIds = orderEquipments
+                                .Select(x => x.Equipment_Id)
+                                .ToList();
+
+                            int index = 1;
+
+                            var equipments = await _equipmentRepository.GetMultiple(x => equipmentIds.Contains(x.Id));
+
+                            foreach (var equipment in equipments)
                             {
-                                var dimensionOrdinal = _powerOfficeConfiguration.DimensionOrdinal ?? 1;
-                                if (dimensionOrdinal == 1)
+                                if (index > 3) break; // Only assign up to 3 dimension codes
+
+                                var dimensionCode = await MakSureCustomDimensionExists(equipment, index, true);
+                                if (string.IsNullOrEmpty(dimensionCode)) continue;
+
+                                if (index == 1)
                                 {
                                     outgoingInvoice.Dim1Code = dimensionCode;
                                 }
-                                else if (dimensionOrdinal == 2)
+                                else if (index == 2)
                                 {
                                     outgoingInvoice.Dim2Code = dimensionCode;
                                 }
-                                else if (dimensionOrdinal == 3)
+                                else if (index == 3)
                                 {
                                     outgoingInvoice.Dim3Code = dimensionCode;
                                 }
 
+                                index++;
                             }
                         }
                     }
+                    else
+                    {
+                        //sync only the first equipment
+                        var orderEquipmentObj = await _orderEquipmentsRepository.GetSingle(x => x.Order_Id == invoiceObj.Order_Id);
+                        if (orderEquipmentObj != null)
+                        {
+                            var equipment = await _equipmentRepository.GetSingle(x => x.Id == orderEquipmentObj.Equipment_Id);
+                            if (equipment != null)
+                            {
+                                var dimensionCode = await MakSureCustomDimensionExists(equipment, _powerOfficeConfiguration.DimensionOrdinal);
+                                if (!string.IsNullOrEmpty(dimensionCode))
+                                {
+                                    var dimensionOrdinal = _powerOfficeConfiguration.DimensionOrdinal ?? 1;
+                                    if (dimensionOrdinal == 1)
+                                    {
+                                        outgoingInvoice.Dim1Code = dimensionCode;
+                                    }
+                                    else if (dimensionOrdinal == 2)
+                                    {
+                                        outgoingInvoice.Dim2Code = dimensionCode;
+                                    }
+                                    else if (dimensionOrdinal == 3)
+                                    {
+                                        outgoingInvoice.Dim3Code = dimensionCode;
+                                    }
+
+                                }
+                            }
+                        }
+                    }
+                    
                 }
 
                 var contactObj = await _customerManipulations.GetSingle(x => x.Id == invoiceObj.Customer_Id); // contactId changed into customerId
@@ -1824,7 +2179,7 @@ namespace Avalia.Urdal.API.Services
                         var equipment = await _equipmentRepository.GetSingle(x => x.Id == orderEquipmentObj.Equipment_Id);
                         if (equipment != null)
                         {
-                            var dimensionCode = await MakSureCustomDimensionExists(equipment);
+                            var dimensionCode = await MakSureCustomDimensionExists(equipment, _powerOfficeConfiguration.DimensionOrdinal);
                             if (!string.IsNullOrEmpty(dimensionCode))
                             {
                                 var dimensionOrdinal = _powerOfficeConfiguration.DimensionOrdinal ?? 1;

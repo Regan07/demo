@@ -35,12 +35,14 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<DrainFill> _drainFillRepository;
         private readonly ILoggerManager _logger;
         private readonly IChecklistServices _checklistServices;
+        private readonly IDBProcedureRepository _dbRepositoryProcedure;
         public EquipmentChecklistsController(IDBRepository<EquipmentChecklist> dBRepository,
             IConfiguration configuration,
             IDBRepository<DrainFill> drainFillRepository,
             IDBRepository<EquipmentRefrigerantDetail> equipmentRefrigerantRepository,
             ILoggerManager logger,
-            IChecklistServices checklistServices)
+            IChecklistServices checklistServices,
+            IDBProcedureRepository dbRepositoryProcedure)
         {
             _dBRepository = dBRepository;
             _configuration = configuration;
@@ -48,6 +50,7 @@ namespace Avalia.Urdal.API.Controllers
             _logger = logger;
             _equipmentRefrigerantRepository = equipmentRefrigerantRepository;
             _checklistServices = checklistServices;
+            _dbRepositoryProcedure = dbRepositoryProcedure;
         }
 
         [HttpGet]
@@ -177,6 +180,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<Equipment> equipmentsRepo,
             [FromServices] IDBRepository<Product> productsRepository,
             [FromServices] IDBRepository<CheckList> checklistTemplatesRepository,
+            [FromServices] IDBRepository<SystemCertificate> systemCertificateRepository,
             [FromServices] IMapper mapper,
             int equipment_id, int order_id)
         {
@@ -185,6 +189,7 @@ namespace Avalia.Urdal.API.Controllers
             var equipments = await equipmentsRepo.GetAllWithProjection<DTO_EquipmentSimplifiedModelWithBarcodeAndModelAndFabricateId>();
             var allProducts = await productsRepository.GetAllWithProjection<DTO_ProductSimplifiedModel>();
             var checklistTemplates = await checklistTemplatesRepository.GetAll();
+            var systemCertificates = await systemCertificateRepository.GetAll();
 
             List<EquipmentChecklistViewModel> checklists = new List<EquipmentChecklistViewModel>();
             var equipmentChecklists = await _dBRepository.GetMultiple(x => x.Equipment_Id == equipment_id);
@@ -227,6 +232,14 @@ namespace Avalia.Urdal.API.Controllers
                     checklist.AllowFlexibleHeaderAndFooter = checklistTemplate.AllowFlexibleHeaderAndFooter;
                     checklist.HeaderId = checklistTemplate.HeaderId;
                     checklist.FooterId = checklistTemplate.FooterId;
+                    checklist.CertificateId = checklistTemplate.CertificateId;
+                    checklist.CheckPointLabels = checklistTemplate.CheckPointLabels;
+
+                    var systemCertificateObj = systemCertificates.FirstOrDefault(x => x.Id == checklistTemplate.CertificateId);
+                    if (systemCertificateObj != null)
+                    {
+                        checklist.CertificateLogo = systemCertificateObj.CertificateLogo;
+                    }
                 }
 
                 var equipmentObj = equipments.FirstOrDefault(x => x.Id == item.Equipment_Id);
@@ -421,7 +434,7 @@ namespace Avalia.Urdal.API.Controllers
             obj.Updated_On = DateTime.Now;
             obj.Updated_By = userId;
             obj.Created_By_CertificateNumber = await userAccessServices.GetUserCertificateNumber(userId);
-            obj.CircleCount = circleNo;
+            obj.CircleCount = circleNo == 0 ? 1 : circleNo;
             var newObj = await _dBRepository.Add(obj);
             return newObj;
         }
@@ -492,31 +505,39 @@ namespace Avalia.Urdal.API.Controllers
                     var equipmentObj = await equipmentRepository.GetById(obj.Equipment_Id);
                     var orderObj = await orderRepository.GetById(obj.Order_Id ?? 0);
 
-                    if (equipmentObj != null && orderObj != null)
+                    if (equipmentObj != null)
                     {
-                        string filename = $"{orderObj.Number}-{DateTime.Now.ToString("dd.MM.yyyy HH:mm")}";
+                        string filename = string.Empty;
                         var userObj = await userRepository.GetById(obj.Updated_By ?? 0);
-
-                        //add to orderoverview
-                        if (newObj.IncludeFillAndDrain == true)
+                        if (orderObj != null)
                         {
-                            var drainFillObjs = await _drainFillRepository.GetMultiple(x => x.ChecklistId == newObj.Id);
-                            foreach (var drainFillObj in drainFillObjs)
-                            {
-                                if (drainFillObj != null && newObj.Order_Id != null)
-                                {
-                                    if (userObj == null)
-                                    {
-                                        userObj = new User();
-                                    }
-                                    // Drain and fill!
-                                    var drainFillObjForQty = orderOverviewServices.ConstructProductsForDrainAndFill(drainFillObj, 0, false, false);
-                                    decimal drainFillQty = drainFillObjForQty != null ? drainFillObjForQty.Qty : 0;
+                            filename = $"{orderObj.Number}-{DateTime.Now.ToString("dd.MM.yyyy HH:mm")}";
 
-                                    var fixedSalePriceItems = await _orderHourPricingRepository.GetMultiple(x => x.OrderId == newObj.Order_Id);
-                                    await orderOverviewServices.AddOrUpdateFromDrainFill(drainFillObj, drainFillQty, userObj.Initial, equipmentObj.Id, equipmentObj.Number, orderObj, fixedSalePriceItems);
+                            //add to orderoverview
+                            if (newObj.IncludeFillAndDrain == true)
+                            {
+                                var drainFillObjs = await _drainFillRepository.GetMultiple(x => x.ChecklistId == newObj.Id && x.ModuleId != null && x.ModuleId == (int)ModuleIdConstants.EQUIPMENT);
+                                foreach (var drainFillObj in drainFillObjs)
+                                {
+                                    if (drainFillObj != null && newObj.Order_Id != null)
+                                    {
+                                        if (userObj == null)
+                                        {
+                                            userObj = new User();
+                                        }
+                                        // Drain and fill!
+                                        var drainFillObjForQty = orderOverviewServices.ConstructProductsForDrainAndFill(drainFillObj, 0, false, false);
+                                        decimal drainFillQty = drainFillObjForQty != null ? drainFillObjForQty.Qty : 0;
+
+                                        var fixedSalePriceItems = await _orderHourPricingRepository.GetMultiple(x => x.OrderId == newObj.Order_Id);
+                                        await orderOverviewServices.AddOrUpdateFromDrainFill(drainFillObj, drainFillQty, userObj.Initial, equipmentObj.Id, equipmentObj.Number, orderObj, fixedSalePriceItems);
+                                    }
                                 }
                             }
+                        }
+                        else
+                        {
+                            filename = $"{equipmentObj.Number ?? string.Empty}-{DateTime.Now.ToString("dd.MM.yyyy HH:mm")}";
                         }
 
                         if (!string.IsNullOrEmpty(checklistSaveModel.ReportFileName))
@@ -542,7 +563,7 @@ namespace Avalia.Urdal.API.Controllers
                             if (System.IO.File.Exists(pdfFile))
                             {
                                 equipmentObj = await sharePointFolderServices.SyncEquipmentFolder(equipmentObj);
-                                string subFolderName = "Checklists";
+                                string subFolderName = await _dbRepositoryProcedure.GetFolderNameForDMSByModule((int)ModuleIdConstants.CHECKLIST) ?? "Checklists";
                                 var checklistFolderPath = await documentManagementServices.FindOrCreateFolder(equipmentObj.SharePoint_Id, equipmentObj.AzureSharePath, subFolderName);
                                 if (!string.IsNullOrEmpty(checklistFolderPath))
                                 {

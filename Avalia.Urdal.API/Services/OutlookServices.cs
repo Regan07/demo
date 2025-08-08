@@ -32,6 +32,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<User> _userRepository;
         private readonly IDBRepository<Appointment> _appointmentRepository;
         private readonly IDBRepository<SystemConfiguration> _systemconfigRepositroy;
+        private readonly IDBRepository<SystemConfiguration_V2> _systemconfigV2Repositroy;
         private readonly IDBRepository<OrderType> _orderTypeRepository;
         private readonly IDBRepository<OrderPlan> _orderPlanRepository;
         private readonly IDBRepository<Customer> _customerRepository;
@@ -51,6 +52,7 @@ namespace Avalia.Urdal.API.Services
                                 IDBRepository<Appointment> appointmentRepository,
                                 IDBRepository<OrderType> orderTypeRepository,
                                 IDBRepository<SystemConfiguration> systemconfigRepositroy,
+                                IDBRepository<SystemConfiguration_V2> systemconfigV2Repositroy,
                                 IDBRepository<Customer> customerRepository,
                                 IDBRepository<OrderPlan> orderPlanRepository,
                                 IDBRepository<Lead> leadRepository,
@@ -70,6 +72,7 @@ namespace Avalia.Urdal.API.Services
             _orderPlanRepository = orderPlanRepository;
             _appointmentRepository = appointmentRepository;
             _systemconfigRepositroy = systemconfigRepositroy;
+            _systemconfigV2Repositroy = systemconfigV2Repositroy;
             _authServices = authServices;
             _sharePointTokenServices = sharePointTokenServices;
             _customerRepository = customerRepository;
@@ -446,32 +449,47 @@ namespace Avalia.Urdal.API.Services
                 };
 
                 var attendees = new List<Attendee>();
+                var attendeeuserIds = new List<int>();
 
-                if (!string.IsNullOrEmpty(order.Participant))
+                if (!string.IsNullOrEmpty(order.Participant_Status))
                 {
 
-                    var orderParticipants = new List<int>();
                     try
                     {
-                        orderParticipants = JsonConvert.DeserializeObject<List<int>>(order.Participant);
-                        if (orderParticipants != null && orderParticipants.Count > 0)
+                        var participants = JsonConvert.DeserializeObject<List<OrderStateModel>>(order.Participant_Status);
+                        if (participants != null && participants.Any())
                         {
-                            var participants = await _userRepository.GetMultiple(x => orderParticipants.Contains(x.Id) && !string.IsNullOrEmpty(x.Email));
-                            foreach (var participant in participants)
-                            {
-                                attendees.Add(constructAttendee(participant.UserName));
-                            }
+                            attendeeuserIds = participants.Select(x => x.userid).ToList();
                         }
-
                     }
                     catch
                     {
-                        orderParticipants = new List<int>();
+                        attendeeuserIds = new List<int>();
+                    }
+                }
+
+                if (order.ProjectLead_Id != null && order.ProjectLead_Id > 0)
+                {
+                    var systemConfig = await _systemconfigV2Repositroy.GetSingle(x => x.KeyName == SystemConfigurationV2_Constants.INCLUDE_PROJECTLEADR_IN_ORDER_OUTLOOK_EVENT);
+                    if (systemConfig != null && !string.IsNullOrEmpty(systemConfig.Value))
+                    {
+                        var includeProjectLeadAlsoAnAttendee = CommonHelper.ParseStringToBoolean(systemConfig.Value);
+                        if (includeProjectLeadAlsoAnAttendee)
+                        {
+                            attendeeuserIds.Add(order.ProjectLead_Id ?? 0);
+                        }
+                    }
+                }
+
+                if (attendeeuserIds != null && attendeeuserIds.Any())
+                {
+                    var participants = await _userRepository.GetMultiple(x => attendeeuserIds.Contains(x.Id) && !string.IsNullOrEmpty(x.Email));
+                    foreach (var participant in participants)
+                    {
+                        attendees.Add(constructAttendee(participant.UserName));
                     }
                 }
                 outlookEvent.Attendees = attendees;
-
-                // outlookEvent.ShowAs = FreeBusyStatus.Unknown;
 
                 return outlookEvent;
             }

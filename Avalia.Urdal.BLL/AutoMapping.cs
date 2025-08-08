@@ -111,6 +111,12 @@ namespace Avalia.Urdal.BLL
             CreateMap<StockPickReport, StockPickReportForMail>();
             CreateMap<StockPickReportProduct, StockPickReportForMail>();
             CreateMap<Contact, ContactSimplifiedModel>();
+            CreateMap<ShopifyProductVariant, ShopifyVariantModel>();
+
+            CreateMap<AvaliaTransparencySupplier, AvaliaTransparencySupplierForUpdate>();
+            CreateMap<TripletexCustomer, TripletexSupplier>();
+
+            CreateMap<DAL.Models.Timer, TimerWithDateTimeNow>();
         }
     }
 }

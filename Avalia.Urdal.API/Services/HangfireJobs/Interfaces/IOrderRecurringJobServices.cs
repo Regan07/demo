@@ -1,0 +1,13 @@
+﻿using Avalia.Urdal.BLL.Models;
+using Avalia.Urdal.BLL.Models.Production;
+using Avalia.Urdal.DAL.Models;
+using System.Threading.Tasks;
+
+namespace Avalia.Urdal.API.Services.HangfireJobs.Interfaces
+{
+    public interface IOrderRecurringJobServices
+    {
+        Task UpdateUnInvoicedRowsCountOnAllOrders();
+        Task UpdateWrepOrderTotals(int DaysBackInTime);
+    }
+}
