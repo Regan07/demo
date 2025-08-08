@@ -228,7 +228,7 @@ namespace Avalia.Urdal.API.Controllers
                             RecordType = "metadata",
                             CreatedOn = detailHistory.CreatedOn,
                             CreatedByName = createdBy != null ? createdBy.Name : string.Empty,
-                            WayOfUpdate = detailHistory.Type,
+                            WayOfUpdate = detailHistory.WayOfUpdate,
                             DetailHistory_Comments = detailHistory.Comments
                         };
 

@@ -922,7 +922,7 @@ namespace Avalia.Urdal.API.Services
         {
             ProductHistory historyObj = new ProductHistory();
             historyObj.ProductId = productId;
-            historyObj.Type = type;
+            historyObj.WayOfUpdate = Constants.PRODUCT_UPDATE_BY_DIRECT_UPDATE;
             if (type == Constants.PRODUCT_CREATED) historyObj.Comments = "product.productCreated";
             else if (type == Constants.PRODUCT_UPDATED) historyObj.Comments = "product.productUpdated";
             historyObj.CreatedOn = DateTime.Now;
