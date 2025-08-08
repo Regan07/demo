@@ -586,5 +586,6 @@ namespace Avalia.Urdal.BLL.Models
         public const string EMAIL_BOUNCED = "bounced";
         public const string NOTIFICATION_TYPE_WHEN_MAIL_BOUNCED_FOR_SENDER = "sender";
         public const string NOTIFICATION_TYPE_WHEN_MAIL_BOUNCED_CUSTOM_RECEIVER = "default_receivers";
+        public const string NOTIFICATION_TYPE_WHEN_MAIL_BOUNCED_NOTIFY_NONE = "none";
     }
 }
