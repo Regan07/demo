@@ -181,12 +181,13 @@ namespace Avalia.Urdal.DAL
             }
         }
 
-        public async Task<IEnumerable<ProductPaginationModel>> PaginateProducts(DynamicParameters parameters)
+        public async Task<IEnumerable<ProductPaginationModel>> PaginateProducts(DynamicParameters parameters, bool isSimplified = false)
         {
             using (var _con = new SqlConnection(_connString))
             {
-               await _con.OpenAsync();
-                return await _con.QueryAsync<ProductPaginationModel>("P_PaginateProducts", parameters, commandType: CommandType.StoredProcedure);
+                var procedureName = isSimplified ? "P_PaginateProductsSimplified" : "P_PaginateProductsWithView";
+                await _con.OpenAsync();
+                return await _con.QueryAsync<ProductPaginationModel>(procedureName, parameters, commandType: CommandType.StoredProcedure);
             }
         }
         public async Task<int> GetPaginateProductsCount(DynamicParameters parameters)

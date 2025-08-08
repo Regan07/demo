@@ -309,7 +309,6 @@ BEGIN
     FROM ProductPaginationView AS target
     JOIN (
         SELECT 
-            cl.PrimaryKeyValue AS ProductSupplierId,
             cl.OperationType,
             ProductSupplier.ProductId,
             ProductSupplier.AlternativeProductNumber_1,
