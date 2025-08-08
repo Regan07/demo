@@ -47,6 +47,9 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
             //equipment pagination handling
             DoEquipmentPaginationView(dbName, connectionStringId, obj, dbOperationType);
 
+            //equipment pagination handling
+            DoProductPaginationView(dbName, connectionStringId, obj, dbOperationType);
+
             // report table update
             await DoWrepOrderTotalsUpdate(dbName, connectionStringId, obj, dbOperationType);
         }
