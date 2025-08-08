@@ -38,7 +38,7 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
             await DoEquipmentDatesUpdate(dbName, connectionStringId, obj);
 
             //product pagination handling
-            //DoProductPaginationView(dbName, connectionStringId, obj, dbOperationType);
+            DoProductPaginationView(dbName, connectionStringId, obj, dbOperationType);
 
             DoProductStockHistoryHandling(dbName, connectionStringId, obj, dbOperationType);
 
@@ -222,6 +222,33 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
                         if (record != 0)
                         {
                             Hangfire.BackgroundJob.Enqueue(() => equipmentDBActionsServices.EquipmentPaginate_InsertChangeLogAndTriggerUpdateProcedure(record, typeof(T).Name, dbOperationType, connectionStringId, dbName));
+                        }
+                    }
+                    break;
+                default:
+                    break;
+            }
+        }
+
+        private void DoProductPaginationView<T>(string dbName, string connectionStringId, T obj, char dbOperationType)
+        {
+            ProductDBActionsServices productDBActionsServices = new ProductDBActionsServices(_configuration, _connectionStringProvider);
+            switch (typeof(T).Name)
+            {
+                case nameof(Product):
+                case nameof(ProductGroup):
+                case nameof(ProductUnit):
+                case nameof(ProductSupplier):
+                case nameof(Customer):
+                case nameof(SalesAccount):
+                case nameof(CostAccount):
+                case nameof(ProductFavorite):
+                case nameof(UnitMatrix):
+                    {
+                        int record = GetIntPropertyValue(obj, "Id");
+                        if (record != 0)
+                        {
+                            Hangfire.BackgroundJob.Enqueue(() => productDBActionsServices.ProductPaginate_InsertChangeLogAndTriggerUpdateProcedure(record, typeof(T).Name, dbOperationType, connectionStringId, dbName));
                         }
                     }
                     break;
