@@ -24,6 +24,7 @@ BEGIN
         OR TableName = 'SalesAccount'
         OR TableName = 'CostAccount'
         OR TableName = 'ProductFavorite'
+        OR TableName = 'UnitMatrix'
         OR TableName = 'SystemConfiguration'
         );
 
@@ -267,62 +268,6 @@ BEGIN
         WHERE cl.TableName = 'ProductGroup'
     ) AS source ON target.Group_Id = source.ProductGroupId;
 
-    -- Update materialized view based on changes in ProductUnit (for sale units)
-    UPDATE target
-    SET target.SaleUnitName = CASE 
-                               WHEN source.OperationType IN ('U', 'I') THEN source.SaleUnitName 
-                             END,
-        target.UpdatedAt = GETDATE()
-    FROM ProductPaginationView AS target
-    JOIN (
-        SELECT 
-            UnitMatrix.ProductId,
-            cl.OperationType,
-            ProductUnit.Name AS SaleUnitName
-        FROM @UpdateChanges cl
-        JOIN ProductUnit ON ProductUnit.Id = cl.PrimaryKeyValue
-        JOIN UnitMatrix ON UnitMatrix.UnitId = ProductUnit.Id AND UnitMatrix.IsSaleUnit = 1
-        WHERE cl.TableName = 'ProductUnit'
-    ) AS source ON target.ProductId = source.ProductId;
-
-    -- Update materialized view based on changes in ProductSupplier
-    UPDATE target
-    SET target.AlternativeProductNumber_1 = CASE 
-                                              WHEN source.OperationType IN ('U', 'I') THEN source.AlternativeProductNumber_1 
-                                            END,
-        target.AlternativeProductNumber_2 = CASE 
-                                              WHEN source.OperationType IN ('U', 'I') THEN source.AlternativeProductNumber_2 
-                                            END,
-        target.SupplierName = CASE 
-                                WHEN source.OperationType IN ('U', 'I') THEN source.SupplierName 
-                              END,
-        target.SupplierArticleNumber = CASE 
-                                         WHEN source.OperationType IN ('U', 'I') THEN source.SupplierArticleNumber 
-                                       END,
-        target.SupplierPrice = CASE 
-                                 WHEN source.OperationType IN ('U', 'I') THEN source.SupplierPrice 
-                               END,
-        target.ProductSupplierId = CASE 
-                                     WHEN source.OperationType IN ('U', 'I') THEN source.ProductSupplierId 
-                                   END,
-        target.UpdatedAt = GETDATE()
-    FROM ProductPaginationView AS target
-    JOIN (
-        SELECT 
-            cl.OperationType,
-            ProductSupplier.ProductId,
-            ProductSupplier.AlternativeProductNumber_1,
-            ProductSupplier.AlternativeProductNumber_2,
-            Supplier.Name AS SupplierName,
-            ProductSupplier.ArticleNumber AS SupplierArticleNumber,
-            ProductSupplier.SupplierPrice,
-            ProductSupplier.Id AS ProductSupplierId
-        FROM @UpdateChanges cl
-        JOIN ProductSupplier ON ProductSupplier.Id = cl.PrimaryKeyValue
-        LEFT JOIN Customer AS Supplier ON ProductSupplier.SupplierId = Supplier.Id
-        WHERE cl.TableName = 'ProductSupplier'
-    ) AS source ON target.ProductSupplierId = source.ProductSupplierId;
-
     -- Update materialized view based on changes in SalesAccount
     UPDATE target
     SET target.SalesAccountNumber = CASE 
@@ -380,6 +325,77 @@ BEGIN
     WHEN MATCHED AND source.OperationType IN ('U', 'I')
         THEN UPDATE SET 
             target.IsFavorite = source.IsFavorite,
+            target.UpdatedAt = GETDATE();
+
+    -- Update materialized view based on changes in UnitMatrix (affects SaleUnitName)
+    MERGE ProductPaginationView AS target
+    USING (
+        SELECT TOP(1) 
+            ProductUnit.Name AS SaleUnitName,
+            UnitMatrix.ProductId,
+            (SELECT TOP 1 OperationType FROM @Changes) AS OperationType 
+        FROM UnitMatrix
+        JOIN ProductUnit ON ProductUnit.Id = UnitMatrix.UnitId
+        WHERE UnitMatrix.ProductId = (SELECT UnitMatrix.ProductId FROM UnitMatrix um
+                                     JOIN @Changes cl ON um.Id = cl.PrimaryKeyValue
+                                     WHERE cl.TableName = 'UnitMatrix') 
+              AND UnitMatrix.IsSaleUnit = 1
+    ) AS source
+    ON target.ProductId = source.ProductId 
+    WHEN MATCHED THEN
+        UPDATE SET 
+            target.SaleUnitName = CASE 
+                                   WHEN source.OperationType IN ('U', 'I') THEN source.SaleUnitName 
+                                   ELSE target.SaleUnitName
+                                 END,
+            target.UpdatedAt = GETDATE();
+
+    -- Update materialized view based on changes in UnitMatrix that affect ProductSupplier relationships
+    MERGE ProductPaginationView AS target
+    USING (
+        SELECT TOP(1) 
+            ProductSupplier.AlternativeProductNumber_1,
+            ProductSupplier.AlternativeProductNumber_2,
+            Supplier.Name AS SupplierName,
+            ProductSupplier.ArticleNumber AS SupplierArticleNumber,
+            ProductSupplier.SupplierPrice,
+            ProductSupplier.Id AS ProductSupplierId,
+            ProductSupplier.ProductId,
+            (SELECT TOP 1 OperationType FROM @Changes) AS OperationType 
+        FROM ProductSupplier
+        LEFT JOIN Customer AS Supplier ON ProductSupplier.SupplierId = Supplier.Id
+        WHERE ProductSupplier.ProductId = (SELECT ProductSupplier.ProductId FROM ProductSupplier ps
+                                          JOIN @Changes cl ON ps.Id = cl.PrimaryKeyValue
+                                          WHERE cl.TableName = 'ProductSupplier') 
+        ORDER BY ProductSupplier.IsMain DESC
+    ) AS source
+    ON target.ProductId = source.ProductId 
+    WHEN MATCHED THEN
+        UPDATE SET 
+            target.AlternativeProductNumber_1 = CASE 
+                                                  WHEN source.OperationType IN ('U', 'I') THEN source.AlternativeProductNumber_1 
+                                                  ELSE target.AlternativeProductNumber_1
+                                                END,
+            target.AlternativeProductNumber_2 = CASE 
+                                                  WHEN source.OperationType IN ('U', 'I') THEN source.AlternativeProductNumber_2 
+                                                  ELSE target.AlternativeProductNumber_2
+                                                END,
+            target.SupplierName = CASE 
+                                    WHEN source.OperationType IN ('U', 'I') THEN source.SupplierName 
+                                    ELSE target.SupplierName
+                                  END,
+            target.SupplierArticleNumber = CASE 
+                                             WHEN source.OperationType IN ('U', 'I') THEN source.SupplierArticleNumber 
+                                             ELSE target.SupplierArticleNumber
+                                           END,
+            target.SupplierPrice = CASE 
+                                     WHEN source.OperationType IN ('U', 'I') THEN source.SupplierPrice 
+                                     ELSE target.SupplierPrice
+                                   END,
+            target.ProductSupplierId = CASE 
+                                         WHEN source.OperationType IN ('U', 'I') THEN source.ProductSupplierId 
+                                         ELSE target.ProductSupplierId
+                                       END,
             target.UpdatedAt = GETDATE();
 
     -- Clean up processed changes older than 5 minutes
