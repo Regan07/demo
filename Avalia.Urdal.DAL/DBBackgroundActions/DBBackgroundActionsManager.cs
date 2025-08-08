@@ -42,13 +42,13 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
             await DoEquipmentDatesUpdate(dbName, connectionStringId, obj);
 
             //product pagination handling
-            DoProductPaginationView(dbName, connectionStringId, obj, dbOperationType);
+            DoProductStockHistoryHandling(dbName, connectionStringId, obj, dbOperationType);
 
             //equipment pagination handling
             DoEquipmentPaginationView(dbName, connectionStringId, obj, dbOperationType);
 
             // report table update
-            DoWrepOrderTotalsUpdate(dbName, connectionStringId, obj, dbOperationType);
+            await DoWrepOrderTotalsUpdate(dbName, connectionStringId, obj, dbOperationType);
         }
 
         public void DoDBAuditLogs<T>(string dbName, string connectionStringId, int userId, T oldObject, T newObject)
@@ -207,29 +207,6 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
             }
         }
 
-        private void DoProductPaginationView<T>(string dbName, string connectionStringId, T obj, char dbOperationType)
-        {
-            ProductDBActionsServices productDBActionsServices = new ProductDBActionsServices(_configuration, _connectionStringProvider);
-            switch (typeof(T).Name)
-            {
-                case nameof(Product):
-                case nameof(ProductSupplier):
-                case nameof(Customer):
-                case nameof(SalesAccount):
-                case nameof(CostAccount):
-                case nameof(ProductGroup):
-                    {
-                        int record = GetIntPropertyValue(obj, nameof(DAL.Models.Product.Id));
-                        if (record != 0)
-                        {
-                            Hangfire.BackgroundJob.Enqueue(() => productDBActionsServices.ProductPaginate_InsertChangeLogAndTriggerUpdateProcedure(record, typeof(T).Name, dbOperationType, connectionStringId, dbName));
-                        }
-                    }
-                    break;
-                default:
-                    break;
-            }
-        }
         private void DoEquipmentPaginationView<T>(string dbName, string connectionStringId, T obj, char dbOperationType)
         {
             EquipmentDBActionsServices equipmentDBActionsServices = new EquipmentDBActionsServices(_configuration, _connectionStringProvider);
@@ -257,6 +234,33 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
                         if (record != 0)
                         {
                             Hangfire.BackgroundJob.Enqueue(() => equipmentDBActionsServices.EquipmentPaginate_InsertChangeLogAndTriggerUpdateProcedure(record, typeof(T).Name, dbOperationType, connectionStringId, dbName));
+                        }
+                    }
+                    break;
+                default:
+                    break;
+            }
+        }
+
+        private void DoProductPaginationView<T>(string dbName, string connectionStringId, T obj, char dbOperationType)
+        {
+            ProductDBActionsServices productDBActionsServices = new ProductDBActionsServices(_configuration, _connectionStringProvider);
+            switch (typeof(T).Name)
+            {
+                case nameof(Product):
+                case nameof(ProductGroup):
+                case nameof(ProductUnit):
+                case nameof(ProductSupplier):
+                case nameof(Customer):
+                case nameof(SalesAccount):
+                case nameof(CostAccount):
+                case nameof(ProductFavorite):
+                case nameof(UnitMatrix):
+                    {
+                        int record = GetIntPropertyValue(obj, "Id");
+                        if (record != 0)
+                        {
+                            Hangfire.BackgroundJob.Enqueue(() => productDBActionsServices.ProductPaginate_InsertChangeLogAndTriggerUpdateProcedure(record, typeof(T).Name, dbOperationType, connectionStringId, dbName));
                         }
                     }
                     break;

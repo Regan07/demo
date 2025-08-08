@@ -291,17 +291,17 @@ namespace Avalia.Urdal.API.Controllers
                 doSimplifiedPagination = true;
             }
 
-            paginationResult.items = new List<ProductPaginationModel>();
-            if(doSimplifiedPagination)
-            {
-                paginationResult.items = await dBProcedureRepository.PaginateProductsSimplified(parameters);
-            }
-            else
-            {
-                paginationResult.items = await dBProcedureRepository.PaginateProducts(parameters);
-            }
-            
-            paginationResult.total = paginationResult.items == null || paginationResult.items.Count() == 0 ? 0 : (paginationResult.items.FirstOrDefault().Total ?? 0);
+            paginationResult.items = await dBProcedureRepository.PaginateProducts(parameters, doSimplifiedPagination);
+            //if (doSimplifiedPagination)
+            //{
+            //    paginationResult.items = await dBProcedureRepository.PaginateProductsSimplified(parameters);
+            //}
+            //else
+            //{
+            //    paginationResult.items = await dBProcedureRepository.PaginateProducts(parameters, doSimplifiedPagination);
+            //}
+
+            paginationResult.total = paginationResult.items == null || paginationResult.items.Count() == 0 ? 0 : paginationResult.items.FirstOrDefault().Total;
             var paginateItemsCount = paginationResult.items != null && paginationResult.items.Any() ? paginationResult.items.Count() : 0;
             if (paginateItemsCount > 0 && paginateItemsCount > paginationRequest.rowsPerPage)
             {

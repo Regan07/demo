@@ -1,24 +1,25 @@
-﻿using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
+using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO;
 using Dapper;
 using Hangfire;
-using Microsoft.EntityFrameworkCore.Metadata.Internal;
 using Microsoft.Extensions.Configuration;
 using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Data.SqlClient;
-using System.Diagnostics;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
 namespace Avalia.Urdal.DAL.DBBackgroundActions
 {
-    public class ProductDBActionsServices
+    public class ProductDBActionsServices : IProductDBActionsServices
     {
         private readonly IConfiguration _configuration;
         private readonly IConnectionStringProvider _connectionStringProvider;
+        
         public ProductDBActionsServices(IConfiguration configuration, IConnectionStringProvider connectionStringProvider)
         {
             _configuration = configuration;
@@ -31,9 +32,22 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
             string connString = _connectionStringProvider.GetConnectionString(connectionStringId);
             connString = string.Format(connString, dbName);
 
+            if(dbOperationType == DBOperationTypeEnum.INSERT)
+            {
+                //if it is insert , set it to update, since that is what is handled in the procedure
+                dbOperationType = DBOperationTypeEnum.UPDATE;
+            }
+
             ChangeLog changeLog = new ChangeLog();
             changeLog.PrimaryKeyValue = recordId;
             changeLog.TableName = tableName;
+
+            //Check if dboperationtype is "I", and change it to "U"
+            if(dbOperationType == DBOperationTypeEnum.INSERT)
+            {
+                dbOperationType = DBOperationTypeEnum.UPDATE;
+            }
+
             changeLog.OperationType = dbOperationType;
             changeLog.ChangeTimestamp = DateTime.Now;
             changeLog.Processed = false;
@@ -45,8 +59,8 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
 
                 //insert the ChangeLog
                 string insertQuery = @"
-                INSERT INTO ChangeLog(TableName, OperationType, PrimaryKeyValue, ChangeTimestamp, Processed, Purpose)
-                VALUES(@TableName, @OperationType, @PrimaryKeyValue, @ChangeTimestamp, @Processed, @Purpose); ";
+                INSERT INTO ChangeLog (TableName, OperationType, PrimaryKeyValue, ChangeTimestamp, Processed, Purpose)
+                VALUES (@TableName, @OperationType, @PrimaryKeyValue, @ChangeTimestamp, @Processed, @Purpose);";
 
                 await _con.ExecuteAsync(insertQuery, changeLog);
 
@@ -54,6 +68,5 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
                 await _con.QueryAsync($"P_UpdateProductPaginationView", commandType: CommandType.StoredProcedure);
             }
         }
-
     }
 }
