@@ -4,8 +4,6 @@
 -- Clear existing change logs for product pagination
 DELETE FROM ChangeLog WHERE Purpose = 'product_pagination';
 
-GO
-
 -- Clear all records from ProductPaginationView
 DELETE FROM ProductPaginationView;
 
