@@ -2098,7 +2098,7 @@ END;
 
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'product' AND [Key] = 'isNonStockableItem')
 BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'product', N'isNonStockableItem', N'Non stock item', N'Non stock item', N'Non stock item', N'Non stock item')
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'product', N'isNonStockableItem', N'Non stock item', N'Skaffevare', N'Non stock item', N'Non stock item')
 END;
 
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'product' AND [Key] = 'nonStockItemTip')
