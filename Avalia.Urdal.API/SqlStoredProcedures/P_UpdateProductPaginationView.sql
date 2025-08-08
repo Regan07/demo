@@ -130,7 +130,8 @@ BEGIN
         FROM Product
         JOIN @UpdateChanges cl ON Product.Id = cl.PrimaryKeyValue
         LEFT JOIN ProductGroup ON ProductGroup.Id = Product.Group_Id AND ProductGroup.IsActive = 1
-        LEFT JOIN ProductUnit ON ProductUnit.Id = ((SELECT TOP(1) UnitMatrix.UnitId FROM UnitMatrix WHERE UnitMatrix.ProductId = Product.Id AND UnitMatrix.IsSaleUnit = 1))
+        LEFT JOIN ProductUnit ON ProductUnit.Id = Product.UnitId
+        -- LEFT JOIN ProductUnit ON ProductUnit.Id = ((SELECT TOP(1) UnitMatrix.UnitId FROM UnitMatrix WHERE UnitMatrix.ProductId = Product.Id AND UnitMatrix.IsSaleUnit = 1))
         LEFT JOIN ProductSupplier ON ProductSupplier.Id = ((SELECT TOP(1) ProductSupplier.Id FROM ProductSupplier WHERE ProductSupplier.ProductId = Product.Id ORDER BY ProductSupplier.IsMain DESC))
         LEFT JOIN Customer AS Supplier ON ProductSupplier.SupplierId = Supplier.Id
         LEFT JOIN SalesAccount ON SalesAccount.Id = Product.SalesAccountId
@@ -327,28 +328,22 @@ BEGIN
             target.IsFavorite = source.IsFavorite,
             target.UpdatedAt = GETDATE();
 
-    -- Update materialized view based on changes in UnitMatrix (affects SaleUnitName)
-    MERGE ProductPaginationView AS target
-    USING (
-        SELECT TOP(1) 
-            ProductUnit.Name AS SaleUnitName,
-            UnitMatrix.ProductId,
-            (SELECT TOP 1 OperationType FROM @Changes) AS OperationType 
-        FROM UnitMatrix
-        JOIN ProductUnit ON ProductUnit.Id = UnitMatrix.UnitId
-        WHERE UnitMatrix.ProductId = (SELECT UnitMatrix.ProductId FROM UnitMatrix um
-                                     JOIN @Changes cl ON um.Id = cl.PrimaryKeyValue
-                                     WHERE cl.TableName = 'UnitMatrix') 
-              AND UnitMatrix.IsSaleUnit = 1
-    ) AS source
-    ON target.ProductId = source.ProductId 
-    WHEN MATCHED THEN
-        UPDATE SET 
-            target.SaleUnitName = CASE 
-                                   WHEN source.OperationType IN ('U', 'I') THEN source.SaleUnitName 
-                                   ELSE target.SaleUnitName
-                                 END,
-            target.UpdatedAt = GETDATE();
+    -- Update materialized view based on changes in ProductUnit (affects SaleUnitName)
+    UPDATE target
+    SET target.SaleUnitName = CASE 
+                               WHEN source.OperationType IN ('U', 'I') THEN source.SaleUnitName 
+                             END,
+        target.UpdatedAt = GETDATE()
+    FROM ProductPaginationView AS target
+    JOIN (
+        SELECT 
+            cl.PrimaryKeyValue AS ProductUnitId,
+            cl.OperationType,
+            ProductUnit.Name AS SaleUnitName
+        FROM @UpdateChanges cl
+        JOIN ProductUnit ON ProductUnit.Id = cl.PrimaryKeyValue
+        WHERE cl.TableName = 'ProductUnit'
+    ) AS source ON target.UnitId = source.ProductUnitId;
 
     -- Update materialized view based on changes in UnitMatrix that affect ProductSupplier relationships
     MERGE ProductPaginationView AS target
