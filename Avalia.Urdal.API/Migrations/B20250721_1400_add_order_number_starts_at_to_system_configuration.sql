@@ -9,6 +9,8 @@ BEGIN
     ALTER TABLE SystemConfiguration ADD OrderNumberStartsAt INT NULL;
 END;
 
+GO
+
 -- Set default value to 10000 (current hardcoded default)
 UPDATE SystemConfiguration 
 SET OrderNumberStartsAt = 10000 
