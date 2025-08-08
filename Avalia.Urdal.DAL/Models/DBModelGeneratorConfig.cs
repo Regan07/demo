@@ -6446,6 +6446,7 @@ namespace Avalia.Urdal.DAL.Models
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Progress { get; set; }
         public virtual int? UnInvoicedRowsCount { get; set; }
+        public virtual int? PriceFromByCustomerId { get; set; }
     }
 
     /// <summary>
