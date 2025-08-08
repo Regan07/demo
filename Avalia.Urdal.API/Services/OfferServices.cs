@@ -330,6 +330,10 @@ namespace Avalia.Urdal.API.Services
                 {
                     offerTemplateFooterFileName = "/InvoicePDFTemplates/PdfFooterTemplate_UrdKlima.txt";
                 }
+                else if (systemConfig.Offer_Report_Pdf_Template_File_Id == 13)
+                {
+                    offerTemplateFooterFileName = "/OfferTemplates/OfferPdfFooterForNorflo.txt";
+                }
             }
 
             var domain = _authServices.GetDomain();
@@ -726,6 +730,11 @@ namespace Avalia.Urdal.API.Services
                 var offerProducts = await _offerProductsRepository.GetMultiple(x => x.OrderId == offerId);
                 var offerOverviews = await _offerOverviewRepository.GetMultiple(x => x.Offer_Id == offerId);
 
+                if (copySubModuleRecordsSelect.copy_fixedpriceline)
+                {
+                    offerOverviews = offerOverviews.Where(x => x.IsFixedPriceRow == true || x.AddToFixedPriceRow == true).ToList();
+                }
+
                 var overviewPackageContents = offerOverviews.Where(x => (x.PackageId != null || x.MainPackageId != null));
                 overviewPackageContents = overviewPackageContents.OrderBy(x => x.Order_Index).ThenBy(x => x.Created_On);
 
@@ -781,7 +790,6 @@ namespace Avalia.Urdal.API.Services
                     orderOverview.Modified_On = DateTime.Now;
                     orderOverview.Invoice_Id = null;
                     orderOverview.Invoice_Item_Id = null;
-                    orderOverview.Is_Excluded = null;
 
                     if (copySubModuleRecordsSelect.set_cost_as_zero) orderOverview.Net_Price = 0;
 

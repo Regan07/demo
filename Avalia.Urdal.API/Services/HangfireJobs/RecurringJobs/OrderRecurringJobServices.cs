@@ -82,5 +82,31 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             }
 
         }
+        [AutomaticRetry(Attempts = 0)]
+        public async Task UpdateWrepOrderTotals(int DaysBackInTime)
+        {
+            try
+            {
+                IAdminDBRepository<Tenant> adminDBRepository = new AdminDBRepository<Tenant>(_configuration);
+                var allTenants = await adminDBRepository.GetAll();
+
+                if (allTenants.Any())
+                {
+                    foreach (var tenant in allTenants)
+                    {
+                        IDBProcedureRepository dBProcedureRepository = new DBProcedureRepository(_configuration, _connectionStringProvider, tenant);
+
+                        DynamicParameters parameters = new DynamicParameters();
+                        parameters.Add("@DaysBackInTime", DaysBackInTime);
+                        await dBProcedureRepository.ExecuteCustomNonQuery("P_CollectOrderTotals", parameters);
+                        // var recordObj = await dBProcedureRepository.ExecuteCustomNonQuery("P_CollectOrderTotals", parameters);
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                _loggerManager.LogError($"OrderRecurringJobServices: UpdateWrepOrderTotals() -> Error: {ex.Message}, {ex.ToString()}");
+            }
+        }
     }
 }

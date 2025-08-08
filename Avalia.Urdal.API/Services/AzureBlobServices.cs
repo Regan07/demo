@@ -115,7 +115,7 @@ namespace Avalia.Urdal.API.Services
 
         #endregion
 
-        public async Task<string> UploadFile(string filePath) // fileName should be guid
+        public async Task<string> UploadFile(string filePath, int? expiresInDays = null) // fileName should be guid
         {
             var retryAttempts = _configuration.GetValue<int>("AzureStorage:RetryAttempts", 3);
             var retryDelay = _configuration.GetValue<int>("AzureStorage:RetryDelaySeconds", 5);
@@ -147,9 +147,21 @@ namespace Avalia.Urdal.API.Services
                                 ContentDisposition = "inline" // Set to "inline" for browser display
                             }
                         };*/
+
+
                         using FileStream fs = System.IO.File.OpenRead(filePath);
                         BlobClient blobClient = new BlobClient(_azureSetting.ConnectionString, containerName, Path.GetFileName(filePath));
                         await blobClient.UploadAsync(fs, true);
+
+                        
+                        if (expiresInDays != null && expiresInDays > 0)
+                        {
+                            // Set expiration (optional)
+                            await blobClient.SetMetadataAsync(new Dictionary<string, string>
+                            {
+                                ["ExpiresOn"] = DateTime.Now.AddDays((int)expiresInDays).ToString("O")
+                            });
+                        }
 
                         Uri blobUri = blobClient.Uri;
                         imageUrl = blobUri.ToString();

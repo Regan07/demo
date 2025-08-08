@@ -198,7 +198,10 @@ namespace Avalia.Urdal.API.Controllers
                     if (customerObj != null)
                     {
                         result.CustomerName = customerObj.Name;
-                        result.CustomerEmail = customerObj.Email;
+                        if (string.IsNullOrEmpty(obj.CustomerEmail))
+                        {
+                            result.CustomerEmail = customerObj.Email;
+                        }
                         result.Customer_Custom_number = customerObj.Custom_Number ?? 0;
                     }
                 }
@@ -1548,6 +1551,7 @@ namespace Avalia.Urdal.API.Controllers
                             smsModel.ScheduleType = model.ScheduleType;
                             smsModel.SendAfterHours = model.SendAfterHours;
                             smsModel.SendAtSpecificTime = model.SendAtSpecificTime;
+                            smsModel.SendFromOwnNumber = model.SendFromOwnNumber;
                             smsModel.SmsContent = await defaultMailContentServices.ReplacePlaceHoldersValues(model.Body, (int)ModuleIdConstants.ORDER, obj.Id);
                             smsModel.ModuleRecordId = obj.Id;
                             smsList.Add(smsModel);

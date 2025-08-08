@@ -43,6 +43,7 @@ BEGIN
 		Hour.Salary_Hours_State,
 		Hour.HourAdditions,
         Hour.AddToFixedPriceRow,
+        Hour.StoppedBySystem,
 		IIF((Select count(*) from OrderChecklist where Order_Id = [Hour].Order_Id AND ISNULL([OrderChecklist].Status, 0) != 2 AND Checklist_Template_Id IN (Select Id from CheckList where CheckList.MustCompleteToCloseOrderAndEnterHours = 1)) > 0, 1, 0)  As OrderHasIncompleteChecklists
         FROM Hour  
         WHERE  
@@ -114,7 +115,8 @@ BEGIN
         WHEN Records.State = 'approved' THEN 'Godkjent'  
     END AS State_Name,
 	Records.OrderHasIncompleteChecklists,
-    Records.AddToFixedPriceRow
+    Records.AddToFixedPriceRow,
+    Records.StoppedBySystem
     From  
     Records  
 	LEFT JOIN [Order] ON Records.Order_Id = [Order].Id  
