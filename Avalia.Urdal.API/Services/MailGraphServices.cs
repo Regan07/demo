@@ -12,16 +12,18 @@ using System.IO;
 using System.Net.Http.Headers;
 using System.Text.RegularExpressions;
 using OfficeOpenXml.FormulaParsing.Excel.Functions.Math;
+using Newtonsoft.Json;
 
 namespace Avalia.Urdal.API.Services
 {
     public class MailGraphServices : IMailGraphServices
     {
-
+        private readonly ILoggerManager _loggerManager;
         private readonly ISharePointTokenServices _sharePointTokenServices;
-        public MailGraphServices(ISharePointTokenServices sharePointTokenServices)
+        public MailGraphServices(ISharePointTokenServices sharePointTokenServices, ILoggerManager loggerManager)
         {
             _sharePointTokenServices = sharePointTokenServices;
+            _loggerManager = loggerManager;
         }
 
         private async Task<GraphServiceClient> initialize(string username)
@@ -38,6 +40,27 @@ namespace Avalia.Urdal.API.Services
             }
 
             throw new Exception("Could not initialize Graph Api!");
+        }
+
+        
+        public async Task<System.Collections.Generic.List<Message>> GetMailConversation(string mailboxUserName, string conversationId)
+        {
+            var _graphClient = await initialize(mailboxUserName);
+
+            if (_graphClient == null)
+            {
+                throw new Exception("Graph client returns null");
+            }
+
+            var mailConversations = await _graphClient.Me.Messages.Request()
+            .Filter($"conversationId eq '{conversationId}' and isDraft ne true")
+            .Select("subject," + "receivedDateTime," + "body," + "bodyPreview," + "conversationId," + "parentFolderId," + "sender," + "from," + "ccRecipients," + "sentDateTime," + "toRecipients," + "attachments," + "internetMessageId," + "bccRecipients," + "hasAttachments," + "webLink" + ",isDraft")
+            .Top(100)
+            .GetAsync();
+            var logConversation = JsonConvert.SerializeObject(mailConversations);
+            var result = mailConversations.ToList();
+            result = result.OrderByDescending(x => x.ReceivedDateTime).ToList();
+            return result;
         }
 
         public async Task<Microsoft.Graph.Message> SendOutlookMail(string mailboxUserName, string FromEmailAddress, string FromEmailName, List<string> To, List<string> Cc, List<string> Bcc, string subject, string body, List<AttachmentModel> attachments)
@@ -79,6 +102,39 @@ namespace Avalia.Urdal.API.Services
 
             return message;
         }
+
+        
+        // Reply mail 
+        public async Task ReplyOutlookMail(string mailboxUserName, string mailId, string FromEmailAddress, string FromEmailName, List<string> To, List<string> Cc, List<string> Bcc, string subject, string body, List<AttachmentModel> attachments)
+        {
+            var requestBodyModel = new MessageReplyRequestBody();
+
+            var _graphClient = await initialize(mailboxUserName);
+
+            if (_graphClient == null)
+            {
+                throw new Exception("Graph client returns null");
+            }
+            MessageAttachmentsCollectionPage graphAttachmentCollection = FileAttachmentHandling(attachments);
+
+            var requestBody = new MessageReplyRequestBody
+            {
+                Message = new Message
+                {
+                    ToRecipients = constructRecipients(To),
+                    CcRecipients = constructRecipients(Cc),
+                    BccRecipients = constructRecipients(Bcc),
+                    Attachments = graphAttachmentCollection
+                },
+
+                Comment = body
+            };
+
+            requestBodyModel = requestBody;
+
+            await _graphClient.Me.Messages[mailId].Reply(requestBodyModel.Message, requestBodyModel.Comment).Request().PostAsync();
+        }
+
 
         private MessageAttachmentsCollectionPage FileAttachmentHandling(List<AttachmentModel> attachments)
         {

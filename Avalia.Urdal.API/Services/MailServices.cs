@@ -3,10 +3,13 @@ using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.Models;
 using Microsoft.Graph;
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
+using System;
+using System.Linq;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -14,15 +17,19 @@ namespace Avalia.Urdal.API.Services
     {
         private readonly IAdminDBRepository<SystemUser> _systemUsersRepository;
         private readonly IMailGraphServices _mailGraphServices;
+        private readonly IDBRepository<MailSentHistory> _mailSentHistoryRepository;
+        
         public MailServices(IAdminDBRepository<SystemUser> systemUsersRepository,
-            IMailGraphServices mailGraphServices) 
+            IMailGraphServices mailGraphServices,
+            IDBRepository<MailSentHistory> mailSentHistoryRepository) 
         {
             _systemUsersRepository = systemUsersRepository;
             _mailGraphServices = mailGraphServices;
+            _mailSentHistoryRepository = mailSentHistoryRepository;
         }
 
         public async Task<string> SendMail(ISmtpConfiguration smtpConfig, string From, List<string> To, List<string> Cc, List<string> Bcc, string subject, string body, 
-                List<AttachmentModel> attachments, bool sendWithSmtpApi = false, bool sendWithSmtp = false)
+                List<AttachmentModel> attachments, bool sendWithSmtpApi = false, bool sendWithSmtp = false, int moduleId = 0, int recordId = 0, int sentBy = 0)
         {
             if (string.IsNullOrEmpty(From))
             {
@@ -62,7 +69,34 @@ namespace Avalia.Urdal.API.Services
             if (sendMailWitho365)
             {
                 //SEND mail with O365
-                await _mailGraphServices.SendOutlookMail(systemUserObj.UserName, From, systemUserObj.Name, To, Cc, Bcc, subject, body, attachments);
+                var sentMessage = await _mailGraphServices.SendOutlookMail(systemUserObj.UserName, From, systemUserObj.Name, To, Cc, Bcc, subject, body, attachments);
+                
+                // Store mail history record for Graph API sent emails (without body as requested)
+                var mailHistoryRecord = new MailSentHistory
+                {
+                    ModuleId = moduleId,
+                    RecordId = recordId,
+                    FromAddress = From,
+                    To = string.Join(";", To),
+                    Cc = Cc != null && Cc.Any() ? string.Join(";", Cc) : null,
+                    Bcc = Bcc != null && Bcc.Any() ? string.Join(";", Bcc) : null,
+                    Subject = subject,
+                    Body = null, // Not storing body as requested - will be read from Graph API later
+                    SentOn = sentMessage.SentDateTime?.DateTime ?? DateTime.UtcNow,
+                    SentBy = sentBy,
+                    TemplateId = null,
+                    MailId = sentMessage.Id, // Graph API message ID for future reference
+                    MailStatus = "sent",
+                    ScheduledAt = null,
+                    MailSent = true,
+                    Smtp2GoMessage = null,
+                    MailStatusUpdatedAt = DateTime.UtcNow,
+                    IsSentWith365 = true, // Mark as sent via Office 365
+                    OutlookConversationId = sentMessage.ConversationId // Store Outlook conversation ID for tracking
+                };
+                
+                await _mailSentHistoryRepository.Add(mailHistoryRecord);
+                
                 return null;
             }
             else

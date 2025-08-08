@@ -7714,6 +7714,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? MailSent { get; set; }
         public virtual string Smtp2GoMessage { get; set; }
         public virtual DateTime? MailStatusUpdatedAt { get; set; }
+        public virtual bool? IsSentWith365 { get; set; }
+        public virtual string OutlookConversationId { get; set; }
     }
 
     /// <summary>
