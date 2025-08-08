@@ -1372,7 +1372,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<Order>> Put(
             [FromServices] IDBRepository<ToDo> tasksRepository,
             int id, OrderWithBudgetEmployeeModel order, bool isfromequipmentrental,
-            bool updateSettingIfCustomerChanged, bool isPriceOverwriteRequired)
+            bool updateSettingIfCustomerChanged, bool isPriceOverwriteRequired, bool recalculatePrice)
         {
             var obj = await _dBRepository.GetById(id);
             if (obj != null)
@@ -1562,17 +1562,16 @@ namespace Avalia.Urdal.API.Controllers
                         }
                     }
                 }
-
                 // Determine source customer based on OrderEarningAndDiscountAndSaleTypeFrom from frontend
                 if (isPriceOverwriteRequired)
                 {
                     if (newObj.OrderEarningAndDiscountAndSaleTypeFrom == Constants.ORDER_EARNINGANDDISCOUNT_SALETYPE_FROM_INVOICETO_CUSTOMER)
                     {
-                        await updatePriceSettingForSelectedCustomer(newObj, newObj.InvoiceTo);
+                        newObj = await updatePriceSettingForSelectedCustomer(newObj, newObj.InvoiceTo);
                     }
                     else
                     {
-                        await updatePriceSettingForSelectedCustomer(newObj, newObj.CustomerId);
+                        newObj = await updatePriceSettingForSelectedCustomer(newObj, newObj.CustomerId);
                     }
                 }
                 else if (oldCustomerId != newObj.CustomerId && updateSettingIfCustomerChanged)
@@ -1587,7 +1586,7 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         newObj.OrderEarningAndDiscountAndSaleTypeFrom = Constants.ORDER_EARNINGANDDISCOUNT_SALETYPE_FROM_CUSTOMER;
                     }
-                    await updatePriceSettingForSelectedCustomer(newObj, customerOrInvoiceToId);
+                    newObj = await updatePriceSettingForSelectedCustomer(newObj, customerOrInvoiceToId);
                 }
 
                 if (oldOrder.Bank_Guarantee_Date != newObjClone.Bank_Guarantee_Date)
@@ -1601,6 +1600,11 @@ namespace Avalia.Urdal.API.Controllers
                 // sync order in outlook calendar
                 await Task.Run(() => _outlookServices.SyncOrderAsOutlookEvent(newObj));
 
+                if (recalculatePrice)
+                {
+                    await recalcuateOverviewPrices(newObj.Id, newObj.PriceFromByCustomerId ?? 0);
+                }
+
                 return newObj;
             }
             else
@@ -1609,18 +1613,34 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
-        private async Task updatePriceSettingForSelectedCustomer(Order newObj, int customerId)
+        private async Task recalcuateOverviewPrices(int orderId, int customerId)
+        {
+            var customerObj = await _customerRepository.GetById(customerId);
+            if (customerObj != null && customerObj.CurrencyId != null && customerObj.CurrencyId > 0)
+            {
+                var currencyObj = new Dictionary<string, object>();
+                currencyObj.Add("invoicecurrencyid", customerObj.CurrencyId);
+                await _orderOverviewServices.DoCurrencyRecalculation(orderId, currencyObj);
+            }
+
+            // recalculate vat!
+            await _orderOverviewServices.DoVatReCalculation(orderId, null);
+        }
+
+        private async Task<Order> updatePriceSettingForSelectedCustomer(Order newObj, int customerId)
         {
             var customerObj = await _customerRepository.GetById(customerId);
             if (customerObj != null)
             {
                 newObj.HasFixedPrice = customerObj.HasFixedPrice;
                 newObj.IsHourlyBased = customerObj.IsHourlyBased;
+                newObj.PriceFromByCustomerId = customerId;
                 newObj = await _dBRepository.Update(newObj);
             }
             // This will remove the existing prices from Order and add new!
             await _orderServices.CloneEarningAndDiscountsFromCustomer(newObj.Id, customerId, true);
             await _orderServices.CloneFixedPricingFromCustomerIntoOrder(newObj.Id, customerId, true);
+            return newObj;
         }
 
         private async Task<Order> udpateMainStatusByParticipantOrResponsible(Order oldOrder, Order newObj, bool orderStatusFollowsResponsibleStatus)
@@ -1830,6 +1850,19 @@ namespace Avalia.Urdal.API.Controllers
             {
                 return NotFound();
             }
+        }
+
+        [HttpPost]
+        [Route("check_order_customer_and_related_changes")]
+        public async Task<ActionResult<OrderComparisonResult>> CheckOrderCustomerAndRelatedChanges(
+            [FromBody] OrderComparisonRequestModel request)
+        {
+            if (request != null && request.OrderId > 0 && request.OldCustomerId > 0 && request.NewCustomerId > 0)
+            {
+                var result = await _orderServices.CheckOrderCustomerAndRelatedChanges(request);
+                return result;
+            }
+            return new OrderComparisonResult();
         }
 
         [HttpPost]

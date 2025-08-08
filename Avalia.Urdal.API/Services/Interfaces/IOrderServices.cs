@@ -53,5 +53,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<ProductsViewWithStock> GetProductView(string productCode);
         Task<Order> CreateOrderFromServiceContract(ServiceContract obj, int orderTypeId);
         Task CreateRestOrderFromUninvoicedItems(int originalOrderId);
+        Task<OrderComparisonResult> CheckOrderCustomerAndRelatedChanges(OrderComparisonRequestModel request);
     }
 }
