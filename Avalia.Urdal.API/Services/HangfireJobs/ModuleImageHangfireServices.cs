@@ -25,16 +25,19 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
         private readonly IConnectionStringProvider  _connectionStringProvider;
         private readonly IDBBackgroundActionsManager _backgroundActionsManager;
         private readonly ILoggerManager _loggerManager;
+        private readonly ISmtpConfiguration _smtpConfiguration;
 
-        public ModuleImageHangfireServices(IConfiguration configuration, 
+        public ModuleImageHangfireServices(IConfiguration configuration,
                                             IConnectionStringProvider connectionStringProvider,
-                                            IDBBackgroundActionsManager backgroundActionsManager, 
-                                            ILoggerManager loggerManager)
+                                            IDBBackgroundActionsManager backgroundActionsManager,
+                                            ILoggerManager loggerManager,
+                                            ISmtpConfiguration smtpConfiguration)
         {
             _configuration = configuration;
             _connectionStringProvider = connectionStringProvider;
             _backgroundActionsManager = backgroundActionsManager;
             _loggerManager = loggerManager;
+            _smtpConfiguration = smtpConfiguration;
         }
 
         [AutomaticRetry(Attempts = 0)]
@@ -231,7 +234,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             var compressedImagePath = CompressImage(imagePath);
             var props = ModuleImagesHelper.ReadPropertiesFromImage(compressedImagePath);
             
-            IAzureBlobServices azureBlobServices = new AzureBlobServices(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            IAzureBlobServices azureBlobServices = new AzureBlobServices(_configuration, _smtpConfiguration, _loggerManager, _backgroundActionsManager, _connectionStringProvider, domain, tenant);
 
             props.BlobUrl = await azureBlobServices.UploadFile(compressedImagePath);
 
