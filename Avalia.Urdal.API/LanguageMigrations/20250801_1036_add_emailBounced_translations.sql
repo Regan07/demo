@@ -39,3 +39,9 @@ BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) 
     VALUES (N'emailBounced', N'originalSenderHint', N'The person who originally sent the email will receive bounce notifications automatically.', N'The person who originally sent the email will receive bounce notifications automatically.', N'The person who originally sent the email will receive bounce notifications automatically.', N'The person who originally sent the email will receive bounce notifications automatically.')
 END;
+
+IF NOT EXISTS (SELECT [Key] FROM [dbo].[Translation] WHERE [SectionKey] = 'emailBounced' AND [Key] = 'notifyNone')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) 
+    VALUES (N'emailBounced', N'notifyNone', N'Notify none', N'Notify none', N'Notify none', N'Notify none')
+END;

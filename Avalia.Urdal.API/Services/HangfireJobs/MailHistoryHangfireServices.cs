@@ -157,6 +157,12 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     return; // No configuration found, skip bounce notification
                 }
 
+                // Check if notifications are disabled
+                if (commonSetting.EmailBounceNotificationType.ToLower() == Constants.NOTIFICATION_TYPE_WHEN_MAIL_BOUNCED_NOTIFY_NONE)
+                {
+                    return; // Notifications disabled, skip bounce notification
+                }
+
                 // Get module and record specific information
                 var moduleInfo = await getModuleAndRecordInfo(mailSentHistory, tenant);
 
