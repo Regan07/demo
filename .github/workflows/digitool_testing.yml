@@ -6,43 +6,70 @@ on:
 
 jobs:
   build:
-
     runs-on: azure-vm
 
     steps:
     - uses: actions/checkout@v2
+
     - name: Restore dependencies
       run: dotnet restore
+
     - name: Build
       run: dotnet build --no-restore
+
     - name: Test
       run: dotnet test --no-build --verbosity normal
+
     - name: dotnet publish 
       run: |
         dotnet publish -c Release
+
     - name: Deploy to IIS on Avalia .17
       run: |
         $envFile = 'appsettings.DigitoolTesting.json'
+        $secretFile = 'C:\digitool-secrets\digitool-testing-env.json'
         $buildPath = '.\Avalia.Urdal.API\bin\Release\net6.0\publish\'
+        $finalAppSettingsPath = "$buildPath\appsettings.json"
+
+        # Load and merge secrets into appsettings
+        $appsettings = Get-Content "$buildPath\$envFile" | ConvertFrom-Json
+        $secrets = Get-Content $secretFile | ConvertFrom-Json
+
+        foreach ($key in $secrets.PSObject.Properties.Name) {
+            $appsettings.$key = $secrets.$key
+        }
+
+        $appsettings | ConvertTo-Json -Depth 10 | Out-File $finalAppSettingsPath -Encoding utf8
+
+        # Define paths
         $migrationFilesPath = '.\Avalia.Urdal.API\Migrations\'
         $storedProceduresFilesPath = '.\Avalia.Urdal.API\SqlStoredProcedures\'
         $adminMigrationFilesPath = '.\Avalia.Urdal.API\AdminMigrations\'
         $languageMigrationFilesPath = '.\Avalia.Urdal.API\LanguageMigrations\'
+
         $pathToApp = 'C:\inetpub\wwwroot\digitool-testing-api'
-        $pathToAppMigrations = 'C:\inetpub\wwwroot\digitool-testing-api\Migrations'
-        $pathToStoredProcedureMigrations = 'C:\inetpub\wwwroot\digitool-testing-api\SqlStoredProcedures'
-        $pathToAppAdminMigrations = 'C:\inetpub\wwwroot\digitool-testing-api\AdminMigrations'
-        $pathToAppLanguageMigrations = 'C:\inetpub\wwwroot\digitool-testing-api\LanguageMigrations'
-        $exclude = @('*.json','*.config','*.sql')
+        $pathToAppMigrations = "$pathToApp\Migrations"
+        $pathToStoredProcedureMigrations = "$pathToApp\SqlStoredProcedures"
+        $pathToAppAdminMigrations = "$pathToApp\AdminMigrations"
+        $pathToAppLanguageMigrations = "$pathToApp\LanguageMigrations"
+
+        # Bring app offline
         Remove-Item -Path $pathToApp\app_offline.htm -ErrorAction Ignore
         New-Item -Path $pathToApp -Name "app_offline.htm" -ItemType "file"
         Start-Sleep -s 10
+
+        # Deploy files
+        $exclude = @('*.json','*.config','*.sql')
         Copy-Item -Path $buildPath\* -Destination $pathToApp -Exclude $exclude -Recurse -Force
         Copy-Item -Path $migrationFilesPath\* -Destination $pathToAppMigrations -Recurse -Force
         Copy-Item -Path $storedProceduresFilesPath\* -Destination $pathToStoredProcedureMigrations -Recurse -Force
         Copy-Item -Path $adminMigrationFilesPath\* -Destination $pathToAppAdminMigrations -Recurse -Force
         Copy-Item -Path $languageMigrationFilesPath\* -Destination $pathToAppLanguageMigrations -Recurse -Force
-        Copy-Item -Path $buildPath\$envFile -Destination $pathToApp\appsettings.json -Recurse -Force
-        Copy-Item -Path $buildPath\Avalia.Urdal.API.runtimeconfig.json -Destination $pathToApp\Avalia.Urdal.API.runtimeconfig.json -Recurse -Force
-        Copy-Item -Path $buildPath\Avalia.Urdal.API.deps.json -Destination $pathToApp\Avalia.Urdal.API.deps.json -Recurse -Force
+
+        # Copy merged appsettings and runtime files
+        Copy-Item -Path $finalAppSettingsPath -Destination "$pathToApp\appsettings.json" -Force
+        Copy-Item -Path "$buildPath\Avalia.Urdal.API.runtimeconfig.json" -Destination "$pathToApp\Avalia.Urdal.API.runtimeconfig.json" -Force
+        Copy-Item -Path "$buildPath\Avalia.Urdal.API.deps.json" -Destination "$pathToApp\Avalia.Urdal.API.deps.json" -Force
+
+        # Bring app online
         Remove-Item -Path $pathToApp\app_offline.htm
