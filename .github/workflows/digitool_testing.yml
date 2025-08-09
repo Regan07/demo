@@ -23,7 +23,7 @@ jobs:
     - name: dotnet publish 
       run: |
         dotnet publish -c Release
-        
+
     - name: Deploy to IIS on Avalia .17
       run: |
         $envFile = 'appsettings.DigitoolTesting.json'
@@ -31,45 +31,43 @@ jobs:
         $buildPath = '.\Avalia.Urdal.API\bin\Release\net6.0\publish\'
         $finalAppSettingsPath = "$buildPath\appsettings.json"
 
-        # Load JSON as hashtables (PowerShell 7+) or convert for 5.1
+        # Load JSON as PSCustomObject to preserve property order
         $isPwsh7 = $PSVersionTable.PSVersion.Major -ge 7
-        if ($isPwsh7) {
-          $appsettings = Get-Content "$buildPath\$envFile" -Raw | ConvertFrom-Json -AsHashtable
-          $secrets     = Get-Content $secretFile -Raw | ConvertFrom-Json -AsHashtable
-        } else {
-          function To-Hashtable($obj) {
-            if ($null -eq $obj) { return $null }
-            if ($obj -is [hashtable]) { return $obj }
-            if ($obj -is [pscustomobject]) {
-              $h = @{}
-              foreach ($p in $obj.PSObject.Properties) { $h[$p.Name] = To-Hashtable $p.Value }
-              return $h
-            }
-            if ($obj -is [System.Collections.IEnumerable] -and -not ($obj -is [string])) {
-              return @($obj | ForEach-Object { To-Hashtable $_ })
-            }
-            return $obj
-          }
-          $appsettings = To-Hashtable (Get-Content "$buildPath\$envFile" -Raw | ConvertFrom-Json)
-          $secrets     = To-Hashtable (Get-Content $secretFile -Raw | ConvertFrom-Json)
-        }
+        $appsettingsObj = Get-Content "$buildPath\$envFile" -Raw | ConvertFrom-Json
+        $secretsObj     = Get-Content $secretFile -Raw | ConvertFrom-Json
 
-        function Merge-Hashtable([hashtable]$base, [hashtable]$overlay) {
-          foreach ($k in $overlay.Keys) {
-            $ov = $overlay[$k]
-            if ($base.ContainsKey($k) -and ($base[$k] -is [hashtable]) -and ($ov -is [hashtable])) {
-              Merge-Hashtable -base $base[$k] -overlay $ov
+        # In-place deep merge that preserves original key order (updates existing keys, appends new ones)
+        function Update-JsonObject {
+          param([psobject]$Target, [psobject]$Overlay)
+          if ($null -eq $Overlay) { return }
+          foreach ($p in $Overlay.PSObject.Properties) {
+            $name = $p.Name
+            $ov   = $p.Value
+            $tp   = $Target.PSObject.Properties[$name]
+            if ($tp) {
+              # Recurse if both values are objects (and not arrays)
+              $isObj = { param($v) ($v -is [psobject]) -and -not ($v -is [array]) }
+              if (& $isObj $tp.Value -and & $isObj $ov) {
+                Update-JsonObject -Target $tp.Value -Overlay $ov
+              } else {
+                $Target.$name = $ov
+              }
             } else {
-              $base[$k] = $ov
+              # New key: add at the end to keep existing order
+              Add-Member -InputObject $Target -NotePropertyName $name -NotePropertyValue $ov
             }
           }
-          return $base
         }
 
-        # Deep-merge secrets into appsettings (preserves existing keys)
-        $merged = Merge-Hashtable $appsettings $secrets
+        # Apply secrets overlay
+        Update-JsonObject -Target $appsettingsObj -Overlay $secretsObj
 
-        $merged | ConvertTo-Json -Depth 100 | Out-File $finalAppSettingsPath -Encoding utf8
+        # Write merged JSON without HTML-escaping special characters in PowerShell 7+
+        if ($isPwsh7) {
+          $appsettingsObj | ConvertTo-Json -Depth 100 -EscapeHandling Default | Out-File $finalAppSettingsPath -Encoding utf8
+        } else {
+          $appsettingsObj | ConvertTo-Json -Depth 100 | Out-File $finalAppSettingsPath -Encoding utf8
+        }
 
         # Define paths
         $migrationFilesPath = '.\Avalia.Urdal.API\Migrations\'
