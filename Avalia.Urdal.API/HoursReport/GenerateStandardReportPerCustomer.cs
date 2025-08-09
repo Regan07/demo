@@ -116,25 +116,25 @@ namespace Avalia.Urdal.API.TimeSheetReportServices
                 ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("Rapport");
 
                 int row = 0;
-                if (!string.IsNullOrEmpty(reportLogoUrl))
-                {
-                    var imagePath = await CommonHelper.SaveImageFromUrl(reportLogoUrl);
+                //if (!string.IsNullOrEmpty(reportLogoUrl))
+                //{
+                //    var imagePath = await CommonHelper.SaveImageFromUrl(reportLogoUrl);
 
-                    if (File.Exists(imagePath))
-                    {
-                        var fileInfo = new FileInfo(imagePath);
-                        Image img = Image.FromFile(imagePath);
+                //    if (File.Exists(imagePath))
+                //    {
+                //        var fileInfo = new FileInfo(imagePath);
+                //        Image img = Image.FromFile(imagePath);
 
-                        decimal height = 100;
-                        decimal width = (img.Width / img.Height) * height;
-                        ExcelPicture pic = worksheet.Drawings.AddPicture("img", fileInfo);
+                //        decimal height = 100;
+                //        decimal width = (img.Width / img.Height) * height;
+                //        ExcelPicture pic = worksheet.Drawings.AddPicture("img", fileInfo);
 
-                        pic.AdjustPositionAndSize();
-                        pic.SetPosition(1, 1);
-                        pic.SetSize((int)width, (int)height);
-                        row = 5;
-                    }
-                }
+                //        pic.AdjustPositionAndSize();
+                //        pic.SetPosition(1, 1);
+                //        pic.SetSize((int)width, (int)height);
+                //        row = 5;
+                //    }
+                //}
 
                 var created_at_transText = TranslationHelper.GetTextByTranslationKey("message.timer.dateCreated", lang, translations);
                 var start_date_transText = TranslationHelper.GetTextByTranslationKey("message.timer.dateOfWork", lang, translations);
@@ -431,7 +431,7 @@ namespace Avalia.Urdal.API.TimeSheetReportServices
 
                 for (int i = 1; i <= columns.Count; i++)
                 {
-                    worksheet.Column(i).Width = 20;
+                    worksheet.Column(i).AutoFit();
                 }
                 package.Save(); //Save the workbook.
             }
