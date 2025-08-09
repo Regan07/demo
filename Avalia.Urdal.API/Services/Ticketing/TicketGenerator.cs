@@ -732,7 +732,7 @@ namespace Avalia.Urdal.API.Services.Ticketing
 
         private async Task<ModuleImageProperties> uploadInlineTicketImageToBlob(string filePath)
         {
-            var imageHangeFireServices = new ModuleImageHangfireServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _logger);
+            var imageHangeFireServices = new ModuleImageHangfireServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _logger, _smtpConfiguration);
             return await imageHangeFireServices.ProcessImage(filePath, _domain, _tenant);
         }
 
