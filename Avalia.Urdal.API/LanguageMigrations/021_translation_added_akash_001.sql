@@ -106,6 +106,11 @@ BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'showLess', N'Show less', N'Show less', N'Show less', N'Show less')
 END;
 
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'isLocked')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'isLocked', N'Is locked', N'Is locked', N'Is locked', N'Is locked')
+END;
+
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'expenses' AND [Key] = 'notbooked')
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'expenses', N'notbooked', N'Not booked', N'Ikke bokført', N'Not booked', N'Not booked')
@@ -220,4 +225,28 @@ END;
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'tabs')
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'tabs', N'Tab(s)', N'Tab(s)', N'Tab(s)', N'Tab(s)')
+END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'hse' AND [Key] = 'substitutionAssessment')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'hse', N'substitutionAssessment', N'Substitution assessment', N'Substitution assessment', N'Substitution assessment', N'Substitution assessment')
+END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'hse' AND [Key] = 'substitutionAssessmentComment')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'hse', N'substitutionAssessmentComment', N'Substitution assessment comment', N'Substitution assessment comment', N'Substitution assessment comment', N'Substitution assessment comment')
+END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'hse' AND [Key] = 'assessed')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'hse', N'assessed', N'Assessed', N'Assessed', N'Assessed', N'Assessed')
+END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'hse' AND [Key] = 'notAssessed')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'hse', N'notAssessed', N'Not assessed', N'Not assessed', N'Not assessed', N'Not assessed')
 END;

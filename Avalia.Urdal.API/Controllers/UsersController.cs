@@ -556,6 +556,22 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
+        [HttpPut]
+        [Route("update_specific_properties/{id}")]
+        public async Task<ActionResult<User>> UpdateSpecific(int id, Dictionary<string, object> parameters)
+        {
+            var obj = await _commonManipulations.GetById(id);
+            if (obj != null)
+            {
+                var newObj = await _commonManipulations.Update(obj, parameters);
+                return newObj;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
         [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
         [HttpDelete("{id}")]
         public async Task<ActionResult<bool>> Delete(int id)
@@ -600,12 +616,18 @@ namespace Avalia.Urdal.API.Controllers
                     var smsList = new List<SmsSendModel>();
                     foreach (var user in users)
                     {
-                        if (!string.IsNullOrEmpty(user.Mobile))
+                        var phoneNumber = user.Mobile;
+                        var dialCode = string.IsNullOrEmpty(user.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : user.Phone_Dialcode;
+                        if (string.IsNullOrEmpty(phoneNumber)) {
+                            phoneNumber = user.WorkPhone;
+                            dialCode = string.IsNullOrEmpty(user.WorkPhone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : user.WorkPhone_Dialcode;
+                        }
+
+                        if (!string.IsNullOrEmpty(phoneNumber))
                         {
-                            var dialCode = string.IsNullOrEmpty(user.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : user.Phone_Dialcode;
                             var smsModel = new SmsSendModel
                             {
-                                PhoneNumbers = new List<string>() { $"{dialCode}{user.Mobile}" },
+                                PhoneNumbers = new List<string>() { $"{dialCode}{phoneNumber}" },
                                 SmsContent = model.Body,
                                 ModuleId = (int)ModuleIdConstants.EMPLOYEE,
                                 RecordId = user.Id

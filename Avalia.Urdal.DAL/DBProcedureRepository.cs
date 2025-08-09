@@ -671,7 +671,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-               await _con.OpenAsync();
+                await _con.OpenAsync();
                 var records = await _con.QueryAsync<OrderOverviewViewModel>("P_GetOrderOverview", parameters, commandType: CommandType.StoredProcedure);
 
                 if (!include_package_content)
@@ -690,6 +690,33 @@ namespace Avalia.Urdal.DAL
                         }
                     }
                 }
+                return records;
+            }
+        }
+
+        public async Task<IEnumerable<CustomerOverviewModel>> GetCustomerOrderOverviewView(DynamicParameters parameters, bool include_package_content = false)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+               await _con.OpenAsync();
+                var records = await _con.QueryAsync<CustomerOverviewModel>("P_GetCustomerOrderOverview", parameters, commandType: CommandType.StoredProcedure);
+
+                if (!include_package_content)
+                {
+                    records = records.Where(x => (x.PackageId == null || x.PackageId == 0)
+                                                    && (x.MainPackageId == null || x.MainPackageId == 0));
+                }
+                //if (records.Any())
+                //{
+                //    foreach (var item in records)
+                //    {
+                //        if (!string.IsNullOrEmpty(item.PackingListData))
+                //        {
+                //            item.PackingListDataModel = JsonConvert.DeserializeObject<List<OrderOverviewWithPackModel>>(item.PackingListData);
+                //            item.TotalPackedQty = item.PackingListDataModel.Sum(x => x.PackedQty);
+                //        }
+                //    }
+                //}
                 return records;
             }
         }
@@ -905,6 +932,15 @@ namespace Avalia.Urdal.DAL
                 return await _con.QueryAsync<EquipmentInspectionDetailViewModel>("P_ReadEquipmentInspectionDetails", parameters, commandType: CommandType.StoredProcedure);
             }
         }
+
+        //public async Task<IEnumerable<int>> FilterEquipmentInspectionDetails(DynamicParameters parameters)
+        //{
+        //    using (var _con = new SqlConnection(_connString))
+        //    {
+        //        await _con.OpenAsync();
+        //        return await _con.QueryAsync<int>("P_FilterEquipmentInspectionDetails", parameters, commandType: CommandType.StoredProcedure);
+        //    }
+        //}
 
         #endregion
 
@@ -1618,6 +1654,15 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
             }
         }
 
+        public async Task<IEnumerable<ProductSearchModel>> SearchForProductSimplified(DynamicParameters parameters)//added
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                await _con.OpenAsync();
+                return await _con.QueryAsync<ProductSearchModel>("P_SearchForProductSimplified", parameters, commandType: CommandType.StoredProcedure);
+            }
+        }
+
         public async Task<IEnumerable<ProductWithSupplierModel>> SearchProductWithSupplier(DynamicParameters parameters)//added
         {
             using (var _con = new SqlConnection(_connString))
@@ -1988,6 +2033,24 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
             {
                 await _con.OpenAsync();
                 return await _con.QueryAsync<WarehouseTransactionResponse>("P_GetWarehouseTransactionRecords", parameters, commandType: CommandType.StoredProcedure);
+            }
+        }
+
+        public async Task<IEnumerable<EquipmentWithLastInspectionReportResult>> GetEquipmentWithLastInspectionReport(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                await _con.OpenAsync();
+                return await _con.QueryAsync<EquipmentWithLastInspectionReportResult>("P_GetEquipmentWithLastInspectionReport", parameters, commandType: CommandType.StoredProcedure);
+            }
+        }
+
+        public async Task<IEnumerable<InspectionReportResult>> GetInspectionReport(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                await _con.OpenAsync();
+                return await _con.QueryAsync<InspectionReportResult>("P_GetInspectionReport", parameters, commandType: CommandType.StoredProcedure);
             }
         }
 

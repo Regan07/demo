@@ -95,6 +95,7 @@ namespace Avalia.Urdal.BLL.Models
         public bool? UserCanSeeUnAssigned { get; set; }
         public bool? UserCanSeeOthersOrder { get; set; }
         public int? UserId { get; set; }
+        public List<string> CitiesFilter { get; set; }
         // public bool OnlyMyOrders { get; set; }
         // public bool OnlyUnAssignedOrders { get; set; }
     }
@@ -108,6 +109,13 @@ namespace Avalia.Urdal.BLL.Models
         public int MainSupplier { get; set; }
         public int SubSupplier { get; set; }
         public int Status { get; set; }
+        public int IsFavorite { get; set; }
+    }
+
+    public class ChecklistTemplatePaginationRequest : PaginationRequest 
+    {
+        public List<int> ModuleIds { get; set; }
+        public List<int> Status { get; set; }
     }
 
     public class ChecklistPaginationRequest : PaginationRequest
@@ -156,6 +164,7 @@ namespace Avalia.Urdal.BLL.Models
         public int? FabricateId { get; set; }
         public int? ModelId { get; set; }
         public int? Type_Id { get; set; }
+        public List<int> Type_Ids { get; set; }
         public DateTime? From_Date { get; set; }
         public DateTime? To_Date { get; set; }
         public int? Building_Id { get; set; }
@@ -210,6 +219,7 @@ namespace Avalia.Urdal.BLL.Models
         public List<int> LatestBookingStatus { get; set; }
         public List<InspectionSettingFilter> InspectionFilters { get; set; }
         public string Number { get; set; }
+        public List<string> CitiesFilter { get; set; }
     }
 
     public class EquipmentDetailFilter
@@ -218,7 +228,8 @@ namespace Avalia.Urdal.BLL.Models
         public string EquipmentDetailText { get; set; }
         public decimal? EquipmentDetailNumericValueFrom { get; set; }
         public decimal? EquipmentDetailNumericValueTill { get; set; }
-        public string EquipmentDetailOptionValue { get; set; }
+        // public string EquipmentDetailOptionValue { get; set; }
+        public string EquipmentDetailOptionValues { get; set; }
     }
 
     public class InspectionSettingFilter
@@ -307,7 +318,7 @@ namespace Avalia.Urdal.BLL.Models
         public DateTime? NextServiceDateFrom { get; set; }
         public DateTime? NextServiceDateTo { get; set; }
         public List<int> LatestBookingStatus { get; set; }
-
+        public List<string> CitiesFilter { get; set; }
     }
 
     public class EventPaginationRequest : PaginationRequest
@@ -371,6 +382,7 @@ namespace Avalia.Urdal.BLL.Models
     public class ChemicalListPaginationRequest : PaginationRequest
     {
         public int supplierid { get; set; }
+        public string SubstitutionStateFilter { get; set; }
         public DateTime? Revision_From { get; set; }
         public DateTime? Revision_To { get; set; }
         public List<int> Risk_Ids { get; set; }
@@ -397,8 +409,8 @@ namespace Avalia.Urdal.BLL.Models
 
     public class WarehouseOrderPaginationRequest : PaginationRequest
     {
-        public string type { get; set; }
-        public string status { get; set; }
+        public List<string> type { get; set; }
+        public List<string> status { get; set; }
         public List<int> products { get; set; }
         public List<int> ids { get; set; }
     }

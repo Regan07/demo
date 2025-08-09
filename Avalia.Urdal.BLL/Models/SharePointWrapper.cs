@@ -478,6 +478,11 @@ namespace Avalia.Urdal.BLL.Models
         public string RefreshToken { get; set; }
     }
 
+    public class SharepointUpdateImageRequest
+    {
+        public string SharepointId { get; set; }
+        public string Base64 { get; set; }
+    }
     public enum SharePointFieldType
     {
         Invalid = 0,

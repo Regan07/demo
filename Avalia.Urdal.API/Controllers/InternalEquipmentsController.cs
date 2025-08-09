@@ -511,6 +511,13 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@nextVisitTo", paginationRequest.To_Date != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.To_Date) : "9999-01-01 00:00:00");//"9999-01-01 00:00:00"
             parameters.Add("@status", paginationRequest.Status);
 
+            var typeIds = string.Empty;
+            if (paginationRequest.Type_Ids != null && paginationRequest.Type_Ids.Count > 0)
+            {
+                typeIds = JsonConvert.SerializeObject(paginationRequest.Type_Ids);
+            }
+            parameters.Add("@typeIds", typeIds);
+
             var responsibleIds = string.Empty;
             if (paginationRequest.ResponsibleIds != null && paginationRequest.ResponsibleIds.Count > 0)
             {

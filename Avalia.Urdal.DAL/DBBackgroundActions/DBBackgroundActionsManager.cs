@@ -44,6 +44,9 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
 
             //equipment pagination handling
             DoEquipmentPaginationView(dbName, connectionStringId, obj, dbOperationType);
+
+            // report table update
+            await DoWrepOrderTotalsUpdate(dbName, connectionStringId, obj, dbOperationType);
         }
 
         public void DoDBAuditLogs<T>(string dbName, string connectionStringId, int userId, T oldObject, T newObject)
@@ -191,6 +194,7 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
             }
         }
 
+
         private void DoEquipmentPaginationView<T>(string dbName, string connectionStringId, T obj, char dbOperationType)
         {
             EquipmentDBActionsServices equipmentDBActionsServices = new EquipmentDBActionsServices(_configuration, _connectionStringProvider);
@@ -226,6 +230,40 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
             }
         }
 
+        private async Task DoWrepOrderTotalsUpdate<T>(string dbName, string connectionStringId, T obj, char dbOperationType)
+        {
+            if (dbOperationType == DBOperationTypeEnum.INSERT || dbOperationType == DBOperationTypeEnum.UPDATE)
+            {
+                IOrderDBActionsServices orderDBActionsServices = new OrderDBActionsServices(_configuration, _connectionStringProvider);
+                var typeName = typeof(T).Name;
+                if (typeName == nameof(DAL.Models.Order) || typeName == nameof(DAL.Models.OrderOverview))
+                {
+                    int orderId = 0;
+                    if (typeName == nameof(DAL.Models.Order))
+                    {
+                    orderId = GetIntPropertyValue(obj, nameof(DAL.Models.Order.Id));
+                    }
+                    else if (typeName == nameof(DAL.Models.OrderOverview))
+                    {
+                    orderId = GetIntPropertyValue(obj, nameof(DAL.Models.OrderOverview.Order_Id));
+                    }
+
+                    if (orderId != 0)
+                    {
+                        IDatabase cache = _redisConnectionManager.GetDatabase();
+                        string keyName = $"DoWrepOrderTotalsUpdate_{orderId}";
+                        keyName = constructKeyName(dbName, keyName);
+                        var keyExists = await cache.KeyExistsAsync(keyName);
+                        if (!keyExists)
+                        {
+                            Hangfire.BackgroundJob.Enqueue(() => orderDBActionsServices.UpdateWRepOrderTotals(dbName, connectionStringId, orderId));
+                            await cache.StringSetAsync(keyName, true, TimeSpan.FromSeconds(12));
+                        }
+                    }
+                }
+            }
+        }
+        
         private int GetIntPropertyValue<T>(T obj, string propertyName)
         {
             var propertyInfo = typeof(T).GetProperty(propertyName);

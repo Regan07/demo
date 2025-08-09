@@ -78,6 +78,7 @@ namespace Avalia.Urdal.DAL.Interfaces
         // Task<IEnumerable<OrderPaginationModel>> GetMyProjectsWithGlobalState(DynamicParameters parameters);
         Task<IEnumerable<OrderPaginationModel>> GetOrders(DynamicParameters parameters);
         Task<IEnumerable<OrderPaginationModelWithCompleted>> GetMyOrdersIncludingCompleted(DynamicParameters parameters);
+        Task<IEnumerable<CustomerOverviewModel>> GetCustomerOrderOverviewView(DynamicParameters parameters, bool include_package_content = false);
         Task<IEnumerable<OrderOverviewViewModel>> GetOrderOverviewView(DynamicParameters parameters, bool include_package_content = false);
         Task<IEnumerable<OfferOrderOverviewViewModel>> GetOfferOverviewView(DynamicParameters parameters, bool include_package_content = false);
         Task<IEnumerable<CustomerRelateBuildingModel>> GetCustomerRelateBuildings(DynamicParameters parameters);
@@ -116,6 +117,7 @@ namespace Avalia.Urdal.DAL.Interfaces
 
         Task<IEnumerable<DTO_OrderOverviewSimplifiedModelForStockListPage>> GetOrderOverviewForStockListPage(List<int> productIds = null, List<int> warehouseIds = null, List<int> locationIds = null);
         Task<IEnumerable<EquipmentInspectionDetailViewModel>> ReadEquipmentInspectionDetails(int equipmentId);
+        // Task<IEnumerable<int>> FilterEquipmentInspectionDetails(DynamicParameters parameters);
 
         #region WarehouseProcedures
 
@@ -134,6 +136,7 @@ namespace Avalia.Urdal.DAL.Interfaces
         Task<int> GetPaginateStocksCount(DynamicParameters parameters);
 
         Task<IEnumerable<ProductSearchModel>> SearchForProduct(DynamicParameters parameters);
+        Task<IEnumerable<ProductSearchModel>> SearchForProductSimplified(DynamicParameters parameters);
         Task<IEnumerable<ProductSearchModel>> SearchForProductBySupplier(DynamicParameters parameters);
         Task<IEnumerable<ProductWithSupplierModel>> SearchProductWithSupplier(DynamicParameters parameters);
         Task<ProductWrapper> GetProductInformation(DynamicParameters parameters);
@@ -206,5 +209,7 @@ namespace Avalia.Urdal.DAL.Interfaces
         Task<List<ProductStockSummary>> GetTotalStockByProduct(List<int> productIds);
         Task<int> UpsertOrderForShopify(long shopifyId, int orderNumber);
         Task<int> UpsertCustomerForShopify(long shopifyId);
+        Task<IEnumerable<EquipmentWithLastInspectionReportResult>> GetEquipmentWithLastInspectionReport(DynamicParameters parameters);
+        Task<IEnumerable<InspectionReportResult>> GetInspectionReport(DynamicParameters parameters);
     }
 }

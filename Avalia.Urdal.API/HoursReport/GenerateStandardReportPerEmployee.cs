@@ -541,25 +541,26 @@ namespace Avalia.Urdal.API.TimeSheetReportServices
                 ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("Rapport");
 
                 int row = 0;
-                if (!string.IsNullOrEmpty(reportLogoUrl))
-                {
-                    var imagePath = await CommonHelper.SaveImageFromUrl(reportLogoUrl);
+                //if (!string.IsNullOrEmpty(reportLogoUrl))
+                //{
+                //    var imagePath = await CommonHelper.SaveImageFromUrl(reportLogoUrl);
 
-                    if (File.Exists(imagePath))
-                    {
-                        var fileInfo = new FileInfo(imagePath);
-                        Image img = Image.FromFile(imagePath);
+                //    if (File.Exists(imagePath))
+                //    {
+                //        var fileInfo = new FileInfo(imagePath);
+                //        Image img = Image.FromFile(imagePath);
 
-                        decimal height = 100;
-                        decimal width = (img.Width / img.Height) * height;
-                        ExcelPicture pic = worksheet.Drawings.AddPicture("img", fileInfo);
+                //        decimal height = 100;
+                //        decimal width = (img.Width / img.Height) * height;
+                //        ExcelPicture pic = worksheet.Drawings.AddPicture("img", fileInfo);
 
-                        pic.AdjustPositionAndSize();
-                        pic.SetPosition(1, 1);
-                        pic.SetSize((int)width, (int)height);
-                        row = 5;
-                    }
-                }
+                //        pic.AdjustPositionAndSize();
+                //        pic.SetPosition(1, 1);
+                //
+                //        
+                //        row = 5;
+                //    }
+                //}
 
                 var created_at_transText = TranslationHelper.GetTextByTranslationKey("message.timer.dateCreated", lang, translations);
                 var updated_at_transText = TranslationHelper.GetTextByTranslationKey("message.timer.dateUpdated", lang, translations);
@@ -584,19 +585,20 @@ namespace Avalia.Urdal.API.TimeSheetReportServices
                 var updatedbyinitial_transText = TranslationHelper.GetTextByTranslationKey("message.timer.updated", lang, translations);
                 var invoicesetbyinitial_transText = TranslationHelper.GetTextByTranslationKey("message.timer.devInv", lang, translations);
 
+                bool isSingleEmployeeReport = records != null && records.Count == 1;
+
                 foreach (var item in records)
                 {
-                    //customer row
-                    row++;
-                    var projectCell = worksheet.Cells[$"A{row}:{_excelColumns[columns.Count - 1]}{row}"];
-                    projectCell.Merge = true;
-                    projectCell.Value = $"Kunde: {item.EmployeeName}";
-                    Color colFromHex = System.Drawing.ColorTranslator.FromHtml("#354759");
-                    Color textColFromHex = System.Drawing.ColorTranslator.FromHtml("#ffffff");
-                    projectCell.Style.Fill.PatternType = ExcelFillStyle.Solid;
-                    projectCell.Style.Fill.BackgroundColor.SetColor(colFromHex);
-                    projectCell.Style.Font.Color.SetColor(textColFromHex);
-
+                    ////Employee row
+                    //row++;
+                    //var projectCell = worksheet.Cells[$"A{row}:{_excelColumns[columns.Count - 1]}{row}"];
+                    //projectCell.Merge = true;
+                    //projectCell.Value = $"{employeename_transText}: {item.EmployeeName}";
+                    //Color colFromHex = ColorTranslator.FromHtml("#354759");
+                    //Color textColFromHex = ColorTranslator.FromHtml("#ffffff");
+                    //projectCell.Style.Fill.PatternType = ExcelFillStyle.Solid;
+                    //projectCell.Style.Fill.BackgroundColor.SetColor(colFromHex);
+                    //projectCell.Style.Font.Color.SetColor(textColFromHex);
 
                     decimal orderSum = 0;
                     decimal invoiceSum = 0;
@@ -788,6 +790,11 @@ namespace Avalia.Urdal.API.TimeSheetReportServices
                             object value = string.Empty;
                             switch (columns[i])
                             {
+                                case "employeename":
+                                    {
+                                        value = item.EmployeeName;
+                                    }
+                                    break;
                                 case "amount":
                                     {
                                         var totalAmount = Math.Round(order.Hours.Sum(x => x.Amount) ?? 0, 2, MidpointRounding.AwayFromZero);
@@ -833,6 +840,11 @@ namespace Avalia.Urdal.API.TimeSheetReportServices
                         object value = string.Empty;
                         switch (columns[i])
                         {
+                            case "employeename":
+                                {
+                                    value = item.EmployeeName;
+                                }
+                                break;
                             case "amount":
                                 {
                                     orderSum = Math.Round(orderSum, 2, MidpointRounding.AwayFromZero);
@@ -862,7 +874,7 @@ namespace Avalia.Urdal.API.TimeSheetReportServices
 
                 for (int i = 1; i <= columns.Count; i++)
                 {
-                    worksheet.Column(i).Width = 20;
+                    worksheet.Column(i).AutoFit();
                 }
                 package.Save(); //Save the workbook.
             }

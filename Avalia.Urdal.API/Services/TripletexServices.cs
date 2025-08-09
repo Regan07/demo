@@ -480,26 +480,54 @@ namespace Avalia.Urdal.API.Services
             string response = string.Empty;
             string url = tripletexConfiguration.Api_Url + "/customer";
 
-            if (tripletexCustomer.id == 0)
+            if (tripletexCustomer.supplierNumber > 0 && tripletexCustomer.customerNumber == 0)
             {
-                response = await MakePOSTORPUTRequest(url, _sessionToken, tripletexCustomer);
-            }
-            else
-            {
-                url = url + $"/{tripletexCustomer.id}";
-                var exists = await getExistTripletexCustomer(_sessionToken, url);
-
-                if (exists != null)
+                url = tripletexConfiguration.Api_Url + "/supplier";
+                var tripletexSupplier = _mapper.Map<TripletexSupplier>(tripletexCustomer);
+                if (tripletexSupplier.id == 0)
                 {
-                    response = await MakePOSTORPUTRequest(url, _sessionToken, tripletexCustomer, true);
+                    response = await MakePOSTORPUTRequest(url, _sessionToken, tripletexSupplier);
                 }
                 else
                 {
-                    url = tripletexConfiguration.Api_Url + "/customer";
-                    //need to handle this
-                }
+                    url = url + $"/{tripletexSupplier.id}";
+                    var exists = await getExistTripletexCustomer(_sessionToken, url);
 
+                    if (exists != null)
+                    {
+                        response = await MakePOSTORPUTRequest(url, _sessionToken, tripletexSupplier, true);
+                    }
+                    else
+                    {
+                        url = tripletexConfiguration.Api_Url + "/customer";
+                        //need to handle this
+                    }
+                }
             }
+            else
+            {
+                if (tripletexCustomer.id == 0)
+                {
+                    response = await MakePOSTORPUTRequest(url, _sessionToken, tripletexCustomer);
+                }
+                else
+                {
+                    url = url + $"/{tripletexCustomer.id}";
+                    var exists = await getExistTripletexCustomer(_sessionToken, url);
+
+                    if (exists != null)
+                    {
+                        response = await MakePOSTORPUTRequest(url, _sessionToken, tripletexCustomer, true);
+                    }
+                    else
+                    {
+                        url = tripletexConfiguration.Api_Url + "/customer";
+                        //need to handle this
+                    }
+                }
+            }
+
+            
             var tripleTexResponseObj = JsonConvert.DeserializeObject<TripletexResponse<TripletexCustomer>>(response);
             if (tripleTexResponseObj != null && tripleTexResponseObj.value != null)
             {
@@ -562,6 +590,57 @@ namespace Avalia.Urdal.API.Services
                     if (existingTripletexObj != null)
                     {
                         tripletexCustomer = existingTripletexObj;
+
+                        try
+                        {
+                            //read all the addresses from tripletex and set them
+                            if (tripletexCustomer.physicalAddress != null && tripletexCustomer.physicalAddress.id != 0)
+                            {
+                                var addressResponse = await getEntity<TripletexCustomerAddress>(tripletexCustomer.physicalAddress.url);
+                                if (addressResponse != null && addressResponse.value != null)
+                                {
+                                    tripletexCustomer.physicalAddress = addressResponse.value;
+                                }
+                            }
+                        }
+                        catch
+                        {
+                            
+                        }
+
+                        try
+                        {
+                            //read the postal address from tripletex
+                            if (tripletexCustomer.postalAddress != null && tripletexCustomer.postalAddress.id != 0)
+                            {
+                                var addressResponse = await getEntity<TripletexCustomerAddress>(tripletexCustomer.postalAddress.url);
+                                if (addressResponse != null && addressResponse.value != null)
+                                {
+                                    tripletexCustomer.postalAddress = addressResponse.value;
+                                }
+                            }
+                        }
+                        catch
+                        {
+                            
+                        }
+
+                        try
+                        {
+                            //read the delivery address from tripletex
+                            if (tripletexCustomer.deliveryAddress != null && tripletexCustomer.deliveryAddress.id != 0)
+                            {
+                                var addressResponse = await getEntity<TripletexCustomerAddress>(tripletexCustomer.deliveryAddress.url);
+                                if (addressResponse != null && addressResponse.value != null)
+                                {
+                                    tripletexCustomer.deliveryAddress = addressResponse.value;
+                                }
+                            }
+                        }
+                        catch
+                        {
+                            
+                        }
                     }
                     tripletexCustomer.id = id;
                 }
@@ -601,11 +680,16 @@ namespace Avalia.Urdal.API.Services
             }
             else
             {
-                tripletexCustomer.isInactive = false;
+                tripletexCustomer.isInactive = true;
             }
             //if (tripletexCustomer.isCustomer)
             // {
             tripletexCustomer.customerNumber = customer.Custom_Number ?? 0;
+            if (tripletexCustomer.isSupplier && tripletexCustomer.isCustomer == false)
+            {
+                tripletexCustomer.customerNumber = 0;
+                tripletexCustomer.supplierNumber = customer.Custom_Number ?? 0;
+            }
             //tripletexCustomer.supplierNumber = (int)customer.Custom_Number + 50000;
 
             //setting only the customernumber to avoid validation issues
@@ -626,7 +710,8 @@ namespace Avalia.Urdal.API.Services
                     var addressObj = contactAddresses.FirstOrDefault(x => x.Type == Constants.CUSTOMER_VISITING_ADDRESS);
                     if (addressObj != null)
                     {
-                        var physicalAddress = new TripletexCustomerAddress();
+                        var physicalAddress = tripletexCustomer.physicalAddress;
+                        if (physicalAddress == null) physicalAddress = new TripletexCustomerAddress();
                         physicalAddress.addressLine1 = addressObj.Address1;
                         physicalAddress.addressLine2 = addressObj.Address2;
                         physicalAddress.city = addressObj.City;
@@ -641,7 +726,8 @@ namespace Avalia.Urdal.API.Services
                     var addressObj = contactAddresses.FirstOrDefault(x => x.Type == Constants.CUSTOMER_POSTAL_ADDRESS);
                     if (addressObj != null)
                     {
-                        var postalAddress = new TripletexCustomerAddress();
+                        var postalAddress = tripletexCustomer.postalAddress;
+                        if (postalAddress == null) postalAddress = new TripletexCustomerAddress();
                         postalAddress.addressLine1 = addressObj.Address1;
                         postalAddress.addressLine2 = addressObj.Address2;
                         postalAddress.city = addressObj.City;

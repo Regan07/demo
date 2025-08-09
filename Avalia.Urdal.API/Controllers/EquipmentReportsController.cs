@@ -20,6 +20,7 @@ using Newtonsoft.Json;
 using Avalia.Urdal.API.Services;
 using Spire.Presentation.Charts;
 using OfficeOpenXml.FormulaParsing.Excel.Functions.Text;
+using OfficeOpenXml.FormulaParsing.Excel.Functions.RefAndLookup;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -176,6 +177,22 @@ namespace Avalia.Urdal.API.Controllers
                 }
             }
             return new List<ClitaChartData>();
+        }
+
+        [HttpPost]
+        [Route("get_with_lastinspection_report")]
+        public async Task<IEnumerable<EquipmentWithLastInspectionReportResult>> GetWithLastInspectionReport(EquipmentWithLastInspectionReportFilter filter)
+        {
+            return await _equipmentReportServices.GetEquipmentWithLastInspectionReports(filter);
+        }
+
+        [HttpPost]
+        [Route("get_with_lastinspection_report_excel")]
+        public async Task<string> GetWithLastInspectionReportAsExcel(EquipmentWithLastInspectionReportFilter filter)
+        {
+            var data = await _equipmentReportServices.GetEquipmentWithLastInspectionReports(filter);
+            string filePath = await _equipmentReportServices.GetEquipmentWithLastInspectionReportsAsXlsx(data);
+            return Path.GetFileName(filePath);
         }
 
         private async Task<ClitaDefaultValue> getChecklistFormData(string formId)

@@ -1418,6 +1418,23 @@ namespace Avalia.Urdal.API.Services
             return _fileData;
         }
 
+        public async Task<Stream> FileToStream(string id)
+        {
+            var init = await initialize();
+
+            // Get the file metadata (optional, if you need filename)
+            var item = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[id].Request().GetAsync();
+            if (item == null) return null;
+
+            // Get the file content as stream directly from SharePoint
+            var itemContent = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[id].Content.Request().GetAsync();
+
+            // Re-fetch stream since CopyToAsync will consume the original stream
+            itemContent.Seek(0, SeekOrigin.Begin); // Reset stream position
+
+            return itemContent; // Return the stream for direct use
+        }
+
         public async Task<SharePointDocument> UploadFileVersion(string document_id, string filePath, Dictionary<string, object> properties)
         {
             if (properties == null)
