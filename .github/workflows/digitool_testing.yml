@@ -23,7 +23,7 @@ jobs:
     - name: dotnet publish 
       run: |
         dotnet publish -c Release
-
+        
     - name: Deploy to IIS on Avalia .17
       run: |
         $envFile = 'appsettings.DigitoolTesting.json'
@@ -31,15 +31,45 @@ jobs:
         $buildPath = '.\Avalia.Urdal.API\bin\Release\net6.0\publish\'
         $finalAppSettingsPath = "$buildPath\appsettings.json"
 
-        # Load and merge secrets into appsettings
-        $appsettings = Get-Content "$buildPath\$envFile" | ConvertFrom-Json
-        $secrets = Get-Content $secretFile | ConvertFrom-Json
-
-        foreach ($key in $secrets.PSObject.Properties.Name) {
-            $appsettings.$key = $secrets.$key
+        # Load JSON as hashtables (PowerShell 7+) or convert for 5.1
+        $isPwsh7 = $PSVersionTable.PSVersion.Major -ge 7
+        if ($isPwsh7) {
+          $appsettings = Get-Content "$buildPath\$envFile" -Raw | ConvertFrom-Json -AsHashtable
+          $secrets     = Get-Content $secretFile -Raw | ConvertFrom-Json -AsHashtable
+        } else {
+          function To-Hashtable($obj) {
+            if ($null -eq $obj) { return $null }
+            if ($obj -is [hashtable]) { return $obj }
+            if ($obj -is [pscustomobject]) {
+              $h = @{}
+              foreach ($p in $obj.PSObject.Properties) { $h[$p.Name] = To-Hashtable $p.Value }
+              return $h
+            }
+            if ($obj -is [System.Collections.IEnumerable] -and -not ($obj -is [string])) {
+              return @($obj | ForEach-Object { To-Hashtable $_ })
+            }
+            return $obj
+          }
+          $appsettings = To-Hashtable (Get-Content "$buildPath\$envFile" -Raw | ConvertFrom-Json)
+          $secrets     = To-Hashtable (Get-Content $secretFile -Raw | ConvertFrom-Json)
         }
 
-        $appsettings | ConvertTo-Json -Depth 10 | Out-File $finalAppSettingsPath -Encoding utf8
+        function Merge-Hashtable([hashtable]$base, [hashtable]$overlay) {
+          foreach ($k in $overlay.Keys) {
+            $ov = $overlay[$k]
+            if ($base.ContainsKey($k) -and ($base[$k] -is [hashtable]) -and ($ov -is [hashtable])) {
+              Merge-Hashtable -base $base[$k] -overlay $ov
+            } else {
+              $base[$k] = $ov
+            }
+          }
+          return $base
+        }
+
+        # Deep-merge secrets into appsettings (preserves existing keys)
+        $merged = Merge-Hashtable $appsettings $secrets
+
+        $merged | ConvertTo-Json -Depth 100 | Out-File $finalAppSettingsPath -Encoding utf8
 
         # Define paths
         $migrationFilesPath = '.\Avalia.Urdal.API\Migrations\'
@@ -53,12 +83,10 @@ jobs:
         $pathToAppAdminMigrations = "$pathToApp\AdminMigrations"
         $pathToAppLanguageMigrations = "$pathToApp\LanguageMigrations"
 
-        # Bring app offline
         Remove-Item -Path $pathToApp\app_offline.htm -ErrorAction Ignore
         New-Item -Path $pathToApp -Name "app_offline.htm" -ItemType "file"
         Start-Sleep -s 10
 
-        # Deploy files
         $exclude = @('*.json','*.config','*.sql')
         Copy-Item -Path $buildPath\* -Destination $pathToApp -Exclude $exclude -Recurse -Force
         Copy-Item -Path $migrationFilesPath\* -Destination $pathToAppMigrations -Recurse -Force
@@ -66,10 +94,8 @@ jobs:
         Copy-Item -Path $adminMigrationFilesPath\* -Destination $pathToAppAdminMigrations -Recurse -Force
         Copy-Item -Path $languageMigrationFilesPath\* -Destination $pathToAppLanguageMigrations -Recurse -Force
 
-        # Copy merged appsettings and runtime files
         Copy-Item -Path $finalAppSettingsPath -Destination "$pathToApp\appsettings.json" -Force
         Copy-Item -Path "$buildPath\Avalia.Urdal.API.runtimeconfig.json" -Destination "$pathToApp\Avalia.Urdal.API.runtimeconfig.json" -Force
         Copy-Item -Path "$buildPath\Avalia.Urdal.API.deps.json" -Destination "$pathToApp\Avalia.Urdal.API.deps.json" -Force
 
-        # Bring app online
         Remove-Item -Path $pathToApp\app_offline.htm
