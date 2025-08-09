@@ -67,7 +67,11 @@ jobs:
           if ($isPwsh7) {
             $appsettingsObj | ConvertTo-Json -Depth 100 -EscapeHandling Default | Out-File $finalAppSettingsPath -Encoding utf8
           } else {
-            $appsettingsObj | ConvertTo-Json -Depth 100 | Out-File $finalAppSettingsPath -Encoding utf8
+            # PowerShell 5.1 lacks -EscapeHandling. Convert then unescape common HTML sequences.
+            $json = $appsettingsObj | ConvertTo-Json -Depth 100
+            # Unescape \u003c (<), \u003e (>), \u0026 (&) to preserve literals in secrets
+                $json = $json.Replace('\u003c','<').Replace('\u003e','>').Replace('\u0026','&')
+            $json | Out-File $finalAppSettingsPath -Encoding utf8
           }
 
           # Define paths
