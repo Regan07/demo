@@ -70,6 +70,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<ProductWorkFlow> _productWorkflowRepository;
         private readonly IDBRepository<Customer> _customerRepository;
         private readonly IDBRepository<RentalInvoiceIssue> _rentalInvoiceIssueRepository;
+        private readonly IDBRepository<OrderRentalApproval> _rentalApprovalRepository;
 
         private readonly IMapper _mapper;
         private readonly IConfiguration _configuration;
@@ -132,6 +133,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<ProductWorkFlow> productWorkflowRepository,
             IDBRepository<SystemConfiguration_V2> systemConfigV2Repository,
             IDBRepository<RentalInvoiceIssue> rentalInvoiceIssueRepository,
+            IDBRepository<OrderRentalApproval> rentalApprovalRepository,
             IOrderProductServices orderProductServices,
             ICertificateServices certificateServices
            )
@@ -184,6 +186,7 @@ namespace Avalia.Urdal.API.Services
             _systemConfigV2Repository = systemConfigV2Repository;
             _certificateServices = certificateServices;
             _rentalInvoiceIssueRepository = rentalInvoiceIssueRepository;
+            _rentalApprovalRepository = rentalApprovalRepository;
         }
 
         public async Task<Invoice> CreateInvoiceFromOrderOverview(int order_id, bool include_hours_and_products, List<int> specificOrderLines, bool isVipps, DateTime? invoiceDate = null)
@@ -1627,6 +1630,9 @@ namespace Avalia.Urdal.API.Services
                 //remove invoice rental issues if any
                 await ClearRentalInvoiceIssuesOnSucessfulInvoiceCreation(orderObj.Id);
 
+                //check if rental lines are invoiced or credited and update the rental approval record accordingly
+                await CheckIfRentalLinesAreInvoicedOrCreditedAndUpdateTheRentalApprovalRecordAccordingly(newObj);
+
                 if (newObj.Type == Constants.INVOICE_TYPE_INVOICE || newObj.Type == Constants.INVOICE_TYPE_VIPPS_INVOICE)
                 {
                     //so this invoice is newly created and completed now, so reduce the stocks now
@@ -1817,6 +1823,9 @@ namespace Avalia.Urdal.API.Services
 
                 //remove invoice rental issues if any
                 await ClearRentalInvoiceIssuesOnSucessfulInvoiceCreation(orderObj.Id);
+                
+                //check if rental lines are invoiced or credited and update the rental approval record accordingly
+                await CheckIfRentalLinesAreInvoicedOrCreditedAndUpdateTheRentalApprovalRecordAccordingly(newObj);
 
                 if (newObj.Type == Constants.INVOICE_TYPE_INVOICE || newObj.Type == Constants.INVOICE_TYPE_VIPPS_INVOICE)
                 {
@@ -4342,6 +4351,34 @@ namespace Avalia.Urdal.API.Services
                 foreach (var issue in rentalIssues)
                 {
                     await _rentalInvoiceIssueRepository.Delete(issue);
+                }
+            }
+        }
+
+        public async Task CheckIfRentalLinesAreInvoicedOrCreditedAndUpdateTheRentalApprovalRecordAccordingly(Invoice invoice)
+        {
+            if (invoice.Status == Constants.INVOICE_STATUS_COMPLETED)
+            {
+                //read orderoverviews with invoiceid and check if any has rentalequipmentid set, if yes take the uninvoiced rentalapprovals and set them as invoiced
+                var orderOverviews = await _orderOverviewRepository.GetMultipleWithProjection<DTO_OrderOverviewSimplifiedModelWithQtyAndCostAndSumExVatWithRentalId>(x => x.Invoice_Id == invoice.Id && x.EquipmentRentalId != null);
+                if (orderOverviews != null && orderOverviews.Count() > 0)
+                {
+                    var rentalEquipmentIds = orderOverviews.Select(x => x.EquipmentRentalId).Distinct().ToList();
+                    var rentalApprovals = await _rentalApprovalRepository.GetMultiple(x => rentalEquipmentIds.Contains(x.OrderRentalEquipmentId) 
+                                                                && x.IsApproved && (x.IsInvoiced == null || x.IsInvoiced == false));
+                    foreach (var approval in rentalApprovals)
+                    {
+                        if (invoice.Type == Constants.INVOICE_TYPE_INVOICE)
+                        {
+                            approval.IsInvoiced = true;
+                        }
+                        else if (invoice.Type == Constants.INVOICE_TYPE_CREDITNOTE)
+                        {
+                            approval.IsInvoiced = false;
+                        }
+
+                        await _rentalApprovalRepository.Update(approval);
+                    }
                 }
             }
         }
