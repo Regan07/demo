@@ -37,7 +37,7 @@ jobs:
         $secretsObj     = Get-Content $secretFile -Raw | ConvertFrom-Json
 
         # In-place deep merge that preserves original key order (updates existing keys, appends new ones)
-        function Update-JsonObject {
+    function Update-JsonObject {
           param([psobject]$Target, [psobject]$Overlay)
           if ($null -eq $Overlay) { return }
           foreach ($p in $Overlay.PSObject.Properties) {
@@ -45,9 +45,10 @@ jobs:
             $ov   = $p.Value
             $tp   = $Target.PSObject.Properties[$name]
             if ($tp) {
-              # Recurse if both values are objects (and not arrays)
-              $isObj = { param($v) ($v -is [psobject]) -and -not ($v -is [array]) }
-              if (& $isObj $tp.Value -and & $isObj $ov) {
+      # Recurse if both values are objects (and not arrays)
+      $tpIsObj = ($tp.Value -is [psobject]) -and -not ($tp.Value -is [array])
+      $ovIsObj = ($ov       -is [psobject]) -and -not ($ov       -is [array])
+      if ($tpIsObj -and $ovIsObj) {
                 Update-JsonObject -Target $tp.Value -Overlay $ov
               } else {
                 $Target.$name = $ov
