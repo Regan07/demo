@@ -23,6 +23,7 @@ BEGIN
     SET @minCreatedOn = '2025-01-01';
 
     SELECT  
+      Final_raw_data.Order_Id as Id,
       Final_raw_data.Number AS Number,
       ISNULL(Department.Name, '') AS OrderDepartment, -- this one will be Department when it is available
       ISNULL(U.Name, '') AS ProjectLeader,
