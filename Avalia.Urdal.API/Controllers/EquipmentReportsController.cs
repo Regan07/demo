@@ -36,13 +36,15 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<EquipmentChecklist> _equipmentChecklistRepository;
         private readonly IChecklistApiConfiguration _checklistApiConfiguration;
         private readonly IChecklistApiServices _checklistApiServices;
+        private readonly IMailServices _mailServices;
         public EquipmentReportsController(
             IConfiguration configuration,
             ISmtpMailboxServices smtpMailboxServices,
             IEquipmentReportServices equipmentReportServices,
             IChecklistApiConfiguration checklistApiConfiguration,
             IChecklistApiServices checklistApiServices,
-            IDBRepository<EquipmentChecklist> equipmentChecklistRepository)
+            IDBRepository<EquipmentChecklist> equipmentChecklistRepository,
+            IMailServices mailServices)
         {
             _configuration = configuration;
             _smtpMailboxServices = smtpMailboxServices;
@@ -50,6 +52,7 @@ namespace Avalia.Urdal.API.Controllers
             _checklistApiConfiguration = checklistApiConfiguration;
             _checklistApiServices = checklistApiServices;
             _equipmentChecklistRepository = equipmentChecklistRepository;
+            _mailServices = mailServices;
         }
 
         [HttpPost]
@@ -93,7 +96,7 @@ namespace Avalia.Urdal.API.Controllers
             }
             
             var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
-            MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, $"{_configuration["SystemName"]} Timerrapport", string.Empty, attachments);
+            await _mailServices.SendMail(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, $"{_configuration["SystemName"]} Timerrapport", string.Empty, attachments);
             return true;
         }
 
@@ -410,7 +413,7 @@ namespace Avalia.Urdal.API.Controllers
                 attachments.Add(attachment2);
             }
             var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
-            MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, $"{_configuration["SystemName"]} Timerrapport", string.Empty, attachments);
+            await _mailServices.SendMail(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, $"{_configuration["SystemName"]} Timerrapport", string.Empty, attachments);
             return true;
         }
 
@@ -449,7 +452,7 @@ namespace Avalia.Urdal.API.Controllers
                 attachments.Add(attachment2);
             }
             var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
-            MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, $"{_configuration["SystemName"]} Timerrapport", string.Empty, attachments);
+            await _mailServices.SendMail(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, $"{_configuration["SystemName"]} Timerrapport", string.Empty, attachments);
             return true;
         }
 

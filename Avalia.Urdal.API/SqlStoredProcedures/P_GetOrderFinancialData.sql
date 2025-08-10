@@ -6,7 +6,8 @@
     @orderdepartment_ids varchar(max) = '',
 	@order_numbers varchar(max) = '',
 	@customerIds varchar(max) = '',
-	@projectLeadIds varchar(max) = '' 
+  @projectLeadIds varchar(max) = '',
+  @minCreatedOn date = NULL 
 AS
 BEGIN
     -- SET NOCOUNT ON added to prevent extra result sets from
@@ -15,6 +16,11 @@ BEGIN
     IF @filterdate IS NULL
      SET @filterdate = GETDATE()
 	SET @margin = ROUND(1 - @margin/100,2)
+
+  -- Tenant-specific default: for NOSO databases, only include orders created on/after 2025-01-01
+  DECLARE @db sysname = DB_NAME();
+  IF @minCreatedOn IS NULL AND LOWER(@db) = 'digitool_nosoas_no'
+    SET @minCreatedOn = '2025-01-01';
 
     SELECT  
       Final_raw_data.Number AS Number,
@@ -149,7 +155,8 @@ BEGIN
       ON OH1.OrderId = LatestOH.OrderId 
 			AND OH1.UpdatedOn = LatestOH.MaxUpdatedOn
 		       ) OH
-      ON OH.OrderId = O1.Id
+  ON OH.OrderId = O1.Id
+  WHERE (@minCreatedOn IS NULL OR O1.Created_On >= @minCreatedOn)
        ) O
      ON O.id = raw_data.Order_Id
      GROUP BY [Order_Id], O.Number, O.Name, O.CustomerId, O.Status, O.[Type_Id], O.CurrentStatus, O.DepartmentId, O.ProjectLead_Id, O.PowerOfficeDepartmentCodeId--, CurrencyId
