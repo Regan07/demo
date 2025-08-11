@@ -1905,7 +1905,10 @@ namespace Avalia.Urdal.API.Services
                 IShopifyFixedPriceFromDiscountMatrixHangfireServices _shopifyFixedPriceServices = new ShopifyFixedPriceFromDiscountMatrixHangfireServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _logger);
                 foreach (var batch in batchedProductIds)
                 {
-                    Hangfire.BackgroundJob.Enqueue(() => _shopifyFixedPriceServices.AddOrUpdateProductsToCatalog(dbName, batch));
+                    new Hangfire.BackgroundJobClient().Create(
+                        Hangfire.Common.Job.FromExpression(() => _shopifyFixedPriceServices.AddOrUpdateProductsToCatalog(dbName, batch)),
+                        new Hangfire.States.EnqueuedState("critical")
+                    );
                 }
             }
             return true;
@@ -1932,7 +1935,10 @@ namespace Avalia.Urdal.API.Services
                     IShopifyFixedPriceFromDiscountMatrixHangfireServices _shopifyFixedPriceServices = new ShopifyFixedPriceFromDiscountMatrixHangfireServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _logger);
                     foreach (var batch in batchedProductIds)
                     {
-                        Hangfire.BackgroundJob.Enqueue(() => _shopifyFixedPriceServices.AddOrUpdateProductsToCatalog(dbName, batch));
+                        new Hangfire.BackgroundJobClient().Create(
+                            Hangfire.Common.Job.FromExpression(() => _shopifyFixedPriceServices.AddOrUpdateProductsToCatalog(dbName, batch)),
+                            new Hangfire.States.EnqueuedState("critical")
+                        );
                     }
 
 

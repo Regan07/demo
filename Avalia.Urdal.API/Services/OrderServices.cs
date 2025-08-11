@@ -3668,7 +3668,10 @@ namespace Avalia.Urdal.API.Services
 
                                         if (action == Constants.SMS_SETTING_NOTIFY_AT_ORDER_CREATION || !creationSmsSentAlready)
                                         {
-                                            var jobId = Hangfire.BackgroundJob.Enqueue(() => _notificationHangfireServices.SendOrderNotification(dbName, order.Id, setting.Id));
+                                            var jobId = new Hangfire.BackgroundJobClient().Create(
+                                                Hangfire.Common.Job.FromExpression(() => _notificationHangfireServices.SendOrderNotification(dbName, order.Id, setting.Id)),
+                                                new Hangfire.States.EnqueuedState("critical")
+                                            );
                                         }
                                     }
                                     break;
@@ -3693,7 +3696,10 @@ namespace Avalia.Urdal.API.Services
                                                     || oldStartAt != newStartAt
                                                     || oldEndAt != newEndAt)
                                             {
-                                                var jobId = Hangfire.BackgroundJob.Enqueue(() => _notificationHangfireServices.SendOrderNotification(dbName, order.Id, setting.Id));
+                                                var jobId = new Hangfire.BackgroundJobClient().Create(
+                                                    Hangfire.Common.Job.FromExpression(() => _notificationHangfireServices.SendOrderNotification(dbName, order.Id, setting.Id)),
+                                                    new Hangfire.States.EnqueuedState("critical")
+                                                );
                                                 // await sendSmsNotficationForSmsSetting(order, setting);
                                             }
                                         }
