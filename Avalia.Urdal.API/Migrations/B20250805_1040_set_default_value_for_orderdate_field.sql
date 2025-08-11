@@ -1,0 +1,1 @@
+Update FieldCustomization Set FieldType = 'date' Where Module = 'order' and Type = 'field' and FieldName = 'orderdate';
