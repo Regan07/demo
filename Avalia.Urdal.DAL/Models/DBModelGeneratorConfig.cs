@@ -1817,6 +1817,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? CurrencyAutoUpdate { get; set; }
         public virtual bool? CurrencyDoNotRound { get; set; }
         public virtual bool? OrderCopyFixedPriceLine { get; set; }
+        public virtual bool? ShowUserExpertise { get; set; }
     }
 
     /// <summary>
