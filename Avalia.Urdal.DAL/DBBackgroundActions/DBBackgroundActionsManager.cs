@@ -57,7 +57,10 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
                 if (recordId > 0)
                 {
                     IDBAuditLogServices dBAuditLogServices = new DBAuditLogServices(_configuration, _connectionStringProvider);
-                    Hangfire.BackgroundJob.Enqueue(() => dBAuditLogServices.InsertDBAuditLogs<T>(dbName, connectionStringId, userId, recordId, oldObject, newObject));
+                    new Hangfire.BackgroundJobClient().Create(
+                        Hangfire.Common.Job.FromExpression(() => dBAuditLogServices.InsertDBAuditLogs<T>(dbName, connectionStringId, userId, recordId, oldObject, newObject)),
+                        new Hangfire.States.EnqueuedState("critical")
+                    );
                 }
             }
         }
@@ -77,7 +80,10 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
                             DateTime dateVal = GetDateTimePropertyValue(obj, nameof(ProductStockHistory.ReceivedDate));
                             if (historyId != 0 && productId != 0)
                             {
-                                Hangfire.BackgroundJob.Enqueue(() => stockDBActionsServices.AddStockTransaction(dbName, connectionStringId, productId, dateVal));
+                                new Hangfire.BackgroundJobClient().Create(
+                                    Hangfire.Common.Job.FromExpression(() => stockDBActionsServices.AddStockTransaction(dbName, connectionStringId, productId, dateVal)),
+                                    new Hangfire.States.EnqueuedState("critical")
+                                );
                             }
                         }
                         break;
@@ -126,14 +132,20 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
 
                             {
                                 //update project status!
-                                Hangfire.BackgroundJob.Enqueue(() => orderDBActionsServices.UpdateProjectStatusWhenOrderStatusIsUpdated(dbName, connectionStringId, orderId));
+                                new Hangfire.BackgroundJobClient().Create(
+                                    Hangfire.Common.Job.FromExpression(() => orderDBActionsServices.UpdateProjectStatusWhenOrderStatusIsUpdated(dbName, connectionStringId, orderId)),
+                                    new Hangfire.States.EnqueuedState("critical")
+                                );
                             }
 
                             int orderStatus = GetIntPropertyValue(obj, nameof(DAL.Models.Order.Status));
                             if (orderStatus == 5) // invoiced
                             {
                                 // update invoiced
-                                Hangfire.BackgroundJob.Enqueue(() => orderDBActionsServices.UpdateUnInvoicedRowsCountWhenOrderOverviewModified(dbName, connectionStringId, orderId));
+                                new Hangfire.BackgroundJobClient().Create(
+                                    Hangfire.Common.Job.FromExpression(() => orderDBActionsServices.UpdateUnInvoicedRowsCountWhenOrderOverviewModified(dbName, connectionStringId, orderId)),
+                                    new Hangfire.States.EnqueuedState("critical")
+                                );
                             }
                         }
                     }
@@ -221,7 +233,10 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
                         int record = GetIntPropertyValue(obj, nameof(DAL.Models.Equipment.Id));
                         if (record != 0)
                         {
-                            Hangfire.BackgroundJob.Enqueue(() => equipmentDBActionsServices.EquipmentPaginate_InsertChangeLogAndTriggerUpdateProcedure(record, typeof(T).Name, dbOperationType, connectionStringId, dbName));
+                            new Hangfire.BackgroundJobClient().Create(
+                                Hangfire.Common.Job.FromExpression(() => equipmentDBActionsServices.EquipmentPaginate_InsertChangeLogAndTriggerUpdateProcedure(record, typeof(T).Name, dbOperationType, connectionStringId, dbName)),
+                                new Hangfire.States.EnqueuedState("critical")
+                            );
                         }
                     }
                     break;
@@ -256,7 +271,10 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
                         var keyExists = await cache.KeyExistsAsync(keyName);
                         if (!keyExists)
                         {
-                            Hangfire.BackgroundJob.Enqueue(() => orderDBActionsServices.UpdateWRepOrderTotals(dbName, connectionStringId, orderId));
+                            new Hangfire.BackgroundJobClient().Create(
+                                Hangfire.Common.Job.FromExpression(() => orderDBActionsServices.UpdateWRepOrderTotals(dbName, connectionStringId, orderId)),
+                                new Hangfire.States.EnqueuedState("critical")
+                            );
                             await cache.StringSetAsync(keyName, true, TimeSpan.FromSeconds(12));
                         }
                     }

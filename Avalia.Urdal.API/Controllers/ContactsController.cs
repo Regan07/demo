@@ -327,7 +327,10 @@ namespace Avalia.Urdal.API.Controllers
                         {
                             //if more than 10 records were selected then process the sync in background
                             vismaContactSyncStatus.Status = "inprogress";
-                            Hangfire.BackgroundJob.Enqueue(() => vismaLakksHangfireServices.SyncContactsFromHangfire(authServices.GetDomain(), authServices.GetUserId(), contact_ids));
+                            new Hangfire.BackgroundJobClient().Create(
+                                Hangfire.Common.Job.FromExpression(() => vismaLakksHangfireServices.SyncContactsFromHangfire(authServices.GetDomain(), authServices.GetUserId(), contact_ids)),
+                                new Hangfire.States.EnqueuedState("low")
+                            );
                         }
                     }
                     else

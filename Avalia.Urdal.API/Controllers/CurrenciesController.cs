@@ -136,7 +136,10 @@ namespace Avalia.Urdal.API.Controllers
 
             if (update_all_prices)
             {
-                Hangfire.BackgroundJob.Enqueue(() => productHangfireServices.UpdateAllProductsOnCurrencyUpdate(newObj.Id, authServices.GetUserId(), authServices.GetDbName()));
+                new Hangfire.BackgroundJobClient().Create(
+                    Hangfire.Common.Job.FromExpression(() => productHangfireServices.UpdateAllProductsOnCurrencyUpdate(newObj.Id, authServices.GetUserId(), authServices.GetDbName())),
+                    new Hangfire.States.EnqueuedState("critical")
+                );
             }
 
             return newObj;
@@ -157,7 +160,10 @@ namespace Avalia.Urdal.API.Controllers
 
                 if (update_all_prices)
                 {
-                    Hangfire.BackgroundJob.Enqueue(() => productHangfireServices.UpdateAllProductsOnCurrencyUpdate(obj.Id, authServices.GetUserId(), authServices.GetDbName()));
+                    new Hangfire.BackgroundJobClient().Create(
+                        Hangfire.Common.Job.FromExpression(() => productHangfireServices.UpdateAllProductsOnCurrencyUpdate(obj.Id, authServices.GetUserId(), authServices.GetDbName())),
+                        new Hangfire.States.EnqueuedState("critical")
+                    );
                 }
 
                 newObj.Add(obj);
@@ -183,7 +189,10 @@ namespace Avalia.Urdal.API.Controllers
                     if ((oldObj.ValidFrom != newObj.ValidFrom)
                         || (oldObj.ExchangeRate != newObj.ExchangeRate))
                     {
-                        Hangfire.BackgroundJob.Enqueue(() => productHangfireServices.UpdateAllProductsOnCurrencyUpdate(newObj.Id, authServices.GetUserId(), authServices.GetDbName()));
+                        new Hangfire.BackgroundJobClient().Create(
+                            Hangfire.Common.Job.FromExpression(() => productHangfireServices.UpdateAllProductsOnCurrencyUpdate(newObj.Id, authServices.GetUserId(), authServices.GetDbName())),
+                            new Hangfire.States.EnqueuedState("critical")
+                        );
                     }
                 }
 

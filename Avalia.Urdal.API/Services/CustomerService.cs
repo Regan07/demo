@@ -578,7 +578,10 @@ namespace Avalia.Urdal.API.Services
         public void UpdateDiscountAndEarning(string moduleType)
         {
             var dbName = _authServices.GetDbName();
-            Hangfire.BackgroundJob.Enqueue(() => _customerHangfireServices.UpdateDiscountAndEarningWithHangfire(dbName, moduleType));
+            new Hangfire.BackgroundJobClient().Create(
+                Hangfire.Common.Job.FromExpression(() => _customerHangfireServices.UpdateDiscountAndEarningWithHangfire(dbName, moduleType)),
+                new Hangfire.States.EnqueuedState("critical")
+            );
         }
 
         
