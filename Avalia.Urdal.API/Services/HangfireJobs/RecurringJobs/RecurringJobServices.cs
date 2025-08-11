@@ -1,4 +1,5 @@
 ﻿using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
+using Avalia.Urdal.API.Services.HangfireJobs.Ticketing.Interfaces;
 
 namespace Avalia.Urdal.API.Services.HangfireJobs
 {
@@ -11,6 +12,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
         private readonly IEquipmentRecurringHangfireServices _equipmentRecurringHangfireServices;
         private readonly IProductsToBePickedHangfireServices _productsToBePickedHangfireServices;
         private readonly IOrderRecurringJobServices _orderRecurringJobServices;
+        private readonly ITicketHangfireServices _ticketingJobServices;
         private readonly ITimerRecurringJobServices _timerRecurringJobServices;
         private readonly IVismaSignRecurringJobServices _vismaSignRecurringJobServices;
         private readonly IUnimicroTokenServices _unimicroTokenServices;
@@ -22,6 +24,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                     IEquipmentRecurringHangfireServices equipmentRecurringHangfireServices,
                                     IProductsToBePickedHangfireServices productsToBePickedHangfireServices,
                                     IOrderRecurringJobServices orderRecurringJobServices,
+                                    ITicketHangfireServices ticketingJobServices,
                                     ITimerRecurringJobServices timerRecurringJobServices,
                                     IVismaSignRecurringJobServices vismaSignRecurringJobServices,
                                     IUnimicroTokenServices unimicroTokenServices)
@@ -33,6 +36,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             _equipmentRecurringHangfireServices = equipmentRecurringHangfireServices;
             _productsToBePickedHangfireServices = productsToBePickedHangfireServices;
             _orderRecurringJobServices = orderRecurringJobServices;
+            _ticketingJobServices = ticketingJobServices;
             _timerRecurringJobServices = timerRecurringJobServices;
             _vismaSignRecurringJobServices = vismaSignRecurringJobServices;
             _unimicroTokenServices = unimicroTokenServices;
@@ -98,6 +102,10 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             _productsToBePickedHangfireServices.AvailableStockNotificationViaHangfire();
         }
 
+        public void AutoRenewSubscriptionsAndTokens()
+        {
+            _ticketingJobServices.CreateGraphWebhookOutlookMail();
+        }
         public void CloseAllOpenTimerForAllTenants()
         {
             _timerRecurringJobServices.CloseAllOpenTimerForAllTenants();

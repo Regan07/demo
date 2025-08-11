@@ -126,6 +126,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IInspectionServices _inspectionServices;
         private readonly ISmsServices _smsServices;
         private readonly IMailHistoryTrackingServices _mailHistoryTrackingServices;
+        private readonly IMailServices _mailServices;
 
         private readonly IDBRepository<EquipmentServiceContract> _equipmentServiceContractRepository;
 
@@ -225,7 +226,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<PackingListItem> packingListItemRepository,
             IDBRepository<WarehouseLocation> locationsRepository,
             IMapper mapper,
-            IDBRepository<EquipmentServiceContract> equipmentServiceContractRepository)
+            IDBRepository<EquipmentServiceContract> equipmentServiceContractRepository,
+            IMailServices mailServices)
         {
             _checklistApiConfiguration = checklistApiConfiguration;
             _configuration = configuration;
@@ -323,6 +325,8 @@ namespace Avalia.Urdal.API.Services
             _packingListItemRepository = packingListItemRepository;
             _currencyRepository = currencyRepository;
             _orderNotificationBackgroundJobRepo = orderNotificationBackgroundJobRepo;
+            _mailServices = mailServices;
+
             _mapper = mapper;
             userId = _authServices.GetUserId();
             _equipmentServiceContractRepository = equipmentServiceContractRepository;
@@ -3757,8 +3761,8 @@ namespace Avalia.Urdal.API.Services
                             }
 
                         }
+                    }
                 }
-            }
         }
 
         public async Task ManageParticipantStates(Order order)
@@ -5808,7 +5812,7 @@ namespace Avalia.Urdal.API.Services
 
                             body = constructOrderUpdateNotificationContent(body, newOrderObj.Id);
 
-                            var mailId = await MailSender.SendMailByApiKey(_smtpConfiguration, _smtpConfiguration.From, new List<string>() { projectLeader.Email }, null, null, subject, body, null);
+                            var mailId = await _mailServices.SendMail(_smtpConfiguration, _smtpConfiguration.From, new List<string>() { projectLeader.Email }, null, null, subject, body, null, true);
                         }
                     }
                 }

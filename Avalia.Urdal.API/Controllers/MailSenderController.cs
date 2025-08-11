@@ -53,6 +53,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly ILeadService _leadService;
         private readonly IConfiguration _configuration;
         private readonly IOfferServices _offerService;
+        private readonly IMailServices _mailServices;
         public MailSenderController(IDBRepository<MailTemplate> dBRepository,
             IDBRepository<Lead> leadRepo,
             IDBRepository<Customer> customerRepository,
@@ -72,7 +73,8 @@ namespace Avalia.Urdal.API.Controllers
             IAuthServices authServices,
             ILeadService leadService,
             IConfiguration configuration,
-            IOfferServices offerService)
+            IOfferServices offerService,
+            IMailServices mailServices)
         {
             _dBRepository = dBRepository;
             _leadRepo = leadRepo;
@@ -94,6 +96,7 @@ namespace Avalia.Urdal.API.Controllers
             _configuration = configuration;
             _offerService = offerService;
             _invoiceRepo = invoiceRepo;
+            _mailServices = mailServices;
         }
 
         [HttpPost]
@@ -455,7 +458,7 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     foreach (string address in toAddress)
                     {
-                        var mailId = await MailSender.SendMailByApiKey(_smtpConfiguration, fromAddress, new List<string>() { address }, cc, bcc, share.Subject, getBody, attachments);
+                        var mailId = await _mailServices.SendMail(_smtpConfiguration, fromAddress, new List<string>() { address }, cc, bcc, share.Subject, getBody, attachments, true);
 
                         if (share.ModuleId > 0 && share.RecordId > 0)
                         {
@@ -466,7 +469,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
                 else
                 {
-                    var mailId = await MailSender.SendMailByApiKey(_smtpConfiguration, fromAddress, toAddress, cc, bcc, share.Subject, getBody, null);
+                    var mailId = await _mailServices.SendMail(_smtpConfiguration, fromAddress, toAddress, cc, bcc, share.Subject, getBody, null, true);
 
                     if (share.ModuleId > 0 && share.RecordId > 0)
                     {

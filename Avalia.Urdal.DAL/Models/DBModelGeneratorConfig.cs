@@ -990,6 +990,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? SendMonthlyExpenseReport { get; set; }
         public virtual DateTime? LastMonthlyExpenseReportSentAt { get; set; }
         public virtual string RecipientsMonthlyExpenseReport { get; set; }
+        public virtual bool? SendMailNotification { get; set; }
         public virtual bool? EquipmentSaveAsPrivateView { get; set; }
     }
 
@@ -1799,6 +1800,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? OrderCopyOptionFacilityAddress { get; set; }
         public virtual bool? OrderCopyOptionChecklist { get; set; }
         public virtual bool? OrderCopyOptionSetCost { get; set; }
+        public virtual string TicketTerm { get; set; }
+        public int? SyncInterval { get; set; }
         public virtual string InvoiceStralforsActionId { get; set; }
         public virtual bool? EnableTimeStamp { get; set; }
         public virtual bool? OrderCopyFixedPriceLine { get; set; }
@@ -3066,6 +3069,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? ServiceContractId { get; set; }
         public virtual int? DepartmentId { get; set; }
         public virtual int? FieldOfExpertiseId { get; set; }
+        public virtual int? TicketId { get; set; }
         public virtual string CustomerEmail { get; set; }
         public virtual string CustomerPhone { get; set; }
         public virtual string CustomerPhone_Dialcode { get; set; }
@@ -6480,6 +6484,7 @@ namespace Avalia.Urdal.DAL.Models
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Progress { get; set; }
         public virtual int? UnInvoicedRowsCount { get; set; }
+        public virtual int? TicketId { get; set; }
     }
 
     /// <summary>
@@ -9274,6 +9279,502 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int UserId { get; set; }
         public virtual int ProductId { get; set; }
 
+    }
+
+    /// <summary>
+    /// A class which represents the Ticket table.
+    /// </summary>
+    [Table("Ticket", Schema = "dbo")]
+    public class Ticket
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public int Id { get; set; }
+        public int? Number { get; set; }
+        public string MailId { get; set; }
+        public string Subject { get; set; }
+        public string MailBoxEmail { get; set; }
+        public int? MailboxId { get; set; }
+        public int? AssignedTo { get; set; }
+        public int? AssignedTo_Group { get; set; }
+        public int? Customer_Id { get; set; }
+        public int? Status { get; set; }
+        public int Priority { get; set; }
+        public int? Category_Id { get; set; }
+        public string Tags { get; set; }
+        public int? CreatedBy { get; set; }
+        public int? ModifiedBy { get; set; }
+        public bool? HasUnread { get; set; }
+        public bool? LastMailFromCustomer { get; set; }
+        public bool? Is_Task { get; set; }
+        public string BodyPreview { get; set; }
+        public string FromEmail { get; set; }
+        public bool HasAttachments { get; set; }
+        public string MailBody { get; set; }
+        public string OutlookConversationId { get; set; }
+        public string UniqueOutlookConversationId { get; set; }
+        public string ToEmail { get; set; }
+        public DateTime? LastRepliedOn { get; set; }
+        public DateTime? StatusLastChangedAt { get; set; }
+        public DateTime? StatusLastChangedNotifiedAt { get; set; }
+        public bool FromSupportForm { get; set; }
+        public string CustomFieldsData { get; set; }
+        public string LastReceviedMailId { get; set; }
+        public string ModuleRelations { get; set; }
+        public DateTime? Created_At { get; set; }
+        public DateTime? Modified_At { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the TicketStatus table.
+    /// </summary>
+    [Table("TicketStatus", Schema = "dbo")]
+    public class TicketStatus
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public int Id { get; set; }
+        public string Name { get; set; }
+        public int? Position { get; set; }
+        public bool IsActive { get; set; }
+        public string Color { get; set; }
+        public bool? IsDefault { get; set; }
+        public bool? IsOpen { get; set; }
+        public bool? CanClose { get; set; }
+        public bool CanReopen { get; set; }
+        public bool? CanReopenAllState { get; set; }
+        public bool Send_Auto_Reply { get; set; }
+        public string Auto_Reply { get; set; }
+        public int? DaysToNotifyStatusNotChanged { get; set; }
+        public string AutoReplySubject { get; set; }
+        public DateTime? Created_At { get; set; }
+        public DateTime? Modified_At { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the TicketPriority table.
+    /// </summary>
+    [Table("TicketPriority", Schema = "dbo")]
+    public class TicketPriority
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public int Id { get; set; }
+        public string Name { get; set; }
+        public int? Position { get; set; }
+        public bool IsActive { get; set; }
+        public string Color { get; set; }
+        public bool? IsDefault { get; set; }
+        public DateTime? Created_At { get; set; }
+        public DateTime? Modified_At { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the TicketCategory table.
+    /// </summary>
+    [Table("TicketCategory", Schema = "dbo")]
+    public class TicketCategory
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public int Id { get; set; }
+        public string Name { get; set; }
+        public int? Position { get; set; }
+        public bool IsActive { get; set; }
+        public bool? IsDefault { get; set; }
+        public DateTime? Created_At { get; set; }
+        public DateTime? Modified_At { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the TicketComment table.
+    /// </summary>
+    [Table("TicketComment", Schema = "dbo")]
+    public class TicketComment
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public int Id { get; set; }
+        public int Updated_By { get; set; }
+        public int Ticket_Id { get; set; }
+        public string Comment { get; set; }
+        public bool Readonly { get; set; }
+        public DateTime? Created_At { get; set; }
+        public DateTime? Modified_At { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the TicketNote table.
+    /// </summary>
+    [Table("TicketNote", Schema = "dbo")]
+    public class TicketNote
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public int Id { get; set; }
+        public int Ticket_Id { get; set; }
+        public int User_Id { get; set; }
+        public string Note { get; set; }
+        public DateTime? Created_At { get; set; }
+        public DateTime? Modified_At { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the TicketHistory table.
+    /// </summary>
+    [Table("TicketHistory", Schema = "dbo")]
+    public class TicketHistory
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public int Id { get; set; }
+        public int TicketId { get; set; }
+        public string Histories { get; set; } // JSON array of TicketHistoryInfo
+        public DateTime? Created_At { get; set; }
+        public DateTime? Modified_At { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the TicketCustomField table.
+    /// </summary>
+    [Table("TicketCustomField", Schema = "dbo")]
+    public class TicketCustomField
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public int Id { get; set; }
+        public int? Tab_Order { get; set; }
+        public string Name { get; set; }
+        public string Label { get; set; }
+        public int Type { get; set; }
+        public string Placeholder { get; set; }
+        public bool IsActive { get; set; }
+        public bool Is_Internal { get; set; }
+        public string Validation { get; set; }
+        public string Default_Value { get; set; }
+        public int? Columns { get; set; }
+        public string ModuleId { get; set; }
+        public int? Created_By { get; set; }
+        public int? Modified_By { get; set; }
+        public DateTime? Created_At { get; set; }
+        public DateTime? Modified_At { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the TicketSupportForm table.
+    /// </summary>
+    [Table("TicketSupportForm", Schema = "dbo")]
+    public class TicketSupportForm
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public int Id { get; set; }
+        public string Name { get; set; }
+        public bool IsActive { get; set; }
+        public string IsPublished { get; set; }
+        public string CustomSuccessMessage { get; set; }
+        public string MailBoxId { get; set; }
+        public string Created_By { get; set; }
+        public string Modified_By { get; set; }
+        public string Created_UserName { get; set; }
+        public string Modified_UserName { get; set; }
+        public bool IsIamRobotEnabled { get; set; }
+        public DateTime? Created_At { get; set; }
+        public DateTime? Modified_At { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the TicketSupportFormField table.
+    /// </summary>
+    [Table("TicketSupportFormField", Schema = "dbo")]
+    public class TicketSupportFormField
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public int Id { get; set; }
+        public int TicketSupportFormId { get; set; }
+        public int? Tab_Order { get; set; }
+        public string Name { get; set; }
+        public string Label { get; set; }
+        public int Type { get; set; }
+        public string Placeholder { get; set; }
+        public bool IsActive { get; set; }
+        public bool Is_Internal { get; set; }
+        public string Validation { get; set; }
+        public string Default_Value { get; set; }
+        public int? Columns { get; set; }
+        public string Created_By { get; set; }
+        public string Modified_By { get; set; }
+        public string MappedFieldId { get; set; }
+        public DateTime? Created_At { get; set; }
+        public DateTime? Modified_At { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the TicketReminder table.
+    /// </summary>
+    [Table("TicketReminder", Schema = "dbo")]
+    public class TicketReminder
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public int Id { get; set; }
+        public string Created_By { get; set; }
+        public int Ticket_Id { get; set; }
+        public string Subject { get; set; }
+        public string Body { get; set; }
+        public DateTime? RemindAt { get; set; }
+        public string NotifyTo { get; set; } // JSON array of emails/user ids
+        public string HangfireJobId { get; set; }
+        public DateTime? Created_At { get; set; }
+        public DateTime? Modified_At { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the TicketAutoAssignStatusSetting table.
+    /// </summary>
+    [Table("TicketAutoAssignStatusSetting", Schema = "dbo")]
+    public class TicketAutoAssignStatusSetting
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public int Id { get; set; }
+        public string EmailAddress { get; set; }
+        public bool IsDomain { get; set; }
+        public int? StatusId { get; set; }
+        public string MustBeFromOrTo { get; set; }
+        public DateTime? Created_At { get; set; }
+        public DateTime? Modified_At { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the TicketAutoAssignUserSetting table.
+    /// </summary>
+    [Table("TicketAutoAssignUserSetting", Schema = "dbo")]
+    public class TicketAutoAssignUserSetting
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public int Id { get; set; }
+        public string EmailAddress { get; set; }
+        public bool IsDomain { get; set; }
+        public int? UserId { get; set; }
+        public int? GroupId { get; set; }
+        public string MustBeFromOrTo { get; set; }
+        public DateTime? Created_At { get; set; }
+        public DateTime? Modified_At { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the TicketCall table.
+    /// </summary>
+    [Table("TicketCall", Schema = "dbo")]
+    public class TicketCall
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public int Id { get; set; }
+        public string ModuleId { get; set; }
+        public string RecordId { get; set; }
+        public string Type { get; set; }
+        public string OutgoingStatus { get; set; }
+        public DateTime? StartTime { get; set; }
+        public string Duration { get; set; }
+        public string Owner { get; set; }
+        public string Subject { get; set; }
+        public string Description { get; set; }
+        public string TicketId { get; set; }
+        public string Created_By { get; set; }
+        public string Modified_By { get; set; }
+        public DateTime? Created_At { get; set; }
+        public DateTime? Modified_At { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the TicketConfiguration table.
+    /// </summary>
+    [Table("TicketConfiguration", Schema = "dbo")]
+    public class TicketConfiguration
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public int Id { get; set; }
+        public string TypeOfAuth { get; set; }
+        public string SubscriptionId { get; set; }
+        public string AccessToken { get; set; }
+        public string RefreshToken { get; set; }
+        public string UserName { get; set; }
+        public string Name { get; set; }
+        public string UserId { get; set; }
+        public bool DoSync { get; set; }
+        public string Accessible_To_Groups { get; set; } // JSON array of group ids
+        public bool DontSendAutoReply { get; set; }
+        public bool DontSendNotification { get; set; }
+        public DateTime? AccessTokenExpiresAt { get; set; }
+        public DateTime? RefreshTokenValidFrom { get; set; }
+        public DateTime? GraphWebHookRenewAt { get; set; }
+        public DateTime? Created_At { get; set; }
+        public DateTime? Modified_At { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the OutlookObjectReference table.
+    /// </summary>
+    [Table("OutlookObjectReference", Schema = "dbo")]
+    public class OutlookObjectReference
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public int Id { get; set; }
+        public string ModuleId { get; set; }
+        public string RecordId { get; set; }
+        public string OutlookId { get; set; }
+        public string Created_By { get; set; }
+        public string Modified_By { get; set; }
+        public DateTime? Created_At { get; set; }
+        public DateTime? Modified_At { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the MailConfiguration table.
+    /// </summary>
+    [Table("MailConfiguration", Schema = "dbo")]
+    public class MailConfiguration
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public int Id { get; set; }
+        public string Name { get; set; }
+        public string Host { get; set; }
+        public int Port { get; set; }
+        public bool UseSsl { get; set; }
+        public string UserName { get; set; }
+        public string Password { get; set; }
+        public bool DoSync { get; set; }
+        public DateTime? SyncFrom { get; set; }
+        public DateTime? LastSynced { get; set; }
+        public string Signature { get; set; }
+        public string Accessible_To_Groups { get; set; }
+        public bool DontSendAutoReply { get; set; }
+        public string TypeOfAuth { get; set; }
+        public bool DontSendNotification { get; set; }
+        public string SubscriptionId { get; set; }
+        public string AccessToken { get; set; }
+        public string RefreshToken { get; set; }
+        public string UserId { get; set; }
+        public DateTime? AccessTokenExpiresAt { get; set; }
+        public DateTime? RefreshTokenValidFrom { get; set; }
+        public DateTime? GraphWebHookRenewAt { get; set; }
+        public bool ForceRenewWebHook_2 { get; set; }
+        public bool IsDefault { get; set; }
+        public DateTime? Created_At { get; set; }
+        public DateTime? Modified_At { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the MailAttachment table.
+    /// </summary>
+    [Table("MailAttachment", Schema = "dbo")]
+    public class MailAttachment
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public int Id { get; set; }
+        public string MailId { get; set; }
+        public string FilePath { get; set; }
+        public string OriginalFileName { get; set; }
+        public string Extension { get; set; }
+        public string SharePointId { get; set; }
+        public string SharePointUrl { get; set; }
+        public string AzureSharePath { get; set; }
+        public DateTime? Created_At { get; set; }
+        public DateTime? Modified_At { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the MergedMail table.
+    /// </summary>
+    [Table("MergedMail", Schema = "dbo")]
+    public class MergedMail
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public int Id { get; set; }
+        public string MailId { get; set; }
+        public string MergedMails { get; set; }
+        public DateTime? Created_At { get; set; }
+        public DateTime? Modified_At { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the Mail table.
+    /// </summary>
+    [Table("Mail", Schema = "dbo")]
+    public class Mail
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public int Id { get; set; }
+        public string MailId { get; set; }
+        public string Subject { get; set; }
+        public string MailFrom { get; set; }
+        public string MailTo { get; set; }
+        public string MailCc { get; set; }
+        public string MailBcc { get; set; }
+        public string Body { get; set; }
+        public DateTime? DateTime { get; set; }
+        public string MailReferences { get; set; }
+        public string FirstReferenceMailId { get; set; }
+        public int? MailboxId { get; set; }
+        public string UniqueId { get; set; }
+        public DateTime? Created_At { get; set; }
+        public DateTime? Modified_At { get; set; }
+        public bool Deleted { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the RestrictedMail table.
+    /// </summary>
+    [Table("RestrictedMail", Schema = "dbo")]
+    public class RestrictedMail
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public int Id { get; set; }
+        public string Mail_Address { get; set; }
+        public bool? Check_For_Domain { get; set; }
+        public DateTime? Created_At { get; set; }
+        public DateTime? Modified_At { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the NotificationMail table.
+    /// </summary>
+    [Table("NotificationMail", Schema = "dbo")]
+    public class NotificationMail
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public int Id { get; set; }
+        public string MailId { get; set; }
+        public DateTime? DateTime { get; set; }
+        public DateTime? Created_At { get; set; }
+        public DateTime? Modified_At { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the EmailAccount table.
+    /// </summary>
+    [Table("EmailAccount", Schema = "dbo")]
+    public class EmailAccount
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public int Id { get; set; }
+        public string Name { get; set; }
+        public string EmailAddress { get; set; }
+        public DateTime? Created_At { get; set; }
+        public DateTime? Modified_At { get; set; }
     }
 
     /// <summary>
