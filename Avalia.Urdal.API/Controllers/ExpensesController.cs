@@ -583,7 +583,10 @@ namespace Avalia.Urdal.API.Controllers
             message.Subject = await _defaultMailContentServices.GetMailSubjectContent(mailContentGetModel);
             message.Body = await _defaultMailContentServices.GetBodyContent(mailContentGetModel);
 
-            Hangfire.BackgroundJob.Enqueue(() => _mailShareHangfireServices.CreateExpenseReportPdfAndSend(dbName, userId, model, message));
+            new Hangfire.BackgroundJobClient().Create(
+                Hangfire.Common.Job.FromExpression(() => _mailShareHangfireServices.CreateExpenseReportPdfAndSend(dbName, userId, model, message)),
+                new Hangfire.States.EnqueuedState("critical")
+            );
 
             // var backgroundJob = await backgroundJobServices.AddNewJob(new BackgroundJobDetailModel() { Action = Constants.BG_JOB_ACTION_EXPENSE_REPORT_SHARE, ExpensesReportShareObj = model });
 

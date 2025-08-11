@@ -11,6 +11,7 @@ using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Hangfire;
 using Hangfire.Dashboard;
+using Hangfire.States;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
@@ -46,7 +47,7 @@ namespace Avalia.Urdal.API
     {
         public Startup(IConfiguration configuration)
         {
-            LogManager.LoadConfiguration(String.Concat(Directory.GetCurrentDirectory(), "/nlog.config"));
+            LogManager.Setup().LoadConfigurationFromFile(Path.Combine(Directory.GetCurrentDirectory(), "nlog.config"));
             Configuration = configuration;
         }
 
@@ -185,10 +186,37 @@ namespace Avalia.Urdal.API
             .SetDataCompatibilityLevel(CompatibilityLevel.Version_170)
             .UseSimpleAssemblyNameTypeSerializer()
             .UseRecommendedSerializerSettings()
-            .UseSqlServerStorage(Configuration.GetConnectionString("HangfireDatabaseConnString")));
+            .UseSqlServerStorage(Configuration.GetConnectionString("HangfireDatabaseConnString"), new Hangfire.SqlServer.SqlServerStorageOptions
+            {
+                // Tune for lower DB/CPU pressure. Increase polling interval since 'low' queue can be delayed.
+                QueuePollInterval = TimeSpan.FromSeconds(15),
+                CommandBatchMaxTimeout = TimeSpan.FromMinutes(5),
+                SlidingInvisibilityTimeout = TimeSpan.FromMinutes(5),
+                UseRecommendedIsolationLevel = true,
+                DisableGlobalLocks = true
+            }));
 
-            // Add Hangfire server
-            services.AddHangfireServer();
+            // Global job filters for stability and resource control
+            GlobalJobFilters.Filters.Add(new DisableConcurrentExecutionAttribute((int)TimeSpan.FromHours(1).TotalSeconds)); // prevent duplicate concurrent runs of the same job
+            GlobalJobFilters.Filters.Add(new AutomaticRetryAttribute
+            {
+                Attempts = 2,
+                DelaysInSeconds = new[] { 60, 120 },
+                OnAttemptsExceeded = AttemptsExceededAction.Delete
+            });
+            // Note: Do not set a global QueueAttribute here to avoid overriding explicit EnqueuedState("critical").
+
+            // Add Hangfire server with constrained workers and queue priorities (critical first, then low)
+            services.AddHangfireServer(options =>
+            {
+                // Reduce default worker count (Hangfire default is CPUs * 5, which can be too high)
+                var cpu = Environment.ProcessorCount;
+                options.WorkerCount = Math.Max(2, cpu); // 1x CPU, minimum 2
+                // Process 'critical' jobs first, then 'low', and finally any 'default' queue jobs
+                options.Queues = new[] { "critical", "low", "default" };
+                options.ServerCheckInterval = TimeSpan.FromMinutes(1);
+                options.SchedulePollingInterval = TimeSpan.FromSeconds(30);
+            });
 
             //signalR
            // services.AddSignalR();
@@ -317,27 +345,28 @@ namespace Avalia.Urdal.API
                 Authorization = new[] { new HangFireCustomAuthorizationFilter() }
             });
 
-            // Register the recurring job
-            RecurringJob.AddOrUpdate<RecurringJobServices>("Renew_AllTenants_BoligmappaToken", x => x.RenewAllTenantBoligmappaTokensUsingHangfire(), "0 */6 * * *"); // it will run for every 6 hours
-            RecurringJob.AddOrUpdate<RecurringJobServices>("Renew_AllTenants_UniMicroToken", x => x.RenewAllTenantUniMicroTokensUsingHangfire(), "0 */6 * * *"); // it will run for every 6 hours
-            RecurringJob.AddOrUpdate<RecurringJobServices>("Renew_AllTenants_SharepointSystemToken", x => x.RenewAllTenantSystemSharepointTokensUsingHangfire(), "*/45 * * * *"); // it will run for every 6 hours
+            // Register the recurring jobs (defaulted to 'low' queue)
+            var lowQueueOptions = new RecurringJobOptions { QueueName = "low" };
+            RecurringJob.AddOrUpdate<RecurringJobServices>("Renew_AllTenants_BoligmappaToken", x => x.RenewAllTenantBoligmappaTokensUsingHangfire(), "0 */6 * * *", lowQueueOptions); // every 6 hours
+            RecurringJob.AddOrUpdate<RecurringJobServices>("Renew_AllTenants_UniMicroToken", x => x.RenewAllTenantUniMicroTokensUsingHangfire(), "0 */6 * * *", lowQueueOptions); // every 6 hours
+            RecurringJob.AddOrUpdate<RecurringJobServices>("Renew_AllTenants_SharepointSystemToken", x => x.RenewAllTenantSystemSharepointTokensUsingHangfire(), "*/45 * * * *", lowQueueOptions); // every 45 minutes
             
-            RecurringJob.AddOrUpdate<RecurringJobServices>("CloseAllExpiredBookingUsingHangfire", x => x.CloseAllExpiredBookingUsingHangfire(), "*/1 * * * *"); // it will run for every minute
-            RecurringJob.AddOrUpdate<RecurringJobServices>("SendProductsForPicking", x => x.SendProductsToBePicked(), "0 */1 * * *"); // it runs for every 1 hour!
-            RecurringJob.AddOrUpdate<RecurringJobServices>("Renew_MailSubscriptions_And_Tokens", x => x.AutoRenewSubscriptionsAndTokens(), "0 * * * *");
+            RecurringJob.AddOrUpdate<RecurringJobServices>("CloseAllExpiredBookingUsingHangfire", x => x.CloseAllExpiredBookingUsingHangfire(), "*/1 * * * *", lowQueueOptions); // every minute
+            RecurringJob.AddOrUpdate<RecurringJobServices>("SendProductsForPicking", x => x.SendProductsToBePicked(), "0 */1 * * *", lowQueueOptions); // every hour
+            RecurringJob.AddOrUpdate<RecurringJobServices>("Renew_MailSubscriptions_And_Tokens", x => x.AutoRenewSubscriptionsAndTokens(), "0 * * * *", lowQueueOptions);
 
             
             // runs everyday midnight (12:00 AM)
-            RecurringJob.AddOrUpdate<RecurringJobServices>("UpdateEquipmentOwnStatusWhenPastDueDate", x => x.UpdateEquipmentOwnStatusWhenPastDueDate(), "0 0 * * *"); // run a job at midnight (12:00 AM) every day
-            RecurringJob.AddOrUpdate<RecurringJobServices>("Send_Equipment_Inspection_Summary_On_Every_Month", x => x.SendEquipmentInspecitonSummary(), "0 0 * * *"); // run a job at midnight (12:00 AM) every day
+            RecurringJob.AddOrUpdate<RecurringJobServices>("UpdateEquipmentOwnStatusWhenPastDueDate", x => x.UpdateEquipmentOwnStatusWhenPastDueDate(), "0 0 * * *", lowQueueOptions); // daily at 12:00 AM
+            RecurringJob.AddOrUpdate<RecurringJobServices>("Send_Equipment_Inspection_Summary_On_Every_Month", x => x.SendEquipmentInspecitonSummary(), "0 0 * * *", lowQueueOptions); // daily at 12:00 AM
             
-            RecurringJob.AddOrUpdate<RecurringJobServices>("Send_Equipment_Due_Date_Reminder_To_Customer", x => x.SendEquipmentDueDateReminderToCustomer(), "0 2 * * *"); // run a job at midnight (2:00 AM) every day
+            RecurringJob.AddOrUpdate<RecurringJobServices>("Send_Equipment_Due_Date_Reminder_To_Customer", x => x.SendEquipmentDueDateReminderToCustomer(), "0 2 * * *", lowQueueOptions); // daily at 2:00 AM
 
-            RecurringJob.AddOrUpdate<RecurringJobServices>("Upload_Visma_signed_pdf_to_dms", x => x.UploadVismaSignedDocumentsToDms(), "0 3 * * *"); // run a job at midnight (3:00 AM) every day
+            RecurringJob.AddOrUpdate<RecurringJobServices>("Upload_Visma_signed_pdf_to_dms", x => x.UploadVismaSignedDocumentsToDms(), "0 3 * * *", lowQueueOptions); // daily at 3:00 AM
 
-            RecurringJob.AddOrUpdate<RecurringJobServices>("UpdateUnInvoicedRowsCountOnAllOrders", x => x.UpdateUnInvoicedRowsCountOnAllOrders(), "0 0 * * *"); // run a job at midnight (12:00 AM) every day
-            RecurringJob.AddOrUpdate<RecurringJobServices>("UpdateWrepOrderTotals", x => x.UpdateWrepOrderTotals(1), "30 0 * * *"); // run a job at 12:30 AM every day
-            RecurringJob.AddOrUpdate<RecurringJobServices>("CloseAllOpenTimerForAllTenants", x => x.CloseAllOpenTimerForAllTenants(), "0 0 * * *"); // run a job at midnight (12:00 AM) every day
+            RecurringJob.AddOrUpdate<RecurringJobServices>("UpdateUnInvoicedRowsCountOnAllOrders", x => x.UpdateUnInvoicedRowsCountOnAllOrders(), "0 0 * * *", lowQueueOptions); // daily at 12:00 AM
+            RecurringJob.AddOrUpdate<RecurringJobServices>("UpdateWrepOrderTotals", x => x.UpdateWrepOrderTotals(1), "30 0 * * *", lowQueueOptions); // daily at 12:30 AM
+            RecurringJob.AddOrUpdate<RecurringJobServices>("CloseAllOpenTimerForAllTenants", x => x.CloseAllOpenTimerForAllTenants(), "0 0 * * *", lowQueueOptions); // daily at 12:00 AM
 
             app.UseEndpoints(endpoints =>
             {

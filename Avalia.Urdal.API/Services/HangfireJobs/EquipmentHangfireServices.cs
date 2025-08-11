@@ -88,7 +88,10 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 var userObj = await _usersRepository.GetById(userId);
                 if (userObj != null && !string.IsNullOrEmpty(userObj.Email))
                 {
-                    Hangfire.BackgroundJob.Enqueue(() => ConstructExportFileAndSendInMail(tenant, paginationRequest, userObj.Email, userId, lang));
+                    new Hangfire.BackgroundJobClient().Create(
+                        Hangfire.Common.Job.FromExpression(() => ConstructExportFileAndSendInMail(tenant, paginationRequest, userObj.Email, userId, lang)),
+                        new Hangfire.States.EnqueuedState("critical")
+                    );
                 }
                 else
                 {
@@ -978,7 +981,10 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 return;
             }
 
-            Hangfire.BackgroundJob.Enqueue(() => ImportEquipmentsInBackground(tenant, userId, filePath));
+            new Hangfire.BackgroundJobClient().Create(
+                Hangfire.Common.Job.FromExpression(() => ImportEquipmentsInBackground(tenant, userId, filePath)),
+                new Hangfire.States.EnqueuedState("critical")
+            );
         }
 
         public async Task<DynamicParameters> GetPaginateParameters(string dbName, EquipmentPaginationRequest paginationRequest)
@@ -2564,7 +2570,10 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                         else
                         {
                             //if multiple, then run it under hangfire
-                            Hangfire.BackgroundJob.Enqueue(() => Hangfire_SyncEquipmentsToVismaBusiness(dbName, equipment_ids));
+                            new Hangfire.BackgroundJobClient().Create(
+                                Hangfire.Common.Job.FromExpression(() => Hangfire_SyncEquipmentsToVismaBusiness(dbName, equipment_ids)),
+                                new Hangfire.States.EnqueuedState("critical")
+                            );
                         }
                     }
                 }
@@ -2611,7 +2620,10 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                         else
                         {
                             //if multiple, then run it under hangfire
-                            Hangfire.BackgroundJob.Enqueue(() => Hangfire_SyncEquipmentsToDigiQuip(dbName, equipment_ids));
+                            new Hangfire.BackgroundJobClient().Create(
+                                Hangfire.Common.Job.FromExpression(() => Hangfire_SyncEquipmentsToDigiQuip(dbName, equipment_ids)),
+                                new Hangfire.States.EnqueuedState("critical")
+                            );
                         }
                     }
                 }
@@ -2668,7 +2680,10 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                         else
                         {
                             //if multiple, then run it under hangfire
-                            Hangfire.BackgroundJob.Enqueue(() => Hangfire_SyncEquipmentsToPowerOffice(dbName, equipment_ids));
+                            new Hangfire.BackgroundJobClient().Create(
+                                Hangfire.Common.Job.FromExpression(() => Hangfire_SyncEquipmentsToPowerOffice(dbName, equipment_ids)),
+                                new Hangfire.States.EnqueuedState("critical")
+                            );
                         }
                     }
                 }

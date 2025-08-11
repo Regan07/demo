@@ -27,7 +27,10 @@ namespace Avalia.Urdal.API.Helpers
     {
         public static string SendMailAsync(ISmtpConfiguration smtpConfig, string From, List<string> To, List<string> Cc, List<string> Bcc, string subject, string body, List<AttachmentModel> attachments, MimeMessage mimeMessage = null)
         {
-            var hangfireJobId = Hangfire.BackgroundJob.Enqueue(() => SendMail(smtpConfig, From, To, Cc, Bcc, subject, body, attachments, mimeMessage));
+            var hangfireJobId = new Hangfire.BackgroundJobClient().Create(
+                Hangfire.Common.Job.FromExpression(() => SendMail(smtpConfig, From, To, Cc, Bcc, subject, body, attachments, mimeMessage)),
+                new Hangfire.States.EnqueuedState("critical")
+            );
 
             return hangfireJobId;
         }
