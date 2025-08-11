@@ -1799,6 +1799,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string InvoiceStralforsActionId { get; set; }
         public virtual bool? EnableTimeStamp { get; set; }
         public virtual bool? OrderCopyFixedPriceLine { get; set; }
+        public virtual bool? ShowUserExpertise { get; set; }
     }
 
     /// <summary>
