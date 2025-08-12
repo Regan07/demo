@@ -1207,26 +1207,6 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IPDOData<ShopifyProductVariant>, PDOData<ShopifyProductVariant>>();
 
             services.AddScoped<IDBRepository<DBAuditLogArchive>, DBRepository<DBAuditLogArchive>>();
-            services.AddScoped<IDBRepository<EquipmentServiceContract>, DBRepository<EquipmentServiceContract>>();
-
-            services.AddScoped<IDBRepository<DAL.Models.AvaliaTransparencyConfiguration>, DBRepository<DAL.Models.AvaliaTransparencyConfiguration>>();
-            services.AddScoped<IDBRepository<CustomerIntegrationReference>, DBRepository<CustomerIntegrationReference>>();
-
-            services.AddScoped<IDBRepository<OrderIntegrationReference>, DBRepository<OrderIntegrationReference>>();
-            services.AddScoped<IDBRepository<ProductFavorite>, DBRepository<ProductFavorite>>();
-
-            services.AddScoped<IDBRepository<ModuleFoldersForDMS>, DBRepository<ModuleFoldersForDMS>>();
-            services.AddScoped<IPDOData<ModuleFoldersForDMS>, PDOData<ModuleFoldersForDMS>>();
-            services.AddScoped<IDBRepository<ProductFavorite>, DBRepository<ProductFavorite>>();
-
-            services.AddScoped<IDBRepository<ClickSendOwnNumber>, DBRepository<ClickSendOwnNumber>>();
-            services.AddScoped<IPDOData<ClickSendOwnNumber>, PDOData<ClickSendOwnNumber>>();
-
-            services.AddScoped<IDBRepository<TimeRange>, DBRepository<TimeRange>>();
-            services.AddScoped<IPDOData<TimeRange>, PDOData<TimeRange>>();
-
-            services.AddScoped<IDBRepository<Timer>, DBRepository<Timer>>();
-            services.AddScoped<IPDOData<Timer>, PDOData<Timer>>();
 
             services.AddScoped<IDBRepository<Ticket>, DBRepository<Ticket>>();
             services.AddScoped<IPDOData<Ticket>, PDOData<Ticket>>();
@@ -1296,9 +1276,25 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IDBRepository<EmailAccount>, DBRepository<EmailAccount>>();
             services.AddScoped<IPDOData<EmailAccount>, PDOData<EmailAccount>>();
+            services.AddScoped<IDBRepository<EquipmentServiceContract>, DBRepository<EquipmentServiceContract>>();
+
+            services.AddScoped<IDBRepository<DAL.Models.AvaliaTransparencyConfiguration>, DBRepository<DAL.Models.AvaliaTransparencyConfiguration>>();
+            services.AddScoped<IDBRepository<CustomerIntegrationReference>, DBRepository<CustomerIntegrationReference>>();
+
+            services.AddScoped<IDBRepository<OrderIntegrationReference>, DBRepository<OrderIntegrationReference>>();
+
+            services.AddScoped<IDBRepository<ModuleFoldersForDMS>, DBRepository<ModuleFoldersForDMS>>();
+            services.AddScoped<IPDOData<ModuleFoldersForDMS>, PDOData<ModuleFoldersForDMS>>();
+            services.AddScoped<IDBRepository<ProductFavorite>, DBRepository<ProductFavorite>>();
 
             services.AddScoped<IDBRepository<ClickSendOwnNumber>, DBRepository<ClickSendOwnNumber>>();
             services.AddScoped<IPDOData<ClickSendOwnNumber>, PDOData<ClickSendOwnNumber>>();
+
+            services.AddScoped<IDBRepository<TimeRange>, DBRepository<TimeRange>>();
+            services.AddScoped<IPDOData<TimeRange>, PDOData<TimeRange>>();
+
+            services.AddScoped<IDBRepository<Timer>, DBRepository<Timer>>();
+            services.AddScoped<IPDOData<Timer>, PDOData<Timer>>();
         }
     }
 }

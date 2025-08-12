@@ -113,12 +113,12 @@ namespace Avalia.Urdal.BLL
             CreateMap<StockPickReportProduct, StockPickReportForMail>();
             CreateMap<Contact, ContactSimplifiedModel>();
             CreateMap<ShopifyProductVariant, ShopifyVariantModel>();
+            CreateMap<MailAttachment, MailAttachmentModel>();
 
             CreateMap<AvaliaTransparencySupplier, AvaliaTransparencySupplierForUpdate>();
+            CreateMap<TripletexCustomer, TripletexSupplier>();
 
             CreateMap<DAL.Models.Timer, TimerWithDateTimeNow>();
-            CreateMap<TripletexCustomer, TripletexSupplier>();
-            CreateMap<MailAttachment, MailAttachmentModel>();
         }
     }
 }

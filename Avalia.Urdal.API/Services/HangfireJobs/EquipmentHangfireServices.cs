@@ -88,7 +88,10 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 var userObj = await _usersRepository.GetById(userId);
                 if (userObj != null && !string.IsNullOrEmpty(userObj.Email))
                 {
-                    Hangfire.BackgroundJob.Enqueue(() => ConstructExportFileAndSendInMail(tenant, paginationRequest, userObj.Email, userId, lang));
+                    new Hangfire.BackgroundJobClient().Create(
+                        Hangfire.Common.Job.FromExpression(() => ConstructExportFileAndSendInMail(tenant, paginationRequest, userObj.Email, userId, lang)),
+                        new Hangfire.States.EnqueuedState("critical")
+                    );
                 }
                 else
                 {
@@ -978,7 +981,10 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 return;
             }
 
-            Hangfire.BackgroundJob.Enqueue(() => ImportEquipmentsInBackground(tenant, userId, filePath));
+            new Hangfire.BackgroundJobClient().Create(
+                Hangfire.Common.Job.FromExpression(() => ImportEquipmentsInBackground(tenant, userId, filePath)),
+                new Hangfire.States.EnqueuedState("critical")
+            );
         }
 
         public async Task<DynamicParameters> GetPaginateParameters(string dbName, EquipmentPaginationRequest paginationRequest)
@@ -2470,7 +2476,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
             if (allEquipmentDbModels.Any())
             {
-                IAzureStorageServices azureStorageServices = new AzureStorageServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _mapper, _logger, _serviceScopeFactory, tenant);
+                IAzureStorageServices azureStorageServices = new AzureStorageServices(_configuration, _smtpConfiguration, _connectionStringProvider, _backgroundActionsManager, _mapper, _logger, _serviceScopeFactory, tenant);
                 DigiQuipServices digiQuipServices = new DigiQuipServices(_configuration, _digiQuipAppSettings, _connectionStringProvider, _backgroundActionsManager, _logger, _mapper, tenant, _secondarySharePointGraphServices, azureStorageServices);
 
                 int count = 0;
@@ -2564,7 +2570,10 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                         else
                         {
                             //if multiple, then run it under hangfire
-                            Hangfire.BackgroundJob.Enqueue(() => Hangfire_SyncEquipmentsToVismaBusiness(dbName, equipment_ids));
+                            new Hangfire.BackgroundJobClient().Create(
+                                Hangfire.Common.Job.FromExpression(() => Hangfire_SyncEquipmentsToVismaBusiness(dbName, equipment_ids)),
+                                new Hangfire.States.EnqueuedState("critical")
+                            );
                         }
                     }
                 }
@@ -2576,7 +2585,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     {
                         if (equipment_ids.Count == 1)
                         {
-                            IAzureStorageServices azureStorageServices = new AzureStorageServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _mapper, _logger, _serviceScopeFactory, tenant);
+                            IAzureStorageServices azureStorageServices = new AzureStorageServices(_configuration, _smtpConfiguration, _connectionStringProvider, _backgroundActionsManager, _mapper, _logger, _serviceScopeFactory, tenant);
                             DigiQuipServices digiQuipServices = new DigiQuipServices(_configuration, _digiQuipAppSettings, _connectionStringProvider, _backgroundActionsManager, _logger, _mapper, tenant, _secondarySharePointGraphServices, azureStorageServices);
                             IDBRepository<Equipment> _equipmentsRepository = new DBRepository<Equipment>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                             IDBRepository<EquipmentModel> _equipmentModelsRepository = new DBRepository<EquipmentModel>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
@@ -2611,7 +2620,10 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                         else
                         {
                             //if multiple, then run it under hangfire
-                            Hangfire.BackgroundJob.Enqueue(() => Hangfire_SyncEquipmentsToDigiQuip(dbName, equipment_ids));
+                            new Hangfire.BackgroundJobClient().Create(
+                                Hangfire.Common.Job.FromExpression(() => Hangfire_SyncEquipmentsToDigiQuip(dbName, equipment_ids)),
+                                new Hangfire.States.EnqueuedState("critical")
+                            );
                         }
                     }
                 }
@@ -2668,7 +2680,10 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                         else
                         {
                             //if multiple, then run it under hangfire
-                            Hangfire.BackgroundJob.Enqueue(() => Hangfire_SyncEquipmentsToPowerOffice(dbName, equipment_ids));
+                            new Hangfire.BackgroundJobClient().Create(
+                                Hangfire.Common.Job.FromExpression(() => Hangfire_SyncEquipmentsToPowerOffice(dbName, equipment_ids)),
+                                new Hangfire.States.EnqueuedState("critical")
+                            );
                         }
                     }
                 }
@@ -2766,7 +2781,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
                 if (allEquipments.Any())
                 {
-                    IAzureStorageServices azureStorageServices = new AzureStorageServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _mapper, _logger, _serviceScopeFactory, tenant);
+                    IAzureStorageServices azureStorageServices = new AzureStorageServices(_configuration, _smtpConfiguration, _connectionStringProvider, _backgroundActionsManager, _mapper, _logger, _serviceScopeFactory, tenant);
                     DigiQuipServices digiQuipServices = new DigiQuipServices(_configuration, _digiQuipAppSettings, _connectionStringProvider, _backgroundActionsManager, _logger, _mapper, tenant, _secondarySharePointGraphServices, azureStorageServices);
 
                     int count = 0;

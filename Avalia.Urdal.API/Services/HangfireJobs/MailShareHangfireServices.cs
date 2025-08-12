@@ -367,7 +367,10 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 if (userObj != null)
                 {
 
-                    Hangfire.BackgroundJob.Enqueue(() => downloadAndMergeCheclistWithOrderConfirmationPdfAndSendMail(tenant.DBName, userObj.Id, pdfPath, orderObj.Id, sharePointOrAzurePath, model.IsforPdfShare ?? false, true, includeDataSheet, share));
+                    new Hangfire.BackgroundJobClient().Create(
+                        Hangfire.Common.Job.FromExpression(() => downloadAndMergeCheclistWithOrderConfirmationPdfAndSendMail(tenant.DBName, userObj.Id, pdfPath, orderObj.Id, sharePointOrAzurePath, model.IsforPdfShare ?? false, true, includeDataSheet, share)),
+                        new Hangfire.States.EnqueuedState("critical")
+                    );
                 }
                 else
                 {
@@ -381,7 +384,10 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 if (userObj != null)
                 {
 
-                    Hangfire.BackgroundJob.Enqueue(() => downloadAndMergeCheclistWithOrderConfirmationPdfAndSendMail(tenant.DBName, userObj.Id, pdfPath, orderObj.Id, sharePointOrAzurePath, model.IsforPdfShare ?? false, false, true, share));
+                    new Hangfire.BackgroundJobClient().Create(
+                        Hangfire.Common.Job.FromExpression(() => downloadAndMergeCheclistWithOrderConfirmationPdfAndSendMail(tenant.DBName, userObj.Id, pdfPath, orderObj.Id, sharePointOrAzurePath, model.IsforPdfShare ?? false, false, true, share)),
+                        new Hangfire.States.EnqueuedState("critical")
+                    );
                 }
                 else
                 {
@@ -1183,7 +1189,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                         {
                             try
                             {
-                                IAzureBlobServices azureBlobServices = new AzureBlobServices(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                                IAzureBlobServices azureBlobServices = new AzureBlobServices(_configuration, _smtpConfiguration, _loggerManager, _backgroundActionsManager, _connectionStringProvider, tenant.Domain, tenant);
 
                                 // Example with Azure Blob Storage or similar cloud service
                                 string cloudUrl = azureBlobServices.UploadFile(finalPdfFilePath, 14).Result;

@@ -118,6 +118,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] ISecondarySharePointGraphServices secondarySharePointGraphServices,
             [FromServices] IMapper mapper,
             [FromServices] IServiceScopeFactory _serviceScopeFactory,
+            [FromServices] ISmtpConfiguration smtpConfiguration,
             OpenApiEquipmentRequestModel model)
         {
             if (model.Secret != configuration["OpenApiSecrectKey"]) return Unauthorized();
@@ -287,7 +288,7 @@ namespace Avalia.Urdal.API.Controllers
             result.QrCodeSource = string.Empty;
             if (!string.IsNullOrEmpty(result.DigiQuipId) && !string.IsNullOrEmpty(result.Barcode) && result.Barcode.Length != 7)
             {
-                IAzureStorageServices azureStorageServices = new AzureStorageServices(configuration, _connectionStringProvider, _backgroundActionsManager, mapper, _logger, _serviceScopeFactory, tenant);
+                IAzureStorageServices azureStorageServices = new AzureStorageServices(configuration, smtpConfiguration, _connectionStringProvider, _backgroundActionsManager, mapper, _logger, _serviceScopeFactory, tenant);
                 IDigiQuipServices digiQuipServices = new DigiQuipServices(configuration, digiQuipAppSettings, _connectionStringProvider, _backgroundActionsManager, _logger, mapper, tenant, secondarySharePointGraphServices, azureStorageServices);
                 var digiEquipAsset = await digiQuipServices.GetAsset(result.DigiQuipId);
                 if (digiEquipAsset != null && digiEquipAsset.identifiers != null && digiEquipAsset.identifiers.Count > 0)

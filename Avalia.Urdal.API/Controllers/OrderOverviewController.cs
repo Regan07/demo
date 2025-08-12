@@ -51,6 +51,8 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IStockServices _stockServices;
         private readonly ILoggerManager _loggerManager;
         private readonly IOrderServices _orderServices;
+        private readonly IMailServices _mailServices;
+
         public OrderOverviewController(IOrderOverviewServices orderOverviewServices,
             IDBRepository<OrderOverview> dBRepository,
             IDBRepository<Order> ordersRepository,
@@ -68,7 +70,8 @@ namespace Avalia.Urdal.API.Controllers
             IAuthServices authServices,
             IStockServices stockServices,
             ILoggerManager loggerManager,
-            IOrderServices orderServices)
+            IOrderServices orderServices,
+            IMailServices mailServices)
         {
             _orderOverviewServices = orderOverviewServices;
             _dBRepository = dBRepository;
@@ -88,6 +91,7 @@ namespace Avalia.Urdal.API.Controllers
             _productRepository = productRepository;
             _loggerManager = loggerManager;
             _orderServices = orderServices;
+            _mailServices = mailServices;
 
             //delete temp files older than 1 hr
             CommonHelper.DeleteTempFiles(CommonHelper.GetTempFolderPath(), DateTime.Now.AddHours(-1), null);
@@ -1482,7 +1486,7 @@ namespace Avalia.Urdal.API.Controllers
 
             string body = string.Empty;
             string subject = $"{_configuration["SystemName"]} Order sale account rapport";
-            MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, subject, body, attachments);
+            await _mailServices.SendMail(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, subject, body, attachments);
             return true;
         }
 
@@ -1587,7 +1591,7 @@ namespace Avalia.Urdal.API.Controllers
 
             string body = string.Empty;
             string subject = $"{_configuration["SystemName"]} Provision rapport";
-            MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, subject, body, attachments);
+            await _mailServices.SendMail(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, subject, body, attachments);
             return true;
         }
 

@@ -488,7 +488,7 @@ namespace Avalia.Urdal.BLL.Models
         public const string LAKK_SPESIALISTEN_AS_FIRST_PAGE_TEMPLATE = "LAKK_SPESIALISTEN_AS_FIRST_PAGE_TEMPLATE";
 
         //MS consents
-        public const string MS_CONSENTS = "all_basics,outlook_sync,mail";
+        public const string MS_CONSENTS = "all_basics,outlook_sync,mail,mail_send";
 
         // Customer history types
         public const string CUSTOMER_CREATED = "customer_created";
@@ -598,12 +598,6 @@ namespace Avalia.Urdal.BLL.Models
         public const string ORDER_EARNINGANDDISCOUNT_SALETYPE_FROM_CUSTOMER = "customer";
         public const string ORDER_EARNINGANDDISCOUNT_SALETYPE_FROM_INVOICETO_CUSTOMER = "invoiceto_customer";
 
-        // Equipment
-        public const int MAX_EQUIPMENT_EXPORT_LIMIT = 501;
-
-        // Timer Status
-        public const int TIMER_STATUS_ACTIVE = 1;
-        public const int TIMER_STATUS_INACTIVE = 0;
         //Auth types
         public const string GOOGLE_AUTH = "google";
         public const string MICROSOFT_AUTH = "microsoft";
@@ -624,5 +618,11 @@ namespace Avalia.Urdal.BLL.Models
         public const string NOTIFICATION_TYPE_WHEN_MAIL_BOUNCED_FOR_SENDER = "sender";
         public const string NOTIFICATION_TYPE_WHEN_MAIL_BOUNCED_CUSTOM_RECEIVER = "default_receivers";
         public const string NOTIFICATION_TYPE_WHEN_MAIL_BOUNCED_NOTIFY_NONE = "none";
+        // Equipment
+        public const int MAX_EQUIPMENT_EXPORT_LIMIT = 501;
+
+        // Timer Status
+        public const int TIMER_STATUS_ACTIVE = 1;
+        public const int TIMER_STATUS_INACTIVE = 0;
     }
 }

@@ -1,9 +1,9 @@
-﻿CREATE OR ALTER PROCEDURE [dbo].[P_SearchForProductBySupplier]
+﻿CREATE OR ALTER   PROCEDURE [dbo].[P_SearchForProductBySupplier]
 	-- Add the parameters for the stored procedure here
 	@supplierId int,
 	@orderId INT = NULL,
     @offerId INT = NULL,
-	@term varchar(255),
+	@term varchar(255) = '',
 	@productId int
 AS
 BEGIN
@@ -11,7 +11,9 @@ BEGIN
 	-- interfering with SELECT statements.
 	SET NOCOUNT ON;
 
-    -- Insert statements for procedure here
+	-- Normalize NULL term to empty string
+    SET @term = ISNULL(@term, '');
+
 	DECLARE @InvoiceCurrencyId INT;
     DECLARE @ExchangeRate DECIMAL(18, 4) = 1;
     DECLARE @Today DATE = GETDATE();

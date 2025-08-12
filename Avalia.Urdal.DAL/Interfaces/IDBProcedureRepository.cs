@@ -205,14 +205,14 @@ namespace Avalia.Urdal.DAL.Interfaces
         Task<IEnumerable<CCSheetCountHistoryModel>> GetCCSheetCountHistory(DynamicParameters parameters);
         Task<List<ShopifyVariantModelWithSourceData>> GetShopifyVariantsForProduct(int productId);
         Task<ShopifyVariantModelWithSourceData> GetProductForVariant(long variantId);
+
+        Task<IEnumerable<TicketModelForPagination>> PaginateTickets(DynamicParameters parameters);
+        Task<string> GetFolderNameForDMSByModule(int moduleId);
         Task<List<ProductStockSummary>> GetTotalStockByProduct(List<int> productIds);
         Task<int> UpsertOrderForShopify(long shopifyId, int orderNumber);
-        Task<string> GetFolderNameForDMSByModule(int moduleId);
         Task<int> UpsertCustomerForShopify(long shopifyId);
         Task<IEnumerable<EquipmentWithLastInspectionReportResult>> GetEquipmentWithLastInspectionReport(DynamicParameters parameters);
         Task<IEnumerable<InspectionReportResult>> GetInspectionReport(DynamicParameters parameters);
-
-        Task<IEnumerable<TicketModelForPagination>> PaginateTickets(DynamicParameters parameters);
         Task<List<RestOrderModel>> GetRestOrderDetails(int orderId);
     }
 }

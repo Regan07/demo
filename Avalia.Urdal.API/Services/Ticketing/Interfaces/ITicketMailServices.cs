@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Services.Ticketing.Interfaces
 {
-    public interface IMailServices
+    public interface ITicketMailServices
     {
         Task<List<MailModel>> GetMailWithReferencesMail(string id);
         Task<MailAttachment> GetAttachment(int id);

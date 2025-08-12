@@ -295,14 +295,14 @@ namespace Avalia.Urdal.API.Controllers
         {
             if (ids != null && ids.ids != null)
             {
-                ids.ids.ForEach(async (id) =>
+                foreach (var id in ids.ids)
                 {
                     var obj = await _dBRepository.GetById(id);
                     if (obj != null)
                     {
                         await _bookingServices.DeleteBooking(obj);
                     }
-                });
+                }
                 return true;
             }
             else

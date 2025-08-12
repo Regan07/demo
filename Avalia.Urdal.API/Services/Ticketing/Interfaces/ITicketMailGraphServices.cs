@@ -8,7 +8,7 @@ using Message = Microsoft.Graph.Message;
 
 namespace Avalia.Urdal.API.Services.Ticketing.Interfaces
 {
-    public interface IMailGraphServices
+    public interface ITicketMailGraphServices
     {
         Task<List<Message>> GetMailConversation(OutlookTicketPayload _outlookTicketPayload, ILoggerManager logger);
         Task<Message> SendOutlookMail(int mailboxId, MailRequestModel _mailModule, List<string> filePath);// List<MailAttachmentModel> attachments);

@@ -585,14 +585,14 @@ namespace Avalia.Urdal.API.TimeSheetReportServices
                 var updatedbyinitial_transText = TranslationHelper.GetTextByTranslationKey("message.timer.updated", lang, translations);
                 var invoicesetbyinitial_transText = TranslationHelper.GetTextByTranslationKey("message.timer.devInv", lang, translations);
 
+                bool isSingleEmployeeReport = records != null && records.Count == 1;
+
                 var total_transText = TranslationHelper.GetTextByTranslationKey("message.common.total", lang, translations);
                 var normalHoursTotal_transText = TranslationHelper.GetTextByTranslationKey("message.common.normalHours", lang, translations);
                 var overtimeHoursTotal_transText = TranslationHelper.GetTextByTranslationKey("message.common.overtimeHours", lang, translations);
 
                 var normalHoursWorkTypeIds = workTypes.Where(x => x.IsOvertime != true).Select(x => x.Id).ToArray();
                 var overtimeHoursWorkTypeIds = workTypes.Where(x => x.IsOvertime == true).Select(x => x.Id).ToArray();
-
-                bool isSingleEmployeeReport = records != null && records.Count == 1;
 
                 foreach (var item in records)
                 {

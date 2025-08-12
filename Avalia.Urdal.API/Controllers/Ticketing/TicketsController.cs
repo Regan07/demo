@@ -54,11 +54,11 @@ namespace Avalia.Urdal.API.Controllers.Ticketing
         private readonly ISmtpMailboxServices _smtpMailboxServices;
         private readonly IWebHostEnvironment _hostingEnvironment;
         private readonly IConfiguration _configuration;
-        private readonly IMailServices _mailServices;
+        private readonly ITicketMailServices _mailServices;
         // private readonly IMicrosoftSMTPConfig _microsoftSMTPConfig;
         // private readonly IDBRepository<AppNotification> _notificationRepository;
         // private readonly IHubContext<CrmHub, ICrmHub> _crmHub;
-        private readonly IMailGraphServices _mailGraphServices;
+        private readonly ITicketMailGraphServices _mailGraphServices;
         //For track the history for the tickets
         private readonly ITicketHistoryService _ticketHistoryService;
         private readonly ITicketService _ticketService;
@@ -85,14 +85,14 @@ namespace Avalia.Urdal.API.Controllers.Ticketing
             // IMicrosoftSMTPConfig microsoftSMTPConfig,
             // IDBRepository<AppNotification> notificationRepository,
             // IHubContext<CrmHub, ICrmHub> crmHub,
-            IMailGraphServices mailGraphServices,
+            ITicketMailGraphServices mailGraphServices,
             ITicketHistoryService ticketHistoryService,
             IDBRepository<TicketHistory> ticketHistoryRepository,
             ICacheServices<IsNewTicket> cacheServices,
             // IDynamicAdminRepository<SignalRModel> signalrRepository,
             IDBRepository<TicketPriority> ticketPriorityListManipulations,
             ITicketService ticketService,
-            IMailServices mailServices)
+            ITicketMailServices mailServices)
         {
             _ticketsManipulations = ticketsManipulations;
             // _activitiesManipulations = activitiesManipulations;
@@ -274,7 +274,7 @@ namespace Avalia.Urdal.API.Controllers.Ticketing
         public async Task<ActionResult<Ticket>> CreateTicketThroughGraphApi([FromServices] IDBRepository<MailAttachment> mailAttachmentsRepository,
             [FromServices] IAdminDBRepository<Tenant> _adminRepository,
             [FromServices] ISharePointGraphServices _sharePointServices,
-            [FromServices] IMailServices mailServices)
+            [FromServices] ITicketMailServices mailServices)
         {
             CreateTicket createTicket = new CreateTicket();
             var ticketInstance = new Ticket();
@@ -592,7 +592,7 @@ namespace Avalia.Urdal.API.Controllers.Ticketing
         [Route("create")]
         public async Task<ActionResult<Ticket>> CreateTicket(
             [FromServices] IDBRepository<MailAttachment> mailAttachmentsRepository,
-            [FromServices] IMailServices mailServices,
+            [FromServices] ITicketMailServices mailServices,
             CreateTicket createTicket)
         {
 

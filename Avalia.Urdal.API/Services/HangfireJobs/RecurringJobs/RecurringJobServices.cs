@@ -41,10 +41,10 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             _productsToBePickedHangfireServices = productsToBePickedHangfireServices;
             _checklistBackgroundJobHangfireServices = checklistBackgroundJobHangfireServices;
             _orderRecurringJobServices = orderRecurringJobServices;
+           _ticketingJobServices = ticketingJobServices;
             _timerRecurringJobServices = timerRecurringJobServices;
-            _ticketingJobServices = ticketingJobServices;
-            _currencyHangfireServices = currencyHangfireServices;
             _vismaSignRecurringJobServices = vismaSignRecurringJobServices;
+            _currencyHangfireServices = currencyHangfireServices;
             _unimicroTokenServices = unimicroTokenServices;
         }
 

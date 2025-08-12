@@ -48,9 +48,9 @@ namespace Avalia.Urdal.API.Controllers.Ticketing
         private readonly IDBRepository<MailConfiguration> _mailConfigurationManipulations;
         private readonly IDBRepository<User> _usersRepository;
         private readonly IWebHostEnvironment _hostingEnvironment;
-        private readonly IMailServices _mailServices;
+        private readonly ITicketMailServices _mailServices;
         private readonly IAuthServices _authServices;
-        private readonly IMailGraphServices _mailGraphServices;
+        private readonly ITicketMailGraphServices _mailGraphServices;
 
         private readonly IMapper _mapper;
 
@@ -63,9 +63,9 @@ namespace Avalia.Urdal.API.Controllers.Ticketing
             IDBRepository<MailConfiguration> mailConfigurationManipulations,
             IDBRepository<User> usersRepository,
             IWebHostEnvironment hostingEnvironment,
-            IMailServices mailServices,
+            ITicketMailServices mailServices,
             IAuthServices authServices,
-            IMailGraphServices mailGraphServices,
+            ITicketMailGraphServices mailGraphServices,
             IMapper mapper)
         {
             _mailsManipulations = mailsManipulations;

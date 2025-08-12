@@ -59,6 +59,8 @@ namespace Avalia.Urdal.API.Controllers
         private readonly ISharePointGraphServices _sharePointGraphServices;
         private readonly IAuthServices _authServices;
         private readonly IDefaultMailContentServices _defaultMailContentServices;
+        private readonly ILoggerManager _logger;
+        private readonly ISmtpConfiguration _smtpConfiguration;
 
         public ExpensesController(IDBRepository<Expense> commonManipulations,
             IDBRepository<SystemConfiguration> systemConfigRepo,
@@ -73,7 +75,9 @@ namespace Avalia.Urdal.API.Controllers
             IMailShareHangfireServices mailShareHangfireServices,
             IConfiguration configuration,
             IAuthServices authServices,
-            IDefaultMailContentServices defaultMailContentServices)
+            IDefaultMailContentServices defaultMailContentServices,
+            ILoggerManager logger,
+            ISmtpConfiguration smtpConfiguration)
         {
             _configuration = configuration;
             _commonManipulations = commonManipulations;
@@ -90,6 +94,8 @@ namespace Avalia.Urdal.API.Controllers
             _sharePointGraphServices = sharePointGraphServices;
             _authServices = authServices;
             _defaultMailContentServices = defaultMailContentServices;
+            _logger = logger;
+            _smtpConfiguration = smtpConfiguration;
         }
 
         [HttpGet]
@@ -218,7 +224,7 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         if (CommonHelper.IsValidImageFile(filePath))
                         {
-                            var imageHangeFireServices = new ModuleImageHangfireServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _logger);
+                            var imageHangeFireServices = new ModuleImageHangfireServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _logger, _smtpConfiguration);
                             filePath = imageHangeFireServices.CompressImage(filePath, true);
                         }
                     }
@@ -528,6 +534,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("share")]
         public async Task<ActionResult<bool>> ShareReport(
             [FromServices] ISmtpMailboxServices smtpMailboxServices,
+            [FromServices] IMailServices mailServices,
             [FromServices] IDBRepository<DefaultMailContent> defaultMailContentRepo,
             ShareAttachmentWithRecepientsRemember model)
         {
@@ -546,7 +553,7 @@ namespace Avalia.Urdal.API.Controllers
 
             string body = model.Body;
             string subject = model.Subject;
-            MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, model.To, null, null, subject, body, new List<AttachmentModel>() { });
+            await mailServices.SendMail(_smtpConfiguration, _smtpConfiguration.From, model.To, null, null, subject, body, new List<AttachmentModel>() { });
             return true;
         }
 
@@ -577,7 +584,10 @@ namespace Avalia.Urdal.API.Controllers
             message.Subject = await _defaultMailContentServices.GetMailSubjectContent(mailContentGetModel);
             message.Body = await _defaultMailContentServices.GetBodyContent(mailContentGetModel);
 
-            Hangfire.BackgroundJob.Enqueue(() => _mailShareHangfireServices.CreateExpenseReportPdfAndSend(dbName, userId, model, message));
+            new Hangfire.BackgroundJobClient().Create(
+                Hangfire.Common.Job.FromExpression(() => _mailShareHangfireServices.CreateExpenseReportPdfAndSend(dbName, userId, model, message)),
+                new Hangfire.States.EnqueuedState("critical")
+            );
 
             // var backgroundJob = await backgroundJobServices.AddNewJob(new BackgroundJobDetailModel() { Action = Constants.BG_JOB_ACTION_EXPENSE_REPORT_SHARE, ExpensesReportShareObj = model });
 

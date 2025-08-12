@@ -54,7 +54,7 @@ namespace Avalia.Urdal.API.Services.Ticketing
         private string _webRootPath;
         private string _domain;
         private readonly ISmtpConfiguration _smtpConfiguration;
-        private readonly IMailServices _mailServices;
+        private readonly ITicketMailServices _mailServices;
         private readonly Tenant _tenant;
 
         public TicketGenerator(ILoggerManager logger,
@@ -62,7 +62,7 @@ namespace Avalia.Urdal.API.Services.Ticketing
             ISmtpConfiguration smtpConfiguration,
             IDBBackgroundActionsManager backgroundActionsManager,
             IConnectionStringProvider connectionStringProvider,
-            IMailServices mailServices,
+            ITicketMailServices mailServices,
             string webRootPath,
             Tenant tenant)
         {
@@ -732,7 +732,7 @@ namespace Avalia.Urdal.API.Services.Ticketing
 
         private async Task<ModuleImageProperties> uploadInlineTicketImageToBlob(string filePath)
         {
-            var imageHangeFireServices = new ModuleImageHangfireServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _logger);
+            var imageHangeFireServices = new ModuleImageHangfireServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _logger, _smtpConfiguration);
             return await imageHangeFireServices.ProcessImage(filePath, _domain, _tenant);
         }
 

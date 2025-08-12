@@ -130,6 +130,8 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<ICacheServices<TicketStatus>, CacheServices<TicketStatus>>();
             services.AddScoped<ICacheServices<TicketCategory>, CacheServices<TicketCategory>>();
             services.AddScoped<ICacheServices<TicketPriority>, CacheServices<TicketPriority>>();
+            //
+
         }
     }
 }

@@ -550,8 +550,14 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
             _logger.LogError("Shopify: " + JsonConvert.SerializeObject(toBeUpdatedProductIds));
             if (toBeUpdatedProductIds != null && toBeUpdatedProductIds.Count() > 0)
             {
-                Hangfire.BackgroundJob.Enqueue(() => _shopifyFixedPriceServices.AddOrUpdateProductsToCatalog(_dbName, toBeUpdatedProductIds));
-                Hangfire.BackgroundJob.Enqueue(() => _shopifyStockServices.UpdateStockOnShopify(_dbName, toBeUpdatedProductIds));
+                new Hangfire.BackgroundJobClient().Create(
+                    Hangfire.Common.Job.FromExpression(() => _shopifyFixedPriceServices.AddOrUpdateProductsToCatalog(_dbName, toBeUpdatedProductIds)),
+                    new Hangfire.States.EnqueuedState("critical")
+                );
+                new Hangfire.BackgroundJobClient().Create(
+                    Hangfire.Common.Job.FromExpression(() => _shopifyStockServices.UpdateStockOnShopify(_dbName, toBeUpdatedProductIds)),
+                    new Hangfire.States.EnqueuedState("critical")
+                );
             }
 
             return await _productRepository.Update(digitoolProduct);

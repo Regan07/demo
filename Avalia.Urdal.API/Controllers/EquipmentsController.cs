@@ -1163,7 +1163,10 @@ namespace Avalia.Urdal.API.Controllers
                     equipment.Customer_Id = customer_id;
                     await _dBRepository.Update(equipment, true);
                 }
-                Hangfire.BackgroundJob.Enqueue(() => _equipmentHangfireServices.Hangfire_InsertChangeLogAndRunProcedureToUpdateEquipmentPaginationView(_authServices.GetDbName(), equipment_ids));
+                new Hangfire.BackgroundJobClient().Create(
+                    Hangfire.Common.Job.FromExpression(() => _equipmentHangfireServices.Hangfire_InsertChangeLogAndRunProcedureToUpdateEquipmentPaginationView(_authServices.GetDbName(), equipment_ids)),
+                    new Hangfire.States.EnqueuedState("critical")
+                );
             }
             return true;
         }
@@ -2339,7 +2342,10 @@ namespace Avalia.Urdal.API.Controllers
         [Route("sync_eqs_to_erp")]
         public ActionResult<bool> SyncEquipmentToErp(bool sync_only_failed = false)//
         {
-            Hangfire.BackgroundJob.Enqueue(() => _equipmentHangfireServices.BulkSyncAllEquipmentToErp(_authServices.GetDbName(), sync_only_failed));
+            new Hangfire.BackgroundJobClient().Create(
+                Hangfire.Common.Job.FromExpression(() => _equipmentHangfireServices.BulkSyncAllEquipmentToErp(_authServices.GetDbName(), sync_only_failed)),
+                new Hangfire.States.EnqueuedState("critical")
+            );
             return true;
         }
 
