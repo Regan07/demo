@@ -91,9 +91,6 @@ BEGIN
         AND OrderId > 0
     Group By TripletexSupplierInvoice.OrderId;
 
-    -- User-specific data (ResponsibleStatus, ParticipantStatus, IsUserIncluded, IsMyOrder) 
-    -- will be calculated at runtime in the pagination procedure when user_id is known
-
     -- Deduplicate and process insertions and updates for Order table changes
     ;WITH DeduplicatedOrderChanges AS (
         SELECT 
@@ -154,8 +151,6 @@ BEGIN
             -- User-specific fields will be calculated at runtime
             NULL As ResponsibleStatus_UserId,
             NULL As ResponsibleStatus_State,
-            NULL As CurrentUserParticipantStatus_UserId,
-            NULL As CurrentUserParticipantStatus_State,
             [Order].Project_Id,
             [Order].InvoiceReference,
             [Order].Your_Reference,
@@ -165,8 +160,6 @@ BEGIN
             Project.Number as ProjectNumber,
             Project.Name as ProjectName,
             -- User-specific calculated fields will be determined at runtime
-            NULL As IsUserIncluded,
-            NULL As IsMyOrder,
             IIF([Order].Status = 1, 1, 0) AS Is_UnAssigned,
             0 AS ParticipantCount, -- Will be calculated differently in view queries
             IIF([Order].Responsible_Id IS NOT NULL, [Order].Responsible_Id, 0) AS ResponsibleFilter,
@@ -182,7 +175,7 @@ BEGIN
                 End
             ), 0) As LatestBookingStatus,
             cl.OperationType,
-            [Order].CreatedAt,
+            [Order].Created_On,
             
             ROW_NUMBER() OVER (PARTITION BY [Order].Id ORDER BY cl.ChangeTimestamp DESC) AS RowNum
         FROM [Order]
@@ -281,8 +274,6 @@ BEGIN
             Target.Equipment_Id = Source.Equipment_Id,
             Target.ResponsibleStatus_UserId = Source.ResponsibleStatus_UserId,
             Target.ResponsibleStatus_State = Source.ResponsibleStatus_State,
-            Target.CurrentUserParticipantStatus_UserId = Source.CurrentUserParticipantStatus_UserId,
-            Target.CurrentUserParticipantStatus_State = Source.CurrentUserParticipantStatus_State,
             Target.Project_Id = Source.Project_Id,
             Target.InvoiceReference = Source.InvoiceReference,
             Target.Your_Reference = Source.Your_Reference,
@@ -291,8 +282,6 @@ BEGIN
             Target.CustomerEmail = Source.CustomerEmail,
             Target.ProjectNumber = Source.ProjectNumber,
             Target.ProjectName = Source.ProjectName,
-            Target.IsUserIncluded = Source.IsUserIncluded,
-            Target.IsMyOrder = Source.IsMyOrder,
             Target.Is_UnAssigned = Source.Is_UnAssigned,
             Target.ParticipantCount = Source.ParticipantCount,
             Target.ResponsibleFilter = Source.ResponsibleFilter,
@@ -312,10 +301,9 @@ BEGIN
             NewSupplierInvoicesCount, Participant_Name, Status, Status_Name, Status_Color, 
             ProjectAddress_Zip, ProjectAddress_Info, Equipment_Fabricate_Id, Equipment_Model_Id, 
             Equipment_Serial_Number, Equipment_Fabricate_Name, Equipment_Model_Name, Equipment_Id, 
-            ResponsibleStatus_UserId, ResponsibleStatus_State, CurrentUserParticipantStatus_UserId,
-            CurrentUserParticipantStatus_State, Project_Id, InvoiceReference, Your_Reference, 
+            ResponsibleStatus_UserId, ResponsibleStatus_State, Project_Id, InvoiceReference, Your_Reference, 
             CustomerPhone_Dialcode, CustomerPhone, CustomerEmail, ProjectNumber, ProjectName,
-            IsUserIncluded, IsMyOrder, Is_UnAssigned, ParticipantCount, ResponsibleFilter,
+            Is_UnAssigned, ParticipantCount, ResponsibleFilter,
             StatusFilter, BookingId, CustomerBookingId, LatestBookingStatus, CreatedAt, UpdatedAt
         )
         VALUES (
@@ -332,13 +320,12 @@ BEGIN
             Source.ProjectAddress_Zip, Source.ProjectAddress_Info, Source.Equipment_Fabricate_Id, 
             Source.Equipment_Model_Id, Source.Equipment_Serial_Number, Source.Equipment_Fabricate_Name, 
             Source.Equipment_Model_Name, Source.Equipment_Id, Source.ResponsibleStatus_UserId, 
-            Source.ResponsibleStatus_State, Source.CurrentUserParticipantStatus_UserId,
-            Source.CurrentUserParticipantStatus_State, Source.Project_Id, Source.InvoiceReference, 
+            Source.ResponsibleStatus_State, Source.Project_Id, Source.InvoiceReference, 
             Source.Your_Reference, Source.CustomerPhone_Dialcode, Source.CustomerPhone, 
-            Source.CustomerEmail, Source.ProjectNumber, Source.ProjectName, Source.IsUserIncluded,
-            Source.IsMyOrder, Source.Is_UnAssigned, Source.ParticipantCount, Source.ResponsibleFilter,
+            Source.CustomerEmail, Source.ProjectNumber, Source.ProjectName, 
+			Source.Is_UnAssigned, Source.ParticipantCount, Source.ResponsibleFilter,
             Source.StatusFilter, Source.BookingId, Source.CustomerBookingId, Source.LatestBookingStatus,
-            Source.CreatedAt, GETDATE()
+            Source.Created_On, GETDATE()
         );
 
     -- Handle Order deletions
@@ -917,9 +904,6 @@ BEGIN
               SELECT oe2.Id FROM OrderEquipment oe2 WHERE oe2.Order_Id = opv.OrderId
           )
     );
-
-    -- User-specific calculated fields (ResponsibleStatus, ParticipantStatus, IsUserIncluded, IsMyOrder)
-    -- are calculated at runtime in the pagination procedure when user_id is known
 
     -- Clean up processed changes older than 5 minutes
     DELETE FROM ChangeLog WHERE ChangeTimestamp < DATEADD(MINUTE, -5, GETDATE()) AND Processed = 1;
