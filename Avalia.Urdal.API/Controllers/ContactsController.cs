@@ -329,7 +329,7 @@ namespace Avalia.Urdal.API.Controllers
                             vismaContactSyncStatus.Status = "inprogress";
                             new Hangfire.BackgroundJobClient().Create(
                                 Hangfire.Common.Job.FromExpression(() => vismaLakksHangfireServices.SyncContactsFromHangfire(authServices.GetDomain(), authServices.GetUserId(), contact_ids)),
-                                new Hangfire.States.EnqueuedState("low")
+                                new Hangfire.States.EnqueuedState("critical")
                             );
                         }
                     }
