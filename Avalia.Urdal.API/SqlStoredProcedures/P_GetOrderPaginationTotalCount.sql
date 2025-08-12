@@ -173,6 +173,71 @@ BEGIN
 				)
 			)
 			AND (@latestbookingstatus = '' OR (LatestBookingStatus in (SELECT value FROM OPENJSON(@latestbookingstatus))))  -- booking status filter (multiple)
+			AND (@enoughStockForPacking = 0 OR (@enoughStockForPacking = 1 AND (
+				CASE 
+					WHEN OrderRecords.Status = 5 THEN 0
+					WHEN EXISTS (SELECT 1 FROM OrderStatusList osl WHERE osl.Status = OrderRecords.Status AND osl.IsClosed = 1) THEN 0
+					WHEN NOT EXISTS (
+							SELECT 1
+							FROM [OrderOverview] oo
+							INNER JOIN [Product] p ON p.Id = oo.Product_Id
+							WHERE oo.Order_Id = OrderRecords.Id
+									AND oo.Entry_Type IN (1, 4)
+									AND p.StockItem = 1
+									AND (oo.Is_Excluded IS NULL OR oo.Is_Excluded = 0)
+									AND (oo.Is_Excluded_From_Invoice IS NULL OR oo.Is_Excluded_From_Invoice = 0)
+									AND (oo.Invoice_Id IS NULL OR oo.Invoice_Id = 0)
+									AND oo.Qty > 0
+									AND (oo.IsPackedAndStockAdjusted IS NULL OR oo.IsPackedAndStockAdjusted = 0)
+					) THEN 0  -- No unpacked products = not ready for packing
+					-- Second check: Do any unpacked products have insufficient stock?
+					WHEN EXISTS (
+							SELECT 1
+							FROM [OrderOverview] oo
+							INNER JOIN [Product] p ON p.Id = oo.Product_Id
+							LEFT JOIN (
+									SELECT
+											ProductId,
+											WarehouseId,
+											LocationId,
+											BatchNumber,
+											SUM(ReceivedQty + ISNULL(AdjustedQty, 0)) as AvailableStock
+									FROM [WarehouseReceivedOrder]
+									GROUP BY ProductId, WarehouseId, LocationId, BatchNumber
+							) stock ON stock.ProductId = oo.Product_Id 
+									AND stock.WarehouseId = oo.WarehouseId 
+									AND stock.LocationId = oo.LocationId
+									AND (
+										p.BatchRequired = 0
+										OR (
+											p.BatchRequired = 1
+											AND oo.BatchNumber IS NOT NULL
+											AND LTRIM(RTRIM(oo.BatchNumber)) <> ''
+											AND ISJSON(oo.BatchNumber) = 1
+											AND JSON_VALUE(oo.BatchNumber, '$[0]') IS NOT NULL
+											AND EXISTS (
+												SELECT 1
+												FROM (
+													SELECT TRY_CONVERT(nvarchar(max), oo.BatchNumber) AS raw
+												) AS temp
+												CROSS APPLY OPENJSON(temp.raw) AS j
+												WHERE LTRIM(RTRIM(j.[value])) = stock.BatchNumber
+											)
+										)
+									)
+							WHERE oo.Order_Id = OrderRecords.Id
+									AND oo.Entry_Type IN (1, 4)
+									AND p.StockItem = 1
+									AND (oo.Is_Excluded IS NULL OR oo.Is_Excluded = 0)
+									AND (oo.Is_Excluded_From_Invoice IS NULL OR oo.Is_Excluded_From_Invoice = 0)
+									AND (oo.Invoice_Id IS NULL OR oo.Invoice_Id = 0)
+									AND oo.Qty > 0
+									AND (oo.IsPackedAndStockAdjusted IS NULL OR oo.IsPackedAndStockAdjusted = 0)
+									AND oo.Qty > ISNULL(stock.AvailableStock, 0)
+					) THEN 0  -- Has unpacked products with insufficient stock = not enough
+					ELSE 1
+				END
+			) = 1))  -- stock availability filter
 
 	-- Clean up temporary tables
 	IF OBJECT_ID('tempdb..#CurrentUserOrdersWithParticipantInfo') IS NOT NULL DROP TABLE #CurrentUserOrdersWithParticipantInfo;
