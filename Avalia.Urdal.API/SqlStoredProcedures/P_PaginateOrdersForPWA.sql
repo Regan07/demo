@@ -33,7 +33,8 @@
 	@bookingsentconfirmation int,
 	@showInvoicedStateWithUninvoicedLinesOnly int,
 	@latestbookingstatus varchar(MAX),
-	@citiesfilter varchar(MAX) = ''
+	@citiesfilter varchar(MAX) = '',
+	@enoughStockForPacking int = 0
 AS
 BEGIN
 

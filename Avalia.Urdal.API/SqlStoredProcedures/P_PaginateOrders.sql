@@ -118,7 +118,7 @@ BEGIN
 								AND p.StockItem = 1
 								AND (oo.Is_Excluded IS NULL OR oo.Is_Excluded = 0)
 								AND (oo.Is_Excluded_From_Invoice IS NULL OR oo.Is_Excluded_From_Invoice = 0)
-								AND oo.Invoice_Id IS NULL
+								AND (oo.Invoice_Id IS NULL OR oo.Invoice_Id = 0)
 								AND oo.Qty > 0
 								AND (oo.IsPackedAndStockAdjusted IS NULL OR oo.IsPackedAndStockAdjusted = 0)
 				) THEN 0  -- No unpacked products = not ready for packing
@@ -130,16 +130,39 @@ BEGIN
 						LEFT JOIN (
 								SELECT
 										ProductId,
+										WarehouseId,
+										LocationId,
+										BatchNumber,
 										SUM(ReceivedQty + ISNULL(AdjustedQty, 0)) as AvailableStock
 								FROM [WarehouseReceivedOrder]
-								GROUP BY ProductId
-						) stock ON stock.ProductId = oo.Product_Id
+								GROUP BY ProductId, WarehouseId, LocationId, BatchNumber
+						) stock ON stock.ProductId = oo.Product_Id 
+								AND stock.WarehouseId = oo.WarehouseId 
+								AND stock.LocationId = oo.LocationId
+								AND (
+									p.BatchRequired = 0
+									OR (
+										p.BatchRequired = 1
+										AND oo.BatchNumber IS NOT NULL
+										AND LTRIM(RTRIM(oo.BatchNumber)) <> ''''
+										AND ISJSON(oo.BatchNumber) = 1
+										AND JSON_VALUE(oo.BatchNumber, ''$[0]'') IS NOT NULL
+										AND EXISTS (
+											SELECT 1
+											FROM (
+												SELECT TRY_CONVERT(nvarchar(max), oo.BatchNumber) AS raw
+											) AS temp
+											CROSS APPLY OPENJSON(temp.raw) AS j
+											WHERE LTRIM(RTRIM(j.[value])) = stock.BatchNumber
+										)
+									)
+								)
 						WHERE oo.Order_Id = OrderRecords_3.Id
 								AND oo.Entry_Type IN (1, 4)
 								AND p.StockItem = 1
 								AND (oo.Is_Excluded IS NULL OR oo.Is_Excluded = 0)
 								AND (oo.Is_Excluded_From_Invoice IS NULL OR oo.Is_Excluded_From_Invoice = 0)
-								AND oo.Invoice_Id IS NULL
+								AND (oo.Invoice_Id IS NULL OR oo.Invoice_Id = 0)
 								AND oo.Qty > 0
 								AND (oo.IsPackedAndStockAdjusted IS NULL OR oo.IsPackedAndStockAdjusted = 0)
 								AND oo.Qty > ISNULL(stock.AvailableStock, 0)
@@ -159,7 +182,7 @@ BEGIN
 								AND p.StockItem = 1
 								AND (oo.Is_Excluded IS NULL OR oo.Is_Excluded = 0)
 								AND (oo.Is_Excluded_From_Invoice IS NULL OR oo.Is_Excluded_From_Invoice = 0)
-								AND oo.Invoice_Id IS NULL
+								AND (oo.Invoice_Id IS NULL OR oo.Invoice_Id = 0)
 								AND oo.Qty > 0
 								AND (oo.IsPackedAndStockAdjusted IS NULL OR oo.IsPackedAndStockAdjusted = 0)
 				) THEN 0  -- No unpacked products = not ready for packing
@@ -171,16 +194,39 @@ BEGIN
 						LEFT JOIN (
 								SELECT
 										ProductId,
+										WarehouseId,
+										LocationId,
+										BatchNumber,
 										SUM(ReceivedQty + ISNULL(AdjustedQty, 0)) as AvailableStock
 								FROM [WarehouseReceivedOrder]
-								GROUP BY ProductId
-						) stock ON stock.ProductId = oo.Product_Id
+								GROUP BY ProductId, WarehouseId, LocationId, BatchNumber
+						) stock ON stock.ProductId = oo.Product_Id 
+								AND stock.WarehouseId = oo.WarehouseId 
+								AND stock.LocationId = oo.LocationId
+								AND (
+									p.BatchRequired = 0
+									OR (
+										p.BatchRequired = 1
+										AND oo.BatchNumber IS NOT NULL
+										AND LTRIM(RTRIM(oo.BatchNumber)) <> ''''
+										AND ISJSON(oo.BatchNumber) = 1
+										AND JSON_VALUE(oo.BatchNumber, ''$[0]'') IS NOT NULL
+										AND EXISTS (
+											SELECT 1
+											FROM (
+												SELECT TRY_CONVERT(nvarchar(max), oo.BatchNumber) AS raw
+											) AS temp
+											CROSS APPLY OPENJSON(temp.raw) AS j
+											WHERE LTRIM(RTRIM(j.[value])) = stock.BatchNumber
+										)
+									)
+								)
 						WHERE oo.Order_Id = OrderRecords.Id
 								AND oo.Entry_Type IN (1, 4)
 								AND p.StockItem = 1
 								AND (oo.Is_Excluded IS NULL OR oo.Is_Excluded = 0)
 								AND (oo.Is_Excluded_From_Invoice IS NULL OR oo.Is_Excluded_From_Invoice = 0)
-								AND oo.Invoice_Id IS NULL
+								AND (oo.Invoice_Id IS NULL OR oo.Invoice_Id = 0)
 								AND oo.Qty > 0
 								AND (oo.IsPackedAndStockAdjusted IS NULL OR oo.IsPackedAndStockAdjusted = 0)
 								AND oo.Qty > ISNULL(stock.AvailableStock, 0)
