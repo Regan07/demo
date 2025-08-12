@@ -54,7 +54,7 @@ namespace Avalia.Urdal.API.Controllers
             
             new Hangfire.BackgroundJobClient().Create(
                 Hangfire.Common.Job.FromExpression(() => _outlookHangfireServices.SyncEventsBetweenTwoDates(username, domain, model.StartDate, model.EndDate)),
-                new Hangfire.States.EnqueuedState("critical")
+                new Hangfire.States.EnqueuedState("low")
             );
             
             return true;
