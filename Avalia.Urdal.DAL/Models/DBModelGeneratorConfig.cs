@@ -9839,4 +9839,120 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? DateTimeEnd { get; set; }
         public virtual int? Status { get; set; }
     }
+
+    /// <summary>
+    /// A class which represents the ProductPaginationView table.
+    /// </summary>
+    [Table("ProductPaginationView", Schema = "dbo")]
+    public partial class ProductPaginationView
+    {
+        [Key]
+        public virtual int ProductId { get; set; }
+        public virtual string Number { get; set; }
+        public virtual string Name { get; set; }
+        public virtual string ShortName { get; set; }
+        public virtual string Description { get; set; }
+        public virtual string Type { get; set; }
+        public virtual int? Group_Id { get; set; }
+        public virtual int? UnitId { get; set; }
+        public virtual bool? IsActive { get; set; }
+        public virtual bool? StockItem { get; set; }
+        public virtual bool? InventoryItem { get; set; }
+        public virtual bool? CertificateRequired { get; set; }
+        public virtual string HS { get; set; }
+        public virtual string COO { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? CostPrice { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? GrosMargin { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? SalesPrice { get; set; }
+
+        public virtual DateTime? PriceValidFrom { get; set; }
+        public virtual int? VATId { get; set; }
+        public virtual int? SalesAccountId { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? Available { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? MinStock { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? OrderQty { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? Length { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? Width { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? Thickness { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? Weight { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? Radius { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? Area { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? MinLength { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? MinWidth { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? MinThickness { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? MaxLength { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? MaxWidth { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? MaxThickness { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? SalesPriceIncVat { get; set; }
+
+        public virtual bool? IsPackage { get; set; }
+        public virtual string Image { get; set; }
+        public virtual string SharePoint_Link { get; set; }
+        public virtual string SharePoint_Id { get; set; }
+        public virtual bool? BatchRequired { get; set; }
+        public virtual string Barcode { get; set; }
+        
+        // Related entity names for faster lookups
+        public virtual string ProductGroupName { get; set; }
+        public virtual string ProductGroupNumber { get; set; }
+        public virtual string SaleUnitName { get; set; }
+        public virtual string AlternativeProductNumber_1 { get; set; }
+        public virtual string AlternativeProductNumber_2 { get; set; }
+        public virtual string SupplierName { get; set; }
+        public virtual string SupplierArticleNumber { get; set; }
+        public virtual string SupplierArticleName { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? SupplierPrice { get; set; }
+
+        public virtual int? ProductSupplierId { get; set; }
+        public virtual string SalesAccountNumber { get; set; }
+        public virtual string SalesAccountName { get; set; }
+        public virtual int? CostAccountId { get; set; }
+        public virtual string CostAccountNumber { get; set; }
+        public virtual string CostAccountName { get; set; }
+        public virtual int? IsFavorite { get; set; }
+        
+        // Metadata
+        public virtual DateTime? CreatedAt { get; set; }
+        public virtual DateTime UpdatedAt { get; set; }
+    }
 }
