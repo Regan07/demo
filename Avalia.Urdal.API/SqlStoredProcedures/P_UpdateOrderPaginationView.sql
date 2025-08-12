@@ -625,6 +625,14 @@ BEGIN
                                       WHEN source.OperationType IN ('U', 'I') THEN source.EquipmentModelId 
                                       ELSE NULL
                                     END,
+        target.Equipment_Fabricate_Name = CASE 
+                                            WHEN source.OperationType IN ('U', 'I') THEN source.EquipmentFabricateName 
+                                            ELSE ''
+                                          END,
+        target.Equipment_Model_Name = CASE 
+                                        WHEN source.OperationType IN ('U', 'I') THEN source.EquipmentModelName 
+                                        ELSE ''
+                                      END,
         target.UpdatedAt = GETDATE()
     FROM OrderPaginationView AS target
     JOIN (
@@ -633,9 +641,13 @@ BEGIN
             Equipment.Serial_Number AS EquipmentSerialNumber,
             Equipment.Fabricate_Id AS EquipmentFabricateId,
             Equipment.Model_Id AS EquipmentModelId,
+            EF.Name AS EquipmentFabricateName,
+            EM.Name AS EquipmentModelName,
             cl.OperationType
         FROM @UpdateChanges cl
         JOIN Equipment ON Equipment.Id = cl.PrimaryKeyValue
+        LEFT JOIN EquipmentFabricate EF ON EF.Id = Equipment.Fabricate_Id
+        LEFT JOIN EquipmentModel EM ON EM.Id = Equipment.Model_Id
         WHERE cl.TableName = 'Equipment'
     ) AS source ON target.Equipment_Id = source.EquipmentId;
 
