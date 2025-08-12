@@ -61,6 +61,9 @@ BEGIN
         [Equipment_Model_Name] [varchar](255) NULL,
         [Equipment_Id] [int] NULL,
         -- User-specific fields are calculated at runtime, not stored in materialized view
+        [ResponsibleStatus_UserId] [int] NULL,
+        [ResponsibleStatus_State] [int] NULL,
+        --
         [Project_Id] [int] NULL,
         [InvoiceReference] [varchar](255) NULL,
         [Your_Reference] [varchar](255) NULL,
