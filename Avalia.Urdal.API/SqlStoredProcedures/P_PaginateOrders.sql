@@ -188,11 +188,7 @@ BEGIN
 							'
 
 	-- Use OrderPaginationView for optimized performance
-	SET @SqlQuery = N'
-			Select 
-			OrderRecords_3.*
-			FROM 
-				(SELECT * FROM 
+	SET @SqlQuery = N'SELECT * FROM 
 					(SELECT *, ROW_NUMBER() OVER (ORDER BY ' + QUOTENAME(@sortcolumn) + N' ' + @sortOrder + N') AS RowNum FROM 
 						(SELECT
             OrderPaginationView.OrderId as Id,
@@ -351,26 +347,25 @@ BEGIN
 				)
 			
 			) AS OrderRecords --just adding some content here
-			WHERE ((OrderPaginationView.ResponsibleFilter IN (select * FROM SplitString(@responsibleid, '','')) AND @responsibleid != '''') OR (ParticipantCount > 0) OR @responsibleid = '''')
+			WHERE ((ResponsibleFilter IN (select * FROM SplitString(@responsibleid, '','')) AND @responsibleid != '''') OR (ParticipantCount > 0) OR @responsibleid = '''')
 								-- 20233 my order should return only ongoing (stateId: 2) orders
 								AND (@orderlistType != ''user'' OR (@orderlistType = ''user'' AND IsUserIncluded = 1))
 								AND (@orderlistType != ''my_order'' OR (@orderlistType = ''my_order'' AND IsMyOrder = 1))
-								AND (@orderlistType != ''unassigned'' OR (@orderlistType = ''unassigned'' AND OrderPaginationView.Status = 1))
+								AND (@orderlistType != ''unassigned'' OR (@orderlistType = ''unassigned'' AND Status = 1))
 								AND (
 										@orderlistType != ''all''
 										OR  (@orderlistType = ''all''
 											AND (
 												   (IsMyOrder = 1)
 												OR (@canSeeUnAssigned = 1 and @canSeeOthersOrder = 1)
-												or (@canSeeUnAssigned = 1 and (OrderPaginationView.Status = 1))
-												or (@canSeeOthersOrder = 1 and (OrderPaginationView.Status != 1 ))
+												or (@canSeeUnAssigned = 1 and (Status = 1))
+												or (@canSeeOthersOrder = 1 and (Status != 1 ))
 												)
 											)
 									)
-								AND (@latestbookingstatus = '''' OR (OrderPaginationView.LatestBookingStatus in (SELECT value FROM OPENJSON(@latestbookingstatus))))  -- booking status filter (multiple)
+								AND (@latestbookingstatus = '''' OR (LatestBookingStatus in (SELECT value FROM OPENJSON(@latestbookingstatus))))  -- booking status filter (multiple)
 							) AS OrderRecords_2
 			WHERE RowNum BETWEEN (@offset + 1) AND (@limit + @offset)
-			ORDER BY RowNum
 			'
 
 		SET @SqlQuery = @SqlQuery + N'

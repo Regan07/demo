@@ -48,6 +48,9 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
             //customer pagination handling
             DoCustomerPaginationView(dbName, connectionStringId, obj, dbOperationType);
 
+            //order pagination handling
+            DoOrderPaginationView(dbName, connectionStringId, obj, dbOperationType);
+
             // report table update
             await DoWrepOrderTotalsUpdate(dbName, connectionStringId, obj, dbOperationType);
         }
@@ -296,6 +299,52 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
                         {
                             new Hangfire.BackgroundJobClient().Create(
                                 Hangfire.Common.Job.FromExpression(() => customerDBActionsServices.CustomerPaginate_InsertChangeLogAndTriggerUpdateProcedure(record, typeof(T).Name, dbOperationType, connectionStringId, dbName)),
+                                new Hangfire.States.EnqueuedState("critical")
+                            );
+                        }
+                    }
+                    break;
+                default:
+                    break;
+            }
+        }
+
+        private void DoOrderPaginationView<T>(string dbName, string connectionStringId, T obj, char dbOperationType)
+        {
+            OrderDBActionsServices orderDBActionsServices = new OrderDBActionsServices(_configuration, _connectionStringProvider);
+            switch (typeof(T).Name)
+            {
+                case nameof(DAL.Models.Order):
+                case nameof(Customer):
+                case nameof(Contact):
+                case nameof(User):
+                case nameof(OrderType):
+                case nameof(Department):
+                case nameof(OrderStatusList):
+                case nameof(CustomerAddress):
+                case nameof(OrderStandard):
+                case nameof(Project):
+                case nameof(Equipment):
+                case nameof(EquipmentFabricate):
+                case nameof(EquipmentModel):
+                case nameof(OrderEquipment):
+                case nameof(CustomerBooking):
+                case nameof(Booking):
+                case nameof(OrderHistory):
+                case nameof(SmsSentTrack):
+                case nameof(MailSentHistory):
+                case nameof(ToDo):
+                case nameof(OrderOverview):
+                case nameof(Building):
+                case nameof(OrderBuilding):
+                case nameof(TripletexSupplierInvoice):
+                case nameof(SystemConfiguration):
+                    {
+                        int record = GetIntPropertyValue(obj, "Id");
+                        if (record != 0)
+                        {
+                            new Hangfire.BackgroundJobClient().Create(
+                                Hangfire.Common.Job.FromExpression(() => orderDBActionsServices.OrderPaginate_InsertChangeLogAndTriggerUpdateProcedure(record, typeof(T).Name, dbOperationType, connectionStringId, dbName)),
                                 new Hangfire.States.EnqueuedState("critical")
                             );
                         }
