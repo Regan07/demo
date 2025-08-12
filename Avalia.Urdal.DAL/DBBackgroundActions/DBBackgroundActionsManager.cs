@@ -45,6 +45,9 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
             //equipment pagination handling
             DoEquipmentPaginationView(dbName, connectionStringId, obj, dbOperationType);
 
+            //customer pagination handling
+            DoCustomerPaginationView(dbName, connectionStringId, obj, dbOperationType);
+
             // report table update
             await DoWrepOrderTotalsUpdate(dbName, connectionStringId, obj, dbOperationType);
         }
@@ -264,6 +267,37 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
                         if (record != 0)
                         {
                             Hangfire.BackgroundJob.Enqueue(() => productDBActionsServices.ProductPaginate_InsertChangeLogAndTriggerUpdateProcedure(record, typeof(T).Name, dbOperationType, connectionStringId, dbName));
+                        }
+                    }
+                    break;
+                default:
+                    break;
+            }
+        }
+
+        private void DoCustomerPaginationView<T>(string dbName, string connectionStringId, T obj, char dbOperationType)
+        {
+            CustomerDBActionsServices customerDBActionsServices = new CustomerDBActionsServices(_configuration, _connectionStringProvider);
+            switch (typeof(T).Name)
+            {
+                case nameof(Customer):
+                case nameof(User):
+                case nameof(CustomerPriority):
+                case nameof(Appointment):
+                case nameof(Note):
+                case nameof(Invoice):
+                case nameof(Booking):
+                case nameof(CustomerBooking):
+                case nameof(SmsSentTrack):
+                case nameof(MailSentHistory):
+                    {
+                        int record = GetIntPropertyValue(obj, "Id");
+                        if (record != 0)
+                        {
+                            new Hangfire.BackgroundJobClient().Create(
+                                Hangfire.Common.Job.FromExpression(() => customerDBActionsServices.CustomerPaginate_InsertChangeLogAndTriggerUpdateProcedure(record, typeof(T).Name, dbOperationType, connectionStringId, dbName)),
+                                new Hangfire.States.EnqueuedState("critical")
+                            );
                         }
                     }
                     break;
