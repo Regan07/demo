@@ -29,7 +29,7 @@ namespace Avalia.Urdal.DAL.Interfaces
         Task<IEnumerable<ExpensePaginationModel>> PaginateExpenses(DynamicParameters parameters);
         Task<int> GetProjectsPaginationCount(DynamicParameters parameters);
         Task<IEnumerable<ProjectPaginationModel>> PaginateProjects(DynamicParameters parameters);
-        Task<IEnumerable<ProductPaginationModel>> PaginateProducts(DynamicParameters parameters);
+        Task<IEnumerable<ProductPaginationModel>> PaginateProducts(DynamicParameters parameters, bool isSimplified = false);
         Task<int> GetPaginateProductsCount(DynamicParameters parameters);
         Task<IEnumerable<ProductPaginationModel>> PaginateProductsSimplified(DynamicParameters parameters);
         Task<int> GetPaginateProductsCountSimplified(DynamicParameters parameters);
