@@ -175,13 +175,13 @@ BEGIN
 			AND (@latestbookingstatus = '' OR (LatestBookingStatus in (SELECT value FROM OPENJSON(@latestbookingstatus))))  -- booking status filter (multiple)
 			AND (@enoughStockForPacking = 0 OR (@enoughStockForPacking = 1 AND (
 				CASE 
-					WHEN OrderRecords.Status = 5 THEN 0
-					WHEN EXISTS (SELECT 1 FROM OrderStatusList osl WHERE osl.Status = OrderRecords.Status AND osl.IsClosed = 1) THEN 0
+					WHEN OrderPaginationView.Status = 5 THEN 0
+					WHEN EXISTS (SELECT 1 FROM OrderStatusList osl WHERE osl.Status = OrderPaginationView.Status AND osl.IsClosed = 1) THEN 0
 					WHEN NOT EXISTS (
 							SELECT 1
 							FROM [OrderOverview] oo
 							INNER JOIN [Product] p ON p.Id = oo.Product_Id
-							WHERE oo.Order_Id = OrderRecords.Id
+							WHERE oo.Order_Id = OrderPaginationView.OrderId
 									AND oo.Entry_Type IN (1, 4)
 									AND p.StockItem = 1
 									AND (oo.Is_Excluded IS NULL OR oo.Is_Excluded = 0)
@@ -225,7 +225,7 @@ BEGIN
 											)
 										)
 									)
-							WHERE oo.Order_Id = OrderRecords.Id
+							WHERE oo.Order_Id = OrderPaginationView.OrderId
 									AND oo.Entry_Type IN (1, 4)
 									AND p.StockItem = 1
 									AND (oo.Is_Excluded IS NULL OR oo.Is_Excluded = 0)
