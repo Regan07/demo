@@ -690,7 +690,8 @@ namespace Avalia.Urdal.API.Services
 
             //OrderRef
             listOfElements.Add(new XElement(cacXmlns + "OrderReference",
-                            new XElement(cbcXmlns + "ID", getInvoice.InvoiceEHF.Order_Number)
+                            new XElement(cbcXmlns + "ID", getInvoice.InvoiceEHF.Your_Reference != null ? getInvoice.InvoiceEHF.Your_Reference : "NA"),
+                            new XElement(cbcXmlns + "SalesOrderID", getInvoice.InvoiceEHF.Order_Number)
                         ));
 
             //InvoiceDocumentReference
@@ -701,8 +702,8 @@ namespace Avalia.Urdal.API.Services
                         ) : null);
 
             //OriginatorDocumentReference
-            listOfElements.Add(invoiceParams.Type == 1 && !string.IsNullOrEmpty(getInvoice.InvoiceEHF.ReferenceComment) ? new XElement(cacXmlns + "OriginatorDocumentReference",
-                            new XElement(cbcXmlns + "ID", getInvoice.InvoiceEHF.ReferenceComment)
+            listOfElements.Add(invoiceParams.Type == 1 && !string.IsNullOrEmpty(getInvoice.InvoiceEHF.Your_Reference) ? new XElement(cacXmlns + "OriginatorDocumentReference",
+                            new XElement(cbcXmlns + "ID", getInvoice.InvoiceEHF.Your_Reference)
                         ) : null);
 
             //ContractDocumentReference
