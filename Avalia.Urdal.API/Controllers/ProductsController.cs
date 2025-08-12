@@ -692,7 +692,8 @@ namespace Avalia.Urdal.API.Controllers
                                                                             int orderid,
                                                                             int offerid,
                                                                             bool excludeopenstructure = false,
-                                                                            bool showfavorite = false)
+                                                                            bool showfavorite = false,
+                                                                            bool doNameOnlySearch = false)
         {
             DynamicParameters parameters = new DynamicParameters();
             parameters.Add("@id", productId);
@@ -716,9 +717,14 @@ namespace Avalia.Urdal.API.Controllers
                 parameters.Add("@offerId", string.Empty);
             }
 
-            bool doSimplifiedSearch= false;
+            bool doSimplifiedSearch = false;
             var systemConfigObj = await _systemConfigV2Repository.GetSingle(x => x.KeyName == SystemConfigurationV2_Constants.ENABLE_SIMPLIFIED_PRODUCT_SEARCH);
             if (systemConfigObj != null && !string.IsNullOrEmpty(systemConfigObj.Value) && systemConfigObj.Value == "true")
+            {
+                doSimplifiedSearch = true;
+            }
+
+            if (doNameOnlySearch)
             {
                 doSimplifiedSearch = true;
             }
@@ -738,7 +744,14 @@ namespace Avalia.Urdal.API.Controllers
                 productSearchModels = productSearchModels.Where(x => x.OpenStructure == null || !(bool)x.OpenStructure).ToList();
             }
 
-            productSearchModels = await setOrderEarningAndDiscountsForProducts(orderid, offerid, productSearchModels);
+            if (doNameOnlySearch)
+            {
+                //
+            }
+            else
+            {
+                productSearchModels = await setOrderEarningAndDiscountsForProducts(orderid, offerid, productSearchModels);
+            }
             
             if (showfavorite)
             {
@@ -787,11 +800,14 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<IEnumerable<ProductSearchModel>> SearchForProductBySupplier(
            [FromServices] IDBProcedureRepository dBProcedureRepository,
            int supplierId,
-           string term, int product_id, int orderid, int offerid, bool excludeopenstructure = false, bool showfavorite = false)
+           string term, int product_id, int orderid, int offerid, 
+           bool excludeopenstructure = false, 
+           bool showfavorite = false,
+           bool doNameOnlySearch = false)
         {
             DynamicParameters parameters = new DynamicParameters();
             parameters.Add("@supplierId", supplierId);
-            parameters.Add("@term", term);
+            parameters.Add("@term", term ?? string.Empty);
             parameters.Add("@productId", product_id);
 
             if (orderid > 0)
@@ -807,7 +823,7 @@ namespace Avalia.Urdal.API.Controllers
                 parameters.Add("@orderId", string.Empty);
                 parameters.Add("@offerId", string.Empty);
             }
-
+            
             IEnumerable<ProductSearchModel> productSearchModels = new List<ProductSearchModel>();
             productSearchModels = await dBProcedureRepository.SearchForProductBySupplier(parameters);
             if (excludeopenstructure)
@@ -815,7 +831,13 @@ namespace Avalia.Urdal.API.Controllers
                 productSearchModels = productSearchModels.Where(x => x.OpenStructure == null || !(bool)x.OpenStructure).ToList();
             }
 
-            productSearchModels = await setOrderEarningAndDiscountsForProducts(orderid, offerid, productSearchModels);
+            if (doNameOnlySearch)
+            {
+
+            } else
+            {
+                productSearchModels = await setOrderEarningAndDiscountsForProducts(orderid, offerid, productSearchModels);
+            }
 
             if (showfavorite)
             {

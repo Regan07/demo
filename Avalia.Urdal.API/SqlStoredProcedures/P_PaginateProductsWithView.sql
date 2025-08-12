@@ -111,7 +111,7 @@ BEGIN
                   ProductPaginationView.CostAccountNumber,
                   ProductPaginationView.CostAccountName,
                   ProductPaginationView.IsFavorite,
-                  COUNT(*) OVER() AS Total
+                  0 AS Total
               FROM ProductPaginationView
                 ' + @CommonSearchQuery + '
                    -- Add additional fields as needed
