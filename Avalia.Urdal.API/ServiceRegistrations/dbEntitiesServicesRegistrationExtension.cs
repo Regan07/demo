@@ -238,6 +238,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IDBRepository<ExpertiseProgress>, DBRepository<ExpertiseProgress>>();
             services.AddScoped<IPDOData<ExpertiseProgress>, PDOData<ExpertiseProgress>>();
 
+            services.AddScoped<IDBRepository<ExpertiseSubtype>, DBRepository<ExpertiseSubtype>>();
+            services.AddScoped<IPDOData<ExpertiseSubtype>, PDOData<ExpertiseSubtype>>();
+
             services.AddScoped<IDBRepository<Equipment>, DBRepository<Equipment>>();
             services.AddScoped<IPDOData<Equipment>, PDOData<Equipment>>();
 
