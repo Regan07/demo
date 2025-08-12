@@ -174,6 +174,104 @@ BEGIN
                     When LastCustomerBooking.Accepted = 2 Then 4
                 End
             ), 0) As LatestBookingStatus,
+            -- Calculate financial totals
+            (SELECT COUNT(*) FROM [OrderOverview] 
+                WHERE Order_Id = [Order].Id 
+                    AND ([OrderOverview].Invoice_Id is null OR [OrderOverview].Invoice_Id = 0)
+                    AND (([OrderOverview].Is_Excluded is null OR [OrderOverview].Is_Excluded = 0) 
+                    AND ([OrderOverview].Is_Excluded_From_Invoice is null OR [OrderOverview].Is_Excluded_From_Invoice = 0))
+                ) AS Total_UninvoicedRows_Count,
+
+            (SELECT ISNULL(SUM(Sum_Ex_Vat), 0) FROM [OrderOverview] 
+                WHERE Order_Id = [Order].Id 
+                AND (([OrderOverview].Is_Excluded is null OR [OrderOverview].Is_Excluded = 0) 
+                AND ([OrderOverview].Is_Excluded_From_Invoice is null OR [OrderOverview].Is_Excluded_From_Invoice = 0))
+                AND ([OrderOverview].Parent_Row is null OR [OrderOverview].Parent_Row = 0) 
+                AND ([OrderOverview].PackageId is null OR [OrderOverview].PackageId = 0) 
+                AND ([OrderOverview].MainPackageId is null OR [OrderOverview].MainPackageId = 0)) AS Total_Ex_Vat,
+            
+            (SELECT ISNULL(SUM(DB), 0) FROM [OrderOverview] 
+                WHERE Order_Id = [Order].Id 
+                AND (([OrderOverview].Is_Excluded is null OR [OrderOverview].Is_Excluded = 0) 
+                AND ([OrderOverview].Is_Excluded_From_Invoice is null OR [OrderOverview].Is_Excluded_From_Invoice = 0))
+                AND ([OrderOverview].Parent_Row is null OR [OrderOverview].Parent_Row = 0) 
+                AND ([OrderOverview].PackageId is null OR [OrderOverview].PackageId = 0) 
+                AND ([OrderOverview].MainPackageId is null OR [OrderOverview].MainPackageId = 0)) AS Total_DB,
+            
+            (SELECT ISNULL(SUM(Price), 0) FROM [OrderOverview] 
+                WHERE Order_Id = [Order].Id
+                AND (([OrderOverview].Is_Excluded is null OR [OrderOverview].Is_Excluded = 0) 
+                AND ([OrderOverview].Is_Excluded_From_Invoice is null OR [OrderOverview].Is_Excluded_From_Invoice = 0))
+                AND ([OrderOverview].Parent_Row is null OR [OrderOverview].Parent_Row = 0) 
+                AND ([OrderOverview].PackageId is null OR [OrderOverview].PackageId = 0) 
+                AND ([OrderOverview].MainPackageId is null OR [OrderOverview].MainPackageId = 0)) AS Total_Incl_Vat,
+            
+            (SELECT ISNULL(SUM(Cost), 0) FROM [OrderOverview] 
+                WHERE Order_Id = [Order].Id 
+                AND (([OrderOverview].Is_Excluded is null OR [OrderOverview].Is_Excluded = 0) 
+                AND ([OrderOverview].Is_Excluded_From_Invoice is null OR [OrderOverview].Is_Excluded_From_Invoice = 0))
+                AND ([OrderOverview].Parent_Row is null OR [OrderOverview].Parent_Row = 0) 
+                AND ([OrderOverview].PackageId is null OR [OrderOverview].PackageId = 0) 
+                AND ([OrderOverview].MainPackageId is null OR [OrderOverview].MainPackageId = 0)) AS Total_Cost,
+            
+            (SELECT ISNULL(SUM(Cost), 0) FROM [OrderOverview] 
+                WHERE Order_Id = [Order].Id
+                AND (([OrderOverview].Is_Excluded is null OR [OrderOverview].Is_Excluded = 0) 
+                AND ([OrderOverview].Is_Excluded_From_Invoice is null OR [OrderOverview].Is_Excluded_From_Invoice = 0))
+                AND ([OrderOverview].Parent_Row is null OR [OrderOverview].Parent_Row = 0) 
+                AND ([OrderOverview].PackageId is null OR [OrderOverview].PackageId = 0) 
+                AND ([OrderOverview].MainPackageId is null OR [OrderOverview].MainPackageId = 0) 
+                AND ([OrderOverview].Invoice_Id is not null AND [OrderOverview].Invoice_Id != 0)) AS Total_Invoiced_Cost,
+            
+            -- Calculate Total_DG (Gross Margin %)
+            (SELECT 
+                CASE 
+                    WHEN ISNULL(SUM(Sum_Ex_Vat), 0) = 0 THEN 0
+                    ELSE (ISNULL(SUM(DB), 0) * 100) / ISNULL(SUM(Sum_Ex_Vat), 1)
+                END
+            FROM [OrderOverview] 
+            WHERE Order_Id = [Order].Id 
+                AND (([OrderOverview].Is_Excluded is null OR [OrderOverview].Is_Excluded = 0) 
+                AND ([OrderOverview].Is_Excluded_From_Invoice is null OR [OrderOverview].Is_Excluded_From_Invoice = 0))
+                AND ([OrderOverview].Parent_Row is null OR [OrderOverview].Parent_Row = 0) 
+                AND ([OrderOverview].PackageId is null OR [OrderOverview].PackageId = 0) 
+                AND ([OrderOverview].MainPackageId is null OR [OrderOverview].MainPackageId = 0)) AS Total_DG,
+            
+            -- Buildings information
+            (SELECT Building.Address, Building.Short_Name 
+            FROM Building 
+            WHERE Building.Id IN (
+                SELECT OrderBuilding.Building_Id 
+                FROM OrderBuilding 
+                WHERE OrderBuilding.Order_Id = [Order].Id
+            ) 
+            FOR JSON AUTO) AS Buildings,
+            
+            -- Upcoming task information
+            (SELECT TOP(1) t.Id 
+            FROM ToDo t
+            WHERE t.ProjectId = [Order].Id 
+                AND t.DueDate >= CAST(GETDATE() AS DATE)
+            ORDER BY t.DueDate ASC) AS UpcomoingTaskId,
+            
+            (SELECT TOP(1) t.DueDate 
+            FROM ToDo t
+            WHERE t.ProjectId = [Order].Id 
+                AND t.DueDate >= CAST(GETDATE() AS DATE)
+            ORDER BY t.DueDate ASC) AS UpcomoingTaskDueDate,
+            
+            -- Last SMS sent
+            (SELECT TOP(1) sst.DateOn 
+            FROM SmsSentTrack sst
+            WHERE sst.RecordId = [Order].Id AND sst.ModuleId = 1
+            ORDER BY sst.Id DESC) AS LastSmsSent,
+            
+            -- Last mail sent
+            (SELECT TOP(1) msh.SentOn 
+            FROM MailSentHistory msh
+            WHERE msh.RecordId = [Order].Id AND msh.ModuleId = 1
+            ORDER BY msh.Id DESC) AS LastMailSent,
+            
             cl.OperationType,
             [Order].Created_On,
             
@@ -289,6 +387,18 @@ BEGIN
             Target.BookingId = Source.BookingId,
             Target.CustomerBookingId = Source.CustomerBookingId,
             Target.LatestBookingStatus = Source.LatestBookingStatus,
+            Target.Total_UninvoicedRows_Count = Source.Total_UninvoicedRows_Count,
+            Target.Total_Ex_Vat = Source.Total_Ex_Vat,
+            Target.Total_DB = Source.Total_DB,
+            Target.Total_Incl_Vat = Source.Total_Incl_Vat,
+            Target.Total_Cost = Source.Total_Cost,
+            Target.Total_Invoiced_Cost = Source.Total_Invoiced_Cost,
+            Target.Total_DG = Source.Total_DG,
+            Target.Buildings = Source.Buildings,
+            Target.UpcomoingTaskId = Source.UpcomoingTaskId,
+            Target.UpcomoingTaskDueDate = Source.UpcomoingTaskDueDate,
+            Target.LastSmsSent = Source.LastSmsSent,
+            Target.LastMailSent = Source.LastMailSent,
             Target.UpdatedAt = GETDATE()
     WHEN NOT MATCHED BY TARGET AND Source.OperationType IN ('U', 'I')
         THEN INSERT (
@@ -304,7 +414,10 @@ BEGIN
             ResponsibleStatus_UserId, ResponsibleStatus_State, Project_Id, InvoiceReference, Your_Reference, 
             CustomerPhone_Dialcode, CustomerPhone, CustomerEmail, ProjectNumber, ProjectName,
             Is_UnAssigned, ParticipantCount, ResponsibleFilter,
-            StatusFilter, BookingId, CustomerBookingId, LatestBookingStatus, CreatedAt, UpdatedAt
+            StatusFilter, BookingId, CustomerBookingId, LatestBookingStatus, 
+            Total_UninvoicedRows_Count, Total_Ex_Vat, Total_DB, Total_Incl_Vat, Total_Cost, 
+            Total_Invoiced_Cost, Total_DG, Buildings, UpcomoingTaskId, UpcomoingTaskDueDate, 
+            LastSmsSent, LastMailSent, CreatedAt, UpdatedAt
         )
         VALUES (
             Source.OrderId, Source.Number, Source.Name, Source.CustomerId, Source.CustomerName,
@@ -323,8 +436,11 @@ BEGIN
             Source.ResponsibleStatus_State, Source.Project_Id, Source.InvoiceReference, 
             Source.Your_Reference, Source.CustomerPhone_Dialcode, Source.CustomerPhone, 
             Source.CustomerEmail, Source.ProjectNumber, Source.ProjectName, 
-			Source.Is_UnAssigned, Source.ParticipantCount, Source.ResponsibleFilter,
+            Source.Is_UnAssigned, Source.ParticipantCount, Source.ResponsibleFilter,
             Source.StatusFilter, Source.BookingId, Source.CustomerBookingId, Source.LatestBookingStatus,
+            Source.Total_UninvoicedRows_Count, Source.Total_Ex_Vat, Source.Total_DB, Source.Total_Incl_Vat, 
+            Source.Total_Cost, Source.Total_Invoiced_Cost, Source.Total_DG, Source.Buildings, 
+            Source.UpcomoingTaskId, Source.UpcomoingTaskDueDate, Source.LastSmsSent, Source.LastMailSent,
             Source.Created_On, GETDATE()
         );
 
