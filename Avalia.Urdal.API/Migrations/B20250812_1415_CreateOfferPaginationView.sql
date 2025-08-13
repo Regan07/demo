@@ -1,6 +1,12 @@
 -- Migration: Create OfferPaginationView materialized view table
 -- Date: 2025-08-13
 -- Description: Creates a materialized view table for offer pagination performance optimization
+-- Drop the table if it already exists
+IF EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[dbo].[OfferPaginationView]') AND type in (N'U'))
+BEGIN
+    DROP TABLE [dbo].[OfferPaginationView];
+END
+
 
 IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[dbo].[OfferPaginationView]') AND type in (N'U'))
 BEGIN
@@ -44,7 +50,7 @@ BEGIN
         [Total_Cost] [decimal](18, 2) NULL,
         [Total_Invoiced_Cost] [decimal](18, 2) NULL,
         [Created_On] [datetime] NULL,
-        [LastUpdated] [datetime] NOT NULL DEFAULT GETDATE(),
+        [UpdatedAt] [datetime] NOT NULL DEFAULT GETDATE(),
         
         CONSTRAINT [PK_OfferPaginationView] PRIMARY KEY CLUSTERED ([OfferId] ASC)
     );

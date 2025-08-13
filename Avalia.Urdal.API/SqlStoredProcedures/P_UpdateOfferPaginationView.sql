@@ -209,8 +209,7 @@ BEGIN
             DeliveryTime, DeliveryTerm, InvoiceCurrencyId, ServiceContractId,
             Equipment_Id, Equipment_Fabricate_Id, Equipment_Model_Id, Equipment_Serial_Number,
             Equipment_Fabricate_Name, Equipment_Model_Name, Buildings,
-            Total_Ex_Vat, Total_Incl_Vat, Total_Cost, Total_Invoiced_Cost, Created_On,
-            CreatedAt, UpdatedAt
+            Total_Ex_Vat, Total_Incl_Vat, Total_Cost, Total_Invoiced_Cost, Created_On, UpdatedAt
         )
         VALUES (
             Source.OfferId, Source.Number, Source.Name, Source.StartDate, Source.EndDate,
@@ -223,7 +222,7 @@ BEGIN
             Source.Equipment_Fabricate_Id, Source.Equipment_Model_Id, Source.Equipment_Serial_Number,
             Source.Equipment_Fabricate_Name, Source.Equipment_Model_Name, Source.Buildings,
             Source.Total_Ex_Vat, Source.Total_Incl_Vat, Source.Total_Cost, Source.Total_Invoiced_Cost,
-            Source.Created_On, GETDATE(), GETDATE()
+            Source.Created_On, GETDATE()
         );
 
     -- Handle Offer deletions
