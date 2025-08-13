@@ -58,7 +58,7 @@ BEGIN
 			from (
 			select *, 
 				ROW_NUMBER() OVER (ORDER BY '+ QUOTENAME(@sortcolumn) + N' ' + @sortOrder + N') AS RowNum,
-				count(OfferId) over() as Total
+				0 as Total
 				from (
 					(SELECT  
 						CONCAT(OfferPaginationView.Number, '' - '', OfferPaginationView.Name) As OfferNameNumber,
