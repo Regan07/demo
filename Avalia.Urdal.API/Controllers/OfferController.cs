@@ -339,7 +339,7 @@ namespace Avalia.Urdal.API.Controllers
             var parameters = await constructOrderPaginationParams(paginationRequest);
 
             orderPaginationResult.items = await dBProcedureRepository.PaginateOffers(parameters);
-            orderPaginationResult.total = orderPaginationResult.items != null && orderPaginationResult.items.Count() > 0 ? (int)orderPaginationResult.items.FirstOrDefault().Total : 0;
+            orderPaginationResult.total = 0;
 
             var orderList = orderPaginationResult.items.ToList();
             var currencies = await _currencyRepository.GetAll();

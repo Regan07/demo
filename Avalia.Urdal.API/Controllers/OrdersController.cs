@@ -256,7 +256,7 @@ namespace Avalia.Urdal.API.Controllers
             PaginationResponse<OrderPaginationModel> orderPaginationResult = new PaginationResponse<OrderPaginationModel>();
 
             orderPaginationResult.items = await dBProcedureRepository.PaginateOrders(parameters, fromPwa);
-            orderPaginationResult.total = orderPaginationResult.items != null && orderPaginationResult.items.Any() ? (orderPaginationResult.items.FirstOrDefault().Total ?? 0) : 0;
+            orderPaginationResult.total = 0;
 
             var orderList = orderPaginationResult.items.ToList();
             var currencies = await _currencyRepository.GetAll();
