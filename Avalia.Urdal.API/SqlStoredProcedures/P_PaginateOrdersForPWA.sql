@@ -123,13 +123,12 @@ BEGIN
 					OR OrderPaginationView.ProjectName LIKE ''%''+@search+''%''
 					OR OrderPaginationView.ProjectAddress_Info LIKE ''%''+@search+''%''
 					OR (OrderPaginationView.OrderId IN (Select OrderEquipment.Order_Id from OrderEquipment WHERE OrderEquipment.Equipment_Id IN
-								(Select Equipment.Id from Equipment WHERE Equipment.Number LIKE ''%''+@search+''%'' OR Equipment.Serial_Number LIKE ''''%''''+@search+''''%'''' OR Equipment.Barcode LIKE ''''%''''+@search+''''%'''')))
+								(Select Equipment.Id from Equipment WHERE Equipment.Number LIKE ''%''+@search+''%'' OR Equipment.Serial_Number LIKE ''%''+@search+''%'' OR Equipment.Barcode LIKE ''%''+@search+''%'')))	
 				)
 	'
 
 	SET @CommonSearchQuery_2 = N'
-				((ResponsibleFilter IN (select * FROM SplitString(@responsibleid, '',''))) OR  (ParticipantCount > 0))
-				AND (@orderlistType != ''user'' OR (@orderlistType = ''user'' AND IsUserIncluded = 1))
+				(@orderlistType != ''user'' OR (@orderlistType = ''user'' AND IsUserIncluded = 1))
 				AND (@orderlistType != ''my_order'' OR (@orderlistType = ''my_order'' AND IsMyOrder = 1))
 				AND (@orderlistType != ''unassigned'' OR (@orderlistType = ''unassigned'' AND Status = 1))
 				AND (
@@ -176,8 +175,6 @@ BEGIN
 			IIF((@user_id = OrderPaginationView.Responsible_Id AND ResponsibleStatus.UserState = 2)
 						OR (@user_id = CurrentUserParticipantStatus.UserId AND CurrentUserParticipantStatus.UserState = 2), 1, 0) As IsMyOrder,
 			IIF(OrderPaginationView.Status = 1, 1, 0) AS Is_UnAssigned, -- 1 To_be_Assigned 
-			(select TOP(1) * FROM SplitString(@responsibleid, '','') Intersect (Select * FROM SplitString(SUBSTRING(OrderPaginationView.Participant, 2, LEN(OrderPaginationView.Participant) - 2), '',''))) AS ParticipantCount,
-			IIF(@responsibleid = '''', 0, OrderPaginationView.Responsible_Id) AS ResponsibleFilter,
 			Booking.Id As BookingId,
 			LastCustomerBooking.Id As CustomerBookingId,
 			IIF(Booking.Id is not null and LastCustomerBooking.Id is not null, (
