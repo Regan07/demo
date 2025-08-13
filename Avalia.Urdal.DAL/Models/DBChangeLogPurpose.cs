@@ -12,5 +12,6 @@ namespace Avalia.Urdal.DAL
         public const string EQUIPMENT_PAGINATION = "equipment_pagination";
         public const string CUSTOMER_PAGINATION = "customer_pagination";
         public const string ORDER_PAGINATION = "order_pagination";
+        public const string OFFER_PAGINATION = "offer_pagination";
     }
 }
