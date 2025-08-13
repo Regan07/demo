@@ -86,9 +86,6 @@ BEGIN
 				OR (@user_id = CurrentUserParticipantStatus.UserId), 1, 0) As IsUserIncluded,
 			IIF((@user_id = OrderPaginationView.Responsible_Id AND ResponsibleStatus.UserState = 2)
 				OR (@user_id = CurrentUserParticipantStatus.UserId AND CurrentUserParticipantStatus.UserState = 2), 1, 0) As IsMyOrder,
-			-- Calculate ParticipantCount dynamically from Participant field 
-			(select COUNT(*) FROM SplitString(SUBSTRING(o.Participant, 2, LEN(o.Participant) - 2), ',')) AS ParticipantCount,
-			OrderPaginationView.ResponsibleFilter,
 			OrderPaginationView.Status,
 			OrderPaginationView.LatestBookingStatus
 		FROM OrderPaginationView
@@ -145,9 +142,8 @@ BEGIN
 			)
 		
 		) AS OrderRecords --just adding some content here
-		WHERE ((ResponsibleFilter IN (select * FROM SplitString(@responsibleid, ',')) AND @responsibleid != '') OR (ParticipantCount > 0) OR @responsibleid = '')
-			-- 20233 my order should return only ongoing (stateId: 2) orders
-			AND (@orderlistType != 'user' OR (@orderlistType = 'user' AND IsUserIncluded = 1))
+		WHERE 
+			(@orderlistType != 'user' OR (@orderlistType = 'user' AND IsUserIncluded = 1))
 			AND (@orderlistType != 'my_order' OR (@orderlistType = 'my_order' AND IsMyOrder = 1))
 			AND (@orderlistType != 'unassigned' OR (@orderlistType = 'unassigned' AND Status = 1))
 			AND (
