@@ -24,51 +24,46 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
             _connectionStringProvider = connectionStringProvider;
         }
 
-        [AutomaticRetry(Attempts = 2)]
-        public async Task OfferPaginate_InsertChangeLogAndTriggerUpdateProcedure(int offerId, string tableName, char dbOperationType, string connectionStringId, string dbName)
+        [AutomaticRetry(Attempts = 1)]
+        public async Task OfferPaginate_InsertChangeLogAndTriggerUpdateProcedure(int recordId, string tableName, char dbOperationType, string connectionStringId, string dbName)
         {
             string connString = _connectionStringProvider.GetConnectionString(connectionStringId);
             connString = string.Format(connString, dbName);
-            
-            using (var _con = new SqlConnection(connString))
-            {
-                _con.Open();
-                
-                // Insert change log entry
-                string insertLogQuery = @"INSERT INTO OfferPaginationViewChangeLog 
-                                         (OfferId, TableName, OperationType, CreatedOn) 
-                                         VALUES (@OfferId, @TableName, @OperationType, GETDATE())";
-                
-                DynamicParameters logParameters = new DynamicParameters();
-                logParameters.Add("@OfferId", offerId);
-                logParameters.Add("@TableName", tableName);
-                logParameters.Add("@OperationType", dbOperationType);
-                
-                await _con.ExecuteAsync(insertLogQuery, logParameters, commandType: CommandType.Text);
-                
-                // Call the update procedure for incremental update
-                DynamicParameters updateParameters = new DynamicParameters();
-                updateParameters.Add("@OfferId", offerId);
-                updateParameters.Add("@UpdateType", "incremental");
-                
-                await _con.QueryAsync($"P_UpdateOfferPaginationView", updateParameters, commandType: CommandType.StoredProcedure);
-            }
-        }
 
-        [AutomaticRetry(Attempts = 2)]
-        public async Task UpdateOfferPaginationView(string dbName, string connectionStringId, string updateType = "full")
-        {
-            string connString = _connectionStringProvider.GetConnectionString(connectionStringId);
-            connString = string.Format(connString, dbName);
-            
+            if(dbOperationType == DBOperationTypeEnum.INSERT)
+            {
+                //if it is insert , set it to update, since that is what is handled in the procedure
+                dbOperationType = DBOperationTypeEnum.UPDATE;
+            }
+
+            ChangeLog changeLog = new ChangeLog();
+            changeLog.PrimaryKeyValue = recordId;
+            changeLog.TableName = tableName;
+
+            //Check if dboperationtype is "I", and change it to "U"
+            if(dbOperationType == DBOperationTypeEnum.INSERT)
+            {
+                dbOperationType = DBOperationTypeEnum.UPDATE;
+            }
+
+            changeLog.OperationType = dbOperationType;
+            changeLog.ChangeTimestamp = DateTime.Now;
+            changeLog.Processed = false;
+            changeLog.Purpose = DBChangeLogPurpose.OFFER_PAGINATION;
+
             using (var _con = new SqlConnection(connString))
             {
                 _con.Open();
-                
-                DynamicParameters parameters = new DynamicParameters();
-                parameters.Add("@UpdateType", updateType);
-                
-                await _con.QueryAsync($"P_UpdateOfferPaginationView", parameters, commandType: CommandType.StoredProcedure);
+
+                //insert the ChangeLog
+                string insertQuery = @"
+                INSERT INTO ChangeLog (TableName, OperationType, PrimaryKeyValue, ChangeTimestamp, Processed, Purpose)
+                VALUES (@TableName, @OperationType, @PrimaryKeyValue, @ChangeTimestamp, @Processed, @Purpose);";
+
+                await _con.ExecuteAsync(insertQuery, changeLog);
+
+                //trigger the procedure to update view table
+                await _con.QueryAsync($"P_UpdateOfferPaginationView", commandType: CommandType.StoredProcedure);
             }
         }
     }

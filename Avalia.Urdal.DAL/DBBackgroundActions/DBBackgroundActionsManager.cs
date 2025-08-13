@@ -453,20 +453,18 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
             {
                 case nameof(DAL.Models.Offer):
                 case nameof(Customer):
-                case nameof(Contact):
                 case nameof(User):
                 case nameof(Lead):
                 case nameof(OfferType):
                 case nameof(OfferStatusList):
+                case nameof(DAL.Models.Order):
                 case nameof(Equipment):
                 case nameof(EquipmentFabricate):
                 case nameof(EquipmentModel):
                 case nameof(OfferEquipment):
-                case nameof(OfferHistory):
                 case nameof(OfferOrderOverview):
                 case nameof(Building):
                 case nameof(OfferBuilding):
-                case nameof(SystemConfiguration):
                     {
                         int record = GetIntPropertyValue(obj, "Id");
                         if (record != 0)
