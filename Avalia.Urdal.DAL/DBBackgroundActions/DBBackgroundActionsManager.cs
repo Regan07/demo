@@ -51,6 +51,9 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
             //order pagination handling
             DoOrderPaginationView(dbName, connectionStringId, obj, dbOperationType);
 
+            //offer pagination handling
+            DoOfferPaginationView(dbName, connectionStringId, obj, dbOperationType);
+
             // report table update
             await DoWrepOrderTotalsUpdate(dbName, connectionStringId, obj, dbOperationType);
         }
@@ -441,6 +444,43 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
             }
 
             return DateTime.MinValue;
+        }
+
+        private void DoOfferPaginationView<T>(string dbName, string connectionStringId, T obj, char dbOperationType)
+        {
+            OfferDBActionsServices offerDBActionsServices = new OfferDBActionsServices(_configuration, _connectionStringProvider);
+            switch (typeof(T).Name)
+            {
+                case nameof(DAL.Models.Offer):
+                case nameof(Customer):
+                case nameof(Contact):
+                case nameof(User):
+                case nameof(Lead):
+                case nameof(OfferType):
+                case nameof(OfferStatusList):
+                case nameof(Equipment):
+                case nameof(EquipmentFabricate):
+                case nameof(EquipmentModel):
+                case nameof(OfferEquipment):
+                case nameof(OfferHistory):
+                case nameof(OfferOrderOverview):
+                case nameof(Building):
+                case nameof(OfferBuilding):
+                case nameof(SystemConfiguration):
+                    {
+                        int record = GetIntPropertyValue(obj, "Id");
+                        if (record != 0)
+                        {
+                            new Hangfire.BackgroundJobClient().Create(
+                                Hangfire.Common.Job.FromExpression(() => offerDBActionsServices.OfferPaginate_InsertChangeLogAndTriggerUpdateProcedure(record, typeof(T).Name, dbOperationType, connectionStringId, dbName)),
+                                new Hangfire.States.EnqueuedState("critical")
+                            );
+                        }
+                    }
+                    break;
+                default:
+                    break;
+            }
         }
     }
 }
