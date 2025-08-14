@@ -2092,12 +2092,12 @@ namespace Avalia.Urdal.API.Services
         public async Task<bool> OnStock_Update(int productId, int whsIdToSyncWithSb, int whsIdToSyncWithOc)
         {
             var _enabledIntegrations = await GetEnabledIntegrations();
-            if (_enabledIntegrations.Contains(Integrations.SHOPBOX))
+            if (_enabledIntegrations.Contains(Integrations.SHOPBOX) && whsIdToSyncWithSb > 0)
             {
                 await _shopboxServices.OnStock_UpdateShopBox(productId, whsIdToSyncWithSb);
             }
 
-            if (_enabledIntegrations.Contains(Integrations.OPENCART))
+            if (_enabledIntegrations.Contains(Integrations.OPENCART) && whsIdToSyncWithOc > 0 )
             {
                 await _opencartServices.OnStock_UpdateOpencart(productId, whsIdToSyncWithOc);
             }

@@ -60,6 +60,14 @@ namespace Avalia.Urdal.DTO.Projections
         public virtual int? Opencart_Id { get; set; }
     }
 
+    public class DTO_ProductSimplifiedModelWithShopboxAndOpencartId : DTO_ProductSimplifiedModel
+    {
+        public virtual int? Shopbox_Id { get; set; }
+        public virtual int? Opencart_Id { get; set; }
+        public virtual bool? SyncToShopbox { get; set; }
+        public virtual bool? SyncToOpencart { get; set; }   
+    }
+
     public class DTO_ProductSimplifiedModelWithMinStock : DTO_ProductSimplifiedModelWithName
     {
         [JsonConverter(typeof(NumericConverter<decimal>))]

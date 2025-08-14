@@ -3983,8 +3983,6 @@ namespace Avalia.Urdal.API.Services
                 whsIdToSyncWithOc = warehouseObjForOC.Id;
             }
 
-            var productObj = await _productManipulations.GetSingle(x => x.Id == item.ProductId);
-
             if (stockObj == null)
             {
                 Stock stock = new Stock();
@@ -4002,17 +4000,17 @@ namespace Avalia.Urdal.API.Services
 
             if (whsIdToSyncWithSb != 0 && stockObj != null && stockObj.WarehouseId.Equals(whsIdToSyncWithSb))
             {
-                await _syncForIntegrations.OnStock_Update(productObj.Id, whsIdToSyncWithSb, 0);
+                await _syncForIntegrations.OnStock_Update(item.ProductId, whsIdToSyncWithSb, 0);
             }
 
             if (whsIdToSyncWithOc != 0 && stockObj != null && stockObj.WarehouseId.Equals(whsIdToSyncWithOc))
             {
-                await _syncForIntegrations.OnStock_Update(productObj.Id, 0, whsIdToSyncWithOc);
+                await _syncForIntegrations.OnStock_Update(item.ProductId, 0, whsIdToSyncWithOc);
             }
 
             if (stockObj != null)
             {
-                await _syncForIntegrations.OnStock_Update(productObj.Id, 0, 0);
+                await _syncForIntegrations.OnStock_Update(item.ProductId, 0, 0);
             }
 
             await AddAdjustReturnHistory(order, item, allProducts);
