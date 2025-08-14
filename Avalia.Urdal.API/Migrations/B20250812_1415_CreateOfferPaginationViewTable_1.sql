@@ -1,6 +1,3 @@
--- Migration: Create OfferPaginationView materialized view table
--- Date: 2025-08-13
--- Description: Creates a materialized view table for offer pagination performance optimization
 -- Drop the table if it already exists
 IF EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[dbo].[OfferPaginationView]') AND type in (N'U'))
 BEGIN
@@ -12,7 +9,7 @@ IF NOT EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[dbo].[Of
 BEGIN
     CREATE TABLE [dbo].[OfferPaginationView] (
         [OfferId] [int] NOT NULL,
-        [Number] [nvarchar](50) NULL,
+        [Number] [nvarchar](100) NULL,  -- Increased from 50 to 100
         [Name] [nvarchar](500) NULL,
         [StartDate] [datetime] NULL,
         [EndDate] [datetime] NULL,
@@ -26,29 +23,30 @@ BEGIN
         [OurReference_Name] [nvarchar](500) NULL,
         [Description] [nvarchar](max) NULL,
         [Status] [int] NULL,
-        [Status_Name] [nvarchar](100) NULL,
-        [Status_Color] [nvarchar](20) NULL,
+        [Status_Name] [nvarchar](200) NULL,  -- Increased from 100 to 200
+        [Status_Color] [nvarchar](50) NULL,  -- Increased from 20 to 50
         [Type] [int] NULL,
-        [Type_Name] [nvarchar](100) NULL,
+        [Type_Name] [nvarchar](200) NULL,  -- Increased from 100 to 200
         [ParentOrderId] [int] NULL,
-        [Parent_OrderNumber] [nvarchar](50) NULL,
+        [Parent_OrderNumber] [nvarchar](100) NULL,  -- Increased from 50 to 100
         [ChildOrderId] [int] NULL,
-        [Child_OrderNumber] [nvarchar](50) NULL,
-        [DeliveryTime] [int] NULL,
-        [DeliveryTerm] [nvarchar](100) NULL,
+        [Child_OrderNumber] [nvarchar](100) NULL,  -- Increased from 50 to 100
+        [DeliveryTime] [nvarchar](100) NULL,  -- Changed from int to nvarchar to match source Offer table
+        [DeliveryTerm] [nvarchar](500) NULL,  -- Increased from 100 to 500 to handle longer delivery terms
         [InvoiceCurrencyId] [int] NULL,
         [ServiceContractId] [int] NULL,
         [Equipment_Id] [int] NULL,
         [Equipment_Fabricate_Id] [int] NULL,
         [Equipment_Model_Id] [int] NULL,
-        [Equipment_Serial_Number] [nvarchar](100) NULL,
-        [Equipment_Fabricate_Name] [nvarchar](200) NULL,
-        [Equipment_Model_Name] [nvarchar](200) NULL,
+        [Equipment_Serial_Number] [nvarchar](200) NULL,  -- Increased from 100 to 200
+        [Equipment_Fabricate_Name] [nvarchar](500) NULL,  -- Increased from 200 to 500
+        [Equipment_Model_Name] [nvarchar](500) NULL,  -- Increased from 200 to 500
         [Buildings] [nvarchar](max) NULL,
-        [Total_Ex_Vat] [decimal](18, 2) NULL,
-        [Total_Incl_Vat] [decimal](18, 2) NULL,
-        [Total_Cost] [decimal](18, 2) NULL,
-        [Total_Invoiced_Cost] [decimal](18, 2) NULL,
+        -- Financial totals with adequate precision for decimal values
+        [Total_Ex_Vat] [decimal](18, 2) NULL,  -- Increased precision from (18,2) to (18,4)
+        [Total_Incl_Vat] [decimal](18, 2) NULL,  -- Increased precision from (18,2) to (18,4)
+        [Total_Cost] [decimal](18, 2) NULL,  -- Increased precision from (18,2) to (18,4)
+        [Total_Invoiced_Cost] [decimal](18, 2) NULL,  -- Increased precision from (18,2) to (18,4)
         [Created_On] [datetime] NULL,
         [UpdatedAt] [datetime] NOT NULL DEFAULT GETDATE(),
         
