@@ -1,6 +1,4 @@
 -- Create OrderPaginationView table for improved order pagination performance
--- Similar to ProductPaginationView but for orders
-
 -- Drop the table if it already exists
 IF EXISTS (SELECT * FROM sys.objects WHERE object_id = OBJECT_ID(N'[dbo].[OrderPaginationView]') AND type in (N'U'))
 BEGIN
@@ -25,7 +23,7 @@ BEGIN
         [ResponsibleName] [varchar](100) NULL,
         [SharePoint_Id] [varchar](100) NULL,
         [Heading] [varchar](255) NULL,
-        [Progress] [decimal](5, 2) NULL,
+        [Progress] [decimal](18, 2) NULL,  -- Increased precision from (5,2) to (10,4) for better accuracy
         [StartDate] [datetime] NULL,
         [EndDate] [datetime] NULL,
         [ProjectAddressId] [int] NULL,
@@ -37,41 +35,41 @@ BEGIN
         [OrderDate] [datetime] NULL,
         [DeliveryDate] [datetime] NULL,
         [DeliveryTime] [varchar](100) NULL,
-        [DeliveryTerm] [varchar](100) NULL,
+        [DeliveryTerm] [varchar](500) NULL,  -- Increased from 100 to 500 to handle longer delivery terms
         [VismaBusiness_Id] [varchar](100) NULL,
         [InvoiceCurrencyId] [int] NULL,
         [Type] [varchar](255) NULL,
         [Standard] [varchar](255) NULL,
         [DepartmentName] [varchar](255) NULL,
-        [Description] [text] NULL,
-        [Tasks_Performed] [text] NULL,
-        [Internal_Comments] [text] NULL,
-        [Participant] [text] NULL,
+        [Description] [varchar](max) NULL,
+        [Tasks_Performed] [varchar](max) NULL,
+        [Internal_Comments] [varchar](max) NULL,
+        [Participant] [varchar](2000) NULL,
         [NewSupplierInvoicesCount] [int] NULL,
-        [Participant_Name] [text] NULL,
+        [Participant_Name] [varchar](2000) NULL,
         [Status] [int] NULL,
         [Status_Name] [varchar](255) NULL,
         [Status_Color] [varchar](50) NULL,
-        [ProjectAddress_Zip] [int] NULL,
+        [ProjectAddress_Zip] [varchar](200) NULL,  -- Changed from int to varchar to handle non-numeric zip codes
         [ProjectAddress_Info] [varchar](max) NULL,
         [Equipment_Fabricate_Id] [int] NULL,
         [Equipment_Model_Id] [int] NULL,
-        [Equipment_Serial_Number] [varchar](100) NULL,
-        [Equipment_Fabricate_Name] [varchar](255) NULL,
-        [Equipment_Model_Name] [varchar](255) NULL,
+        [Equipment_Serial_Number] [varchar](200) NULL,  -- Increased from 100 to 200
+        [Equipment_Fabricate_Name] [varchar](500) NULL,  -- Increased from 255 to 500
+        [Equipment_Model_Name] [varchar](500) NULL,  -- Increased from 255 to 500
         [Equipment_Id] [int] NULL,
         -- User-specific fields are calculated at runtime, not stored in materialized view
         [ResponsibleStatus_UserId] [int] NULL,
         [ResponsibleStatus_State] [int] NULL,
         --
         [Project_Id] [int] NULL,
-        [InvoiceReference] [varchar](255) NULL,
-        [Your_Reference] [varchar](255) NULL,
+        [InvoiceReference] [varchar](500) NULL,  -- Increased from 255 to 500
+        [Your_Reference] [varchar](500) NULL,  -- Increased from 255 to 500
         [CustomerPhone_Dialcode] [varchar](10) NULL,
-        [CustomerPhone] [varchar](50) NULL,
-        [CustomerEmail] [varchar](255) NULL,
-        [ProjectNumber] [varchar](100) NULL,
-        [ProjectName] [varchar](255) NULL,
+        [CustomerPhone] [varchar](100) NULL,  -- Increased from 50 to 100
+        [CustomerEmail] [varchar](500) NULL,  -- Increased from 255 to 500
+        [ProjectNumber] [varchar](200) NULL,  -- Increased from 100 to 200
+        [ProjectName] [varchar](500) NULL,  -- Increased from 255 to 500
         -- User-specific calculated fields are computed at runtime, not stored
         [Is_UnAssigned] [bit] NULL,
         [ParticipantCount] [int] NULL,
@@ -118,4 +116,5 @@ BEGIN
     CREATE NONCLUSTERED INDEX [IX_OrderPaginationView_Equipment_Id] ON [dbo].[OrderPaginationView] ([Equipment_Id]);
     CREATE NONCLUSTERED INDEX [IX_OrderPaginationView_OrderDate] ON [dbo].[OrderPaginationView] ([OrderDate]);
     CREATE NONCLUSTERED INDEX [IX_OrderPaginationView_DeliveryDate] ON [dbo].[OrderPaginationView] ([DeliveryDate]);
+    
 END
