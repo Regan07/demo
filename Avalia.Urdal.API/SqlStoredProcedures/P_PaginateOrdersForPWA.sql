@@ -143,6 +143,7 @@ BEGIN
 							)
 					)
 				AND (@latestbookingstatus = '''' OR (LatestBookingStatus in (SELECT value FROM OPENJSON(@latestbookingstatus))))  -- booking status filter (multiple)
+				AND (Status_IsRemovedFromOrderList IS NULL OR Status_IsRemovedFromOrderList = 0)
 	'
 
 	SET @SqlQuery = N'

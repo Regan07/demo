@@ -51,6 +51,7 @@ BEGIN
 		OrderStatusList.Color as StatusColor,
 		OrderStatusList.IsClosed as Status_IsClosed,
 		OrderStatusList.IsLocked as Status_IsLocked,
+		OrderStatusList.IsInternal as Status_IsInternal,
 		OrderStatusList.RestrictEditing as Status_RestrictEditing,
 		OrderStatusList.RestrictInvoiceCreation as Status_RestrictInvoiceCreation,
 

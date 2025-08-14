@@ -2153,17 +2153,17 @@ namespace Avalia.Urdal.API.Services
             return true;
         }
 
-        public async Task<bool> OnStock_Update(int productId, int whsIdToSyncWithSb, int whsIdToSyncWithOc)
+        public async Task<bool> OnStock_Update(DTO_ProductSimplifiedManageReturnAndTakeOut product, int whsIdToSyncWithSb, int whsIdToSyncWithOc)
         {
             var _enabledIntegrations = await GetEnabledIntegrations();
-            if (_enabledIntegrations.Contains(Integrations.SHOPBOX))
+            if (_enabledIntegrations.Contains(Integrations.SHOPBOX) && whsIdToSyncWithSb > 0)
             {
-                await _shopboxServices.OnStock_UpdateShopBox(productId, whsIdToSyncWithSb);
+                await _shopboxServices.OnStock_UpdateShopBox(product, whsIdToSyncWithSb);
             }
 
-            if (_enabledIntegrations.Contains(Integrations.OPENCART))
+            if (_enabledIntegrations.Contains(Integrations.OPENCART) && whsIdToSyncWithOc > 0 )
             {
-                await _opencartServices.OnStock_UpdateOpencart(productId, whsIdToSyncWithOc);
+                await _opencartServices.OnStock_UpdateOpencart(product, whsIdToSyncWithOc);
             }
 
             if (_enabledIntegrations.Contains(Integrations.SHOPIFY))
@@ -2175,7 +2175,7 @@ namespace Avalia.Urdal.API.Services
                 string redisJobKey = $"stock:shopify:job:scheduled:{dbName}:{userId}";
                 string redisListKey = $"stock:shopify:productIds:{dbName}:{userId}";
 
-                await cache.ListRightPushAsync(redisListKey, productId.ToString());
+                await cache.ListRightPushAsync(redisListKey, product.Id.ToString());
 
                 if (!await cache.KeyExistsAsync(redisJobKey))
                 {

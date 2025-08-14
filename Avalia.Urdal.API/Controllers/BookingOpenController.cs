@@ -1,4 +1,5 @@
-﻿using Avalia.Urdal.API.Services;
+﻿using Avalia.Urdal.API.Helpers;
+using Avalia.Urdal.API.Services;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL;
@@ -25,11 +26,13 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBBackgroundActionsManager _backgroundActionsManager;
         private readonly IBookingServices _bookingServices;
         private readonly IConnectionStringProvider _connectionStringProvider;
-        public BookingOpenController(IDBBackgroundActionsManager backgroundActionsManager, IBookingServices bookingServices, IConnectionStringProvider connectionStringProvider)
+        private readonly ISmtpConfiguration _smtpConfiguration;
+        public BookingOpenController(IDBBackgroundActionsManager backgroundActionsManager, IBookingServices bookingServices, IConnectionStringProvider connectionStringProvider, ISmtpConfiguration smtpConfiguration)
         {
             _backgroundActionsManager = backgroundActionsManager;
             _bookingServices = bookingServices;
             _connectionStringProvider = connectionStringProvider;
+            _smtpConfiguration = smtpConfiguration;
         }
 
         [HttpPost]
@@ -180,9 +183,15 @@ namespace Avalia.Urdal.API.Controllers
                 IDBRepository<Order> orderRepository = new DBRepository<Order>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                 IDBRepository<OrderEquipment> orderEquipmentsRepository = new DBRepository<OrderEquipment>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                 IDBRepository<OrderHistory> orderHistoriesRepository = new DBRepository<OrderHistory>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                IDBRepository<OrderStatusList> orderStatusListRepository = new DBRepository<OrderStatusList>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                IDBRepository<Customer> customerRepository = new DBRepository<Customer>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+
+                var smtpMailboxServices = new SmtpMailboxServices(_smtpConfiguration, configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                var smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
 
                 model.CustomerBookingId = openbookinglink.CustomerBookingId;
-                var result = await _bookingServices.Respond(model, bookingRepository, customerBookingRepository, orderRepository, orderEquipmentsRepository, orderHistoriesRepository);
+                var result = await _bookingServices.Respond(model, bookingRepository, customerBookingRepository, orderRepository, orderEquipmentsRepository, orderHistoriesRepository, orderStatusListRepository, customerRepository, smtpConfiguration);
+
                 return result;
             }
 
