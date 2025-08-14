@@ -185,7 +185,8 @@ BEGIN
 					When LastCustomerBooking.Accepted = 0 Then 3
 					When LastCustomerBooking.Accepted = 2 Then 4
 				End
-			), 0) As LatestBookingStatus
+			), 0) As LatestBookingStatus,
+			OrderStatusList.IsRemovedFromOrderList AS Status_IsRemovedFromOrderList
 			
             FROM OrderPaginationView
 			-- Join to get user-specific status information
@@ -201,6 +202,7 @@ BEGIN
 					AND (CAST([Booking].BookingEnd AS DATETIME) + CAST([Booking].WorkHoursEnd AS DATETIME)) > GETDATE()
 				ORDER BY [CustomerBooking].Id DESC
 			)
+			LEFT JOIN OrderStatusList ON OrderStatusList.Status = OrderPaginationView.Status
 			LEFT JOIN Booking ON Booking.Id = LastCustomerBooking.MainBookingId
 				'+ @CommonSearchQuery_1 + N'
 			

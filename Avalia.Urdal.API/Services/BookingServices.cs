@@ -1576,7 +1576,7 @@ namespace Avalia.Urdal.API.Services
                     var subject = "Booking Cancelled";
                     var body = "Your booking has been cancelled and the appointment has been removed from our schedule. Please contact us if you wish to reschedule." +
                         $"<br/><br/>Reference: <a href='{link}'>{link}</a>";
-                    customerObj.Email = "aevin.rabago@gmail.com";
+
                     var mailId = await MailSender.SendMailByApiKey(_smtpConfiguration, smtpConfiguration.From, new System.Collections.Generic.List<string> { customerObj.Email }, null, null, subject, body, null);
                 }
             }
