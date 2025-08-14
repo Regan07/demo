@@ -619,9 +619,9 @@ namespace Avalia.Urdal.API.Services
 
         public async Task AddProductStock(string dbName, int productId, int quantity)
         {
-            var tenant = getTenantByDbName(dbName);
-            DBRepository<ShopboxConfiguration> opencartConfigManipulations = new DBRepository<ShopboxConfiguration>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-            var shopboxConfig = await opencartConfigManipulations.GetSingle(x => x.Id > 0);
+            var tenant = await getTenantByDbName(dbName);
+            DBRepository<ShopboxConfiguration> shopboxConfigManipulations = new DBRepository<ShopboxConfiguration>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            var shopboxConfig = await shopboxConfigManipulations.GetSingle(x => x.Id > 0);
             if (shopboxConfig == null)
             {
                 throw new Exception("No Shopbox Configuration Found!");
