@@ -185,6 +185,7 @@ BEGIN
 											)
 									)
 								AND (@latestbookingstatus = '''' OR (LatestBookingStatus in (SELECT value FROM OPENJSON(@latestbookingstatus))))  -- booking status filter (multiple)
+								AND (Status_IsRemovedFromOrderList IS NULL OR Status_IsRemovedFromOrderList = 0)
 							'
 
 	SET @SqlQuery = N'
@@ -300,6 +301,7 @@ BEGIN
             [Order].Status,
 			OrderStatusList.Name AS Status_Name,
 			OrderStatusList.Color AS Status_Color,
+			OrderStatusList.IsRemovedFromOrderList AS Status_IsRemovedFromOrderList,
 			(TRY_CAST(ProjectAddress.PostCode as int)) AS ProjectAddress_Zip,
 			(SELECT CONCAT_WS('', '', IIF (ProjectAddress.Address1 = '''', NULL, ProjectAddress.Address1), 
 								IIF (ProjectAddress.Address2 = '''', NULL, ProjectAddress.Address2), 

@@ -155,6 +155,7 @@ BEGIN
 							)
 					)
 				AND (@latestbookingstatus = '''' OR (LatestBookingStatus in (SELECT value FROM OPENJSON(@latestbookingstatus))))  -- booking status filter (multiple)
+				AND (Status_IsRemovedFromOrderList IS NULL OR Status_IsRemovedFromOrderList = 0)
 	'
 
 	SET @SqlQuery = N'
@@ -182,6 +183,7 @@ BEGIN
 			OurReference.Name as OurReference_Name,
 			OrderStatusList.Name AS Status_Name,
 			OrderStatusList.Color AS Status_Color,
+			OrderStatusList.IsRemovedFromOrderList AS Status_IsRemovedFromOrderList,
 			IIF((@user_id = [Order].Responsible_Id)
 							OR (@user_id = [Order].ProjectLead_Id)
 							OR (@user_id = CurrentUserParticipantStatus.UserId), 1, 0) As IsUserIncluded,

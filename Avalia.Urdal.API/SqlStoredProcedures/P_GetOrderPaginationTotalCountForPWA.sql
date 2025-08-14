@@ -76,6 +76,7 @@ BEGIN
 	SELECT COUNT(*) AS Total FROM (
 		SELECT
 		[Order].Status,
+		OrderStatusList.IsRemovedFromOrderList AS Status_IsRemovedFromOrderList,
 		(select TOP(1) * FROM SplitString(@responsibleid, ',') Intersect (Select * FROM SplitString(SUBSTRING([Order].Participant, 2, LEN([Order].Participant) - 2), ','))) AS ParticipantCount,
 		IIF(@responsibleid = '', 0, [Order].Responsible_Id) AS ResponsibleFilter,
 		IIF((@user_id = [Order].Responsible_Id)
@@ -190,6 +191,7 @@ BEGIN
 		AND (@orderlistType != 'my_order' OR (@orderlistType = 'my_order' AND IsMyOrder = 1))
 		AND (@orderlistType != 'unassigned' OR (@orderlistType = 'unassigned' AND Status = 1))
 		AND (@latestbookingstatus = '' OR (LatestBookingStatus in (SELECT value FROM OPENJSON(@latestbookingstatus))))  -- booking status filter (multiple)
+		AND (Status_IsRemovedFromOrderList IS NULL OR Status_IsRemovedFromOrderList = 0)
 		AND (
 				@orderlistType != 'all'
 				OR  (@orderlistType = 'all'
