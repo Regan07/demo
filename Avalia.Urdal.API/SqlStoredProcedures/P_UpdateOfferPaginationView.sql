@@ -247,13 +247,12 @@ BEGIN
         target.UpdatedAt = GETDATE()
     FROM OfferPaginationView AS target
     JOIN (
-        SELECT DISTINCT
-            [Offer].Customer_Id AS CustomerId,
+        SELECT 
+            cl.PrimaryKeyValue AS CustomerId,
             Customer.Name AS CustomerName,
-            'U' as OperationType
+            cl.OperationType
         FROM @UpdateChanges cl
-        JOIN [Offer] ON [Offer].Id = cl.PrimaryKeyValue
-        JOIN Customer ON Customer.Id = [Offer].Customer_Id
+        JOIN Customer ON Customer.Id = cl.PrimaryKeyValue
         WHERE cl.TableName = 'Customer'
     ) AS source ON target.Customer_Id = source.CustomerId;
 
@@ -270,13 +269,12 @@ BEGIN
         target.UpdatedAt = GETDATE()
     FROM OfferPaginationView AS target
     JOIN (
-        SELECT DISTINCT
-            [User].Id AS UserId,
+        SELECT 
+            cl.PrimaryKeyValue AS UserId,
             [User].Name AS UserName,
-            'U' as OperationType
+            cl.OperationType
         FROM @UpdateChanges cl
-        JOIN [Offer] ON [Offer].Id = cl.PrimaryKeyValue
-        JOIN [User] ON ([User].Id = [Offer].ProjectLead_Id OR [User].Id = [Offer].Our_Reference)
+        JOIN [User] ON [User].Id = cl.PrimaryKeyValue
         WHERE cl.TableName = 'User'
     ) AS source ON (target.ProjectLead_Id = source.UserId OR target.OurReference_Id = source.UserId);
 
@@ -289,13 +287,12 @@ BEGIN
         target.UpdatedAt = GETDATE()
     FROM OfferPaginationView AS target
     JOIN (
-        SELECT DISTINCT
-            [Offer].LeadId AS LeadId,
+        SELECT 
+            cl.PrimaryKeyValue AS LeadId,
             Lead.Name AS LeadName,
-            'U' as OperationType
+            cl.OperationType
         FROM @UpdateChanges cl
-        JOIN [Offer] ON [Offer].Id = cl.PrimaryKeyValue
-        JOIN Lead ON Lead.Id = [Offer].LeadId
+        JOIN Lead ON Lead.Id = cl.PrimaryKeyValue
         WHERE cl.TableName = 'Lead'
     ) AS source ON target.LeadId = source.LeadId;
 
@@ -308,13 +305,12 @@ BEGIN
         target.UpdatedAt = GETDATE()
     FROM OfferPaginationView AS target
     JOIN (
-        SELECT DISTINCT
-            [Offer].Type AS TypeId,
+        SELECT 
+            cl.PrimaryKeyValue AS TypeId,
             OfferType.Name AS TypeName,
-            'U' as OperationType
+            cl.OperationType
         FROM @UpdateChanges cl
-        JOIN [Offer] ON [Offer].Id = cl.PrimaryKeyValue
-        JOIN OfferType ON OfferType.Id = [Offer].Type
+        JOIN OfferType ON OfferType.Id = cl.PrimaryKeyValue
         WHERE cl.TableName = 'OfferType'
     ) AS source ON target.Type = source.TypeId;
 
@@ -331,14 +327,13 @@ BEGIN
         target.UpdatedAt = GETDATE()
     FROM OfferPaginationView AS target
     JOIN (
-        SELECT DISTINCT
-            [Offer].Status AS StatusValue,
+        SELECT 
+            cl.PrimaryKeyValue AS StatusValue,
             OfferStatusList.Name AS StatusName,
             OfferStatusList.Color AS StatusColor,
-            'U' as OperationType
+            cl.OperationType
         FROM @UpdateChanges cl
-        JOIN [Offer] ON [Offer].Id = cl.PrimaryKeyValue
-        JOIN OfferStatusList ON OfferStatusList.Status = [Offer].Status
+        JOIN OfferStatusList ON OfferStatusList.Status = cl.PrimaryKeyValue
         WHERE cl.TableName = 'OfferStatusList'
     ) AS source ON target.Status = source.StatusValue;
 
@@ -367,21 +362,19 @@ BEGIN
         target.UpdatedAt = GETDATE()
     FROM OfferPaginationView AS target
     JOIN (
-        SELECT DISTINCT
-            Equipment.Id AS EquipmentId,
+        SELECT 
+            cl.PrimaryKeyValue AS EquipmentId,
             Equipment.Serial_Number AS EquipmentSerialNumber,
             Equipment.Fabricate_Id AS EquipmentFabricateId,
             Equipment.Model_Id AS EquipmentModelId,
             EF.Name AS EquipmentFabricateName,
             EM.Name AS EquipmentModelName,
-            'U' as OperationType
+            cl.OperationType
         FROM @UpdateChanges cl
-        JOIN [Offer] ON [Offer].Id = cl.PrimaryKeyValue
-        JOIN OfferEquipment ON OfferEquipment.Offer_Id = [Offer].Id
-        JOIN Equipment ON Equipment.Id = OfferEquipment.Equipment_Id
+        JOIN Equipment ON Equipment.Id = cl.PrimaryKeyValue
         LEFT JOIN EquipmentFabricate EF ON EF.Id = Equipment.Fabricate_Id
         LEFT JOIN EquipmentModel EM ON EM.Id = Equipment.Model_Id
-        WHERE cl.TableName = 'OfferEquipment'
+        WHERE cl.TableName = 'Equipment'
     ) AS source ON target.Equipment_Id = source.EquipmentId;
 
     -- Update materialized view based on changes in EquipmentFabricate
@@ -393,15 +386,12 @@ BEGIN
         target.UpdatedAt = GETDATE()
     FROM OfferPaginationView AS target
     JOIN (
-        SELECT DISTINCT
-            EquipmentFabricate.Id AS FabricateId,
+        SELECT 
+            cl.PrimaryKeyValue AS FabricateId,
             EquipmentFabricate.Name AS FabricateName,
-            'U' as OperationType
+            cl.OperationType
         FROM @UpdateChanges cl
-        JOIN [Offer] ON [Offer].Id = cl.PrimaryKeyValue
-        JOIN OfferEquipment ON OfferEquipment.Offer_Id = [Offer].Id
-        JOIN Equipment ON Equipment.Id = OfferEquipment.Equipment_Id
-        JOIN EquipmentFabricate ON EquipmentFabricate.Id = Equipment.Fabricate_Id
+        JOIN EquipmentFabricate ON EquipmentFabricate.Id = cl.PrimaryKeyValue
         WHERE cl.TableName = 'EquipmentFabricate'
     ) AS source ON target.Equipment_Fabricate_Id = source.FabricateId;
 
@@ -414,15 +404,12 @@ BEGIN
         target.UpdatedAt = GETDATE()
     FROM OfferPaginationView AS target
     JOIN (
-        SELECT DISTINCT
-            EquipmentModel.Id AS ModelId,
+        SELECT 
+            cl.PrimaryKeyValue AS ModelId,
             EquipmentModel.Name AS ModelName,
-            'U' as OperationType
+            cl.OperationType
         FROM @UpdateChanges cl
-        JOIN [Offer] ON [Offer].Id = cl.PrimaryKeyValue
-        JOIN OfferEquipment ON OfferEquipment.Offer_Id = [Offer].Id
-        JOIN Equipment ON Equipment.Id = OfferEquipment.Equipment_Id
-        JOIN EquipmentModel ON EquipmentModel.Id = Equipment.Model_Id
+        JOIN EquipmentModel ON EquipmentModel.Id = cl.PrimaryKeyValue
         WHERE cl.TableName = 'EquipmentModel'
     ) AS source ON target.Equipment_Model_Id = source.ModelId;
 
@@ -470,7 +457,7 @@ BEGIN
     WHERE target.OfferId IN (
         SELECT DISTINCT oo.Offer_Id 
         FROM @UpdateChanges cl
-        JOIN OfferOrderOverview oo ON oo.Offer_Id = cl.PrimaryKeyValue
+        JOIN OfferOrderOverview oo ON oo.Id = cl.PrimaryKeyValue
         WHERE cl.TableName = 'OfferOrderOverview'
     );
 
@@ -489,9 +476,17 @@ BEGIN
         target.UpdatedAt = GETDATE()
     FROM OfferPaginationView AS target
     WHERE target.OfferId IN (
-        SELECT DISTINCT cl.PrimaryKeyValue
+        SELECT DISTINCT 
+            CASE 
+                WHEN cl.TableName = 'OfferBuilding' THEN ob.Offer_Id
+                WHEN cl.TableName = 'Building' THEN ob2.Offer_Id
+                ELSE NULL
+            END
         FROM @UpdateChanges cl
-        WHERE cl.TableName = 'OfferBuilding'
+        LEFT JOIN OfferBuilding ob ON ob.Id = cl.PrimaryKeyValue AND cl.TableName = 'OfferBuilding'
+        LEFT JOIN OfferBuilding ob2 ON ob2.Building_Id = cl.PrimaryKeyValue AND cl.TableName = 'Building'
+        WHERE cl.TableName IN ('OfferBuilding', 'Building')
+          AND (ob.Offer_Id IS NOT NULL OR ob2.Offer_Id IS NOT NULL)
     );
 
     -- Update Equipment fields when OfferEquipment changes
@@ -523,7 +518,9 @@ BEGIN
     WHERE EXISTS (
         SELECT 1 FROM @UpdateChanges uc 
         WHERE uc.TableName = 'OfferEquipment' 
-          AND uc.PrimaryKeyValue = opv.OfferId
+          AND uc.PrimaryKeyValue IN (
+              SELECT oe2.Id FROM OfferEquipment oe2 WHERE oe2.Offer_Id = opv.OfferId
+          )
     );
 
     -- Update Parent/Child Order information when Order changes
@@ -539,13 +536,12 @@ BEGIN
         target.UpdatedAt = GETDATE()
     FROM OfferPaginationView AS target
     JOIN (
-        SELECT DISTINCT
-            [Order].Id AS OrderId,
+        SELECT 
+            cl.PrimaryKeyValue AS OrderId,
             [Order].Number AS OrderNumber,
-            'U' as OperationType
+            cl.OperationType
         FROM @UpdateChanges cl
-        JOIN [Offer] ON [Offer].Id = cl.PrimaryKeyValue
-        JOIN [Order] ON ([Order].Id = [Offer].ParentOrderId OR [Order].Id = [Offer].ChildOrderId)
+        JOIN [Order] ON [Order].Id = cl.PrimaryKeyValue
         WHERE cl.TableName = 'Order'
     ) AS source ON (target.ParentOrderId = source.OrderId OR target.ChildOrderId = source.OrderId);
 
