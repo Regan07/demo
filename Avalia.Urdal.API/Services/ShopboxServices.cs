@@ -43,7 +43,7 @@ namespace Avalia.Urdal.API.Services
             ISmtpMailboxServices smtpMailboxServices,
             IDBRepository<Product> productsRepository,
             IDBRepository<CustomerAddress> customerAddressRepository,
-            AuthServices authService)
+            IAuthServices authService)
         {
             _productUnitManipulations = productUnitManipulations;
             _stockManipulations = stockManipulations;
