@@ -18,3 +18,12 @@ FROM Equipment;
  
 -- Execute the update procedure to populate the view
 EXEC P_UpdateEquipmentPaginationView;
+
+
+-- Cleanup migration for EquipmentPaginationView
+
+-- DELETE EPV
+-- 	FROM EquipmentPaginationView EPV
+-- 	LEFT JOIN Equipment 
+--     ON EPV.EquipmentId = Equipment.Id
+-- WHERE Equipment.Id IS NULL;
