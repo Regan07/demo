@@ -1,6 +1,10 @@
 ﻿CREATE OR ALTER PROCEDURE [dbo].[P_GetOfferPaginationTotalCount]  
     -- Add the parameters for the stored procedure here  
+    @offset int,  
+    @limit int,  
     @search varchar(255),  
+    @sortcolumn NVARCHAR(MAX),  
+    @sortOrder NVARCHAR(MAX),
     @customerid int,  
     @leadId int,  
     @typeId int,  
@@ -35,6 +39,7 @@ BEGIN
             OR OfferPaginationView.Type_Name LIKE '%'+@search+'%'
             OR OfferPaginationView.ProjectLead_Name LIKE '%'+@search+'%'
             OR CONVERT(VARCHAR(25), OfferPaginationView.StartDate, 126) LIKE '%'+@search+'%'
+            OR OfferPaginationView.Status LIKE '%'+@search+'%'
             OR OfferPaginationView.Status_Name LIKE '%'+@search+'%'
             OR OfferPaginationView.Description LIKE '%'+@search+'%'
             OR OfferPaginationView.Equipment_Model_Name LIKE '%'+@search+'%'
