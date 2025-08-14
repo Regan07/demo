@@ -1,20 +1,23 @@
 ﻿using AutoMapper;
 using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.BLL.Models;
+using Avalia.Urdal.API.Services;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.BLL.Interfaces;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
 using Avalia.Urdal.DTO.Projections;
+using GoApi.Party;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
+using Microsoft.IdentityModel.Tokens;
 using Newtonsoft.Json;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
@@ -22,10 +25,9 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Threading.Tasks;
-using System.Net.Http.Headers;
 using System.Net.Http;
-using Avalia.Urdal.API.Services;
+using System.Net.Http.Headers;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -41,6 +43,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IModuleFolderServices _sharePointFolderServices;
         private readonly IDBRepository<Permission> _permissionsRepository;
         private readonly IUserServices _userServices;
+        private readonly IConfiguration _configuration;
 
         private readonly List<string> TimerOthersPermissions = new List<string>
         {
@@ -70,6 +73,7 @@ namespace Avalia.Urdal.API.Controllers
             _sharePointFolderServices = sharePointFolderServices;
             _permissionsRepository = permissionsRepository;
             _userServices = userServices;
+            _configuration = configuration;
         }
 
         [HttpGet]
@@ -529,16 +533,63 @@ namespace Avalia.Urdal.API.Controllers
             var obj = await _userServices.GetById(id);
             if (obj != null)
             {
-                await _userServices.Update(obj, parameters);
+                var cloneOjb = CommonHelper.Clone(obj);
+                
+                var newObj = await _userServices.Update(obj, parameters);
+
+                // Delete user image
+                if (string.IsNullOrEmpty(newObj.ImageUrl) && !string.IsNullOrEmpty(cloneOjb.ImageUrl))
+                {
+                    var rootDirectory = _configuration["FilesStorageLocation"];
+                    string fullPath = Path.Combine(rootDirectory, cloneOjb.ImageUrl);
+                    System.IO.File.Delete(fullPath);
+                }
 
                 //Create folder if not created 
-                obj = await SyncEmployeeFolder(obj);
-                return obj;
+                newObj = await SyncEmployeeFolder(newObj);
+                return newObj;
             }
             else
             {
                 return NotFound();
             }
+        }
+
+        [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+        [HttpPost("save_image/{userid}")]
+        public async Task<ActionResult<User>> SaveImage(int userid)
+        {
+            var obj = await _userServices.GetById(userid);
+            if (obj != null)
+            {
+                var rootDirectory = _configuration["FilesStorageLocation"];
+                var files = Request.Form.Files;
+
+                if (files != null && files.Any())
+                {
+                    var file = files[0];
+                    string storagePath = CommonHelper.GetTempFolderPath();
+
+                    if (file.Length > 0)
+                    {
+                        string fileName = ContentDispositionHeaderValue.Parse(file.ContentDisposition).FileName.Trim('"');
+                        string fullPath = Path.Combine(storagePath, $"{obj.Id}_{DateTime.Now.ToString("yyyyMMdd")}_{fileName}");
+                        using (var stream = new FileStream(fullPath, FileMode.Create))
+                        {
+                            await file.CopyToAsync(stream);
+                        }
+
+                        string finalFileName = Guid.NewGuid() + Path.GetExtension(fileName);
+                        string uploadImagePath = ModuleImagesHelper.GetModuleImageFolderPath(_authServices.GetDomain(), rootDirectory, finalFileName);
+                        CommonHelper.CopyFile(fullPath, uploadImagePath, true);
+                        System.IO.File.Delete(fullPath);
+
+                        obj.ImageUrl = uploadImagePath.Replace(rootDirectory, "");
+                        return await _userServices.Update(obj);
+                    }
+                }
+            }
+            return obj;
         }
 
         [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
