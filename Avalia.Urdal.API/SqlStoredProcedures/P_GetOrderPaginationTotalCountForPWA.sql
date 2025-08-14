@@ -1,4 +1,4 @@
-﻿CREATE OR ALTER PROCEDURE [dbo].[P_GetOrderPaginationTotalCountForPWA]
+﻿CREATE OR ALTER   PROCEDURE [dbo].[P_GetOrderPaginationTotalCount]
 	-- Add the parameters for the stored procedure here
 	@offset int,
     @limit int,
@@ -85,6 +85,9 @@ BEGIN
 				OR (@user_id = CurrentUserParticipantStatus.UserId), 1, 0) As IsUserIncluded,
 			IIF((@user_id = OrderPaginationView.Responsible_Id AND ResponsibleStatus.UserState = 2)
 				OR (@user_id = CurrentUserParticipantStatus.UserId AND CurrentUserParticipantStatus.UserState = 2), 1, 0) As IsMyOrder,
+			-- Calculate ParticipantCount dynamically from Participant field 
+			(select COUNT(*) FROM SplitString(SUBSTRING(o.Participant, 2, LEN(o.Participant) - 2), ',')) AS ParticipantCount,
+			OrderPaginationView.ResponsibleFilter,
 			OrderPaginationView.Status,
 			OrderPaginationView.LatestBookingStatus
 		FROM OrderPaginationView
@@ -94,8 +97,8 @@ BEGIN
 		-- Join to Order table to get Participant field for count calculation
 		LEFT JOIN [Order] o ON o.Id = OrderPaginationView.OrderId
 		WHERE
-			-- (@equipmentid = 0 OR @equipmentid = OrderPaginationView.Equipment_Id) -- equipment filter (commented out in PWA version)
-			(@customerid = 0 OR @customerid = OrderPaginationView.CustomerId) -- customer filter
+			(@equipmentid = 0 OR @equipmentid = OrderPaginationView.Equipment_Id) -- equipment filter
+			AND (@customerid = 0 OR @customerid = OrderPaginationView.CustomerId) -- customer filter
 			AND (@citiesfilter = '' OR EXISTS(SELECT 1 FROM Customer WHERE Customer.Id = OrderPaginationView.CustomerId AND Customer.City IN (SELECT value FROM OPENJSON(@citiesfilter)))) -- cities filter
 			AND (@projectaddressid = 0 OR @projectaddressid = OrderPaginationView.ProjectAddressId) -- Project Address filter
 			AND (@servicecontractid = 0 OR @servicecontractid = OrderPaginationView.ServiceContractId) -- service contract filter
@@ -107,6 +110,7 @@ BEGIN
 			AND (@projectIds = '' OR (OrderPaginationView.Project_Id IN (SELECT value FROM OPENJSON(@projectIds)))) -- project filter
 			AND (@ids = '' OR (OrderPaginationView.OrderId IN (SELECT value FROM OPENJSON(@ids)))) -- type filter
 			AND (@status = '' OR (OrderPaginationView.Status IN (SELECT value FROM OPENJSON(@status)))) -- type filter
+			AND (@havingSupplierInvoicesOnly = 0 or OrderPaginationView.NewSupplierInvoicesCount > 0)
 			AND (@bookingsentconfirmation = 0 OR EXISTS(SELECT 1 FROM OrderHistory WHERE OrderHistory.OrderId = OrderPaginationView.OrderId AND OrderHistory.Comments = 'SentConfirmation'))
 			AND (@showInvoicedStateWithUninvoicedLinesOnly = 0 OR (OrderPaginationView.Status = 5 AND OrderPaginationView.UnInvoicedRowsCount > 0 AND (OrderPaginationView.VismaBusiness_Id is null OR OrderPaginationView.VismaBusiness_Id = '')))
 			AND ((@fromdate = '1950-01-01 00:00:00' AND @tilldate = '9999-01-01 00:00:00') OR (OrderPaginationView.StartDate >= CONVERT(DATETIME, @fromdate, 102) AND OrderPaginationView.StartDate <= CONVERT(DATETIME, @tilldate, 102))) -- date filter
@@ -127,9 +131,19 @@ BEGIN
 				OR OrderPaginationView.Name LIKE '%'+@search+'%'
 				OR OrderPaginationView.CustomerName LIKE '%'+@search+'%'
 				OR OrderPaginationView.Heading LIKE '%'+@search+'%'
+				OR OrderPaginationView.Standard LIKE '%'+@search+'%'
+				OR OrderPaginationView.ResponsibleName LIKE '%'+@search+'%'
+				OR OrderPaginationView.Equipment_Serial_Number LIKE '%'+@search+'%'
+				OR OrderPaginationView.Equipment_Fabricate_Name LIKE '%'+@search+'%'
+				OR OrderPaginationView.Equipment_Model_Name LIKE '%'+@search+'%'
+				OR OrderPaginationView.ProjectLead_Name LIKE '%'+@search+'%'
 				OR OrderPaginationView.Type LIKE '%'+@search+'%'
+				OR OrderPaginationView.Your_Reference LIKE '%'+@search+'%'
+				OR OrderPaginationView.InvoiceReference LIKE '%'+@search+'%'
 				OR OrderPaginationView.Status_Name LIKE '%'+@search+'%'
 				OR OrderPaginationView.Description LIKE '%'+@search+'%'
+				OR OrderPaginationView.CustomerEmail LIKE '%'+@search+'%'
+				OR OrderPaginationView.CustomerPhone LIKE '%'+@search+'%'
 				OR OrderPaginationView.Tasks_Performed LIKE '%'+@search+'%'
 				OR OrderPaginationView.ProjectLead_Name LIKE '%'+@search+'%'
 				OR OrderPaginationView.ProjectNumber LIKE '%'+@search+'%'
@@ -139,28 +153,32 @@ BEGIN
 				OR (OrderPaginationView.OrderId IN (Select OrderEquipment.Order_Id from OrderEquipment WHERE OrderEquipment.Equipment_Id IN
 							(Select Equipment.Id from Equipment WHERE Equipment.Number LIKE '%'+@search+'%' OR Equipment.Serial_Number LIKE '%'+@search+'%' OR Equipment.Barcode LIKE '%'+@search+'%')))
 			)
-		
-		) AS OrderRecords --just adding some content here
-		WHERE 
-			(@orderlistType != 'user' OR (@orderlistType = 'user' AND IsUserIncluded = 1))
-			AND (@orderlistType != 'my_order' OR (@orderlistType = 'my_order' AND IsMyOrder = 1))
-			AND (@orderlistType != 'unassigned' OR (@orderlistType = 'unassigned' AND Status = 1))
+			-- Move the filtering conditions that reference OrderPaginationView columns here
+			AND (@orderlistType != 'user' OR (@orderlistType = 'user' AND ((@user_id = OrderPaginationView.Responsible_Id)
+				OR (@user_id = OrderPaginationView.ProjectLead_Id)
+				OR (@user_id = CurrentUserParticipantStatus.UserId))))
+			AND (@orderlistType != 'my_order' OR (@orderlistType = 'my_order' AND ((@user_id = OrderPaginationView.Responsible_Id AND ResponsibleStatus.UserState = 2)
+				OR (@user_id = CurrentUserParticipantStatus.UserId AND CurrentUserParticipantStatus.UserState = 2))))
+			AND (@orderlistType != 'unassigned' OR (@orderlistType = 'unassigned' AND OrderPaginationView.Status = 1))
 			AND (
 				@orderlistType != 'all'
 				OR  (@orderlistType = 'all'
 					AND (
-						(IsMyOrder = 1)
+						((@user_id = OrderPaginationView.Responsible_Id AND ResponsibleStatus.UserState = 2)
+							OR (@user_id = CurrentUserParticipantStatus.UserId AND CurrentUserParticipantStatus.UserState = 2))
 						OR (@canSeeUnAssigned = 1 and @canSeeOthersOrder = 1)
-						or (@canSeeUnAssigned = 1 and (Status = 1))
-						or (@canSeeOthersOrder = 1 and (Status != 1 ))
+						or (@canSeeUnAssigned = 1 and (OrderPaginationView.Status = 1))
+						or (@canSeeOthersOrder = 1 and (OrderPaginationView.Status != 1 ))
 					)
 				)
 			)
-			AND (@latestbookingstatus = '' OR (LatestBookingStatus in (SELECT value FROM OPENJSON(@latestbookingstatus))))  -- booking status filter (multiple)
+			AND (@latestbookingstatus = '' OR (OrderPaginationView.LatestBookingStatus in (SELECT value FROM OPENJSON(@latestbookingstatus))))  -- booking status filter (multiple)
+		) AS OrderRecords
+		
 
 	-- Clean up temporary tables
 	IF OBJECT_ID('tempdb..#CurrentUserOrdersWithParticipantInfo') IS NOT NULL DROP TABLE #CurrentUserOrdersWithParticipantInfo;
 	IF OBJECT_ID('tempdb..#CurrentUserOrdersWithResponsibleInfo') IS NOT NULL DROP TABLE #CurrentUserOrdersWithResponsibleInfo;
 
-	EXEC sp_recompile P_GetOrderPaginationTotalCountForPWA
+	EXEC sp_recompile P_GetOrderPaginationTotalCount
 END

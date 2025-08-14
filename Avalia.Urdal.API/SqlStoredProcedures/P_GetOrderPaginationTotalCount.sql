@@ -1,4 +1,4 @@
-﻿CREATE OR ALTER PROCEDURE [dbo].[P_GetOrderPaginationTotalCount]
+﻿CREATE OR ALTER   PROCEDURE [dbo].[P_GetOrderPaginationTotalCount]
 	-- Add the parameters for the stored procedure here
 	@offset int,
     @limit int,
@@ -153,25 +153,28 @@ BEGIN
 				OR (OrderPaginationView.OrderId IN (Select OrderEquipment.Order_Id from OrderEquipment WHERE OrderEquipment.Equipment_Id IN
 							(Select Equipment.Id from Equipment WHERE Equipment.Number LIKE '%'+@search+'%' OR Equipment.Serial_Number LIKE '%'+@search+'%' OR Equipment.Barcode LIKE '%'+@search+'%')))
 			)
-		
-		) AS OrderRecords --just adding some content here
-		WHERE ((ResponsibleFilter IN (select * FROM SplitString(@responsibleid, ',')) AND @responsibleid != '') OR (ParticipantCount > 0) OR @responsibleid = '')
-			-- 20233 my order should return only ongoing (stateId: 2) orders
-			AND (@orderlistType != 'user' OR (@orderlistType = 'user' AND IsUserIncluded = 1))
-			AND (@orderlistType != 'my_order' OR (@orderlistType = 'my_order' AND IsMyOrder = 1))
-			AND (@orderlistType != 'unassigned' OR (@orderlistType = 'unassigned' AND Status = 1))
+			-- Move the filtering conditions that reference OrderPaginationView columns here
+			AND (@orderlistType != 'user' OR (@orderlistType = 'user' AND ((@user_id = OrderPaginationView.Responsible_Id)
+				OR (@user_id = OrderPaginationView.ProjectLead_Id)
+				OR (@user_id = CurrentUserParticipantStatus.UserId))))
+			AND (@orderlistType != 'my_order' OR (@orderlistType = 'my_order' AND ((@user_id = OrderPaginationView.Responsible_Id AND ResponsibleStatus.UserState = 2)
+				OR (@user_id = CurrentUserParticipantStatus.UserId AND CurrentUserParticipantStatus.UserState = 2))))
+			AND (@orderlistType != 'unassigned' OR (@orderlistType = 'unassigned' AND OrderPaginationView.Status = 1))
 			AND (
 				@orderlistType != 'all'
 				OR  (@orderlistType = 'all'
 					AND (
-						(IsMyOrder = 1)
+						((@user_id = OrderPaginationView.Responsible_Id AND ResponsibleStatus.UserState = 2)
+							OR (@user_id = CurrentUserParticipantStatus.UserId AND CurrentUserParticipantStatus.UserState = 2))
 						OR (@canSeeUnAssigned = 1 and @canSeeOthersOrder = 1)
-						or (@canSeeUnAssigned = 1 and (Status = 1))
-						or (@canSeeOthersOrder = 1 and (Status != 1 ))
+						or (@canSeeUnAssigned = 1 and (OrderPaginationView.Status = 1))
+						or (@canSeeOthersOrder = 1 and (OrderPaginationView.Status != 1 ))
 					)
 				)
 			)
-			AND (@latestbookingstatus = '' OR (LatestBookingStatus in (SELECT value FROM OPENJSON(@latestbookingstatus))))  -- booking status filter (multiple)
+			AND (@latestbookingstatus = '' OR (OrderPaginationView.LatestBookingStatus in (SELECT value FROM OPENJSON(@latestbookingstatus))))  -- booking status filter (multiple)
+		) AS OrderRecords
+		
 
 	-- Clean up temporary tables
 	IF OBJECT_ID('tempdb..#CurrentUserOrdersWithParticipantInfo') IS NOT NULL DROP TABLE #CurrentUserOrdersWithParticipantInfo;
