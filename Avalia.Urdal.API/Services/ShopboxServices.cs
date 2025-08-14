@@ -43,7 +43,7 @@ namespace Avalia.Urdal.API.Services
             ISmtpMailboxServices smtpMailboxServices,
             IDBRepository<Product> productsRepository,
             IDBRepository<CustomerAddress> customerAddressRepository,
-            AuthService authService)
+            AuthServices authService)
         {
             _productUnitManipulations = productUnitManipulations;
             _stockManipulations = stockManipulations;
@@ -674,7 +674,7 @@ namespace Avalia.Urdal.API.Services
             return true;
         }
 
-        public async Task OnStock_UpdateShopBox(DTO_ProductSimplifiedModelWithShopboxAndOpencartId product, int whsIdToSyncWithOcAndSb)
+        public async Task OnStock_UpdateShopBox(DTO_ProductSimplifiedManageReturnAndTakeOut product, int whsIdToSyncWithOcAndSb)
         {
             var stocks = await _stockManipulations.GetMultiple(x => x.ProductId == product.Id && x.WarehouseId == whsIdToSyncWithOcAndSb);
             var totalStock = stocks.Sum(x => x.OnStock);

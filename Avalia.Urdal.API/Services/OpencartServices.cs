@@ -763,7 +763,7 @@ namespace Avalia.Urdal.API.Services
             return true;
         }
 
-        public async Task OnStock_UpdateOpencart(DTO_ProductSimplifiedModelWithShopboxAndOpencartId product, int whsIdToSyncWithOcAndSb)
+        public async Task OnStock_UpdateOpencart(DTO_ProductSimplifiedManageReturnAndTakeOut product, int whsIdToSyncWithOcAndSb)
         {
             var stocks = await _stockRepository.GetMultiple(x => x.ProductId == product.Id && x.WarehouseId == whsIdToSyncWithOcAndSb);
             var totalStock = stocks.Sum(x => x.OnStock);

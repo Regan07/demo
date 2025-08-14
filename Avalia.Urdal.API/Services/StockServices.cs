@@ -3969,6 +3969,8 @@ namespace Avalia.Urdal.API.Services
                 && x.LocationId == item.AdjustOrder.LocationId
                 && x.WarehouseId == order.WarehouseId);
 
+            var productObj = allProducts.FirstOrDefault(x => x.Id == item.ProductId);
+
             var whsIdToSyncWithSb = 0;
             var whsIdToSyncWithOc = 0;
             /*get warehouseId and set*/
@@ -4000,17 +4002,17 @@ namespace Avalia.Urdal.API.Services
 
             if (whsIdToSyncWithSb != 0 && stockObj != null && stockObj.WarehouseId.Equals(whsIdToSyncWithSb))
             {
-                await _syncForIntegrations.OnStock_Update(item.ProductId, whsIdToSyncWithSb, 0);
+                await _syncForIntegrations.OnStock_Update(productObj, whsIdToSyncWithSb, 0);
             }
 
             if (whsIdToSyncWithOc != 0 && stockObj != null && stockObj.WarehouseId.Equals(whsIdToSyncWithOc))
             {
-                await _syncForIntegrations.OnStock_Update(item.ProductId, 0, whsIdToSyncWithOc);
+                await _syncForIntegrations.OnStock_Update(productObj, 0, whsIdToSyncWithOc);
             }
 
             if (stockObj != null)
             {
-                await _syncForIntegrations.OnStock_Update(item.ProductId, 0, 0);
+                await _syncForIntegrations.OnStock_Update(productObj, 0, 0);
             }
 
             await AddAdjustReturnHistory(order, item, allProducts);
@@ -4025,6 +4027,8 @@ namespace Avalia.Urdal.API.Services
                 var stockObj = await _stockManipulations.GetSingle(x => x.ProductId == productId
                     && x.LocationId == warehouseReceivedOrder.LocationId
                     && x.WarehouseId == order.WarehouseId);
+
+                var productObj = allProducts.FirstOrDefault(x => x.Id == productId);
 
                 var whsIdToSyncWithSb = 0;
                 var whsIdToSyncWithOc = 0;
@@ -4061,17 +4065,17 @@ namespace Avalia.Urdal.API.Services
 
                 if (whsIdToSyncWithSb != 0 && stockObj != null && stockObj.WarehouseId.Equals(whsIdToSyncWithSb))
                 {
-                    await _syncForIntegrations.OnStock_Update(productId, whsIdToSyncWithSb, 0);
+                    await _syncForIntegrations.OnStock_Update(productObj, whsIdToSyncWithSb, 0);
                 }
 
                 if (whsIdToSyncWithOc != 0 && stockObj != null && stockObj.WarehouseId.Equals(whsIdToSyncWithOc))
                 {
-                    await _syncForIntegrations.OnStock_Update(productId, 0, whsIdToSyncWithOc);
+                    await _syncForIntegrations.OnStock_Update(productObj, 0, whsIdToSyncWithOc);
                 }
 
                 if (stockObj != null)
                 {
-                    await _syncForIntegrations.OnStock_Update(productId, 0, 0);
+                    await _syncForIntegrations.OnStock_Update(productObj, 0, 0);
                 }
             }
         }
@@ -4086,6 +4090,8 @@ namespace Avalia.Urdal.API.Services
                 var stockObj = await _stockManipulations.GetSingle(x => x.ProductId == productId
                     && x.LocationId == warehouseReceivedOrder.LocationId
                     && x.WarehouseId == warehouseReceivedOrder.WarehouseId);
+
+                var productObj = allProducts.FirstOrDefault(x => x.Id == productId);
 
                 var whsIdToSyncWithSb = 0;
                 var whsIdToSyncWithOc = 0;
@@ -4120,17 +4126,17 @@ namespace Avalia.Urdal.API.Services
 
                 if (whsIdToSyncWithSb != 0 && stockObj != null && stockObj.WarehouseId.Equals(whsIdToSyncWithSb))
                 {
-                    await _syncForIntegrations.OnStock_Update(productId, whsIdToSyncWithSb, 0);
+                    await _syncForIntegrations.OnStock_Update(productObj, whsIdToSyncWithSb, 0);
                 }
 
                 if (whsIdToSyncWithOc != 0 && stockObj != null && stockObj.WarehouseId.Equals(whsIdToSyncWithOc))
                 {
-                    await _syncForIntegrations.OnStock_Update(productId, 0, whsIdToSyncWithOc);
+                    await _syncForIntegrations.OnStock_Update(productObj, 0, whsIdToSyncWithOc);
                 }
 
                 if (stockObj != null)
                 {
-                    await _syncForIntegrations.OnStock_Update(productId, 0, 0);
+                    await _syncForIntegrations.OnStock_Update(productObj, 0, 0);
                 }
             }
         }

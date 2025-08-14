@@ -165,7 +165,7 @@ namespace Avalia.Urdal.DTO.Projections
         public virtual string WIN_Prefix { get; set; }
     }
 
-    public class DTO_ProductSimplifiedModelWithWorkflow : DTO_IdEntity
+    public class DTO_ProductSimplifiedModelWithWorkflow : DTO_ProductSimplifiedModelWithShopboxAndOpencartId
     {
         public virtual int? Workflow_Id { get; set; }
     }
