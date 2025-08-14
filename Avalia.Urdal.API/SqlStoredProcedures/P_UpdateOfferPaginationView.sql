@@ -254,7 +254,7 @@ BEGIN
         FROM @UpdateChanges cl
         JOIN [Offer] ON [Offer].Id = cl.PrimaryKeyValue
         JOIN Customer ON Customer.Id = [Offer].Customer_Id
-        WHERE cl.TableName IN ('Customer', 'Offer')
+        WHERE cl.TableName = 'Customer'
     ) AS source ON target.Customer_Id = source.CustomerId;
 
     -- Update materialized view based on changes in User (for ProjectLead, OurReference)
@@ -277,7 +277,7 @@ BEGIN
         FROM @UpdateChanges cl
         JOIN [Offer] ON [Offer].Id = cl.PrimaryKeyValue
         JOIN [User] ON ([User].Id = [Offer].ProjectLead_Id OR [User].Id = [Offer].Our_Reference)
-        WHERE cl.TableName IN ('User', 'Offer')
+        WHERE cl.TableName = 'User'
     ) AS source ON (target.ProjectLead_Id = source.UserId OR target.OurReference_Id = source.UserId);
 
     -- Update materialized view based on changes in Lead
@@ -296,7 +296,7 @@ BEGIN
         FROM @UpdateChanges cl
         JOIN [Offer] ON [Offer].Id = cl.PrimaryKeyValue
         JOIN Lead ON Lead.Id = [Offer].LeadId
-        WHERE cl.TableName IN ('Lead', 'Offer')
+        WHERE cl.TableName = 'Lead'
     ) AS source ON target.LeadId = source.LeadId;
 
     -- Update materialized view based on changes in OfferType
@@ -315,7 +315,7 @@ BEGIN
         FROM @UpdateChanges cl
         JOIN [Offer] ON [Offer].Id = cl.PrimaryKeyValue
         JOIN OfferType ON OfferType.Id = [Offer].Type
-        WHERE cl.TableName IN ('OfferType', 'Offer')
+        WHERE cl.TableName = 'OfferType'
     ) AS source ON target.Type = source.TypeId;
 
     -- Update materialized view based on changes in OfferStatusList
@@ -339,7 +339,7 @@ BEGIN
         FROM @UpdateChanges cl
         JOIN [Offer] ON [Offer].Id = cl.PrimaryKeyValue
         JOIN OfferStatusList ON OfferStatusList.Status = [Offer].Status
-        WHERE cl.TableName IN ('OfferStatusList', 'Offer')
+        WHERE cl.TableName = 'OfferStatusList'
     ) AS source ON target.Status = source.StatusValue;
 
     -- Update materialized view based on changes in Equipment
@@ -381,7 +381,7 @@ BEGIN
         JOIN Equipment ON Equipment.Id = OfferEquipment.Equipment_Id
         LEFT JOIN EquipmentFabricate EF ON EF.Id = Equipment.Fabricate_Id
         LEFT JOIN EquipmentModel EM ON EM.Id = Equipment.Model_Id
-        WHERE cl.TableName IN ('Equipment', 'OfferEquipment', 'Offer')
+        WHERE cl.TableName = 'OfferEquipment'
     ) AS source ON target.Equipment_Id = source.EquipmentId;
 
     -- Update materialized view based on changes in EquipmentFabricate
@@ -402,7 +402,7 @@ BEGIN
         JOIN OfferEquipment ON OfferEquipment.Offer_Id = [Offer].Id
         JOIN Equipment ON Equipment.Id = OfferEquipment.Equipment_Id
         JOIN EquipmentFabricate ON EquipmentFabricate.Id = Equipment.Fabricate_Id
-        WHERE cl.TableName IN ('EquipmentFabricate', 'Equipment', 'OfferEquipment', 'Offer')
+        WHERE cl.TableName = 'EquipmentFabricate'
     ) AS source ON target.Equipment_Fabricate_Id = source.FabricateId;
 
     -- Update materialized view based on changes in EquipmentModel
@@ -423,7 +423,7 @@ BEGIN
         JOIN OfferEquipment ON OfferEquipment.Offer_Id = [Offer].Id
         JOIN Equipment ON Equipment.Id = OfferEquipment.Equipment_Id
         JOIN EquipmentModel ON EquipmentModel.Id = Equipment.Model_Id
-        WHERE cl.TableName IN ('EquipmentModel', 'Equipment', 'OfferEquipment', 'Offer')
+        WHERE cl.TableName = 'EquipmentModel'
     ) AS source ON target.Equipment_Model_Id = source.ModelId;
 
     -- Update materialized view based on changes in OfferOrderOverview (recalculate totals)
@@ -471,7 +471,7 @@ BEGIN
         SELECT DISTINCT oo.Offer_Id 
         FROM @UpdateChanges cl
         JOIN OfferOrderOverview oo ON oo.Offer_Id = cl.PrimaryKeyValue
-        WHERE cl.TableName IN ('OfferOrderOverview', 'Offer')
+        WHERE cl.TableName = 'OfferOrderOverview'
     );
 
     -- Update Buildings information when OfferBuilding or Building changes
@@ -491,7 +491,7 @@ BEGIN
     WHERE target.OfferId IN (
         SELECT DISTINCT cl.PrimaryKeyValue
         FROM @UpdateChanges cl
-        WHERE cl.TableName IN ('OfferBuilding', 'Building', 'Offer')
+        WHERE cl.TableName = 'OfferBuilding'
     );
 
     -- Update Equipment fields when OfferEquipment changes
@@ -522,7 +522,7 @@ BEGIN
     ) eq_data ON opv.OfferId = eq_data.Offer_Id AND eq_data.rn = 1
     WHERE EXISTS (
         SELECT 1 FROM @UpdateChanges uc 
-        WHERE uc.TableName IN ('OfferEquipment', 'Equipment') 
+        WHERE uc.TableName = 'OfferEquipment' 
           AND uc.PrimaryKeyValue = opv.OfferId
     );
 
@@ -546,7 +546,7 @@ BEGIN
         FROM @UpdateChanges cl
         JOIN [Offer] ON [Offer].Id = cl.PrimaryKeyValue
         JOIN [Order] ON ([Order].Id = [Offer].ParentOrderId OR [Order].Id = [Offer].ChildOrderId)
-        WHERE cl.TableName IN ('Order', 'Offer')
+        WHERE cl.TableName = 'Order'
     ) AS source ON (target.ParentOrderId = source.OrderId OR target.ChildOrderId = source.OrderId);
 
 END
