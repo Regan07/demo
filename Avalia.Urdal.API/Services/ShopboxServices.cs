@@ -15,6 +15,7 @@ using static Avalia.Urdal.BLL.Models.OpencartWrapper;
 using static Avalia.Urdal.BLL.Models.ShopboxWrapper;
 using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 using Avalia.Urdal.DAL.AdminModels;
+using Avalia.Urdal.DTO.Projections;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -30,6 +31,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBBackgroundActionsManager _backgroundActionsManager;
         private readonly IConnectionStringProvider _connectionStringProvider;
         private readonly ISmtpMailboxServices _smtpMailboxServices;
+        private readonly string _dbName = null;
 
         public ShopboxServices(IDBRepository<ShopboxConfiguration> shopboxConfigManipulations,
             IDBRepository<ProductCategory> productCategoryManipulations,
@@ -40,7 +42,8 @@ namespace Avalia.Urdal.API.Services
             IConnectionStringProvider connectionStringProvider,
             ISmtpMailboxServices smtpMailboxServices,
             IDBRepository<Product> productsRepository,
-            IDBRepository<CustomerAddress> customerAddressRepository)
+            IDBRepository<CustomerAddress> customerAddressRepository,
+            AuthServices authService)
         {
             _productUnitManipulations = productUnitManipulations;
             _stockManipulations = stockManipulations;
@@ -52,6 +55,7 @@ namespace Avalia.Urdal.API.Services
             _shopboxConfigManipulations = shopboxConfigManipulations;
             _productsRepository = productsRepository;
             _customerAddressRepository = customerAddressRepository;
+            _dbName = authService.GetDbName();
         }
 
         public ShopboxServices(
@@ -62,6 +66,7 @@ namespace Avalia.Urdal.API.Services
             Tenant tenant)
         {
             _configuration = configuration;
+            _dbName = tenant.DBName;
             _connectionStringProvider = connectionStringProvider;
             _backgroundActionsManager = backgroundActionsManager;
             _smtpMailboxServices = new SmtpMailboxServices(smtpConfiguration, _configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
@@ -612,9 +617,15 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        public async Task AddProductStock(int productId, int quantity)
+        public async Task AddProductStock(string dbName, int productId, int quantity)
         {
-            var shopboxConfig = await getShopboxConfiguration();
+            var tenant = await getTenantByDbName(dbName);
+            DBRepository<ShopboxConfiguration> shopboxConfigManipulations = new DBRepository<ShopboxConfiguration>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            var shopboxConfig = await shopboxConfigManipulations.GetSingle(x => x.Id > 0);
+            if (shopboxConfig == null)
+            {
+                throw new Exception("No Shopbox Configuration Found!");
+            }
             try
             {
                 ShopboxProductStock stock = new ShopboxProductStock();
@@ -638,6 +649,13 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
+        private async Task<Tenant> getTenantByDbName(string dbName)
+        {
+            IAdminDBRepository<Tenant> adminDBRepository = new AdminDBRepository<Tenant>(_configuration);
+            var tenantObj = await adminDBRepository.GetSingle(x => x.DBName.ToLower().Trim() == dbName.ToLower().Trim());
+            return tenantObj;
+        }
+
         public async Task<bool> OnProduct_ImportShopBox(List<Product> products)
         {
             try
@@ -656,14 +674,16 @@ namespace Avalia.Urdal.API.Services
             return true;
         }
 
-        public async Task OnStock_UpdateShopBox(int productId, int whsIdToSyncWithOcAndSb)
+        public async Task OnStock_UpdateShopBox(DTO_ProductSimplifiedManageReturnAndTakeOut product, int whsIdToSyncWithOcAndSb)
         {
-            var stocks = await _stockManipulations.GetMultiple(x => x.ProductId == productId && x.WarehouseId == whsIdToSyncWithOcAndSb);
+            var stocks = await _stockManipulations.GetMultiple(x => x.ProductId == product.Id && x.WarehouseId == whsIdToSyncWithOcAndSb);
             var totalStock = stocks.Sum(x => x.OnStock);
-            var product = await _productsRepository.GetSingle(x => x.Id == productId);
             if (product.SyncToShopbox != null && (bool)product.SyncToShopbox && product.Shopbox_Id != null)
             {
-                await AddProductStock((int)product.Shopbox_Id, (int)totalStock);
+                new Hangfire.BackgroundJobClient().Create(
+                    Hangfire.Common.Job.FromExpression(() => AddProductStock(_dbName, (int)product.Shopbox_Id, (int)totalStock)),
+                        new Hangfire.States.EnqueuedState("low")
+                );
             }
         }
 
