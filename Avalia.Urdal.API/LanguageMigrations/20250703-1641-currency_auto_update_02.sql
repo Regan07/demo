@@ -19,6 +19,14 @@ BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'currency', N'doNotRound', N'', N'')
 END;
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'currency' AND [Key] = 'lastUpdateNorges')
-BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'currency', N'lastUpdateNorges', N'Live rates from Norges Bank', N'Live rates from Norges Bank')
-END;
+    BEGIN
+        INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'currency', N'lastUpdateNorges', N'Live rates from Norges Bank', N'Norges Bank kurser fra')
+    END
+ELSE
+    UPDATE [dbo].[Translation] set 
+        [En_value] = 'Live rates from Norges Bank', 
+        [No_Value] = 'Norges Bank kurser fra', 
+        [Po_Value] = 'Live rates from Norges Bank', 
+        [Sw_Value] = 'Live rates from Norges Bank'
+        WHERE [SectionKey] = 'currency' AND [Key] = 'lastUpdateNorges';   
+GO
