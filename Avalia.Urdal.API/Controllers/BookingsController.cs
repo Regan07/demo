@@ -209,10 +209,8 @@ namespace Avalia.Urdal.API.Controllers
                 IEnumerable<CustomerBooking> customerBookings = new List<CustomerBooking>();
                 customerBookings = await _customerBookingRepository.GetMultiple(x => x.MainBookingId == id);
 
-                var slots = await _bookingServices.GetAvailableTimeSlots(booking, customerBookings);
-
                 var result = new BookingDetails() { Booking = booking };
-                result.AvailableSlots = await _bookingServices.GetAvailableTimeSlots(booking, customerBookings);
+                result.AvailableSlots = await _bookingServices.GetAvailableTimeSlots(booking, customerBookings, _userRepository, _orderRepository, _orderStatusListRepository);
                 return result;
             }
             else

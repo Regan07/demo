@@ -93,6 +93,8 @@ namespace Avalia.Urdal.API.Controllers
                         IDBRepository<EquipmentType> equipmentTypeRepository = new DBRepository<EquipmentType>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                         IDBRepository<Customer> customerRepository = new DBRepository<Customer>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                         IDBRepository<Order> orderRepository = new DBRepository<Order>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                        IDBRepository<OrderStatusList> orderStatusListRepository = new DBRepository<OrderStatusList>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                        IDBRepository<User> userRepository = new DBRepository<User>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
                         customerBooking = await customerBookingRepository.GetById(openbookinglink.CustomerBookingId);
 
@@ -130,7 +132,7 @@ namespace Avalia.Urdal.API.Controllers
                                 result.Logo = systemConfig != null ? systemConfig.Logo : "";
                                 result.IsOpen = _bookingServices.IsBookingOpen(booking);
                                 result.CanRespond = _bookingServices.CanRespond(customerBooking);
-                                result.AvailableSlots = await _bookingServices.GetAvailableTimeSlots(booking, customerBookings);
+                                result.AvailableSlots = await _bookingServices.GetAvailableTimeSlots(booking, customerBookings, userRepository, orderRepository, orderStatusListRepository);
                             }
                         }
                     }
