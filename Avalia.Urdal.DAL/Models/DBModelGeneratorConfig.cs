@@ -6527,6 +6527,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? TicketId { get; set; }
         public virtual int? RestCreatedFrom { get; set; }
         public virtual int? PriceFromByCustomerId { get; set; }
+        public virtual bool? CustomerWantServiceContract { get; set; }
+        public virtual int? ServiceContractMonth { get; set; }
     }
 
     /// <summary>
