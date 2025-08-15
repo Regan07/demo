@@ -46,6 +46,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<Order> _orderRepository;
         private readonly IDBRepository<OrderEquipment> _orderEquipmentsRepository;
         private readonly IDBRepository<OrderHistory> _orderHistoriesRepository;
+        private readonly IDBRepository<OrderStatusList> _orderStatusListRepository;
         private readonly IDBRepository<User> _userRepository;
         private readonly IDBProcedureRepository _dBProcedureRepository;
         private readonly IBookingServices _bookingServices;
@@ -70,6 +71,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<Order> orderRepository,
             IDBRepository<OrderEquipment> orderEquipmentsRepository,
             IDBRepository<OrderHistory> orderHistoriesRepository,
+            IDBRepository<OrderStatusList> orderStatusListRepository,
             IDBRepository<User> userRepository,
             IDBProcedureRepository dBProcedureRepository,
             IBookingServices bookingServices,
@@ -94,6 +96,7 @@ namespace Avalia.Urdal.API.Controllers
             _orderRepository = orderRepository;
             _orderEquipmentsRepository = orderEquipmentsRepository;
             _orderHistoriesRepository = orderHistoriesRepository;
+            _orderStatusListRepository = orderStatusListRepository;
             _userRepository = userRepository;
             _dBProcedureRepository = dBProcedureRepository;
             _bookingHangfireService = bookingHangfireService;
@@ -203,10 +206,8 @@ namespace Avalia.Urdal.API.Controllers
                 IEnumerable<CustomerBooking> customerBookings = new List<CustomerBooking>();
                 customerBookings = await _customerBookingRepository.GetMultiple(x => x.MainBookingId == id);
 
-                var slots = await _bookingServices.GetAvailableTimeSlots(booking, customerBookings);
-
                 var result = new BookingDetails() { Booking = booking };
-                result.AvailableSlots = await _bookingServices.GetAvailableTimeSlots(booking, customerBookings);
+                result.AvailableSlots = await _bookingServices.GetAvailableTimeSlots(booking, customerBookings, _userRepository, _orderRepository, _orderStatusListRepository);
                 return result;
             }
             else

@@ -528,7 +528,7 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        public async Task<List<BookingAvailableSlotWithUser>> GetAvailableTimeSlots (Booking booking, IEnumerable<CustomerBooking> customerBookings)
+        public async Task<List<BookingAvailableSlotWithUser>> GetAvailableTimeSlots (Booking booking, IEnumerable<CustomerBooking> customerBookings, IDBRepository<User> userRepository, IDBRepository<Order> orderRepository, IDBRepository<OrderStatusList> orderStatusListRepository)
         {
             List<BookingAvailableSlotWithUser> data = new List<BookingAvailableSlotWithUser>();
             List<DateTime> availableSlots = new List<DateTime>();
@@ -557,10 +557,10 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
-            var allUsers = await _userRepository.GetAll();
-            var allOrderStatus = await _orderStatusRepository.GetAll();
+            var allUsers = await userRepository.GetAll();
+            var allOrderStatus = await orderStatusListRepository.GetAll();
             List<int> closedOrderStatus = allOrderStatus.Where(x => x.IsClosed == true).Select(x => x.Id).ToList();
-            var allOpenOrders = await _orderRepository.GetMultiple(x => !closedOrderStatus.Contains((int)x.Status) && x.Responsible_Id > 0);
+            var allOpenOrders = await orderRepository.GetMultiple(x => !closedOrderStatus.Contains((int)x.Status) && x.Responsible_Id > 0);
 
             var assignees = JsonConvert.DeserializeObject<List<int>>(booking.Assignees);
             if (assignees.Any())
