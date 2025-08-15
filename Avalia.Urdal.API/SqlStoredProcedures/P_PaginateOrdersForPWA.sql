@@ -34,7 +34,8 @@
 	@showInvoicedStateWithUninvoicedLinesOnly int,
 	@latestbookingstatus varchar(MAX),
 	@citiesfilter varchar(MAX) = '',
-	@enoughStockForPacking int = 0
+	@enoughStockForPacking int = 0,
+	@customerwantservicecontract int
 AS
 BEGIN
     -- Updated to use OrderPaginationView for improved performance
@@ -81,6 +82,7 @@ BEGIN
 				-- Use OrderPaginationView for optimized queries
 				(@equipmentid = 0 OR @equipmentid = OrderPaginationView.Equipment_Id) -- equipment filter
 				AND (@customerid = 0 OR @customerid = OrderPaginationView.CustomerId) -- customer filter
+				AND (@customerwantservicecontract = 0 OR @customerwantservicecontract = OrderPaginationView.CustomerWantServiceContract)
 				AND (@citiesfilter = '''' OR EXISTS(SELECT 1 FROM Customer WHERE Customer.Id = OrderPaginationView.CustomerId AND Customer.City IN (SELECT value FROM OPENJSON(@citiesfilter)))) -- cities filter
 				AND (@projectaddressid = 0 OR @projectaddressid = OrderPaginationView.ProjectAddressId) -- Project Address filter
 				AND (@servicecontractid = 0 OR @servicecontractid = OrderPaginationView.ServiceContractId) -- service contract filter
@@ -186,7 +188,9 @@ BEGIN
 					When LastCustomerBooking.Accepted = 2 Then 4
 				End
 			), 0) As LatestBookingStatus,
-			OrderStatusList.IsRemovedFromOrderList AS Status_IsRemovedFromOrderList
+			OrderStatusList.IsRemovedFromOrderList AS Status_IsRemovedFromOrderList,
+			OrderPaginationView.CustomerWantServiceContract,
+			OrderPaginationView.ServiceContractMonth
 			
             FROM OrderPaginationView
 			-- Join to get user-specific status information
