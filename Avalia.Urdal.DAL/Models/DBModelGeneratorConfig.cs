@@ -1843,6 +1843,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? CreatedAt { get; set; }
 
         public virtual bool? DontDoRoundingInInvoice { get; set; }
+        public virtual DateTime? NorgesBankLastUpdatedDate { get; set; }
     }
 
     /// <summary>

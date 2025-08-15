@@ -76,6 +76,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                     {
                                         activeCurrency.ExchangeRate = norgesCurrency.ExchangeRate;
                                         activeCurrency.DontDoRoundingInInvoice = systemConfig.CurrencyDoNotRound;
+                                        activeCurrency.NorgesBankLastUpdatedDate = DateTime.Now;
                                         await currencyRepository.Update(activeCurrency);
                                     }
                                 }
