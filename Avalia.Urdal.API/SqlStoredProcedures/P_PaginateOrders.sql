@@ -33,7 +33,8 @@
 	@bookingsentconfirmation int,
 	@showInvoicedStateWithUninvoicedLinesOnly int,
 	@latestbookingstatus varchar(MAX),
-	@citiesfilter varchar(MAX) = ''
+	@citiesfilter varchar(MAX) = '',
+	@customerwantservicecontract int
 
 AS
 BEGIN
@@ -117,6 +118,7 @@ BEGIN
 					AND (@bookingsentconfirmation = 0 OR (@bookingsentconfirmation = 1 AND OrderHistoryConfirmation.Id > 0))
 					AND (@showInvoicedStateWithUninvoicedLinesOnly = 0 OR (@showInvoicedStateWithUninvoicedLinesOnly = 1 AND [Order].Status = 5 AND [Order].[UnInvoicedRowsCount] > 0 AND ([Order].VismaBusiness_Id is null OR [Order].VismaBusiness_Id = '''') ))
 					AND (@customerid = 0 OR @customerid = [Order].CustomerId) -- customer filter
+					AND (@customerwantservicecontract = 0 OR @customerwantservicecontract = [Order].CustomerWantServiceContract)
 					AND (@citiesfilter = '''' OR ([Customer].City IN (SELECT value FROM OPENJSON(@citiesfilter)))) -- cities filter
 					AND (@projectaddressid = 0 OR @projectaddressid = [Order].ProjectAddressId) -- Project Address filter
 					AND (@servicecontractid = 0 OR @servicecontractid = [Order].ServiceContractId) -- service contract filter
@@ -322,6 +324,7 @@ BEGIN
 			[Order].CustomerPhone_Dialcode,
 			[Order].CustomerPhone,
 			[Order].CustomerEmail,
+			[Order].CustomerWantServiceContract,
 			Project.Number as ProjectNumber,
 			Project.Name as ProjectName,
 			IIF((@user_id = [Order].Responsible_Id)
@@ -423,13 +426,13 @@ BEGIN
 		@typeIds NVARCHAR(max), @projectIds NVARCHAR(max), @status NVARCHAR(MAX), @standardIds NVARCHAR(max),
 		@fromdate NVARCHAR(50), @tilldate NVARCHAR(50), @equipmentid int, @zipfrom int, @zipto int, @ids NVARCHAR(MAX), @user_id int, 
 		@projectaddressid int, @servicecontractid int, @orderlistType NVARCHAR(50), @canSeeOthersOrder int, @canSeeUnAssigned int, @havingSupplierInvoicesOnly int,
-		@bookingsentconfirmation int, @latestbookingstatus varchar(MAX), @showInvoicedStateWithUninvoicedLinesOnly int, @citiesfilter varchar(MAX)',
+		@bookingsentconfirmation int, @latestbookingstatus varchar(MAX), @showInvoicedStateWithUninvoicedLinesOnly int, @citiesfilter varchar(MAX), @customerwantservicecontract int',
 
         @offset, @limit, @search, @sortColumn, @sortOrder, @customerid, @responsibleid, @projectleadids, @ourreferenceids, @departmentIds,
 		@typeIds, @projectIds, @status, @standardIds,
 		@fromdate, @tilldate, @equipmentid, @zipfrom, @zipto, @ids, @user_id,
 		@projectaddressid, @servicecontractid, @orderlistType, @canSeeOthersOrder, @canSeeUnAssigned, @havingSupplierInvoicesOnly,
-		@bookingsentconfirmation, @latestbookingstatus, @showInvoicedStateWithUninvoicedLinesOnly, @citiesfilter;
+		@bookingsentconfirmation, @latestbookingstatus, @showInvoicedStateWithUninvoicedLinesOnly, @citiesfilter, @customerwantservicecontract;
 	
 
 	EXEC sp_recompile P_PaginateOrders
