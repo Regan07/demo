@@ -9,13 +9,13 @@ GO
 
 INSERT INTO [dbo].[FieldCustomization] ([Module], [FieldName], [Label], [OrderIndex], [IsVisible], [IsVisibleInPwa], [IsRequired], [Type])
 VALUES
-    ('order', 'customerwantservicecontract', 'message.order.customerwantservicecontract', (select TOP(1) OrderIndex from FieldCustomization where FieldName = 'servicecontractid') + 1, 1, 0, 0, 'field');
+    ('order', 'customerwantservicecontract', 'message.order.customerwantservicecontract', (select TOP(1) OrderIndex from FieldCustomization where FieldName = 'servicecontractid') + 1, 0, 0, 0, 'field');
 
 GO
 
 INSERT INTO [dbo].[FieldCustomization] ([Module], [FieldName], [Label], [OrderIndex], [IsVisible], [IsVisibleInPwa], [IsRequired], [Type])
 VALUES
-    ('order', 'servicecontractmonth', 'message.order.servicecontractmonth', (select TOP(1) OrderIndex from FieldCustomization where FieldName = 'customerwantservicecontract'), 1, 0, 0, 'field');
+    ('order', 'servicecontractmonth', 'message.order.servicecontractmonth', (select TOP(1) OrderIndex from FieldCustomization where FieldName = 'customerwantservicecontract'), 0, 0, 0, 'field');
 
 GO
 
