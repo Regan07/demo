@@ -1,0 +1,52 @@
+﻿<!DOCTYPE html>
+<html>
+    <head>
+        <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+        <style>
+            .header-logo {
+                max-height: 70px;
+                max-width: 120px;
+            }
+            .header-title {
+                font-family: "Times New Roman", sans-serif;            
+                font-size: 40px;
+                font-weight: bold;
+                color: #5A4997;
+            }
+            .border {
+                border: 1px solid red;
+            }
+        </style>
+        <script>
+            function setHeader() {
+              var vars={};
+              var x=document.location.search.substring(1).split('&');
+              for (var i in x) {var z=x[i].split('=',2);vars[z[0]] = unescape(z[1]);}
+              var x=['frompage','topage','page','webpage','section','subsection','subsubsection'];
+              for (var i in x) {
+                var y = document.getElementsByClassName(x[i]);
+                for (var j=0; j<y.length; ++j) y[j].textContent = vars[x[i]];
+              }
+            }
+        </script>
+    </head>
+    <body onload="setHeader()">
+        <div style="padding: 15px;">
+            <table align="center" border="0" cellpadding="1" cellspacing="0" width="100%">
+                <tbody>
+                    <tr width="100%">
+                        <td width="20%" style="text-align:left;">
+                            <img class="header-logo" src="{{tenant_logo}}" alt="Tenant Logo">
+                        </td>
+                        <td width="20%" style="text-align:center;">
+                            <span class="header-title">KOMPETANSEOVERSIKT</span>
+                        </td>
+                        <td width="20%" style="text-align:right;">
+                            <img class="header-logo" src="{{digitool_logo}}" alt="Digitool Logo">
+                        </td>
+                    </tr>
+			    </tbody>
+            </table>
+        </div>
+    </body>
+</html>

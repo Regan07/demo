@@ -38,15 +38,18 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
             await DoEquipmentDatesUpdate(dbName, connectionStringId, obj);
 
             //product pagination handling
-            //DoProductPaginationView(dbName, connectionStringId, obj, dbOperationType);
+            DoProductPaginationView(dbName, connectionStringId, obj, dbOperationType);
 
             DoProductStockHistoryHandling(dbName, connectionStringId, obj, dbOperationType);
 
             //equipment pagination handling
             DoEquipmentPaginationView(dbName, connectionStringId, obj, dbOperationType);
 
+            //customer pagination handling
+            DoCustomerPaginationView(dbName, connectionStringId, obj, dbOperationType);
+
             // report table update
-            DoWrepOrderTotalsUpdate(dbName, connectionStringId, obj, dbOperationType);
+            await DoWrepOrderTotalsUpdate(dbName, connectionStringId, obj, dbOperationType);
         }
 
         public void DoDBAuditLogs<T>(string dbName, string connectionStringId, int userId, T oldObject, T newObject)
@@ -57,7 +60,10 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
                 if (recordId > 0)
                 {
                     IDBAuditLogServices dBAuditLogServices = new DBAuditLogServices(_configuration, _connectionStringProvider);
-                    Hangfire.BackgroundJob.Enqueue(() => dBAuditLogServices.InsertDBAuditLogs<T>(dbName, connectionStringId, userId, recordId, oldObject, newObject));
+                    new Hangfire.BackgroundJobClient().Create(
+                        Hangfire.Common.Job.FromExpression(() => dBAuditLogServices.InsertDBAuditLogs<T>(dbName, connectionStringId, userId, recordId, oldObject, newObject)),
+                        new Hangfire.States.EnqueuedState("critical")
+                    );
                 }
             }
         }
@@ -77,7 +83,10 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
                             DateTime dateVal = GetDateTimePropertyValue(obj, nameof(ProductStockHistory.ReceivedDate));
                             if (historyId != 0 && productId != 0)
                             {
-                                Hangfire.BackgroundJob.Enqueue(() => stockDBActionsServices.AddStockTransaction(dbName, connectionStringId, productId, dateVal));
+                                new Hangfire.BackgroundJobClient().Create(
+                                    Hangfire.Common.Job.FromExpression(() => stockDBActionsServices.AddStockTransaction(dbName, connectionStringId, productId, dateVal)),
+                                    new Hangfire.States.EnqueuedState("critical")
+                                );
                             }
                         }
                         break;
@@ -126,14 +135,20 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
 
                             {
                                 //update project status!
-                                Hangfire.BackgroundJob.Enqueue(() => orderDBActionsServices.UpdateProjectStatusWhenOrderStatusIsUpdated(dbName, connectionStringId, orderId));
+                                new Hangfire.BackgroundJobClient().Create(
+                                    Hangfire.Common.Job.FromExpression(() => orderDBActionsServices.UpdateProjectStatusWhenOrderStatusIsUpdated(dbName, connectionStringId, orderId)),
+                                    new Hangfire.States.EnqueuedState("critical")
+                                );
                             }
 
                             int orderStatus = GetIntPropertyValue(obj, nameof(DAL.Models.Order.Status));
                             if (orderStatus == 5) // invoiced
                             {
                                 // update invoiced
-                                Hangfire.BackgroundJob.Enqueue(() => orderDBActionsServices.UpdateUnInvoicedRowsCountWhenOrderOverviewModified(dbName, connectionStringId, orderId));
+                                new Hangfire.BackgroundJobClient().Create(
+                                    Hangfire.Common.Job.FromExpression(() => orderDBActionsServices.UpdateUnInvoicedRowsCountWhenOrderOverviewModified(dbName, connectionStringId, orderId)),
+                                    new Hangfire.States.EnqueuedState("critical")
+                                );
                             }
                         }
                     }
@@ -221,7 +236,10 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
                         int record = GetIntPropertyValue(obj, nameof(DAL.Models.Equipment.Id));
                         if (record != 0)
                         {
-                            Hangfire.BackgroundJob.Enqueue(() => equipmentDBActionsServices.EquipmentPaginate_InsertChangeLogAndTriggerUpdateProcedure(record, typeof(T).Name, dbOperationType, connectionStringId, dbName));
+                            new Hangfire.BackgroundJobClient().Create(
+                                Hangfire.Common.Job.FromExpression(() => equipmentDBActionsServices.EquipmentPaginate_InsertChangeLogAndTriggerUpdateProcedure(record, typeof(T).Name, dbOperationType, connectionStringId, dbName)),
+                                new Hangfire.States.EnqueuedState("critical")
+                            );
                         }
                     }
                     break;
@@ -230,29 +248,98 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
             }
         }
 
-        private void DoWrepOrderTotalsUpdate<T>(string dbName, string connectionStringId, T obj, char dbOperationType)
+        private void DoProductPaginationView<T>(string dbName, string connectionStringId, T obj, char dbOperationType)
+        {
+            ProductDBActionsServices productDBActionsServices = new ProductDBActionsServices(_configuration, _connectionStringProvider);
+            switch (typeof(T).Name)
+            {
+                case nameof(Product):
+                case nameof(ProductGroup):
+                case nameof(ProductUnit):
+                case nameof(ProductSupplier):
+                case nameof(Customer):
+                case nameof(SalesAccount):
+                case nameof(CostAccount):
+                case nameof(ProductFavorite):
+                case nameof(UnitMatrix):
+                    {
+                        int record = GetIntPropertyValue(obj, "Id");
+                        if (record != 0)
+                        {
+                            Hangfire.BackgroundJob.Enqueue(() => productDBActionsServices.ProductPaginate_InsertChangeLogAndTriggerUpdateProcedure(record, typeof(T).Name, dbOperationType, connectionStringId, dbName));
+                        }
+                    }
+                    break;
+                default:
+                    break;
+            }
+        }
+
+        private void DoCustomerPaginationView<T>(string dbName, string connectionStringId, T obj, char dbOperationType)
+        {
+            CustomerDBActionsServices customerDBActionsServices = new CustomerDBActionsServices(_configuration, _connectionStringProvider);
+            switch (typeof(T).Name)
+            {
+                case nameof(Customer):
+                case nameof(User):
+                case nameof(CustomerPriority):
+                case nameof(Appointment):
+                case nameof(Note):
+                case nameof(Invoice):
+                case nameof(Booking):
+                case nameof(CustomerBooking):
+                case nameof(SmsSentTrack):
+                case nameof(MailSentHistory):
+                    {
+                        int record = GetIntPropertyValue(obj, "Id");
+                        if (record != 0)
+                        {
+                            new Hangfire.BackgroundJobClient().Create(
+                                Hangfire.Common.Job.FromExpression(() => customerDBActionsServices.CustomerPaginate_InsertChangeLogAndTriggerUpdateProcedure(record, typeof(T).Name, dbOperationType, connectionStringId, dbName)),
+                                new Hangfire.States.EnqueuedState("critical")
+                            );
+                        }
+                    }
+                    break;
+                default:
+                    break;
+            }
+        }
+
+        private async Task DoWrepOrderTotalsUpdate<T>(string dbName, string connectionStringId, T obj, char dbOperationType)
         {
             if (dbOperationType == DBOperationTypeEnum.INSERT || dbOperationType == DBOperationTypeEnum.UPDATE)
             {
                 IOrderDBActionsServices orderDBActionsServices = new OrderDBActionsServices(_configuration, _connectionStringProvider);
                 var typeName = typeof(T).Name;
                 if (typeName == nameof(DAL.Models.Order) || typeName == nameof(DAL.Models.OrderOverview))
+                {
+                    int orderId = 0;
+                    if (typeName == nameof(DAL.Models.Order))
                     {
-                        int orderId = 0;
-                        if (typeName == nameof(DAL.Models.Order))
-                        {
-                        orderId = GetIntPropertyValue(obj, nameof(DAL.Models.Order.Id));
-                        }
-                        else if (typeName == nameof(DAL.Models.OrderOverview))
-                        {
-                        orderId = GetIntPropertyValue(obj, nameof(DAL.Models.OrderOverview.Order_Id));
-                        }
+                    orderId = GetIntPropertyValue(obj, nameof(DAL.Models.Order.Id));
+                    }
+                    else if (typeName == nameof(DAL.Models.OrderOverview))
+                    {
+                    orderId = GetIntPropertyValue(obj, nameof(DAL.Models.OrderOverview.Order_Id));
+                    }
 
-                        if (orderId != 0)
+                    if (orderId != 0)
+                    {
+                        IDatabase cache = _redisConnectionManager.GetDatabase();
+                        string keyName = $"DoWrepOrderTotalsUpdate_{orderId}";
+                        keyName = constructKeyName(dbName, keyName);
+                        var keyExists = await cache.KeyExistsAsync(keyName);
+                        if (!keyExists)
                         {
-                        Hangfire.BackgroundJob.Enqueue(() => orderDBActionsServices.UpdateWRepOrderTotals(dbName, connectionStringId, orderId));
+                            new Hangfire.BackgroundJobClient().Create(
+                                Hangfire.Common.Job.FromExpression(() => orderDBActionsServices.UpdateWRepOrderTotals(dbName, connectionStringId, orderId)),
+                                new Hangfire.States.EnqueuedState("critical")
+                            );
+                            await cache.StringSetAsync(keyName, true, TimeSpan.FromSeconds(12));
                         }
                     }
+                }
             }
         }
         

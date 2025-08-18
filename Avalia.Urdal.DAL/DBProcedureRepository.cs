@@ -181,12 +181,13 @@ namespace Avalia.Urdal.DAL
             }
         }
 
-        public async Task<IEnumerable<ProductPaginationModel>> PaginateProducts(DynamicParameters parameters)
+        public async Task<IEnumerable<ProductPaginationModel>> PaginateProducts(DynamicParameters parameters, bool isSimplified = false)
         {
             using (var _con = new SqlConnection(_connString))
             {
-               await _con.OpenAsync();
-                return await _con.QueryAsync<ProductPaginationModel>("P_PaginateProducts", parameters, commandType: CommandType.StoredProcedure);
+                var procedureName = isSimplified ? "P_PaginateProductsSimplified" : "P_PaginateProductsWithView";
+                await _con.OpenAsync();
+                return await _con.QueryAsync<ProductPaginationModel>(procedureName, parameters, commandType: CommandType.StoredProcedure);
             }
         }
         public async Task<int> GetPaginateProductsCount(DynamicParameters parameters)
@@ -1654,6 +1655,15 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
             }
         }
 
+        public async Task<IEnumerable<ProductSearchModel>> SearchForProductSimplified(DynamicParameters parameters)//added
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                await _con.OpenAsync();
+                return await _con.QueryAsync<ProductSearchModel>("P_SearchForProductSimplified", parameters, commandType: CommandType.StoredProcedure);
+            }
+        }
+
         public async Task<IEnumerable<ProductWithSupplierModel>> SearchProductWithSupplier(DynamicParameters parameters)//added
         {
             using (var _con = new SqlConnection(_connString))
@@ -2193,5 +2203,16 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
             }
         }
         #endregion
+
+        #region Ticketing
+        public async Task<IEnumerable<TicketModelForPagination>> PaginateTickets(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                await _con.OpenAsync();
+                return await _con.QueryAsync<TicketModelForPagination>("P_PaginateTickets", parameters, commandType: CommandType.StoredProcedure);
+            }
+        }
+        #endregion Ticketing
     }
 }

@@ -546,7 +546,8 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<List<SharePointDocument>>> Upload(
             [FromServices] IDBRepository<Expense> expenseRepo,
             [FromServices] IDBRepository<ProductInvoiceAttachment> productInvoiceAttachmentRepository,
-            [FromServices] IDBRepository<ProductOfferAttachment> productOfferAttachmentRepository
+            [FromServices] IDBRepository<ProductOfferAttachment> productOfferAttachmentRepository,
+            [FromServices] IDBRepository<WarehouseOrderItem> warehourseOrderItemRepository
             )
         {
             string parentId = string.Empty;
@@ -629,7 +630,26 @@ namespace Avalia.Urdal.API.Controllers
                 }
             }
 
-            if(module == (int)ModuleIdConstants.PRODUCT && recordId != 0)
+            if (module == (int)ModuleIdConstants.WARHOUSE_SUPPLIER_ORDER && recordId != 0)
+            {
+                var firstOrderItem = await warehourseOrderItemRepository.GetSingle(x => x.OrderId == recordId && x.SaleOrderId > 0);
+                if (firstOrderItem != null && (int)firstOrderItem.SaleOrderId > 0)
+                {
+                    int saleOrderId = (int)firstOrderItem.SaleOrderId;
+                    if (saleOrderId > 0)
+                    {
+                        var orderParentId = await _moduleFolderServices.GetRecordsSharePoinFoldertId((int)ModuleIdConstants.ORDER, saleOrderId);
+                        if (!string.IsNullOrEmpty(orderParentId))
+                        {
+                            await _sharePointGraphServices.UploadFile(orderParentId, uploadedFiles, properties);
+                        }
+                    }
+                    
+                }
+                
+            }
+
+            if (module == (int)ModuleIdConstants.PRODUCT && recordId != 0)
             {
                 if (addToInvoiceAttachment)
                 {
@@ -938,6 +958,9 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     var signTrack = new VismaSignTrack();
                     signTrack.FilePath = model.SharepointId;
+                    signTrack.CreatedOn = DateTime.Now;
+                    signTrack.CreatedBy = _authServices.GetUserId();
+                    signTrack.SharePointId = model.SharepointId;
                     signTrack.DocumentId = documentObj.uuid;
                     await vismaSignTrackRepo.Add(signTrack);
                 }

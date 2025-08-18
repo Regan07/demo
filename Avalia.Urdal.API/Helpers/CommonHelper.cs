@@ -1,4 +1,5 @@
 ﻿using Avalia.Urdal.BLL.Models;
+using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.Models;
 using HtmlAgilityPack;
 using Microsoft.Extensions.Configuration;
@@ -23,7 +24,16 @@ namespace Avalia.Urdal.API.Helpers
 {
     public static class CommonHelper
     {
-        
+        public static int GetDMSType(Tenant tenantObj)
+        {
+            int type = Constants.DMS_TYPE_SHAREPOINT;
+            if (tenantObj.NotUsingSharePoint != null && (bool)tenantObj.NotUsingSharePoint)
+            {
+                type = Constants.DMS_TYPE_AZURE_SHARE;
+            }
+            return type;
+        }
+
         public static GlobalPhoneNumberModel SplitPhoneNumber(string phoneNumber)
         {
             var match = Regex.Match(phoneNumber, @"^\+(\d{1,3})[-\s]?(.+)$");
@@ -1255,7 +1265,7 @@ namespace Avalia.Urdal.API.Helpers
             return result;
         }
 
-        public static ExpandoObject GetTranslationExpandoResult(string locale, IEnumerable<Translation> allTranslations, List<InvoiceReportTranslatons> translations) // InvoiceReportTranslatons - Class initially added with this name
+        public static ExpandoObject GetTranslationExpandoResult(string locale, IEnumerable<DAL.Models.Translation> allTranslations, List<InvoiceReportTranslatons> translations) // InvoiceReportTranslatons - Class initially added with this name
         {
             dynamic expando = new ExpandoObject();
             if (string.IsNullOrEmpty(locale)) return expando;
@@ -1481,6 +1491,60 @@ namespace Avalia.Urdal.API.Helpers
                 return val.Substring(0, length);
             }
             return val;
+        }
+
+        public static List<string> ExtractAllTextsWithTwoBraces(string text)
+        {
+            List<string> result = new List<string>();
+            var pattern = @"\{{(.+?)\}}";
+            foreach (Match match in Regex.Matches(text, pattern))//"{{[^}]+}}"
+            {
+                result.Add(match.Value);
+            }
+            return result;
+        }
+
+        public static string GetDomainFromEmail(string email)
+        {
+            string domain = string.Empty;
+            string[] words = email.Split('@');
+            if (words != null && words.Count() >= 2)
+            {
+                domain = words[1];
+            }
+            return domain;
+        }
+        public static T CloneObject<T>(T source)
+        {
+            string stringVal = JsonConvert.SerializeObject(source);
+            return JsonConvert.DeserializeObject<T>(stringVal);
+        }
+        public static (string Name, string Email) ParseEmailAddress(string input)
+        {
+            // Regex for name and email format: "Name <email@example.com>"
+            string nameAndEmailPattern = @"^(?<Name>.+?)\s*<(?<Email>.+?)>$";
+
+            // Regex for plain email format: "email@example.com"
+            string emailOnlyPattern = @"^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$";
+
+            // Check if input matches "Name <email@example.com>" format
+            var nameAndEmailMatch = Regex.Match(input, nameAndEmailPattern);
+            if (nameAndEmailMatch.Success)
+            {
+                string name = nameAndEmailMatch.Groups["Name"].Value.Trim();
+                string email = nameAndEmailMatch.Groups["Email"].Value.Trim();
+                return (name, email);
+            }
+
+            // Check if input is a plain email address
+            var emailOnlyMatch = Regex.Match(input, emailOnlyPattern);
+            if (emailOnlyMatch.Success)
+            {
+                return (null, input.Trim()); // No name, just email
+            }
+
+            // If neither format is valid, throw an exception or handle the error
+            throw new ArgumentException("The input is not a valid email or name-and-email format.");
         }
 
     }

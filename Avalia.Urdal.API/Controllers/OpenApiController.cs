@@ -118,6 +118,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] ISecondarySharePointGraphServices secondarySharePointGraphServices,
             [FromServices] IMapper mapper,
             [FromServices] IServiceScopeFactory _serviceScopeFactory,
+            [FromServices] ISmtpConfiguration smtpConfiguration,
             OpenApiEquipmentRequestModel model)
         {
             if (model.Secret != configuration["OpenApiSecrectKey"]) return Unauthorized();
@@ -287,7 +288,7 @@ namespace Avalia.Urdal.API.Controllers
             result.QrCodeSource = string.Empty;
             if (!string.IsNullOrEmpty(result.DigiQuipId) && !string.IsNullOrEmpty(result.Barcode) && result.Barcode.Length != 7)
             {
-                IAzureStorageServices azureStorageServices = new AzureStorageServices(configuration, _connectionStringProvider, _backgroundActionsManager, mapper, _logger, _serviceScopeFactory, tenant);
+                IAzureStorageServices azureStorageServices = new AzureStorageServices(configuration, smtpConfiguration, _connectionStringProvider, _backgroundActionsManager, mapper, _logger, _serviceScopeFactory, tenant);
                 IDigiQuipServices digiQuipServices = new DigiQuipServices(configuration, digiQuipAppSettings, _connectionStringProvider, _backgroundActionsManager, _logger, mapper, tenant, secondarySharePointGraphServices, azureStorageServices);
                 var digiEquipAsset = await digiQuipServices.GetAsset(result.DigiQuipId);
                 if (digiEquipAsset != null && digiEquipAsset.identifiers != null && digiEquipAsset.identifiers.Count > 0)
@@ -877,37 +878,37 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             // If not found offline, proceed with live API check
-            var httpClient = new HttpClient();
-            var requestUri = new Uri($"https://directory.peppol.eu/search/1.0/json?q={orgNumber}");
+            //var httpClient = new HttpClient();
+            //var requestUri = new Uri($"https://directory.peppol.eu/search/1.0/json?q={orgNumber}");
 
-            var response = await httpClient.GetAsync(requestUri);
+            //var response = await httpClient.GetAsync(requestUri);
 
-            if (response.IsSuccessStatusCode)
-            {
-                var result = await response.Content.ReadAsStringAsync();
-                if (!string.IsNullOrEmpty(result))
-                {
-                    var responseObj = JsonConvert.DeserializeObject<PeppolLookupModel>(result);
-                    if (responseObj != null && responseObj.matches != null && responseObj.matches.Any())
-                    {
-                        foreach (var matchobj in responseObj.matches)
-                        {
-                            if (matchobj.docTypes != null && matchobj.docTypes.Any())
-                            {
-                                if (matchobj.docTypes.Any(x => !string.IsNullOrEmpty(x.value) && x.value.ToLower().Contains("poacc:billing")))//if only this term is available in the doctype value, we can consider this.
-                                {
-                                    var match = responseObj.matches.FirstOrDefault(x => !string.IsNullOrEmpty(x.participantID?.value) &&
-                                                x.participantID.value.Contains(':') &&
-                                                x.participantID.value.Split(':').Length == 2 &&
-                                                x.participantID.value.Split(':')[1] == orgNumber);
+            //if (response.IsSuccessStatusCode)
+            //{
+            //    var result = await response.Content.ReadAsStringAsync();
+            //    if (!string.IsNullOrEmpty(result))
+            //    {
+            //        var responseObj = JsonConvert.DeserializeObject<PeppolLookupModel>(result);
+            //        if (responseObj != null && responseObj.matches != null && responseObj.matches.Any())
+            //        {
+            //            foreach (var matchobj in responseObj.matches)
+            //            {
+            //                if (matchobj.docTypes != null && matchobj.docTypes.Any())
+            //                {
+            //                    if (matchobj.docTypes.Any(x => !string.IsNullOrEmpty(x.value) && x.value.ToLower().Contains("poacc:billing")))//if only this term is available in the doctype value, we can consider this.
+            //                    {
+            //                        var match = responseObj.matches.FirstOrDefault(x => !string.IsNullOrEmpty(x.participantID?.value) &&
+            //                                    x.participantID.value.Contains(':') &&
+            //                                    x.participantID.value.Split(':').Length == 2 &&
+            //                                    x.participantID.value.Split(':')[1] == orgNumber);
 
-                                    return match;
-                                }
-                            }
-                        }
-                    }
-                }
-            }
+            //                        return match;
+            //                    }
+            //                }
+            //            }
+            //        }
+            //    }
+            //}
 
             return null;
         }

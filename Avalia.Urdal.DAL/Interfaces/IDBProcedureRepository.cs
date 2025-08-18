@@ -29,7 +29,7 @@ namespace Avalia.Urdal.DAL.Interfaces
         Task<IEnumerable<ExpensePaginationModel>> PaginateExpenses(DynamicParameters parameters);
         Task<int> GetProjectsPaginationCount(DynamicParameters parameters);
         Task<IEnumerable<ProjectPaginationModel>> PaginateProjects(DynamicParameters parameters);
-        Task<IEnumerable<ProductPaginationModel>> PaginateProducts(DynamicParameters parameters);
+        Task<IEnumerable<ProductPaginationModel>> PaginateProducts(DynamicParameters parameters, bool isSimplified = false);
         Task<int> GetPaginateProductsCount(DynamicParameters parameters);
         Task<IEnumerable<ProductPaginationModel>> PaginateProductsSimplified(DynamicParameters parameters);
         Task<int> GetPaginateProductsCountSimplified(DynamicParameters parameters);
@@ -136,6 +136,7 @@ namespace Avalia.Urdal.DAL.Interfaces
         Task<int> GetPaginateStocksCount(DynamicParameters parameters);
 
         Task<IEnumerable<ProductSearchModel>> SearchForProduct(DynamicParameters parameters);
+        Task<IEnumerable<ProductSearchModel>> SearchForProductSimplified(DynamicParameters parameters);
         Task<IEnumerable<ProductSearchModel>> SearchForProductBySupplier(DynamicParameters parameters);
         Task<IEnumerable<ProductWithSupplierModel>> SearchProductWithSupplier(DynamicParameters parameters);
         Task<ProductWrapper> GetProductInformation(DynamicParameters parameters);
@@ -204,6 +205,8 @@ namespace Avalia.Urdal.DAL.Interfaces
         Task<IEnumerable<CCSheetCountHistoryModel>> GetCCSheetCountHistory(DynamicParameters parameters);
         Task<List<ShopifyVariantModelWithSourceData>> GetShopifyVariantsForProduct(int productId);
         Task<ShopifyVariantModelWithSourceData> GetProductForVariant(long variantId);
+
+        Task<IEnumerable<TicketModelForPagination>> PaginateTickets(DynamicParameters parameters);
         Task<string> GetFolderNameForDMSByModule(int moduleId);
         Task<List<ProductStockSummary>> GetTotalStockByProduct(List<int> productIds);
         Task<int> UpsertOrderForShopify(long shopifyId, int orderNumber);

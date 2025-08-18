@@ -402,11 +402,7 @@ namespace Avalia.Urdal.API.Services
                 throw new Exception("No such tenant found!");
             }
 
-            int type = Constants.DMS_TYPE_SHAREPOINT;
-            if (tenantObj.NotUsingSharePoint != null && (bool)tenantObj.NotUsingSharePoint)
-            {
-                type = Constants.DMS_TYPE_AZURE_SHARE;
-            }
+            int type = CommonHelper.GetDMSType(tenantObj);
             return type;
         }
 
@@ -455,11 +451,7 @@ namespace Avalia.Urdal.API.Services
                 throw new Exception("No such tenant found!");
             }
 
-            int type = Constants.DMS_TYPE_SHAREPOINT;
-            if (tenantObj.NotUsingSharePoint != null && (bool)tenantObj.NotUsingSharePoint)
-            {
-                type = Constants.DMS_TYPE_AZURE_SHARE;
-            }
+            int type = CommonHelper.GetDMSType(tenantObj);
             return type;
         }
 

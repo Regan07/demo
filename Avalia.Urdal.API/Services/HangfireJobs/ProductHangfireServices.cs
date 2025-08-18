@@ -84,7 +84,10 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 var userObj = await _usersRepository.GetById(userId);
                 if (userObj != null && !string.IsNullOrEmpty(userObj.Email))
                 {
-                    Hangfire.BackgroundJob.Enqueue(() => ConstructExportFileAndSendInMail(tenant, isPackage, groupId, mainSupplierId, userObj.Email, specificProductIds, userId));
+                    new Hangfire.BackgroundJobClient().Create(
+                        Hangfire.Common.Job.FromExpression(() => ConstructExportFileAndSendInMail(tenant, isPackage, groupId, mainSupplierId, userObj.Email, specificProductIds, userId)),
+                        new Hangfire.States.EnqueuedState("critical")
+                    );
                 }
                 else
                 {
@@ -1027,7 +1030,10 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 return;
             }
 
-            Hangfire.BackgroundJob.Enqueue(() => ImportProductsInBackground(tenant, userId, filePath, replaceMainSupplierWithNewAndDeactivateExisting));
+            new Hangfire.BackgroundJobClient().Create(
+                Hangfire.Common.Job.FromExpression(() => ImportProductsInBackground(tenant, userId, filePath, replaceMainSupplierWithNewAndDeactivateExisting)),
+                new Hangfire.States.EnqueuedState("critical")
+            );
         }
 
         [AutomaticRetry(Attempts = 0)]
@@ -1093,7 +1099,10 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 return;
             }
 
-            Hangfire.BackgroundJob.Enqueue(() => ImportProductSuppliersIBackground(tenant, userId, filePath));
+            new Hangfire.BackgroundJobClient().Create(
+                Hangfire.Common.Job.FromExpression(() => ImportProductSuppliersIBackground(tenant, userId, filePath)),
+                new Hangfire.States.EnqueuedState("critical")
+            );
         }
 
         [AutomaticRetry(Attempts = 0)]
@@ -1442,7 +1451,10 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
                 foreach (var batch in batchedProductIds)
                 {
-                    Hangfire.BackgroundJob.Enqueue(() => shopifyPriceSyncServices.AddOrUpdateProductsToCatalog(tenant.DBName, batch));
+                    new Hangfire.BackgroundJobClient().Create(
+                        Hangfire.Common.Job.FromExpression(() => shopifyPriceSyncServices.AddOrUpdateProductsToCatalog(tenant.DBName, batch)),
+                        new Hangfire.States.EnqueuedState("critical")
+                    );
                 }
             }
         }

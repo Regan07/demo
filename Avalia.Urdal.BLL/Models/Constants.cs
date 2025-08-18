@@ -482,7 +482,7 @@ namespace Avalia.Urdal.BLL.Models
         public const string LAKK_SPESIALISTEN_AS_FIRST_PAGE_TEMPLATE = "LAKK_SPESIALISTEN_AS_FIRST_PAGE_TEMPLATE";
 
         //MS consents
-        public const string MS_CONSENTS = "all_basics,outlook_sync,mail";
+        public const string MS_CONSENTS = "all_basics,outlook_sync,mail,mail_send";
 
         // Customer history types
         public const string CUSTOMER_CREATED = "customer_created";
@@ -576,6 +576,16 @@ namespace Avalia.Urdal.BLL.Models
         public const string OFFER_HISTORY_TYPE_MAIL = "Mail";
         public const string OFFER_HISTORY_TYPE_SMS = "Sms";
 
+        //Auth types
+        public const string GOOGLE_AUTH = "google";
+        public const string MICROSOFT_AUTH = "microsoft";
+        public const string NORMAL_AUTH = "other";
+
+        //using it for ticket auto assign of status and user/group
+        public const string EMAIL_MUST_BE_FROM = "from";
+        public const string EMAIL_MUST_BE_TO = "to";
+
+        public static string NO_MESSAGE_ID_PREFIX = "no_mail_id";
         // Equipment
         public const int MAX_EQUIPMENT_EXPORT_LIMIT = 501;
 

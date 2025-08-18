@@ -1,8 +1,7 @@
-﻿Delete from ChangeLog
- 
-GO
+﻿-- clear all the records from EquipmentPagiantionView
 
--- clear all the records from EquipmentPagiantionView
+Delete from ChangeLog  WHERE Purpose = 'equipment_pagination';
+
 Delete from EquipmentPaginationView;
 
 
@@ -17,5 +16,5 @@ SELECT
     '2024-10-07 15:19:23.210'
 FROM Equipment;
  
---
+-- Execute the update procedure to populate the view
 EXEC P_UpdateEquipmentPaginationView;

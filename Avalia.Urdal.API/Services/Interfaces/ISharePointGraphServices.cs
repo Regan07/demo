@@ -66,5 +66,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
 
         // 
         Task SynchronizeFolders(string sourceFolderId, string targetFolderId);
+        string GetAttachmentsTempLocation();
     }
 }
