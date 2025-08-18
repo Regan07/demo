@@ -1,17 +1,28 @@
 ﻿using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.API.Helpers;
+using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
+using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.BLL.Interfaces;
 using Avalia.Urdal.BLL.Models;
+using Avalia.Urdal.DAL;
+using Avalia.Urdal.DAL.AdminModels;
+using Avalia.Urdal.DAL.DBBackgroundActions;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using OfficeOpenXml;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
+using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
+using System.Net.Http.Headers;
 using System.Threading.Tasks;
+using Translation = Avalia.Urdal.DAL.Models.Translation;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -22,10 +33,17 @@ namespace Avalia.Urdal.API.Controllers
     public class EquipmentFabricatesController : ControllerBase
     {
         private readonly IEquipmentFabricateServices _services;
+        private readonly IAuthServices _authServices;
+        private readonly IDBRepository<Translation> _translationsRepository;
+
         public EquipmentFabricatesController(
-            IEquipmentFabricateServices services)
+            IEquipmentFabricateServices services,
+            IAuthServices authServices,
+            IDBRepository<Translation> translationsRepository)
         {
             _services = services;
+            _translationsRepository = translationsRepository;
+            _authServices = authServices;
         }
 
         [HttpGet]
@@ -88,6 +106,54 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
+        [HttpPost, DisableRequestSizeLimit]
+        [Route("import")]
+        public async Task<ActionResult<bool>> ImportEquipmentTypes(
+            [FromServices] IEquipmentHangfireServices _equipmentHangfireServices,
+            [FromServices] IAuthServices authServices)
+        {
+            var files = Request.Form.Files;
+            if (files != null && files.Any())
+            {
+                for (int i = 0; i < files.Count; i++)
+                {
+                    var file = files[i];
+                    string storagePath = CommonHelper.GetTempFolderPath();
+                    if (!Directory.Exists(storagePath))
+                    {
+                        Directory.CreateDirectory(storagePath);
+                    }
+                    if (file.Length > 0)
+                    {
+                        string fileName = ContentDispositionHeaderValue.Parse(file.ContentDisposition).FileName.Trim('"');
+                        string newFileName = Guid.NewGuid() + Path.GetExtension(fileName);
+                        string fullPath = Path.Combine(storagePath, newFileName);
+                        using (var stream = new FileStream(fullPath, FileMode.Create))
+                        {
+                            await file.CopyToAsync(stream);
+                        }
+
+                        var equipmentCategories = extractEquipmentFabricatesFromExcel(fullPath);
+                        await importEquipmentFabricates(equipmentCategories);
+                    }
+                }
+            }
+            else
+            {
+                throw new Exception("Import file is missing!");
+            }
+            return true;
+        }
+
+        [HttpPost]
+        [Route("export")]
+        public async Task<string> ExportXlsx()
+        {
+
+            var filePath = await exportEquipmentFabricatesAsXlsx();
+            return Path.GetFileName(filePath);
+        }
+
         [HttpDelete("{id}")]
         public async Task<ActionResult<bool>> Delete(int id)
         {
@@ -116,5 +182,143 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
+        public async Task<string> exportEquipmentFabricatesAsXlsx()
+        {
+            string dbName = _authServices.GetDbName();
+            int userId = _authServices.GetUserId();
+            string lang = _authServices.GetSystemLang();
+
+            var allEquipmentFabricates = await _services.GetAll();
+            var translations = await _translationsRepository.GetAll();
+
+            string tempDir = CommonHelper.GetTempFolderPath();
+            string filePath = tempDir + $"EquipmentFabricate_Export_{DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss")}.xlsx";
+            FileInfo file = new FileInfo(filePath);
+            using (ExcelPackage package = new ExcelPackage(file))
+            {
+                // add a new worksheet to the empty workbook
+                ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("Rapport");
+                int row = 1;
+                int columnIndex = 0;
+
+                //headers
+                // A
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "Id";
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+                // B
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.name", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+                // D
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.isActive", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+                // E
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.isDefault", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+
+                if (allEquipmentFabricates != null && allEquipmentFabricates.Any())
+                {
+                    // Populate data rows
+                    foreach (var fabricate in allEquipmentFabricates)
+                    {
+                        row++;
+                        columnIndex = 0;
+
+                        // A - Id
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = fabricate.Id;
+                        columnIndex++;
+
+                        // B - Name
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = fabricate.Name ?? string.Empty;
+                        columnIndex++;
+
+                        // D - IsActive
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = fabricate.IsActive?.ToString() ?? "False";
+                        columnIndex++;
+
+                        // E - IsDefault
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = fabricate.IsDefault?.ToString() ?? "False";
+                        columnIndex++;
+                    }
+                }
+
+                // Auto-fit columns
+                for (int i = 1; i <= 5; i++)
+                {
+                    worksheet.Column(i).AutoFit();
+                }
+
+                package.Save();
+            }
+
+            var fileName = Path.GetFileName(filePath);
+            return fileName;
+        }
+
+        private List<EquipmentFabricate> extractEquipmentFabricatesFromExcel(string filePath)
+        {
+            List<EquipmentFabricate> models = new List<EquipmentFabricate>();
+            FileInfo file = new FileInfo(filePath);
+            using (ExcelPackage package = new ExcelPackage(file))
+            {
+                var workSheet = package.Workbook.Worksheets[0];
+                var cells = workSheet.Cells;
+                bool read = true;
+                int row = 1; // Start from row 2 (skip header)
+
+                while (read)
+                {
+                    row++;
+                    var name = cells[$"B{row}"].Text;
+
+                    if (!string.IsNullOrEmpty(name))
+                    {
+                        EquipmentFabricate model = new EquipmentFabricate();
+
+                        model.Id = CommonHelper.ParseStringToInt(cells[$"A{row}"].Text);
+
+                        model.Name = name;
+
+                        model.IsActive = CommonHelper.ParseStringToBoolean(cells[$"C{row}"].Text);
+                        model.IsDefault = CommonHelper.ParseStringToBoolean(cells[$"D{row}"].Text);
+
+                        models.Add(model);
+                    }
+                    else
+                    {
+                        read = false;
+                    }
+                }
+            }
+            return models;
+        }
+
+        private async Task importEquipmentFabricates(List<EquipmentFabricate> equipmentFabricates)
+        {
+            var existingObjs = await _services.GetAll();
+
+            foreach (var item in equipmentFabricates)
+            {
+                var existingObj = existingObjs.FirstOrDefault(x => x.Id == item.Id);
+                if (existingObj == null) existingObj = new EquipmentFabricate();
+                    
+                existingObj.Name = item.Name;
+                existingObj.Position = item.Position;
+                existingObj.IsActive = item.IsActive;
+                existingObj.IsDefault = item.IsDefault;
+                    
+                if (existingObj.Id == 0)
+                {
+                    await _services.Add(existingObj);
+                }
+                else
+                {
+                    await _services.Update(existingObj);
+                }
+            }
+        }
     }
 }
