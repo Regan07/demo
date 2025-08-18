@@ -1820,8 +1820,10 @@ namespace Avalia.Urdal.API.Services
 
                 var userFieldOfExpertiseId = await getCurrentUserFieldOfExpertiseId();
 
+                int orderIndex = parentOrderOverview.Order_Index ?? 0;
                 foreach (var taxProductObj in taxProductObjs)
                 {
+                    orderIndex++;
                     OrderOverview orderOverview = await _orderOverviewRepository.GetSingle(x => x.RelatedTaxProductRowId != null && x.RelatedTaxProductRowId == parentOrderOverview.Id && taxProductObj.Id == x.Product_Id);
                     if (orderOverview == null)
                     {
@@ -1829,7 +1831,7 @@ namespace Avalia.Urdal.API.Services
                         orderOverview.AddToFixedPriceRow = orderObj.IsFixedPriceOrder;
                     }
                     orderOverview.RelatedTaxProductRowId = parentOrderOverview.Id;
-                    orderOverview.Order_Index = parentOrderOverview.Order_Index;
+                    orderOverview.Order_Index = orderIndex;
 
                     orderOverview.Order_Id = parentOrderOverview.Order_Id;
                     orderOverview.Entry_Type = Constants.ORDER_OVERVIEW_ENTRY_TYPE_ADDITIONAL_TAX;
@@ -1926,7 +1928,7 @@ namespace Avalia.Urdal.API.Services
                     orderOverview.Created_By = parentOrderOverview.Created_By;
                     orderOverview.Modified_On = DateTime.Now;
                     orderOverview.Modified_By = parentOrderOverview.Modified_By;
-                    
+
                     bool isNetPriceEnabled = await CheckIfNetPriceOptionIsEnabled();
                     if (isNetPriceEnabled)
                     {
