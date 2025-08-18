@@ -124,6 +124,12 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<ICacheServices<EventLocation>, CacheServices<EventLocation>>();
             services.AddScoped<IEventLocationServices, EventLocationServices>();
 
+            services.AddScoped<ICacheServices<EventStatusList>, CacheServices<EventStatusList>>();
+            services.AddScoped<IEventStatusListServices, EventStatusListServices>();
+
+            services.AddScoped<ICacheServices<EventType>, CacheServices<EventType>>();
+            services.AddScoped<IEventTypeServices, EventTypeServices>();
+
             //Internal equipment listitems
             services.AddScoped<ICacheServices<InternalEquipmentCategory>, CacheServices<InternalEquipmentCategory>>();
             services.AddScoped<IInternalEquipmentCategoryServices, InternalEquipmentCategoryServices>();
