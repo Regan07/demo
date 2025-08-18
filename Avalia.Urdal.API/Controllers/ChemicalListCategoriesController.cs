@@ -1,4 +1,5 @@
 ﻿using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.BLL.Interfaces;
 using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
@@ -19,9 +20,9 @@ namespace Avalia.Urdal.API.Controllers
     [ApiController]
     public class ChemicalListCategoriesController : ControllerBase
     {
-        private readonly IDBRepository<ChemicalListCategory> _commonManipulations;
+        private readonly IChemicalListCategoryServices _commonManipulations;
 
-        public ChemicalListCategoriesController(IDBRepository<ChemicalListCategory> commonManipulations)
+        public ChemicalListCategoriesController(IChemicalListCategoryServices commonManipulations)
         {
             _commonManipulations = commonManipulations;
         }
@@ -51,7 +52,6 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<ChemicalListCategory>> Post(ChemicalListCategory obj)
         {
             var newObj = await _commonManipulations.Add(obj);
-            await UpdateDefaultListItem(newObj);
             return newObj;
         }
 
@@ -72,7 +72,6 @@ namespace Avalia.Urdal.API.Controllers
             if (obj != null)
             {
                 var newObj = await _commonManipulations.Update(obj, parameters);
-                await UpdateDefaultListItem(newObj);
                 return newObj;
             }
             else
@@ -101,27 +100,11 @@ namespace Avalia.Urdal.API.Controllers
         {
             if (ids != null && ids.ids != null)
             {
-                return await _commonManipulations.DeleteMultiple(x => ids.ids.Contains(x.Id));
+                return await _commonManipulations.DeleteMultiple(ids);
             }
             else
             {
                 return NotFound();
-            }
-        }
-        private async Task UpdateDefaultListItem(ChemicalListCategory obj)
-        {
-            if (obj.Is_Default != null && (bool)obj.Is_Default)
-            {
-                var allRecords = await _commonManipulations.GetMultiple(x => x.Is_Default != null && (bool)x.Is_Default);
-                foreach (var item in allRecords)
-                {
-                    if (item.Id != obj.Id)
-                    {
-                        var param = new Dictionary<string, object>();
-                        param.Add(nameof(item.Is_Default).ToLower(), false);
-                        await _commonManipulations.Update(item, param);
-                    }
-                }
             }
         }
     }

@@ -23,7 +23,23 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<ICacheServices<ActiveUserModel>, CacheServices<ActiveUserModel>>();
             services.AddScoped<IUserServices, UserServices>();
 
+            services.AddScoped<ICacheServices<BookingStatus>, CacheServices<BookingStatus>>();
+            services.AddScoped<IBookingStatusServices, BookingStatusServices>();
+
+            services.AddScoped<ICacheServices<ChecklistCategory>, CacheServices<ChecklistCategory>>();
+            services.AddScoped<IChemicalListCategoryServices, ChemicalListCategoryServices>();
+
+            services.AddScoped<ICacheServices<ChemicalListRisk>, CacheServices<ChemicalListRisk>>();
+            services.AddScoped<IChemicalListRiskServices, ChemicalListRiskServices>();
+
+            services.AddScoped<ICacheServices<ChemicalListDanger>, CacheServices<ChemicalListDanger>>();
+            services.AddScoped<IChemicalListDangerServices, ChemicalListDangerServices>();
+
+            services.AddScoped<ICacheServices<CustomerSaleType>, CacheServices<CustomerSaleType>>();
+            services.AddScoped<ICustomerSaleTypeServices, CustomerSaleTypeServices>();
+
             // department
+            services.AddScoped<ICacheServices<BookingStatus>, CacheServices<BookingStatus>>();
             services.AddScoped<ICacheServices<Department>, CacheServices<Department>>();
             services.AddScoped<IDepartmentServices, DepartmentServices>();
 
@@ -73,8 +89,18 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<ICalendarMeetingTypeServices, CalendarMeetingTypeServices>();
 
             //equipment listitems
+
+            services.AddScoped<ICacheServices<EquipmentArea>, CacheServices<EquipmentArea>>();
+            services.AddScoped<IEquipmentAreaServices, EquipmentAreaServices>();
+
+            services.AddScoped<ICacheServices<EquipmentDetail>, CacheServices<EquipmentDetail>>();
+            services.AddScoped<IEquipmentDetailServices, EquipmentDetailServices>();
+
             services.AddScoped<ICacheServices<EquipmentCategory>, CacheServices<EquipmentCategory>>();
             services.AddScoped<IEquipmentCategoryServices, EquipmentCategoryServices>();
+
+            services.AddScoped<ICacheServices<EquipmentStatusList>, CacheServices<EquipmentStatusList>>();
+            services.AddScoped<IEquipmentStatusListServices, EquipmentStatusListServices>();
 
             services.AddScoped<ICacheServices<EquipmentOwnStatusList>, CacheServices<EquipmentOwnStatusList>>();
             services.AddScoped<IEquipmentOwnStatusListServices, EquipmentOwnStatusListServices>();
@@ -90,6 +116,13 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             
             services.AddScoped<ICacheServices<Refrigerant>, CacheServices<Refrigerant>>();
             services.AddScoped<IRefrigerantServices, RefrigerantServices>();
+
+            // event table 
+            services.AddScoped<ICacheServices<EventCategory>, CacheServices<EventCategory>>();
+            services.AddScoped<IEventCategoryServices, EventCategoryServices>();
+
+            services.AddScoped<ICacheServices<EventLocation>, CacheServices<EventLocation>>();
+            services.AddScoped<IEventLocationServices, EventLocationServices>();
 
             //Internal equipment listitems
             services.AddScoped<ICacheServices<InternalEquipmentCategory>, CacheServices<InternalEquipmentCategory>>();
