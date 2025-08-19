@@ -274,6 +274,8 @@ BEGIN
             
             cl.OperationType,
             [Order].Created_On,
+            [Order].CustomerWantServiceContract,
+            [Order].ServiceContractMonth,
             
             ROW_NUMBER() OVER (PARTITION BY [Order].Id ORDER BY cl.ChangeTimestamp DESC) AS RowNum
         FROM [Order]
@@ -399,7 +401,9 @@ BEGIN
             Target.UpcomoingTaskDueDate = Source.UpcomoingTaskDueDate,
             Target.LastSmsSent = Source.LastSmsSent,
             Target.LastMailSent = Source.LastMailSent,
-            Target.UpdatedAt = GETDATE()
+            Target.UpdatedAt = GETDATE(),
+            Target.CustomerWantServiceContract = Source.CustomerWantServiceContract,
+            Target.ServiceContractMonth = Source.ServiceContractMonth
     WHEN NOT MATCHED BY TARGET AND Source.OperationType IN ('U', 'I')
         THEN INSERT (
             OrderId, Number, Name, CustomerId, CustomerName, Contact_FirstName, Contact_LastName,
@@ -417,7 +421,7 @@ BEGIN
             StatusFilter, BookingId, CustomerBookingId, LatestBookingStatus, 
             Total_UninvoicedRows_Count, Total_Ex_Vat, Total_DB, Total_Incl_Vat, Total_Cost, 
             Total_Invoiced_Cost, Total_DG, Buildings, UpcomoingTaskId, UpcomoingTaskDueDate, 
-            LastSmsSent, LastMailSent, CreatedAt, UpdatedAt
+            LastSmsSent, LastMailSent, CreatedAt, UpdatedAt, CustomerWantServiceContract, ServiceContractMonth
         )
         VALUES (
             Source.OrderId, Source.Number, Source.Name, Source.CustomerId, Source.CustomerName,
@@ -441,7 +445,7 @@ BEGIN
             Source.Total_UninvoicedRows_Count, Source.Total_Ex_Vat, Source.Total_DB, Source.Total_Incl_Vat, 
             Source.Total_Cost, Source.Total_Invoiced_Cost, Source.Total_DG, Source.Buildings, 
             Source.UpcomoingTaskId, Source.UpcomoingTaskDueDate, Source.LastSmsSent, Source.LastMailSent,
-            Source.Created_On, GETDATE()
+            Source.Created_On, GETDATE(), Source.CustomerWantServiceContract, Source.ServiceContractMonth
         );
 
     -- Handle Order deletions
