@@ -432,6 +432,8 @@ namespace Avalia.Urdal.API.Controllers
             }
             parameters.Add("@citiesfilter", citiesFilterIds);
 
+            parameters.Add("@customerwantservicecontract", Convert.ToInt32(paginationRequest.CustomerWantServiceContract));
+
             return parameters;
         }
 
