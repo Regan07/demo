@@ -7,7 +7,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace Avalia.Urdal.BLL
+namespace Avalia.Urdal.BLL.Interfaces
 {
     public interface IServiceContractTypeServices
     {

@@ -3,7 +3,7 @@ using Avalia.Urdal.DTO;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 
-namespace Avalia.Urdal.BLL
+namespace Avalia.Urdal.BLL.Interfaces
 {
     public interface IWarehouseOrderSegmentServices
     {
