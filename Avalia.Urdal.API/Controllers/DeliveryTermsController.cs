@@ -1,4 +1,5 @@
 ﻿using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.BLL.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DTO;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -19,8 +20,8 @@ namespace Avalia.Urdal.API.Controllers
     [ApiController]
     public class DeliveryTermsController : ControllerBase
     {
-        private readonly IDBRepository<DeliveryTerm> _commonManipulations;
-        public DeliveryTermsController(IDBRepository<DeliveryTerm> commonManipulations)
+        private readonly IDeliveryTermServices _commonManipulations;
+        public DeliveryTermsController(IDeliveryTermServices commonManipulations)
         {
             _commonManipulations = commonManipulations;
         }
@@ -28,8 +29,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet]
         public async Task<IEnumerable<DeliveryTerm>> Get()
         {
-            var result = await _commonManipulations.GetAll();
-            return result.OrderBy(x => x.Name);
+            return await _commonManipulations.GetAll();
         }
 
         [HttpGet("{id}")]
@@ -60,7 +60,6 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<DeliveryTerm>> Post(DeliveryTerm obj)
         {
             var newObj = await _commonManipulations.Add(obj);
-            await UpdateDefaultListItem(newObj);
             return newObj;
         }
 
@@ -71,7 +70,6 @@ namespace Avalia.Urdal.API.Controllers
             if (obj != null)
             {
                 var newObj = await _commonManipulations.Update(obj, parameters);
-                await UpdateDefaultListItem(newObj);
                 return newObj;
             }
             else
@@ -100,29 +98,11 @@ namespace Avalia.Urdal.API.Controllers
         {
             if (ids != null && ids.ids != null)
             {
-                return await _commonManipulations.DeleteMultiple(x => ids.ids.Contains(x.Id));
+                return await _commonManipulations.DeleteMultiple(ids);
             }
             else
             {
                 return NotFound();
-            }
-        }
-
-        private async Task UpdateDefaultListItem(DeliveryTerm obj)
-        {
-
-            if (obj.IsDefault == true)
-            {
-                var allRecords = await _commonManipulations.GetMultiple(x => x.Id != obj.Id && x.IsDefault == true);
-                foreach (var item in allRecords)
-                {
-                    var param = new Dictionary<string, object>();
-                    if (obj.IsDefault == true)
-                    {
-                        param.Add(nameof(item.IsDefault).ToLower(), false);
-                    }
-                    await _commonManipulations.Update(item, param);
-                }
             }
         }
     }

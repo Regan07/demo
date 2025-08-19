@@ -117,6 +117,12 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<ICacheServices<Refrigerant>, CacheServices<Refrigerant>>();
             services.AddScoped<IRefrigerantServices, RefrigerantServices>();
 
+            services.AddScoped<ICacheServices<ChecklistCategory>, CacheServices<ChecklistCategory>>();
+            services.AddScoped<IChecklistCategoryServices, ChecklistCategoryServices>();
+
+            services.AddScoped<ICacheServices<ChecklistPeriod>, CacheServices<ChecklistPeriod>>();
+            services.AddScoped<IChecklistPeriodServices, ChecklistPeriodServices>();
+
             // event table 
             services.AddScoped<ICacheServices<EventCategory>, CacheServices<EventCategory>>();
             services.AddScoped<IEventCategoryServices, EventCategoryServices>();
@@ -153,6 +159,34 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<ICacheServices<CustomerShipment>, CacheServices<CustomerShipment>>();
             services.AddScoped<ICustomerShipmentServices, CustomerShipmentServices>();
 
+            //delivery terms
+            services.AddScoped<ICacheServices<DeliveryTerm>, CacheServices<DeliveryTerm>>();
+            services.AddScoped<IDeliveryTermServices, DeliveryTermServices>();
+
+            //expense payment types
+            services.AddScoped<ICacheServices<ExpensePaymentType>, CacheServices<ExpensePaymentType>>();
+            services.AddScoped<IExpensePaymentTypeServices, ExpensePaymentTypeServices>();
+
+            //inspection control types
+            services.AddScoped<ICacheServices<InspectionControlType>, CacheServices<InspectionControlType>>();
+            services.AddScoped<IInspectionControlTypeServices, InspectionControlTypeServices>();
+
+            //expertise subtypes
+            services.AddScoped<ICacheServices<ExpertiseSubtype>, CacheServices<ExpertiseSubtype>>();
+            services.AddScoped<IExpertiseSubtypeServices, ExpertiseSubtypeServices>();
+
+            //expertise types
+            services.AddScoped<ICacheServices<ExpertiseType>, CacheServices<ExpertiseType>>();
+            services.AddScoped<IExpertiseTypeServices, ExpertiseTypeServices>();
+
+            //field of expertise
+            services.AddScoped<ICacheServices<FieldOfExpertise>, CacheServices<FieldOfExpertise>>();
+            services.AddScoped<IFieldOfExpertiseServices, FieldOfExpertiseServices>();
+
+            //hse circles
+            services.AddScoped<ICacheServices<HSECircle>, CacheServices<HSECircle>>();
+            services.AddScoped<IHSECircleServices, HSECircleServices>();
+
             //product listitems
             services.AddScoped<ICacheServices<ProductType>, CacheServices<ProductType>>();
             services.AddScoped<IProductTypeServices, ProductTypeServices>();
@@ -169,6 +203,37 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<ICacheServices<TicketStatus>, CacheServices<TicketStatus>>();
             services.AddScoped<ICacheServices<TicketCategory>, CacheServices<TicketCategory>>();
             services.AddScoped<ICacheServices<TicketPriority>, CacheServices<TicketPriority>>();
+
+            // Additional Controllers - Fourth Batch
+            services.AddScoped<ICacheServices<ProjectStatusList>, CacheServices<ProjectStatusList>>();
+            services.AddScoped<IProjectStatusListServices, ProjectStatusListServices>();
+
+            services.AddScoped<ICacheServices<RentalType>, CacheServices<RentalType>>();
+            services.AddScoped<IRentalTypeServices, RentalTypeServices>();
+
+            services.AddScoped<ICacheServices<ServiceContractType>, CacheServices<ServiceContractType>>();
+            services.AddScoped<IServiceContractTypeServices, ServiceContractTypeServices>();
+
+            services.AddScoped<ICacheServices<ShiftSetting>, CacheServices<ShiftSetting>>();
+            services.AddScoped<IShiftSettingServices, ShiftSettingServices>();
+
+            services.AddScoped<ICacheServices<Shipment>, CacheServices<Shipment>>();
+            services.AddScoped<IShipmentServices, ShipmentServices>();
+
+            services.AddScoped<ICacheServices<TaskType>, CacheServices<TaskType>>();
+            services.AddScoped<ITaskTypeServices, TaskTypeServices>();
+
+            services.AddScoped<ICacheServices<TimeRange>, CacheServices<TimeRange>>();
+            services.AddScoped<ITimeRangeServices, TimeRangeServices>();
+
+            services.AddScoped<ICacheServices<ToDoStatusType>, CacheServices<ToDoStatusType>>();
+            services.AddScoped<IToDoStatusTypeServices, ToDoStatusTypeServices>();
+
+            services.AddScoped<ICacheServices<UserRole>, CacheServices<UserRole>>();
+            services.AddScoped<IUserRoleServices, UserRoleServices>();
+
+            services.AddScoped<ICacheServices<WarehouseOrderSegment>, CacheServices<WarehouseOrderSegment>>();
+            services.AddScoped<IWarehouseOrderSegmentServices, WarehouseOrderSegmentServices>();
             //
 
         }

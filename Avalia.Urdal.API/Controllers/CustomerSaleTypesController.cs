@@ -21,23 +21,23 @@ namespace Avalia.Urdal.API.Controllers
     [ApiController]
     public class CustomerSaleTypesController : ControllerBase
     {
-        private readonly ICustomerSaleTypeServices _commonManipulations;
-        public CustomerSaleTypesController(ICustomerSaleTypeServices commonManipulations)
+        private readonly ICustomerSaleTypeServices _services;
+        public CustomerSaleTypesController(ICustomerSaleTypeServices services)
         {
-            _commonManipulations = commonManipulations;
+            _services = services;
         }
 
         [HttpGet]
         public async Task<IEnumerable<CustomerSaleType>> Get()
         {
-            var result = await _commonManipulations.GetAll();
+            var result = await _services.GetAll();
             return result.OrderBy(x => x.Name).ToList();
         }
 
         [HttpGet("{id}")]
         public async Task<ActionResult<CustomerSaleType>> Get(int id)
         {
-            var obj = await _commonManipulations.GetById(id);
+            var obj = await _services.GetById(id);
             if (obj != null)
             {
                 return obj;
@@ -61,17 +61,17 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         public async Task<ActionResult<CustomerSaleType>> Post(CustomerSaleType obj)
         {
-            var newObj = await _commonManipulations.Add(obj);
+            var newObj = await _services.Add(obj);
             return newObj;
         }
 
         [HttpPut("{id}")]
         public async Task<ActionResult<CustomerSaleType>> Put(int id, [FromBody] Dictionary<string, object> parameters)
         {
-            var obj = await _commonManipulations.GetById(id);
+            var obj = await _services.GetById(id);
             if (obj != null)
             {
-                var newObj = await _commonManipulations.Update(obj, parameters);
+                var newObj = await _services.Update(obj, parameters);
                 return newObj;
             }
             else
@@ -83,10 +83,10 @@ namespace Avalia.Urdal.API.Controllers
         [HttpDelete("{id}")]
         public async Task<ActionResult<bool>> Delete(int id)
         {
-            var obj = await _commonManipulations.GetById(id);
+            var obj = await _services.GetById(id);
             if (obj != null)
             {
-                return await _commonManipulations.Delete(obj);
+                return await _services.Delete(obj);
             }
             else
             {
@@ -100,7 +100,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             if (ids != null && ids.ids != null)
             {
-                return await _commonManipulations.DeleteMultiple(ids);
+                return await _services.DeleteMultiple(ids);
             }
             else
             {

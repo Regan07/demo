@@ -10,6 +10,7 @@ using System.Linq;
 using Avalia.Urdal.API.Filters;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
+using Avalia.Urdal.BLL;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -19,23 +20,22 @@ namespace Avalia.Urdal.API.Controllers
     [ApiController]
     public class PaymentMethodController : ControllerBase
     {
-        private readonly IDBRepository<PaymentMethod> _commonManipulations;
-        public PaymentMethodController(IDBRepository<PaymentMethod> commonManipulations)
+        private readonly IPaymentMethodServices _paymentMethodServices;
+        public PaymentMethodController(IPaymentMethodServices paymentMethodServices)
         {
-            _commonManipulations = commonManipulations;
+            _paymentMethodServices = paymentMethodServices;
         }
 
         [HttpGet]
         public async Task<IEnumerable<PaymentMethod>> Get()
         {
-            var result = await _commonManipulations.GetAll();
-            return result.OrderBy(x => x.Name);
+            return await _paymentMethodServices.GetAll();
         }
 
         [HttpGet("{id}")]
         public async Task<ActionResult<PaymentMethod>> Get(int id)
         {
-            var obj = await _commonManipulations.GetById(id);
+            var obj = await _paymentMethodServices.GetById(id);
             if (obj != null)
             {
                 return obj;
@@ -59,19 +59,17 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         public async Task<ActionResult<PaymentMethod>> Post(PaymentMethod obj)
         {
-            var newObj = await _commonManipulations.Add(obj);
-            await UpdateDefaultListItem(newObj);
+            var newObj = await _paymentMethodServices.Add(obj);
             return newObj;
         }
 
         [HttpPut("{id}")]
         public async Task<ActionResult<PaymentMethod>> Put(int id, [FromBody] Dictionary<string, object> parameters)
         {
-            var obj = await _commonManipulations.GetById(id);
+            var obj = await _paymentMethodServices.GetById(id);
             if (obj != null)
             {
-                var newObj = await _commonManipulations.Update(obj, parameters);
-                await UpdateDefaultListItem(newObj);
+                var newObj = await _paymentMethodServices.Update(obj, parameters);
                 return newObj;
             }
             else
@@ -83,10 +81,10 @@ namespace Avalia.Urdal.API.Controllers
         [HttpDelete("{id}")]
         public async Task<ActionResult<bool>> Delete(int id)
         {
-            var obj = await _commonManipulations.GetById(id);
+            var obj = await _paymentMethodServices.GetById(id);
             if (obj != null)
             {
-                return await _commonManipulations.Delete(obj);
+                return await _paymentMethodServices.Delete(obj);
             }
             else
             {
@@ -100,29 +98,11 @@ namespace Avalia.Urdal.API.Controllers
         {
             if (ids != null && ids.ids != null)
             {
-                return await _commonManipulations.DeleteMultiple(x => ids.ids.Contains(x.Id));
+                return await _paymentMethodServices.DeleteMultiple(ids);
             }
             else
             {
                 return NotFound();
-            }
-        }
-
-        private async Task UpdateDefaultListItem(PaymentMethod obj)
-        {
-
-            if (obj.IsDefault == true)
-            {
-                var allRecords = await _commonManipulations.GetMultiple(x => x.Id != obj.Id && x.IsDefault == true);
-                foreach (var item in allRecords)
-                {
-                    var param = new Dictionary<string, object>();
-                    if (obj.IsDefault == true)
-                    {
-                        param.Add(nameof(item.IsDefault).ToLower(), false);
-                    }
-                    await _commonManipulations.Update(item, param);
-                }
             }
         }
     }

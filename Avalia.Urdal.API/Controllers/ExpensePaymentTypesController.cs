@@ -1,4 +1,5 @@
 ﻿using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.BLL.Interfaces;
 using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
@@ -18,10 +19,10 @@ namespace Avalia.Urdal.API.Controllers
     [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
     [Route("api/[controller]")]
     [ApiController]
-    public class ExpensePaymentTypes : ControllerBase
+    public class ExpensePaymentTypesController : ControllerBase
     {
-        private readonly IDBRepository<ExpensePaymentType> _commonManipulations;
-        public ExpensePaymentTypes(IDBRepository<ExpensePaymentType> commonManipulations)
+        private readonly IExpensePaymentTypeServices _commonManipulations;
+        public ExpensePaymentTypesController(IExpensePaymentTypeServices commonManipulations)
         {
             _commonManipulations = commonManipulations;
         }
@@ -29,8 +30,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet]
         public async Task<IEnumerable<ExpensePaymentType>> Get()
         {
-            var result = await _commonManipulations.GetAll();
-            return result.OrderBy(x => x.Name);
+            return await _commonManipulations.GetAll();
         }
 
         [HttpGet("{id}")]
@@ -61,7 +61,6 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<ExpensePaymentType>> Post(ExpensePaymentType obj)
         {
             var newObj = await _commonManipulations.Add(obj);
-            await UpdateDefaultListItem(newObj);
             return newObj;
         }
 
@@ -72,7 +71,6 @@ namespace Avalia.Urdal.API.Controllers
             if (obj != null)
             {
                 var newObj = await _commonManipulations.Update(obj, parameters);
-                await UpdateDefaultListItem(newObj);
                 return newObj;
             }
             else
@@ -101,29 +99,11 @@ namespace Avalia.Urdal.API.Controllers
         {
             if (ids != null && ids.ids != null)
             {
-                return await _commonManipulations.DeleteMultiple(x => ids.ids.Contains(x.Id));
+                return await _commonManipulations.DeleteMultiple(ids);
             }
             else
             {
                 return NotFound();
-            }
-        }
-
-        private async Task UpdateDefaultListItem(ExpensePaymentType obj)
-        {
-
-            if (obj.IsDefault == true)
-            {
-                var allRecords = await _commonManipulations.GetMultiple(x => x.Id != obj.Id && x.IsDefault == true); //  || obj.IsServiceType == true
-                foreach (var item in allRecords)
-                {
-                    var param = new Dictionary<string, object>();
-                    if (obj.IsDefault == true)
-                    {
-                        param.Add(nameof(item.IsDefault).ToLower(), false);
-                    }
-                    await _commonManipulations.Update(item, param);
-                }
             }
         }
     }

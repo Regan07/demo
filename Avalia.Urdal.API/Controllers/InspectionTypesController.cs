@@ -1,4 +1,5 @@
 ﻿using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.BLL.Interfaces;
 using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
@@ -21,8 +22,8 @@ namespace Avalia.Urdal.API.Controllers
     [ApiController]
     public class InspectionTypesController : ControllerBase
     {
-        private readonly IDBRepository<InspectionControlType> _commonManipulations;
-        public InspectionTypesController(IDBRepository<InspectionControlType> commonManipulations)
+        private readonly IInspectionControlTypeServices _commonManipulations;
+        public InspectionTypesController(IInspectionControlTypeServices commonManipulations)
         {
             _commonManipulations = commonManipulations;
         }
@@ -30,8 +31,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet]
         public async Task<IEnumerable<InspectionControlType>> Get()
         {
-            var result = await _commonManipulations.GetAll();
-            return result.OrderBy(x => x.Name);
+            return await _commonManipulations.GetAll();
         }
 
         [HttpGet("{id}")]
@@ -62,7 +62,6 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<InspectionControlType>> Post(InspectionControlType obj)
         {
             var newObj = await _commonManipulations.Add(obj);
-            await UpdateDefaultListItem(newObj);
             return newObj;
         }
 
@@ -73,7 +72,6 @@ namespace Avalia.Urdal.API.Controllers
             if (obj != null)
             {
                 var newObj = await _commonManipulations.Update(obj, parameters);
-                await UpdateDefaultListItem(newObj);
                 return newObj;
             }
             else
@@ -112,28 +110,11 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     throw new Exception("Can't delete the default inspection type");
                 }
-                return await _commonManipulations.DeleteMultiple(x => ids.ids.Contains(x.Id));
+                return await _commonManipulations.DeleteMultiple(ids);
             }
             else
             {
                 return NotFound();
-            }
-        }
-
-        private async Task UpdateDefaultListItem(InspectionControlType obj)
-        {
-            if (obj.IsDefault != null && (bool)obj.IsDefault)
-            {
-                var allRecords = await _commonManipulations.GetMultiple(x => x.IsDefault != null && (bool)x.IsDefault);
-                foreach (var item in allRecords)
-                {
-                    if (item.Id != obj.Id)
-                    {
-                        var param = new Dictionary<string, object>();
-                        param.Add(nameof(item.IsDefault).ToLower(), false);
-                        await _commonManipulations.Update(item, param);
-                    }
-                }
             }
         }
     }
