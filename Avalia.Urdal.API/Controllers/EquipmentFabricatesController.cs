@@ -182,7 +182,7 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
-        public async Task<string> exportEquipmentFabricatesAsXlsx()
+        private async Task<string> exportEquipmentFabricatesAsXlsx()
         {
             string dbName = _authServices.GetDbName();
             int userId = _authServices.GetUserId();
