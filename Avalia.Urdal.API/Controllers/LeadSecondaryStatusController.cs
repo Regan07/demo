@@ -13,6 +13,7 @@ using System.Net;
 using System.Threading.Tasks;
 using Avalia.Urdal.DTO;
 using Avalia.Urdal.BLL;
+using Avalia.Urdal.BLL.Interfaces;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -29,7 +30,7 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
-        public async Task<ActionResult<List<LeadSecondaryStatus>>> Get()
+        public async Task<IEnumerable<LeadSecondaryStatus>> Get()
         {
             return await _leadSecondaryStatusServices.GetAll();
         }

@@ -1,15 +1,19 @@
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
+using Microsoft.AspNetCore.Mvc;
+using System;
 using System.Collections.Generic;
+using System.Linq;
+using System.Text;
 using System.Threading.Tasks;
 
 namespace Avalia.Urdal.BLL
 {
     public interface IServiceContractTypeServices
     {
-        Task<List<ServiceContractType>> GetAll();
         Task<ServiceContractType> GetById(int id);
-        Task<List<ServiceContractType>> GetActive();
+        Task<IEnumerable<ServiceContractType>> GetAll();
+        Task<IEnumerable<ServiceContractType>> GetActive();
         Task<ServiceContractType> Add(ServiceContractType obj);
         Task<ServiceContractType> Update(ServiceContractType obj, Dictionary<string, object> parameters);
         Task<bool> Delete(ServiceContractType obj);

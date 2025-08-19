@@ -1,15 +1,19 @@
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
+using Microsoft.AspNetCore.Mvc;
+using System;
 using System.Collections.Generic;
+using System.Linq;
+using System.Text;
 using System.Threading.Tasks;
 
 namespace Avalia.Urdal.BLL
 {
     public interface IShipmentServices
     {
-        Task<List<Shipment>> GetAll();
         Task<Shipment> GetById(int id);
-        Task<List<Shipment>> GetActive();
+        Task<IEnumerable<Shipment>> GetAll();
+        Task<IEnumerable<Shipment>> GetActive();
         Task<Shipment> Add(Shipment obj);
         Task<Shipment> Update(Shipment obj, Dictionary<string, object> parameters);
         Task<bool> Delete(Shipment obj);

@@ -1,7 +1,10 @@
-using Avalia.Urdal.Cache;
+using Avalia.Urdal.BLL.Interfaces;
+using Avalia.Urdal.Cache.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
+using Microsoft.AspNetCore.Mvc;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -10,83 +13,186 @@ namespace Avalia.Urdal.BLL
 {
     public class ProjectStatusListServices : IProjectStatusListServices
     {
-        private readonly IDBRepository<ProjectStatusList> _repository;
+        private readonly IDBRepository<ProjectStatusList> _dBRepository;
         private readonly ICacheServices<ProjectStatusList> _cacheServices;
-        private readonly string _cacheKey = "ProjectStatusList";
-
-        public ProjectStatusListServices(IDBRepository<ProjectStatusList> repository, ICacheServices<ProjectStatusList> cacheServices)
+        
+        public ProjectStatusListServices(IDBRepository<ProjectStatusList> dBRepository,
+            ICacheServices<ProjectStatusList> cacheServices)
         {
-            _repository = repository;
+            _dBRepository = dBRepository;
             _cacheServices = cacheServices;
         }
 
-        public async Task<List<ProjectStatusList>> GetAll()
+        public async Task<IEnumerable<ProjectStatusList>> GetAll()
         {
-            var cachedData = await _cacheServices.GetListAsync(_cacheKey);
-            if (cachedData != null && cachedData.Any())
+            //read from cache
+            var cacheResult = await _cacheServices.GetListAsync();
+            if (cacheResult != null && cacheResult.Count > 0)
             {
-                return cachedData;
+                return cacheResult;
+            }
+            //if nothing from found from cache, then read from DB
+            var dbResults = await _dBRepository.GetAll();
+            dbResults = dbResults.OrderBy(x => x.Name);
+            //store on cache before return to client
+            await _cacheServices.SetListAsync(dbResults);
+            return dbResults;
+        }
+
+        public async Task<IEnumerable<ProjectStatusList>> GetActive(MultipleIntIds ids)
+        {
+            //read from cache
+            var cacheResult = await _cacheServices.GetListAsync();
+            if (cacheResult != null && cacheResult.Count > 0)
+            {
+                cacheResult = cacheResult.Where(x => !x.IsInternal).ToList();
+                if (ids != null && ids.ids != null && ids.ids.Count > 0)
+                {
+                    cacheResult = cacheResult.Where(x => ids.ids.Contains(x.Id)).ToList();
+                }
+                return cacheResult;
+            }
+            //if nothing from found from cache, then read from DB
+            var dbResults = await _dBRepository.GetAll();
+            dbResults = dbResults.OrderBy(x => x.Name);
+            //store on cache before return to client
+            await _cacheServices.SetListAsync(dbResults);
+
+            //MUST DO THIS CONDITION AFTER SAVING TO CACHE
+            dbResults = dbResults.Where(x => !x.IsInternal);
+            if (ids != null && ids.ids != null && ids.ids.Count > 0)
+            {
+                dbResults = dbResults.Where(x => ids.ids.Contains(x.Id));
             }
 
-            var data = await _repository.GetAll();
-            await _cacheServices.SetListAsync(_cacheKey, data);
-            return data;
+            return dbResults;
         }
 
         public async Task<ProjectStatusList> GetById(int id)
         {
-            var data = await GetAll();
-            return data.FirstOrDefault(x => x.Id == id);
+            return await _dBRepository.GetById(id);
         }
 
-        public async Task<List<ProjectStatusList>> GetActive()
-        {
-            var data = await GetAll();
-            return data.Where(x => x.IsActive != null && (bool)x.IsActive).ToList();
-        }
-
+        [HttpPost]
         public async Task<ProjectStatusList> Add(ProjectStatusList obj)
         {
-            var result = await _repository.Add(obj);
-            await UpdateDefaultListItem(result);
-            await _cacheServices.DeleteKey(_cacheKey);
-            return result;
+            var newObj = await _dBRepository.Add(obj);
+
+            await UpdateDefaultListItem(newObj);
+
+            //delete cache
+            await ClearCache();
+
+            return newObj;
         }
 
-        public async Task<ProjectStatusList> Update(ProjectStatusList obj, Dictionary<string, object> parameters)
+        public async Task<ProjectStatusList> Update(int id, [FromBody] Dictionary<string, object> parameters)
         {
-            var result = await _repository.Update(obj, parameters);
-            await UpdateDefaultListItem(result);
-            await _cacheServices.DeleteKey(_cacheKey);
-            return result;
+            var obj = await _dBRepository.GetById(id);
+            if (obj != null)
+            {
+                var newObj = await _dBRepository.Update(obj, parameters);
+                await UpdateDefaultListItem(newObj);
+
+                //delete cache
+                await ClearCache();
+
+                return newObj;
+            }
+            else
+            {
+                return null;
+            }
         }
 
-        public async Task<bool> Delete(ProjectStatusList obj)
+        public async Task<ProjectStatusList> Update(ProjectStatusList obj)
         {
-            var result = await _repository.Delete(obj);
-            await _cacheServices.DeleteKey(_cacheKey);
-            return result;
+            var newObj = await _dBRepository.Update(obj);
+            await UpdateDefaultListItem(newObj);
+
+            //delete cache
+            await ClearCache();
+
+            return newObj;
+        }
+
+        public async Task<ProjectStatusList> Update(ProjectStatusList obj, [FromBody] Dictionary<string, object> parameters)
+        {
+            var newObj = await _dBRepository.Update(obj, parameters);
+            await UpdateDefaultListItem(newObj);
+
+            //delete cache
+            await ClearCache();
+
+            return newObj;
+        }
+
+        public async Task<ActionResult<bool>> Delete(int id)
+        {
+            var obj = await _dBRepository.GetById(id);
+            if (obj != null)
+            {
+                var response = await _dBRepository.Delete(obj);
+
+                //delete cache
+                await ClearCache();
+
+                return response;
+            }
+            else
+            {
+                return false;
+            }
+        }
+
+        public async Task<ActionResult<bool>> Delete(ProjectStatusList obj)
+        {
+            if (obj != null)
+            {
+                if (obj.IsInternal == true)
+                {
+                    throw new Exception("Can't able to delete Internal status.");
+                }
+
+                var response = await _dBRepository.Delete(obj);
+                //delete cache
+                await ClearCache();
+
+                return response;
+            }
+            else
+            {
+                return false;
+            }
         }
 
         public async Task<bool> DeleteMultiple(MultipleIntIds ids)
         {
-            var result = await _repository.DeleteMultiple(x => ids.ids.Contains(x.Id));
-            await _cacheServices.DeleteKey(_cacheKey);
-            return result;
+            var response = await _dBRepository.DeleteMultiple(x => ids.ids.Contains(x.Id));
+
+            //delete cache
+            await ClearCache();
+
+            return response;
+        }
+
+        private async Task ClearCache()
+        {
+            await _cacheServices.DeleteKey();
         }
 
         private async Task UpdateDefaultListItem(ProjectStatusList obj)
         {
             if (obj.IsDefault != null && (bool)obj.IsDefault)
             {
-                var allRecords = await _repository.GetMultiple(x => x.IsDefault != null && (bool)x.IsDefault);
+                var allRecords = await _dBRepository.GetMultiple(x => x.IsDefault != null && (bool)x.IsDefault);
                 foreach (var item in allRecords)
                 {
                     if (item.Id != obj.Id)
                     {
                         var param = new Dictionary<string, object>();
                         param.Add(nameof(item.IsDefault).ToLower(), false);
-                        await _repository.Update(item, param);
+                        await _dBRepository.Update(item, param);
                     }
                 }
             }
