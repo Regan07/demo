@@ -223,7 +223,7 @@ namespace Avalia.Urdal.API.Services
                 if (systemConfig != null && systemConfig.DontGenerateKidInInvoice != null && (bool)systemConfig.DontGenerateKidInInvoice)
                 {
                     //27.4.23 //if this flag is true, then make Kid (paymentAutoCode) value empty, so that it wont get set in EHF
-                    paymentAutoCode = null;
+                    paymentAutoCode = "NA";
                 }
 
                 string domain = _authServices.GetDomain();
