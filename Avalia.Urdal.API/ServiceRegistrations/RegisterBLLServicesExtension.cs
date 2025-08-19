@@ -171,6 +171,12 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<ICacheServices<PaymentMethodBankDetail>, CacheServices<PaymentMethodBankDetail>>();
             services.AddScoped<IPaymentMethodBankDetailServices, PaymentMethodBankDetailServices>();
 
+            services.AddScoped<ICacheServices<PaymentMethod>, CacheServices<PaymentMethod>>();
+            services.AddScoped<IPaymentMethodServices, IPaymentMethodServices>();
+
+            services.AddScoped<ICacheServices<ProductTax>, CacheServices<ProductTax>>();
+            services.AddScoped<IProductTaxServices, IProductTaxServices>();
+
             //inspection control types
             services.AddScoped<ICacheServices<InspectionControlType>, CacheServices<InspectionControlType>>();
             services.AddScoped<IInspectionControlTypeServices, InspectionControlTypeServices>();
