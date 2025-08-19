@@ -96,6 +96,7 @@ namespace Avalia.Urdal.BLL.Models
         public bool? UserCanSeeOthersOrder { get; set; }
         public int? UserId { get; set; }
         public List<string> CitiesFilter { get; set; }
+        public virtual bool? CustomerWantServiceContract { get; set; }
         // public bool OnlyMyOrders { get; set; }
         // public bool OnlyUnAssignedOrders { get; set; }
     }
