@@ -48,8 +48,10 @@ namespace Avalia.Urdal.API.Extensions
                 {
                     _sentryHub.CaptureException(ex, scope =>
                     {
-                        scope.SetExtra("Domain", domain);
-                        scope.SetExtra("Username", username);
+                        if (!string.IsNullOrEmpty(domain))
+                            scope.SetExtra("Domain", domain.Length > 128 ? domain.Substring(0,128) : domain);
+                        if (!string.IsNullOrEmpty(username))
+                            scope.SetExtra("Username", username.Length > 128 ? username.Substring(0,128) : username);
                     });
                 }
                 await HandleExceptionAsync(context, ex);

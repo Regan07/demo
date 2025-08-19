@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.BLL.Interfaces;
 using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
@@ -21,8 +22,8 @@ namespace Avalia.Urdal.API.Controllers
     [ApiController]
     public class LeadStatusController : Controller
     {
-        private readonly IDBRepository<LeadStatus> _commonManipulations;
-        public LeadStatusController(IDBRepository<LeadStatus> commonManipulations)
+        private readonly ILeadStatusServices _commonManipulations;
+        public LeadStatusController(ILeadStatusServices commonManipulations)
         {
             _commonManipulations = commonManipulations;
         }
@@ -32,14 +33,14 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<List<LeadStatus>>> Get()
         {
             var listOfLeadStatus = await _commonManipulations.GetAll();
-            return listOfLeadStatus.OrderBy(x => x.Name).ToList();
+            return listOfLeadStatus.ToList();
         }
 
         [PublicEndpoint]
         [HttpGet("{id}")]
         public async Task<ActionResult<LeadStatus>> Get(int id)
         {
-            var obj = await _commonManipulations.GetSingle(x => x.Id == id);
+            var obj = await _commonManipulations.GetById(id);
             if (obj != null)
             {
                 return obj;
@@ -71,11 +72,10 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPut("{id}")]
         public async Task<ActionResult<LeadStatus>> Put(int id, [FromBody] Dictionary<string, object> parameters)
         {
-            var obj = await _commonManipulations.GetSingle(x => x.Id == id);
+            var obj = await _commonManipulations.GetById(id);
             if (obj != null)
             {
                 var newObj = await _commonManipulations.Update(obj, parameters);
-                await UpdateDefaultListItem(newObj);
                 return newObj;
             }
             else
@@ -88,7 +88,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpDelete("{id}")]
         public async Task<ActionResult<bool>> Delete(int id)
         {
-            var obj = await _commonManipulations.GetSingle(x => x.Id == id);
+            var obj = await _commonManipulations.GetById(id);
             if (obj != null)
             {
                 return await _commonManipulations.Delete(obj);
@@ -106,28 +106,11 @@ namespace Avalia.Urdal.API.Controllers
         {
             if (ids != null && ids.ids != null)
             {
-                return await _commonManipulations.DeleteMultiple(x => ids.ids.Contains(x.Id));
+                return await _commonManipulations.DeleteMultiple(ids);
             }
             else
             {
                 return NotFound();
-            }
-        }
-
-        private async Task UpdateDefaultListItem(LeadStatus obj)
-        {
-            if (obj.IsDefault != null && (bool)obj.IsDefault)
-            {
-                var allRecords = await _commonManipulations.GetMultiple(x => x.IsDefault != null && (bool)x.IsDefault);
-                foreach (var item in allRecords)
-                {
-                    if (item.Id != obj.Id)
-                    {
-                        var param = new Dictionary<string, object>();
-                        param.Add(nameof(item.IsDefault).ToLower(), false);
-                        await _commonManipulations.Update(item, param);
-                    }
-                }
             }
         }
     }

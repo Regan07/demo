@@ -1,4 +1,5 @@
 ﻿using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.BLL.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
@@ -19,8 +20,8 @@ namespace Avalia.Urdal.API.Controllers
     [ApiController]
     public class MaterialSettingsController : Controller
     {
-        private readonly IDBRepository<MaterialSetting> _commonManipulations;
-        public MaterialSettingsController(IDBRepository<MaterialSetting> commonManipulations)
+        private readonly IMaterialSettingServices _commonManipulations;
+        public MaterialSettingsController(IMaterialSettingServices commonManipulations)
         {
             _commonManipulations = commonManipulations;
         }
@@ -29,13 +30,13 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<List<MaterialSetting>>> Get()
         {
             var result = await _commonManipulations.GetAll();
-            return result.OrderBy(x => x.Name).ToList();
+            return result.ToList();
         }
 
         [HttpGet("{id}")]
         public async Task<ActionResult<MaterialSetting>> Get(int id)
         {
-            var obj = await _commonManipulations.GetSingle(x => x.Id == id);
+            var obj = await _commonManipulations.GetById(id);
             if (obj != null)
             {
                 return obj;
@@ -81,7 +82,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpDelete("{id}")]
         public async Task<ActionResult<bool>> Delete(int id)
         {
-            var obj = await _commonManipulations.GetSingle(x => x.Id == id);
+            var obj = await _commonManipulations.GetById(id);
             if (obj != null)
             {
                 return await _commonManipulations.Delete(obj);
@@ -98,7 +99,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             if (ids != null && ids.ids != null)
             {
-                return await _commonManipulations.DeleteMultiple(x => ids.ids.Contains(x.Id));
+                return await _commonManipulations.DeleteMultiple(ids);
             }
             else
             {

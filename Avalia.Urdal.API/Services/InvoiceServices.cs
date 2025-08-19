@@ -3,6 +3,7 @@ using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL;
+using Avalia.Urdal.DAL.DigitoolCommonModels;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DAL.ViewModels;
@@ -83,6 +84,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<ProductInvoiceAttachment> _productInvoiceAttachmentsRepository;
         private readonly IDBRepository<InvoiceAttachmentFile> _invoiceAttachmentsRepository;
         private readonly IDBRepository<SystemConfiguration_V2> _systemConfigV2Repository;
+        private readonly IDigitoolCommonDBRepository<PeppolOffline> _peppolOfflineRepository;
 
         public InvoiceServices(
             IAuthServices authServices,
@@ -133,7 +135,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<ProductWorkFlow> productWorkflowRepository,
             IDBRepository<SystemConfiguration_V2> systemConfigV2Repository,
             IOrderProductServices orderProductServices,
-            ICertificateServices certificateServices
+            ICertificateServices certificateServices,
+            IDigitoolCommonDBRepository<PeppolOffline> peppolOfflineRepository
            )
         {
             _authServices = authServices;
@@ -184,6 +187,7 @@ namespace Avalia.Urdal.API.Services
             _customerRepository = customerRepository;
             _systemConfigV2Repository = systemConfigV2Repository;
             _certificateServices = certificateServices;
+            _peppolOfflineRepository = peppolOfflineRepository;
         }
 
         public async Task<Invoice> CreateInvoiceFromOrderOverview(int order_id, bool include_hours_and_products, List<int> specificOrderLines, bool isVipps, DateTime? invoiceDate = null)
@@ -633,7 +637,7 @@ namespace Avalia.Urdal.API.Services
                     else
                     {
                         // Edi - check valid organisation
-                        var org = await CheckOrganizationExists(customerData.OrganizationNumber);
+                        var org = CheckOrganizationExists(customerData.OrganizationNumber);
                         if (org == null || (org != null && org.Value == null))
                         {
                             customerDetailfields.Add(formatValidationErrorMessage(t_errOrgNotExist, string.Empty, customerData));
@@ -687,41 +691,94 @@ namespace Avalia.Urdal.API.Services
             return message;
         }
 
-        private async Task<ActionResult<PeppolLookupMatch>> CheckOrganizationExists(string orgNumber)
+        private ActionResult<PeppolLookupMatch> CheckOrganizationExists(string orgNumber)
         {
-            var httpClient = new HttpClient();
-            var requestUri = new Uri($"https://directory.peppol.eu/search/1.0/json?q={orgNumber}");
-
-            var response = await httpClient.GetAsync(requestUri);
-
-            if (response.IsSuccessStatusCode)
+            // First check offline repository
+            var offlineRecord = _peppolOfflineRepository.GetSingle(x => x.OrganizationNumber == orgNumber);
+            if (offlineRecord != null)
             {
-                var result = await response.Content.ReadAsStringAsync();
-                if (!string.IsNullOrEmpty(result))
+                // Construct response from offline data matching PeppolLookupMatch format
+                var offlineMatch = new PeppolLookupMatch
                 {
-                    var responseObj = JsonConvert.DeserializeObject<PeppolLookupModel>(result);
-                    if (responseObj != null && responseObj.matches != null && responseObj.matches.Any())
+                    participantID = new PeppolLookupParticipantID
                     {
-                        foreach (var matchobj in responseObj.matches)
+                        scheme = "iso6523-actorid-upis",
+                        value = $"0192:{orgNumber}",
+                        isoffline = true
+                    },
+                    docTypes = new List<PeppolLookupDocType>
+                    {
+                        new PeppolLookupDocType
                         {
-                            if (matchobj.docTypes != null && matchobj.docTypes.Any())
+                            scheme = "busdox-docid-qns",
+                            value = "urn:oasis:names:specification:ubl:schema:xsd:CreditNote-2::CreditNote##urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0::2.1"
+                        },
+                        new PeppolLookupDocType
+                        {
+                            scheme = "busdox-docid-qns",
+                            value = "urn:oasis:names:specification:ubl:schema:xsd:Invoice-2::Invoice##urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0::2.1"
+                        }
+                    },
+                    entities = new List<PeppolLookupEntity>
+                    {
+                        new PeppolLookupEntity
+                        {
+                            name = new List<PeppolLookupName>
                             {
-                                if (matchobj.docTypes.Any(x => !string.IsNullOrEmpty(x.value) && x.value.ToLower().Contains("poacc:billing")))//if only this term is available in the doctype value, we can consider this.
+                                new PeppolLookupName
                                 {
-                                    var match = responseObj.matches.FirstOrDefault(x => !string.IsNullOrEmpty(x.participantID?.value) &&
-                                                x.participantID.value.Contains(':') &&
-                                                x.participantID.value.Split(':').Length == 2 &&
-                                                x.participantID.value.Split(':')[1] == orgNumber);
-
-                                    return match;
+                                    name = offlineRecord.OrganizationName
                                 }
-                            }
+                            },
+                            countryCode = "NO",
+                            regDate = "2021-01-01" // Static valid date since we don't store this
                         }
                     }
-                }
-            }
+                };
 
+                return offlineMatch;
+            }
             return null;
+
+            //try
+            //{
+            //    // If not found offline, proceed with live API check
+            //    var httpClient = new HttpClient();
+            //    var requestUri = new Uri($"https://directory.peppol.eu/search/1.0/json?q={orgNumber}");
+
+            //    var response = await httpClient.GetAsync(requestUri);
+
+            //    if (response.IsSuccessStatusCode)
+            //    {
+            //        var result = await response.Content.ReadAsStringAsync();
+            //        if (!string.IsNullOrEmpty(result))
+            //        {
+            //            var responseObj = JsonConvert.DeserializeObject<PeppolLookupModel>(result);
+            //            if (responseObj != null && responseObj.matches != null && responseObj.matches.Any())
+            //            {
+            //                foreach (var matchobj in responseObj.matches)
+            //                {
+            //                    if (matchobj.docTypes != null && matchobj.docTypes.Any())
+            //                    {
+            //                        if (matchobj.docTypes.Any(x => !string.IsNullOrEmpty(x.value) && x.value.ToLower().Contains("poacc:billing")))//if only this term is available in the doctype value, we can consider this.
+            //                        {
+            //                            var match = responseObj.matches.FirstOrDefault(x => !string.IsNullOrEmpty(x.participantID?.value) &&
+            //                                        x.participantID.value.Contains(':') &&
+            //                                        x.participantID.value.Split(':').Length == 2 &&
+            //                                        x.participantID.value.Split(':')[1] == orgNumber);
+
+            //                            return match;
+            //                        }
+            //                    }
+            //                }
+            //            }
+            //        }
+            //    }
+            //}
+            //catch (Exception ex)
+            //{
+
+            //}
         }
 
         private async Task splitNewRowFromUnPacked(Order order, OrderOverview orderLine, decimal restQty, decimal exchangeRate)

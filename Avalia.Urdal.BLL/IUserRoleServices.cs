@@ -1,0 +1,18 @@
+using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO;
+using System.Collections.Generic;
+using System.Threading.Tasks;
+
+namespace Avalia.Urdal.BLL
+{
+    public interface IUserRoleServices
+    {
+        Task<List<UserRole>> GetAll();
+        Task<UserRole> GetById(int id);
+        Task<List<UserRole>> GetActive();
+        Task<UserRole> Add(UserRole obj);
+        Task<UserRole> Update(UserRole obj, Dictionary<string, object> parameters);
+        Task<bool> Delete(UserRole obj);
+        Task<bool> DeleteMultiple(MultipleIntIds ids);
+    }
+}

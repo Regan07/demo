@@ -11,6 +11,7 @@ using ProcessDrive.Libs.PDOData.Models;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using Avalia.Urdal.BLL;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -20,23 +21,22 @@ namespace Avalia.Urdal.API.Controllers
     [ApiController]
     public class ProductTaxesController : ControllerBase
     {
-        private readonly IDBRepository<ProductTax> _dBRepository;
-        public ProductTaxesController(IDBRepository<ProductTax> dBRepository)
+        private readonly IProductTaxServices _productTaxServices;
+        public ProductTaxesController(IProductTaxServices productTaxServices)
         {
-            _dBRepository = dBRepository;
+            _productTaxServices = productTaxServices;
         }
 
         [HttpGet]
         public async Task<IEnumerable<ProductTax>> Get()
         {
-            var list = await _dBRepository.GetAll();
-            return list.OrderBy(x => x.Percentage);
+            return await _productTaxServices.GetAll();
         }
 
         [HttpGet("{id}")]
         public async Task<ActionResult<ProductTax>> Get(int id)
         {
-            var obj = await _dBRepository.GetById(id);
+            var obj = await _productTaxServices.GetById(id);
             if (obj != null)
             {
                 return obj;
@@ -60,19 +60,17 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         public async Task<ActionResult<ProductTax>> Post(ProductTax obj)
         {
-            var newObj = await _dBRepository.Add(obj);
-            await UpdateDefaultListItem(newObj);
+            var newObj = await _productTaxServices.Add(obj);
             return newObj;
         }
 
         [HttpPut("{id}")]
         public async Task<ActionResult<ProductTax>> Put(int id, [FromBody] Dictionary<string, object> parameters)
         {
-            var obj = await _dBRepository.GetById(id);
+            var obj = await _productTaxServices.GetById(id);
             if (obj != null)
             {
-                var newObj = await _dBRepository.Update(obj, parameters);
-                await UpdateDefaultListItem(newObj);
+                var newObj = await _productTaxServices.Update(obj, parameters);
                 return newObj;
             }
             else
@@ -84,10 +82,10 @@ namespace Avalia.Urdal.API.Controllers
         [HttpDelete("{id}")]
         public async Task<ActionResult<bool>> Delete(int id)
         {
-            var obj = await _dBRepository.GetById(id);
+            var obj = await _productTaxServices.GetById(id);
             if (obj != null)
             {
-                return await _dBRepository.Delete(obj);
+                return await _productTaxServices.Delete(obj);
             }
             else
             {
@@ -101,28 +99,11 @@ namespace Avalia.Urdal.API.Controllers
         {
             if (ids != null && ids.ids != null)
             {
-                return await _dBRepository.DeleteMultiple(x => ids.ids.Contains(x.Id));
+                return await _productTaxServices.DeleteMultiple(ids);
             }
             else
             {
                 return NotFound();
-            }
-        }
-
-        private async Task UpdateDefaultListItem(ProductTax obj)
-        {
-            if (obj.IsDefault != null && (bool)obj.IsDefault)
-            {
-                var allRecords = await _dBRepository.GetMultiple(x => x.IsDefault != null && (bool)x.IsDefault);
-                foreach (var item in allRecords)
-                {
-                    if (item.Id != obj.Id)
-                    {
-                        var param = new Dictionary<string, object>();
-                        param.Add(nameof(item.IsDefault).ToLower(), false);
-                        await _dBRepository.Update(item, param);
-                    }
-                }
             }
         }
     }

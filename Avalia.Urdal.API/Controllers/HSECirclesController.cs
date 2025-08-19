@@ -1,4 +1,5 @@
 ﻿using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.BLL.Interfaces;
 using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
@@ -20,8 +21,8 @@ namespace Avalia.Urdal.API.Controllers
     [ApiController]
     public class HSECirclesController : ControllerBase
     {
-        private readonly IDBRepository<HSECircle> _commonManipulations;
-        public HSECirclesController(IDBRepository<HSECircle> commonManipulations)
+        private readonly IHSECircleServices _commonManipulations;
+        public HSECirclesController(IHSECircleServices commonManipulations)
         {
             _commonManipulations = commonManipulations;
         }
@@ -29,8 +30,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet]
         public async Task<IEnumerable<HSECircle>> Get()
         {
-            var circles = await _commonManipulations.GetAll();
-            return circles.ToList().OrderBy(x => x.SortOrder_No);
+            return await _commonManipulations.GetAll();
         }
 
         [HttpGet("{id}")]
@@ -99,7 +99,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             if (ids != null && ids.ids != null)
             {
-                return await _commonManipulations.DeleteMultiple(x => ids.ids.Contains(x.Id));
+                return await _commonManipulations.DeleteMultiple(ids);
             }
             else
             {
@@ -111,22 +111,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("set_order")]
         public async Task<ActionResult<bool>> SetOrder(List<int> ids)
         {
-            bool isSorted = false;
-            var circles = await _commonManipulations.GetAll();
-            if (ids != null && ids.Count > 0)
-            {
-                for(int i = 0; i < ids.Count; i++)
-                {
-                    var hseCircleObj = circles.FirstOrDefault(c => c.Id == ids[i]);
-                    if (hseCircleObj != null)
-                    {
-                        hseCircleObj.SortOrder_No = i + 1;
-                        await _commonManipulations.Update(hseCircleObj);
-                    }
-                }
-                isSorted = true;
-            }
-            return isSorted;
+            return await _commonManipulations.SetOrder(ids);
         }
 
     }

@@ -11,6 +11,7 @@ using ProcessDrive.Libs.PDOData.Models;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using Avalia.Urdal.BLL;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -20,23 +21,22 @@ namespace Avalia.Urdal.API.Controllers
     [ApiController]
     public class ShiftSettingController : ControllerBase
     {
-        private readonly IDBRepository<ShiftSetting> _commonManipulations;
-        public ShiftSettingController(IDBRepository<ShiftSetting> commonManipulations)
+        private readonly IShiftSettingServices _shiftSettingServices;
+        public ShiftSettingController(IShiftSettingServices shiftSettingServices)
         {
-            _commonManipulations = commonManipulations;
+            _shiftSettingServices = shiftSettingServices;
         }
 
         [HttpGet]
         public async Task<ActionResult<List<ShiftSetting>>> Get()
         {
-            var results = await _commonManipulations.GetAll();
-            return results.OrderBy(x => x.Name).ToList();
+            return await _shiftSettingServices.GetAll();
         }
 
         [HttpGet("{id}")]
         public async Task<ActionResult<ShiftSetting>> Get(int id)
         {
-            var obj = await _commonManipulations.GetById(id);
+            var obj = await _shiftSettingServices.GetById(id);
             if (obj != null)
             {
                 return obj;
@@ -60,19 +60,17 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         public async Task<ActionResult<ShiftSetting>> Post(ShiftSetting obj)
         {
-            var newObj = await _commonManipulations.Add(obj);
-            await UpdateDefaultListItem(newObj);
+            var newObj = await _shiftSettingServices.Add(obj);
             return newObj;
         }
 
         [HttpPut("{id}")]
         public async Task<ActionResult<ShiftSetting>> Put(int id, [FromBody] Dictionary<string, object> parameters)
         {
-            var obj = await _commonManipulations.GetById(id);
+            var obj = await _shiftSettingServices.GetById(id);
             if (obj != null)
             {
-                var newObj = await _commonManipulations.Update(obj, parameters);
-                await UpdateDefaultListItem(newObj);
+                var newObj = await _shiftSettingServices.Update(obj, parameters);
                 return newObj;
             }
             else
@@ -84,10 +82,10 @@ namespace Avalia.Urdal.API.Controllers
         [HttpDelete("{id}")]
         public async Task<ActionResult<bool>> Delete(int id)
         {
-            var obj = await _commonManipulations.GetById(id);
+            var obj = await _shiftSettingServices.GetById(id);
             if (obj != null)
             {
-                return await _commonManipulations.Delete(obj);
+                return await _shiftSettingServices.Delete(obj);
             }
             else
             {
@@ -101,28 +99,11 @@ namespace Avalia.Urdal.API.Controllers
         {
             if (ids != null && ids.ids != null)
             {
-                return await _commonManipulations.DeleteMultiple(x => ids.ids.Contains(x.Id));
+                return await _shiftSettingServices.DeleteMultiple(ids);
             }
             else
             {
                 return NotFound();
-            }
-        }
-
-        private async Task UpdateDefaultListItem(ShiftSetting obj)
-        {
-            if (obj.IsDefault != null && (bool)obj.IsDefault)
-            {
-                var allRecords = await _commonManipulations.GetMultiple(x => x.IsDefault != null && (bool)x.IsDefault);
-                foreach (var item in allRecords)
-                {
-                    if (item.Id != obj.Id)
-                    {
-                        var param = new Dictionary<string, object>();
-                        param.Add(nameof(item.IsDefault).ToLower(), false);
-                        await _commonManipulations.Update(item, param);
-                    }
-                }
             }
         }
     }
