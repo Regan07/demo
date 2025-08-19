@@ -104,7 +104,6 @@ namespace Avalia.Urdal.BLL
         public async Task<MaterialSetting> Update(MaterialSetting obj)
         {
             var newObj = await _dBRepository.Update(obj);
-            await UpdateDefaultListItem(newObj);
 
             //delete cache
             await ClearCache();
@@ -115,7 +114,6 @@ namespace Avalia.Urdal.BLL
         public async Task<MaterialSetting> Update(MaterialSetting obj, [FromBody] Dictionary<string, object> parameters)
         {
             var newObj = await _dBRepository.Update(obj, parameters);
-            await UpdateDefaultListItem(newObj);
 
             //delete cache
             await ClearCache();
