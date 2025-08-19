@@ -1033,7 +1033,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             parameters.Add("@sortOrder", sortOrder);
 
             parameters.Add("@buildingid", paginationRequest.Building_Id ?? 0);
-            parameters.Add("@plannedfilter", paginationRequest.PlannedFilter ?? 0);
+            parameters.Add("@plannedfilter", paginationRequest.PlannedFilter ?? 0); // the filter commented from UI 
 
             parameters.Add("@fromdate", paginationRequest.From_Date != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.From_Date) : "1950-01-01 00:00:00");//take last 20 years if date is null
             parameters.Add("@tilldate", paginationRequest.To_Date != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.To_Date) : "9999-01-01 00:00:00");//"9999-01-01 00:00:00"
