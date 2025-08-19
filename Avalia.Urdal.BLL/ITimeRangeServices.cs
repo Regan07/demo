@@ -7,9 +7,9 @@ namespace Avalia.Urdal.BLL
 {
     public interface ITimeRangeServices
     {
-        Task<List<TimeRange>> GetAll();
+        Task<IEnumerable<TimeRange>> GetAll();
         Task<TimeRange> GetById(int id);
-        Task<List<TimeRange>> GetActive();
+        Task<IEnumerable<TimeRange>> GetActive();
         Task<TimeRange> Add(TimeRange obj);
         Task<TimeRange> Update(TimeRange obj, Dictionary<string, object> parameters);
         Task<bool> Delete(TimeRange obj);

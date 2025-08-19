@@ -64,7 +64,6 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<LeadStatus>> Post(LeadStatus obj)
         {
             var newObj = await _commonManipulations.Add(obj);
-            await UpdateDefaultListItem(newObj);
             return newObj;
         }
 

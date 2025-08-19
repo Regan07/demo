@@ -33,7 +33,7 @@ namespace Avalia.Urdal.BLL
             }
             //if nothing from found from cache, then read from DB
             var dbResults = await _dBRepository.GetAll();
-            dbResults = dbResults.OrderBy(x => x.Name);
+            // dbResults = dbResults.OrderBy(x => x.Name);
             //store on cache before return to client
             await _cacheServices.SetListAsync(dbResults);
             return dbResults;
@@ -54,7 +54,7 @@ namespace Avalia.Urdal.BLL
             }
             //if nothing from found from cache, then read from DB
             var dbResults = await _dBRepository.GetAll();
-            dbResults = dbResults.OrderBy(x => x.Name);
+            // dbResults = dbResults.OrderBy(x => x.Name);
             //store on cache before return to client
             await _cacheServices.SetListAsync(dbResults);
 

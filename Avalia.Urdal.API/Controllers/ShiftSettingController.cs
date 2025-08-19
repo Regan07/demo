@@ -28,7 +28,7 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
-        public async Task<ActionResult<List<ShiftSetting>>> Get()
+        public async Task<IEnumerable<ShiftSetting>> Get()
         {
             return await _shiftSettingServices.GetAll();
         }

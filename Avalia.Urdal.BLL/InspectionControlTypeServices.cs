@@ -45,7 +45,7 @@ namespace Avalia.Urdal.BLL
             var cacheResult = await _cacheServices.GetListAsync();
             if (cacheResult != null && cacheResult.Count > 0)
             {
-                cacheResult = cacheResult.Where(x => x.IsActive == true).ToList();
+                cacheResult = cacheResult.ToList();
                 if (ids != null && ids.ids != null && ids.ids.Count > 0)
                 {
                     cacheResult = cacheResult.Where(x => ids.ids.Contains(x.Id)).ToList();
@@ -59,7 +59,7 @@ namespace Avalia.Urdal.BLL
             await _cacheServices.SetListAsync(dbResults);
 
             //MUST DO THIS CONDITION AFTER SAVING TO CACHE
-            dbResults = dbResults.Where(x => x.IsActive == true);
+            //dbResults = dbResults.Where(x => x.IsActive == true);
             if (ids != null && ids.ids != null && ids.ids.Count > 0)
             {
                 dbResults = dbResults.Where(x => ids.ids.Contains(x.Id));

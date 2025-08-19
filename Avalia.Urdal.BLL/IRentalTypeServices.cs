@@ -1,5 +1,6 @@
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
+using Microsoft.AspNetCore.Mvc;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 
@@ -7,12 +8,15 @@ namespace Avalia.Urdal.BLL
 {
     public interface IRentalTypeServices
     {
-        Task<List<RentalType>> GetAll();
         Task<RentalType> GetById(int id);
-        Task<List<RentalType>> GetActive();
+        Task<IEnumerable<RentalType>> GetAll();
+        Task<IEnumerable<RentalType>> GetActive(MultipleIntIds ids);
         Task<RentalType> Add(RentalType obj);
-        Task<RentalType> Update(RentalType obj, Dictionary<string, object> parameters);
-        Task<bool> Delete(RentalType obj);
+        Task<RentalType> Update(int id, [FromBody] Dictionary<string, object> parameters);
+        Task<RentalType> Update(RentalType obj);
+        Task<RentalType> Update(RentalType obj, [FromBody] Dictionary<string, object> parameters);
+        Task<ActionResult<bool>> Delete(int id);
+        Task<ActionResult<bool>> Delete(RentalType obj);
         Task<bool> DeleteMultiple(MultipleIntIds ids);
     }
 }
