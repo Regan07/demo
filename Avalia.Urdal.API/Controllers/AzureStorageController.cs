@@ -478,6 +478,351 @@ namespace Avalia.Urdal.API.Controllers
             return await _azureStorageServices.Delete(path, isdirectory);
         }
 
+        /// <summary>
+        /// CKEditor File Upload Endpoint with Chunked Upload Support
+        /// Supports both single file uploads and chunked uploads for large files
+        /// </summary>
+        [HttpPost, DisableRequestSizeLimit]
+        [Route("upload_ckeditor_file")]
+        public async Task<ActionResult<object>> UploadCKEditorFile(
+            [FromServices] IAzureBlobServices azureBlobServices)
+        {
+            try
+            {
+                var files = Request.Form.Files;
+                
+                // Handle chunked upload
+                if (Request.Form.ContainsKey("chunk"))
+                {
+                    return await HandleChunkedUpload();
+                }
+                
+                // Handle finalize chunked upload
+                if (Request.Form.ContainsKey("action") && Request.Form["action"] == "finalize")
+                {
+                    return await FinalizeChunkedUpload(azureBlobServices);
+                }
+                
+                // Handle single file upload
+                if (files != null && files.Any())
+                {
+                    var file = files.FirstOrDefault();
+                    if (file != null && file.Length > 0)
+                    {
+                        return await HandleSingleFileUpload(file, azureBlobServices);
+                    }
+                }
+
+                return BadRequest(new { error = "No file provided" });
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(new { error = ex.Message });
+            }
+        }
+
+        /// <summary>
+        /// Handle single file upload for CKEditor
+        /// </summary>
+        private async Task<ActionResult<object>> HandleSingleFileUpload(IFormFile file, IAzureBlobServices azureBlobServices)
+        {
+            try
+            {
+                // Validate file type (images only for CKEditor)
+                var allowedTypes = new[] { "image/jpeg", "image/jpg", "image/png", "image/gif", "image/webp", "image/svg+xml" };
+                if (!allowedTypes.Contains(file.ContentType?.ToLower()))
+                {
+                    return BadRequest(new { error = "Invalid file type. Only images are allowed." });
+                }
+
+                // Validate file size (max 10MB)
+                const long maxSize = 10 * 1024 * 1024; // 10MB
+                if (file.Length > maxSize)
+                {
+                    return BadRequest(new { error = "File size exceeds 10MB limit." });
+                }
+
+                // Create temporary file
+                string tempDir = CommonHelper.GetTempFolderPath();
+                if (!Directory.Exists(tempDir))
+                {
+                    Directory.CreateDirectory(tempDir);
+                }
+
+                string fileName = $"ckeditor_{Guid.NewGuid()}{Path.GetExtension(file.FileName)}";
+                string tempFilePath = Path.Combine(tempDir, fileName);
+
+                // Save file to temp location
+                using (var stream = new FileStream(tempFilePath, FileMode.Create))
+                {
+                    await file.CopyToAsync(stream);
+                }
+
+                // Validate image integrity before processing
+                if (!ModuleImagesHelper.CheckImageIsNotCorrupted(tempFilePath))
+                {
+                    System.IO.File.Delete(tempFilePath);
+                    return BadRequest(new { error = "Uploaded image is corrupted." });
+                }
+
+                // Compress image for web optimization (only for JPEG and PNG files)
+                var fileExtension = Path.GetExtension(file.FileName)?.ToLower();
+                if (fileExtension == ".jpg" || fileExtension == ".jpeg" || fileExtension == ".png")
+                {
+                    try
+                    {
+                        var fileInfo = new FileInfo(tempFilePath);
+                        long originalSize = fileInfo.Length;
+                        // Check if image needs resizing by dimensions first
+                        bool needsDimensionCompression = false;
+                        using (var img = System.Drawing.Image.FromFile(tempFilePath))
+                        {
+                            if (img.Height > 1080)
+                            {
+                                needsDimensionCompression = true;
+                            }
+                        }
+                        if (needsDimensionCompression)
+                        {
+                            // Resize dimensions first with conservative quality
+                            ModuleImagesHelper.CompressImageByHeight(tempFilePath, 1080, 75);
+                            fileInfo = new FileInfo(tempFilePath); // Update file info after resizing
+                        }
+                        // Then check if still needs file size compression
+                        if (fileInfo.Length > 1.5 * 1024 * 1024) // 1.5MB
+                        {
+                            // Only apply size compression if still too large after dimension compression
+                            ModuleImagesHelper.CompressImage(tempFilePath, (int)(1.5 * 1024 * 1024));
+                        }
+                    }
+                    catch (Exception compressionEx)
+                    {
+
+                    }
+                }
+
+                // Upload to Azure Blob Storage
+                string blobUrl = await azureBlobServices.UploadFile(tempFilePath);
+
+                // Clean up temp file
+                if (System.IO.File.Exists(tempFilePath))
+                {
+                    System.IO.File.Delete(tempFilePath);
+                }
+
+                if (string.IsNullOrEmpty(blobUrl))
+                {
+                    return BadRequest(new { error = "Failed to upload file to storage." });
+                }
+
+                // Return response expected by CKEditor
+                return Ok(new { 
+                    url = blobUrl,
+                    uploaded = true,
+                    fileName = file.FileName,
+                    size = file.Length
+                });
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(new { error = $"Upload failed: {ex.Message}" });
+            }
+        }
+
+        /// <summary>
+        /// Handle chunked file upload for large files
+        /// </summary>
+        private async Task<ActionResult<object>> HandleChunkedUpload()
+        {
+            try
+            {
+                var chunk = Request.Form.Files.FirstOrDefault();
+                var fileId = Request.Form["fileId"].ToString();
+                var chunkIndex = int.Parse(Request.Form["chunkIndex"]);
+                var isLastChunk = bool.Parse(Request.Form["isLastChunk"]);
+                var fileName = Request.Form["fileName"].ToString();
+                var fileType = Request.Form["fileType"].ToString();
+
+                if (chunk == null || chunk.Length == 0)
+                {
+                    return BadRequest(new { error = "No chunk data provided" });
+                }
+
+                // Validate file type for first chunk
+                if (chunkIndex == 0)
+                {
+                    var allowedTypes = new[] { "image/jpeg", "image/jpg", "image/png", "image/gif", "image/webp", "image/svg+xml" };
+                    if (!allowedTypes.Contains(fileType?.ToLower()))
+                    {
+                        return BadRequest(new { error = "Invalid file type. Only images are allowed." });
+                    }
+                }
+
+                // Create temp directory for chunks
+                string tempDir = Path.Combine(CommonHelper.GetTempFolderPath(), "ckeditor_chunks");
+                if (!Directory.Exists(tempDir))
+                {
+                    Directory.CreateDirectory(tempDir);
+                }
+
+                string chunkFilePath = Path.Combine(tempDir, $"{fileId}_{chunkIndex}");
+                
+                // Save chunk to temporary file
+                using (var stream = new FileStream(chunkFilePath, FileMode.Create))
+                {
+                    await chunk.CopyToAsync(stream);
+                }
+
+                // If this is the last chunk, combine all chunks
+                if (isLastChunk)
+                {
+                    string finalFilePath = Path.Combine(tempDir, $"{fileId}_final{Path.GetExtension(fileName)}");
+                    await CombineChunks(fileId, finalFilePath, tempDir);
+                    
+                    // Clean up individual chunks
+                    CleanupChunks(fileId, tempDir);
+                }
+
+                return Ok(new { 
+                    success = true, 
+                    chunkIndex = chunkIndex,
+                    isLastChunk = isLastChunk
+                });
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(new { error = $"Chunk upload failed: {ex.Message}" });
+            }
+        }
+
+        /// <summary>
+        /// Finalize chunked upload and upload to blob storage
+        /// </summary>
+        private async Task<ActionResult<object>> FinalizeChunkedUpload(IAzureBlobServices azureBlobServices)
+        {
+            try
+            {
+                var fileId = Request.Form["fileId"].ToString();
+                var fileName = Request.Form["fileName"].ToString();
+
+                string tempDir = Path.Combine(CommonHelper.GetTempFolderPath(), "ckeditor_chunks");
+                string finalFilePath = Path.Combine(tempDir, $"{fileId}_final{Path.GetExtension(fileName)}");
+
+                if (!System.IO.File.Exists(finalFilePath))
+                {
+                    return BadRequest(new { error = "File not found. Upload may have failed." });
+                }
+
+                // Validate combined file
+                if (!ModuleImagesHelper.CheckImageIsNotCorrupted(finalFilePath))
+                {
+                    System.IO.File.Delete(finalFilePath);
+                    return BadRequest(new { error = "Uploaded image is corrupted." });
+                }
+
+                // Compress image for web optimization (only for JPEG and PNG files)
+                var fileExtension = Path.GetExtension(fileName)?.ToLower();
+                if (fileExtension == ".jpg" || fileExtension == ".jpeg" || fileExtension == ".png")
+                {
+                    try
+                    {
+                        var fileInfo = new FileInfo(finalFilePath);
+                        long originalSize = fileInfo.Length;
+                        // Check if image needs resizing by dimensions first
+                        bool needsDimensionCompression = false;
+                        using (var img = System.Drawing.Image.FromFile(finalFilePath))
+                        {
+                            if (img.Height > 1080)
+                            {
+                                needsDimensionCompression = true;
+                            }
+                        }
+                        if (needsDimensionCompression)
+                        {
+                            // Resize dimensions first with conservative quality
+                            ModuleImagesHelper.CompressImageByHeight(finalFilePath, 1080, 75);
+                            fileInfo = new FileInfo(finalFilePath); // Update file info after resizing
+                        }
+                        // Then check if still needs file size compression
+                        if (fileInfo.Length > 1.5 * 1024 * 1024) // 1.5MB
+                        {
+                            ModuleImagesHelper.CompressImage(finalFilePath, (int)(1.5 * 1024 * 1024));
+                        }
+                    }
+                    catch (Exception compressionEx)
+                    {
+                    }
+                }
+
+                // Upload to Azure Blob Storage
+                string blobUrl = await azureBlobServices.UploadFile(finalFilePath);
+
+                // Clean up temp file
+                if (System.IO.File.Exists(finalFilePath))
+                {
+                    System.IO.File.Delete(finalFilePath);
+                }
+
+                if (string.IsNullOrEmpty(blobUrl))
+                {
+                    return BadRequest(new { error = "Failed to upload file to storage." });
+                }
+
+                return Ok(new { 
+                    url = blobUrl,
+                    uploaded = true,
+                    fileName = fileName
+                });
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(new { error = $"Finalization failed: {ex.Message}" });
+            }
+        }
+
+        /// <summary>
+        /// Combine uploaded chunks into a single file
+        /// </summary>
+        private async Task CombineChunks(string fileId, string outputFilePath, string tempDir)
+        {
+            using (var output = new FileStream(outputFilePath, FileMode.Create))
+            {
+                int chunkIndex = 0;
+                while (true)
+                {
+                    string chunkPath = Path.Combine(tempDir, $"{fileId}_{chunkIndex}");
+                    if (!System.IO.File.Exists(chunkPath))
+                        break;
+
+                    using (var input = new FileStream(chunkPath, FileMode.Open))
+                    {
+                        await input.CopyToAsync(output);
+                    }
+                    chunkIndex++;
+                }
+            }
+        }
+
+        /// <summary>
+        /// Clean up temporary chunk files
+        /// </summary>
+        private void CleanupChunks(string fileId, string tempDir)
+        {
+            try
+            {
+                var chunkFiles = Directory.GetFiles(tempDir, $"{fileId}_*")
+                    .Where(f => !f.EndsWith("_final" + Path.GetExtension(f)));
+                
+                foreach (var chunkFile in chunkFiles)
+                {
+                    System.IO.File.Delete(chunkFile);
+                }
+            }
+            catch (Exception ex)
+            {
+            }
+        }
+
         private List<SharePointPropertySaveModel> parsePropertiesFromForm(HttpRequest Request)
         {
             List<SharePointPropertySaveModel> result = new List<SharePointPropertySaveModel>();
