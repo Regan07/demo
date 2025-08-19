@@ -27,6 +27,12 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IBookingStatusServices, BookingStatusServices>();
 
             services.AddScoped<ICacheServices<ChecklistCategory>, CacheServices<ChecklistCategory>>();
+            services.AddScoped<IChecklistCategoryServices, ChecklistCategoryServices>();
+
+            services.AddScoped<ICacheServices<ChecklistPeriod>, CacheServices<ChecklistPeriod>>();
+            services.AddScoped<IChecklistPeriodServices, ChecklistPeriodServices>();
+
+            services.AddScoped<ICacheServices<ChemicalListCategory>, CacheServices<ChemicalListCategory>>();
             services.AddScoped<IChemicalListCategoryServices, ChemicalListCategoryServices>();
 
             services.AddScoped<ICacheServices<ChemicalListRisk>, CacheServices<ChemicalListRisk>>();
@@ -37,6 +43,10 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<ICacheServices<CustomerSaleType>, CacheServices<CustomerSaleType>>();
             services.AddScoped<ICustomerSaleTypeServices, CustomerSaleTypeServices>();
+
+            //delivery terms
+            services.AddScoped<ICacheServices<DeliveryTerm>, CacheServices<DeliveryTerm>>();
+            services.AddScoped<IDeliveryTermServices, DeliveryTermServices>();
 
             // department
             services.AddScoped<ICacheServices<BookingStatus>, CacheServices<BookingStatus>>();
@@ -117,11 +127,7 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<ICacheServices<Refrigerant>, CacheServices<Refrigerant>>();
             services.AddScoped<IRefrigerantServices, RefrigerantServices>();
 
-            services.AddScoped<ICacheServices<ChecklistCategory>, CacheServices<ChecklistCategory>>();
-            services.AddScoped<IChecklistCategoryServices, ChecklistCategoryServices>();
-
-            services.AddScoped<ICacheServices<ChecklistPeriod>, CacheServices<ChecklistPeriod>>();
-            services.AddScoped<IChecklistPeriodServices, ChecklistPeriodServices>();
+           
 
             // event table 
             services.AddScoped<ICacheServices<EventCategory>, CacheServices<EventCategory>>();
@@ -159,24 +165,13 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<ICacheServices<CustomerShipment>, CacheServices<CustomerShipment>>();
             services.AddScoped<ICustomerShipmentServices, CustomerShipmentServices>();
 
-            //delivery terms
-            services.AddScoped<ICacheServices<DeliveryTerm>, CacheServices<DeliveryTerm>>();
-            services.AddScoped<IDeliveryTermServices, DeliveryTermServices>();
+            
 
             //expense payment types
             services.AddScoped<ICacheServices<ExpensePaymentType>, CacheServices<ExpensePaymentType>>();
             services.AddScoped<IExpensePaymentTypeServices, ExpensePaymentTypeServices>();
 
-            //payment method bank details
-            services.AddScoped<ICacheServices<PaymentMethodBankDetail>, CacheServices<PaymentMethodBankDetail>>();
-            services.AddScoped<IPaymentMethodBankDetailServices, PaymentMethodBankDetailServices>();
-
-             services.AddScoped<ICacheServices<PaymentMethod>, CacheServices<PaymentMethod>>();
-            services.AddScoped<IPaymentMethodServices, PaymentMethodServices>();
-
-            services.AddScoped<ICacheServices<ProductTax>, CacheServices<ProductTax>>();
-            services.AddScoped<IProductTaxServices, ProductTaxServices>();
-
+            
             //inspection control types
             services.AddScoped<ICacheServices<InspectionControlType>, CacheServices<InspectionControlType>>();
             services.AddScoped<IInspectionControlTypeServices, InspectionControlTypeServices>();
@@ -197,6 +192,30 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<ICacheServices<HSECircle>, CacheServices<HSECircle>>();
             services.AddScoped<IHSECircleServices, HSECircleServices>();
 
+            services.AddScoped<ICacheServices<LeadStatus>, CacheServices<LeadStatus>>();
+            services.AddScoped<ILeadStatusServices, LeadStatusServices>();
+
+            services.AddScoped<ICacheServices<MaterialSetting>, CacheServices<MaterialSetting>>();
+            services.AddScoped<IMaterialSettingServices, MaterialSettingServices>();
+
+            services.AddScoped<ICacheServices<MeasureStatusList>, CacheServices<MeasureStatusList>>();
+            services.AddScoped<IMeasureStatusListServices, MeasureStatusListServices>();
+
+            services.AddScoped<ICacheServices<PaymentMethod>, CacheServices<PaymentMethod>>();
+            services.AddScoped<IPaymentMethodServices, PaymentMethodServices>();
+
+            //payment method bank details
+            services.AddScoped<ICacheServices<PaymentMethodBankDetail>, CacheServices<PaymentMethodBankDetail>>();
+            services.AddScoped<IPaymentMethodBankDetailServices, PaymentMethodBankDetailServices>();
+
+            services.AddScoped<ICacheServices<ProductTax>, CacheServices<ProductTax>>();
+            services.AddScoped<IProductTaxServices, ProductTaxServices>();
+
+
+            services.AddScoped<ICacheServices<ProjectStatusList>, CacheServices<ProjectStatusList>>();
+            services.AddScoped<IProjectStatusListServices, ProjectStatusListServices>();
+
+
             //product listitems
             services.AddScoped<ICacheServices<ProductType>, CacheServices<ProductType>>();
             services.AddScoped<IProductTypeServices, ProductTypeServices>();
@@ -215,9 +234,6 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<ICacheServices<TicketPriority>, CacheServices<TicketPriority>>();
 
             // Additional Controllers - Fourth Batch
-            services.AddScoped<ICacheServices<ProjectStatusList>, CacheServices<ProjectStatusList>>();
-            services.AddScoped<IProjectStatusListServices, ProjectStatusListServices>();
-
             services.AddScoped<ICacheServices<RentalType>, CacheServices<RentalType>>();
             services.AddScoped<IRentalTypeServices, RentalTypeServices>();
 
