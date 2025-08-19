@@ -7,9 +7,9 @@ namespace Avalia.Urdal.BLL
 {
     public interface IShiftSettingServices
     {
-        Task<List<ShiftSetting>> GetAll();
+        Task<IEnumerable<ShiftSetting>> GetAll();
         Task<ShiftSetting> GetById(int id);
-        Task<List<ShiftSetting>> GetActive();
+        Task<IEnumerable<ShiftSetting>> GetActive();
         Task<ShiftSetting> Add(ShiftSetting obj);
         Task<ShiftSetting> Update(ShiftSetting obj, Dictionary<string, object> parameters);
         Task<bool> Delete(ShiftSetting obj);

@@ -78,8 +78,6 @@ namespace Avalia.Urdal.BLL
         {
             var newObj = await _dBRepository.Add(obj);
 
-            await UpdateDefaultListItem(newObj);
-
             //delete cache
             await ClearCache();
 
@@ -92,8 +90,6 @@ namespace Avalia.Urdal.BLL
             if (obj != null)
             {
                 var newObj = await _dBRepository.Update(obj, parameters);
-                await UpdateDefaultListItem(newObj);
-
                 //delete cache
                 await ClearCache();
 
@@ -183,18 +179,5 @@ namespace Avalia.Urdal.BLL
             await _cacheServices.DeleteKey();
         }
 
-        private async Task UpdateDefaultListItem(MaterialSetting obj)
-        {
-            if (obj.IsDefault == true)
-            {
-                var allRecords = await _dBRepository.GetMultiple(x => x.Id != obj.Id && x.IsDefault == true);
-                foreach (var item in allRecords)
-                {
-                    var param = new Dictionary<string, object>();
-                    param.Add(nameof(item.IsDefault).ToLower(), false);
-                    await _dBRepository.Update(item, param);
-                }
-            }
-        }
     }
 }
