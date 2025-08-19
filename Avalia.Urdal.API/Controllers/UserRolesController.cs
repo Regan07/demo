@@ -11,6 +11,7 @@ using ProcessDrive.Libs.PDOData.Models;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using Avalia.Urdal.BLL;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -20,23 +21,23 @@ namespace Avalia.Urdal.API.Controllers
     [ApiController]
     public class UserRolesController : ControllerBase
     {
-        private readonly IDBRepository<UserRole> _commonManipulations;
-        public UserRolesController(IDBRepository<UserRole> commonManipulations)
+        private readonly IUserRoleServices _userRoleServices;
+        public UserRolesController(IUserRoleServices userRoleServices)
         {
-            _commonManipulations = commonManipulations;
+            _userRoleServices = userRoleServices;
         }
 
         [HttpGet]
         public async Task<IEnumerable<UserRole>> Get()
         {
-            var result = await _commonManipulations.GetAll();
+            var result = await _userRoleServices.GetAll();
             return result.OrderBy(x => x.Name);
         }
 
         [HttpGet("{id}")]
         public async Task<ActionResult<UserRole>> Get(int id)
         {
-            var obj = await _commonManipulations.GetById(id);
+            var obj = await _userRoleServices.GetById(id);
             if (obj != null)
             {
                 return obj;
@@ -60,19 +61,17 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         public async Task<ActionResult<UserRole>> Post(UserRole obj)
         {
-            var newObj = await _commonManipulations.Add(obj);
-            await UpdateDefaultListItem(newObj);
+            var newObj = await _userRoleServices.Add(obj);
             return newObj;
         }
 
         [HttpPut("{id}")]
         public async Task<ActionResult<UserRole>> Put(int id, [FromBody] Dictionary<string, object> parameters)
         {
-            var obj = await _commonManipulations.GetById(id);
+            var obj = await _userRoleServices.GetById(id);
             if (obj != null)
             {
-                var newObj = await _commonManipulations.Update(obj, parameters);
-                await UpdateDefaultListItem(newObj);
+                var newObj = await _userRoleServices.Update(obj, parameters);
                 return newObj;
             }
             else
@@ -84,10 +83,10 @@ namespace Avalia.Urdal.API.Controllers
         [HttpDelete("{id}")]
         public async Task<ActionResult<bool>> Delete(int id)
         {
-            var obj = await _commonManipulations.GetById(id);
+            var obj = await _userRoleServices.GetById(id);
             if (obj != null)
             {
-                return await _commonManipulations.Delete(obj);
+                return await _userRoleServices.Delete(obj);
             }
             else
             {
@@ -101,28 +100,11 @@ namespace Avalia.Urdal.API.Controllers
         {
             if (ids != null && ids.ids != null)
             {
-                return await _commonManipulations.DeleteMultiple(x => ids.ids.Contains(x.Id));
+                return await _userRoleServices.DeleteMultiple(ids);
             }
             else
             {
                 return NotFound();
-            }
-        }
-
-        private async Task UpdateDefaultListItem(UserRole obj)
-        {
-            if (obj.IsDefault != null && (bool)obj.IsDefault)
-            {
-                var allRecords = await _commonManipulations.GetMultiple(x => x.IsDefault != null && (bool)x.IsDefault);
-                foreach (var item in allRecords)
-                {
-                    if (item.Id != obj.Id)
-                    {
-                        var param = new Dictionary<string, object>();
-                        param.Add(nameof(item.IsDefault).ToLower(), false);
-                        await _commonManipulations.Update(item, param);
-                    }
-                }
             }
         }
     }

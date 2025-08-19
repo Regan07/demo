@@ -22,22 +22,22 @@ namespace Avalia.Urdal.API.Controllers
     [ApiController]
     public class InspectionTypesController : ControllerBase
     {
-        private readonly IInspectionControlTypeServices _commonManipulations;
-        public InspectionTypesController(IInspectionControlTypeServices commonManipulations)
+        private readonly IInspectionControlTypeServices _inspectionControlTypeServices;
+        public InspectionTypesController(IInspectionControlTypeServices inspectionControlTypeServices)
         {
-            _commonManipulations = commonManipulations;
+            _inspectionControlTypeServices = inspectionControlTypeServices;
         }
 
         [HttpGet]
         public async Task<IEnumerable<InspectionControlType>> Get()
         {
-            return await _commonManipulations.GetAll();
+            return await _inspectionControlTypeServices.GetAll();
         }
 
         [HttpGet("{id}")]
         public async Task<ActionResult<InspectionControlType>> Get(int id)
         {
-            var obj = await _commonManipulations.GetById(id);
+            var obj = await _inspectionControlTypeServices.GetById(id);
             if (obj != null)
             {
                 return obj;
@@ -61,17 +61,17 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         public async Task<ActionResult<InspectionControlType>> Post(InspectionControlType obj)
         {
-            var newObj = await _commonManipulations.Add(obj);
+            var newObj = await _inspectionControlTypeServices.Add(obj);
             return newObj;
         }
 
         [HttpPut("{id}")]
         public async Task<ActionResult<InspectionControlType>> Put(int id, [FromBody] Dictionary<string, object> parameters)
         {
-            var obj = await _commonManipulations.GetById(id);
+            var obj = await _inspectionControlTypeServices.GetById(id);
             if (obj != null)
             {
-                var newObj = await _commonManipulations.Update(obj, parameters);
+                var newObj = await _inspectionControlTypeServices.Update(obj, parameters);
                 return newObj;
             }
             else
@@ -83,15 +83,15 @@ namespace Avalia.Urdal.API.Controllers
         [HttpDelete("{id}")]
         public async Task<ActionResult<bool>> Delete(int id)
         {
-            var obj = await _commonManipulations.GetById(id);
+            var obj = await _inspectionControlTypeServices.GetById(id);
             if (obj != null)
             {
-                var totalTypes = await _commonManipulations.GetTotalCount();
+                var totalTypes = await _inspectionControlTypeServices.GetTotalCount();
                 if (totalTypes == 1)
                 {
                     throw new Exception("Can't delete the default inspection type");
                 }
-                return await _commonManipulations.Delete(obj);
+                return await _inspectionControlTypeServices.Delete(obj);
             }
             else
             {
@@ -105,12 +105,12 @@ namespace Avalia.Urdal.API.Controllers
         {
             if (ids != null && ids.ids != null)
             {
-                var totalTypes = await _commonManipulations.GetTotalCount();
+                var totalTypes = await _inspectionControlTypeServices.GetTotalCount();
                 if (totalTypes == 1)
                 {
                     throw new Exception("Can't delete the default inspection type");
                 }
-                return await _commonManipulations.DeleteMultiple(ids);
+                return await _inspectionControlTypeServices.DeleteMultiple(ids);
             }
             else
             {
