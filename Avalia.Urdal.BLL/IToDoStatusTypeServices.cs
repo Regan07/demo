@@ -7,9 +7,9 @@ namespace Avalia.Urdal.BLL
 {
     public interface IToDoStatusTypeServices
     {
-        Task<List<ToDoStatusType>> GetAll();
+        Task<IEnumerable<ToDoStatusType>> GetAll();
         Task<ToDoStatusType> GetById(int id);
-        Task<List<ToDoStatusType>> GetActive();
+        Task<IEnumerable<ToDoStatusType>> GetActive();
         Task<ToDoStatusType> Add(ToDoStatusType obj);
         Task<ToDoStatusType> Update(ToDoStatusType obj, Dictionary<string, object> parameters);
         Task<bool> Delete(ToDoStatusType obj);

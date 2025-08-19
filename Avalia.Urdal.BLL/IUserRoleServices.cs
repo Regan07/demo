@@ -7,9 +7,9 @@ namespace Avalia.Urdal.BLL
 {
     public interface IUserRoleServices
     {
-        Task<List<UserRole>> GetAll();
+        Task<IEnumerable<UserRole>> GetAll();
         Task<UserRole> GetById(int id);
-        Task<List<UserRole>> GetActive();
+        Task<IEnumerable<UserRole>> GetActive();
         Task<UserRole> Add(UserRole obj);
         Task<UserRole> Update(UserRole obj, Dictionary<string, object> parameters);
         Task<bool> Delete(UserRole obj);

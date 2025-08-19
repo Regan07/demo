@@ -7,9 +7,9 @@ namespace Avalia.Urdal.BLL
 {
     public interface IWarehouseOrderSegmentServices
     {
-        Task<List<WarehouseOrderSegment>> GetAll();
+        Task<IEnumerable<WarehouseOrderSegment>> GetAll();
         Task<WarehouseOrderSegment> GetById(int id);
-        Task<List<WarehouseOrderSegment>> GetActive();
+        Task<IEnumerable<WarehouseOrderSegment>> GetActive();
         Task<WarehouseOrderSegment> Add(WarehouseOrderSegment obj);
         Task<WarehouseOrderSegment> Update(WarehouseOrderSegment obj, Dictionary<string, object> parameters);
         Task<bool> Delete(WarehouseOrderSegment obj);
