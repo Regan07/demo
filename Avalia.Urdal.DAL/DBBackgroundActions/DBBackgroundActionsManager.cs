@@ -48,6 +48,12 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
             //customer pagination handling
             DoCustomerPaginationView(dbName, connectionStringId, obj, dbOperationType);
 
+            //order pagination handling
+            DoOrderPaginationView(dbName, connectionStringId, obj, dbOperationType);
+
+            //offer pagination handling
+            DoOfferPaginationView(dbName, connectionStringId, obj, dbOperationType);
+
             // report table update
             await DoWrepOrderTotalsUpdate(dbName, connectionStringId, obj, dbOperationType);
         }
@@ -306,6 +312,52 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
             }
         }
 
+        private void DoOrderPaginationView<T>(string dbName, string connectionStringId, T obj, char dbOperationType)
+        {
+            OrderDBActionsServices orderDBActionsServices = new OrderDBActionsServices(_configuration, _connectionStringProvider);
+            switch (typeof(T).Name)
+            {
+                case nameof(DAL.Models.Order):
+                case nameof(Customer):
+                case nameof(Contact):
+                case nameof(User):
+                case nameof(OrderType):
+                case nameof(Department):
+                case nameof(OrderStatusList):
+                case nameof(CustomerAddress):
+                case nameof(OrderStandard):
+                case nameof(Project):
+                case nameof(Equipment):
+                case nameof(EquipmentFabricate):
+                case nameof(EquipmentModel):
+                case nameof(OrderEquipment):
+                case nameof(CustomerBooking):
+                case nameof(Booking):
+                case nameof(OrderHistory):
+                case nameof(SmsSentTrack):
+                case nameof(MailSentHistory):
+                case nameof(ToDo):
+                case nameof(OrderOverview):
+                case nameof(Building):
+                case nameof(OrderBuilding):
+                case nameof(TripletexSupplierInvoice):
+                case nameof(SystemConfiguration):
+                    {
+                        int record = GetIntPropertyValue(obj, "Id");
+                        if (record != 0)
+                        {
+                            new Hangfire.BackgroundJobClient().Create(
+                                Hangfire.Common.Job.FromExpression(() => orderDBActionsServices.OrderPaginate_InsertChangeLogAndTriggerUpdateProcedure(record, typeof(T).Name, dbOperationType, connectionStringId, dbName)),
+                                new Hangfire.States.EnqueuedState("critical")
+                            );
+                        }
+                    }
+                    break;
+                default:
+                    break;
+            }
+        }
+
         private async Task DoWrepOrderTotalsUpdate<T>(string dbName, string connectionStringId, T obj, char dbOperationType)
         {
             if (dbOperationType == DBOperationTypeEnum.INSERT || dbOperationType == DBOperationTypeEnum.UPDATE)
@@ -392,6 +444,41 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
             }
 
             return DateTime.MinValue;
+        }
+
+        private void DoOfferPaginationView<T>(string dbName, string connectionStringId, T obj, char dbOperationType)
+        {
+            OfferDBActionsServices offerDBActionsServices = new OfferDBActionsServices(_configuration, _connectionStringProvider);
+            switch (typeof(T).Name)
+            {
+                case nameof(DAL.Models.Offer):
+                case nameof(Customer):
+                case nameof(User):
+                case nameof(Lead):
+                case nameof(OfferType):
+                case nameof(OfferStatusList):
+                case nameof(DAL.Models.Order):
+                case nameof(Equipment):
+                case nameof(EquipmentFabricate):
+                case nameof(EquipmentModel):
+                case nameof(OfferEquipment):
+                case nameof(OfferOrderOverview):
+                case nameof(Building):
+                case nameof(OfferBuilding):
+                    {
+                        int record = GetIntPropertyValue(obj, "Id");
+                        if (record != 0)
+                        {
+                            new Hangfire.BackgroundJobClient().Create(
+                                Hangfire.Common.Job.FromExpression(() => offerDBActionsServices.OfferPaginate_InsertChangeLogAndTriggerUpdateProcedure(record, typeof(T).Name, dbOperationType, connectionStringId, dbName)),
+                                new Hangfire.States.EnqueuedState("critical")
+                            );
+                        }
+                    }
+                    break;
+                default:
+                    break;
+            }
         }
     }
 }

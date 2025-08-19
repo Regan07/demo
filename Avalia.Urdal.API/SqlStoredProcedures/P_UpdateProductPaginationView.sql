@@ -116,6 +116,7 @@ BEGIN
             ProductSupplier.AlternativeProductNumber_2,
             Supplier.Name AS SupplierName,
             ProductSupplier.ArticleNumber AS SupplierArticleNumber,
+            ProductSupplier.ArticleName AS SupplierArticleName,
             ProductSupplier.SupplierPrice,
             ProductSupplier.Id AS ProductSupplierId,
             SalesAccount.AccountNumber AS SalesAccountNumber,
@@ -197,6 +198,7 @@ BEGIN
             Target.AlternativeProductNumber_2 = Source.AlternativeProductNumber_2,
             Target.SupplierName = Source.SupplierName,
             Target.SupplierArticleNumber = Source.SupplierArticleNumber,
+            Target.SupplierArticleName = Source.SupplierArticleName,
             Target.SupplierPrice = Source.SupplierPrice,
             Target.ProductSupplierId = Source.ProductSupplierId,
             Target.SalesAccountNumber = Source.SalesAccountNumber,
@@ -216,7 +218,7 @@ BEGIN
             MaxThickness, SalesPriceIncVat, IsPackage, Image, SharePoint_Link, SharePoint_Id,
             BatchRequired, Barcode, ProductGroupName, ProductGroupNumber, SaleUnitName,
             AlternativeProductNumber_1, AlternativeProductNumber_2, SupplierName, SupplierArticleNumber,
-            SupplierPrice, ProductSupplierId, SalesAccountNumber, SalesAccountName, CostAccountId,
+            SupplierArticleName, SupplierPrice, ProductSupplierId, SalesAccountNumber, SalesAccountName, CostAccountId,
             CostAccountNumber, CostAccountName, IsFavorite, CreatedAt, UpdatedAt
         )
         VALUES (
@@ -230,7 +232,7 @@ BEGIN
             Source.IsPackage, Source.Image, Source.SharePoint_Link, Source.SharePoint_Id, Source.BatchRequired,
             Source.Barcode, Source.ProductGroupName, Source.ProductGroupNumber, Source.SaleUnitName,
             Source.AlternativeProductNumber_1, Source.AlternativeProductNumber_2, Source.SupplierName,
-            Source.SupplierArticleNumber, Source.SupplierPrice, Source.ProductSupplierId, Source.SalesAccountNumber,
+            Source.SupplierArticleNumber, Source.SupplierArticleName, Source.SupplierPrice, Source.ProductSupplierId, Source.SalesAccountNumber,
             Source.SalesAccountName, Source.CostAccountId, Source.CostAccountNumber, Source.CostAccountName,
             Source.IsFavorite, Source.CreatedAt, GETDATE()
         );
@@ -399,6 +401,10 @@ BEGIN
                                         WHEN source.OperationType IN ('U', 'I') THEN source.SupplierArticleNumber
                                         ELSE target.SupplierArticleNumber
                                     END,
+        target.SupplierArticleName = CASE 
+                                        WHEN source.OperationType IN ('U', 'I') THEN source.SupplierArticleName
+                                        ELSE target.SupplierArticleName
+                                    END,
         target.SupplierPrice = CASE 
                                 WHEN source.OperationType IN ('U', 'I') THEN source.SupplierPrice
                                 ELSE target.SupplierPrice
@@ -415,6 +421,7 @@ BEGIN
             ps.AlternativeProductNumber_2,
             s.Name AS SupplierName,
             ps.ArticleNumber AS SupplierArticleNumber,
+            ps.ArticleName AS SupplierArticleName,
             ps.SupplierPrice,
             ps.Id AS ProductSupplierId,
             ps.ProductId,
