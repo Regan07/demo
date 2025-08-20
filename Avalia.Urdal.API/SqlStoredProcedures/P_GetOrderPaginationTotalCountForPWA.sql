@@ -1,4 +1,4 @@
-﻿CREATE OR ALTER   PROCEDURE [dbo].[P_GetOrderPaginationTotalCount]
+﻿CREATE OR ALTER   PROCEDURE [dbo].[P_GetOrderPaginationTotalCountForPWA]
 	-- Add the parameters for the stored procedure here
 	@offset int,
     @limit int,
@@ -34,7 +34,7 @@
 	@showInvoicedStateWithUninvoicedLinesOnly int,
 	@latestbookingstatus NVARCHAR(MAX),
 	@citiesfilter varchar(MAX) = '',
-	@customerwantservicecontract int
+	@customerwantservicecontract int = 0
 AS
 BEGIN
 	-- SET NOCOUNT ON added to prevent extra result sets from
@@ -98,7 +98,16 @@ BEGIN
 		-- Join to Order table to get Participant field for count calculation
 		LEFT JOIN [Order] o ON o.Id = OrderPaginationView.OrderId
 		WHERE
-			(@equipmentid = 0 OR @equipmentid = OrderPaginationView.Equipment_Id) -- equipment filter
+			(@responsibleid = '' 
+				OR OrderPaginationView.Responsible_Id IN (SELECT value FROM OPENJSON(@responsibleid))
+				OR (OrderPaginationView.Participant IS NOT NULL AND ISJSON(OrderPaginationView.Participant) = 1 
+					AND (SELECT COUNT(*) 
+						FROM (SELECT value FROM OPENJSON(@responsibleid)
+							INTERSECT 
+							SELECT value FROM OPENJSON(OrderPaginationView.Participant)
+						) AS common_values) > 0)
+			)
+			AND (@equipmentid = 0 OR @equipmentid = OrderPaginationView.Equipment_Id) -- equipment filter
 			AND (@customerid = 0 OR @customerid = OrderPaginationView.CustomerId) -- customer filter
 			AND (@customerwantservicecontract = 0 OR @customerwantservicecontract = OrderPaginationView.CustomerWantServiceContract)
 			AND (@citiesfilter = '' OR EXISTS(SELECT 1 FROM Customer WHERE Customer.Id = OrderPaginationView.CustomerId AND Customer.City IN (SELECT value FROM OPENJSON(@citiesfilter)))) -- cities filter
@@ -182,5 +191,5 @@ BEGIN
 	IF OBJECT_ID('tempdb..#CurrentUserOrdersWithParticipantInfo') IS NOT NULL DROP TABLE #CurrentUserOrdersWithParticipantInfo;
 	IF OBJECT_ID('tempdb..#CurrentUserOrdersWithResponsibleInfo') IS NOT NULL DROP TABLE #CurrentUserOrdersWithResponsibleInfo;
 
-	EXEC sp_recompile P_GetOrderPaginationTotalCount
+	EXEC sp_recompile P_GetOrderPaginationTotalCountForPWA
 END
