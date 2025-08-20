@@ -1,4 +1,5 @@
 ﻿using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.BLL.Interfaces;
 using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Services;
 using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
@@ -34,16 +35,16 @@ namespace Avalia.Urdal.API.Controllers
     [ApiController]
     public class EquipmentAreasController : ControllerBase
     {
-        private readonly IDBRepository<EquipmentArea> _commonManipulations;
+        private readonly IEquipmentAreaServices _services;
         private readonly IAuthServices _authServices;
         private readonly IDBRepository<Translation> _translationsRepository;
         private readonly IDBRepository<User> _userRepository;
-        public EquipmentAreasController(IDBRepository<EquipmentArea> commonManipulations,
+        public EquipmentAreasController(IEquipmentAreaServices services,
             IAuthServices authServices,
             IDBRepository<Translation> translationsRepository,
             IDBRepository<User> userRepository)
         {
-            _commonManipulations = commonManipulations;
+            _services = services;
             _authServices = authServices;
             _translationsRepository = translationsRepository;
             _userRepository = userRepository;
@@ -52,13 +53,13 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet]
         public async Task<IEnumerable<EquipmentArea>> Get()
         {
-            var results = await _commonManipulations.GetAll();
+            var results = await _services.GetAll();
             return results.OrderBy(x => x.Name).ToList();
         }
         [HttpGet("{id}")]
         public async Task<ActionResult<EquipmentArea>> Get(int id)
         {
-            var obj = await _commonManipulations.GetById(id);
+            var obj = await _services.GetById(id);
             if (obj != null)
             {
                 return obj;
@@ -80,18 +81,16 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         public async Task<ActionResult<EquipmentArea>> Post(EquipmentArea obj)
         {
-            var newObj = await _commonManipulations.Add(obj);
-            await UpdateDefaultListItem(newObj);
+            var newObj = await _services.Add(obj);
             return newObj;
         }
         [HttpPut("{id}")]
         public async Task<ActionResult<EquipmentArea>> Put(int id, [FromBody] Dictionary<string, object> parameters)
         {
-            var obj = await _commonManipulations.GetById(id);
+            var obj = await _services.GetById(id);
             if (obj != null)
             {
-                var newObj = await _commonManipulations.Update(obj, parameters);
-                await UpdateDefaultListItem(newObj);
+                var newObj = await _services.Update(obj, parameters);
                 return newObj;
             }
             else
@@ -153,10 +152,10 @@ namespace Avalia.Urdal.API.Controllers
         [HttpDelete("{id}")]
         public async Task<ActionResult<bool>> Delete(int id)
         {
-            var obj = await _commonManipulations.GetById(id);
+            var obj = await _services.GetById(id);
             if (obj != null)
             {
-                return await _commonManipulations.Delete(obj);
+                return await _services.Delete(obj);
             }
             else
             {
@@ -169,27 +168,11 @@ namespace Avalia.Urdal.API.Controllers
         {
             if (ids != null && ids.ids != null)
             {
-                return await _commonManipulations.DeleteMultiple(x => ids.ids.Contains(x.Id));
+                return await _services.DeleteMultiple(ids);
             }
             else
             {
                 return NotFound();
-            }
-        }
-        private async Task UpdateDefaultListItem(EquipmentArea obj)
-        {
-            if (obj.IsDefault != null && (bool)obj.IsDefault)
-            {
-                var allRecords = await _commonManipulations.GetMultiple(x => x.IsDefault != null && (bool)x.IsDefault);
-                foreach (var item in allRecords)
-                {
-                    if (item.Id != obj.Id)
-                    {
-                        var param = new Dictionary<string, object>();
-                        param.Add(nameof(item.IsDefault).ToLower(), false);
-                        await _commonManipulations.Update(item, param);
-                    }
-                }
             }
         }
 
@@ -199,7 +182,7 @@ namespace Avalia.Urdal.API.Controllers
             int userId = _authServices.GetUserId();
             string lang = _authServices.GetSystemLang();
 
-            var allEquipmentAreas = await _commonManipulations.GetAll();
+            var allEquipmentAreas = await _services.GetAll();
             var translations = await _translationsRepository.GetAll();
             var users = await _userRepository.GetAllWithProjection<DTO_UserSimplifiedModel>();
 
@@ -302,7 +285,7 @@ namespace Avalia.Urdal.API.Controllers
 
         private async Task importEquipmentAreas(List<EquipmentArea> equipmentAreas)
         {
-            var existingObjs = await _commonManipulations.GetAll();
+            var existingObjs = await _services.GetAll();
 
             foreach (var item in equipmentAreas)
             {
@@ -317,13 +300,11 @@ namespace Avalia.Urdal.API.Controllers
 
                     if (existingObj == null)
                     {
-                        var newObj = await _commonManipulations.Add(existingObj);
-                        await UpdateDefaultListItem(newObj);
+                        var newObj = await _services.Add(existingObj);
                     }
                     else
                     {
-                        var newObj = await _commonManipulations.Update(existingObj);
-                        await UpdateDefaultListItem(newObj);
+                        var newObj = await _services.Update(existingObj);
                     }
                 }
                 catch (Exception ex)
