@@ -682,7 +682,7 @@ namespace Avalia.Urdal.API.Services
                     sheetObj.EditCount = 2;
                     sheetObj.Status = Constants.CCSHEET_STATE_COMPLETED;
 
-                    await updateGlobalCostPriceWhenStockMatchesWithCount(sheetObj, allProducts.ToList());
+                    // await updateGlobalCostPriceWhenStockMatchesWithCount(sheetObj, allProducts.ToList());
                 }
                 else
                 {
@@ -694,7 +694,7 @@ namespace Avalia.Urdal.API.Services
                     {
                         sheetObj.Status = Constants.CCSHEET_STATE_COMPLETED;
 
-                        await updateGlobalCostPriceWhenStockMatchesWithCount(sheetObj, allProducts.ToList());
+                        // await updateGlobalCostPriceWhenStockMatchesWithCount(sheetObj, allProducts.ToList());
                     }
                 }
 
