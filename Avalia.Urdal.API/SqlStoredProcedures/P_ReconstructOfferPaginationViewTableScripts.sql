@@ -8,7 +8,7 @@ DELETE FROM OfferPaginationView;
 INSERT INTO [ChangeLog] (TableName, OperationType, PrimaryKeyValue, Processed, Purpose, ChangeTimestamp)
 SELECT
     'Offer' AS TableName,
-    'I' AS OperationType,
+    'U' AS OperationType,
     [Offer].Id AS PrimaryKeyValue,
     0 AS Processed,
     'offer_pagination' AS Purpose,

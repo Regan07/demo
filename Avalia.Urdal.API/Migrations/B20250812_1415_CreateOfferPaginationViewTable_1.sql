@@ -32,7 +32,7 @@ BEGIN
         [ChildOrderId] [int] NULL,
         [Child_OrderNumber] [nvarchar](100) NULL,  -- Increased from 50 to 100
         [DeliveryTime] [nvarchar](100) NULL,  -- Changed from int to nvarchar to match source Offer table
-        [DeliveryTerm] [nvarchar](500) NULL,  -- Increased from 100 to 500 to handle longer delivery terms
+        [DeliveryTerm] [nvarchar](max) NULL,  -- Increased from 100 to 500 to handle longer delivery terms
         [InvoiceCurrencyId] [int] NULL,
         [ServiceContractId] [int] NULL,
         [Equipment_Id] [int] NULL,

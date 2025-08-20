@@ -11,7 +11,7 @@ DELETE FROM OrderPaginationView;
 INSERT INTO [ChangeLog] (TableName, OperationType, PrimaryKeyValue, Processed, Purpose, ChangeTimestamp)
 SELECT
     'Order' AS TableName,
-    'I' AS OperationType,
+    'U' AS OperationType,
     [Order].Id AS PrimaryKeyValue,
     0 AS Processed,
     'order_pagination' AS Purpose,

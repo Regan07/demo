@@ -104,25 +104,25 @@ BEGIN
             (Select TOP (1) Building.Address, Building.Short_Name FROM Building Where Building.Id 
                 IN (Select OfferBuilding.Building_Id FROM OfferBuilding Where OfferBuilding.Offer_Id = [Offer].Id) FOR JSON AUTO
             ) AS Buildings,
-            (SELECT ISNULL(SUM(Sum_Ex_Vat), 0) FROM  [OfferOrderOverview] 
+            (SELECT SUM(ISNULL(Sum_Ex_Vat, 0)) FROM  [OfferOrderOverview] 
                 WHERE Offer_Id = [Offer].Id 
                 AND ([OfferOrderOverview].Is_Excluded is null OR [OfferOrderOverview].Is_Excluded = 0)
                 AND ([OfferOrderOverview].Parent_Row is null OR [OfferOrderOverview].Parent_Row = 0) 
                 AND ([OfferOrderOverview].PackageId is null OR [OfferOrderOverview].PackageId = 0) 
                 AND ([OfferOrderOverview].MainPackageId is null OR [OfferOrderOverview].MainPackageId = 0)) AS Total_Ex_Vat,
-            (SELECT ISNULL(SUM(Price), 0) FROM  [OfferOrderOverview] 
+            (SELECT SUM(ISNULL(Price, 0)) FROM  [OfferOrderOverview] 
                 WHERE Offer_Id = [Offer].Id 
                 AND ([OfferOrderOverview].Is_Excluded is null OR [OfferOrderOverview].Is_Excluded = 0)
                 AND ([OfferOrderOverview].Parent_Row is null OR [OfferOrderOverview].Parent_Row = 0) 
                 AND ([OfferOrderOverview].PackageId is null OR [OfferOrderOverview].PackageId = 0) 
                 AND ([OfferOrderOverview].MainPackageId is null OR [OfferOrderOverview].MainPackageId = 0)) AS Total_Incl_Vat,
-            (SELECT ISNULL(SUM(Cost), 0) FROM  [OfferOrderOverview]
+            (SELECT SUM(ISNULL(Cost, 0)) FROM  [OfferOrderOverview]
                 WHERE Offer_Id = [Offer].Id 
                 AND ([OfferOrderOverview].Is_Excluded is null OR [OfferOrderOverview].Is_Excluded = 0)
                 AND ([OfferOrderOverview].Parent_Row is null OR [OfferOrderOverview].Parent_Row = 0) 
                 AND ([OfferOrderOverview].PackageId is null OR [OfferOrderOverview].PackageId = 0) 
                 AND ([OfferOrderOverview].MainPackageId is null OR [OfferOrderOverview].MainPackageId = 0)) AS Total_Cost,
-            (SELECT ISNULL(SUM(Cost), 0) FROM  [OfferOrderOverview] 
+            (SELECT SUM(ISNULL(Cost, 0)) FROM  [OfferOrderOverview] 
                 WHERE Offer_Id = [Offer].Id 
                 AND ([OfferOrderOverview].Is_Excluded is null OR [OfferOrderOverview].Is_Excluded = 0)
                 AND ([OfferOrderOverview].Parent_Row is null OR [OfferOrderOverview].Parent_Row = 0)
@@ -416,7 +416,7 @@ BEGIN
     -- Update materialized view based on changes in OfferOrderOverview (recalculate totals)
     UPDATE target
     SET target.Total_Ex_Vat = (
-            SELECT ISNULL(SUM(Sum_Ex_Vat), 0) 
+            SELECT SUM(ISNULL(Sum_Ex_Vat, 0)) 
             FROM [OfferOrderOverview] 
             WHERE Offer_Id = target.OfferId 
                 AND ([OfferOrderOverview].Is_Excluded is null OR [OfferOrderOverview].Is_Excluded = 0)
@@ -425,7 +425,7 @@ BEGIN
                 AND ([OfferOrderOverview].MainPackageId is null OR [OfferOrderOverview].MainPackageId = 0)
         ),
         target.Total_Incl_Vat = (
-            SELECT ISNULL(SUM(Price), 0) 
+            SELECT SUM(ISNULL(Price, 0)) 
             FROM [OfferOrderOverview] 
             WHERE Offer_Id = target.OfferId
                 AND ([OfferOrderOverview].Is_Excluded is null OR [OfferOrderOverview].Is_Excluded = 0)
@@ -434,7 +434,7 @@ BEGIN
                 AND ([OfferOrderOverview].MainPackageId is null OR [OfferOrderOverview].MainPackageId = 0)
         ),
         target.Total_Cost = (
-            SELECT ISNULL(SUM(Cost), 0) 
+            SELECT SUM(ISNULL(Cost, 0)) 
             FROM [OfferOrderOverview] 
             WHERE Offer_Id = target.OfferId 
                 AND ([OfferOrderOverview].Is_Excluded is null OR [OfferOrderOverview].Is_Excluded = 0)
@@ -443,7 +443,7 @@ BEGIN
                 AND ([OfferOrderOverview].MainPackageId is null OR [OfferOrderOverview].MainPackageId = 0)
         ),
         target.Total_Invoiced_Cost = (
-            SELECT ISNULL(SUM(Cost), 0) 
+            SELECT SUM(ISNULL(Cost, 0)) 
             FROM [OfferOrderOverview] 
             WHERE Offer_Id = target.OfferId
                 AND ([OfferOrderOverview].Is_Excluded is null OR [OfferOrderOverview].Is_Excluded = 0)
