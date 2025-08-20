@@ -195,6 +195,10 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<ICacheServices<LeadStatus>, CacheServices<LeadStatus>>();
             services.AddScoped<ILeadStatusServices, LeadStatusServices>();
 
+            services.AddScoped<ICacheServices<LeadSecondaryStatus>, CacheServices<LeadSecondaryStatus>>();
+            services.AddScoped<ILeadSecondaryStatusServices, LeadSecondaryStatusServices>();
+
+
             services.AddScoped<ICacheServices<MaterialSetting>, CacheServices<MaterialSetting>>();
             services.AddScoped<IMaterialSettingServices, MaterialSettingServices>();
 
