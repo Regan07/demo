@@ -124,7 +124,7 @@ namespace Avalia.Urdal.API.Controllers
 
             var materials = list.ToList();
 
-            if (filter.StockFilter != null)
+            if (filter.StockFilter != null && filter.StockFilter != 0)
             {
                 // read the stock value and apply the filter here!
                 var productIds = list.Where(x => x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT || x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_DRAINFILL).Select(x => x.Product_Id ?? 0).ToList();
