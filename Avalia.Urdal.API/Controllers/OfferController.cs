@@ -340,8 +340,8 @@ namespace Avalia.Urdal.API.Controllers
                 item.Currency = currency != null ? currency.Name : "";
 
                 var exchangeRate = item.InvoiceCurrencyId != null ? _orderServices.GetExchangeRate((int)item.InvoiceCurrencyId, currencies) : 1;
-                item.Total_ExVAT_NOK = CommonHelper.GetNOKPriceWithExchangeRate(exchangeRate, (decimal)item.Total_Ex_Vat);
-                item.Total_InclVAT_NOK = CommonHelper.GetNOKPriceWithExchangeRate(exchangeRate, (decimal)item.Total_Incl_Vat);
+                item.Total_ExVAT_NOK = CommonHelper.GetNOKPriceWithExchangeRate(exchangeRate, item.Total_Ex_Vat ?? 0);
+                item.Total_InclVAT_NOK = CommonHelper.GetNOKPriceWithExchangeRate(exchangeRate, item.Total_Incl_Vat ?? 0);
             }
 
             var paginateItemsCount = orderPaginationResult.items != null && orderPaginationResult.items.Any() ? orderPaginationResult.items.Count() : 0;
