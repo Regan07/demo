@@ -23,10 +23,10 @@ namespace Avalia.Urdal.API
         .UseSentry(o =>
                 {
                     o.MaxBreadcrumbs = 25;
-                    o.TracesSampleRate = 0.05; // lower sampling to reduce scope objects
-                    o.EnableTracing = true;
+                    o.TracesSampleRate = 0; // lower sampling to reduce scope objects
+                    o.EnableTracing = false;
                     o.MaxRequestBodySize = Sentry.Extensibility.RequestSize.None; // avoid capturing full request bodies
-                    o.AttachStacktrace = true;
+                    o.AttachStacktrace = false;
                     o.SendDefaultPii = false;
                     o.MaxQueueItems = 20; // cap internal background queue
                     o.SetBeforeSend((@event, hint) =>
