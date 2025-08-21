@@ -34,11 +34,9 @@ namespace Avalia.Urdal.API.Extensions
                 _logger.LogError(ex.ToString());
 
                 string domain = string.Empty;
-                string username = string.Empty;
                 try
                 {
                     domain = context.User.FindFirst(BLL.Models.Constants.DOMAIN)?.Value;
-                    username = context.User.FindFirst(BLL.Models.Constants.USERNAME)?.Value;
                 }
                 catch(Exception)
                 {
@@ -50,8 +48,6 @@ namespace Avalia.Urdal.API.Extensions
                     {
                         if (!string.IsNullOrEmpty(domain))
                             scope.SetExtra("Domain", domain.Length > 128 ? domain.Substring(0,128) : domain);
-                        if (!string.IsNullOrEmpty(username))
-                            scope.SetExtra("Username", username.Length > 128 ? username.Substring(0,128) : username);
                     });
                 }
                 await HandleExceptionAsync(context, ex);
