@@ -9384,6 +9384,7 @@ namespace Avalia.Urdal.API.Services
                 headerString = headerString.Replace("{{payload_customer_custom_number}}", payload.CustomerObjData?.Custom_Number?.ToString() ?? "");
                 headerString = headerString.Replace("{{payload_projectleader_name}}", payload.ProjectLeadName ?? "");
                 headerString = headerString.Replace("{{payload_deliverytermname}}", payload.DeliveryTerm_Name ?? string.Empty);
+                headerString = headerString.Replace("{{payload_deliveryterm}}", payload.OrderObj?.DeliveryTerm ?? "");
                 headerString = headerString.Replace("{{payload_parent_offernumber}}", payload.ParentOfferNumber ?? "");
                 headerString = headerString.Replace("{{payload_customer_organizationnumber}}", payload.CustomerObjData?.OrganizationNumber ?? "");
                 headerString = headerString.Replace("{{payload_order_invoicereference}}", payload.OrderObj?.InvoiceReference ?? "");

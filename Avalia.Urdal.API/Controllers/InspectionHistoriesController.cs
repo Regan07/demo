@@ -113,6 +113,15 @@ namespace Avalia.Urdal.API.Controllers
         {
             try
             {
+                var inspectionObj = await _inspectionRepository.GetById(inspection_id);
+                if (inspectionObj == null)
+                {
+                    return String.Empty;
+                }
+                if (inspectionObj.isFinalized == false)
+                {
+                    return String.Empty;
+                }
                 // Get the latest inspection history for the given inspection ID
                 var inspectionHistories = await _inspectionHistoriesRepository.GetMultipleWithProjection<DTO_InspectionSimplifiedModel>(x => x.Inspection_Id == inspection_id);
 
