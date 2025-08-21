@@ -182,7 +182,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                         footerFileFolderPath = "InvoicePDFTemplates";
                         orderConfirmationFooterFileName = "PdfFooterTemplate_UrdKlima.txt";
                     }
-                    else if (systemConfigurationObj.Order_Packing_Slip_Pdf_Template_Id == 17) // norflo
+                    else if (systemConfigurationObj.Order_Confirmation_Pdf_Template_File_Id == 17) // norflo
                     {
                         orderConfirmationFooterFileName = "NorfloConfirmationReportFooterTemplate.txt";
                     }
@@ -251,7 +251,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     orderConfirmationHeaderFileName = "packingHeader_Norflo.txt";
                 }
             }
-            else if (model.ReportType == 14)
+            else if (model.ReportType == 14 || model.ReportType == 22)
             {
                 if (systemConfigurationObj.Offer_Report_Pdf_Template_File_Id == 13) // norflo
                 {
@@ -282,7 +282,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 }
 
                 // Apply Norflo-specific translations if using Norflo template
-                if ((model.ReportType == 14 && systemConfigurationObj.Offer_Report_Pdf_Template_File_Id == 13) || // NORFLO Offer
+                if (((model.ReportType == 14 || model.ReportType == 22) && systemConfigurationObj.Offer_Report_Pdf_Template_File_Id == 13) || // NORFLO Offer
                     (model.ReportType == 1 && systemConfigurationObj.Order_Confirmation_Pdf_Template_File_Id == 17) || // NORFLO Order
                     (model.ReportType == 6 && systemConfigurationObj.Order_Packing_Slip_Pdf_Template_Id == 17)) // NORFLO Packing
                 {
@@ -298,7 +298,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             }
 
             // Apply appropriate margins for Norflo templates to show complete header
-            bool isNorfloOffer = (model.ReportType == 14 && systemConfigurationObj.Offer_Report_Pdf_Template_File_Id == 13); // NORFLO Offer
+            bool isNorfloOffer = ((model.ReportType == 14 || model.ReportType == 22) && systemConfigurationObj.Offer_Report_Pdf_Template_File_Id == 13); // NORFLO Offer
             bool isNorfloOrder = (model.ReportType == 1 && systemConfigurationObj.Order_Confirmation_Pdf_Template_File_Id == 17); // NORFLO Order
             bool isNorfloPacking = (model.ReportType == 6 && systemConfigurationObj.Order_Packing_Slip_Pdf_Template_Id == 17); // NORFLO Packing
 
@@ -613,6 +613,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             headerString = headerString.Replace("{{payload_customer_contactname}}", $"{contact?.FirstName} {contact?.LastName}".Trim());
             headerString = headerString.Replace("{{payload_projectleader_name}}", projectLeader?.Name ?? "");
             headerString = headerString.Replace("{{payload_deliverytermname}}", deliveryTerm?.Name ?? "");
+            headerString = headerString.Replace("{{payload_deliveryterm}}", order?.DeliveryTerm ?? "");
 
             // Additional placeholders for order header template
             headerString = headerString.Replace("{{payload_orderproject_number}}", project?.Number.ToString() ?? "");
