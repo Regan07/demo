@@ -114,7 +114,7 @@
                   <span style="float: right">:</span>
                   {{lang_confirmationReport_deliveryTerms}}
                 </th>
-                <td width="60%" class="text-left pl-3">{{payload_deliverytermname}}</td>
+                <td width="60%" class="text-left pl-3">{{payload_deliveryterm}}</td>
               </tr>
               <tr>
                 <th width="40%" class="dashed-border">
