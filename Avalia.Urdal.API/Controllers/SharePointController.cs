@@ -1,7 +1,10 @@
 ﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.BLL.Models;
+using Avalia.Urdal.API.Services;
+using Avalia.Urdal.API.Services.HangfireJobs;
 using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.BLL.Models;
+using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -9,17 +12,16 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using Newtonsoft.Json;
 using Microsoft.Extensions.Configuration;
+using Microsoft.IdentityModel.Tokens;
+using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Net.Http.Headers;
 using System.Threading.Tasks;
-using Avalia.Urdal.API.Services;
 using static MsgReader.Outlook.Storage;
-using Microsoft.IdentityModel.Tokens;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -37,6 +39,10 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IAuthServices _authServices;
         private readonly IConfiguration _configuration;
         private int userId = 0;
+        private readonly IConnectionStringProvider _connectionStringProvider;
+        private readonly IDBBackgroundActionsManager _backgroundActionsManager;
+        private readonly ILoggerManager _logger;
+        private readonly ISmtpConfiguration _smtpConfiguration;
 
         public SharePointController(ISharePointGraphServices sharePointGraphServices,
             IModuleFolderServices moduleFolderServices,
@@ -44,7 +50,11 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<SharePointSetting> sharepointSettingRepository,
             ISpireDocServices spireDocServices,
             IConfiguration configuration,
-            IAuthServices authServices)
+            IAuthServices authServices,
+            IConnectionStringProvider connectionStringProvider,
+            IDBBackgroundActionsManager backgroundActionsManager,
+            ILoggerManager logger,
+            ISmtpConfiguration smtpConfiguration)
         {
             _moduleFolderServices = moduleFolderServices;
             _sharePointGraphServices = sharePointGraphServices;
@@ -54,6 +64,10 @@ namespace Avalia.Urdal.API.Controllers
             _authServices = authServices;
             _configuration = configuration;
             userId = _authServices.GetUserId();
+            _connectionStringProvider = connectionStringProvider;
+            _backgroundActionsManager = backgroundActionsManager;
+            _logger = logger;
+            _smtpConfiguration = smtpConfiguration;
 
             //delete temp files older than 1 hr
             CommonHelper.DeleteTempFiles(CommonHelper.GetTempFolderPath(), DateTime.Now.AddHours(-1), null);
@@ -606,9 +620,21 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         string fileName = ContentDispositionHeaderValue.Parse(file.ContentDisposition).FileName.Trim('"');
                         string fullPath = Path.Combine(storagePath, fileName);
+
                         using (var stream = new FileStream(fullPath, FileMode.Create))
                         {
                             await file.CopyToAsync(stream);
+                        }
+
+                        if (CommonHelper.IsValidImageFile(fullPath))
+                        {
+                            var imageHangeFireServices = new ModuleImageHangfireServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _logger, _smtpConfiguration);
+                            ModuleImagesHelper.CompressImageByHeight(fullPath, 1080, 65);
+                            var fileInfo = new FileInfo(fullPath);
+                            if (fileInfo.Length > 1 * 1024 * 1024)
+                            {
+                                fullPath = imageHangeFireServices.CompressImage(fullPath, true);
+                            }
                         }
 
                         uploadedFiles.Add(fullPath);

@@ -1,8 +1,10 @@
 ﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Services;
+using Avalia.Urdal.API.Services.HangfireJobs;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.BLL.Models;
+using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Azure.Storage.Files.Shares;
@@ -11,6 +13,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Configuration;
 using Microsoft.SharePoint.Client.RecordsRepository;
 using Newtonsoft.Json;
 using System;
@@ -30,13 +33,31 @@ namespace Avalia.Urdal.API.Controllers
     {
         private readonly IAzureStorageServices _azureStorageServices;
         private readonly IAzureFolderServices _azureFolderServices;
+        private readonly IConfiguration _configuration;
+        private readonly IConnectionStringProvider _connectionStringProvider;
+        private readonly IDBBackgroundActionsManager _backgroundActionsManager;
+        private readonly ILoggerManager _logger;
+        private readonly ISmtpConfiguration _smtpConfiguration;
+        private readonly IAuthServices _authServices;
 
         public AzureStorageController(
             IAzureStorageServices azureStorageServices,
-            IAzureFolderServices azureFolderServices)
+            IAzureFolderServices azureFolderServices,
+            IConfiguration configuration,
+            IConnectionStringProvider connectionStringProvider,
+            IDBBackgroundActionsManager backgroundActionsManager,
+            ILoggerManager logger,
+            ISmtpConfiguration smtpConfiguration,
+            IAuthServices authServices)
         {
             _azureStorageServices = azureStorageServices;
             _azureFolderServices = azureFolderServices;
+            _configuration = configuration;
+            _connectionStringProvider = connectionStringProvider;
+            _backgroundActionsManager = backgroundActionsManager;
+            _logger = logger;
+            _smtpConfiguration = smtpConfiguration;
+            _authServices = authServices;
         }
 
         [HttpPost]
@@ -292,6 +313,17 @@ namespace Avalia.Urdal.API.Controllers
                         using (var stream = new FileStream(fullPath, FileMode.Create))
                         {
                             await file.CopyToAsync(stream);
+                        }
+
+                        if (CommonHelper.IsValidImageFile(fullPath))
+                        {
+                            var imageHangeFireServices = new ModuleImageHangfireServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _logger, _smtpConfiguration);
+                            ModuleImagesHelper.CompressImageByHeight(fullPath, 1080, 65);
+                            var fileInfo = new FileInfo(fullPath);
+                            if (fileInfo.Length > 1 * 1024 * 1024)
+                            {
+                                fullPath = imageHangeFireServices.CompressImage(fullPath, true);
+                            }
                         }
 
                         var uploadedFile = await _azureStorageServices.UploadFile(current_folder_path, fullPath, null);
