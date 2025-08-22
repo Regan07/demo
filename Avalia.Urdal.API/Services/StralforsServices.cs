@@ -384,8 +384,8 @@ namespace Avalia.Urdal.API.Services
                 StralforsPartyName asppn = !string.IsNullOrEmpty(commonSetting.PartyName) ? new StralforsPartyName() { Name = commonSetting.PartyName } : null;
 
                 StralforsPostalAddress asppa = new StralforsPostalAddress();
-                asppa.StreetName = !string.IsNullOrEmpty(commonSetting.StreetName) ? commonSetting.StreetName.Trim() : null;
-                asppa.CityName = !string.IsNullOrEmpty(commonSetting.CityName) ? commonSetting.CityName.Trim() : null;
+                asppa.StreetName = !string.IsNullOrEmpty(commonSetting.StreetName) ? commonSetting.StreetName.Trim() : "NA";
+                asppa.CityName = !string.IsNullOrEmpty(commonSetting.CityName) ? commonSetting.CityName.Trim() : "NA";
                 asppa.PostalZone = !string.IsNullOrEmpty(commonSetting.PostalZone) ? commonSetting.PostalZone.Trim() : null;
                 asppa.Country = new StralforsCountry() { IdentificationCode = "NO" };
 
@@ -440,8 +440,8 @@ namespace Avalia.Urdal.API.Services
                     StralforsPartyName acppn = !string.IsNullOrEmpty(customer.Name) ? new StralforsPartyName() { Name = customer.Name.Trim() } : null;
 
                     StralforsPostalAddress acppa = new StralforsPostalAddress();
-                    acppa.StreetName = !string.IsNullOrEmpty(customerAddress.Address1) ? customerAddress.Address1.Trim() : null;
-                    acppa.CityName = !string.IsNullOrEmpty(customerAddress.City) ? customerAddress.City.Trim() : null;
+                    acppa.StreetName = !string.IsNullOrEmpty(customerAddress.Address1) ? customerAddress.Address1.Trim() : "NA";
+                    acppa.CityName = !string.IsNullOrEmpty(customerAddress.City) ? customerAddress.City.Trim() : "NA";
                     acppa.PostalZone = !string.IsNullOrEmpty(customerAddress.PostCode) ? customerAddress.PostCode.Trim() : null;
                     acppa.Country = new StralforsCountry() { IdentificationCode = "NO" };
 
@@ -472,8 +472,8 @@ namespace Avalia.Urdal.API.Services
                     StralforsPartyName acppn = !string.IsNullOrEmpty(customer.Name) ? new StralforsPartyName() { Name = customer.Name.Trim() } : null;
 
                     StralforsPostalAddress acppa = new StralforsPostalAddress();
-                    acppa.StreetName = !string.IsNullOrEmpty(customer.Address) ? customer.Address.Trim() : null;
-                    acppa.CityName = !string.IsNullOrEmpty(customer.City) ? customer.City.Trim() : null;
+                    acppa.StreetName = !string.IsNullOrEmpty(customer.Address) ? customer.Address.Trim() : "NA";
+                    acppa.CityName = !string.IsNullOrEmpty(customer.City) ? customer.City.Trim() : "NA";
                     acppa.PostalZone = !string.IsNullOrEmpty(customer.PostCode) ? customer.PostCode.Trim() : null;
                     acppa.Country = new StralforsCountry() { IdentificationCode = "NO" };
 

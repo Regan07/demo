@@ -76,6 +76,7 @@ namespace Avalia.Urdal.API.Services
         private readonly int _fetchTripletexRecordsCount = 10000;
         //private TripletexSetting tripletexConfiguration;
         private readonly string _tripletexDateFormat = "yyyy-MM-dd";
+    private static readonly HttpClient _sharedHttpClient = new HttpClient();
 
         public TripletexServices(
             IConfiguration configuration,
@@ -3518,28 +3519,32 @@ namespace Avalia.Urdal.API.Services
             var tripletexConfiguration = await getTripletexConfiguration();
             string url = $"{tripletexConfiguration.Api_Url}/supplierInvoice/{invoiceId}/pdf";
             var token = await GetSessionToken(0);
-            if (string.IsNullOrEmpty(token))
-            {
-                throw new Exception("Tripletex authentication failed!");
-            }
+            if (string.IsNullOrEmpty(token)) throw new Exception("Tripletex authentication failed!");
 
             try
             {
-                using (var httpClient = new HttpClient())
+                var dir = Path.GetDirectoryName(filePath);
+                if (!string.IsNullOrEmpty(dir) && !Directory.Exists(dir)) Directory.CreateDirectory(dir);
+
+                using var request = new HttpRequestMessage(HttpMethod.Get, url);
+                request.Headers.Remove("Authorization");
+                request.Headers.Add("Authorization", $"Basic {token}");
+
+                using var response = await _sharedHttpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead).ConfigureAwait(false);
+                if (!response.IsSuccessStatusCode) return null;
+
+                await using (var responseStream = await response.Content.ReadAsStreamAsync().ConfigureAwait(false))
+                await using (var fs = new FileStream(filePath, FileMode.Create, FileAccess.Write, FileShare.None, 128 * 1024, FileOptions.Asynchronous | FileOptions.SequentialScan))
                 {
-                    httpClient.DefaultRequestHeaders.Add("Authorization", $"Basic {token}");
-                    byte[] bytes = await httpClient.GetByteArrayAsync(url);
-                    await System.IO.File.WriteAllBytesAsync(filePath, bytes);
-                    System.IO.Path.GetFileName(filePath);
+                    await responseStream.CopyToAsync(fs).ConfigureAwait(false);
                 }
+                return filePath;
             }
-            catch
+            catch (Exception ex)
             {
+                _logger?.LogError($"DownloadSupplierInoicePdf failed for invoice {invoiceId}: {ex.Message}");
                 return null;
             }
-
-
-            return filePath;
         }
 
         private async Task<List<T>> getRecordsFromTripletex<T>(string token, string url, int from, int count, List<T> records, string additionalQueryParams = null)

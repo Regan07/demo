@@ -9,6 +9,7 @@ using Azure.Storage.Blobs;
 using Azure.Storage.Blobs.Models;
 using Azure.Storage.Files.Shares.Models;
 using Azure.Storage.Files.Shares;
+using Azure.Storage; // for StorageTransferOptions
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Options;
 using Microsoft.Graph;
@@ -35,6 +36,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IAzureStorageFailureTracker _failureTracker;
         private readonly ILoggerManager _logger;
         private string _domain = string.Empty;
+            private static readonly Regex Base64ImageRegex = new Regex(@"data:image/(?<type>[^;]+);base64,(?<data>[A-Za-z0-9+/=]+)", RegexOptions.Compiled | RegexOptions.IgnoreCase);
         public AzureBlobServices(IConfiguration configuration,
                                  IConnectionStringProvider connectionStringProvider,
                                  IDBBackgroundActionsManager backgroundActionsManager,
@@ -115,7 +117,7 @@ namespace Avalia.Urdal.API.Services
 
         #endregion
 
-        public async Task<string> UploadFile(string filePath, int? expiresInDays = null) // fileName should be guid
+    public async Task<string> UploadFile(string filePath, int? expiresInDays = null) // fileName should be guid
         {
             var retryAttempts = _configuration.GetValue<int>("AzureStorage:RetryAttempts", 3);
             var retryDelay = _configuration.GetValue<int>("AzureStorage:RetryDelaySeconds", 5);
@@ -149,9 +151,23 @@ namespace Avalia.Urdal.API.Services
                         };*/
 
 
-                        using FileStream fs = System.IO.File.OpenRead(filePath);
+                        using FileStream fs = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.Read, 128 * 1024, FileOptions.SequentialScan | FileOptions.Asynchronous);
                         BlobClient blobClient = new BlobClient(_azureSetting.ConnectionString, containerName, Path.GetFileName(filePath));
-                        await blobClient.UploadAsync(fs, true);
+
+                        var headers = new BlobHttpHeaders
+                        {
+                            ContentType = GetContentType(filePath),
+                            ContentDisposition = "inline"
+                        };
+                        await blobClient.UploadAsync(fs, new BlobUploadOptions
+                        {
+                            HttpHeaders = headers,
+                            TransferOptions = new StorageTransferOptions
+                            {
+                                InitialTransferSize = 256 * 1024,
+                                MaximumTransferSize = 4 * 1024 * 1024
+                            }
+                        });
 
                         
                         if (expiresInDays != null && expiresInDays > 0)
@@ -253,27 +269,54 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<string> ReplaceBase64ImagesByBlobUrl(string htmlContent)
         {
-            if (string.IsNullOrEmpty(htmlContent))
-            {
-                htmlContent = string.Empty;
-            }
+            if (string.IsNullOrEmpty(htmlContent)) return string.Empty;
+            if (!htmlContent.Contains("data:image/", StringComparison.OrdinalIgnoreCase)) return htmlContent; // fast path
 
-            var base64Regex = new Regex(@"data:image/(?<type>[^;]+);base64,(?<data>[^""]+)");
-            // Match base64 images in the HTML content
-            var matches = base64Regex.Matches(htmlContent);
-            if (matches.Any())
+            var matches = Base64ImageRegex.Matches(htmlContent);
+            if (matches.Count == 0) return htmlContent;
+
+            var sb = new System.Text.StringBuilder(htmlContent.Length + 256);
+            int lastIndex = 0;
+            foreach (Match match in matches)
             {
-                foreach (Match match in matches)
+                if (!match.Success) continue;
+                if (match.Index > lastIndex)
                 {
-                    string imageUrl = await UploadFileFromBase64(match.ToString());
-                    if (!string.IsNullOrEmpty(imageUrl))
-                    {
-                        htmlContent = htmlContent.Replace(match.Value, imageUrl);
-                    }
+                    sb.Append(htmlContent, lastIndex, match.Index - lastIndex);
                 }
+                string replacement = match.Value;
+                try
+                {
+                    string url = await UploadFileFromBase64(match.Value);
+                    if (!string.IsNullOrWhiteSpace(url)) replacement = url;
+                }
+                catch (Exception ex)
+                {
+                    _logger?.LogWarn($"Failed to upload inline image: {ex.Message}");
+                }
+                sb.Append(replacement);
+                lastIndex = match.Index + match.Length;
             }
+            if (lastIndex < htmlContent.Length)
+            {
+                sb.Append(htmlContent, lastIndex, htmlContent.Length - lastIndex);
+            }
+            return sb.ToString();
+        }
 
-            return htmlContent;
+        private static string GetContentType(string filePath)
+        {
+            var ext = Path.GetExtension(filePath).ToLowerInvariant();
+            return ext switch
+            {
+                ".jpg" => "image/jpeg",
+                ".jpeg" => "image/jpeg",
+                ".png" => "image/png",
+                ".gif" => "image/gif",
+                ".bmp" => "image/bmp",
+                ".webp" => "image/webp",
+                _ => "application/octet-stream"
+            };
         }
 
     }

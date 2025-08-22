@@ -182,7 +182,7 @@ BEGIN
                     AND ([OrderOverview].Is_Excluded_From_Invoice is null OR [OrderOverview].Is_Excluded_From_Invoice = 0))
                 ) AS Total_UninvoicedRows_Count,
 
-            (SELECT ISNULL(SUM(Sum_Ex_Vat), 0) FROM [OrderOverview] 
+            (SELECT SUM(ISNULL(Sum_Ex_Vat, 0)) FROM [OrderOverview] 
                 WHERE Order_Id = [Order].Id 
                 AND (([OrderOverview].Is_Excluded is null OR [OrderOverview].Is_Excluded = 0) 
                 AND ([OrderOverview].Is_Excluded_From_Invoice is null OR [OrderOverview].Is_Excluded_From_Invoice = 0))
@@ -190,7 +190,7 @@ BEGIN
                 AND ([OrderOverview].PackageId is null OR [OrderOverview].PackageId = 0) 
                 AND ([OrderOverview].MainPackageId is null OR [OrderOverview].MainPackageId = 0)) AS Total_Ex_Vat,
             
-            (SELECT ISNULL(SUM(DB), 0) FROM [OrderOverview] 
+            (SELECT SUM(ISNULL(DB, 0)) FROM [OrderOverview] 
                 WHERE Order_Id = [Order].Id 
                 AND (([OrderOverview].Is_Excluded is null OR [OrderOverview].Is_Excluded = 0) 
                 AND ([OrderOverview].Is_Excluded_From_Invoice is null OR [OrderOverview].Is_Excluded_From_Invoice = 0))
@@ -198,7 +198,7 @@ BEGIN
                 AND ([OrderOverview].PackageId is null OR [OrderOverview].PackageId = 0) 
                 AND ([OrderOverview].MainPackageId is null OR [OrderOverview].MainPackageId = 0)) AS Total_DB,
             
-            (SELECT ISNULL(SUM(Price), 0) FROM [OrderOverview] 
+            (SELECT SUM(ISNULL(Price, 0)) FROM [OrderOverview] 
                 WHERE Order_Id = [Order].Id
                 AND (([OrderOverview].Is_Excluded is null OR [OrderOverview].Is_Excluded = 0) 
                 AND ([OrderOverview].Is_Excluded_From_Invoice is null OR [OrderOverview].Is_Excluded_From_Invoice = 0))
@@ -206,7 +206,7 @@ BEGIN
                 AND ([OrderOverview].PackageId is null OR [OrderOverview].PackageId = 0) 
                 AND ([OrderOverview].MainPackageId is null OR [OrderOverview].MainPackageId = 0)) AS Total_Incl_Vat,
             
-            (SELECT ISNULL(SUM(Cost), 0) FROM [OrderOverview] 
+            (SELECT SUM(ISNULL(Cost, 0)) FROM [OrderOverview] 
                 WHERE Order_Id = [Order].Id 
                 AND (([OrderOverview].Is_Excluded is null OR [OrderOverview].Is_Excluded = 0) 
                 AND ([OrderOverview].Is_Excluded_From_Invoice is null OR [OrderOverview].Is_Excluded_From_Invoice = 0))
@@ -214,7 +214,7 @@ BEGIN
                 AND ([OrderOverview].PackageId is null OR [OrderOverview].PackageId = 0) 
                 AND ([OrderOverview].MainPackageId is null OR [OrderOverview].MainPackageId = 0)) AS Total_Cost,
             
-            (SELECT ISNULL(SUM(Cost), 0) FROM [OrderOverview] 
+            (SELECT SUM(ISNULL(Cost, 0)) FROM [OrderOverview] 
                 WHERE Order_Id = [Order].Id
                 AND (([OrderOverview].Is_Excluded is null OR [OrderOverview].Is_Excluded = 0) 
                 AND ([OrderOverview].Is_Excluded_From_Invoice is null OR [OrderOverview].Is_Excluded_From_Invoice = 0))
@@ -226,8 +226,8 @@ BEGIN
             -- Calculate Total_DG (Gross Margin %)
             (SELECT 
                 CASE 
-                    WHEN ISNULL(SUM(Sum_Ex_Vat), 0) = 0 THEN 0
-                    ELSE (ISNULL(SUM(DB), 0) * 100) / ISNULL(SUM(Sum_Ex_Vat), 1)
+                    WHEN SUM(ISNULL(Sum_Ex_Vat, 0)) = 0 THEN 0
+                    ELSE (SUM(ISNULL(DB, 0)) * 100) / SUM(ISNULL(Sum_Ex_Vat, 1))
                 END
             FROM [OrderOverview] 
             WHERE Order_Id = [Order].Id 
@@ -772,7 +772,7 @@ BEGIN
                 AND ([OrderOverview].Is_Excluded_From_Invoice is null OR [OrderOverview].Is_Excluded_From_Invoice = 0))
         ),
         target.Total_Ex_Vat = (
-            SELECT ISNULL(SUM(Sum_Ex_Vat), 0) 
+            SELECT SUM(ISNULL(Sum_Ex_Vat, 0)) 
             FROM [OrderOverview] 
             WHERE Order_Id = target.OrderId 
                 AND (([OrderOverview].Is_Excluded is null OR [OrderOverview].Is_Excluded = 0) 
@@ -782,7 +782,7 @@ BEGIN
                 AND ([OrderOverview].MainPackageId is null OR [OrderOverview].MainPackageId = 0)
         ),
         target.Total_DB = (
-            SELECT ISNULL(SUM(DB), 0) 
+            SELECT SUM(ISNULL(DB, 0)) 
             FROM [OrderOverview] 
             WHERE Order_Id = target.OrderId 
                 AND (([OrderOverview].Is_Excluded is null OR [OrderOverview].Is_Excluded = 0) 
@@ -792,7 +792,7 @@ BEGIN
                 AND ([OrderOverview].MainPackageId is null OR [OrderOverview].MainPackageId = 0)
         ),
         target.Total_Incl_Vat = (
-            SELECT ISNULL(SUM(Price), 0) 
+            SELECT SUM(ISNULL(Price, 0)) 
             FROM [OrderOverview] 
             WHERE Order_Id = target.OrderId
                 AND (([OrderOverview].Is_Excluded is null OR [OrderOverview].Is_Excluded = 0) 
@@ -802,7 +802,7 @@ BEGIN
                 AND ([OrderOverview].MainPackageId is null OR [OrderOverview].MainPackageId = 0)
         ),
         target.Total_Cost = (
-            SELECT ISNULL(SUM(Cost), 0) 
+            SELECT SUM(ISNULL(Cost, 0)) 
             FROM [OrderOverview] 
             WHERE Order_Id = target.OrderId 
                 AND (([OrderOverview].Is_Excluded is null OR [OrderOverview].Is_Excluded = 0) 
@@ -812,7 +812,7 @@ BEGIN
                 AND ([OrderOverview].MainPackageId is null OR [OrderOverview].MainPackageId = 0)
         ),
         target.Total_Invoiced_Cost = (
-            SELECT ISNULL(SUM(Cost), 0) 
+            SELECT SUM(ISNULL(Cost, 0)) 
             FROM [OrderOverview] 
             WHERE Order_Id = target.OrderId
                 AND (([OrderOverview].Is_Excluded is null OR [OrderOverview].Is_Excluded = 0) 

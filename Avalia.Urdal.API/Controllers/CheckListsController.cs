@@ -1314,6 +1314,8 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBProcedureRepository dBProcedureRepository,
             ChecklistPaginationRequest paginationRequest)
         {
+            paginationRequest.rowsPerPage = -1; // added for export all checklists
+
             var parameters = await _checklistServices.ConstructPaginateParameters(paginationRequest);
             var checklists = await dBProcedureRepository.PaginateModuleChecklists(parameters);
             

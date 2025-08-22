@@ -951,6 +951,8 @@ namespace Avalia.Urdal.API.Controllers
 
                     await _dbRepository.Delete(inspection);
 
+                    await _inspectionChecklistRepository.DeleteMultiple(x => x.Inspection_Id == inspection.Id);
+
                     await _inspectionServices.UpdateOrderEquipmentRelation(inspection, true);
 
                 }

@@ -130,7 +130,17 @@ BEGIN
 	'
 
 	SET @CommonSearchQuery_2 = N'
-				(@orderlistType != ''user'' OR (@orderlistType = ''user'' AND IsUserIncluded = 1))
+				(@responsibleid = '''' 
+					OR Responsible_Id IN (SELECT value FROM OPENJSON(@responsibleid))
+					OR (Participant IS NOT NULL AND ISJSON(Participant) = 1 
+						AND (SELECT COUNT(*) 
+							FROM (SELECT value FROM OPENJSON(@responsibleid)
+								INTERSECT 
+								SELECT value FROM OPENJSON(Participant)
+							) AS common_values) > 0)
+				)
+				-- 20233 my order should return only ongoing (stateId: 2) orders
+				AND (@orderlistType != ''user'' OR (@orderlistType = ''user'' AND IsUserIncluded = 1))
 				AND (@orderlistType != ''my_order'' OR (@orderlistType = ''my_order'' AND IsMyOrder = 1))
 				AND (@orderlistType != ''unassigned'' OR (@orderlistType = ''unassigned'' AND Status = 1))
 				AND (
@@ -170,6 +180,8 @@ BEGIN
 			OrderPaginationView.ProjectAddress_Zip,
 			OrderPaginationView.OurReference_Name,
 			OrderPaginationView.Status_Name,
+			OrderPaginationView.Responsible_Id,
+			OrderPaginationView.Participant,
 			OrderPaginationView.Status_Color,
 			-- Calculate user-specific fields at runtime using @user_id parameter
 			IIF((@user_id = OrderPaginationView.Responsible_Id)

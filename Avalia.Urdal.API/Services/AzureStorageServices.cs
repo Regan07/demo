@@ -11,6 +11,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Buffers;
 using System.Security.Cryptography.X509Certificates;
 using System.Threading.Tasks;
 using Microsoft.Graph;
@@ -493,31 +494,37 @@ namespace Avalia.Urdal.API.Services
                         throw new Exception("Azure folder not found");
                     }
 
-                    long length = new System.IO.FileInfo(filePath).Length;
-                    if (length < 4 * 1024)
+                    const int singleRangeThreshold = 256 * 1024; // 256 KB
+                    ShareDirectoryClient shareDirectoryClient = new ShareDirectoryClient(setting.ConnectionString, setting.ShareName, destPath);
+                    CreateDirectoriesIfNotExist(setting, destPath);
+
+                    string fileName = Path.GetFileName(filePath);
+                    ShareFileClient file = shareDirectoryClient.GetFileClient(fileName);
+
+                    // Use streaming FileStream with async-capable handle
+                    using var stream = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.Read, 128 * 1024, FileOptions.SequentialScan | FileOptions.Asynchronous);
+                    long length = stream.Length;
+
+                    if (length == 0)
                     {
-
-                        ShareDirectoryClient shareDirectoryClient = new ShareDirectoryClient(setting.ConnectionString, setting.ShareName, destPath);
-                        // shareDirectoryClient.CreateIfNotExists();
-                        CreateDirectoriesIfNotExist(setting, destPath);
-
-                        // Get a reference to a file and upload it
-                        string fileName = Path.GetFileName(filePath);
-                        ShareFileClient file = shareDirectoryClient.GetFileClient(fileName);
-                        using (FileStream stream = System.IO.File.OpenRead(filePath))
-                        {
-                            file.Create(stream.Length);
-                            file.UploadRange(
-                                new HttpRange(0, stream.Length),
-                                stream);
-                        }
-                        file.SetMetadata(properties);
+                        await file.CreateAsync(0);
+                        await file.SetMetadataAsync(properties);
                         return file;
                     }
-                    else
+
+                    if (length <= singleRangeThreshold)
                     {
-                        return await UploadFileAsChunks(destPath, filePath, properties);
+                        await file.CreateAsync(length);
+                        // Position already 0
+                        await file.UploadRangeAsync(new HttpRange(0, length), stream);
+                        await file.SetMetadataAsync(properties);
+                        return file;
                     }
+
+                    // Fallback to chunked upload for larger files
+                    // Close current stream before chunk helper re-opens (scope ends here)
+                    stream.Close();
+                    return await UploadFileAsChunks(destPath, filePath, properties);
                 }
                 catch (Exception ex)
                 {
@@ -574,30 +581,32 @@ namespace Avalia.Urdal.API.Services
                 using (FileStream stream = System.IO.File.OpenRead(filePath))
                 {
                     file.Create(stream.Length);
-                    int blockSize = 1 * 1024;
-                    long offset = 0;//Define http range offset
-                    BinaryReader reader = new BinaryReader(stream);
-                    while (true)
+
+                    // Use a larger chunk size (e.g., 256 KB) for better throughput; Azure Files allows up to 4 MiB per range.
+                    const int chunkSize = 256 * 1024; // 256 KB
+                    byte[] buffer = ArrayPool<byte>.Shared.Rent(chunkSize);
+                    long offset = 0;
+                    try
                     {
-                        byte[] buffer = reader.ReadBytes(blockSize);
-                        if (buffer.Length == 0)
-                            break;
-
-                        MemoryStream uploadChunk = new MemoryStream();
-                        uploadChunk.Write(buffer, 0, buffer.Length);
-                        uploadChunk.Position = 0;
-
-                        HttpRange httpRange = new HttpRange(offset, buffer.Length);
-                        var resp = file.UploadRange(httpRange, uploadChunk);
-                        offset += buffer.Length;//Shift the offset by number of bytes already written
+                        int bytesRead;
+                        while ((bytesRead = stream.Read(buffer, 0, chunkSize)) > 0)
+                        {
+                            // Wrap existing buffer segment without copying.
+                            using var uploadChunk = new MemoryStream(buffer, 0, bytesRead, writable: false);
+                            var httpRange = new HttpRange(offset, bytesRead);
+                            file.UploadRange(httpRange, uploadChunk);
+                            offset += bytesRead;
+                        }
                     }
-
-                    reader.Close();
+                    finally
+                    {
+                        ArrayPool<byte>.Shared.Return(buffer);
+                    }
                 }
 
                 return file;
             }
-            catch (Exception ex)
+                catch (Exception)
             {
                 return null;
             }

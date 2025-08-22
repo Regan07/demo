@@ -323,8 +323,9 @@ namespace Avalia.Urdal.API.Controllers
             string responsible = string.Empty;
             if (paginationRequest.ResponsibleId != null && paginationRequest.ResponsibleId.Any())
             {
-                responsible = string.Join(",", paginationRequest.ResponsibleId);
+                responsible = JsonConvert.SerializeObject(paginationRequest.ResponsibleId);
             }
+            parameters.Add("@responsibleid", responsible);
 
 
             string type = string.Empty;
