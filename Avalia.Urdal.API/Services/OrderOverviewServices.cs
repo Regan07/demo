@@ -3003,8 +3003,9 @@ namespace Avalia.Urdal.API.Services
 
                     if (orderObj != null && orderObj.IsFixedPriceOrder == true && obj.IsFixedPriceRow == true)
                     {
+                        var fixedPriceRows = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderObj.Id && x.IsFixedPriceRow != null && (bool)x.IsFixedPriceRow);
                         // make this order as not fixed price order!
-                        orderObj.IsFixedPriceOrder = false;
+                        orderObj.IsFixedPriceOrder = fixedPriceRows != null && fixedPriceRows.Any();
                         await _ordersRepository.Update(orderObj);
                     }
                 }
@@ -3385,6 +3386,7 @@ namespace Avalia.Urdal.API.Services
                             {
                                 orderOverview = new OrderOverview();
                                 orderOverview.AddToFixedPriceRow = hour.AddToFixedPriceRow;
+                                orderOverview.PackageId = hour.PackageId;
                                 orderOverview.Order_Id = hour.Order_Id ?? 0;
                                 orderOverview.Entry_Id = hour.Id;
                                 orderOverview.Product_Id = hour.Work_Id;
@@ -3626,6 +3628,7 @@ namespace Avalia.Urdal.API.Services
                             else if (hour.IsAddedToOverview != null && (bool)hour.IsAddedToOverview)
                             {
                                 orderOverview.AddToFixedPriceRow = hour.AddToFixedPriceRow;
+                                orderOverview.PackageId = hour.PackageId;
                                 orderOverview.Created_On = hour.Start_Date;
                                 orderOverview.Created_By = hour.User_Id;
                                 orderOverview.Modified_On = DateTime.Now;
