@@ -162,7 +162,7 @@ BEGIN
 			OrderPaginationView.Buildings
 			FROM (SELECT * FROM (SELECT *, ROW_NUMBER() OVER (ORDER BY ' + QUOTENAME(@sortcolumn) + N' ' + @sortOrder + N') AS RowNum FROM ( SELECT
             OrderPaginationView.OrderId as Id,
-            OrderPaginationView.Number,
+            TRY_CAST(OrderPaginationView.Number AS INT) as Number,
             OrderPaginationView.Name,
 			OrderPaginationView.CustomerId,
 			OrderPaginationView.CustomerName,
