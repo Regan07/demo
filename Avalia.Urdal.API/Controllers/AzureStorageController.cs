@@ -571,33 +571,25 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     try
                     {
+                        // Always call CompressImageByHeight - it handles all scenarios optimally:
+                        // - Large images: Resizes to 1080px + compresses
+                        // - Small images: Only fixes orientation + compresses (no resize)
+                        // - All images: Handles EXIF orientation properly
+                        ModuleImagesHelper.CompressImageByHeight(tempFilePath, 1080, 75);
+
                         var fileInfo = new FileInfo(tempFilePath);
-                        long originalSize = fileInfo.Length;
-                        // Check if image needs resizing by dimensions first
-                        bool needsDimensionCompression = false;
-                        using (var img = System.Drawing.Image.FromFile(tempFilePath))
+
+                        // Only use the more aggressive CompressImage if still too large
+                        // (This should be rare now since CompressImageByHeight is very effective)
+                        if (fileInfo.Length > 1 * 1024 * 1024) // 1MB
                         {
-                            if (img.Height > 1080)
-                            {
-                                needsDimensionCompression = true;
-                            }
-                        }
-                        if (needsDimensionCompression)
-                        {
-                            // Resize dimensions first with conservative quality
-                            ModuleImagesHelper.CompressImageByHeight(tempFilePath, 1080, 75);
-                            fileInfo = new FileInfo(tempFilePath); // Update file info after resizing
-                        }
-                        // Then check if still needs file size compression
-                        if (fileInfo.Length > 1.5 * 1024 * 1024) // 1.5MB
-                        {
-                            // Only apply size compression if still too large after dimension compression
-                            ModuleImagesHelper.CompressImage(tempFilePath, (int)(1.5 * 1024 * 1024));
+                            // Apply additional size-based compression
+                            ModuleImagesHelper.CompressImage(tempFilePath, (int)(1 * 1024 * 1024));
                         }
                     }
                     catch (Exception compressionEx)
                     {
-
+                        // Handle compression errors
                     }
                 }
 
