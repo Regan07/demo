@@ -181,12 +181,14 @@ BEGIN
 			OrderPaginationView.LastSmsSent,
 			OrderPaginationView.LastMailSent,
 			OrderPaginationView.CustomerWantServiceContract,
-			OrderPaginationView.ServiceContractMonth
+			OrderPaginationView.ServiceContractMonth,
+			OrderStatusList.IsRemovedFromOrderList AS Status_IsRemovedFromOrderList
 			
             FROM OrderPaginationView
 			-- Join to get user-specific status information
 			LEFT JOIN #CurrentUserOrdersWithResponsibleInfo as ResponsibleStatus ON ResponsibleStatus.OrderId = OrderPaginationView.OrderId
 			LEFT JOIN #CurrentUserOrdersWithParticipantInfo as CurrentUserParticipantStatus ON CurrentUserParticipantStatus.OrderId = OrderPaginationView.OrderId
+			LEFT JOIN OrderStatusList ON OrderStatusList.Status = OrderPaginationView.Status
 			-- Join to Order table to get Participant field for count calculation
 			LEFT JOIN [Order] o ON o.Id = OrderPaginationView.OrderId
 				WHERE
@@ -274,6 +276,7 @@ BEGIN
 								)
 						)
 					AND (@latestbookingstatus = '''' OR (LatestBookingStatus in (SELECT value FROM OPENJSON(@latestbookingstatus))))  -- booking status filter (multiple)
+					AND (Status_IsRemovedFromOrderList IS NULL OR Status_IsRemovedFromOrderList = 0)
 			) AS OrderRecords_2
 			WHERE RowNum BETWEEN (@offset + 1) AND (@limit + @offset)
 			'
