@@ -90,11 +90,13 @@ BEGIN
 			(select COUNT(*) FROM SplitString(SUBSTRING(o.Participant, 2, LEN(o.Participant) - 2), ',')) AS ParticipantCount,
 			OrderPaginationView.ResponsibleFilter,
 			OrderPaginationView.Status,
-			OrderPaginationView.LatestBookingStatus
+			OrderPaginationView.LatestBookingStatus,
+			OrderStatusList.IsRemovedFromOrderList
 		FROM OrderPaginationView
 		-- Join to get user-specific status information
 		LEFT JOIN #CurrentUserOrdersWithResponsibleInfo as ResponsibleStatus ON ResponsibleStatus.OrderId = OrderPaginationView.OrderId
 		LEFT JOIN #CurrentUserOrdersWithParticipantInfo as CurrentUserParticipantStatus ON CurrentUserParticipantStatus.OrderId = OrderPaginationView.OrderId
+		LEFT JOIN OrderStatusList ON OrderStatusList.Status = OrderPaginationView.Status
 		-- Join to Order table to get Participant field for count calculation
 		LEFT JOIN [Order] o ON o.Id = OrderPaginationView.OrderId
 		WHERE
@@ -184,6 +186,7 @@ BEGIN
 				)
 			)
 			AND (@latestbookingstatus = '' OR (OrderPaginationView.LatestBookingStatus in (SELECT value FROM OPENJSON(@latestbookingstatus))))  -- booking status filter (multiple)
+			AND (OrderStatusList.IsRemovedFromOrderList IS NULL OR OrderStatusList.IsRemovedFromOrderList = 0)
 		) AS OrderRecords
 		
 
