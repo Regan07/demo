@@ -502,6 +502,11 @@ namespace Avalia.Urdal.API.Services
                 invoice.BuyerCustomerParty = bcp;
 
                 // PaymentMeans
+                string financialAccountId = null;
+                if (!string.IsNullOrEmpty(commonSettingForInvoiceDetail.Financial_Payment_Identifier))
+                {
+                    financialAccountId = Regex.Replace(commonSettingForInvoiceDetail.Financial_Payment_Identifier.Trim().Replace(" ", ""), @"\D", "");
+                }
                 StralforsPaymentMean pm = new StralforsPaymentMean();
                 pm.PaymentId = paymentAutoCode ?? null;
                 pm.PaymentMeansCode = paymentCode;
@@ -511,7 +516,7 @@ namespace Avalia.Urdal.API.Services
                     Id = new StralforsId()
                     {
                         SchemeId = "BBAN",
-                        Value = !string.IsNullOrEmpty(commonSettingForInvoiceDetail.Financial_Payment_Identifier) ? commonSettingForInvoiceDetail.Financial_Payment_Identifier.Trim().Replace(" ", "") : null
+                        Value = financialAccountId
                     },
                     FinancialInstitutionBranch = new StralforsFinancialInstitutionBranch()
                     {
@@ -1172,6 +1177,14 @@ namespace Avalia.Urdal.API.Services
             mailBodyModel.Action = "invoice_send_invoice";
             mailBodyModel.Module = (int)ModuleIdConstants.INVOICE;
             string body = await _defaultMailContentServices.GetBodyContent(mailBodyModel, true);
+            if (!string.IsNullOrEmpty(body))
+            {
+                body = body.Trim();
+            }
+            if (string.IsNullOrEmpty(body))
+            {
+                body = "<p>Hei,</p><p>Her er faktura for {Invoice_Date}</p><p>Må betales før: {Due_Date}</p>";
+            }
 
             MailContentGetModel mailSignatureModel = new MailContentGetModel();
             mailSignatureModel.Action = Constants.STANDARD_FOOTER;

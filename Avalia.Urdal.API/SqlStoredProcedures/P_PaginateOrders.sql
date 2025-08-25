@@ -95,7 +95,7 @@ BEGIN
 					(SELECT *, ROW_NUMBER() OVER (ORDER BY ' + QUOTENAME(@sortcolumn) + N' ' + @sortOrder + N') AS RowNum FROM 
 						(SELECT
             OrderPaginationView.OrderId as Id,
-            OrderPaginationView.Number,
+            TRY_CAST(OrderPaginationView.Number AS INT) as Number,
             OrderPaginationView.Name,
 			OrderPaginationView.CustomerId,
 			OrderPaginationView.CustomerName,
@@ -183,7 +183,8 @@ BEGIN
 			OrderPaginationView.LastMailSent,
 			OrderStatusList.IsRemovedFromOrderList AS Status_IsRemovedFromOrderList,
 			OrderPaginationView.CustomerWantServiceContract,
-			OrderPaginationView.ServiceContractMonth
+			OrderPaginationView.ServiceContractMonth,
+			OrderStatusList.IsRemovedFromOrderList AS Status_IsRemovedFromOrderList
 			
             FROM OrderPaginationView
 			-- Join to get user-specific status information

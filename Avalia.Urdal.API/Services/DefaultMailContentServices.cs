@@ -42,7 +42,7 @@ namespace Avalia.Urdal.API.Services
             if (defaultMailContent != null)
             {
                 string footerPlaceholder = "{" + Constants.STANDARD_FOOTER + "}";
-                body = defaultMailContent.Content;
+                body = defaultMailContent.Content ?? string.Empty;
                 if (obj.Action == "order_service_report_with_checklists")
                 {
                     var serviceReportWithChecklistDownloadPlaceholeder = "{ServiceReportWithChecklistDownloadLink}";
