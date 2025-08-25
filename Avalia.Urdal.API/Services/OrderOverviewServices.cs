@@ -3098,6 +3098,16 @@ namespace Avalia.Urdal.API.Services
                         orderObj.IsFixedPriceOrder = fixedPriceRows != null && fixedPriceRows.Any();
                         await _ordersRepository.Update(orderObj);
                     }
+
+                    // Delete packageid in hours
+                    if (obj.IsFixedPriceRow == true)
+                    {
+                        var orderHours = await _hoursRepository.GetMultiple(x => x.Order_Id == orderObj.Id);
+                        orderHours = orderHours.Where(x => x.PackageId == obj.Id).ToList();
+                        var parameters = new Dictionary<string, object>();
+                        parameters.Add("packageid", null);
+                        await _hoursRepository.UpdateMultiple(orderHours.ToList(), parameters);
+                    }
                 }
 
                 await removeReferencesFromRespectiveSupplierOrderItems(deletedLines);
