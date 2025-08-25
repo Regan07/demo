@@ -137,6 +137,11 @@ namespace Avalia.Urdal.API.Helpers
                 result = true;
             }
             scaleImage = null;
+            if (bytes != null)
+            {
+                try { Array.Clear(bytes, 0, bytes.Length); } catch { }
+                bytes = null;
+            }
 
             return result;
         }
@@ -156,6 +161,12 @@ namespace Avalia.Urdal.API.Helpers
             {
                 image = Image.FromStream(ms);
                 image.Save(targetPath);
+            }
+            image = null;
+            if (data != null)
+            {
+                try { Array.Clear(data, 0, data.Length); } catch { }
+                data = null;
             }
 
             return targetPath;

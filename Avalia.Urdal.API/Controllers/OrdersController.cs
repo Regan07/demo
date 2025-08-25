@@ -3454,6 +3454,11 @@ namespace Avalia.Urdal.API.Controllers
             var requestStream = request.GetRequestStream();
             requestStream.Write(zpl, 0, zpl.Length);
             requestStream.Close();
+            if (zpl != null)
+            {
+                try { Array.Clear(zpl, 0, zpl.Length); } catch { }
+                zpl = null;
+            }
 
             try
             {

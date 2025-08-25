@@ -40,6 +40,7 @@ using System.Linq;
 using Avalia.Urdal.API.Middlewares;
 using System.Reflection;
 using Avalia.Urdal.API.Services.Ticketing;
+using System.Net.Http;
 
 namespace Avalia.Urdal.API
 {
@@ -272,6 +273,41 @@ namespace Avalia.Urdal.API
             services.RegisterAppServices();
 
             services.AddHealthChecks();
+
+            // HttpClientFactory: Tripletex named client
+            // Note: BaseAddress is NOT set here because Tripletex base URL can vary per-tenant and is read from DB
+            // inside TripletexServices. We still centralize timeouts/headers/handlers and always send absolute URIs.
+            services.AddHttpClient("Tripletex", client =>
+            {
+                client.Timeout = TimeSpan.FromSeconds(100);
+                client.DefaultRequestHeaders.AcceptEncoding.ParseAdd("gzip, deflate");
+                client.DefaultRequestHeaders.Accept.ParseAdd("application/json");
+            })
+            .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
+            {
+                AutomaticDecompression = System.Net.DecompressionMethods.GZip | System.Net.DecompressionMethods.Deflate,
+                PooledConnectionLifetime = TimeSpan.FromMinutes(10),
+                PooledConnectionIdleTimeout = TimeSpan.FromMinutes(2),
+                MaxConnectionsPerServer = 80,
+                ConnectTimeout = TimeSpan.FromSeconds(50)
+            });
+
+            // HttpClientFactory: DigiQuip named client (separate pool and tuning)
+            // BaseAddress not set; service sends absolute URLs from settings
+            services.AddHttpClient("DigiQuip", client =>
+            {
+                client.Timeout = TimeSpan.FromSeconds(100);
+                client.DefaultRequestHeaders.AcceptEncoding.ParseAdd("gzip, deflate");
+                client.DefaultRequestHeaders.Accept.ParseAdd("application/json");
+            })
+            .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
+            {
+                AutomaticDecompression = System.Net.DecompressionMethods.GZip | System.Net.DecompressionMethods.Deflate,
+                PooledConnectionLifetime = TimeSpan.FromMinutes(10),
+                PooledConnectionIdleTimeout = TimeSpan.FromMinutes(2),
+                MaxConnectionsPerServer = 50,
+                ConnectTimeout = TimeSpan.FromSeconds(50)
+            });
 
             //configure spire
             string spireLicenseKey = File.ReadAllText(Path.Combine(Directory.GetCurrentDirectory(), "SpireLicenseKey.txt"));

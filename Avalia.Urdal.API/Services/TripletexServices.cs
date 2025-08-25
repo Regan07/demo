@@ -76,6 +76,7 @@ namespace Avalia.Urdal.API.Services
         private readonly int _fetchTripletexRecordsCount = 10000;
         //private TripletexSetting tripletexConfiguration;
         private readonly string _tripletexDateFormat = "yyyy-MM-dd";
+    private readonly IHttpClientFactory _httpClientFactory;
     private static readonly HttpClient _sharedHttpClient = new HttpClient();
 
         public TripletexServices(
@@ -113,7 +114,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<OrderIntegrationReference> orderIntegrationReferenceRepository,
             //     IOrderServices orderServices,
             //  IAdminDBRepository<Tenant> adminTenantRepository,
-            ILoggerManager logger)
+            ILoggerManager logger,
+            IHttpClientFactory httpClientFactory)
         {
             _configuration = configuration;
             _connectionStringProvider = connectionStringProvider;
@@ -151,6 +153,7 @@ namespace Avalia.Urdal.API.Services
             _dBProcedureRepository = dBProcedureRepository;
             //   _orderServices = orderServices;
             _logger = logger;
+            _httpClientFactory = httpClientFactory;
 
         }
 
@@ -198,6 +201,7 @@ namespace Avalia.Urdal.API.Services
             _departmentRepository = new DBRepository<Department>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _orderStatusListRepository = new DBRepository<OrderStatusList>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _orderIntegrationReferenceRepository = new DBRepository<OrderIntegrationReference>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _httpClientFactory = null; // fallback to shared client when constructed manually
         }
 
         public async Task<TripletexSetting> getTripletexConfiguration()
@@ -544,11 +548,11 @@ namespace Avalia.Urdal.API.Services
         {
             TripletexCustomer tripletexCustomer = null;
 
-            HttpClient httpClient = new HttpClient();
-            httpClient.DefaultRequestHeaders.Add("Authorization", $"Basic {authToken}");
-
-            var response = await httpClient.GetAsync(url);
-            var contents = await response.Content.ReadAsStringAsync();
+            var client = _httpClientFactory?.CreateClient("Tripletex") ?? _sharedHttpClient;
+            using var request = new HttpRequestMessage(HttpMethod.Get, url);
+            request.Headers.Authorization = new AuthenticationHeaderValue("Basic", authToken);
+            using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead).ConfigureAwait(false);
+            string contents = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
 
             if (response.IsSuccessStatusCode)
             {
@@ -3530,7 +3534,8 @@ namespace Avalia.Urdal.API.Services
                 request.Headers.Remove("Authorization");
                 request.Headers.Add("Authorization", $"Basic {token}");
 
-                using var response = await _sharedHttpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead).ConfigureAwait(false);
+                var client = _httpClientFactory?.CreateClient("Tripletex") ?? _sharedHttpClient;
+                using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead).ConfigureAwait(false);
                 if (!response.IsSuccessStatusCode) return null;
 
                 await using (var responseStream = await response.Content.ReadAsStreamAsync().ConfigureAwait(false))
@@ -3591,18 +3596,26 @@ namespace Avalia.Urdal.API.Services
             string parameters = $"consumerToken={tripletexConfiguration.Consumer_Token}&employeeToken={tripletexConfiguration.Employee_Token}&expirationDate=" + sessionValidTill.ToString("yyyy-MM-dd");
 
             string authUrl = tripletexConfiguration.Api_Url + "/token/session/:create?" + parameters;
-            var uploadRequest = WebRequest.Create(authUrl);
-            uploadRequest.Method = "PUT";
-
-            // Upload the file.
-            uploadRequest.ContentType = "application/json";
-            var uploadStream = uploadRequest.GetRequestStream();
-
-            var uploadResponse = uploadRequest.GetResponse();
-            var uploadSerializer = new DataContractJsonSerializer(typeof(TripletexSessionResponseWrapper));
-            var uploadInfo = (TripletexSessionResponseWrapper)uploadSerializer.ReadObject(uploadResponse.GetResponseStream());
-            // Once the file is uploaded it can be used in object creation.
-            uploadStream.Close();
+            var client = _httpClientFactory?.CreateClient("Tripletex") ?? _sharedHttpClient;
+            TripletexSessionResponseWrapper uploadInfo = null;
+            using (var req = new HttpRequestMessage(HttpMethod.Put, authUrl))
+            {
+                req.Content = new StringContent("{}", Encoding.UTF8, "application/json");
+                using var res = await client.SendAsync(req).ConfigureAwait(false);
+                res.EnsureSuccessStatusCode();
+                var json = await res.Content.ReadAsStringAsync().ConfigureAwait(false);
+                uploadInfo = JsonConvert.DeserializeObject<TripletexSessionResponseWrapper>(json);
+            }
+            if (uploadInfo != null && uploadInfo.value != null)
+            {
+                string strToConvert = $"{userId}:{uploadInfo.value.token}";
+                string convertedStr = CommonHelper.Base64Encode(strToConvert);
+                token = convertedStr;
+            }
+            else
+            {
+                throw new Exception("Tripletex session token response invalid");
+            }
 
             if (uploadInfo != null && uploadInfo.value != null)
             {
@@ -3632,17 +3645,15 @@ namespace Avalia.Urdal.API.Services
         {
             try
             {
-                HttpWebRequest request = (HttpWebRequest)WebRequest.Create(url);
+                var client = _httpClientFactory?.CreateClient("Tripletex") ?? _sharedHttpClient;
+                using var request = new HttpRequestMessage(HttpMethod.Get, url);
                 if (!string.IsNullOrEmpty(authToken))
-                {
-                    request.Headers.Add("Authorization", $"Basic {authToken}");
-                }
-                using (HttpWebResponse response = (HttpWebResponse)request.GetResponse())
-                using (Stream stream = response.GetResponseStream())
-                using (StreamReader reader = new StreamReader(stream))
-                {
-                    return await reader.ReadToEndAsync();
-                }
+                    request.Headers.Authorization = new AuthenticationHeaderValue("Basic", authToken);
+                using var response = await client.SendAsync(request).ConfigureAwait(false);
+                var content = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
+                if (!response.IsSuccessStatusCode)
+                    throw new WebException(content);
+                return content;
             }
             catch (WebException ex)
             {
@@ -3689,32 +3700,18 @@ namespace Avalia.Urdal.API.Services
         {
             try
             {
-                var request = (HttpWebRequest)WebRequest.Create(url);
-
-                string formDataStr = JsonConvert.SerializeObject(formData);
-                var data = Encoding.UTF8.GetBytes(formDataStr);
-
-                request.Method = "POST";
-                if (isPut)
+                var client = _httpClientFactory?.CreateClient("Tripletex") ?? _sharedHttpClient;
+                string body = JsonConvert.SerializeObject(formData);
+                using var request = new HttpRequestMessage(isPut ? HttpMethod.Put : HttpMethod.Post, url)
                 {
-                    request.Method = "PUT";
-                }
-                request.ContentType = "application/json";
-                request.ContentLength = data.Length;
+                    Content = new StringContent(body, Encoding.UTF8, "application/json")
+                };
                 if (!string.IsNullOrEmpty(authToken))
-                {
-                    request.Headers.Add("Authorization", $"Basic {authToken}");
-                }
-
-                using (var stream = request.GetRequestStream())
-                {
-                    stream.Write(data, 0, data.Length);
-                }
-
-                var responseAsync = await request.GetResponseAsync();
-                var response = (HttpWebResponse)responseAsync;
-
-                var responseString = await new StreamReader(response.GetResponseStream()).ReadToEndAsync();
+                    request.Headers.Authorization = new AuthenticationHeaderValue("Basic", authToken);
+                using var response = await client.SendAsync(request).ConfigureAwait(false);
+                var responseString = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
+                if (!response.IsSuccessStatusCode)
+                    throw new WebException(responseString);
                 return responseString;
             }
             catch (WebException ex)
@@ -3767,19 +3764,15 @@ namespace Avalia.Urdal.API.Services
         {
             try
             {
-
-                HttpWebRequest request = (HttpWebRequest)WebRequest.Create(url);
-                request.Method = "DELETE";
+                var client = _httpClientFactory?.CreateClient("Tripletex") ?? _sharedHttpClient;
+                using var request = new HttpRequestMessage(HttpMethod.Delete, url);
                 if (!string.IsNullOrEmpty(authToken))
-                {
-                    request.Headers.Add("Authorization", $"Basic {authToken}");
-                }
-                using (HttpWebResponse response = (HttpWebResponse)request.GetResponse())
-                using (Stream stream = response.GetResponseStream())
-                using (StreamReader reader = new StreamReader(stream))
-                {
-                    return await reader.ReadToEndAsync();
-                }
+                    request.Headers.Authorization = new AuthenticationHeaderValue("Basic", authToken);
+                using var response = await client.SendAsync(request).ConfigureAwait(false);
+                var content = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
+                if (!response.IsSuccessStatusCode)
+                    throw new WebException(content);
+                return content;
             }
             catch (WebException ex)
             {
