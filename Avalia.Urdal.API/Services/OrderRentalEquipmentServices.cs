@@ -185,8 +185,8 @@ namespace Avalia.Urdal.API.Services
             var productObj = allProducts.FirstOrDefault(x => x.Id == product.ProductId);
             if (productObj != null)
             {
-                rentalProduct.ProductNumber = productObj.Number;
-                rentalProduct.ProductName = productObj.Name;
+                rentalProduct.ProductNumber = string.IsNullOrEmpty(rentalProduct.ProductNumber) ? productObj.Number : rentalProduct.ProductNumber;
+                rentalProduct.ProductName = string.IsNullOrEmpty(rentalProduct.ProductName) ? productObj.Name : rentalProduct.ProductName;
 
                 if (productObj.SalesPrice != null)
                 {

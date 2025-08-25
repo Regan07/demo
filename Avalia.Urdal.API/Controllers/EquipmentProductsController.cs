@@ -24,9 +24,12 @@ namespace Avalia.Urdal.API.Controllers
     {
 
         private readonly IDBRepository<EquipmentProduct> _commonManipulations;
-        public EquipmentProductsController(IDBRepository<EquipmentProduct> commonManipulations)
+        private readonly IDBRepository<Product> _productManipulations;
+        public EquipmentProductsController(IDBRepository<EquipmentProduct> commonManipulations,
+            IDBRepository<Product> productManipulations)
         {
             _commonManipulations = commonManipulations;
+            _productManipulations = productManipulations;
         }
 
         [HttpGet]
@@ -80,6 +83,12 @@ namespace Avalia.Urdal.API.Controllers
         private async Task<EquipmentProduct> createEquipmentProduct(EquipmentProductWithInsurance obj)
         {
             var insuranceRow = CommonHelper.Clone<EquipmentProduct>(obj);
+            var product = await _productManipulations.GetById(obj.ProductId);
+            if (product != null)
+            {
+                obj.ProductName = product.Name;
+                obj.ProductNumber = product.Number;
+            }
             var newObj = await _commonManipulations.Add(obj);
 
             if (obj.InsuranceProduct_Id != null && obj.InsuranceProduct_Id > 0)
@@ -93,6 +102,12 @@ namespace Avalia.Urdal.API.Controllers
                 insuranceRow.ProductId = obj.InsuranceProduct_Id ?? 0;
                 insuranceRow.InsuranceValue = obj.InsuranceProduct_Value;
                 insuranceRow.InsuranceCostType = obj.InsuranceProduct_CostType;
+                var insuranceProduct = await _productManipulations.GetById(insuranceRow.ProductId);
+                if (insuranceProduct != null)
+                {
+                    insuranceRow.ProductName = insuranceProduct.Name;
+                    insuranceRow.ProductNumber = insuranceProduct.Number;
+                }
 
                 if (string.IsNullOrEmpty(insuranceRow.InsuranceCostType))
                 {

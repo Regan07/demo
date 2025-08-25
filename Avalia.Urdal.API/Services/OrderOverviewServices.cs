@@ -4084,8 +4084,8 @@ namespace Avalia.Urdal.API.Services
                             {
                                 orderProduct.Qty = (decimal)((orderObj.EndDate.Value.Date - orderObj.StartDate.Value.Date).TotalDays + 1);
 
-                                orderProduct.ProductNumber = productObj.Number;
-                                orderProduct.Product_Text = $"({orderObj.StartDate.Value.ToString("dd.MM")}-{orderObj.EndDate.Value.ToString("dd.MM")}) {productObj.Name}";
+                                orderProduct.ProductNumber = equipmentProduct.ProductNumber ?? productObj.Number;
+                                orderProduct.Product_Text = $"({orderObj.StartDate.Value.ToString("dd.MM")}-{orderObj.EndDate.Value.ToString("dd.MM")}) {equipmentProduct.ProductName ?? productObj.Name}";
                             }
                             if (productObj.InsuranceRate != null && productObj.InsuranceRate > 0)
                             {
@@ -4100,6 +4100,8 @@ namespace Avalia.Urdal.API.Services
                         else
                         {
                             orderProduct.Qty = equipmentProduct.Qty ?? 0;
+                            orderProduct.ProductNumber = equipmentProduct.ProductNumber ?? productObj.Number;
+                            orderProduct.Product_Text = equipmentProduct.ProductName ?? productObj.Name;
                         }
 
                         orderProduct.Comments = equipmentProduct.Comments;

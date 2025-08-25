@@ -1093,6 +1093,9 @@ namespace Avalia.Urdal.DAL.Models
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? InsuranceValue { get; set; }
         public virtual int? ParentId { get; set; }
+
+        public virtual string ProductNumber { get; set; }
+        public virtual string ProductName { get; set; }
     }
 
     /// <summary>
