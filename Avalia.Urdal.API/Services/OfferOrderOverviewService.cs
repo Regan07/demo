@@ -1920,6 +1920,9 @@ namespace Avalia.Urdal.API.Services
                         offerProduct.UserId = userId;
                         offerProduct.Supplier_Id = productObj.Supplier_Id;
                         offerProduct.Qty = equipmentProduct.Qty ?? 0;
+                        offerProduct.Number = equipmentProduct.ProductNumber;
+                        offerProduct.ProductNumber = equipmentProduct.ProductNumber;
+                        offerProduct.Product_Text = equipmentProduct.ProductName;
 
                         offerProduct = await getProductEarningAndDiscount(offerProduct);
 
