@@ -243,6 +243,7 @@ BEGIN
 
 		EquipmentPaginationView.Unit_Placement,
 		EquipmentPaginationView.Swl,
+		EquipmentPaginationView.Model_Details,
 
 		EquipmentPaginationView.IsServiceAgreement,
 		EquipmentPaginationView.AirVolume_Supply,
@@ -424,6 +425,7 @@ BEGIN
 		InspectionDate,
         IsServiceAgreement,
 		Swl,
+		Model_Details,
         -- IsChecklistCreated,
         AvailableForRental,
         Pnr,
@@ -556,6 +558,7 @@ BEGIN
 
 				InspectionDate,
 				Swl,
+				Model_Details,
                 IsServiceAgreement,
                 Building_Name,
                 Building_Zip,
@@ -621,6 +624,7 @@ BEGIN
                 OR Building_Zip LIKE ''%''+@search+''%''
                 OR Pnr LIKE ''%''+@search+''%''
                 OR Swl LIKE ''%''+@search+''%''
+                OR Model_Details LIKE ''%''+@search+''%''
                 OR Building_City LIKE ''%''+@search+''%''
                 OR Customer_Name LIKE ''%''+@search+''%''
                 OR Location LIKE ''%''+@search+''%''
