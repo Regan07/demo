@@ -222,6 +222,10 @@ BEGIN
 		EquipmentPaginationView.RentalPercentage,
 	    EquipmentPaginationView.AnsweredMessage,
 
+		EquipmentPaginationView.Unit_Placement,
+		EquipmentPaginationView.Swl,
+		EquipmentPaginationView.Model_Details,
+
         EquipmentPaginationView.CalculatedNextVisitDate AS Next_Visit, -- Equipment.CalculatedNextVisitDate AS Next_Visit,
         EquipmentPaginationView.Responsible_Id, -- Equipment.Responsible_Id,
 
@@ -354,7 +358,12 @@ BEGIN
         EquipmentStatusId,
         EquipmentStatus,
         Hours_Per_Visit,
-        Category_Name,
+
+		Unit_Placement,
+		Swl,
+		Model_Details,
+        
+		Category_Name,
         Building_Name,
         Building_Zip,
         Building_Id,
@@ -413,6 +422,9 @@ BEGIN
                 Machine,
                 Comment,
 				Info,
+				Unit_Placement,
+				Swl,
+				Model_Details,
                 Refrigerant_Name,
                 Customer_Id,
                 Customer_Name,
@@ -459,6 +471,8 @@ BEGIN
                 OR Building_Name LIKE '%'+@search+'%'
                 OR Building_Zip LIKE '%'+@search+'%'
                 OR Pnr LIKE '%'+@search+'%'
+				OR Swl LIKE '%'+@search+'%'
+                OR Model_Details LIKE '%'+@search+'%'
                 OR Building_City LIKE '%'+@search+'%'
                 OR Customer_Name LIKE '%'+@search+'%'
                 OR Customer_Email LIKE '%'+@search+'%'

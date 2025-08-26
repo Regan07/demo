@@ -3098,6 +3098,16 @@ namespace Avalia.Urdal.API.Services
                         orderObj.IsFixedPriceOrder = fixedPriceRows != null && fixedPriceRows.Any();
                         await _ordersRepository.Update(orderObj);
                     }
+
+                    // Delete packageid in hours
+                    if (obj.IsFixedPriceRow == true)
+                    {
+                        var orderHours = await _hoursRepository.GetMultiple(x => x.Order_Id == orderObj.Id);
+                        orderHours = orderHours.Where(x => x.PackageId == obj.Id).ToList();
+                        var parameters = new Dictionary<string, object>();
+                        parameters.Add("packageid", null);
+                        await _hoursRepository.UpdateMultiple(orderHours.ToList(), parameters);
+                    }
                 }
 
                 await removeReferencesFromRespectiveSupplierOrderItems(deletedLines);
@@ -4209,8 +4219,8 @@ namespace Avalia.Urdal.API.Services
                             {
                                 orderProduct.Qty = (decimal)((orderObj.EndDate.Value.Date - orderObj.StartDate.Value.Date).TotalDays + 1);
 
-                                orderProduct.ProductNumber = productObj.Number;
-                                orderProduct.Product_Text = $"({orderObj.StartDate.Value.ToString("dd.MM")}-{orderObj.EndDate.Value.ToString("dd.MM")}) {productObj.Name}";
+                                orderProduct.ProductNumber = equipmentProduct.ProductNumber ?? productObj.Number;
+                                orderProduct.Product_Text = $"({orderObj.StartDate.Value.ToString("dd.MM")}-{orderObj.EndDate.Value.ToString("dd.MM")}) {equipmentProduct.ProductName ?? productObj.Name}";
                             }
                             if (productObj.InsuranceRate != null && productObj.InsuranceRate > 0)
                             {
@@ -4225,6 +4235,8 @@ namespace Avalia.Urdal.API.Services
                         else
                         {
                             orderProduct.Qty = equipmentProduct.Qty ?? 0;
+                            orderProduct.ProductNumber = equipmentProduct.ProductNumber ?? productObj.Number;
+                            orderProduct.Product_Text = equipmentProduct.ProductName ?? productObj.Name;
                         }
 
                         orderProduct.Comments = equipmentProduct.Comments;

@@ -163,7 +163,7 @@ namespace Avalia.Urdal.API.Services
                 {
                     if (model.WarehouseIds != null && model.WarehouseIds.Any())
                     {
-                        productWarehouseLocations = allDefaultWarehouseLocations.Where(x => model.WarehouseIds.Contains(x.WarehouseId));
+                        productWarehouseLocations = productWarehouseLocations.Where(x => model.WarehouseIds.Contains(x.WarehouseId));
                     }
 
                     if (productWarehouseLocations != null && productWarehouseLocations.Any())
