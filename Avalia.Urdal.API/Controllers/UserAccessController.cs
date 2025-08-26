@@ -66,8 +66,9 @@ namespace Avalia.Urdal.API.Controllers
 
                         if (uniMicroConfigurationObj != null && !string.IsNullOrEmpty(uniMicroConfigurationObj.RefreshToken))
                         {
-                            //
-                        } else
+                            // result.Add(Integrations.UNIMICRO, "Unimicro setting tokens expired"); // for testing added
+                        }
+                        else
                         {
                             result.Add(Integrations.UNIMICRO, "Unimicro setting tokens expired");
                         }
