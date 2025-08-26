@@ -350,30 +350,27 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<Equipment> eqiupmentRepository,
             int id, int module_id, string sortOrder, string sortColumn)
         {
-            SharePointMultiItemsAndFields result = new SharePointMultiItemsAndFields();
+            List<string> relatedRecordFolderIds = new List<string>();
             switch (module_id)
             {
                 case (int)ModuleIdConstants.CUSTOMER:
                     {
                         var customerObj = await customerRepository.GetById(id);
-                        if (customerObj != null && !string.IsNullOrEmpty(customerObj.SharePoint_Id))
+                        if (customerObj != null)
                         {
-                            List<string> equipmentdSpIds = new List<string>();
                             var equipments = await eqiupmentRepository.GetMultiple(x => !string.IsNullOrEmpty(x.SharePoint_Id) && x.Customer_Id != null && x.Customer_Id == customerObj.Id);
                             if (equipments != null && equipments.Any())
                             {
-                                equipmentdSpIds = equipments.Select(x => x.SharePoint_Id).ToList();
+                                relatedRecordFolderIds = equipments.Select(x => x.SharePoint_Id).ToList();
                             }
-                            result.SharePointMultiFolderItems = await _sharePointGraphServices.GetMultiFoldersItems(customerObj.SharePoint_Id, equipmentdSpIds, sortColumn, sortOrder);
                         }
                     }
                     break;
                 case (int)ModuleIdConstants.ORDER:
                     {
                         var orderObj = await orderRepository.GetById(id);
-                        if (orderObj != null && !string.IsNullOrEmpty(orderObj.SharePoint_Id))
+                        if (orderObj != null)
                         {
-                            List<string> equipmentdSpIds = new List<string>();
                             var relatedEquipments = await orderEquipmentRepository.GetMultiple(x => x.Order_Id == orderObj.Id);
                             if (relatedEquipments != null && relatedEquipments.Any())
                             {
@@ -381,19 +378,17 @@ namespace Avalia.Urdal.API.Controllers
                                 var equipments = await eqiupmentRepository.GetMultiple(x => !string.IsNullOrEmpty(x.SharePoint_Id) && equipmentIds.Contains(x.Id));
                                 if (equipments != null && equipments.Any())
                                 {
-                                    equipmentdSpIds = equipments.Select(x => x.SharePoint_Id).ToList();
+                                    relatedRecordFolderIds = equipments.Select(x => x.SharePoint_Id).ToList();
                                 }
                             }
-                            result.SharePointMultiFolderItems = await _sharePointGraphServices.GetMultiFoldersItems(orderObj.SharePoint_Id, equipmentdSpIds, sortColumn, sortOrder);
                         }
                     }
                     break;
                 case (int)ModuleIdConstants.OFFER:
                     {
                         var offerObj = await offerRepository.GetById(id);
-                        if (offerObj != null && !string.IsNullOrEmpty(offerObj.SharePoint_Id))
+                        if (offerObj != null)
                         {
-                            List<string> equipmentdSpIds = new List<string>();
                             var relatedEquipments = await offerEquipmentRepository.GetMultiple(x => x.Offer_Id == offerObj.Id);
                             if (relatedEquipments != null && relatedEquipments.Any())
                             {
@@ -401,14 +396,30 @@ namespace Avalia.Urdal.API.Controllers
                                 var equipments = await eqiupmentRepository.GetMultiple(x => !string.IsNullOrEmpty(x.SharePoint_Id) && equipmentIds.Contains(x.Id));
                                 if (equipments != null && equipments.Any())
                                 {
-                                    equipmentdSpIds = equipments.Select(x => x.SharePoint_Id).ToList();
+                                    relatedRecordFolderIds = equipments.Select(x => x.SharePoint_Id).ToList();
                                 }
                             }
-                            result.SharePointMultiFolderItems = await _sharePointGraphServices.GetMultiFoldersItems(offerObj.SharePoint_Id, equipmentdSpIds, sortColumn, sortOrder);
                         }
                     }
                     break;
             }
+
+            //
+            var multipleFolderItems = new List<SharePointFolderItems>();
+            if (relatedRecordFolderIds != null && relatedRecordFolderIds.Any())
+            {
+                multipleFolderItems = await _sharePointGraphServices.GetMultipleFoldersItems(relatedRecordFolderIds, sortColumn, sortOrder);
+            }
+            //
+            SharePointMultiItemsAndFields result = new SharePointMultiItemsAndFields()
+            {
+                SharePointMultiFolderItems = new SharePointMultiFolderItems()
+                {
+                    ParentFolderItems = new List<SharePointItem>(),
+                    ChildrenFolderItems = multipleFolderItems
+                }
+            };
+
             return result;
         }
 
