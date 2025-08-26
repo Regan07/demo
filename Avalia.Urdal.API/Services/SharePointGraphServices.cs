@@ -17,6 +17,8 @@ using System.Threading.Tasks;
 using Avalia.Urdal.DAL;
 using Microsoft.CodeAnalysis;
 using Microsoft.Extensions.DependencyInjection;
+using Constants = Avalia.Urdal.BLL.Models.Constants;
+using Microsoft.Extensions.Configuration;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -34,6 +36,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<ModuleAttachmentFile> _moduleAttachmentFileRepository;
         private readonly IDBRepository<InvoiceAttachmentFile> _invoiceAttachmentFileRepository;
         private readonly IServiceScopeFactory _serviceScopeFactory;
+        private readonly IConfiguration _configuration;
 
 
         private string _field_Name = "FileLeafRef";
@@ -49,7 +52,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<OfferAttachmentFile> offerAttachmentFileRepository,
             IDBRepository<ModuleAttachmentFile> moduleAttachmentFileRepository,
             IDBRepository<InvoiceAttachmentFile> invoiceAttachmentFileRepository,
-            IServiceScopeFactory serviceScopeFactory
+            IServiceScopeFactory serviceScopeFactory,
+            IConfiguration configuration
             )
         {
             _logger = logger;
@@ -64,6 +68,7 @@ namespace Avalia.Urdal.API.Services
             _moduleAttachmentFileRepository = moduleAttachmentFileRepository;
             _invoiceAttachmentFileRepository = invoiceAttachmentFileRepository;
             _serviceScopeFactory = serviceScopeFactory;
+            _configuration = configuration;
         }
 
         private async Task<SharePointInitializeModel> initialize()
@@ -931,6 +936,16 @@ namespace Avalia.Urdal.API.Services
 
             }
             return sharePointDocuments;
+        }
+
+        public string GetAttachmentsTempLocation()
+        {
+            string storagePath = Path.Combine(_configuration["FilesStorageLocation"], _authServices.GetDomain(), Constants.ATTACHMENT_SHAREPOINT);
+            if (!System.IO.Directory.Exists(storagePath))
+            {
+                System.IO.Directory.CreateDirectory(storagePath);
+            }
+            return storagePath;
         }
 
         private async Task<DriveItem> uploadSmallFile(string parent_id, string filePath)

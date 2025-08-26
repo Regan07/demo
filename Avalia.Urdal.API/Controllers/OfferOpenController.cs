@@ -25,22 +25,28 @@ namespace Avalia.Urdal.API.Controllers
     public class OfferOpenController : ControllerBase
     {
         private readonly IAdminDBRepository<Tenant> _adminDBRepository;
+        private readonly IAdminDBRepository<SharePointCredential> _sharePointCredentialRepository;
         private readonly IConfiguration _configuration;
         private readonly IConnectionStringProvider _connectionStringProvider;
         private readonly IDBBackgroundActionsManager _backgroundActionsManager;
         private readonly ISmtpConfiguration _smtpConfiguration;
+        private readonly IGraphAPIConfiguration _graphAPIConfiguration;
         public OfferOpenController(
             IAdminDBRepository<Tenant> adminDBRepository,
+            IAdminDBRepository<SharePointCredential> sharePointCredentialRepository,
             IConfiguration configuration,
             IConnectionStringProvider connectionStringProvider,
             IDBBackgroundActionsManager backgroundActionsManager,
-            ISmtpConfiguration smtpConfiguration)
+            ISmtpConfiguration smtpConfiguration,
+            IGraphAPIConfiguration graphAPIConfiguration)
         {
             _configuration = configuration;
             _connectionStringProvider = connectionStringProvider;
             _backgroundActionsManager = backgroundActionsManager;
             _adminDBRepository = adminDBRepository;
+            _sharePointCredentialRepository = sharePointCredentialRepository;
             _smtpConfiguration = smtpConfiguration;
+            _graphAPIConfiguration = graphAPIConfiguration;
         }
 
         [HttpPost]
@@ -299,6 +305,9 @@ namespace Avalia.Urdal.API.Controllers
                 var smtpMailboxServices = new SmtpMailboxServices(_smtpConfiguration, _configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
                 var smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
+
+              //  ISharePointTokenServices _sharePointTokenServices = new SharePointTokenServices(tenant, _configuration, _connectionStringProvider, _backgroundActionsManager, _graphAPIConfiguration, _sharePointCredentialRepository);
+              //  IMailServices mailServices = new MailServices()
 
                 var mailId = await MailSender.SendMailByApiKey(_smtpConfiguration, smtpConfiguration.From, new System.Collections.Generic.List<string> { userObj.Email }, null, null, offerNumber, body, null);
             }

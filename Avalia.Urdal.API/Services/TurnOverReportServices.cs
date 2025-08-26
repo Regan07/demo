@@ -48,84 +48,86 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<List<TurnOverReportPerYearForDashboard>> GetOverallTurnoverResult(bool forDashboard, TurnoverRequestModel model)
         {
-            var result = new List<TurnOverReportPerYearForDashboard>();
-            var invoices = new List<Invoice>();
+            return new List<TurnOverReportPerYearForDashboard>();
 
-            if (forDashboard)
-            {
-                var currentYear = DateTime.Now.Year;
-                var year = new List<int>() { currentYear, currentYear - 1, currentYear - 2 };
-                var invoicesList = await _invoiceRepository.GetMultiple(x => x.Invoice_Date != null && year.Contains((x.Invoice_Date.Value.Year)) && x.Status == Constants.INVOICE_STATUS_COMPLETED);
-                invoices = invoicesList.ToList();
-            }
-            else
-            {
-                var allCustomers = await _companyRepository.GetAll();
-                var allPriorities = await _companyPriorityRepository.GetAll();
-                var allIndustries = await _companyIndustryRepository.GetAll();
-                var invoicesList = await _invoiceRepository.GetMultiple(x => x.Invoice_Date != null && x.Invoice_Date >= model.Start && x.Invoice_Date <= model.End && x.Status == Constants.INVOICE_STATUS_COMPLETED);
-                invoices = invoicesList.ToList();
-                if (model.CustomerId != null && model.CustomerId > 0)
-                {
-                    invoices = invoices.Where(x => x.Customer_Id == model.CustomerId).ToList();
-                }
-                if (model.CustomerGroupId != null && model.CustomerGroupId > 0)
-                {
-                    var getAllCustomerIds = allCustomers.Where(x => x.Priority == model.CustomerGroupId).Select(x => x.Id).ToList();
-                    invoices = invoices.Where(x => getAllCustomerIds.Contains(x.Customer_Id ?? 0)).ToList();
-                }
-                if (model.Industry != null && model.Industry > 0)
-                {
-                    var getAllCustomerIds = allCustomers.Where(x => x.Customer_Industry == model.Industry).Select(x => x.Id).ToList();
-                    invoices = invoices.Where(x => getAllCustomerIds.Contains(x.Customer_Id ?? 0)).ToList();
-                }
-            }
+            // var result = new List<TurnOverReportPerYearForDashboard>();
+            // var invoices = new List<Invoice>();
 
-            var invoiceIds = invoices.Select(x => x.Id).ToList();
-            var allInvoiceItems = new List<InvoiceItem>();
-            if (invoiceIds != null)
-            {
-                var list = await _invoiceItemRepository.GetMultiple(x => invoiceIds.Contains(x.Invoice_Id));
-                allInvoiceItems = list.ToList();
-            }
+            // if (forDashboard)
+            // {
+            //     var currentYear = DateTime.Now.Year;
+            //     var year = new List<int>() { currentYear, currentYear - 1, currentYear - 2 };
+            //     var invoicesList = await _invoiceRepository.GetMultiple(x => x.Invoice_Date != null && year.Contains((x.Invoice_Date.Value.Year)) && x.Status == Constants.INVOICE_STATUS_COMPLETED);
+            //     invoices = invoicesList.ToList();
+            // }
+            // else
+            // {
+            //     var allCustomers = await _companyRepository.GetAll();
+            //     var allPriorities = await _companyPriorityRepository.GetAll();
+            //     var allIndustries = await _companyIndustryRepository.GetAll();
+            //     var invoicesList = await _invoiceRepository.GetMultiple(x => x.Invoice_Date != null && x.Invoice_Date >= model.Start && x.Invoice_Date <= model.End && x.Status == Constants.INVOICE_STATUS_COMPLETED);
+            //     invoices = invoicesList.ToList();
+            //     if (model.CustomerId != null && model.CustomerId > 0)
+            //     {
+            //         invoices = invoices.Where(x => x.Customer_Id == model.CustomerId).ToList();
+            //     }
+            //     if (model.CustomerGroupId != null && model.CustomerGroupId > 0)
+            //     {
+            //         var getAllCustomerIds = allCustomers.Where(x => x.Priority == model.CustomerGroupId).Select(x => x.Id).ToList();
+            //         invoices = invoices.Where(x => getAllCustomerIds.Contains(x.Customer_Id ?? 0)).ToList();
+            //     }
+            //     if (model.Industry != null && model.Industry > 0)
+            //     {
+            //         var getAllCustomerIds = allCustomers.Where(x => x.Customer_Industry == model.Industry).Select(x => x.Id).ToList();
+            //         invoices = invoices.Where(x => getAllCustomerIds.Contains(x.Customer_Id ?? 0)).ToList();
+            //     }
+            // }
 
-            var monthList = new List<int>() { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12 };
-            var yearlyGroupedInvoices = invoices.OrderBy(x => x.Invoice_Date).GroupBy(y => y.Invoice_Date.Value.Year).OrderBy(z => z.Key);
+            // var invoiceIds = invoices.Select(x => x.Id).ToList();
+            // var allInvoiceItems = new List<InvoiceItem>();
+            // if (invoiceIds != null)
+            // {
+            //     var list = await _invoiceItemRepository.GetMultiple(x => invoiceIds.Contains(x.Invoice_Id));
+            //     allInvoiceItems = list.ToList();
+            // }
 
-            foreach (var yearlyInvoices in yearlyGroupedInvoices)
-            {
+            // var monthList = new List<int>() { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12 };
+            // var yearlyGroupedInvoices = invoices.OrderBy(x => x.Invoice_Date).GroupBy(y => y.Invoice_Date.Value.Year).OrderBy(z => z.Key);
 
-                var yearTurnoverModel = new TurnOverReportPerYearForDashboard();
-                yearTurnoverModel.ResultsPerMonth = new List<decimal>();
-                yearTurnoverModel.Year = yearlyInvoices.Key;
-                yearTurnoverModel.AverageDG = 0;
-                var yearlyConstructedInvoices = await ConstructInvoiceModel(yearlyInvoices.ToList(), allInvoiceItems.ToList(), new List<CustomerIndustry>(), new List<CustomerPriority>());
-                var yearReportModel = ConstructTurnOverReportModelForReports(yearlyConstructedInvoices);
+            // foreach (var yearlyInvoices in yearlyGroupedInvoices)
+            // {
 
-                // Year calculations
-                yearTurnoverModel.TotalCost = yearReportModel.TotalCost;
-                yearTurnoverModel.TurnOver = yearReportModel.TotalTurnover;
-                yearTurnoverModel.AverageDG = yearReportModel.AverageDG;
+            //     var yearTurnoverModel = new TurnOverReportPerYearForDashboard();
+            //     yearTurnoverModel.ResultsPerMonth = new List<decimal>();
+            //     yearTurnoverModel.Year = yearlyInvoices.Key;
+            //     yearTurnoverModel.AverageDG = 0;
+            //     var yearlyConstructedInvoices = await ConstructInvoiceModel(yearlyInvoices.ToList(), allInvoiceItems.ToList(), new List<CustomerIndustry>(), new List<CustomerPriority>());
+            //     var yearReportModel = ConstructTurnOverReportModelForReports(yearlyConstructedInvoices);
 
-                var monthgrouped = yearlyConstructedInvoices.ToList().GroupBy(y => y.InvoiceDate.Value.Month);
-                foreach (var item in monthList)
-                {
-                    decimal totalMonthTurnOver = 0;
-                    var monthInvoices = monthgrouped.FirstOrDefault(x => x.Key == item)?.ToList();
-                    if (monthInvoices != null)
-                    {
-                        var monthInvoiceReportModel = ConstructTurnOverReportModelForReports(monthInvoices);
-                        // monthly calculations
-                        totalMonthTurnOver = monthInvoiceReportModel.TotalTurnover;
-                    }
-                    yearTurnoverModel.ResultsPerMonth.Add(totalMonthTurnOver);
-                }
+            //     // Year calculations
+            //     yearTurnoverModel.TotalCost = yearReportModel.TotalCost;
+            //     yearTurnoverModel.TurnOver = yearReportModel.TotalTurnover;
+            //     yearTurnoverModel.AverageDG = yearReportModel.AverageDG;
 
-                result.Add(yearTurnoverModel);
+            //     var monthgrouped = yearlyConstructedInvoices.ToList().GroupBy(y => y.InvoiceDate.Value.Month);
+            //     foreach (var item in monthList)
+            //     {
+            //         decimal totalMonthTurnOver = 0;
+            //         var monthInvoices = monthgrouped.FirstOrDefault(x => x.Key == item)?.ToList();
+            //         if (monthInvoices != null)
+            //         {
+            //             var monthInvoiceReportModel = ConstructTurnOverReportModelForReports(monthInvoices);
+            //             // monthly calculations
+            //             totalMonthTurnOver = monthInvoiceReportModel.TotalTurnover;
+            //         }
+            //         yearTurnoverModel.ResultsPerMonth.Add(totalMonthTurnOver);
+            //     }
 
-            }
+            //     result.Add(yearTurnoverModel);
 
-            return result;
+            // }
+
+            // return result;
         }
 
         public async Task<List<TurnOverReportPerYearForCustomerGrouping>> GetOverallTurnoverResultForCustomerGrouping(TurnoverRequestModel model)
