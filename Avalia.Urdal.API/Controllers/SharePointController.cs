@@ -269,101 +269,54 @@ namespace Avalia.Urdal.API.Controllers
             var orderObj = await orderRepository.GetById(id);
             
 
-            if (orderObj != null)
+            if (orderObj != null && !string.IsNullOrEmpty(orderObj.SharePoint_Id))
             {
-                //sync to sharepoint
-                if (string.IsNullOrEmpty(orderObj.SharePoint_Id))
-                {
-                    orderObj = await _moduleFolderServices.SyncOrderFolder(orderObj);
-                    await orderRepository.Update(orderObj);
-                }
-
-                if (!string.IsNullOrEmpty(orderObj.SharePoint_Id))
-                {
-                    List<string> equipmentdSpIds = new List<string>();
-                    var relatedEquipments = await orderEquipmentRepository.GetMultiple(x => x.Order_Id == orderObj.Id);
-                    if (relatedEquipments != null && relatedEquipments.Count() > 0)
-                    {
-                        var equipmentIds = relatedEquipments.Select(x => x.Equipment_Id).ToList();
-                        var equipments = await eqiupmentRepository.GetMultiple(x => !string.IsNullOrEmpty(x.SharePoint_Id) && equipmentIds.Contains(x.Id));
-                        if (equipments != null && equipments.Count() > 0)
-                        {
-                            equipmentdSpIds = equipments.Select(x => x.SharePoint_Id).ToList();
-                        }
-                    }
-                    result.SharePointMultiFolderItems = await _sharePointGraphServices.GetMultiFoldersItems(orderObj.SharePoint_Id, equipmentdSpIds, sortColumn, sortOrder);
-                }
+                List<string> equipmentdSpIds = new List<string>();
+                result.SharePointMultiFolderItems = await _sharePointGraphServices.GetMultiFoldersItems(orderObj.SharePoint_Id, equipmentdSpIds, sortColumn, sortOrder);
             }
 
             result.Fields = await _sharePointGraphServices.GetSelectedFields();
             return result;
         }
 
-        [HttpGet]
-        [Route("get_production_order_documents_and_fields/{id}")]
-        public async Task<ActionResult<SharePointMultiItemsAndFields>> GetProductionOrderDocumentsAndFieldsAsync(
-            [FromServices] IModuleFolderServices sharePointFolderServices,
-            [FromServices] IDBRepository<ProductionOrder> productionOrderRepository,
-            int id, string sortOrder, string sortColumn)
-        {
-            SharePointMultiItemsAndFields result = new SharePointMultiItemsAndFields();
-            var productionObj = await productionOrderRepository.GetById(id);
-            if (productionObj != null)
-            {
-                if (string.IsNullOrEmpty(productionObj.SharePoint_Id))
-                {
-                    productionObj = await sharePointFolderServices.SyncProductionOrder(productionObj);
-                    await productionOrderRepository.Update(productionObj);
-                }
+        //[HttpGet]
+        //[Route("get_production_order_documents_and_fields/{id}")]
+        //public async Task<ActionResult<SharePointMultiItemsAndFields>> GetProductionOrderDocumentsAndFieldsAsync(
+        //    [FromServices] IModuleFolderServices sharePointFolderServices,
+        //    [FromServices] IDBRepository<ProductionOrder> productionOrderRepository,
+        //    int id, string sortOrder, string sortColumn)
+        //{
+        //    SharePointMultiItemsAndFields result = new SharePointMultiItemsAndFields();
+        //    var productionObj = await productionOrderRepository.GetById(id);
+        //    if (productionObj != null && !string.IsNullOrEmpty(productionObj.SharePoint_Id))
+        //    {
+        //        List<string> spIds = new List<string>();
+        //        result.SharePointMultiFolderItems = await _sharePointGraphServices.GetMultiFoldersItems(productionObj.SharePoint_Id, spIds, sortColumn, sortOrder);
 
-                if (!string.IsNullOrEmpty(productionObj.SharePoint_Id))
-                {
-                    List<string> spIds = new List<string>();
-                    result.SharePointMultiFolderItems = await _sharePointGraphServices.GetMultiFoldersItems(productionObj.SharePoint_Id, spIds, sortColumn, sortOrder);
-                }
+        //    }
+        //    result.Fields = await _sharePointGraphServices.GetSelectedFields();
+        //    return result;
+        //}
 
-            }
-            result.Fields = await _sharePointGraphServices.GetSelectedFields();
-            return result;
-        }
+        //[HttpGet]
+        //[Route("get_offer_documents_and_fields/{id}")]
+        //public async Task<ActionResult<SharePointMultiItemsAndFields>> GetOfferDocumentsAndFields(
+        //    [FromServices] IDBRepository<Offer> offerRepository,
+        //    [FromServices] IDBRepository<OfferEquipment> offerEquipmentRepository,
+        //    [FromServices] IDBRepository<Equipment> eqiupmentRepository,
+        //    int id, string sortOrder, string sortColumn)
+        //{
+        //    SharePointMultiItemsAndFields result = new SharePointMultiItemsAndFields();
+        //    var offerObj = await offerRepository.GetById(id);
+        //    if (offerObj != null && !string.IsNullOrEmpty(offerObj.SharePoint_Id))
+        //    {
+        //        List<string> equipmentdSpIds = new List<string>();
+        //        result.SharePointMultiFolderItems = await _sharePointGraphServices.GetMultiFoldersItems(offerObj.SharePoint_Id, equipmentdSpIds, sortColumn, sortOrder);
+        //    }
 
-        [HttpGet]
-        [Route("get_offer_documents_and_fields/{id}")]
-        public async Task<ActionResult<SharePointMultiItemsAndFields>> GetOfferDocumentsAndFields(
-            [FromServices] IDBRepository<Offer> offerRepository,
-            [FromServices] IDBRepository<OfferEquipment> offerEquipmentRepository,
-            [FromServices] IDBRepository<Equipment> eqiupmentRepository,
-            int id, string sortOrder, string sortColumn)
-        {
-            SharePointMultiItemsAndFields result = new SharePointMultiItemsAndFields();
-            var offerObj = await offerRepository.GetById(id);
-            if (offerObj != null)
-            {
-                if (string.IsNullOrEmpty(offerObj.SharePoint_Id))
-                {
-                    offerObj = await _moduleFolderServices.SyncOfferFolder(offerObj);
-                    offerObj = await offerRepository.Update(offerObj);
-                }
-                if (!string.IsNullOrEmpty(offerObj.SharePoint_Id))
-                {
-                    List<string> equipmentdSpIds = new List<string>();
-                    var relatedEquipments = await offerEquipmentRepository.GetMultiple(x => x.Offer_Id == offerObj.Id);
-                    if (relatedEquipments != null && relatedEquipments.Count() > 0)
-                    {
-                        var equipmentIds = relatedEquipments.Select(x => x.Equipment_Id).ToList();
-                        var equipments = await eqiupmentRepository.GetMultiple(x => !string.IsNullOrEmpty(x.SharePoint_Id) && equipmentIds.Contains(x.Id));
-                        if (equipments != null && equipments.Count() > 0)
-                        {
-                            equipmentdSpIds = equipments.Select(x => x.SharePoint_Id).ToList();
-                        }
-                    }
-                    result.SharePointMultiFolderItems = await _sharePointGraphServices.GetMultiFoldersItems(offerObj.SharePoint_Id, equipmentdSpIds, sortColumn, sortOrder);
-                }
-            }
-
-            result.Fields = await _sharePointGraphServices.GetSelectedFields();
-            return result;
-        }
+        //    result.Fields = await _sharePointGraphServices.GetSelectedFields();
+        //    return result;
+        //}
 
         [HttpGet]
         [Route("get_customer_documents_and_fields/{id}")]
@@ -377,14 +330,85 @@ namespace Avalia.Urdal.API.Controllers
             if (customerObj != null && !string.IsNullOrEmpty(customerObj.SharePoint_Id))
             {
                 List<string> equipmentdSpIds = new List<string>();
-                var equipments = await eqiupmentRepository.GetMultiple(x => !string.IsNullOrEmpty(x.SharePoint_Id) && x.Customer_Id != null && x.Customer_Id == customerObj.Id);
-                if (equipments != null && equipments.Count() > 0)
-                {
-                    equipmentdSpIds = equipments.Select(x => x.SharePoint_Id).ToList();
-                }
                 result.SharePointMultiFolderItems = await _sharePointGraphServices.GetMultiFoldersItems(customerObj.SharePoint_Id, equipmentdSpIds, sortColumn, sortOrder);
             }
             result.Fields = await _sharePointGraphServices.GetSelectedFields();
+            return result;
+        }
+
+
+
+
+        [HttpGet]
+        [Route("get_related_record_documents/{module_id}/{id}")]
+        public async Task<ActionResult<SharePointMultiItemsAndFields>> GetRelatedRecordDocuments(
+            [FromServices] IDBRepository<Customer> customerRepository,
+            [FromServices] IDBRepository<Offer> offerRepository,
+            [FromServices] IDBRepository<Order> orderRepository,
+            [FromServices] IDBRepository<OrderEquipment> orderEquipmentRepository,
+            [FromServices] IDBRepository<OfferEquipment> offerEquipmentRepository,
+            [FromServices] IDBRepository<Equipment> eqiupmentRepository,
+            int id, int module_id, string sortOrder, string sortColumn)
+        {
+            SharePointMultiItemsAndFields result = new SharePointMultiItemsAndFields();
+            switch (module_id)
+            {
+                case (int)ModuleIdConstants.CUSTOMER:
+                    {
+                        var customerObj = await customerRepository.GetById(id);
+                        if (customerObj != null && !string.IsNullOrEmpty(customerObj.SharePoint_Id))
+                        {
+                            List<string> equipmentdSpIds = new List<string>();
+                            var equipments = await eqiupmentRepository.GetMultiple(x => !string.IsNullOrEmpty(x.SharePoint_Id) && x.Customer_Id != null && x.Customer_Id == customerObj.Id);
+                            if (equipments != null && equipments.Any())
+                            {
+                                equipmentdSpIds = equipments.Select(x => x.SharePoint_Id).ToList();
+                            }
+                            result.SharePointMultiFolderItems = await _sharePointGraphServices.GetMultiFoldersItems(customerObj.SharePoint_Id, equipmentdSpIds, sortColumn, sortOrder);
+                        }
+                    }
+                    break;
+                case (int)ModuleIdConstants.ORDER:
+                    {
+                        var orderObj = await orderRepository.GetById(id);
+                        if (orderObj != null && !string.IsNullOrEmpty(orderObj.SharePoint_Id))
+                        {
+                            List<string> equipmentdSpIds = new List<string>();
+                            var relatedEquipments = await orderEquipmentRepository.GetMultiple(x => x.Order_Id == orderObj.Id);
+                            if (relatedEquipments != null && relatedEquipments.Any())
+                            {
+                                var equipmentIds = relatedEquipments.Select(x => x.Equipment_Id).ToList();
+                                var equipments = await eqiupmentRepository.GetMultiple(x => !string.IsNullOrEmpty(x.SharePoint_Id) && equipmentIds.Contains(x.Id));
+                                if (equipments != null && equipments.Any())
+                                {
+                                    equipmentdSpIds = equipments.Select(x => x.SharePoint_Id).ToList();
+                                }
+                            }
+                            result.SharePointMultiFolderItems = await _sharePointGraphServices.GetMultiFoldersItems(orderObj.SharePoint_Id, equipmentdSpIds, sortColumn, sortOrder);
+                        }
+                    }
+                    break;
+                case (int)ModuleIdConstants.OFFER:
+                    {
+                        var offerObj = await offerRepository.GetById(id);
+                        if (offerObj != null && !string.IsNullOrEmpty(offerObj.SharePoint_Id))
+                        {
+                            List<string> equipmentdSpIds = new List<string>();
+                            var relatedEquipments = await offerEquipmentRepository.GetMultiple(x => x.Offer_Id == offerObj.Id);
+                            if (relatedEquipments != null && relatedEquipments.Any())
+                            {
+                                var equipmentIds = relatedEquipments.Select(x => x.Equipment_Id).ToList();
+                                var equipments = await eqiupmentRepository.GetMultiple(x => !string.IsNullOrEmpty(x.SharePoint_Id) && equipmentIds.Contains(x.Id));
+                                if (equipments != null && equipments.Any())
+                                {
+                                    equipmentdSpIds = equipments.Select(x => x.SharePoint_Id).ToList();
+                                }
+                            }
+                            result.SharePointMultiFolderItems = await _sharePointGraphServices.GetMultiFoldersItems(offerObj.SharePoint_Id, equipmentdSpIds, sortColumn, sortOrder);
+                        }
+                    }
+                    break;
+            }
             return result;
         }
 
