@@ -375,10 +375,10 @@ namespace Avalia.Urdal.API.Helpers
                         // Fix orientation first
                         bool orientationChanged = CorrectImageOrientation(original);
 
-                        // Check if resizing is actually needed
+                        // Check if resizing is actually needed - only resize if image is LARGER than maxHeight
                         bool needsResize = maxHeight > 0 && original.Height > maxHeight;
 
-                        // Compute new dimensions
+                        // Compute new dimensions only if resizing is needed
                         int newWidth = original.Width;
                         int newHeight = original.Height;
 
@@ -389,16 +389,25 @@ namespace Avalia.Urdal.API.Helpers
                             newWidth = Math.Max(1, (int)Math.Round(maxHeight * aspectRatio));
                         }
 
-                        // Skip processing if no changes needed
+                        // Enhanced decision logic for optimal processing
                         if (!needsResize && compressionQuality >= 100 && !orientationChanged)
                         {
-                            // No changes needed at all
+                            // Perfect scenario: small image, max quality, no orientation fix needed
                             CleanupFile(createBackup ? null : backupPath);
-                            return true;
+                            return true; // No processing needed at all
                         }
                         else if (!needsResize && !orientationChanged)
                         {
-                            // Just compress without resizing
+                            // Small image, just needs compression (no dimension changes)
+                            using (var encParams = new EncoderParameters(1))
+                            {
+                                encParams.Param[0] = new EncoderParameter(System.Drawing.Imaging.Encoder.Quality, compressionQuality);
+                                original.Save(tempPath, encoder, encParams);
+                            }
+                        }
+                        else if (!needsResize && orientationChanged)
+                        {
+                            // Small image with orientation fix only (no resizing needed)
                             using (var encParams = new EncoderParameters(1))
                             {
                                 encParams.Param[0] = new EncoderParameter(System.Drawing.Imaging.Encoder.Quality, compressionQuality);
@@ -407,19 +416,17 @@ namespace Avalia.Urdal.API.Helpers
                         }
                         else
                         {
+                            // Large image: needs actual resizing
                             using (var resized = new Bitmap(newWidth, newHeight))
                             {
-                                // Preserve DPI safely
                                 SetSafeDPI(resized, original);
 
                                 using (var graphics = Graphics.FromImage(resized))
                                 {
-                                    // Your original optimal settings (keeping compression efficiency)
                                     graphics.CompositingMode = System.Drawing.Drawing2D.CompositingMode.SourceCopy;
                                     graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.HighQuality;
                                     graphics.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
 
-                                    // Background handling for different formats
                                     if (SupportTransparency(fileExtension))
                                         graphics.Clear(Color.Transparent);
                                     else
@@ -428,7 +435,6 @@ namespace Avalia.Urdal.API.Helpers
                                     graphics.DrawImage(original, 0, 0, newWidth, newHeight);
                                 }
 
-                                // Save with optimized encoder parameters
                                 using (var encParams = new EncoderParameters(1))
                                 {
                                     encParams.Param[0] = new EncoderParameter(System.Drawing.Imaging.Encoder.Quality, compressionQuality);
@@ -480,13 +486,14 @@ namespace Avalia.Urdal.API.Helpers
             }
         }
 
+        // Helper method for orientation correction
         private static bool CorrectImageOrientation(Image image)
         {
             const int ExifOrientationId = 0x0112; // 274
             try
             {
                 // Bail if no orientation tag
-                if (Array.IndexOf(image.PropertyIdList, ExifOrientationId) < 0) 
+                if (Array.IndexOf(image.PropertyIdList, ExifOrientationId) < 0)
                     return false;
 
                 var prop = image.GetPropertyItem(ExifOrientationId);
@@ -525,7 +532,7 @@ namespace Avalia.Urdal.API.Helpers
                         // If setting fails, removing is also fine:
                         try { image.RemovePropertyItem(ExifOrientationId); } catch { }
                     }
-                    
+
                     return true; // Orientation was changed
                 }
 
@@ -554,7 +561,7 @@ namespace Avalia.Urdal.API.Helpers
                 // Validate DPI values before setting
                 float hRes = original.HorizontalResolution;
                 float vRes = original.VerticalResolution;
-                
+
                 if (hRes > 0 && hRes <= 32767 && vRes > 0 && vRes <= 32767)
                     bitmap.SetResolution(hRes, vRes);
                 else

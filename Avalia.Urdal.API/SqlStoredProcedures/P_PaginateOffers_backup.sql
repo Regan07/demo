@@ -1,11 +1,4 @@
-USE [digitool_arka_no]
-GO
-/****** Object:  StoredProcedure [dbo].[P_PaginateOffers]    Script Date: 8/20/2025 5:47:51 AM ******/
-SET ANSI_NULLS ON
-GO
-SET QUOTED_IDENTIFIER ON
-GO
-ALTER   PROCEDURE [dbo].[P_PaginateOffers]  
+CREATE OR ALTER   PROCEDURE [dbo].[P_PaginateOffers]  
     -- Add the parameters for the stored procedure here  
     @offset int,  
     @limit int,  

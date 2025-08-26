@@ -63,7 +63,7 @@ BEGIN
 					(SELECT  
 						CONCAT(OfferPaginationView.Number, '' - '', OfferPaginationView.Name) As OfferNameNumber,
 						OfferPaginationView.OfferId as Id,  
-						OfferPaginationView.Number,  
+						TRY_CAST(OfferPaginationView.Number AS INT) as Number,
 						OfferPaginationView.Name,  
 						OfferPaginationView.StartDate,  
 						OfferPaginationView.EndDate,  
