@@ -277,7 +277,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             paginationRequest.page = 1;
             //
             var parameters = ConstructPaginationParams(paginationRequest, userId);
-            var list = await _dBProcedureRepository.PaginateCustomers(parameters, true);
+            var list = await _dBProcedureRepository.PaginateCustomers(parameters);
 
             return list;
         }

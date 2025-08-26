@@ -358,7 +358,7 @@ BEGIN
 					et.Name AS SupplierName,
 					cl.OperationType
 				FROM Customer et
-				JOIN @Changes cl ON et.Id = cl.PrimaryKeyValue
+				JOIN @UpdateChanges cl ON et.Id = cl.PrimaryKeyValue
 				WHERE cl.TableName = 'Customer'
 			) AS source ON target.ProductSupplierId = source.SupplierId;
 
@@ -425,15 +425,12 @@ BEGIN
             ps.SupplierPrice,
             ps.Id AS ProductSupplierId,
             ps.ProductId,
-            (SELECT TOP 1 OperationType FROM @Changes) AS OperationType
+            cl.OperationType
         FROM ProductSupplier ps
         LEFT JOIN Customer AS s ON ps.SupplierId = s.Id
-        WHERE ps.ProductId = (
-            SELECT ps2.ProductId
-            FROM ProductSupplier ps2
-            JOIN @Changes cl ON ps2.Id = cl.PrimaryKeyValue
-            WHERE cl.TableName = 'ProductSupplier'
-        )
+        JOIN @UpdateChanges cl ON ps.Id = cl.PrimaryKeyValue
+        WHERE cl.TableName = 'ProductSupplier'
+            AND ps.ProductId = (SELECT ps2.ProductId FROM ProductSupplier ps2 WHERE ps2.Id = cl.PrimaryKeyValue)
         ORDER BY ps.IsMain DESC
     ) AS source
         ON target.ProductId = source.ProductId;

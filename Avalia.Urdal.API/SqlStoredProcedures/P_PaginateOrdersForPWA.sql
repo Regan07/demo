@@ -155,6 +155,7 @@ BEGIN
 							)
 					)
 				AND (@latestbookingstatus = '''' OR (LatestBookingStatus in (SELECT value FROM OPENJSON(@latestbookingstatus))))  -- booking status filter (multiple)
+				AND (Status_IsRemovedFromOrderList IS NULL OR Status_IsRemovedFromOrderList = 0)
 	'
 
 	SET @SqlQuery = N'
@@ -162,7 +163,7 @@ BEGIN
 			OrderPaginationView.Buildings
 			FROM (SELECT * FROM (SELECT *, ROW_NUMBER() OVER (ORDER BY ' + QUOTENAME(@sortcolumn) + N' ' + @sortOrder + N') AS RowNum FROM ( SELECT
             OrderPaginationView.OrderId as Id,
-            OrderPaginationView.Number,
+            TRY_CAST(OrderPaginationView.Number AS INT) as Number,
             OrderPaginationView.Name,
 			OrderPaginationView.CustomerId,
 			OrderPaginationView.CustomerName,
@@ -200,12 +201,14 @@ BEGIN
 				End
 			), 0) As LatestBookingStatus,
 			OrderPaginationView.CustomerWantServiceContract,
-			OrderPaginationView.ServiceContractMonth
+			OrderPaginationView.ServiceContractMonth,
+			OrderStatusList.IsRemovedFromOrderList AS Status_IsRemovedFromOrderList
 			
             FROM OrderPaginationView
 			-- Join to get user-specific status information
 			LEFT JOIN #CurrentUserOrdersWithResponsibleInfo as ResponsibleStatus ON ResponsibleStatus.OrderId = OrderPaginationView.OrderId
 			LEFT JOIN #CurrentUserOrdersWithParticipantInfo as CurrentUserParticipantStatus ON CurrentUserParticipantStatus.OrderId = OrderPaginationView.OrderId
+			LEFT JOIN OrderStatusList ON OrderStatusList.Status = OrderPaginationView.Status
 			LEFT JOIN CustomerBooking as LastCustomerBooking ON LastCustomerBooking.Id = (
 				Select TOP(1) [CustomerBooking].Id 
 				FROM [CustomerBooking]

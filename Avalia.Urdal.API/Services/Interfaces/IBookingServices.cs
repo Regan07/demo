@@ -27,7 +27,10 @@ namespace Avalia.Urdal.API.Services.Interfaces
             IDBRepository<CustomerBooking> customerBookingRepository,
             IDBRepository<Order> orderRepository,
             IDBRepository<OrderEquipment> orderEquipmentsRepository,
-            IDBRepository<OrderHistory> orderHistoriesRepository
+            IDBRepository<OrderHistory> orderHistoriesRepository,
+            IDBRepository<OrderStatusList> orderStatusListRepository,
+            IDBRepository<Customer> customerRepository,
+            SmtpConfiguration smtpConfiguration
         );
         Task<Order> GenerateOrder(
             Booking booking,

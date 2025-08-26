@@ -2014,6 +2014,20 @@ namespace Avalia.Urdal.API.Services
                       page-break-inside: avoid;
                       break-inside: avoid;
                     }
+                    figure {
+                      page-break-inside: avoid;
+                      break-inside: avoid;
+                      display: block;
+                      margin: 0 auto;
+                    }
+                    figure img {
+                      max-width: 180mm;
+                      width: auto;
+                      height: auto;
+                      max-height: 260mm;
+                      display: block;
+                      margin: 5mm auto;
+                    }
                     </style>
                   </head>
                   <body>
@@ -2370,6 +2384,20 @@ namespace Avalia.Urdal.API.Services
                     .keep-content-together {
                       page-break-inside: avoid;
                       break-inside: avoid;
+                    }
+                    figure {
+                      page-break-inside: avoid;
+                      break-inside: avoid;
+                      display: block;
+                      margin: 0 auto;
+                    }
+                    figure img {
+                      max-width: 180mm;
+                      width: auto;
+                      height: auto;
+                      max-height: 260mm;
+                      display: block;
+                      margin: 5mm auto;
                     }
                     </style>
                   </head>
@@ -2777,6 +2805,20 @@ namespace Avalia.Urdal.API.Services
                           page-break-inside: avoid;
                           break-inside: avoid;
                         }
+                        figure {
+                          page-break-inside: avoid;
+                          break-inside: avoid;
+                          display: block;
+                          margin: 0 auto;
+                        }
+                        figure img {
+                          max-width: 180mm;
+                          width: auto;
+                          height: auto;
+                          max-height: 260mm;
+                          display: block;
+                          margin: 5mm auto;
+                        }
                         </style>
                       </head>
                       <body>
@@ -3174,6 +3216,20 @@ namespace Avalia.Urdal.API.Services
                         .keep-content-together {
                           page-break-inside: avoid;
                           break-inside: avoid;
+                        }
+                        figure {
+                          page-break-inside: avoid;
+                          break-inside: avoid;
+                          display: block;
+                          margin: 0 auto;
+                        }
+                        figure img {
+                          max-width: 180mm;
+                          width: auto;
+                          height: auto;
+                          max-height: 260mm;
+                          display: block;
+                          margin: 5mm auto;
                         }
                         </style>
                       </head>
@@ -3607,6 +3663,20 @@ namespace Avalia.Urdal.API.Services
                           page-break-inside: avoid;
                           break-inside: avoid;
                         }
+                        figure {
+                          page-break-inside: avoid;
+                          break-inside: avoid;
+                          display: block;
+                          margin: 0 auto;
+                        }
+                        figure img {
+                          max-width: 180mm;
+                          width: auto;
+                          height: auto;
+                          max-height: 260mm;
+                          display: block;
+                          margin: 5mm auto;
+                        }
                         </style>
                       </head>
                       <body>
@@ -3994,6 +4064,20 @@ namespace Avalia.Urdal.API.Services
                           page-break-inside: avoid;
                           break-inside: avoid;
                         }
+                        figure {
+                          page-break-inside: avoid;
+                          break-inside: avoid;
+                          display: block;
+                          margin: 0 auto;
+                        }
+                        figure img {
+                          max-width: 180mm;
+                          width: auto;
+                          height: auto;
+                          max-height: 260mm;
+                          display: block;
+                          margin: 5mm auto;
+                        }
                         </style>
                       </head>
                       <body>
@@ -4377,6 +4461,20 @@ namespace Avalia.Urdal.API.Services
                         .keep-content-together {
                           page-break-inside: avoid;
                           break-inside: avoid;
+                        }
+                        figure {
+                          page-break-inside: avoid;
+                          break-inside: avoid;
+                          display: block;
+                          margin: 0 auto;
+                        }
+                        figure img {
+                          max-width: 180mm;
+                          width: auto;
+                          height: auto;
+                          max-height: 260mm;
+                          display: block;
+                          margin: 5mm auto;
                         }
                         </style>
                       </head>
@@ -4769,6 +4867,20 @@ namespace Avalia.Urdal.API.Services
                           page-break-inside: avoid;
                           break-inside: avoid;
                         }
+                        figure {
+                          page-break-inside: avoid;
+                          break-inside: avoid;
+                          display: block;
+                          margin: 0 auto;
+                        }
+                        figure img {
+                          max-width: 180mm;
+                          width: auto;
+                          height: auto;
+                          max-height: 260mm;
+                          display: block;
+                          margin: 5mm auto;
+                        }
                         </style>
                       </head>
                       <body>
@@ -5150,6 +5262,20 @@ namespace Avalia.Urdal.API.Services
                           page-break-inside: avoid;
                           break-inside: avoid;
                         }
+                        figure {
+                          page-break-inside: avoid;
+                          break-inside: avoid;
+                          display: block;
+                          margin: 0 auto;
+                        }
+                        figure img {
+                          max-width: 180mm;
+                          width: auto;
+                          height: auto;
+                          max-height: 260mm;
+                          display: block;
+                          margin: 5mm auto;
+                        }
                         </style>
                       </head>
                       <body>
@@ -5513,6 +5639,20 @@ namespace Avalia.Urdal.API.Services
                         .keep-content-together {
                           page-break-inside: avoid;
                           break-inside: avoid;
+                        }
+                        figure {
+                          page-break-inside: avoid;
+                          break-inside: avoid;
+                          display: block;
+                          margin: 0 auto;
+                        }
+                        figure img {
+                          max-width: 180mm;
+                          width: auto;
+                          height: auto;
+                          max-height: 260mm;
+                          display: block;
+                          margin: 5mm auto;
                         }
                         </style>
                         </head>
@@ -5925,6 +6065,20 @@ namespace Avalia.Urdal.API.Services
                         .keep-content-together {
                           page-break-inside: avoid;
                           break-inside: avoid;
+                        }
+                        figure {
+                          page-break-inside: avoid;
+                          break-inside: avoid;
+                          display: block;
+                          margin: 0 auto;
+                        }
+                        figure img {
+                          max-width: 180mm;
+                          width: auto;
+                          height: auto;
+                          max-height: 260mm;
+                          display: block;
+                          margin: 5mm auto;
                         }
                         </style>
                         </head>
@@ -6357,6 +6511,20 @@ namespace Avalia.Urdal.API.Services
                           page-break-inside: avoid;
                           break-inside: avoid;
                         }
+                        figure {
+                          page-break-inside: avoid;
+                          break-inside: avoid;
+                          display: block;
+                          margin: 0 auto;
+                        }
+                        figure img {
+                          max-width: 180mm;
+                          width: auto;
+                          height: auto;
+                          max-height: 260mm;
+                          display: block;
+                          margin: 5mm auto;
+                        }
                         </style>
                       </head>
                       <body>
@@ -6783,6 +6951,20 @@ namespace Avalia.Urdal.API.Services
                           page-break-inside: avoid;
                           break-inside: avoid;
                         }
+                        figure {
+                          page-break-inside: avoid;
+                          break-inside: avoid;
+                          display: block;
+                          margin: 0 auto;
+                        }
+                        figure img {
+                          max-width: 180mm;
+                          width: auto;
+                          height: auto;
+                          max-height: 260mm;
+                          display: block;
+                          margin: 5mm auto;
+                        }
                         </style>
                       </head>
                       <body>
@@ -7060,6 +7242,20 @@ namespace Avalia.Urdal.API.Services
                         .keep-content-together {
                           page-break-inside: avoid;
                           break-inside: avoid;
+                        }
+                        figure {
+                          page-break-inside: avoid;
+                          break-inside: avoid;
+                          display: block;
+                          margin: 0 auto;
+                        }
+                        figure img {
+                          max-width: 180mm;
+                          width: auto;
+                          height: auto;
+                          max-height: 260mm;
+                          display: block;
+                          margin: 5mm auto;
                         }
                         </style>
                       </head>
@@ -7460,6 +7656,20 @@ namespace Avalia.Urdal.API.Services
                         .keep-content-together {
                           page-break-inside: avoid;
                           break-inside: avoid;
+                        }
+                        figure {
+                          page-break-inside: avoid;
+                          break-inside: avoid;
+                          display: block;
+                          margin: 0 auto;
+                        }
+                        figure img {
+                          max-width: 180mm;
+                          width: auto;
+                          height: auto;
+                          max-height: 260mm;
+                          display: block;
+                          margin: 5mm auto;
                         }
                         </style>
                       </head>
@@ -7890,6 +8100,20 @@ namespace Avalia.Urdal.API.Services
                           page-break-inside: avoid;
                           break-inside: avoid;
                         }
+                        figure {
+                          page-break-inside: avoid;
+                          break-inside: avoid;
+                          display: block;
+                          margin: 0 auto;
+                        }
+                        figure img {
+                          max-width: 180mm;
+                          width: auto;
+                          height: auto;
+                          max-height: 260mm;
+                          display: block;
+                          margin: 5mm auto;
+                        }
                         </style>
                       </head>
                       <body>
@@ -8276,6 +8500,20 @@ namespace Avalia.Urdal.API.Services
                             .keep-content-together {{
                               page-break-inside: avoid;
                               break-inside: avoid;
+                            }}
+                            figure {{
+                              page-break-inside: avoid;
+                              break-inside: avoid;
+                              display: block;
+                              margin: 0 auto;
+                            }}
+                            figure img {{
+                              max-width: 180mm;
+                              width: auto;
+                              height: auto;
+                              max-height: 260mm;
+                              display: block;
+                              margin: 5mm auto;
                             }}
                           </style>
                         </head>
@@ -8779,6 +9017,20 @@ namespace Avalia.Urdal.API.Services
                           page-break-inside: avoid;
                           break-inside: avoid;
                         }
+                        figure {
+                          page-break-inside: avoid;
+                          break-inside: avoid;
+                          display: block;
+                          margin: 0 auto;
+                        }
+                        figure img {
+                          max-width: 180mm;
+                          width: auto;
+                          height: auto;
+                          max-height: 260mm;
+                          display: block;
+                          margin: 5mm auto;
+                        }
                         </style>
                       </head>
                       <body>
@@ -9022,10 +9274,12 @@ namespace Avalia.Urdal.API.Services
                 totalAmountMVASEK = getTotalAmount;
             }
 
-            bool isInvoicedInSEKCurrency = false;
-            if (!string.IsNullOrEmpty(payload.CurrencyName) && payload.CurrencyName.ToLower() == "sek")
+            int swedishSaleType = 2; // #23583 as requested from here.
+            int customerSaleType = payload.CustomerObjData.SaleTypeId ?? 0;
+            bool isInvoicedInSEKSaleType = false;
+            if (customerSaleType == swedishSaleType)
             {
-                isInvoicedInSEKCurrency = true;
+                isInvoicedInSEKSaleType = true;
             }
 
             var vatNr = payload.CustomerObjData.OrganizationNumber;
@@ -9163,6 +9417,20 @@ namespace Avalia.Urdal.API.Services
                         .invoice_details_table {
                             margin-left: 8px !important;
                         }
+                        figure {
+                          page-break-inside: avoid;
+                          break-inside: avoid;
+                          display: block;
+                          margin: 0 auto;
+                        }
+                        figure img {
+                          max-width: 180mm;
+                          width: auto;
+                          height: auto;
+                          max-height: 260mm;
+                          display: block;
+                          margin: 5mm auto;
+                        }
                         .invoice_details_table tr td {
                             margin: 0 !important;
 				            padding: 0 0 0 0 !important;
@@ -9296,7 +9564,7 @@ namespace Avalia.Urdal.API.Services
                                                 <tbody>
                                                     <tr>
                                                         <td width='21%' class='text-right pl-1 pr-5'><strong>" + translation.mvaTotalNok + @":</strong></td>
-                                                        <td width='21%' class='text-right pr-5'>"+ $"<strong class='{(isInvoicedInSEKCurrency ? "" : "hide-element")}'>" + translation.mvaSek + @":</strong></td>
+                                                        <td width='21%' class='text-right pr-5'>"+ $"<strong class='{(isInvoicedInSEKSaleType ? "" : "hide-element")}'>" + translation.mvaSek + @":</strong></td>
                                                         <td width='8%'></strong></td>
                                                         <td width='14%' class='pl-5'><strong>" + translation.currency + @"</strong></td>
                                                         <td width='12%' class='text-right pr-5'><strong>" + translation.net + @":</strong></td>
@@ -9305,7 +9573,7 @@ namespace Avalia.Urdal.API.Services
                                                     </tr>
                                                     <tr>
                                                         <td class='text-right pr-5'>" + CommonHelper.FormatNumberToNorwegianFormat(totalAmountMVANOK, true) + @"</td>
-                                                        <td class='text-right pr-5'>" + $"<span class='{(isInvoicedInSEKCurrency ? "" : "hide-element")}'>" + CommonHelper.FormatNumberToNorwegianFormat(totalMVASEK, true) + @"</span></td>
+                                                        <td class='text-right pr-5'>" + $"<span class='{(isInvoicedInSEKSaleType ? "" : "hide-element")}'>" + CommonHelper.FormatNumberToNorwegianFormat(totalMVASEK, true) + @"</span></td>
                                                         <td></td>
                                                         <td class='pl-5'>" + payload.CurrencyName + @"</td>
                                                         <td class='text-right pr-5'>" + CommonHelper.FormatNumberToNorwegianFormat(sumExVat, true) + @"</td>
