@@ -3276,127 +3276,132 @@ namespace Avalia.Urdal.API.Services
         public async Task<Invoice> SyncInvoice(Invoice invoice, IEnumerable<InvoiceItem> invoiceItems)
         {
             TripletexInvoice tripletexInvoice = new TripletexInvoice();
-            try
+            
+            var tripletexConfiguration = await getTripletexConfiguration();
+            string _sessionToken = await returnSessionToken();
+            if (invoice.Type == Constants.INVOICE_TYPE_INVOICE
+                || (invoice.Type == Constants.INVOICE_TYPE_CREDITNOTE && (invoice.Invoice_Ref == null || invoice.Invoice_Ref == 0)) //if the invoice is not a credit note or if it is a credit note but not referring to any invoice
+                || (invoice.IsPartialCredit != null && (bool)invoice.IsPartialCredit)
+            )
             {
-                var tripletexConfiguration = await getTripletexConfiguration();
-                string _sessionToken = await returnSessionToken();
-
-                //if (invoice.Type == Constants.INVOICE_TYPE_INVOICE)
-                //{
-                // 8.02.23 - commenting this logic to create as invoice on tripletex for creditenote as well
-                var section = _configuration.GetSection("TripletexVatIdAndPercentageMapping");
-                var vatIdAndPercentageMappings = section.Get<List<VatIdAndPercentageMapping>>();
-
-                var orderObj = await _orderRepository.GetById(invoice.Order_Id);
-
-                var tripletexOrder = await mapOrderToTripletexOrder(orderObj, invoice, _sessionToken, tripletexConfiguration);
-                if (invoice.Number != null)
+                try
                 {
-                    //set the same invoice number as the order number
-                    tripletexOrder.number = invoice.Number.Value.ToString();
-                }
+                    var section = _configuration.GetSection("TripletexVatIdAndPercentageMapping");
+                    var vatIdAndPercentageMappings = section.Get<List<VatIdAndPercentageMapping>>();
 
-                var tripletexOrderWithLines = _mapper.Map<TripletexOrderWithOrderLines>(tripletexOrder);
+                    var orderObj = await _orderRepository.GetById(invoice.Order_Id);
 
-                var orderLines = new List<TripletexOrderLine>();
-                var allProducts = await _productsRepository.GetAllWithProjection<DTO_ProductSimplifiedModelWithUnitAndTripletex>();
-
-                var allWorkTypes = await _worktypeRepository.GetAll();
-                var allHours = await _hoursRepository.GetAllWithProjection<DTO_HourSimplifiedModelWithOrderAndWorkIdAndUserId>();
-
-                foreach (var orderProduct in invoiceItems)
-                {
-                    int? productId = orderProduct.Product_Id;
-                    if (orderProduct.Hour_Ref_Id != null)
+                    var tripletexOrder = await mapOrderToTripletexOrder(orderObj, invoice, _sessionToken, tripletexConfiguration);
+                    if (invoice.Number != null)
                     {
-                        var hourObj = allHours.FirstOrDefault(x => x.Id == orderProduct.Hour_Ref_Id);
-                        if (hourObj != null && hourObj.Work_Id != null)
+                        //set the same invoice number as the order number
+                        tripletexOrder.number = invoice.Number.Value.ToString();
+                    }
+
+                    var tripletexOrderWithLines = _mapper.Map<TripletexOrderWithOrderLines>(tripletexOrder);
+
+                    var orderLines = new List<TripletexOrderLine>();
+                    var allProducts = await _productsRepository.GetAllWithProjection<DTO_ProductSimplifiedModelWithUnitAndTripletex>();
+
+                    var allWorkTypes = await _worktypeRepository.GetAll();
+                    var allHours = await _hoursRepository.GetAllWithProjection<DTO_HourSimplifiedModelWithOrderAndWorkIdAndUserId>();
+
+                    foreach (var orderProduct in invoiceItems)
+                    {
+                        int? productId = orderProduct.Product_Id;
+                        if (orderProduct.Hour_Ref_Id != null)
                         {
-                            var workTypeObj = allWorkTypes.FirstOrDefault(x => x.Id == hourObj.Work_Id);
-                            if (workTypeObj != null && workTypeObj.ProductId != null && workTypeObj.ProductId != 0)
+                            var hourObj = allHours.FirstOrDefault(x => x.Id == orderProduct.Hour_Ref_Id);
+                            if (hourObj != null && hourObj.Work_Id != null)
                             {
-                                productId = workTypeObj.ProductId;
+                                var workTypeObj = allWorkTypes.FirstOrDefault(x => x.Id == hourObj.Work_Id);
+                                if (workTypeObj != null && workTypeObj.ProductId != null && workTypeObj.ProductId != 0)
+                                {
+                                    productId = workTypeObj.ProductId;
+                                }
                             }
                         }
+                        var productObj = allProducts.FirstOrDefault(x => x.Id == productId);
+                        var tripletexOrderLine = await mapOrderProductToOrderLine(invoice, orderProduct, productObj, vatIdAndPercentageMappings);
+                        orderLines.Add(tripletexOrderLine);
                     }
-                    var productObj = allProducts.FirstOrDefault(x => x.Id == productId);
-                    var tripletexOrderLine = await mapOrderProductToOrderLine(invoice, orderProduct, productObj, vatIdAndPercentageMappings);
-                    orderLines.Add(tripletexOrderLine);
-                }
 
-                tripletexOrderWithLines.orderLines = orderLines;
+                    tripletexOrderWithLines.orderLines = orderLines;
 
-                tripletexInvoice = await mapInvoiceToTripletexInvoiceModel(invoice);
+                    tripletexInvoice = await mapInvoiceToTripletexInvoiceModel(invoice);
 
-                tripletexInvoice.orders = new List<TripletexOrderWithOrderLines>();
+                    tripletexInvoice.orders = new List<TripletexOrderWithOrderLines>();
 
-                tripletexOrderWithLines.isClosed = false;//as tripletex commented set the order is not closed while creating the invoice, because anyhow the order will be closed below in a separate PUT method.
+                    tripletexOrderWithLines.isClosed = false;//as tripletex commented set the order is not closed while creating the invoice, because anyhow the order will be closed below in a separate PUT method.
 
-                tripletexInvoice.orders.Add(tripletexOrderWithLines);
+                    tripletexInvoice.orders.Add(tripletexOrderWithLines);
 
-                string url = tripletexConfiguration.Api_Url + "/invoice?sendToCustomer=false";
-                string response = await MakePOSTORPUTRequest(url, _sessionToken, tripletexInvoice);
+                    string url = tripletexConfiguration.Api_Url + "/invoice?sendToCustomer=false";
+                    string response = await MakePOSTORPUTRequest(url, _sessionToken, tripletexInvoice);
 
-                var tripleTexResponseObj = JsonConvert.DeserializeObject<TripletexResponse<TripletexInvoice>>(response);
-                if (tripleTexResponseObj != null && tripleTexResponseObj.value != null)
-                {
-                    var tripletexInvoiceObj = tripleTexResponseObj.value;
-                    invoice.Tripletex_Id = tripletexInvoiceObj.id.ToString();
-                    invoice.Tripletex_Url = tripletexInvoiceObj.url;
-                    invoice.Number = tripletexInvoiceObj.invoiceNumber;
-
-                    var syncedOrder = tripletexInvoiceObj.orders.FirstOrDefault();
-                    if (syncedOrder != null)
+                    var tripleTexResponseObj = JsonConvert.DeserializeObject<TripletexResponse<TripletexInvoice>>(response);
+                    if (tripleTexResponseObj != null && tripleTexResponseObj.value != null)
                     {
-                        invoice.Tripletex_Order_Id = syncedOrder.id.ToString();
-                        invoice.Tripletex_Order_Url = syncedOrder.url;
+                        var tripletexInvoiceObj = tripleTexResponseObj.value;
+                        invoice.Tripletex_Id = tripletexInvoiceObj.id.ToString();
+                        invoice.Tripletex_Url = tripletexInvoiceObj.url;
+                        invoice.Number = tripletexInvoiceObj.invoiceNumber;
 
-                        //set the order as closed
-                        url = tripletexConfiguration.Api_Url + $"/order/{syncedOrder.id}";
-                        tripletexOrder.isClosed = true;
-                        tripletexOrder.id = syncedOrder.id;
-                        tripletexOrder.url = syncedOrder.url;
-                        await MakePOSTORPUTRequest(url, _sessionToken, tripletexOrder, true);
+                        var syncedOrder = tripletexInvoiceObj.orders.FirstOrDefault();
+                        if (syncedOrder != null)
+                        {
+                            invoice.Tripletex_Order_Id = syncedOrder.id.ToString();
+                            invoice.Tripletex_Order_Url = syncedOrder.url;
+
+                            //set the order as closed
+                            url = tripletexConfiguration.Api_Url + $"/order/{syncedOrder.id}";
+                            tripletexOrder.isClosed = true;
+                            tripletexOrder.id = syncedOrder.id;
+                            tripletexOrder.url = syncedOrder.url;
+                            await MakePOSTORPUTRequest(url, _sessionToken, tripletexOrder, true);
+                        }
+
+                        return await _invoicesRepository.Update(invoice);
                     }
+                }
+                catch
+                {
+                    //if the invoice sync fails then reset the invoice to draft again.
+                    invoice.Number = null;
+                    invoice.Status = Constants.INVOICE_STATUS_DRAFT;
+                    await _invoicesRepository.Update(invoice);
 
-                    return await _invoicesRepository.Update(invoice);
+                    _logger.LogInfo($"Invoice id: {invoice.Id} , Model posted : {JsonConvert.SerializeObject(tripletexInvoice)}");
+
+                    throw;
                 }
             }
-            catch
+            else if (invoice.Type == Constants.INVOICE_TYPE_CREDITNOTE)
             {
-                //if the invoice sync fails then reset the invoice to draft again.
-                invoice.Number = null;
-                invoice.Status = Constants.INVOICE_STATUS_DRAFT;
-                await _invoicesRepository.Update(invoice);
-
-                _logger.LogInfo($"Invoice id: {invoice.Id} , Model posted : {JsonConvert.SerializeObject(tripletexInvoice)}");
-
-                throw;
+                if (invoice.Invoice_Ref != null)
+                {
+                    var respectiveInvoiceObj = await _invoicesRepository.GetById(invoice.Invoice_Ref ?? 0);
+                    if (respectiveInvoiceObj != null)
+                    {
+                        string date = invoice.Invoice_Date.Value.ToString(_tripletexDateFormat);
+                        string url = $"{tripletexConfiguration.Api_Url}/invoice/{respectiveInvoiceObj.Tripletex_Id}/:createCreditNote?date={date}&sendToCustomer=false";
+                        string response = await MakePOSTORPUTRequest(url, _sessionToken, null, true);
+                        var tripleTexResponseObj = JsonConvert.DeserializeObject<TripletexResponse<TripletexInvoice>>(response);
+                        if (tripleTexResponseObj != null && tripleTexResponseObj.value != null)
+                        {
+                            var tripletexInvoiceObj = tripleTexResponseObj.value;
+                            invoice.Tripletex_Id = tripletexInvoiceObj.id.ToString();
+                            invoice.Tripletex_Url = tripletexInvoiceObj.url;
+                            return await _invoicesRepository.Update(invoice);
+                        }
+                    }
+                }
+                else
+                {
+                    // If the invoice is a credit note but not referring to any invoice, throw error
+                    throw new Exception("A full Credit note must refer to an existing invoice");
+                }
             }
-
-
-            //}
-            //else if (invoice.Type == Constants.INVOICE_TYPE_CREDITNOTE)
-            //{
-            //    if (invoice.Invoice_Ref != null)
-            //    {
-            //        var respectiveInvoiceObj = await _invoicesRepository.GetById(invoice.Invoice_Ref ?? 0);
-            //        if (respectiveInvoiceObj != null)
-            //        {
-            //            string date = invoice.Invoice_Date.Value.ToString(_tripletexDateFormat);
-            //            string url = $"{tripletexConfiguration.Api_Url}/invoice/{respectiveInvoiceObj.Tripletex_Id}/:createCreditNote?date={date}";
-            //            string response = MakePOSTORPUTRequest(url, _sessionToken, null, true);
-            //            var tripleTexResponseObj = JsonConvert.DeserializeObject<TripletexResponse<TripletexInvoice>>(response);
-            //            if (tripleTexResponseObj != null && tripleTexResponseObj.value != null)
-            //            {
-            //                var tripletexInvoiceObj = tripleTexResponseObj.value;
-            //                invoice.Tripletex_Id = tripletexInvoiceObj.id.ToString();
-            //                invoice.Tripletex_Url = tripletexInvoiceObj.url;
-            //                return await _invoicesRepository.Update(invoice);
-            //            }
-            //        }
-            //    }
-            //}
 
             throw new Exception("Something went wrong during tripletex sync");
         }
