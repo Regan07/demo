@@ -245,6 +245,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<bool>> ShareReport(
             [FromServices] IEventServices deviationServices,
             [FromServices] ISmtpMailboxServices smtpMailboxServices,
+            [FromServices] IMailServices mailServices,
             ShareEventReportModel model)
         {
             List<AttachmentModel> attachments = new List<AttachmentModel>();
@@ -276,7 +277,7 @@ namespace Avalia.Urdal.API.Controllers
 
                 string body = model.Body;
                 string subject = $"{_configuration["SystemName"]} Event Rapport";
-                MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, model.To, null, null, subject, body, attachments);
+                await mailServices.SendMail(_smtpConfiguration, _smtpConfiguration.From, model.To, null, null, subject, body, attachments);
             }
             return true;
         }
@@ -479,6 +480,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<Event>> Post(
                                         [FromServices] IDBRepository<OrderBuilding> orderBuildingRepository,
                                         [FromServices] IModuleFolderServices sharePointFolderServices,
+                                        [FromServices] IMailServices mailServices,
                                         Event obj)
         {
             //set auto-incre number
@@ -559,7 +561,7 @@ namespace Avalia.Urdal.API.Controllers
 
                     if (to != null && to.Any())
                     {
-                        var mailId = await MailSender.SendMailByApiKey(_smtpConfiguration, _smtpConfiguration.From, to, null, null, subject, bodyContent, null);
+                        var mailId = await mailServices.SendMail(_smtpConfiguration, _smtpConfiguration.From, to, null, null, subject, bodyContent, null, true);
                         //log the mail sent history
                         await _mailHistoryTrackingServices.LogTracking((int)ModuleIdConstants.EVENT, obj.Id, _smtpConfiguration.From, to, null, null, subject, bodyContent, mailId, 0);
                     }

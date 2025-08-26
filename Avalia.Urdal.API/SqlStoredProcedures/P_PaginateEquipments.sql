@@ -377,7 +377,7 @@ BEGIN
         AND (@modelIds = '''' OR (EquipmentPaginationView.Model_Id in (SELECT value FROM OPENJSON(@modelIds))))  -- model filter (multiple)
 		AND (@buildingid = 0 OR @buildingid = EquipmentPaginationView.Building_Id) -- building filter
 		AND (@categoryId = 0 OR @categoryId = EquipmentPaginationView.CategoryId) -- category filter
-		AND ((@ids = '''') OR (ISJSON(@ids) = 1 AND EquipmentPaginationView.EquipmentId in (SELECT value FROM OPENJSON(@ids))))
+		AND ((@ids = '''' AND @detailFilterApplied = 0) OR (ISJSON(@ids) = 1 AND EquipmentPaginationView.EquipmentId in (SELECT value FROM OPENJSON(@ids))))
 		AND ((@inspectionFilterApplied = 0) OR (@inspectionFilterApplied = 1 AND EquipmentPaginationView.EquipmentId IN (SELECT EquipmentId FROM #InspectionFilteredEquipmentIds)))
 		AND (@ownStatusIds = '''' OR (EquipmentPaginationView.Status_Id in (SELECT value FROM OPENJSON(@ownStatusIds)))) -- ownstatus filter
 		AND (@order_id = 0 OR EquipmentPaginationView.EquipmentId in (Select OrderEquipment.Equipment_Id FROM OrderEquipment Where OrderEquipment.Order_Id = @order_id))
@@ -458,10 +458,7 @@ BEGIN
 
 		controltype_sort_date,
 
-        IIF((Select COUNT(*) FROM [Order] where [Order].CustomerId = EquipmentRecords.Customer_Id AND [Order].StartDate >= CONVERT(DATETIME, @fromdate, 102) AND [Order].StartDate <= CONVERT(DATETIME, @tilldate, 102)) > 0, 2,
-        IIF((Select COUNT(*) FROM [Order] where [Order].Id IN (Select OrderBuilding.Order_Id FROM OrderBuilding Where OrderBuilding.Building_Id = Building_Id) AND [Order].StartDate >= CONVERT(DATETIME, @fromdate, 102) AND [Order].StartDate <= CONVERT(DATETIME, @tilldate, 102)) > 0, 2,
-            IIF((Select COUNT(*) FROM [Order] where [Order].Id IN (Select OrderEquipment.Order_Id FROM OrderEquipment Where OrderEquipment.Equipment_Id = EquipmentRecords.Id) AND [Order].StartDate >= CONVERT(DATETIME, @fromdate, 102) AND [Order].StartDate <= CONVERT(DATETIME, @tilldate, 102)) > 0, 2, 0)
-            )) AS PlannedIn3MonthsCount,
+        0 AS PlannedIn3MonthsCount,
         BookingId,
         CustomerBookingId,
         LatestBookingStatus,

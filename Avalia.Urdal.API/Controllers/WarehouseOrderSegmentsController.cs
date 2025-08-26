@@ -10,6 +10,8 @@ using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using Avalia.Urdal.BLL;
+using Avalia.Urdal.BLL.Interfaces;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -19,23 +21,22 @@ namespace Avalia.Urdal.API.Controllers
     [ApiController]
     public class WarehouseOrderSegmentsController : ControllerBase
     {
-
-        private readonly IDBRepository<WarehouseOrderSegment> _commonManipulations;
-        public WarehouseOrderSegmentsController(IDBRepository<WarehouseOrderSegment> commonManipulations)
+        private readonly IWarehouseOrderSegmentServices _warehouseOrderSegmentServices;
+        public WarehouseOrderSegmentsController(IWarehouseOrderSegmentServices warehouseOrderSegmentServices)
         {
-            _commonManipulations = commonManipulations;
+            _warehouseOrderSegmentServices = warehouseOrderSegmentServices;
         }
 
         [HttpGet]
         public async Task<IEnumerable<WarehouseOrderSegment>> Get()
         {
-            return await _commonManipulations.GetAll();
+            return await _warehouseOrderSegmentServices.GetAll();
         }
 
         [HttpGet("{id}")]
         public async Task<ActionResult<WarehouseOrderSegment>> Get(int id)
         {
-            var obj = await _commonManipulations.GetById(id);
+            var obj = await _warehouseOrderSegmentServices.GetById(id);
             if (obj != null)
             {
                 return obj;
@@ -59,22 +60,17 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         public async Task<ActionResult<WarehouseOrderSegment>> Post(WarehouseOrderSegment obj)
         {
-            var newObj = await _commonManipulations.Add(obj);
-            await UpdateDefaultListItem(newObj);
-
-            newObj = await _commonManipulations.Update(newObj);
-
+            var newObj = await _warehouseOrderSegmentServices.Add(obj);
             return newObj;
         }
 
         [HttpPut("{id}")]
         public async Task<ActionResult<WarehouseOrderSegment>> Put(int id, [FromBody] Dictionary<string, object> parameters)
         {
-            var obj = await _commonManipulations.GetById(id);
+            var obj = await _warehouseOrderSegmentServices.GetById(id);
             if (obj != null)
             {
-                var newObj = await _commonManipulations.Update(obj, parameters);
-                await UpdateDefaultListItem(newObj);
+                var newObj = await _warehouseOrderSegmentServices.Update(obj, parameters);
                 return newObj;
             }
             else
@@ -86,10 +82,10 @@ namespace Avalia.Urdal.API.Controllers
         [HttpDelete("{id}")]
         public async Task<ActionResult<bool>> Delete(int id)
         {
-            var obj = await _commonManipulations.GetById(id);
+            var obj = await _warehouseOrderSegmentServices.GetById(id);
             if (obj != null)
             {
-                return await _commonManipulations.Delete(obj);
+                return await _warehouseOrderSegmentServices.Delete(obj);
             }
             else
             {
@@ -103,28 +99,11 @@ namespace Avalia.Urdal.API.Controllers
         {
             if (ids != null && ids.ids != null)
             {
-                return await _commonManipulations.DeleteMultiple(x => ids.ids.Contains(x.Id));
+                return await _warehouseOrderSegmentServices.DeleteMultiple(ids);
             }
             else
             {
                 return NotFound();
-            }
-        }
-
-        private async Task UpdateDefaultListItem(WarehouseOrderSegment obj)
-        {
-            if (obj.IsDefault != null && (bool)obj.IsDefault)
-            {
-                var allRecords = await _commonManipulations.GetMultiple(x => x.IsDefault != null && (bool)x.IsDefault);
-                foreach (var item in allRecords)
-                {
-                    if (item.Id != obj.Id)
-                    {
-                        var param = new Dictionary<string, object>();
-                        param.Add(nameof(item.IsDefault).ToLower(), false);
-                        await _commonManipulations.Update(item, param);
-                    }
-                }
             }
         }
     }

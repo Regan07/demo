@@ -1,0 +1,42 @@
+﻿<!DOCTYPE html>
+<html>
+    <head>
+        <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+        <style>
+        	body {
+              font-family: "Times New Roman", sans-serif;    
+    		  font-size: 18px;
+    		}
+            .primary-text {
+                color: #5A4997;
+            }
+            .border {
+                border: 1px solid red;
+            }
+        </style>
+        <script>
+            function setFooter() {
+              var vars={};
+              var x=document.location.search.substring(1).split('&');
+              for (var i in x) {var z=x[i].split('=',2);vars[z[0]] = unescape(z[1]);}
+              var x=['topage','page'];
+              for (var i in x) {
+                var y = document.getElementsByClassName(x[i]);
+                for (var j=0; j<y.length; ++j) y[j].textContent = vars[x[i]];
+              }
+            }
+        </script>
+    </head>
+    <body onload="setFooter()">
+        <div style="padding: 15px;">
+            <table align="center" border="0" cellpadding="1" cellspacing="0" width="100%">
+                <tbody>
+                    <tr width="100%">
+                        <td width="50%" style="text-align:left;"><span class="primary-text">Generert dato:</span> {{generated_date}}</td>
+                        <td width="50%" style="text-align:right;">Side <span class="page"></span> av <span class="topage"></span></td>
+                    </tr>
+			    </tbody>
+            </table>
+        </div>
+	</body>
+</html>

@@ -10,12 +10,16 @@ using Avalia.Urdal.API.Services.DashbaordCalender;
 using Avalia.Urdal.API.Services.HangfireJobs;
 using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
 using Avalia.Urdal.API.Services.HangfireJobs.RecurringJobs;
+using Avalia.Urdal.API.Services.HangfireJobs.Ticketing.Interfaces;
+using Avalia.Urdal.API.Services.HangfireJobs.Ticketing;
 using Avalia.Urdal.API.Services.Hours;
 using Avalia.Urdal.API.Services.Integration.Shopify;
 using Avalia.Urdal.API.Services.Integration.Shopify.Interfaces;
 using Avalia.Urdal.API.Services.Interface;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.API.Services.Production;
+using Avalia.Urdal.API.Services.Ticketing;
+using Avalia.Urdal.API.Services.Ticketing.Interfaces;
 using Avalia.Urdal.Cache;
 using Avalia.Urdal.Cache.Interfaces;
 using Avalia.Urdal.DAL;
@@ -40,6 +44,7 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddTransient<IEquipmentRecurringHangfireServices, EquipmentRecurringHangfireServices>();
             services.AddTransient<IInspectionRecurringHangfireServices, InspectionRecurringHangfireServices>();
             services.AddTransient<ITimerRecurringJobServices, TimerRecurringJobServices>();
+            services.AddTransient<IVismaSignRecurringJobServices, VismaSignRecurringJobServices>();
             services.AddTransient<IUnimicroTokenServices, UnimicroTokenServices>();
 
             services.AddScoped<ITenantServices, TenantServices>();
@@ -123,6 +128,10 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             //document management related
             services.AddScoped<IDocumentManagementServices, DocumentManagementServices>();
             services.AddScoped<ISharePointGraphServices, SharePointGraphServices>();
+
+            services.AddScoped<IMailServices, MailServices>();
+            services.AddScoped<IMailGraphServices, MailGraphServices>();
+
             services.AddScoped<IAzureStorageServices, AzureStorageServices>();
             services.AddScoped<ISharePointFolderServices, SharePointFolderServices>();
             services.AddScoped<IModuleFolderServices, ModuleFolderServices>();
@@ -182,7 +191,7 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IDeviationBackgroundJob, DeviationBackgroundJob>();
 
             services.AddScoped<ICostAccountServices, CostAccountServices>();
-            
+
             services.AddScoped<IBookingServices, BookingServices>();
             services.AddScoped<IBookingMailContentServices, BookingMailContentServices>();
             services.AddScoped<IServiceContractServices, ServiceContractServices>();
@@ -195,7 +204,7 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             //Hangfire services
             services.AddScoped<IAppointmentBackgroundServices, AppointmentBackgroundServices>();
             services.AddScoped<IProductHangfireServices, ProductHangfireServices>();
-            services.AddScoped<ITripletexHangfireServices,  TripletexHangfireServices>();
+            services.AddScoped<ITripletexHangfireServices, TripletexHangfireServices>();
             services.AddScoped<IMailHistoryHangfireServices, MailHistoryHangfireServices>();
             services.AddScoped<IOutlookHangfireServices, OutlookHangfireServices>();
             services.AddScoped<INotificationHangfireServices, NotificationHangfireServices>();
@@ -209,7 +218,7 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<ITurnOverReportServices, TurnOverReportServices>();
             services.AddScoped<IFactoringServices, FactoringServices>();
             services.AddScoped<IXledgerServices, XledgerServices>();
-            services.AddScoped <IChecklistBackgroundJobHangfireServices, ChecklistBackgroundJobHangfireServices>();
+            services.AddScoped<IChecklistBackgroundJobHangfireServices, ChecklistBackgroundJobHangfireServices>();
             services.AddScoped<IProductsToBePickedHangfireServices, ProductsToBePickedHangfireServices>();
 
             services.AddScoped<IShopifyHelperServices, ShopifyHelperServices>();
@@ -221,8 +230,24 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IShopifyProductServices, ShopifyProductServices>();
             services.AddScoped<IFIFOCostCalculationServices, FIFOCostCalculationServices>();
             services.AddScoped<IShopifyFixedPriceFromDiscountMatrixHangfireServices, ShopifyFixedPriceFromDiscountMatrixHangfireServices>();
+            services.AddScoped<IEmailAccountServices, EmailAccountServices>();
+            services.AddScoped<ITicketMailGraphServices, TicketMailGraphServices>();
+            services.AddScoped<ISharePointSettingAndCredentialServices, SharePointSettingAndCredentialServices>();
+            services.AddScoped<ITicketCategoriesService, TicketCategoriesService>();
+            services.AddScoped<ITicketPriorityService, TicketPriorityService>();
+            services.AddScoped<ITicketService, TicketService>();
+            services.AddScoped<ITicketStatusService, TicketStatusService>();
+            services.AddScoped<ITicketHistoryService, TicketHistoryService>();
+            services.AddScoped<ITicketMailServices, TicketMailServices>();
+
+
+            services.AddScoped<ITicketReminderHangfireServices, TicketReminderHangfireServices>();
+            services.AddScoped<ITicketHangfireServices, TicketHangfireServices>();
             services.AddScoped<IShopifyStockHangfireServices, ShopifyStockHangfireServices>();
             services.AddScoped<IShopifyCustomerServicesNew, ShopifyCustomerServicesNew>();
+
+            services.AddScoped<ILocalStorageFallback, LocalStorageFallback>();
+            services.AddScoped<IAzureStorageFailureTracker, AzureStorageFailureTracker>();
             services.AddScoped<IClickSendServices, ClickSendServices>();
         }
     }
