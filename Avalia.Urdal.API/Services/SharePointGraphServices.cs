@@ -527,6 +527,33 @@ namespace Avalia.Urdal.API.Services
             return sharePointDocuments;
         }
 
+        public async Task<List<SharePointFolderItems>> GetMultipleFoldersItems(List<string> folderIds, string sortColumn, string sortOrder, bool fromCustomerPortal)
+        {
+            var init = await initialize();
+            var multipleFolderItems = new List<SharePointFolderItems>();
+            foreach (var folderId in folderIds)
+            {
+                try
+                {
+                    var item = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[folderId].Request().GetAsync();
+                    if (item != null)
+                    {
+                        SharePointFolderItems sharePointFolderItems = new SharePointFolderItems();
+                        sharePointFolderItems.Folder_Id = item.Id;
+                        sharePointFolderItems.Folder_Name = item.Name;
+                        sharePointFolderItems.Items = await GetFolderItems(item.Id, null, null, fromCustomerPortal);
+                        multipleFolderItems.Add(sharePointFolderItems);
+                    }
+                }
+                catch
+                {
+                    // child item deleted
+                }
+
+            }
+            return multipleFolderItems;
+        }
+
         public async Task<SharePointMultiFolderItems> GetMultiFoldersItems(string id, List<string> childrenIds, string sortColumn, string sortOrder, bool fromCustomerPortal)
         {
             var init = await initialize();
