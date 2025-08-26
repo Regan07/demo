@@ -425,7 +425,8 @@ namespace Avalia.Urdal.API.Helpers
             var sb = new StringBuilder();
             byte[] rented = ArrayPool<byte>.Shared.Rent(bufferSize);
             int carryLen = 0; // leftover bytes count (1 or 2)
-            byte[] carry = new byte[2];
+            // Use 3-byte carry buffer to safely merge with next read and encode full 3-byte blocks
+            byte[] carry = new byte[3];
             try
             {
                 using (var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, bufferSize, FileOptions.Asynchronous | FileOptions.SequentialScan))
