@@ -5751,6 +5751,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? AddToFixedPriceRow { get; set; }
         public virtual int? FieldOfExpertiseId { get; set; }
         public virtual bool? StoppedBySystem { get; set; }
+        public virtual int? PackageId { get; set; }
 
     }
 
