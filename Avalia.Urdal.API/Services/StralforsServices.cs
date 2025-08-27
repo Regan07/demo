@@ -251,9 +251,13 @@ namespace Avalia.Urdal.API.Services
                 invoice.IssueDate = getInvoice.InvoiceEHF.Invoice_Date != null ? getInvoice.InvoiceEHF.Invoice_Date.Value.ToString("yyyy-MM-dd") : null;
 
                 invoice.Note = (!string.IsNullOrEmpty(getInvoice.InvoiceEHF.Comments) && !string.IsNullOrWhiteSpace(getInvoice.InvoiceEHF.Comments)) ? getInvoice.InvoiceEHF.Comments : null;
-                if (!string.IsNullOrEmpty(invoice.Note))
+                if (!string.IsNullOrEmpty(invoice.Note) && systemConfig != null && systemConfig.HideDescriptionInEHF != true)
                 {
                     invoice.Note = ToPlainText(invoice.Note);
+                }
+                else
+                {
+                    invoice.Note = null;
                 }
 
                 invoice.AccountingCost = !string.IsNullOrEmpty(getInvoice.InvoiceEHF.Your_Contact) ? getInvoice.InvoiceEHF.Your_Contact.Trim() : null;
