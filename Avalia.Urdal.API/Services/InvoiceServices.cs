@@ -576,6 +576,7 @@ namespace Avalia.Urdal.API.Services
                 string t_errCustomerDetails = TranslationHelper.GetTextByTranslationKey("message.stralfors.errCustomerDetails", lang, translations);
                 string t_errInvalidPhone = TranslationHelper.GetTextByTranslationKey("message.stralfors.errCustomerPhoneInvalid", lang, translations);
                 string t_errValidEmail = TranslationHelper.GetTextByTranslationKey("message.stralfors.errValidEmail", lang, translations);
+                string t_errInvalidEmailFormat = TranslationHelper.GetTextByTranslationKey("message.stralfors.errInvalidEmailFormat", lang, translations);
                 string t_errOrgNotExist = TranslationHelper.GetTextByTranslationKey("message.stralfors.ehfNotAvailable", lang, translations);
 
                 bool fieldDisabled = false;
@@ -630,7 +631,8 @@ namespace Avalia.Urdal.API.Services
                             var validEmail = CommonHelper.IsValidEmail(customerEmail);
                             if (!validEmail)
                             {
-                                customerDetailfields.Add(formatValidationErrorMessage(t_errValidEmail, string.Empty, customerData));
+                                customerDetailfields.Add(formatValidationErrorMessage(t_errInvalidEmailFormat, string.Empty, customerData));
+                                fieldDisabled = true; 
                             }
                         }
                     }
@@ -670,6 +672,22 @@ namespace Avalia.Urdal.API.Services
                         {
                             customerDetailfields.Add(formatValidationErrorMessage(t_errInvalidPhone, t_custPhone, customerData));
                             fieldDisabled = true;
+                        }
+
+                        // eFaktura - check valid email
+                        string customerEmail = customerData.Invoice_Email;
+                        if (string.IsNullOrEmpty(customerEmail) || string.IsNullOrWhiteSpace(customerEmail))
+                        {
+                            customerEmail = customerData.Email;
+                        }
+                        if (!string.IsNullOrEmpty(customerEmail))
+                        {
+                            var validEmail = CommonHelper.IsValidEmail(customerEmail);
+                            if (!validEmail)
+                            {
+                                customerDetailfields.Add(formatValidationErrorMessage(t_errInvalidEmailFormat, string.Empty, customerData));
+                                fieldDisabled = true;
+                            }
                         }
                     }
 
