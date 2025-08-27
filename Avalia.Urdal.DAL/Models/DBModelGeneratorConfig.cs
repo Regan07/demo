@@ -1823,6 +1823,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? ShowUserExpertise { get; set; }
         public virtual bool? UseYourReferenceInOrderReferenceEhf { get; set; }
         public virtual bool? UseSchedulerCalendarByDefault { get; set; }
+        public virtual bool? HideDescriptionInEHF { get; set; }
     }
 
     /// <summary>
