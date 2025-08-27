@@ -261,7 +261,16 @@ namespace Avalia.Urdal.API.Services
                 }
 
                 invoice.AccountingCost = !string.IsNullOrEmpty(getInvoice.InvoiceEHF.Your_Contact) ? getInvoice.InvoiceEHF.Your_Contact.Trim() : null;
-                invoice.BuyerReference = !string.IsNullOrEmpty(getInvoice.InvoiceEHF.Your_Reference) ? getInvoice.InvoiceEHF.Your_Reference.Trim() : "-";
+
+                if (systemConfig != null && systemConfig.UseYourReferenceInOrderReferenceEhf == true)
+                {
+                    invoice.BuyerReference = getInvoice.InvoiceEHF.Order_Number;
+                }
+                else
+                {
+                    invoice.BuyerReference = !string.IsNullOrEmpty(getInvoice.InvoiceEHF.Your_Reference) ? getInvoice.InvoiceEHF.Your_Reference.Trim() : "NA";
+                }
+
                 invoice.InvoiceTypeCode = typeCodeValue;
                 //invoice.TaxExchangeRate = new StralforsTaxExchangeRate() { CalculationRate = exchangerate, SourceCurrencyCode = currency, TargetCurrencyCode = currency, Date = DateTime.Now.AddDays(1).ToString("yyyy-MM-ddTHH:mm:ssZ") };
                 invoice.DocumentCurrencyCode = currency;
@@ -283,22 +292,28 @@ namespace Avalia.Urdal.API.Services
                         ip.EndDate = getInvoice.InvoiceEHF.Due_Date.Value.ToString("yyyy-MM-dd");
                         ip.EndTime = getInvoice.InvoiceEHF.Due_Date.Value.ToString("HH:mm:ssZ");
                     }
-
-                    // OrderReference
-                    StralforsOrderReference or = new StralforsOrderReference();
-                    or.Id = getInvoice.InvoiceEHF.Order_Number;
-
                     // ContractDocumentReference
                     StralforsContractDocumentReference cdr = new StralforsContractDocumentReference();
                     cdr.Id = getInvoice.InvoiceEHF.Your_Contact;
 
                     invoice.InvoicePeriod = ip;
-                    invoice.OrderReference = or;
                     invoice.ContractDocumentReference = cdr;
                 } else
                 {
                     invoice.TaxPointDate = getInvoice.InvoiceEHF.Invoice_Date != null ? getInvoice.InvoiceEHF.Invoice_Date.Value.ToString("yyyy-MM-dd") : null;
                 }
+
+                // OrderReference
+                StralforsOrderReference or = new StralforsOrderReference();
+                if (systemConfig != null && systemConfig.UseYourReferenceInOrderReferenceEhf == true)
+                {
+                    or.Id = !string.IsNullOrEmpty(getInvoice.InvoiceEHF.Your_Reference) ? getInvoice.InvoiceEHF.Your_Reference.Trim() : "NA";
+                }
+                else
+                {
+                    or.Id = getInvoice.InvoiceEHF.Order_Number;
+                }
+                invoice.OrderReference = or;
 
                 if (invoiceParams.Type == 2)
                 {
