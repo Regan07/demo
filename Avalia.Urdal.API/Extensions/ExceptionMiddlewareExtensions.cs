@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Http;
 using System;
 using System.Net;
 using System.Threading.Tasks;
+using Sentry;
 
 namespace Avalia.Urdal.API.Extensions
 {
@@ -35,23 +36,11 @@ namespace Avalia.Urdal.API.Extensions
             {
                 _logger.LogError(ex.ToString());
 
-                // string domain = string.Empty;
-                // try
-                // {
-                //     domain = context.User.FindFirst(BLL.Models.Constants.DOMAIN)?.Value;
-                // }
-                // catch(Exception)
-                // {
-
-                // }
-                // if (_env.EnvironmentName != "Development")
-                // {
-                //     _sentryHub.CaptureException(ex, scope =>
-                //     {
-                //         if (!string.IsNullOrEmpty(domain))
-                //             scope.SetExtra("Domain", domain.Length > 128 ? domain.Substring(0,128) : domain);
-                //     });
-                // }
+                // Capture exception with GlitchTip (user context is already set by middleware)
+                if (_env.EnvironmentName != "Development")
+                {
+                    SentrySdk.CaptureException(ex);
+                }
                 await HandleExceptionAsync(context, ex);
             }
         }
