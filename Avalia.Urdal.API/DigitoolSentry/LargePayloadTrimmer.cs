@@ -4,7 +4,7 @@ using System.Linq;
 namespace Avalia.Urdal.API.DigitoolSentry
 {
     /// <summary>
-    /// Static helper to trim large extras and tags from Sentry events (no dependency on IEventProcessor).
+    /// Static helper to trim large extras and tags from error tracking events (GlitchTip/Sentry compatible).
     /// </summary>
     public static class LargePayloadTrimmer
     {

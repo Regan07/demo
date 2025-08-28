@@ -56,6 +56,9 @@ namespace Avalia.Urdal.API
         // This method gets called by the runtime. Use this method to add services to the container.
         public void ConfigureServices(IServiceCollection services)
         {
+            // Configure GlitchTip for error tracking
+            services.AddGlitchTip(Configuration);
+
             services.AddMvc(o =>
             {
                 o.Filters.Add<EndpointTraceFilter>();
@@ -341,6 +344,9 @@ namespace Avalia.Urdal.API
             app.UseMiddleware<QueryTokenMiddleware>();
             app.UseAuthentication();
             app.UseAuthorization();
+            
+            // Add GlitchTip user context middleware after authentication
+            app.UseMiddleware<GlitchTipUserContextMiddleware>();
 
             // For hangfiredashboard
             app.UseHangfireDashboard("/hangfire", new DashboardOptions()
