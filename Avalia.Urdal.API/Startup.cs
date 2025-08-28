@@ -309,6 +309,22 @@ namespace Avalia.Urdal.API
                 ConnectTimeout = TimeSpan.FromSeconds(50)
             });
 
+            // HttpClientFactory: AvaliaTransparency named client
+            services.AddHttpClient("AvaliaTransparency", client =>
+            {
+                client.Timeout = TimeSpan.FromSeconds(100);
+                client.DefaultRequestHeaders.AcceptEncoding.ParseAdd("gzip, deflate");
+                client.DefaultRequestHeaders.Accept.ParseAdd("application/json");
+            })
+            .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
+            {
+                AutomaticDecompression = System.Net.DecompressionMethods.GZip | System.Net.DecompressionMethods.Deflate,
+                PooledConnectionLifetime = TimeSpan.FromMinutes(10),
+                PooledConnectionIdleTimeout = TimeSpan.FromMinutes(2),
+                MaxConnectionsPerServer = 50,
+                ConnectTimeout = TimeSpan.FromSeconds(50)
+            });
+
             //configure spire
             string spireLicenseKey = File.ReadAllText(Path.Combine(Directory.GetCurrentDirectory(), "SpireLicenseKey.txt"));
             Spire.Doc.License.LicenseProvider.SetLicenseKey(spireLicenseKey);

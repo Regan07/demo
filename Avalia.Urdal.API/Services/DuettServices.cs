@@ -184,10 +184,103 @@ namespace Avalia.Urdal.API.Services
         }
 
         #region  Sync Order
-        private async Task<DuettOrderModel> MapDuettOrder(DuettOrderModel duettOrder, Order order, bool isFinancialUpdate)
+
+        // Creates or updates an order in Duett. Mirrors SyncProduct pattern and uses MapDuettOrder for payload mapping.
+        public async Task<DuettOrderModel> SyncOrder(Order order, bool isFinancialUpdate = false)
         {
             var duettConfiguration = await getDuettConfiguration();
-            
+
+            //check if CreateOrdersInsteadOfInvoices is enabled, only then proceed
+            if (!duettConfiguration.CreateOrdersInsteadOfInvoices.HasValue || !duettConfiguration.CreateOrdersInsteadOfInvoices.Value)
+            {
+                return null;
+            }
+
+            // Determine if this update should be considered financial based on config and order status
+            bool financialUpdate = false;
+            if (duettConfiguration.StatusToSyncFinancialData.HasValue && duettConfiguration.StatusToSyncFinancialData.Value > 0 && order.Status.HasValue)
+            {
+                financialUpdate = order.Status.Value == duettConfiguration.StatusToSyncFinancialData.Value;
+            }
+
+            if(!financialUpdate)
+            {
+                return null;//We need to sync only when status is set to "Send to duett", because at least one orderline is required for order creation.
+            }
+
+            string url = $"api.duett.no/Order/{_duettApiVersion}";
+            string response = string.Empty;
+            var postModel = new DuettOrderModel();
+
+            // Find existing integration reference by order number
+            OrderIntegrationReference integrationRef = null;
+            if (order.Number.HasValue)
+            {
+                integrationRef = await _orderIntegrationRepository.GetSingle(x => x.OrderNumber == order.Number.Value);
+            }
+
+            if (integrationRef == null || integrationRef.Duett_Order_Id == null || integrationRef.Duett_Order_Id == 0)
+            {
+                // Create new order in Duett
+                postModel = await MapDuettOrder(new DuettOrderModel(), order, financialUpdate || isFinancialUpdate);
+                response = await MakeAPIRequest("POST", url, postModel);
+            }
+            else
+            {
+                // Update existing order in Duett
+                url = $"{url}/{integrationRef.Duett_Order_Id}";
+                var existingOrderStr = await MakeAPIRequest("GET", url, null);
+                postModel = JsonConvert.DeserializeObject<DuettOrderModel>(existingOrderStr) ?? new DuettOrderModel();
+                postModel = await MapDuettOrder(postModel, order, financialUpdate || isFinancialUpdate);
+                response = await MakeAPIRequest("PUT", url, postModel);
+            }
+
+            try
+            {
+                if (string.IsNullOrEmpty(response)) return new DuettOrderModel();
+                var duettOrder = JsonConvert.DeserializeObject<DuettOrderModel>(response);
+                if (duettOrder != null && duettOrder.id > 0)
+                {
+                    // Upsert integration reference record
+                    if (order.Number.HasValue)
+                    {
+                        if (integrationRef == null)
+                        {
+                            integrationRef = new OrderIntegrationReference
+                            {
+                                OrderNumber = order.Number.Value,
+                                CreatedAt = DateTime.UtcNow
+                            };
+                            integrationRef.Duett_Order_Id = duettOrder.id;
+                            integrationRef.Duett_Order_Reference = duettOrder.number?.ToString() ?? duettOrder.orderReference;
+                            integrationRef.Duett_Status = duettOrder.status;
+                            integrationRef.UpdatedAt = DateTime.UtcNow;
+                            await _orderIntegrationRepository.Add(integrationRef);
+                        }
+                        else
+                        {
+                            integrationRef.Duett_Order_Id = duettOrder.id;
+                            integrationRef.Duett_Order_Reference = duettOrder.number?.ToString() ?? duettOrder.orderReference;
+                            integrationRef.Duett_Status = duettOrder.status;
+                            integrationRef.UpdatedAt = DateTime.UtcNow;
+                            await _orderIntegrationRepository.Update(integrationRef);
+                        }
+                    }
+                }
+                else
+                {
+                    throw new Exception(response);
+                }
+                return duettOrder;
+            }
+            catch (Exception ex)
+            {
+                throw new Exception("Something went wrong during Duett syncing! Error: " + ex.Message);
+            }
+        }
+
+        private async Task<DuettOrderModel> MapDuettOrder(DuettOrderModel duettOrder, Order order, bool isFinancialUpdate)
+        {
             // Required fields
             duettOrder.orderDate = order.StartDate ?? DateTime.Now;
             duettOrder.orderCategory = "order"; // Always "order" for actual orders
@@ -203,7 +296,7 @@ namespace Avalia.Urdal.API.Services
                 }
             }
             duettOrder.payType = "invoice"; // Default payment type
-            
+
             // Optional but important fields
             duettOrder.orderReference = order.Number?.ToString();
             duettOrder.internalReference = $"Order-{order.Id}";
@@ -211,7 +304,7 @@ namespace Avalia.Urdal.API.Services
             duettOrder.deliveryDate = order.EndDate;
             duettOrder.dueDate = order.EndDate;
             duettOrder.invoiceNote = order.Description;
-            
+
             // Status based on workflow
             if (isFinancialUpdate)
             {
@@ -221,7 +314,7 @@ namespace Avalia.Urdal.API.Services
             {
                 duettOrder.status = "saved"; // Started order, may need manual info
             }
-            
+
             // Customer and address information
             var customer = await _customerRepository.GetById((int)order.CustomerId);
             if (customer != null)
@@ -236,7 +329,7 @@ namespace Avalia.Urdal.API.Services
                         deliveryAddress = FormatAddressFromCustomerAddress(projectAddress);
                     }
                 }
-                
+
                 // Get invoice address (order.DeliveryAddress)
                 string invoiceAddress = null;
                 if (order.DeliveryAddress > 0)
@@ -247,12 +340,12 @@ namespace Avalia.Urdal.API.Services
                         invoiceAddress = FormatAddressFromCustomerAddress(deliveryAddressObj);
                     }
                 }
-                
+
                 // Fallback to customer's default address if not found
                 duettOrder.deliveryAddress = deliveryAddress ?? FormatAddress(customer.Address, customer.PostCode, customer.City);
                 duettOrder.invoiceAddress = invoiceAddress ?? FormatAddress(customer.Address, customer.PostCode, customer.City);
                 duettOrder.payDays = customer.PaymentTerm;
-                
+
                 // Department and project references - get names from respective tables
                 if (order.DepartmentId.HasValue)
                 {
@@ -262,7 +355,7 @@ namespace Avalia.Urdal.API.Services
                         duettOrder.yourDepartmentReference = department.Name;
                     }
                 }
-                
+
                 if (order.Project_Id.HasValue)
                 {
                     var project = await _projectRepository.GetById(order.Project_Id.Value);
@@ -272,22 +365,22 @@ namespace Avalia.Urdal.API.Services
                     }
                 }
             }
-            
+
             // Currency handling
             if (customer?.CurrencyId != null)
             {
                 var currency = await _currencyListRepository.GetById(customer.CurrencyId.Value);
                 if (currency != null && !string.IsNullOrEmpty(currency.Name))
                 {
-                    duettOrder.currencyCodeReference = currency.Name;
+                    //duettOrder.currencyCodeReference = currency.Name;
                     // You might need to get actual conversion rate from your system
                     duettOrder.currencyConversionRate = await _currencyServices.GetCurrencyConversionRate(currency.Name);
                 }
             }
-            
+
             // Discount type
             duettOrder.discountType = "percent"; // Default, can be customized based on your business logic
-            
+
             // Configuration for order processing
             duettOrder.config = new DuettOrderConfig
             {
@@ -329,39 +422,39 @@ namespace Avalia.Urdal.API.Services
         private string FormatAddress(string address, string postCode, string city)
         {
             if (string.IsNullOrEmpty(address)) return null;
-            
+
             var formattedAddress = address;
             if (!string.IsNullOrEmpty(postCode) || !string.IsNullOrEmpty(city))
             {
                 formattedAddress += $"\r\n{postCode} {city}".Trim();
             }
-            
+
             return formattedAddress;
         }
 
         private string FormatAddressFromCustomerAddress(CustomerAddress customerAddress)
         {
             if (customerAddress == null) return null;
-            
+
             var addressLines = new List<string>();
-            
+
             if (!string.IsNullOrEmpty(customerAddress.Address1))
                 addressLines.Add(customerAddress.Address1);
-                
+
             if (!string.IsNullOrEmpty(customerAddress.Address2))
                 addressLines.Add(customerAddress.Address2);
-            
+
             // Add postal code and city on same line
             var postalLine = new List<string>();
             if (!string.IsNullOrEmpty(customerAddress.PostCode))
                 postalLine.Add(customerAddress.PostCode);
-                
+
             if (!string.IsNullOrEmpty(customerAddress.City))
                 postalLine.Add(customerAddress.City);
-                
+
             if (postalLine.Any())
                 addressLines.Add(string.Join(" ", postalLine));
-            
+
             return addressLines.Any() ? string.Join("\r\n", addressLines) : null;
         }
 
@@ -370,13 +463,21 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<Invoice> SyncVoucher(Invoice invoice)
         {
+            var duettConfiguration = await getDuettConfiguration();
+
+            if (duettConfiguration.CreateOrdersInsteadOfInvoices.HasValue && duettConfiguration.CreateOrdersInsteadOfInvoices.Value)
+            {
+                //If create order instead of voucher is true, then don't create voucher
+                return null;
+            }
+
             string url = $"api.duett.no/Voucher/{_duettApiVersion}";
             string response = string.Empty;
             var postModel = new List<DuettVoucher>();
 
             try
             {
-                postModel = await mapDuettVoucher(new List<DuettVoucher>(), invoice);
+                postModel = await mapDuettVoucher(duettConfiguration, new List<DuettVoucher>(), invoice);
                 response = await MakeAPIRequest("POST", url, postModel);
                 var duettOverAllVoucher = JsonConvert.DeserializeObject<List<DuettVoucher>>(response);
                 if (duettOverAllVoucher != null && duettOverAllVoucher.Count > 0)
@@ -408,9 +509,8 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        public async Task<List<DuettVoucher>> mapDuettVoucher(List<DuettVoucher> duettVoucher, Invoice invoice)
+        private async Task<List<DuettVoucher>> mapDuettVoucher(DuettConfiguration duettConfiguration, List<DuettVoucher> duettVoucher, Invoice invoice)
         {
-            var duettConfiguration = await getDuettConfiguration();
 
             List<VoucherType> voucherTypes = new List<VoucherType>();
             var voucherTypeJsonFiles = Path.Combine(_hostingEnvironment.WebRootPath, "resources/duett_vouchertypes.json");
@@ -628,10 +728,10 @@ namespace Avalia.Urdal.API.Services
 
             duettCustomerModel.invoiceInfo = new DuettCustomerInvoiceInfo();
             string currencyCode = "NOK";
-            if(customer.CurrencyId != null)
+            if (customer.CurrencyId != null)
             {
                 var currencyObj = await _currencyListRepository.GetById((int)customer.CurrencyId);
-                if(currencyObj != null)
+                if (currencyObj != null)
                 {
                     currencyCode = currencyObj.Name;
                 }
@@ -721,7 +821,7 @@ namespace Avalia.Urdal.API.Services
             }
             return config;
         }
-        
+
         /// <summary>
         /// Maps OrderOverview records to DuettOrderLine format for syncing with Duett API
         /// This method handles product synchronization, pricing, tax calculation, and field mapping
@@ -731,12 +831,12 @@ namespace Avalia.Urdal.API.Services
         private async Task<List<DuettOrderLine>> MapOrderLines(Order order)
         {
             var duettOrderLines = new List<DuettOrderLine>();
-            
+
             try
             {
                 // Get all order lines for this order
                 var orderLines = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == order.Id);
-                
+
                 if (orderLines == null || !orderLines.Any())
                 {
                     return duettOrderLines; // Return empty list if no order lines
@@ -747,35 +847,35 @@ namespace Avalia.Urdal.API.Services
                     try
                     {
                         var duettOrderLine = new DuettOrderLine();
-                        
+
                         // Basic line information
                         duettOrderLine.name = !string.IsNullOrEmpty(orderLine.Description) ? orderLine.Description : orderLine.Number;
                         duettOrderLine.countAgreed = orderLine.Qty ?? 0;
                         duettOrderLine.countDimension = 1; // Default dimension multiplier
                         duettOrderLine.discountValue = orderLine.Discount ?? 0;
-                        
+
                         // Set line type - determine from entry type or product type
                         duettOrderLine.lineType = DetermineLineType(orderLine);
-                        
+
                         // Handle product-related fields
                         await HandleProductFields(duettOrderLine, orderLine);
-                        
+
                         // Set pricing
                         duettOrderLine.salesPrice = orderLine.Base_Price ?? 0;
                         duettOrderLine.unitCostPrice = orderLine.Net_Price;
-                        
+
                         // Set tax information
                         duettOrderLine.taxSaleId = DetermineTaxSaleId(orderLine);
-                        
+
                         // Handle delivery date (use order delivery date if line doesn't have specific date)
                         duettOrderLine.deliveryDate = order.EndDate;
-                        
+
                         // Handle master line relationships (for packages/bundles)
                         if (orderLine.Parent_Row.HasValue && orderLine.Parent_Row > 0)
                         {
                             duettOrderLine.masterLineId = orderLine.Parent_Row.Value;
                         }
-                        
+
                         // Set unit from product if available
                         if (orderLine.Unit_Id.HasValue)
                         {
@@ -785,7 +885,7 @@ namespace Avalia.Urdal.API.Services
                                 duettOrderLine.unit = unit.Name;
                             }
                         }
-                        
+
                         // Calculate net coverage if cost price is available
                         if (orderLine.Cost.HasValue && orderLine.Net_Price.HasValue)
                         {
@@ -793,7 +893,7 @@ namespace Avalia.Urdal.API.Services
                             var totalSales = orderLine.Net_Price.Value * (orderLine.Qty ?? 1);
                             duettOrderLine.netCoverage = totalSales - totalCost;
                         }
-                        
+
                         duettOrderLines.Add(duettOrderLine);
                     }
                     catch (Exception ex)
@@ -802,7 +902,7 @@ namespace Avalia.Urdal.API.Services
                         _logger.LogError($"Error mapping order line {orderLine.Id}: {ex.Message}");
                     }
                 }
-                
+
                 return duettOrderLines;
             }
             catch (Exception ex)
@@ -822,7 +922,7 @@ namespace Avalia.Urdal.API.Services
             {
                 return "normal"; // Hours are typically treated as normal articles
             }
-            
+
             // Check entry type - this might correspond to different line types in your system
             // You may need to adjust this based on your business logic
             switch (orderLine.Entry_Type)
@@ -851,7 +951,7 @@ namespace Avalia.Urdal.API.Services
                 {
                     // Set article number/key
                     duettOrderLine.key = product.Number;
-                    
+
                     // Ensure product is synced to Duett and get article ID
                     if (product.Duett_Id == null || product.Duett_Id == 0)
                     {
@@ -876,7 +976,7 @@ namespace Avalia.Urdal.API.Services
                     {
                         duettOrderLine.articleId = (int?)product.Duett_Id;
                     }
-                    
+
                     // Use product name if order line description is empty
                     if (string.IsNullOrEmpty(duettOrderLine.name))
                     {
@@ -901,10 +1001,10 @@ namespace Avalia.Urdal.API.Services
             {
                 return "noVat"; // Tax rows themselves don't have VAT
             }
-            
+
             // Check VAT amount to determine tax type
             var vatAmount = orderLine.Vat ?? 0;
-            
+
             if (vatAmount == 0)
             {
                 return "noVat"; // No VAT
@@ -915,7 +1015,8 @@ namespace Avalia.Urdal.API.Services
                 // based on your business rules (e.g., food = 15%, low = 12%, normal = 25% in Norway)
                 return "vat"; // Standard VAT rate
             }
-            
+
             return "vat"; // Default to VAT
-        }    }
+        }
+    }
 }

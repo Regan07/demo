@@ -6587,7 +6587,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? SaleAccountVoucherTypeForCreditNote { get; set; }
         public virtual int? RoundingValueVoucherType { get; set; }
         public virtual string RoundingValueAccountCode { get; set; }
-        public virtual bool CreateOrdersInsteadOfInvoices { get; set; }
+        public virtual bool? CreateOrdersInsteadOfInvoices { get; set; }
+        public virtual int? StatusToSyncFinancialData { get; set; }
     }
 
     /// <summary>
