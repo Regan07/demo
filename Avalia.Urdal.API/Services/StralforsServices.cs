@@ -47,6 +47,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Currency> _currencyRepository;
         private readonly IDefaultMailContentServices _defaultMailContentServices;
         private readonly IDBRepository<InvoiceItem> _invoiceItemRepository;
+        private readonly IDBRepository<SystemConfiguration_V2> _systemConfigV2Repository;
         private string _accessToken;
 
         public StralforsServices(
@@ -66,7 +67,8 @@ namespace Avalia.Urdal.API.Services
             IDocumentManagementServices documentManagementServices,
             IPricesCalculationServices pricesCalculationServices,
             IDefaultMailContentServices defaultMailContentServices,
-            IDBRepository<InvoiceItem> invoiceItemRepository)
+            IDBRepository<InvoiceItem> invoiceItemRepository,
+            IDBRepository<SystemConfiguration_V2> systemConfigV2Repository)
         {
             _authServices = authServices;
             _configuration = configuration;
@@ -86,6 +88,7 @@ namespace Avalia.Urdal.API.Services
             _accessToken = null;
             _defaultMailContentServices = defaultMailContentServices;
             _invoiceItemRepository = invoiceItemRepository;
+            _systemConfigV2Repository = systemConfigV2Repository;
         }
         public async Task<List<string>> GetInvoiceChannels()
         {
@@ -148,7 +151,21 @@ namespace Avalia.Urdal.API.Services
 
                 Customer customer = JsonConvert.DeserializeObject<Customer>(getInvoice.InvoiceEHF.CustomerData);
                 var commonSetting = JsonConvert.DeserializeObject<CommonSettingForInvoiceRendering>(getInvoice.InvoiceEHF.CommonSettingData);
+
                 CommonSettingDataForInvoiceDetails commonSettingForInvoiceDetail = InvoiceHelper.GetCommonSettingDataForInvoiceDetails(JsonConvert.DeserializeObject<CommonSetting>(getInvoice.InvoiceEHF.CommonSettingData), customer.Language);
+                // if paymentmethod1 option enabled!
+                bool isPaymentMethod1Enabled = await CheckIfPaymentMethod1IsEnabled();
+                if (isPaymentMethod1Enabled)
+                {
+                    var paymentBankData = getInvoice.InvoiceEHF.PaymentMethodBankDetailData != null ? JsonConvert.DeserializeObject<PaymentMethodBankDetail>(getInvoice.InvoiceEHF.PaymentMethodBankDetailData) : null;
+                    if (paymentBankData != null)
+                    {
+                        commonSettingForInvoiceDetail.Financial_Institution_Branch = paymentBankData.Financial_Institution_Branch;
+                        commonSettingForInvoiceDetail.Financial_Payment_Identifier = paymentBankData.Financial_Payment_Identifier;
+                        commonSettingForInvoiceDetail.Financial_Payment_Identifier_International = paymentBankData.Financial_Payment_Identifier_International;
+                    }
+                }
+
                 CustomerAddress customerAddress = JsonConvert.DeserializeObject<CustomerAddress>(getInvoice.InvoiceEHF.CustomerAddressData);
 
                 string ourReferenceName = null;
@@ -1248,6 +1265,20 @@ namespace Avalia.Urdal.API.Services
             }
 
             return actionId;
+        }
+
+        private async Task<bool> CheckIfPaymentMethod1IsEnabled()
+        {
+            var systemConfigV2 = await _systemConfigV2Repository.GetSingle(x => x.KeyName == Constants.ENABLE_PAYMENTMETHOD1);
+            if (systemConfigV2 != null)
+            {
+                bool result;
+                if (bool.TryParse(systemConfigV2.Value, out result))
+                {
+                    return result;
+                }
+            }
+            return false;
         }
     }
 }
