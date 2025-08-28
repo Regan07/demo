@@ -208,7 +208,7 @@ BEGIN
 			LEFT JOIN Equipment ON Equipment.Id = #OrderEquipmentTemp.Equipment_Id
 			LEFT JOIN [dbo].EquipmentFabricate EF ON EF.Id = Equipment.Fabricate_Id
 			LEFT JOIN [dbo].EquipmentModel EM ON EM.Id = Equipment.Model_Id
-			
+
 				WHERE
 				(@equipmentid = 0 OR @equipmentid = Equipment.Id) -- equipment filter
 				AND (@customerid = 0 OR @customerid = OrderPaginationView.CustomerId) -- customer filter
@@ -247,9 +247,9 @@ BEGIN
 					OR OrderPaginationView.Heading LIKE ''%''+@search+''%''
 					OR OrderPaginationView.Standard LIKE ''%''+@search+''%''
 					OR OrderPaginationView.ResponsibleName LIKE ''%''+@search+''%''
-					OR OrderPaginationView.Equipment_Serial_Number LIKE ''%''+@search+''%''
-					OR OrderPaginationView.Equipment_Fabricate_Name LIKE ''%''+@search+''%''
-					OR OrderPaginationView.Equipment_Model_Name LIKE ''%''+@search+''%''
+					OR Equipment.Serial_Number LIKE ''%''+@search+''%''
+					OR EF.Name LIKE ''%''+@search+''%''
+					OR EM.Name LIKE ''%''+@search+''%''
 					OR OrderPaginationView.ProjectLead_Name LIKE ''%''+@search+''%''
 					OR OrderPaginationView.Type LIKE ''%''+@search+''%''
 					OR OrderPaginationView.Your_Reference LIKE ''%''+@search+''%''

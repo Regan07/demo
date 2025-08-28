@@ -615,81 +615,81 @@ BEGIN
         WHERE cl.TableName = 'Project'
     ) AS source ON target.Project_Id = source.ProjectId;
 
-    -- Update materialized view based on changes in Equipment
-    UPDATE target
-    SET target.Equipment_Serial_Number = CASE 
-                                           WHEN source.OperationType IN ('U', 'I') THEN source.EquipmentSerialNumber 
-                                           ELSE ''
-                                         END,
-        target.Equipment_Fabricate_Id = CASE 
-                                          WHEN source.OperationType IN ('U', 'I') THEN source.EquipmentFabricateId 
-                                          ELSE NULL
-                                        END,
-        target.Equipment_Model_Id = CASE 
-                                      WHEN source.OperationType IN ('U', 'I') THEN source.EquipmentModelId 
-                                      ELSE NULL
-                                    END,
-        target.Equipment_Fabricate_Name = CASE 
-                                            WHEN source.OperationType IN ('U', 'I') THEN source.EquipmentFabricateName 
-                                            ELSE ''
-                                          END,
-        target.Equipment_Model_Name = CASE 
-                                        WHEN source.OperationType IN ('U', 'I') THEN source.EquipmentModelName 
-                                        ELSE ''
-                                      END,
-        target.UpdatedAt = GETDATE()
-    FROM OrderPaginationView AS target
-    JOIN (
-        SELECT 
-            cl.PrimaryKeyValue AS EquipmentId,
-            Equipment.Serial_Number AS EquipmentSerialNumber,
-            Equipment.Fabricate_Id AS EquipmentFabricateId,
-            Equipment.Model_Id AS EquipmentModelId,
-            EF.Name AS EquipmentFabricateName,
-            EM.Name AS EquipmentModelName,
-            cl.OperationType
-        FROM @UpdateChanges cl
-        JOIN Equipment ON Equipment.Id = cl.PrimaryKeyValue
-        LEFT JOIN EquipmentFabricate EF ON EF.Id = Equipment.Fabricate_Id
-        LEFT JOIN EquipmentModel EM ON EM.Id = Equipment.Model_Id
-        WHERE cl.TableName = 'Equipment'
-    ) AS source ON target.Equipment_Id = source.EquipmentId;
+    -- -- Update materialized view based on changes in Equipment
+    -- UPDATE target
+    -- SET target.Equipment_Serial_Number = CASE 
+    --                                        WHEN source.OperationType IN ('U', 'I') THEN source.EquipmentSerialNumber 
+    --                                        ELSE ''
+    --                                      END,
+    --     target.Equipment_Fabricate_Id = CASE 
+    --                                       WHEN source.OperationType IN ('U', 'I') THEN source.EquipmentFabricateId 
+    --                                       ELSE NULL
+    --                                     END,
+    --     target.Equipment_Model_Id = CASE 
+    --                                   WHEN source.OperationType IN ('U', 'I') THEN source.EquipmentModelId 
+    --                                   ELSE NULL
+    --                                 END,
+    --     target.Equipment_Fabricate_Name = CASE 
+    --                                         WHEN source.OperationType IN ('U', 'I') THEN source.EquipmentFabricateName 
+    --                                         ELSE ''
+    --                                       END,
+    --     target.Equipment_Model_Name = CASE 
+    --                                     WHEN source.OperationType IN ('U', 'I') THEN source.EquipmentModelName 
+    --                                     ELSE ''
+    --                                   END,
+    --     target.UpdatedAt = GETDATE()
+    -- FROM OrderPaginationView AS target
+    -- JOIN (
+    --     SELECT 
+    --         cl.PrimaryKeyValue AS EquipmentId,
+    --         Equipment.Serial_Number AS EquipmentSerialNumber,
+    --         Equipment.Fabricate_Id AS EquipmentFabricateId,
+    --         Equipment.Model_Id AS EquipmentModelId,
+    --         EF.Name AS EquipmentFabricateName,
+    --         EM.Name AS EquipmentModelName,
+    --         cl.OperationType
+    --     FROM @UpdateChanges cl
+    --     JOIN Equipment ON Equipment.Id = cl.PrimaryKeyValue
+    --     LEFT JOIN EquipmentFabricate EF ON EF.Id = Equipment.Fabricate_Id
+    --     LEFT JOIN EquipmentModel EM ON EM.Id = Equipment.Model_Id
+    --     WHERE cl.TableName = 'Equipment'
+    -- ) AS source ON target.Equipment_Id = source.EquipmentId;
 
-    -- Update materialized view based on changes in EquipmentFabricate
-    UPDATE target
-    SET target.Equipment_Fabricate_Name = CASE 
-                                            WHEN source.OperationType IN ('U', 'I') THEN source.FabricateName 
-                                            ELSE ''
-                                          END,
-        target.UpdatedAt = GETDATE()
-    FROM OrderPaginationView AS target
-    JOIN (
-        SELECT 
-            cl.PrimaryKeyValue AS FabricateId,
-            EquipmentFabricate.Name AS FabricateName,
-            cl.OperationType
-        FROM @UpdateChanges cl
-        JOIN EquipmentFabricate ON EquipmentFabricate.Id = cl.PrimaryKeyValue
-        WHERE cl.TableName = 'EquipmentFabricate'
-    ) AS source ON target.Equipment_Fabricate_Id = source.FabricateId;
+    -- -- Update materialized view based on changes in EquipmentFabricate
+    -- UPDATE target
+    -- SET target.Equipment_Fabricate_Name = CASE 
+    --                                         WHEN source.OperationType IN ('U', 'I') THEN source.FabricateName 
+    --                                         ELSE ''
+    --                                       END,
+    --     target.UpdatedAt = GETDATE()
+    -- FROM OrderPaginationView AS target
+    -- JOIN (
+    --     SELECT 
+    --         cl.PrimaryKeyValue AS FabricateId,
+    --         EquipmentFabricate.Name AS FabricateName,
+    --         cl.OperationType
+    --     FROM @UpdateChanges cl
+    --     JOIN EquipmentFabricate ON EquipmentFabricate.Id = cl.PrimaryKeyValue
+    --     WHERE cl.TableName = 'EquipmentFabricate'
+    -- ) AS source ON target.Equipment_Fabricate_Id = source.FabricateId;
 
-    -- Update materialized view based on changes in EquipmentModel
-    UPDATE target
-    SET target.Equipment_Model_Name = CASE 
-                                        WHEN source.OperationType IN ('U', 'I') THEN source.ModelName 
-                                        ELSE ''
-                                      END,
-        target.UpdatedAt = GETDATE()
-    FROM OrderPaginationView AS target
-    JOIN (
-        SELECT 
-            cl.PrimaryKeyValue AS ModelId,
-            EquipmentModel.Name AS ModelName,
-            cl.OperationType
-        FROM @UpdateChanges cl
-        JOIN EquipmentModel ON EquipmentModel.Id = cl.PrimaryKeyValue
-        WHERE cl.TableName = 'EquipmentModel'
-    ) AS source ON target.Equipment_Model_Id = source.ModelId;
+    -- -- Update materialized view based on changes in EquipmentModel
+    -- UPDATE target
+    -- SET target.Equipment_Model_Name = CASE 
+    --                                     WHEN source.OperationType IN ('U', 'I') THEN source.ModelName 
+    --                                     ELSE ''
+    --                                   END,
+    --     target.UpdatedAt = GETDATE()
+    -- FROM OrderPaginationView AS target
+    -- JOIN (
+    --     SELECT 
+    --         cl.PrimaryKeyValue AS ModelId,
+    --         EquipmentModel.Name AS ModelName,
+    --         cl.OperationType
+    --     FROM @UpdateChanges cl
+    --     JOIN EquipmentModel ON EquipmentModel.Id = cl.PrimaryKeyValue
+    --     WHERE cl.TableName = 'EquipmentModel'
+    -- ) AS source ON target.Equipment_Model_Id = source.ModelId;
 
     -- Update materialized view based on changes in OrderStandard
     UPDATE target
