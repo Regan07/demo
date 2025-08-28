@@ -41,6 +41,15 @@ BEGIN
 
     SET NOCOUNT ON;
 
+	-- Step 1: Precompute order-to-equipment mapping into a temp table
+	IF OBJECT_ID('tempdb..#OrderEquipmentTemp') IS NOT NULL DROP TABLE #OrderEquipmentTemp;
+
+	SELECT Order_Id, MIN(Equipment_Id) AS Equipment_Id
+		INTO #OrderEquipmentTemp
+		FROM OrderEquipment
+	WHERE (@equipmentid = 0 OR Equipment_Id = @equipmentid)
+	GROUP BY Order_Id;
+
 	IF OBJECT_ID('tempdb..#OrdersWithSupplierInoviceCount') IS NOT NULL DROP TABLE #OrdersWithSupplierInoviceCount;
 	CREATE TABLE #OrdersWithSupplierInoviceCount(OrderId INT, [TotalCount] int);
 
@@ -137,12 +146,15 @@ BEGIN
 			OrderPaginationView.Status_Color,
 			OrderPaginationView.ProjectAddress_Zip,
 			OrderPaginationView.ProjectAddress_Info,
-			OrderPaginationView.Equipment_Fabricate_Id,
-			OrderPaginationView.Equipment_Model_Id,
-			OrderPaginationView.Equipment_Serial_Number,
-			OrderPaginationView.Equipment_Fabricate_Name,
-			OrderPaginationView.Equipment_Model_Name,
-			OrderPaginationView.Equipment_Id,
+			
+			-- Include equipment details but it fetched on runtime
+			Equipment.Fabricate_Id AS Equipment_Fabricate_Id,
+			Equipment.Model_Id AS Equipment_Model_Id,
+			Equipment.Serial_Number AS Equipment_Serial_Number,
+			EF.Name As Equipment_Fabricate_Name,
+			EM.Name As Equipment_Model_Name,
+			Equipment.Id As Equipment_Id,
+
 			-- Calculate user-specific fields at runtime using @user_id parameter
 			ResponsibleStatus.UserId As ResponsibleStatus_UserId,
 			ResponsibleStatus.UserState As ResponsibleStatus_State,
@@ -191,8 +203,14 @@ BEGIN
 			LEFT JOIN OrderStatusList ON OrderStatusList.Status = OrderPaginationView.Status
 			-- Join to Order table to get Participant field for count calculation
 			LEFT JOIN [Order] o ON o.Id = OrderPaginationView.OrderId
+
+			LEFT JOIN #OrderEquipmentTemp ON #OrderEquipmentTemp.Order_Id = OrderPaginationView.OrderId
+			LEFT JOIN Equipment ON Equipment.Id = #OrderEquipmentTemp.Equipment_Id
+			LEFT JOIN [dbo].EquipmentFabricate EF ON EF.Id = Equipment.Fabricate_Id
+			LEFT JOIN [dbo].EquipmentModel EM ON EM.Id = Equipment.Model_Id
+			
 				WHERE
-				(@equipmentid = 0 OR @equipmentid = OrderPaginationView.Equipment_Id) -- equipment filter
+				(@equipmentid = 0 OR @equipmentid = Equipment.Id) -- equipment filter
 				AND (@customerid = 0 OR @customerid = OrderPaginationView.CustomerId) -- customer filter
 				AND (@customerwantservicecontract = 0 OR @customerwantservicecontract = OrderPaginationView.CustomerWantServiceContract)
 				AND (@citiesfilter = '''' OR EXISTS(SELECT 1 FROM Customer WHERE Customer.Id = OrderPaginationView.CustomerId AND Customer.City IN (SELECT value FROM OPENJSON(@citiesfilter)))) -- cities filter

@@ -1004,38 +1004,41 @@ BEGIN
     );
 
     -- Update Equipment fields when OrderEquipment changes
-    UPDATE opv
-    SET 
-        Equipment_Id = eq_data.Equipment_Id,
-        Equipment_Fabricate_Id = eq_data.Equipment_Fabricate_Id,
-        Equipment_Model_Id = eq_data.Equipment_Model_Id,
-        Equipment_Serial_Number = eq_data.Equipment_Serial_Number,
-        Equipment_Fabricate_Name = eq_data.Equipment_Fabricate_Name,
-        Equipment_Model_Name = eq_data.Equipment_Model_Name,
-        UpdatedAt = GETDATE()
-    FROM OrderPaginationView opv
-    LEFT JOIN (
-        SELECT 
-            oe.Order_Id,
-            Equipment.Id As Equipment_Id,
-            Equipment.Fabricate_Id AS Equipment_Fabricate_Id,
-            Equipment.Model_Id AS Equipment_Model_Id,
-            Equipment.Serial_Number AS Equipment_Serial_Number,
-            EF.Name As Equipment_Fabricate_Name,
-            EM.Name As Equipment_Model_Name,
-            ROW_NUMBER() OVER (PARTITION BY oe.Order_Id ORDER BY oe.Id) as rn
-        FROM OrderEquipment oe
-        LEFT JOIN Equipment ON Equipment.Id = oe.Equipment_Id
-        LEFT JOIN EquipmentFabricate EF ON EF.Id = Equipment.Fabricate_Id
-        LEFT JOIN EquipmentModel EM ON EM.Id = Equipment.Model_Id
-    ) eq_data ON opv.OrderId = eq_data.Order_Id AND eq_data.rn = 1
-    WHERE EXISTS (
-        SELECT 1 FROM @UpdateChanges uc 
-        WHERE uc.TableName = 'OrderEquipment' 
-          AND uc.PrimaryKeyValue IN (
-              SELECT oe2.Id FROM OrderEquipment oe2 WHERE oe2.Order_Id = opv.OrderId
-          )
-    );
+    -- we can't use this columns, because one order can have multiple equipments
+    -- equipment's order list we always show the respective equipment on the order details page
+    -- so commenting out this part of the code
+    -- UPDATE opv
+    -- SET 
+    --     Equipment_Id = eq_data.Equipment_Id,
+    --     Equipment_Fabricate_Id = eq_data.Equipment_Fabricate_Id,
+    --     Equipment_Model_Id = eq_data.Equipment_Model_Id,
+    --     Equipment_Serial_Number = eq_data.Equipment_Serial_Number,
+    --     Equipment_Fabricate_Name = eq_data.Equipment_Fabricate_Name,
+    --     Equipment_Model_Name = eq_data.Equipment_Model_Name,
+    --     UpdatedAt = GETDATE()
+    -- FROM OrderPaginationView opv
+    -- LEFT JOIN (
+    --     SELECT 
+    --         oe.Order_Id,
+    --         Equipment.Id As Equipment_Id,
+    --         Equipment.Fabricate_Id AS Equipment_Fabricate_Id,
+    --         Equipment.Model_Id AS Equipment_Model_Id,
+    --         Equipment.Serial_Number AS Equipment_Serial_Number,
+    --         EF.Name As Equipment_Fabricate_Name,
+    --         EM.Name As Equipment_Model_Name,
+    --         ROW_NUMBER() OVER (PARTITION BY oe.Order_Id ORDER BY oe.Id) as rn
+    --     FROM OrderEquipment oe
+    --     LEFT JOIN Equipment ON Equipment.Id = oe.Equipment_Id
+    --     LEFT JOIN EquipmentFabricate EF ON EF.Id = Equipment.Fabricate_Id
+    --     LEFT JOIN EquipmentModel EM ON EM.Id = Equipment.Model_Id
+    -- ) eq_data ON opv.OrderId = eq_data.Order_Id AND eq_data.rn = 1
+    -- WHERE EXISTS (
+    --     SELECT 1 FROM @UpdateChanges uc 
+    --     WHERE uc.TableName = 'OrderEquipment' 
+    --       AND uc.PrimaryKeyValue IN (
+    --           SELECT oe2.Id FROM OrderEquipment oe2 WHERE oe2.Order_Id = opv.OrderId
+    --       )
+    -- );
 
     -- Clean up processed changes older than 5 minutes
     DELETE FROM ChangeLog WHERE ChangeTimestamp < DATEADD(MINUTE, -5, GETDATE()) AND Processed = 1;
