@@ -80,8 +80,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("get_dashboard_turnover_report_current_month")]
         public async Task<ActionResult<List<TurnOverReportPerYearForDashboard>>> GetDashboardForTurnOverReportForCurrentMonth()
         {
-            return new List<TurnOverReportPerYearForDashboard>();
-            //return await _dashboardServices.GetDashboardForTurnOverReportForCurrentMonth();
+            return await _dashboardServices.GetDashboardForTurnOverReportForCurrentMonth();
         }
 
         [HttpPost]
