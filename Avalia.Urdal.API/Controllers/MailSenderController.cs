@@ -40,6 +40,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<Order> _orderRepository;
         private readonly IDBRepository<Equipment> _equipmentRepository;
         private readonly IDBRepository<MailSentHistory> _mailSentHistoryRepo;
+        private readonly IDBRepository<CustomerHistory> _customerHistoryRepo;
         private readonly IDBRepository<LeadHistory> _leadHistoryRepo;
         private readonly IDBRepository<Offer> _offerRepo;
         private readonly IDBRepository<Invoice> _invoiceRepo;
@@ -60,6 +61,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<Order> orderRepository,
             IDBRepository<Equipment> equipmentRepository,
             IDBRepository<MailSentHistory> mailSentHistoryRepo,
+            IDBRepository<CustomerHistory> customerHistoryRepo,
             IDBRepository<LeadHistory> leadHistoryRepo,
             IDBRepository<Offer> offerRepo,
             IDBRepository<Invoice> invoiceRepo,
@@ -81,6 +83,7 @@ namespace Avalia.Urdal.API.Controllers
             _orderRepository = orderRepository;
             _leadHistoryRepo = leadHistoryRepo;
             _equipmentRepository = equipmentRepository;
+            _customerHistoryRepo = customerHistoryRepo;
             _moduleAttachmentFileRepo = moduleAttachmentFileRepo;
             _mailSentHistoryRepo = mailSentHistoryRepo;
             _offerRepo = offerRepo;
@@ -487,6 +490,9 @@ namespace Avalia.Urdal.API.Controllers
                         obj.LastMailSentAt = DateTime.Now;
                         await _customerRepository.Update(obj);
 
+                        //
+                        await addCustomerHistoryWithCommnets(share.RecordId, mailSentHistory.Id, toAddress);
+
                     }
                 }
                 else if (share.ModuleId == (int)ModuleIdConstants.LEAD)
@@ -540,6 +546,20 @@ namespace Avalia.Urdal.API.Controllers
             leadHistory.CreatedOn = DateTime.Now;
             leadHistory.CreatedBy = _authServices.GetUserId();
             await _leadHistoryRepo.Add(leadHistory);
+        }
+
+        private async Task addCustomerHistoryWithCommnets(int leadId, int mailSentHistoryId, List<string> to)
+        {
+            string toAddress = string.Join(",", to);
+            CustomerHistory leadHistory = new CustomerHistory();
+            leadHistory.CustomerId = leadId;
+            leadHistory.Comments = $"Epost sendt til {toAddress}";
+            leadHistory.Content = string.Empty;
+            leadHistory.Type = "MAIL";
+            leadHistory.MailSentId = mailSentHistoryId;
+            leadHistory.CreatedOn = DateTime.Now;
+            leadHistory.CreatedBy = _authServices.GetUserId();
+            await _customerHistoryRepo.Add(leadHistory);
         }
 
         [HttpPost]

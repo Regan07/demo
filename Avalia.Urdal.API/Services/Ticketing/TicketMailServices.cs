@@ -35,6 +35,7 @@ namespace Avalia.Urdal.API.Services.Ticketing
         private readonly IWebHostEnvironment _hostingEnvironment;
 
         private readonly IMapper _mapper;
+        private readonly ISmtpConfiguration _smtpConfiguration; 
 
         [Obsolete]
         public TicketMailServices(IDBRepository<Mail> mailRepository,
@@ -47,7 +48,8 @@ namespace Avalia.Urdal.API.Services.Ticketing
             IDBBackgroundActionsManager backgroundActionsManager,
             IConnectionStringProvider connectionStringProvider,
             ILoggerManager logger,
-            IMapper mapper)
+            IMapper mapper,
+            ISmtpConfiguration smtpConfiguration)
         {
             _mailRepository = mailRepository;
             _attachmentsRepository = attachmentsRepository;
@@ -61,6 +63,7 @@ namespace Avalia.Urdal.API.Services.Ticketing
             _logger = logger;
 
             _mapper = mapper;
+            _smtpConfiguration = smtpConfiguration;
         }
 
         public async Task<List<MailModel>> GetMailWithReferencesMail(string id)
@@ -173,7 +176,7 @@ namespace Avalia.Urdal.API.Services.Ticketing
 
         public async Task<ModuleImageProperties> UploadInlineTicketImageToBlob(string filePath)
         {
-            var imageHangeFireServices = new ModuleImageHangfireServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _logger);
+            var imageHangeFireServices = new ModuleImageHangfireServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _logger, _smtpConfiguration);
             var domain = _authServices.GetDomain();
             var tenant = await _tenantsRepository.GetSingle(x => x.Domain == domain);
             return await imageHangeFireServices.ProcessImage(filePath, domain, tenant);

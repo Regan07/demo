@@ -1,0 +1,1 @@
+UPDATE CommonSetting SET EmailBounceNotificationType = 'none', EmailBounceDefaultReceivers = ''

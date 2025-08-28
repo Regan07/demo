@@ -56,7 +56,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
 
 
         Task<bool> On_ProductImport(List<Product> product);
-        Task<bool> OnStock_Update(int productId, int whsIdToSyncWithSb, int whsIdToSyncWithOc);
+        Task<bool> OnStock_Update(DTO_ProductSimplifiedManageReturnAndTakeOut product, int whsIdToSyncWithSb, int whsIdToSyncWithOc);
 
         Task<WorkType> AddUpdateWorkTypeForIntegrations(WorkType obj);
 

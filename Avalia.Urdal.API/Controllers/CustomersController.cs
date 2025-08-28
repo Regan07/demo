@@ -1,13 +1,19 @@
 ﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services;
+using Avalia.Urdal.API.Services.HangfireJobs;
+using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
 using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.BLL.Models;
+using Avalia.Urdal.DAL;
+using Avalia.Urdal.DAL.AdminModels;
+using Avalia.Urdal.DAL.DigitoolCommonModels;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DAL.ViewModels;
 using Avalia.Urdal.DTO;
 using Avalia.Urdal.DTO.Projections;
+using Azure.Core;
 using Dapper;
 using GenFu;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -21,15 +27,10 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Threading.Tasks;
 using static Avalia.Urdal.BLL.Models.ShopboxWrapper;
-using Avalia.Urdal.DAL.AdminModels;
-using Azure.Core;
-using System.Net.Http;
-using Avalia.Urdal.DAL;
-using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
-using Avalia.Urdal.API.Services.HangfireJobs;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -338,61 +339,111 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet("get_history/{id}")]
         public async Task<ActionResult<List<CustomerHistoryWrapper>>> GetHistoryForLead(int id,
             [FromServices] IDBRepository<User> _usersRepo,
+            [FromServices] IDBRepository<CustomerHistory> _customerHistory,
+            [FromServices] IDBRepository<FieldCustomization> fieldCustomizationRepository,
             [FromServices] IDBRepository<DBAuditLogArchive> _dbAuditLogArchiveRepository,
             [FromServices] IAzureBlobServices _azureBlobServices)
         {
+            List<CustomerHistoryWrapper> histories = new List<CustomerHistoryWrapper>();
             if (id > 0)
             {
                 var alUsers = await _usersRepo.GetAll();
-                List<CustomerHistoryWrapper> leadHistories = new List<CustomerHistoryWrapper>();
-                var lists = (await _customerHistoryRepository.GetMultiple(x => x.CustomerId == id)).ToList();
-                var orderDbAuditLog = await _dbAuditLogRepo.GetMultiple(x => x.TableName == nameof(Customer) && x.RecordId == id);
 
-                //read the archived dbauditlogs as well
+                var dbAuditLogs = await _dbAuditLogRepo.GetMultiple(x => x.TableName == nameof(Customer) && x.RecordId == id);
                 var archivedLogs = await _dbAuditLogArchiveRepository.GetSingle(x => x.TableName == nameof(Customer) && x.RecordId == id);
                 if (archivedLogs != null)
                 {
                     var archivedAuditLogs = await _azureBlobServices.GetDBAuditLogArchiveAsync(nameof(Customer), id);
                     if (archivedAuditLogs != null && archivedAuditLogs.Any())
                     {
-                        //make sure the orderDbAuditLog is not null and concat the archived logs
-                        if (orderDbAuditLog == null || !orderDbAuditLog.Any())
+                        //make sure the dbAuditLogs is not null and concat the archived logs
+                        if (dbAuditLogs == null || !dbAuditLogs.Any())
                         {
-                            orderDbAuditLog = new List<DBAuditLog>();
+                            dbAuditLogs = new List<DBAuditLog>();
                         }
-                        orderDbAuditLog = orderDbAuditLog.Concat(archivedAuditLogs).ToList();
+                        dbAuditLogs = dbAuditLogs.Concat(archivedAuditLogs).ToList();
                     }
                 }
 
-                if (orderDbAuditLog != null && orderDbAuditLog.Any())
+                if (dbAuditLogs != null && dbAuditLogs.Any())
                 {
-                    foreach (var auditLog in orderDbAuditLog)
+                    var emptyValues = new List<string>() { "0", "", "[]" };
+
+                    var crmFields = await fieldCustomizationRepository.GetMultiple(x => x.Module == "customer" && x.Type == "field");
+
+                    var fieldNames = crmFields.Select(x => x.FieldName.ToLower()).ToList();
+
+                    dbAuditLogs = dbAuditLogs.Where(x => fieldNames.Contains(x.PropertyName.ToLower())).ToList();
+
+                    // Group audit logs by user and date (within same minute/second)
+                    var groupedAuditLogs = dbAuditLogs
+                        .GroupBy(x => new { 
+                            x.UserId, 
+                            GroupedDate = new DateTime(x.DateOn.Year, x.DateOn.Month, x.DateOn.Day, x.DateOn.Hour, x.DateOn.Minute, x.DateOn.Second) 
+                        })
+                        .OrderByDescending(g => g.Key.GroupedDate);
+
+                    foreach (var auditGroup in groupedAuditLogs)
                     {
-                        CustomerHistory customerHistory = new CustomerHistory();
-                        customerHistory.Id = auditLog.Id;
-                        customerHistory.CustomerId = auditLog.RecordId;
-                        customerHistory.CreatedOn = auditLog.DateOn;
-                        customerHistory.CreatedBy = auditLog.UserId;
-                        customerHistory.Comments = $"<b>{auditLog.PropertyName}</b>   updated from   <b>{(!string.IsNullOrEmpty(auditLog.OldValueName) ? auditLog.OldValueName : "--")}</b>   to   <b>{(!string.IsNullOrEmpty(auditLog.NewValueName) ? auditLog.NewValueName : "--")}</b>";
-                        lists.Add(customerHistory);
+                        var auditLogsInGroup = auditGroup.Where(auditLog => 
+                            !(emptyValues.Contains(auditLog.OldValue ?? string.Empty) && 
+                            emptyValues.Contains(auditLog.NewValue ?? string.Empty))).ToList();
+
+                        if (auditLogsInGroup.Any())
+                        {
+                            // If same property is updated multiple times, take only the latest record for each property
+                            var latestLogsPerProperty = auditLogsInGroup
+                                .GroupBy(x => x.PropertyName.ToLower())
+                                .Select(group => group.OrderByDescending(x => x.Id).First())
+                                .ToList();
+
+                            // Create a single history entry for the group
+                            CustomerHistoryWrapper history = new CustomerHistoryWrapper();
+                            var firstAuditLog = latestLogsPerProperty.First();
+                            
+                            history.Id = firstAuditLog.Id;
+                            history.UpdatedOn = firstAuditLog.DateOn;
+                            history.UpdatedBy = firstAuditLog.UserId;
+                            history.IsDBAudit = true;
+
+                            User updatedBy = alUsers.FirstOrDefault(x => x.Id == firstAuditLog.UserId);
+                            history.UpdatedByName = updatedBy != null ? updatedBy.Name : string.Empty;
+
+                            // Add the list of related DB audit logs
+                            history.DBAuditLogs = latestLogsPerProperty;
+
+                            histories.Add(history);
+                        }
                     }
                 }
-                if (lists != null)
-                {
-                    foreach (var obj in lists)
-                    {
-                        CustomerHistoryWrapper leadHistory = new CustomerHistoryWrapper();
-                        var stringObj = JsonConvert.SerializeObject(obj);
-                        leadHistory = JsonConvert.DeserializeObject<CustomerHistoryWrapper>(stringObj);
 
-                        User createdBy = alUsers.FirstOrDefault(x => x.Id == obj.CreatedBy);
-                        leadHistory.CreatedByName = createdBy != null ? createdBy.Name : string.Empty;
-                        leadHistories.Add(leadHistory);
+                var recordHistories = (await _customerHistoryRepository.GetMultiple(x => x.CustomerId == id)).ToList();
+                if (recordHistories != null && recordHistories.Any())
+                {
+                    foreach (var recordHistory in recordHistories)
+                    {
+                        CustomerHistoryWrapper history = new CustomerHistoryWrapper();
+
+                        history.Id = recordHistory.Id;
+                        history.UpdatedOn = recordHistory.CreatedOn;
+                        history.UpdatedBy = recordHistory.CreatedBy;
+                        history.IsDBAudit = false;
+
+                        User updatedBy = alUsers.FirstOrDefault(x => x.Id == recordHistory.CreatedBy);
+                        history.UpdatedByName = updatedBy != null ? updatedBy.Name : string.Empty;
+
+                        history.Comments = recordHistory.Comments;
+                        history.MailSentId = recordHistory.MailSentId;
+                        history.NoteId = recordHistory.NoteId;
+                        history.Type = recordHistory.Type;
+
+                        histories.Add(history);
                     }
-                    return leadHistories;
                 }
             }
-            return new List<CustomerHistoryWrapper>();
+            histories = histories.OrderByDescending(x => x.UpdatedOn).ToList();
+
+            return histories;
         }
 
         [HttpGet]
@@ -577,42 +628,97 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("check_organization_exists")]
-        public async Task<ActionResult<PeppolLookupMatch>> CheckOrganizationExists(string orgNumber)
+        public async Task<ActionResult<PeppolLookupMatch>> CheckOrganizationExists(
+            [FromServices] IDigitoolCommonDBRepository<PeppolOffline> peppolOfflineRepository,
+            string orgNumber)
         {
-            var httpClient = new HttpClient();
-            var requestUri = new Uri($"https://directory.peppol.eu/search/1.0/json?q={orgNumber}");
-
-            var response = await httpClient.GetAsync(requestUri);
-
-            if (response.IsSuccessStatusCode)
+            // First check offline repository
+            var offlineRecord = peppolOfflineRepository.GetSingle(x => x.OrganizationNumber == orgNumber);
+            if (offlineRecord != null)
             {
-                var result = await response.Content.ReadAsStringAsync();
-                if (!string.IsNullOrEmpty(result))
+                // Construct response from offline data matching PeppolLookupMatch format
+                var offlineMatch = new PeppolLookupMatch
                 {
-                    var responseObj = JsonConvert.DeserializeObject<PeppolLookupModel>(result);
-                    if (responseObj != null && responseObj.matches != null && responseObj.matches.Any())
+                    participantID = new PeppolLookupParticipantID
                     {
-                        foreach (var matchobj in responseObj.matches)
+                        scheme = "iso6523-actorid-upis",
+                        value = $"0192:{orgNumber}",
+                        isoffline = true
+                    },
+                    docTypes = new List<PeppolLookupDocType>
+                    {
+                        new PeppolLookupDocType
                         {
-                            if (matchobj.docTypes != null && matchobj.docTypes.Any())
+                            scheme = "busdox-docid-qns",
+                            value = "urn:oasis:names:specification:ubl:schema:xsd:CreditNote-2::CreditNote##urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0::2.1"
+                        },
+                        new PeppolLookupDocType
+                        {
+                            scheme = "busdox-docid-qns",
+                            value = "urn:oasis:names:specification:ubl:schema:xsd:Invoice-2::Invoice##urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0::2.1"
+                        }
+                    },
+                    entities = new List<PeppolLookupEntity>
+                    {
+                        new PeppolLookupEntity
+                        {
+                            name = new List<PeppolLookupName>
                             {
-                                if (matchobj.docTypes.Any(x => !string.IsNullOrEmpty(x.value) && x.value.ToLower().Contains("poacc:billing")))//if only this term is available in the doctype value, we can consider this.
+                                new PeppolLookupName
                                 {
-                                    var match = responseObj.matches.FirstOrDefault(x => !string.IsNullOrEmpty(x.participantID?.value) &&
-                                                x.participantID.value.Contains(':') &&
-                                                x.participantID.value.Split(':').Length == 2 &&
-                                                x.participantID.value.Split(':')[1] == orgNumber);
-
-                                    return match;
+                                    name = offlineRecord.OrganizationName
                                 }
-                            }
+                            },
+                            countryCode = "NO",
+                            regDate = "2021-01-01" // Static valid date since we don't store this
                         }
                     }
-                }
+                };
+                
+                return offlineMatch;
             }
 
-            return null;
+            //try
+            //{
+            //    // If not found offline, proceed with live API check
+            //    var httpClient = new HttpClient();
+            //    var requestUri = new Uri($"https://directory.peppol.eu/search/1.0/json?q={orgNumber}");
 
+            //    var response = await httpClient.GetAsync(requestUri);
+
+            //    if (response.IsSuccessStatusCode)
+            //    {
+            //        var result = await response.Content.ReadAsStringAsync();
+            //        if (!string.IsNullOrEmpty(result))
+            //        {
+            //            var responseObj = JsonConvert.DeserializeObject<PeppolLookupModel>(result);
+            //            if (responseObj != null && responseObj.matches != null && responseObj.matches.Any())
+            //            {
+            //                foreach (var matchobj in responseObj.matches)
+            //                {
+            //                    if (matchobj.docTypes != null && matchobj.docTypes.Any())
+            //                    {
+            //                        if (matchobj.docTypes.Any(x => !string.IsNullOrEmpty(x.value) && x.value.ToLower().Contains("poacc:billing")))//if only this term is available in the doctype value, we can consider this.
+            //                        {
+            //                            var match = responseObj.matches.FirstOrDefault(x => !string.IsNullOrEmpty(x.participantID?.value) &&
+            //                                        x.participantID.value.Contains(':') &&
+            //                                        x.participantID.value.Split(':').Length == 2 &&
+            //                                        x.participantID.value.Split(':')[1] == orgNumber);
+
+            //                            return match;
+            //                        }
+            //                    }
+            //                }
+            //            }
+            //        }
+            //    }
+            //}
+            //catch (Exception ex)
+            //{
+                
+            //}
+
+            return null;
         }
 
         [HttpPost]

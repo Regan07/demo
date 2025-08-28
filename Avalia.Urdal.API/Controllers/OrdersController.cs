@@ -306,8 +306,9 @@ namespace Avalia.Urdal.API.Controllers
             string responsible = string.Empty;
             if (paginationRequest.ResponsibleId != null && paginationRequest.ResponsibleId.Any())
             {
-                responsible = string.Join(",", paginationRequest.ResponsibleId);
+                responsible = JsonConvert.SerializeObject(paginationRequest.ResponsibleId);
             }
+            parameters.Add("@responsibleid", responsible);
 
 
             string type = string.Empty;
@@ -431,6 +432,8 @@ namespace Avalia.Urdal.API.Controllers
                 citiesFilterIds = JsonConvert.SerializeObject(paginationRequest.CitiesFilter);
             }
             parameters.Add("@citiesfilter", citiesFilterIds);
+
+            parameters.Add("@customerwantservicecontract", Convert.ToInt32(paginationRequest.CustomerWantServiceContract));
 
             return parameters;
         }
@@ -3451,6 +3454,11 @@ namespace Avalia.Urdal.API.Controllers
             var requestStream = request.GetRequestStream();
             requestStream.Write(zpl, 0, zpl.Length);
             requestStream.Close();
+            if (zpl != null)
+            {
+                try { Array.Clear(zpl, 0, zpl.Length); } catch { }
+                zpl = null;
+            }
 
             try
             {

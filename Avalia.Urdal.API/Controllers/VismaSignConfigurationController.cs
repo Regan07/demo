@@ -8,6 +8,8 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Threading.Tasks;
 using System.IO;
+using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
+using System.Collections.Generic;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -85,13 +87,45 @@ namespace Avalia.Urdal.API.Controllers
             
             if (!string.IsNullOrEmpty(filePath))
             {
-                var signExists = await vismaSignTrackRepo.GetSingle(x => x.FilePath == filePath);
+                var signExists = await vismaSignTrackRepo.GetSingle(x => x.FilePath == filePath
+                                                                        || x.SharePointId == filePath
+                                                                        || x.AzureSharePath == filePath);
                 if (signExists != null)
                 {
                     var documentObj = await vismaSignServices.DocumentGet(signExists.DocumentId);
-                    return documentObj;
+
+                    if (documentObj != null)
+                    {
+                        documentObj.DocumentUpdatedOnDms = signExists.DocumentUpdatedOnDms;
+
+                        return documentObj;
+                    }
                 }
             }
+            return null;
+        }
+
+        [HttpGet]
+        [Route("replace_source_file_with_signed_pdf/{document_id}")]
+        public async Task<ActionResult> ReplaceSourceFileWithSignedPdf(
+           [FromServices] IVismaSignRecurringJobServices vismaSignRecurringJobServices,
+           [FromServices] IAuthServices authServices,
+           [FromServices] IDBRepository<VismaSignTrack> vismaSignTrackRepo,
+           string document_id)
+        {
+
+            if (!string.IsNullOrEmpty(document_id))
+            {
+                var signExists = await vismaSignTrackRepo.GetSingle(x => x.DocumentId == document_id);
+                if (signExists != null && signExists.DocumentUpdatedOnDms == null)
+                {
+                    var dbName = authServices.GetDbName();
+                    await vismaSignRecurringJobServices.UploadSignedDocumentsToDMS(new List<VismaSignTrack>() { signExists }, null, dbName);
+
+                    return Ok();
+                }
+            }
+
             return null;
         }
 

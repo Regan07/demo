@@ -59,16 +59,9 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
                             if (model != null)
                             {
-                                var tokenObj = await GetAccessTokenFromRefreshToken(model);
+                                var tokenResponse = await GetAccessTokenFromRefreshToken(model);
 
-                                if (tokenObj != null)
-                                {
-                                    model.AccessToken = tokenObj.access_token;
-                                    model.RefreshToken = tokenObj.refresh_token;
-                                    model.RefreshToken_ExpiresIn = DateTime.Now.AddHours(23); // RefreshToken expired in 24 hours
-                                    model.ExpiresIn = DateTime.Now.AddSeconds(tokenObj.expires_in).AddMinutes(-10); // for safety 1800 secs
-
-                                }
+                                model = MapTokenToConfigurationModel(tokenResponse, model);
 
                                 model = await boligmappaConfigRepo.Update(model);
                             }
@@ -86,6 +79,64 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 _loggerManager.LogError($"BoligmappaTokenRenewalHangfireServices: RenewAllTenantTokensUsingHangfire() -> Error: {ex.Message}, {ex.ToString()}");
             }
 
+        }
+
+        public BoligmappaConfiguration MapTokenToConfigurationModel(BoligmappaAuthTokenResponse tokenResponse, BoligmappaConfiguration model)
+        {
+            if (tokenResponse != null && !string.IsNullOrEmpty(tokenResponse.access_token))
+            {
+                model.AccessToken = tokenResponse.access_token;
+                model.ExpiresIn = DateTime.Now.AddSeconds(tokenResponse.expires_in).AddMinutes(-10); // for safety 1800 secs
+                                                                                                     // RefreshToken expired time, 5 hours, got the time avalia production
+                model.RefreshToken = tokenResponse.refresh_token;
+                model.RefreshToken_ExpiresIn = DateTime.Now.AddHours(tokenResponse.refresh_expires_in).AddMinutes(30);
+                // its newly addde property, to make 
+                model.IDToken = tokenResponse.id_token;
+            }
+            else
+            {
+                model.AccessToken = null;
+                model.ExpiresIn = null; // for safety 1800 secs
+                                        //  // RefreshToken expired time, 5 hours, got the time avalia production
+                model.RefreshToken = null;
+                model.RefreshToken_ExpiresIn = null;
+                //
+                model.IDToken = null;
+            }
+
+            return model;
+        }
+
+        public async Task<BoligmappaAuthTokenResponse> GetAccessTokenFromCode(BoligmappaConfiguration model, string code)
+        {
+
+            var client = new HttpClient();
+            var requestUri = new Uri($"{_boligmappaAPIConfiguration.AuthUrl}token");
+
+            var urlencoded = new Dictionary<string, string>();
+            urlencoded.Add("client_id", _boligmappaAPIConfiguration.ClientId);
+            urlencoded.Add("client_secret", _boligmappaAPIConfiguration.ClientSecret);
+            urlencoded.Add("grant_type", "authorization_code");
+            urlencoded.Add("scope", "offline_access openid profile email");
+            urlencoded.Add("code", code);
+            urlencoded.Add("redirect_uri", _boligmappaAPIConfiguration.RedirectUrl);
+
+            var content = new FormUrlEncodedContent(urlencoded);
+            content.Headers.ContentType = new MediaTypeHeaderValue("application/x-www-form-urlencoded");
+            var response = await client.PostAsync(requestUri, content);
+            var result = await response.Content.ReadAsStringAsync();
+            if (response.IsSuccessStatusCode)
+            {
+                var tokenResponse = JsonConvert.DeserializeObject<BoligmappaAuthTokenResponse>(result);
+
+                return tokenResponse;
+            }
+            else
+            {
+                throw new Exception("Boligmappa Login failed...");
+            }
+
+            
         }
 
         public async Task<BoligmappaAuthTokenResponse> GetAccessTokenFromRefreshToken(BoligmappaConfiguration boligmappaConfiguration)
@@ -107,7 +158,16 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             var result = await response.Content.ReadAsStringAsync();
             var tokenObj = JsonConvert.DeserializeObject<BoligmappaAuthTokenResponse>(result);
 
-            return tokenObj;
+            if (response.IsSuccessStatusCode)
+            {
+                var tokenResponse = JsonConvert.DeserializeObject<BoligmappaAuthTokenResponse>(result);
+
+                return tokenResponse;
+            }
+            else
+            {
+                return null;
+            }
         }
 
     }

@@ -1,7 +1,9 @@
 ﻿using AutoMapper;
 using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.BLL.Models;
+using Avalia.Urdal.DAL;
+using Avalia.Urdal.DAL.DigitoolCommonModels;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DAL.ViewModels;
@@ -10,6 +12,7 @@ using Avalia.Urdal.DTO.Projections;
 using CsvHelper;
 using CsvHelper.Configuration;
 using GoApi.Invoices;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
 using OfficeOpenXml;
@@ -23,11 +26,10 @@ using System.Globalization;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
-using System.Reflection;
-using System.Threading.Tasks;
-using Avalia.Urdal.DAL;
-using Microsoft.AspNetCore.Mvc;
 using System.Net.Http;
+using System.Reflection;
+using System.Text.RegularExpressions;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -81,6 +83,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<ProductInvoiceAttachment> _productInvoiceAttachmentsRepository;
         private readonly IDBRepository<InvoiceAttachmentFile> _invoiceAttachmentsRepository;
         private readonly IDBRepository<SystemConfiguration_V2> _systemConfigV2Repository;
+        private readonly IDigitoolCommonDBRepository<PeppolOffline> _peppolOfflineRepository;
 
         public InvoiceServices(
             IAuthServices authServices,
@@ -130,7 +133,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<ProductWorkFlow> productWorkflowRepository,
             IDBRepository<SystemConfiguration_V2> systemConfigV2Repository,
             IOrderProductServices orderProductServices,
-            ICertificateServices certificateServices
+            ICertificateServices certificateServices,
+            IDigitoolCommonDBRepository<PeppolOffline> peppolOfflineRepository
            )
         {
             _authServices = authServices;
@@ -180,6 +184,7 @@ namespace Avalia.Urdal.API.Services
             _customerRepository = customerRepository;
             _systemConfigV2Repository = systemConfigV2Repository;
             _certificateServices = certificateServices;
+            _peppolOfflineRepository = peppolOfflineRepository;
         }
 
         public async Task<Invoice> CreateInvoiceFromOrderOverview(int order_id, bool include_hours_and_products, List<int> specificOrderLines, bool isVipps, DateTime? invoiceDate = null)
@@ -542,18 +547,19 @@ namespace Avalia.Urdal.API.Services
             return invoice;
         }
 
-        public async Task<ActionResult<StralforsValidationErrorList>> ValidateStralfors(int order_id)
+        public async Task<ActionResult<StralforsValidationErrorList>> ValidateStralfors(int invoice_id)
         {
             var lang = _authServices.GetSystemLang();
             var translations = await _translationRepository.GetAll();
 
             StralforsValidationErrorList result = new StralforsValidationErrorList();
 
-            Order order = await _orderRepository.GetById(order_id);
+            Invoice invoice = await _invoiceRepository.GetById(invoice_id);
 
-            if (order != null)
+            if (invoice != null)
             {
-                Invoice invoice = await constructNewInvoiceObj(order, false, null);
+                invoice = await updateInvoiceCustomerData(invoice);
+
                 Customer customerData = JsonConvert.DeserializeObject<Customer>(invoice.CustomerData);
                 CustomerAddress customerAddressData = JsonConvert.DeserializeObject<CustomerAddress>(invoice.CustomerAddressData);
 
@@ -561,9 +567,11 @@ namespace Avalia.Urdal.API.Services
                 string t_custEmail = TranslationHelper.GetTextByTranslationKey("message.customer.email", lang, translations);
                 string t_custAddress = TranslationHelper.GetTextByTranslationKey("message.employee.address", lang, translations);
                 string t_custZip = TranslationHelper.GetTextByTranslationKey("message.customer.zip", lang, translations);
-                string t_custCity= TranslationHelper.GetTextByTranslationKey("message.customer.city", lang, translations);
+                string t_custCity = TranslationHelper.GetTextByTranslationKey("message.customer.city", lang, translations);
+                string t_custPhone = TranslationHelper.GetTextByTranslationKey("message.customer.phone", lang, translations);
 
                 string t_errCustomerDetails = TranslationHelper.GetTextByTranslationKey("message.stralfors.errCustomerDetails", lang, translations);
+                string t_errInvalidPhone = TranslationHelper.GetTextByTranslationKey("message.stralfors.errCustomerPhoneInvalid", lang, translations);
                 string t_errValidEmail = TranslationHelper.GetTextByTranslationKey("message.stralfors.errValidEmail", lang, translations);
                 string t_errOrgNotExist = TranslationHelper.GetTextByTranslationKey("message.stralfors.ehfNotAvailable", lang, translations);
 
@@ -572,6 +580,7 @@ namespace Avalia.Urdal.API.Services
                 if (customerData != null)
                 {
                     bool eInvoice = customerData.IsPrivateCustomer ?? false;
+                    string phoneNumber = !string.IsNullOrEmpty(customerData.Phone) ? $"{(string.IsNullOrEmpty(customerData.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : customerData.Phone_Dialcode.Trim().Replace(" ", ""))}{customerData.Phone.Trim().Replace(" ", "")}" : null;
 
                     if (eInvoice)
                     {
@@ -590,9 +599,16 @@ namespace Avalia.Urdal.API.Services
                         }
 
                         // eFaktura - check valid postcode
-                        if (string.IsNullOrEmpty(customerAddressData.PostCode))
+                        if (string.IsNullOrEmpty(customerAddressData.PostCode) || !IsValidPostal(customerAddressData.PostCode))
                         {
                             customerDetailfields.Add(formatValidationErrorMessage(t_errCustomerDetails, t_custZip, customerData));
+                            fieldDisabled = true;
+                        }
+
+                        // eFaktura - check valid phone number
+                        if (!string.IsNullOrEmpty(phoneNumber) && !IsValidPhoneNumber(phoneNumber))
+                        {
+                            customerDetailfields.Add(formatValidationErrorMessage(t_errInvalidPhone, t_custPhone, customerData));
                             fieldDisabled = true;
                         }
 
@@ -618,7 +634,7 @@ namespace Avalia.Urdal.API.Services
                     else
                     {
                         // Edi - check valid organisation
-                        var org = await CheckOrganizationExists(customerData.OrganizationNumber);
+                        var org = CheckOrganizationExists(customerData.OrganizationNumber);
                         if (org == null || (org != null && org.Value == null))
                         {
                             customerDetailfields.Add(formatValidationErrorMessage(t_errOrgNotExist, string.Empty, customerData));
@@ -640,9 +656,16 @@ namespace Avalia.Urdal.API.Services
                         }
 
                         // Edi - check valid postcode
-                        if (string.IsNullOrEmpty(customerData.PostCode))
+                        if (string.IsNullOrEmpty(customerData.PostCode) || !IsValidPostal(customerData.PostCode))
                         {
                             customerDetailfields.Add(formatValidationErrorMessage(t_errCustomerDetails, t_custZip, customerData));
+                            fieldDisabled = true;
+                        }
+
+                        // Edi - check valid phone number
+                        if (!string.IsNullOrEmpty(phoneNumber) && !IsValidPhoneNumber(phoneNumber))
+                        {
+                            customerDetailfields.Add(formatValidationErrorMessage(t_errInvalidPhone, t_custPhone, customerData));
                             fieldDisabled = true;
                         }
                     }
@@ -665,41 +688,94 @@ namespace Avalia.Urdal.API.Services
             return message;
         }
 
-        private async Task<ActionResult<PeppolLookupMatch>> CheckOrganizationExists(string orgNumber)
+        private ActionResult<PeppolLookupMatch> CheckOrganizationExists(string orgNumber)
         {
-            var httpClient = new HttpClient();
-            var requestUri = new Uri($"https://directory.peppol.eu/search/1.0/json?q={orgNumber}");
-
-            var response = await httpClient.GetAsync(requestUri);
-
-            if (response.IsSuccessStatusCode)
+            // First check offline repository
+            var offlineRecord = _peppolOfflineRepository.GetSingle(x => x.OrganizationNumber == orgNumber);
+            if (offlineRecord != null)
             {
-                var result = await response.Content.ReadAsStringAsync();
-                if (!string.IsNullOrEmpty(result))
+                // Construct response from offline data matching PeppolLookupMatch format
+                var offlineMatch = new PeppolLookupMatch
                 {
-                    var responseObj = JsonConvert.DeserializeObject<PeppolLookupModel>(result);
-                    if (responseObj != null && responseObj.matches != null && responseObj.matches.Any())
+                    participantID = new PeppolLookupParticipantID
                     {
-                        foreach (var matchobj in responseObj.matches)
+                        scheme = "iso6523-actorid-upis",
+                        value = $"0192:{orgNumber}",
+                        isoffline = true
+                    },
+                    docTypes = new List<PeppolLookupDocType>
+                    {
+                        new PeppolLookupDocType
                         {
-                            if (matchobj.docTypes != null && matchobj.docTypes.Any())
+                            scheme = "busdox-docid-qns",
+                            value = "urn:oasis:names:specification:ubl:schema:xsd:CreditNote-2::CreditNote##urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0::2.1"
+                        },
+                        new PeppolLookupDocType
+                        {
+                            scheme = "busdox-docid-qns",
+                            value = "urn:oasis:names:specification:ubl:schema:xsd:Invoice-2::Invoice##urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0::2.1"
+                        }
+                    },
+                    entities = new List<PeppolLookupEntity>
+                    {
+                        new PeppolLookupEntity
+                        {
+                            name = new List<PeppolLookupName>
                             {
-                                if (matchobj.docTypes.Any(x => !string.IsNullOrEmpty(x.value) && x.value.ToLower().Contains("poacc:billing")))//if only this term is available in the doctype value, we can consider this.
+                                new PeppolLookupName
                                 {
-                                    var match = responseObj.matches.FirstOrDefault(x => !string.IsNullOrEmpty(x.participantID?.value) &&
-                                                x.participantID.value.Contains(':') &&
-                                                x.participantID.value.Split(':').Length == 2 &&
-                                                x.participantID.value.Split(':')[1] == orgNumber);
-
-                                    return match;
+                                    name = offlineRecord.OrganizationName
                                 }
-                            }
+                            },
+                            countryCode = "NO",
+                            regDate = "2021-01-01" // Static valid date since we don't store this
                         }
                     }
-                }
-            }
+                };
 
+                return offlineMatch;
+            }
             return null;
+
+            //try
+            //{
+            //    // If not found offline, proceed with live API check
+            //    var httpClient = new HttpClient();
+            //    var requestUri = new Uri($"https://directory.peppol.eu/search/1.0/json?q={orgNumber}");
+
+            //    var response = await httpClient.GetAsync(requestUri);
+
+            //    if (response.IsSuccessStatusCode)
+            //    {
+            //        var result = await response.Content.ReadAsStringAsync();
+            //        if (!string.IsNullOrEmpty(result))
+            //        {
+            //            var responseObj = JsonConvert.DeserializeObject<PeppolLookupModel>(result);
+            //            if (responseObj != null && responseObj.matches != null && responseObj.matches.Any())
+            //            {
+            //                foreach (var matchobj in responseObj.matches)
+            //                {
+            //                    if (matchobj.docTypes != null && matchobj.docTypes.Any())
+            //                    {
+            //                        if (matchobj.docTypes.Any(x => !string.IsNullOrEmpty(x.value) && x.value.ToLower().Contains("poacc:billing")))//if only this term is available in the doctype value, we can consider this.
+            //                        {
+            //                            var match = responseObj.matches.FirstOrDefault(x => !string.IsNullOrEmpty(x.participantID?.value) &&
+            //                                        x.participantID.value.Contains(':') &&
+            //                                        x.participantID.value.Split(':').Length == 2 &&
+            //                                        x.participantID.value.Split(':')[1] == orgNumber);
+
+            //                            return match;
+            //                        }
+            //                    }
+            //                }
+            //            }
+            //        }
+            //    }
+            //}
+            //catch (Exception ex)
+            //{
+
+            //}
         }
 
         private async Task splitNewRowFromUnPacked(Order order, OrderOverview orderLine, decimal restQty, decimal exchangeRate)
@@ -1477,6 +1553,8 @@ namespace Avalia.Urdal.API.Services
                     customerData.PostCode = customerObj.PostCode;
                     customerData.Email = customerObj.Email;
                     customerData.Invoice_Email = customerObj.Invoice_Email;
+                    customerData.Phone = customerObj.Phone;
+                    customerData.Phone_Dialcode = customerObj.Phone_Dialcode;
                     customerData.OrganizationNumber = customerObj.OrganizationNumber;
 
                     customerAddressData.Address1 = customerObj.Address;
@@ -1485,6 +1563,8 @@ namespace Avalia.Urdal.API.Services
 
                     invoice.CustomerData = JsonConvert.SerializeObject(customerData);
                     invoice.CustomerAddressData = JsonConvert.SerializeObject(customerAddressData);
+
+                    invoice = await _invoiceRepository.Update(invoice);
                 }
             }
 
@@ -1566,7 +1646,6 @@ namespace Avalia.Urdal.API.Services
             obj.VismaBusiness_Id = null;
             obj.ExportedForNordea = false;
             obj.ExportedForXledger = false;
-            obj = await updateInvoiceCustomerData(obj);
 
             var newObj = await _invoiceRepository.Add(obj);
 
@@ -1660,7 +1739,7 @@ namespace Avalia.Urdal.API.Services
                         {
                             orderObj.Status = restOrderStatusId;
                         }
-                        orderObj.Updated_On = DateTime.Now; 
+                        orderObj.Updated_On = DateTime.Now;
                         orderObj.Updated_By = _authServices.GetUserId();
 
                         orderObj = await _orderRepository.Update(orderObj);
@@ -1754,8 +1833,8 @@ namespace Avalia.Urdal.API.Services
                 newObj.ModifiedByInitial = userObj.Initial;
             }
             newObj.Modified_On = DateTime.Now;
-            newObj = await updateInvoiceCustomerData(newObj);
             newObj = await _invoiceRepository.Update(newObj);
+            newObj = await updateInvoiceCustomerData(newObj);
 
             var orderObj = await _orderRepository.GetById(newObj.Order_Id);
 
@@ -4463,6 +4542,19 @@ namespace Avalia.Urdal.API.Services
                 }
             }
             return null;
+        }
+
+        public static bool IsValidPhoneNumber(string input)
+        {
+            // Accepts formats like +474712345678
+            string pattern = @"^\+\d{6,}$";
+            return Regex.IsMatch(input, pattern);
+        }
+
+        public static bool IsValidPostal(string input)
+        {
+            string pattern = @"^\d+$";
+            return Regex.IsMatch(input, pattern);
         }
     }
 }
