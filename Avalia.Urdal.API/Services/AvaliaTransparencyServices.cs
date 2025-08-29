@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Text;
@@ -12,7 +13,6 @@ using Avalia.Urdal.DAL;
 using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
 using Avalia.Urdal.DAL.Models;
-using Microsoft.SqlServer.Management.Smo;
 using AutoMapper;
 using Avalia.Urdal.BLL.Models;
 
@@ -27,6 +27,19 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Contact> _contactRepository;
         private readonly ILoggerManager _logger;
         private readonly IMapper _mapper;
+        private readonly IHttpClientFactory _httpClientFactory;
+
+        // Shared fallback client when IHttpClientFactory is not supplied (tests, legacy paths)
+        private static readonly HttpClient s_sharedHttpClient = new HttpClient(new SocketsHttpHandler
+        {
+            AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate,
+            PooledConnectionLifetime = TimeSpan.FromMinutes(5),
+            PooledConnectionIdleTimeout = TimeSpan.FromMinutes(2),
+            MaxConnectionsPerServer = 50
+        })
+        {
+            Timeout = TimeSpan.FromSeconds(100)
+        };
 
         private AvaliaTransparencyConfiguration _config;
         private string _baseUrl;
@@ -39,7 +52,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Customer> customerRepository,
             IDBRepository<Contact> contactRepository,
             ILoggerManager logger,
-            IMapper mapper
+            IMapper mapper,
+            IHttpClientFactory httpClientFactory = null
             )
         {
             _avaliaTransparencyConfigRepository = avaliaTransparencyConfigRepository;
@@ -48,6 +62,7 @@ namespace Avalia.Urdal.API.Services
             _contactRepository = contactRepository;
             _logger = logger;
             _mapper = mapper;
+            _httpClientFactory = httpClientFactory;
         }
 
         public AvaliaTransparencyServices(
@@ -56,13 +71,15 @@ namespace Avalia.Urdal.API.Services
             ILoggerManager loggerManager,
             IMapper mapper,
             IDBBackgroundActionsManager backgroundActionsManager,
-            IConnectionStringProvider connectionStringProvider)
+            IConnectionStringProvider connectionStringProvider,
+            IHttpClientFactory httpClientFactory = null)
         {
             _avaliaTransparencyConfigRepository = new DBRepository<AvaliaTransparencyConfiguration>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
             _supplierIntegrationReferenceRepository = new DBRepository<CustomerIntegrationReference>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
             _customerRepository = new DBRepository<Customer>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
             _logger = loggerManager;
             _mapper = mapper;
+            _httpClientFactory = httpClientFactory;
         }
 
         private async Task EnsureConfigLoaded()
@@ -171,53 +188,44 @@ namespace Avalia.Urdal.API.Services
             await EnsureConfigLoaded();
             try
             {
-                using var httpClient = new HttpClient();
-                httpClient.DefaultRequestHeaders.Add("X-Auth-Token", _authKey);
+                // Prefer factory-created client for handler pooling; fallback to shared static client
+                var client = _httpClientFactory?.CreateClient("AvaliaTransparency") ?? s_sharedHttpClient;
 
-                HttpResponseMessage response;
                 var uri = new Uri($"{_baseUrl}{urlPath}");
-                ByteArrayContent content = null;
+
+                using var request = new HttpRequestMessage(new HttpMethod(method.ToUpperInvariant()), uri);
+                // Headers
+                request.Headers.TryAddWithoutValidation("X-Auth-Token", _authKey);
+                request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
 
                 if (formData != null)
                 {
-                    var jsonData = JsonConvert.SerializeObject(formData);
-                    content = new ByteArrayContent(Encoding.UTF8.GetBytes(jsonData));
-                    content.Headers.ContentType = new MediaTypeHeaderValue("application/json");
+                    var jsonData = JsonConvert.SerializeObject(formData, new JsonSerializerSettings
+                    {
+                        NullValueHandling = NullValueHandling.Ignore
+                    });
 
-                    //log the url and jsonData
-                    _logger.LogInfo($"AvaliaTransparency Request URL: {uri}, Payload = {jsonData}");
-                }
-                switch (method.ToUpper())
-                {
-                    case "GET":
-                        response = await httpClient.GetAsync(uri);
-                        break;
-                    case "POST":
-                        response = await httpClient.PostAsync(uri, content);
-                        break;
-                    case "PUT":
-                        response = await httpClient.PutAsync(uri, content);
-                        break;
-                    case "DELETE":
-                        response = await httpClient.DeleteAsync(uri);
-                        break;
-                    default:
-                        throw new Exception("Unsupported HTTP method: " + method);
+                    // Avoid large string logs
+                    const int maxPreview = 4096;
+                    var preview = jsonData.Length > maxPreview ? jsonData.Substring(0, maxPreview) + "…" : jsonData;
+                    _logger.LogInfo($"AvaliaTransparency Request URL: {uri}, Payload (truncated) = {preview}");
+
+                    var content = new StringContent(jsonData, Encoding.UTF8, "application/json");
+                    request.Content = content;
                 }
 
+                using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead).ConfigureAwait(false);
+
+                var responseBody = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
                 if (response.IsSuccessStatusCode)
                 {
-                    var responseStr = await response.Content.ReadAsStringAsync();
-                    return responseStr;
+                    return responseBody;
                 }
-                else
-                {
-                    throw new Exception($"AvaliaTransparency API error: {response.StatusCode} - {await response.Content.ReadAsStringAsync()}");
-                }
+                throw new HttpRequestException($"AvaliaTransparency API error: {(int)response.StatusCode} {response.ReasonPhrase} - {responseBody}");
             }
             catch (Exception ex)
             {
-                throw new Exception("AvaliaTransparency error: " + ex.ToString() + "  Error Message: " + ex.Message);
+                throw new Exception("AvaliaTransparency error", ex);
             }
         }
     }

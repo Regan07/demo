@@ -461,7 +461,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("api_credentials")]
         public async Task<ActionResult<IEnumerable<object>>> GetApiCredentials(
             [FromServices] IAuthServices authServices,
-            [FromServices] IDBRepository<TenantApiCredential> apiCredentialsRepository)
+            [FromServices] IAdminDBRepository<TenantApiCredential> apiCredentialsRepository)
         {
             makeSureSuperAdmin();
             try
