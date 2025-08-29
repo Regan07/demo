@@ -634,7 +634,7 @@ namespace Avalia.Urdal.API.Services
                     else
                     {
                         // Edi - check valid organisation
-                        var org = CheckOrganizationExists(customerData.OrganizationNumber);
+                        var org = await CheckOrganizationExists(customerData.OrganizationNumber);
                         if (org == null || (org != null && org.Value == null))
                         {
                             customerDetailfields.Add(formatValidationErrorMessage(t_errOrgNotExist, string.Empty, customerData));
@@ -688,10 +688,10 @@ namespace Avalia.Urdal.API.Services
             return message;
         }
 
-        private ActionResult<PeppolLookupMatch> CheckOrganizationExists(string orgNumber)
+        private async Task<ActionResult<PeppolLookupMatch>> CheckOrganizationExists(string orgNumber)
         {
             // First check offline repository
-            var offlineRecord = _peppolOfflineRepository.GetSingle(x => x.OrganizationNumber == orgNumber);
+            var offlineRecord = await _peppolOfflineRepository.GetSingle(x => x.OrganizationNumber == orgNumber);
             if (offlineRecord != null)
             {
                 // Construct response from offline data matching PeppolLookupMatch format
