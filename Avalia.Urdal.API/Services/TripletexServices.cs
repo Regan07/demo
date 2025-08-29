@@ -1229,7 +1229,7 @@ namespace Avalia.Urdal.API.Services
             if (order.EndDate != null)
                 tripletexObj.endDate = order.EndDate.Value.ToString(_tripletexDateFormat);
 
-            if (order.CustomerId > 0)
+            if (order.CustomerId != null && order.CustomerId > 0)
             {
                 var customerObj = await _customerRepository.GetById(order.CustomerId);
                 if (customerObj != null && customerObj.Tripletex_Id != null && int.TryParse(customerObj.Tripletex_Id, out int customerId))
