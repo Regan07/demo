@@ -18,6 +18,10 @@ using System.Linq;
 using System.Threading.Tasks;
 using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 using Avalia.Urdal.API.Services;
+using Avalia.Urdal.API.Helpers;
+using Microsoft.Extensions.Options;
+using Avalia.Urdal.BLL;
+using Avalia.Urdal.Cache.Interfaces;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -34,12 +38,16 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IConnectionStringProvider _connectionStringProvider;
         private readonly IAuthServices _authServices;
         private readonly IMapper _mapper;
+        private readonly IRedisConnectionManager _redisConnectionManager;
+        private readonly IAdminDBRepository<SystemUser> _systemUserRepository;
         public TenantsController(IAdminDBRepository<Tenant> dBRepository,
             IConfiguration configuration,
             IConnectionStringProvider connectionStringProvider,
             IDBBackgroundActionsManager backgroundActionsManager,
             IAuthServices authServices,
-            IMapper mapper)
+            IMapper mapper,
+            IRedisConnectionManager redisConnectionManager,
+            IAdminDBRepository<SystemUser> systemUserRepository)
         {
             _dBRepository = dBRepository;
             _configuration = configuration;
@@ -47,6 +55,8 @@ namespace Avalia.Urdal.API.Controllers
             _backgroundActionsManager = backgroundActionsManager;
             _authServices = authServices;
             _mapper = mapper;
+            _redisConnectionManager = redisConnectionManager;
+            _systemUserRepository = systemUserRepository;
         }
 
         private void makeSureSuperAdmin()
@@ -68,8 +78,8 @@ namespace Avalia.Urdal.API.Controllers
             foreach (var item in result)
             {
                 TenantWithMigrationCount tenant = _mapper.Map<TenantWithMigrationCount>(item);
-               // DBRepository<DAL.Models.SchemaVersion> migrationRepository = new DBRepository<DAL.Models.SchemaVersion>(_configuration, _backgroundActionsManager, item.DBName);
-               // tenant.MigrationCount = await migrationRepository.GetTotalCount();
+                // DBRepository<DAL.Models.SchemaVersion> migrationRepository = new DBRepository<DAL.Models.SchemaVersion>(_configuration, _backgroundActionsManager, item.DBName);
+                // tenant.MigrationCount = await migrationRepository.GetTotalCount();
                 tenants.Add(tenant);
             }
             return tenants;
@@ -105,12 +115,13 @@ namespace Avalia.Urdal.API.Controllers
                 result.SystemConfiguration_V2 = new Dictionary<string, string>();
                 if (systemConfig_V2 != null && systemConfig_V2.Any())
                 {
-                    foreach(var item in systemConfig_V2)
+                    foreach (var item in systemConfig_V2)
                     {
                         if (result.SystemConfiguration_V2.ContainsKey(item.KeyName))
                         {
                             //
-                        } else
+                        }
+                        else
                         {
                             result.SystemConfiguration_V2.Add(item.KeyName, item.Value);
                         }
@@ -189,17 +200,18 @@ namespace Avalia.Urdal.API.Controllers
                         }
                         IDBRepository<OrderType> orderTypeList = new DBRepository<OrderType>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                         IEnumerable<OrderType> existingTypes = await orderTypeList.GetAll();
-                        
+
                         var defaultTabs = new List<string>() { "details", "overview", "invoice" };
                         var defaultPanels = new List<string>() { "advanced_resource_calendar", "budget_and_notifications", "pricing_options", "balances", "terms", "history" };
 
-                        var newOrderType = new OrderType {
-                            Name = "Offer", 
-                            IsActive = true, 
+                        var newOrderType = new OrderType
+                        {
+                            Name = "Offer",
+                            IsActive = true,
                             AvailableOrderTabs = JsonConvert.SerializeObject(defaultTabs),
                             AvailableOrderPanels = JsonConvert.SerializeObject(defaultPanels)
                         };
-                        
+
                         var additionalTypes = new List<OrderType> { newOrderType };
                         var typesToAdd = additionalTypes
                             .Where(newType => !existingTypes.Any(existingType => existingType.Name == newType.Name))
@@ -316,15 +328,15 @@ namespace Avalia.Urdal.API.Controllers
             return true;
         }
 
-        [HttpPost]
-        [Route("copy_all_chemicallist_to_another_tenant")]
-        public async Task<ActionResult<bool>> CopyAllChemicalListToAnotherTenant(
-            [FromServices] IChemicalListServices chemicalListServices,
-            CopyModelFromTenantToTenant model)
-        {
-            await chemicalListServices.CopyChecklistsToAnotherTenant(model);
-            return true;
-        }
+        //[HttpPost]
+        //[Route("copy_all_chemicallist_to_another_tenant")]
+        //public async Task<ActionResult<bool>> CopyAllChemicalListToAnotherTenant(
+        //    [FromServices] IChemicalListServices chemicalListServices,
+        //    CopyModelFromTenantToTenant model)
+        //{
+        //    await chemicalListServices.CopyChecklistsToAnotherTenant(model);
+        //    return true;
+        //}
 
         private async Task updateSystemConfigurationAndIntegrations(TenantViewModel model, Tenant tenant)
         {
@@ -390,6 +402,167 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
+        [HttpPost]
+        [Route("generate_api_credentials")]
+        public async Task<ActionResult<object>> GenerateApiCredentials(
+            [FromServices] IAuthServices authServices,
+            [FromServices] IAdminDBRepository<TenantApiCredential> apiCredentialsRepository,
+            [FromServices] IOptions<ApiAuthenticationConfig> apiConfig)
+        {
+            makeSureSuperAdmin();
+            try
+            {
+                var userId = authServices.GetUserId();
+                var domain = authServices.GetDomain();
 
+                // Get tenant
+                var tenant = await _dBRepository.GetSingle(x => x.Domain == domain);
+                if (tenant == null)
+                {
+                    return NotFound("Tenant not found");
+                }
+
+                // Generate unique client ID and secret
+                var clientId = GenerateClientId();
+                var clientSecret = GenerateClientSecret();
+                var encryptedSecret = EncryptDecryptHelper.Encrypt(clientSecret);
+
+                var apiCredential = new TenantApiCredential
+                {
+                    TenantId = tenant.Id,
+                    ClientId = clientId,
+                    ClientSecret = encryptedSecret,
+                    IsActive = true,
+                    CreatedAt = DateTime.UtcNow,
+                    CreatedBy = userId,
+                    RateLimitPerHour = 1000, // Default rate limit
+                    AllowedScopes = JsonConvert.SerializeObject(new[] { "api_access" })
+                };
+
+                var created = await apiCredentialsRepository.Add(apiCredential);
+
+                //create system user if not exists
+                await EnsureSystemUserExists(tenant, apiConfig.Value);
+
+                return Ok(new
+                {
+                    ClientId = clientId,
+                    ClientSecret = clientSecret, // Return plain text only once
+                    Message = "API credentials generated successfully. Store the client secret securely as it won't be shown again."
+                });
+            }
+            catch(Exception ex)
+            {
+                return StatusCode(500, $"Error generating API credentials: {ex.ToString()}" );
+            }
+        }
+
+        [HttpGet]
+        [Route("api_credentials")]
+        public async Task<ActionResult<IEnumerable<object>>> GetApiCredentials(
+            [FromServices] IAuthServices authServices,
+            [FromServices] IAdminDBRepository<TenantApiCredential> apiCredentialsRepository)
+        {
+            makeSureSuperAdmin();
+            try
+            {
+                var domain = authServices.GetDomain();
+                var tenant = await _dBRepository.GetSingle(x => x.Domain == domain);
+
+                if (tenant == null)
+                {
+                    return NotFound("Tenant not found");
+                }
+
+                var credentials = await apiCredentialsRepository.GetMultiple(x => x.TenantId == tenant.Id);
+
+                var result = credentials.Select(c => new
+                {
+                    c.Id,
+                    c.ClientId,
+                    ClientSecret = "***hidden***", // Never return the actual secret
+                    c.IsActive,
+                    c.CreatedAt,
+                    c.LastUsedAt,
+                    c.UsageCount,
+                    c.RateLimitPerHour,
+                    c.ExpiresAt
+                });
+
+                return Ok(result);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, "Error retrieving API credentials");
+            }
+        }
+
+        private string GenerateClientId()
+        {
+            return $"client_{Guid.NewGuid():N}";
+        }
+
+        private string GenerateClientSecret()
+        {
+            // Generate a secure random secret
+            var bytes = new byte[32];
+            using (var rng = System.Security.Cryptography.RandomNumberGenerator.Create())
+            {
+                rng.GetBytes(bytes);
+            }
+            return Convert.ToBase64String(bytes);
+        }
+
+        private async Task<User> EnsureSystemUserExists(Tenant tenant, ApiAuthenticationConfig _apiConfig)
+        {
+            UserServices userServices = new UserServices(_configuration, _backgroundActionsManager, _mapper, _redisConnectionManager, _connectionStringProvider, tenant);
+            IDBRepository<User> _usersRepository = new DBRepository<User>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                 
+            var systemUserEmail = _apiConfig.SystemUser.Email;
+            
+            // Check if system user already exists
+            var existingUser = await _usersRepository.GetSingle(x => x.Email == systemUserEmail );
+
+            if (existingUser == null)
+            {
+                    // Create new system user
+                var systemUserobj = new User
+                {
+                    Email = _apiConfig.SystemUser.Email,
+                    Name = _apiConfig.SystemUser.Name,
+                    Initial = _apiConfig.SystemUser.Initial,
+                    IsSystemUser = true,
+                    Is_Active = true,
+                    UserName = _apiConfig.SystemUser.Email,
+                    Password = Guid.NewGuid().ToString(), // Random password since it won't be used
+                    // Set other required fields with defaults
+                    Employee_DepartmentId = null
+                };
+
+                existingUser = await userServices.Add(systemUserobj);
+            }
+
+            var systemUser = await _systemUserRepository.GetSingle(x => x.UserName == existingUser.UserName);
+            if (systemUser == null)
+            {
+                throw new Exception($"No system user is found for '{existingUser.UserName}'");
+            }
+
+            List<string> availableTenants = new List<string>();
+            if (!string.IsNullOrEmpty(systemUser.Tenants))
+            {
+                availableTenants = JsonConvert.DeserializeObject<List<string>>(systemUser.Tenants);
+            }
+
+            if (!availableTenants.Contains(tenant.CustomerSubDomain))
+            {
+                availableTenants.Add(tenant.CustomerSubDomain);
+            }
+
+            systemUser.Tenants = JsonConvert.SerializeObject(availableTenants);
+            await _systemUserRepository.Update(systemUser);
+
+            return existingUser;
+        }
     }
 }

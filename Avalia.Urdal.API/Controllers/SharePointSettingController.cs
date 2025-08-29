@@ -76,50 +76,43 @@ namespace Avalia.Urdal.API.Controllers
 
         [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
         [HttpPost]
-        public async Task<ActionResult<SharePointSetting>> Post(SharePointSetting sharePointSetting)
+        public async Task<ActionResult<SharePointSetting>> Post(
+            [FromServices] IAuthServices authServices,
+            SharePointSetting sharePointSetting)
         {
             var obj = await _dBRepository.GetSingle(x => x.Id != 0);
-            if (obj == null)
+            
+            if (obj == null) obj = new SharePointSetting();
+
+            obj.UpdatedBy = authServices.GetUserId();
+            obj.UpdatedOn = DateTime.Now;
+            obj.ErrorMessage = string.Empty;
+
+            obj.AccessToken = sharePointSetting.AccessToken;
+            obj.AccessTokenExpiresAt = sharePointSetting.AccessTokenExpiresAt;
+            obj.RefreshToken = sharePointSetting.RefreshToken;
+            obj.RefreshTokenValidFrom = sharePointSetting.RefreshTokenValidFrom;
+            obj.UserDisplayName = sharePointSetting.UserDisplayName;
+            //obj.UserName = sharePointSetting.UserName;
+            //obj.Password = EncryptDecryptHelper.Encrypt(sharePointSetting.Password);
+            obj.BaseUrl = sharePointSetting.BaseUrl;
+            obj.SiteUrl = sharePointSetting.SiteUrl;
+            obj.SiteId = sharePointSetting.SiteId;
+            obj.List_Name = sharePointSetting.List_Name;
+            obj.Crm_Base_Folder_Id = sharePointSetting.Crm_Base_Folder_Id;
+            obj.Properties = sharePointSetting.Properties;
+            obj.ContentType = sharePointSetting.ContentType;
+            obj.UserListId = sharePointSetting.UserListId;
+            obj.EnablePropertyUpdateOnDoc = sharePointSetting.EnablePropertyUpdateOnDoc;
+            obj.CustomerFolderProperty = sharePointSetting.CustomerFolderProperty;
+
+            if  (obj.Id == 0)
             {
-                obj = new SharePointSetting();
-                obj.AccessToken = sharePointSetting.AccessToken;
-                obj.AccessTokenExpiresAt = sharePointSetting.AccessTokenExpiresAt;
-                obj.RefreshToken = sharePointSetting.RefreshToken;
-                obj.RefreshTokenValidFrom = sharePointSetting.RefreshTokenValidFrom;
-                obj.UserDisplayName = sharePointSetting.UserDisplayName;
-                //obj.UserName = sharePointSetting.UserName;
-                //obj.Password = EncryptDecryptHelper.Encrypt(sharePointSetting.Password);
-                obj.BaseUrl = sharePointSetting.BaseUrl;
-                obj.SiteUrl = sharePointSetting.SiteUrl;
-                obj.SiteId = sharePointSetting.SiteId;
-                obj.List_Name = sharePointSetting.List_Name;
-                obj.Crm_Base_Folder_Id = sharePointSetting.Crm_Base_Folder_Id;
-                obj.Properties = sharePointSetting.Properties;
-                obj.ContentType = sharePointSetting.ContentType;
-                obj.UserListId = sharePointSetting.UserListId;
-                obj.EnablePropertyUpdateOnDoc = sharePointSetting.EnablePropertyUpdateOnDoc;
-                obj.CustomerFolderProperty = sharePointSetting.CustomerFolderProperty;
                 obj = await _dBRepository.Add(obj);
+
             }
             else
             {
-                obj.AccessToken = sharePointSetting.AccessToken;
-                obj.AccessTokenExpiresAt = sharePointSetting.AccessTokenExpiresAt;
-                obj.RefreshToken = sharePointSetting.RefreshToken;
-                obj.RefreshTokenValidFrom = sharePointSetting.RefreshTokenValidFrom;
-                obj.UserDisplayName = sharePointSetting.UserDisplayName;
-                // obj.UserName = sharePointSetting.UserName;
-                // obj.Password = EncryptDecryptHelper.Encrypt(sharePointSetting.Password);
-                obj.BaseUrl = sharePointSetting.BaseUrl;
-                obj.SiteUrl = sharePointSetting.SiteUrl;
-                obj.SiteId = sharePointSetting.SiteId;
-                obj.List_Name = sharePointSetting.List_Name;
-                obj.Crm_Base_Folder_Id = sharePointSetting.Crm_Base_Folder_Id;
-                obj.Properties = sharePointSetting.Properties;
-                obj.ContentType = sharePointSetting.ContentType;
-                obj.UserListId = sharePointSetting.UserListId;
-                obj.EnablePropertyUpdateOnDoc = sharePointSetting.EnablePropertyUpdateOnDoc;
-                obj.CustomerFolderProperty = sharePointSetting.CustomerFolderProperty;
                 await _dBRepository.Update(obj);
             }
             return obj;
@@ -155,17 +148,6 @@ namespace Avalia.Urdal.API.Controllers
             result.UserLists = await sharePointServices.GetListsForUserList(accessToken, sharePointSetting.SiteId);
             return result;
         }
-
-        //[Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
-        //[HttpPost]
-        //[Route("get_lists_for_userslist")]
-        //public async Task<ActionResult<List<SharePointIdAndNameModel>>> GetListsForUsersList(
-        //    [FromServices] ISecondarySharePointGraphServices sharePointServices,
-        //    SharePointSetting sharePointSetting)
-        //{
-        //    var accessToken = await getAccessToken(sharePointSetting);
-        //    return await sharePointServices.GetListsForUserList(accessToken, sharePointSetting.SiteId);
-        //}
 
         [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
         [HttpPost]

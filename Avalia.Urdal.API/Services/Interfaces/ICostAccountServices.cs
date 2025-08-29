@@ -1,5 +1,6 @@
 ﻿using System.Collections.Generic;
 using System.Threading.Tasks;
+using Avalia.Urdal.DAL.Models;
 
 namespace Avalia.Urdal.API.Services.Interfaces
 {
@@ -7,5 +8,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
     {
         Task<string> Export(List<int> ids);
         Task Import(string filePath);
+        Task UpdateDefaultListItem(CostAccount obj);
     }
 }

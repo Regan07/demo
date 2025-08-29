@@ -115,10 +115,10 @@ namespace Avalia.Urdal.API.Controllers
                         {
                             existingObj.Logo = filePath;
                         }
-                        else if (file.Name.StartsWith("certification_logo"))
-                        {
-                            existingObj.Certification_Logo = filePath;
-                        }
+                        //else if (file.Name.StartsWith("certification_logo"))
+                        //{
+                        //    existingObj.Certification_Logo = filePath;
+                        //}
                         else if (file.Name.StartsWith("membership_logo"))
                         {
                             existingObj.Membership_Logo = filePath;

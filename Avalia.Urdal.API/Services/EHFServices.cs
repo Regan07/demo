@@ -106,13 +106,24 @@ namespace Avalia.Urdal.API.Services
                     }
                 }
 
-                CustomerAddress customerAddress = JsonConvert.DeserializeObject<CustomerAddress>(getInvoice.InvoiceEHF.CustomerAddressData);
+                CustomerAddress customerAddress = null;
+                if (!string.IsNullOrEmpty(getInvoice.InvoiceEHF.CustomerAddressData))
+                {
+                    customerAddress = JsonConvert.DeserializeObject<CustomerAddress>(getInvoice.InvoiceEHF.CustomerAddressData);
+                }
+
+                CustomerAddress projectAddress = null;
+                if (!string.IsNullOrEmpty(getInvoice.InvoiceEHF.ProjectAddressData))
+                {
+                    projectAddress = JsonConvert.DeserializeObject<CustomerAddress>(getInvoice.InvoiceEHF.ProjectAddressData);
+                }
+                
 
                 string ourReferenceName = null;
                 string ourReferenceEmail = null;
                 string ourReferencePhone = null;
 
-                if(getInvoice.InvoiceEHF.Our_Reference != null)
+                if (getInvoice.InvoiceEHF.Our_Reference != null)
                 {
                     var ourReferenceUserObj = await usersRepository.GetById((int)getInvoice.InvoiceEHF.Our_Reference);
                     if (ourReferenceUserObj != null)
@@ -182,13 +193,17 @@ namespace Avalia.Urdal.API.Services
 
                 var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
                 string paymentAutoCode = InvoiceHelper.CreateInvoiceKIDNumber(getInvoice.InvoiceEHF.Number, customer.Custom_Number != null ? customer.Custom_Number.ToString() : string.Empty, systemConfig);
-                
-                if(systemConfig != null && systemConfig.DontGenerateKidInInvoice != null && (bool)systemConfig.DontGenerateKidInInvoice)
+
+                if (systemConfig != null && systemConfig.DontGenerateKidInInvoice != null && (bool)systemConfig.DontGenerateKidInInvoice)
                 {
                     //27.4.23 //if this flag is true, then make Kid (paymentAutoCode) value empty, so that it wont get set in EHF
                     paymentAutoCode = null;
                 }
-                
+
+
+                var systemConfigForEHF = await _systemConfigV2Repository.GetSingle(x => x.KeyName == Constants.INCLUDE_TASK_PERFORMED_IN_EHF);
+                bool includeTaskPerformedInEHF = bool.TryParse(systemConfigForEHF?.Value, out var parsed) && parsed;
+
                 XNamespace rootXmlns = $"urn:oasis:names:specification:ubl:schema:xsd:{nameSpace}";
                 XmlWriterSettings settings = new XmlWriterSettings();
                 settings.Indent = true;
@@ -196,7 +211,7 @@ namespace Avalia.Urdal.API.Services
 
                 string fileName = getInvoice.InvoiceEHF.Number != null ? getInvoice.InvoiceEHF.Number : DateTime.Now.ToString("dd_MM_yyyy_HH_mm_ss");
                 string tenantIdentifier = domain;
-                if(commonSetting != null && !string.IsNullOrEmpty(commonSetting.OrganizationNumber))
+                if (commonSetting != null && !string.IsNullOrEmpty(commonSetting.OrganizationNumber))
                 {
                     tenantIdentifier = commonSetting.OrganizationNumber;
                 }
@@ -217,6 +232,23 @@ namespace Avalia.Urdal.API.Services
                 {
                     Directory.CreateDirectory(xmlFilePath);
                 }
+
+                var notes = new List<string>();
+                if (!string.IsNullOrWhiteSpace(getInvoice.InvoiceEHF.Comments))
+                    notes.Add(getInvoice.InvoiceEHF.Comments);
+
+                if (includeTaskPerformedInEHF)
+                {
+                    if (!string.IsNullOrWhiteSpace(getInvoice.InvoiceEHF.Tasks_Performed))
+                        notes.Add(getInvoice.InvoiceEHF.Tasks_Performed);
+                }
+
+                string combinedNotes = string.Join("\n", notes);
+                var finalNoteContent = CommonHelper.StripHTML(combinedNotes);
+                var noteElement = !string.IsNullOrWhiteSpace(finalNoteContent)
+                    ? new XElement(cbcXmlns + "Note", finalNoteContent)
+                    : null;
+
                 string xmlFile = Path.Combine(xmlFilePath, ehfFileName);
                 XmlDocument doc = new XmlDocument();
                 XElement root = new XElement(rootXmlns + rootNode,
@@ -230,16 +262,16 @@ namespace Avalia.Urdal.API.Services
                     (invoiceParams.Type == 1 && getInvoice.InvoiceEHF.Due_Date != null) ? new XElement(cbcXmlns + "DueDate", getInvoice.InvoiceEHF.Due_Date.Value.ToString("yyyy-MM-dd")) : null,
                     (invoiceParams.Type == 2 && getInvoice.InvoiceEHF.Invoice_Date != null) ? new XElement(cbcXmlns + "TaxPointDate", getInvoice.InvoiceEHF.Invoice_Date.Value.ToString("yyyy-MM-dd")) : null,
                     new XElement(cbcXmlns + typeCode, typeCodeValue),
-                    (!string.IsNullOrEmpty(getInvoice.InvoiceEHF.Comments) && !string.IsNullOrWhiteSpace(getInvoice.InvoiceEHF.Comments)) ? new XElement(cbcXmlns + "Note", CommonHelper.StripHTML(getInvoice.InvoiceEHF.Comments)) : null,
+                    noteElement,
                     new XElement(cbcXmlns + "DocumentCurrencyCode", currency),
                     !string.IsNullOrEmpty(getInvoice.InvoiceEHF.Your_Contact) ? new XElement(cbcXmlns + "AccountingCost", getInvoice.InvoiceEHF.Your_Contact) : null,
                     !string.IsNullOrEmpty(getInvoice.InvoiceEHF.Your_Reference) ? new XElement(cbcXmlns + "BuyerReference", getInvoice.InvoiceEHF.Your_Reference) : null,
 
                     // AdditionalDocumentReference!
-                    invoiceParams.IsEinvoice ? AddAdditionalReferenceForEinvoice(): null,
+                    invoiceParams.IsEinvoice ? AddAdditionalReferenceForEinvoice() : null,
 
                     // If only it is an normal EHF then we add below elements if not then we don't show it (because it was throwing validation exception from the validator if it is eFaktura)
-                    !invoiceParams.IsEinvoice ? OtherInvoiceEHFReferenceBelowAdditionDocumentRef(getInvoice, invoiceParams) : null,
+                    !invoiceParams.IsEinvoice ? OtherInvoiceEHFReferenceBelowAdditionDocumentRef(getInvoice, invoiceParams, systemConfig) : null,
 
                     !string.IsNullOrEmpty(invoiceParams.AttachmentContent) ? new XElement(cacXmlns + "AdditionalDocumentReference",
                        new XElement(cbcXmlns + "ID", "Invoice"),
@@ -299,6 +331,9 @@ namespace Avalia.Urdal.API.Services
                     ),
                     // Accounting supplier party!
                     AddAccountingCustomerParty(invoiceParams.IsEinvoice, customer, customerAddress),
+
+                    //Add delivery address
+                    AddDeliveryAddress(customer, projectAddress),
 
                     new XElement(cacXmlns + "PaymentMeans",
                         new XElement(cbcXmlns + "PaymentMeansCode", paymentCode),
@@ -613,32 +648,29 @@ namespace Avalia.Urdal.API.Services
 
                     if (resposeContentType != null)
                     {
-                        var _docPDF = await _documentManagementServices.GetFilePath(item.FileId);
-                        if (_docPDF != null)
+                        string AttachmentContent = String.Empty;
+
+                        if (item.StorageType == 3) // 3 = Image
                         {
-                            var filePath = await _documentManagementServices.DownloadFile(item.FileId, item.FileId);
-                            //if (System.IO.File.Exists(filePath))
-                            //{
-                            //    var tempPath = CommonHelper.GetTempFolderPath();
-                            //    string filesLocation = tempPath + $"invoice_{id}/";
-                            //    string destFilePath = Path.Combine(filesLocation, Path.GetFileName(filePath));
-                            //    if (System.IO.File.Exists(destFilePath))
-                            //    {
-                            //        System.IO.File.Delete(destFilePath);
-                            //    }
-                            //    System.IO.File.Copy(filePath, destFilePath);
-                            //}
-                            string AttachmentContent = await CommonHelper.ConvertFileToBase64(filePath);
-                            var _data = new XElement(cacXmlns + "AdditionalDocumentReference",
-                                       new XElement(cbcXmlns + "ID", item.FileName),
-                                       new XElement(cacXmlns + "Attachment",
-                                            new XElement(cbcXmlns + "EmbeddedDocumentBinaryObject", new XAttribute("mimeCode", resposeContentType), new XAttribute("filename", item.FileName), AttachmentContent)
-                                        ));
-                            listOfElements.Add(_data);
+                            AttachmentContent = await CommonHelper.ConvertFileToBase64FromUrl(item.FileId);
+                        }
+                        else
+                        {
+                            var _docPDF = await _documentManagementServices.GetFilePath(item.FileId);
+                            if (_docPDF != null)
+                            {
+                                var filePath = await _documentManagementServices.DownloadFile(item.FileId, item.FileId);
+                                AttachmentContent = await CommonHelper.ConvertFileToBase64(filePath);
+                            }
                         }
 
+                        var _data = new XElement(cacXmlns + "AdditionalDocumentReference",
+                                new XElement(cbcXmlns + "ID", item.FileName),
+                                new XElement(cacXmlns + "Attachment",
+                                    new XElement(cbcXmlns + "EmbeddedDocumentBinaryObject", new XAttribute("mimeCode", resposeContentType), new XAttribute("filename", item.FileName), AttachmentContent)
+                                ));
+                        listOfElements.Add(_data);
                     }
-
                 }
             }
             return listOfElements;
@@ -649,19 +681,28 @@ namespace Avalia.Urdal.API.Services
             return new XElement(cacXmlns + "AdditionalDocumentReference", new XElement(cbcXmlns + "ID", "elektroniskB2Cfaktura"));
         }
 
-        private List<XElement> OtherInvoiceEHFReferenceBelowAdditionDocumentRef(InvoiceResultEHF getInvoice, InvoiceParams invoiceParams)
+        private List<XElement> OtherInvoiceEHFReferenceBelowAdditionDocumentRef(InvoiceResultEHF getInvoice, InvoiceParams invoiceParams, SystemConfiguration systemConfig)
         {
             List<XElement> listOfElements = new List<XElement>();
             //Invoice 
             listOfElements.Add(new XElement(cacXmlns + "InvoicePeriod",
-                        getInvoice.InvoiceEHF.Invoice_Date != null ? new XElement(cbcXmlns + "StartDate", getInvoice.InvoiceEHF.Invoice_Date.Value.ToString("yyyy-MM-dd")) : null,
-                        getInvoice.InvoiceEHF.Due_Date != null ? new XElement(cbcXmlns + "EndDate", getInvoice.InvoiceEHF.Due_Date.Value.ToString("yyyy-MM-dd")) : null
-                    ));
+                    getInvoice.InvoiceEHF.Invoice_Date != null ? new XElement(cbcXmlns + "StartDate", getInvoice.InvoiceEHF.Invoice_Date.Value.ToString("yyyy-MM-dd")) : null,
+                    getInvoice.InvoiceEHF.Due_Date != null ? new XElement(cbcXmlns + "EndDate", getInvoice.InvoiceEHF.Due_Date.Value.ToString("yyyy-MM-dd")) : null
+                ));
 
             //OrderRef
-            listOfElements.Add(new XElement(cacXmlns + "OrderReference",
-                            new XElement(cbcXmlns + "ID", getInvoice.InvoiceEHF.Order_Number)
-                        ));
+            if (systemConfig != null && systemConfig.UseYourReferenceInOrderReferenceEhf == true)
+            {
+                listOfElements.Add(new XElement(cacXmlns + "OrderReference",
+                    new XElement(cbcXmlns + "ID", getInvoice.InvoiceEHF.Your_Reference != null ? getInvoice.InvoiceEHF.Your_Reference : "NA"),
+                    new XElement(cbcXmlns + "SalesOrderID", getInvoice.InvoiceEHF.Order_Number)
+                ));
+            } else
+            {
+                listOfElements.Add(new XElement(cacXmlns + "OrderReference",
+                    new XElement(cbcXmlns + "ID", getInvoice.InvoiceEHF.Order_Number)
+                ));
+            }
 
             //InvoiceDocumentReference
             listOfElements.Add(invoiceParams.Type == 2 && !string.IsNullOrEmpty(getInvoice.InvoiceEHF.Ref_Invoice_Number) ? new XElement(cacXmlns + "BillingReference",
@@ -671,9 +712,17 @@ namespace Avalia.Urdal.API.Services
                         ) : null);
 
             //OriginatorDocumentReference
-            listOfElements.Add(invoiceParams.Type == 1 && !string.IsNullOrEmpty(getInvoice.InvoiceEHF.ReferenceComment) ? new XElement(cacXmlns + "OriginatorDocumentReference",
-                            new XElement(cbcXmlns + "ID", getInvoice.InvoiceEHF.ReferenceComment)
-                        ) : null);
+            if (systemConfig != null && systemConfig.UseYourReferenceInOrderReferenceEhf == true)
+            {
+                listOfElements.Add(invoiceParams.Type == 1 && !string.IsNullOrEmpty(getInvoice.InvoiceEHF.Your_Reference) ? new XElement(cacXmlns + "OriginatorDocumentReference",
+                    new XElement(cbcXmlns + "ID", getInvoice.InvoiceEHF.Your_Reference)
+                ) : null);
+            } else
+            {
+                listOfElements.Add(invoiceParams.Type == 1 && !string.IsNullOrEmpty(getInvoice.InvoiceEHF.ReferenceComment) ? new XElement(cacXmlns + "OriginatorDocumentReference",
+                    new XElement(cbcXmlns + "ID", getInvoice.InvoiceEHF.ReferenceComment)
+                ) : null);
+            }
 
             //ContractDocumentReference
             listOfElements.Add(!string.IsNullOrEmpty(getInvoice.InvoiceEHF.Your_Contact) ? new XElement(cacXmlns + "ContractDocumentReference",
@@ -684,13 +733,17 @@ namespace Avalia.Urdal.API.Services
         }
         private XElement AddAccountingCustomerParty(bool isEfaktura, Customer customer, CustomerAddress customerAddress)
         {
+            if(customerAddress == null)
+            {
+                customerAddress = new CustomerAddress();
+            }
             XElement data;
             string customerEmail = customer.Invoice_Email;
-            if(string.IsNullOrEmpty(customerEmail) || string.IsNullOrWhiteSpace(customerEmail))
+            if (string.IsNullOrEmpty(customerEmail) || string.IsNullOrWhiteSpace(customerEmail))
             {
                 customerEmail = customer.Email;
             }
-            if(string.IsNullOrEmpty(customerEmail) || string.IsNullOrWhiteSpace(customerEmail))
+            if (string.IsNullOrEmpty(customerEmail) || string.IsNullOrWhiteSpace(customerEmail))
             {
                 //if it is empty, make it null to avoid empty element #25285
                 customerEmail = null;
@@ -704,6 +757,7 @@ namespace Avalia.Urdal.API.Services
                             ) : null,
                             new XElement(cacXmlns + "PostalAddress",
                                 !string.IsNullOrEmpty(customerAddress.Address1) ? new XElement(cbcXmlns + "StreetName", customerAddress.Address1) : null,
+                                !string.IsNullOrEmpty(customerAddress.Address2) ? new XElement(cbcXmlns + "AdditionalStreetName", customerAddress.Address2) : null,
                                 !string.IsNullOrEmpty(customerAddress.City) ? new XElement(cbcXmlns + "CityName", customerAddress.City) : null,
                                 !string.IsNullOrEmpty(customerAddress.PostCode) ? new XElement(cbcXmlns + "PostalZone", customerAddress.PostCode) : null,
                                 new XElement(cacXmlns + "Country",
@@ -717,7 +771,8 @@ namespace Avalia.Urdal.API.Services
                             )
                         )
                     );
-            } else
+            }
+            else
             {
                 data = new XElement(cacXmlns + "AccountingCustomerParty",
                             new XElement(cacXmlns + "Party",
@@ -731,6 +786,7 @@ namespace Avalia.Urdal.API.Services
                                 ) : null,
                                 new XElement(cacXmlns + "PostalAddress",
                                     !string.IsNullOrEmpty(customerAddress.Address1) ? new XElement(cbcXmlns + "StreetName", customerAddress.Address1) : null,
+                                    !string.IsNullOrEmpty(customerAddress.Address2) ? new XElement(cbcXmlns + "AdditionalStreetName", customerAddress.Address2) : null,
                                     !string.IsNullOrEmpty(customerAddress.City) ? new XElement(cbcXmlns + "CityName", customerAddress.City) : null,
                                     !string.IsNullOrEmpty(customerAddress.PostCode) ? new XElement(cbcXmlns + "PostalZone", customerAddress.PostCode) : null,
                                     new XElement(cacXmlns + "Country",
@@ -753,6 +809,30 @@ namespace Avalia.Urdal.API.Services
                                     !string.IsNullOrEmpty(customerEmail) ? new XElement(cbcXmlns + "ElectronicMail", customerEmail) : null
                                 )
                             )
+                        );
+            }
+            return data;
+        }
+
+        private XElement AddDeliveryAddress(Customer customer, CustomerAddress customerAddress)
+        {
+            XElement data = null;
+            if (customerAddress != null && !string.IsNullOrEmpty(customerAddress.Address1))
+            {
+                data = new XElement(cacXmlns + "Delivery",
+                                new XElement(cacXmlns + "DeliveryLocation",
+                                    !string.IsNullOrEmpty(customer.OrganizationNumber
+                                ) ? new XElement(cbcXmlns + "ID", new XAttribute("schemeID", "0192"), customer.OrganizationNumber.Trim()) : null,
+                                    new XElement(cacXmlns + "Address",
+                                        !string.IsNullOrEmpty(customerAddress.Address1) ? new XElement(cbcXmlns + "StreetName", customerAddress.Address1) : null,
+                                        !string.IsNullOrEmpty(customerAddress.Address2) ? new XElement(cbcXmlns + "AdditionalStreetName", customerAddress.Address2) : null,
+                                        !string.IsNullOrEmpty(customerAddress.City) ? new XElement(cbcXmlns + "CityName", customerAddress.City) : null,
+                                        !string.IsNullOrEmpty(customerAddress.PostCode) ? new XElement(cbcXmlns + "PostalZone", customerAddress.PostCode) : null,
+                                        new XElement(cacXmlns + "Country",
+                                            new XElement(cbcXmlns + "IdentificationCode", "NO")
+                                        )
+                                    )
+                                )
                         );
             }
             return data;

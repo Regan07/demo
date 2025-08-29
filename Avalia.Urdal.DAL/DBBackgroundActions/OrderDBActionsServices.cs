@@ -1,20 +1,15 @@
 ﻿using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
-using Avalia.Urdal.DTO.Charts;
 using Dapper;
 using Hangfire;
 using Microsoft.Extensions.Configuration;
-using Newtonsoft.Json;
-using NLog.Filters;
 using System;
-using System.Collections.Generic;
 using System.Data;
 using System.Data.SqlClient;
 using System.Linq;
-using System.Text;
 using System.Threading.Tasks;
-using static Microsoft.EntityFrameworkCore.DbLoggerCategory;
 
 namespace Avalia.Urdal.DAL.DBBackgroundActions
 {
@@ -67,6 +62,91 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
                     string queryToUpdate = @"UPDATE [Project] SET [Status] = @statusId WHERE Id = @projectId";
                     await _con.ExecuteAsync(queryToUpdate, parameters1, commandType: CommandType.Text);
                 }
+            }
+        }
+
+        [AutomaticRetry(Attempts = 1)]
+        public async Task UpdateUnInvoicedRowsCountWhenOrderOverviewModified(string dbName, string connectionStringId, int orderId)
+        {
+            string connString = _connectionStringProvider.GetConnectionString(connectionStringId);
+            connString = string.Format(connString, dbName);
+
+            using (var _con = new SqlConnection(connString))
+            {
+                _con.Open();
+
+                string queryToSelectOrderMeta = @"Update [Order] Set UnInvoicedRowsCount = (SELECT COUNT(*) FROM  [OrderOverview] 
+					                                    WHERE 
+						                                    Order_Id = [Order].Id
+						                                    AND ([OrderOverview].Invoice_Id is null OR [OrderOverview].Invoice_Id = 0)
+			                                                AND ([OrderOverview].Is_Excluded is null OR [OrderOverview].Is_Excluded = 0)
+			                                                AND ([OrderOverview].Is_Excluded_From_Invoice is null OR [OrderOverview].Is_Excluded_From_Invoice = 0)
+			                                                AND ([OrderOverview].PackageId is null OR [OrderOverview].PackageId = 0)
+			                                                AND ([OrderOverview].MainPackageId is null OR [OrderOverview].MainPackageId = 0)
+			                                                AND ([OrderOverview].Parent_Row is null OR [OrderOverview].Parent_Row = 0)
+					                                ) 
+                                                    WHERE Id = @orderId";
+                DynamicParameters parameters = new DynamicParameters();
+                parameters.Add("@orderId", orderId);
+
+                await _con.ExecuteAsync(queryToSelectOrderMeta, parameters, commandType: CommandType.Text);
+            }
+        }
+
+        [AutomaticRetry(Attempts = 2)]
+        public async Task UpdateWRepOrderTotals(string dbName, string connectionStringId, int orderId)
+        {
+            string connString = _connectionStringProvider.GetConnectionString(connectionStringId);
+            connString = string.Format(connString, dbName);
+            using (var _con = new SqlConnection(connString))
+            {
+                _con.Open();
+                DynamicParameters parameters = new DynamicParameters();
+                parameters.Add("@OrderId", orderId);
+                await _con.QueryAsync($"P_CollectOrderTotals", parameters, commandType: CommandType.StoredProcedure);
+            }
+        }
+
+        [AutomaticRetry(Attempts = 1)]
+        public async Task OrderPaginate_InsertChangeLogAndTriggerUpdateProcedure(int recordId, string tableName, char dbOperationType, string connectionStringId, string dbName)
+        {
+            string connString = _connectionStringProvider.GetConnectionString(connectionStringId);
+            connString = string.Format(connString, dbName);
+
+            if(dbOperationType == DBOperationTypeEnum.INSERT)
+            {
+                //if it is insert , set it to update, since that is what is handled in the procedure
+                dbOperationType = DBOperationTypeEnum.UPDATE;
+            }
+
+            ChangeLog changeLog = new ChangeLog();
+            changeLog.PrimaryKeyValue = recordId;
+            changeLog.TableName = tableName;
+
+            //Check if dboperationtype is "I", and change it to "U"
+            if(dbOperationType == DBOperationTypeEnum.INSERT)
+            {
+                dbOperationType = DBOperationTypeEnum.UPDATE;
+            }
+
+            changeLog.OperationType = dbOperationType;
+            changeLog.ChangeTimestamp = DateTime.Now;
+            changeLog.Processed = false;
+            changeLog.Purpose = DBChangeLogPurpose.ORDER_PAGINATION;
+
+            using (var _con = new SqlConnection(connString))
+            {
+                _con.Open();
+
+                //insert the ChangeLog
+                string insertQuery = @"
+                INSERT INTO ChangeLog (TableName, OperationType, PrimaryKeyValue, ChangeTimestamp, Processed, Purpose)
+                VALUES (@TableName, @OperationType, @PrimaryKeyValue, @ChangeTimestamp, @Processed, @Purpose);";
+
+                await _con.ExecuteAsync(insertQuery, changeLog);
+
+                //trigger the procedure to update view table
+                await _con.QueryAsync($"P_UpdateOrderPaginationView", commandType: CommandType.StoredProcedure);
             }
         }
 

@@ -32,7 +32,7 @@ namespace Avalia.Urdal.BLL.Models
         public const string DOMAIN = "domain";
         public const string IS_SHAREPOINT_USER = "is_sharepoint_user";
         public const string IS_CUSTOMER_USER = "is_customer_user";
-       // public const string AVAILABLE_TENANTS = "available_tenants";
+        // public const string AVAILABLE_TENANTS = "available_tenants";
         public const string IS_SHAREPOINT_USER_FROM_ANOTHER_DOMAIN = "is_sharepoint_user_from_another_domain";
         public const string IS_EXTERNAL_EMPLOYEE = "is_external_employee";
 
@@ -120,7 +120,7 @@ namespace Avalia.Urdal.BLL.Models
 
         public static string INVOICE_STATUS_DRAFT = "draft";
         public static string INVOICE_STATUS_COMPLETED = "completed";
-        
+
         public static string SCHEDULED_NOTIFICATION_BY_SPECiFIC_TIME = "specific_time";
         public static string SCHEDULED_NOTIFICATION_BY_AFTER_HOURS = "after_hours";
 
@@ -133,6 +133,10 @@ namespace Avalia.Urdal.BLL.Models
         public const int INVOICE_COMPLETION_TYPE_AVALIA_PRINT_SERVICE = 7;
         public const int INVOICE_COMPLETION_TYPE_COMPLETED = 8;
         public const int INVOICE_ERROR = 9;
+        public const int INVOICE_COMPLETION_TYPE_STRALFORS_EFAKTURA = 10;
+        public const int INVOICE_COMPLETION_TYPE_STRALFORS_EHF = 11;
+        public const int INVOICE_COMPLETION_TYPE_STRALFORS_WEMAILNO = 12;
+
 
         public const int CHECKLIST_STATUS_NOT_COMPLETED = 1;
         public const int CHECKLIST_STATUS_COMPLETED = 2;
@@ -214,6 +218,7 @@ namespace Avalia.Urdal.BLL.Models
         public static List<string> SuperAdmins = new List<string>() {
                                                             "ruban@processdrive.com",
                                                             "subash@processdrive.com",
+                                                            "sumaiya@processdrive.com",
                                                             "moses@processdrive.com",
                                                             "kent@avalia.no",
                                                             "ruban@avalia.no",
@@ -320,7 +325,7 @@ namespace Avalia.Urdal.BLL.Models
         public const int SUPPLIER_INVOICE_STATUS_WAITING_FOR_CLARIFICATION = 1;
         public const int SUPPLIER_INVOICE_STATUS_CLARIFIED = 2;
 
-        
+
 
         public const int EVENT_TYPE_DEVIATION = 1;
 
@@ -349,6 +354,9 @@ namespace Avalia.Urdal.BLL.Models
         public const int KID_10DIGIT_8DIGITINVOICENUMBER_CONSTANT1_CONTROLNR = 8;
         public const int KID_16DIGIT_7CUSTOMERNR_8INVOICEDIGITS_CHECKDIGIT = 9;
         public const int KID_TEMPLATE_NOSO = 10;
+        public const int KID_9DIGIT = 11;
+        public const int KID_14DIGIT_6CUSTOMERNR_7INVOICENUMBER_1CHECKDIGIT = 12;
+        public const int KID_TEMPLATE_GRONN_ENERGI = 13;
 
         // background jobs
         public const string BG_JOB_STATUS_NEW = "new";
@@ -439,6 +447,8 @@ namespace Avalia.Urdal.BLL.Models
         public const int INVOICE_PDF_TEMPLATE_NOSO = 16;
         public const int INVOICE_PDF_TEMPLATE_URD_KLIMA = 17;
         public const int INVOICE_PDF_TEMPLATE_HK_MASKINSERVICE = 18;
+        public const int INVOICE_PDF_TEMPLATE_STRYSSE_MEK_AS = 19;
+        public const int INVOICE_PDF_TEMPLATE_NORFLO = 20;
 
         // Lead excel import
         public const string LEAD_IMPORT_DUPLICATES_IN_EXCEL = "duplicates_from_excel";
@@ -472,7 +482,7 @@ namespace Avalia.Urdal.BLL.Models
         public const string LAKK_SPESIALISTEN_AS_FIRST_PAGE_TEMPLATE = "LAKK_SPESIALISTEN_AS_FIRST_PAGE_TEMPLATE";
 
         //MS consents
-        public const string MS_CONSENTS = "all_basics,outlook_sync,mail";
+        public const string MS_CONSENTS = "all_basics,outlook_sync,mail,mail_send";
 
         // Customer history types
         public const string CUSTOMER_CREATED = "customer_created";
@@ -498,6 +508,9 @@ namespace Avalia.Urdal.BLL.Models
         public const int BOOKING_STATUS_OPEN = 1;
         public const int BOOKING_STATUS_CANCELLED = 3;
         public const int BOOKING_STATUS_CLOSED = 2;
+
+        // expense constants
+        public const string EXPENSE_SENDPDF_NOTIFICATION = "expense_sendpdf_email";
 
         //notification status
         public const int NOTIFICATION_STATUS_INFO = 1;
@@ -547,16 +560,43 @@ namespace Avalia.Urdal.BLL.Models
         // ENABLE/DISABLE MODULE
         public static string ENABLEHOSE_GENERATION = "EnableHoseGeneration";
         public static string PRINT_ONLY_PACKAGE_FOR_PACKING = "PrintOnlyPackageForPacking";
+        public static string AUTO_SEND_CERTIFICATE_WHEN_INVOICED = "AutoSendCertificateWhenInvoiced";
+        public static string ENABLE_CERTIFICATE_GENERATION = "EnableCertificateGeneration";
+        public static string INCLUDE_TASK_PERFORMED_IN_EHF = "IncludeTasksPerformedInEHF";
         public static string SHOULD_STOP_COSTANDSALEPRICE_CALCULATION_FOR_OPENSTRUCTURE_PACKAGE = "ShouldStopCostAndSalePriceCalculationForOpenStructure";
+        public static string SENDNOTIFICATION_ABOUT_SALEORDER = "SendNotificationAboutSaleOrderPicking";
         public static List<string> HOSE_CODE_TYPES = new List<string>() { "hose", "sleeve", "coupling" };
 
         //Customer paymentmethod
         public const int SERVICECONTRACT_STATUS_ACTIVE = 1;
         public const int SERVICECONTRACT_STATUS_INACTIVE = 0;
-        public const int SERVICECONTRACT_STATUS_ENDED= 2;
+        public const int SERVICECONTRACT_STATUS_ENDED = 2;
 
         //Offer History Type
         public const string OFFER_HISTORY_TYPE_MAIL = "Mail";
         public const string OFFER_HISTORY_TYPE_SMS = "Sms";
+
+        //Auth types
+        public const string GOOGLE_AUTH = "google";
+        public const string MICROSOFT_AUTH = "microsoft";
+        public const string NORMAL_AUTH = "other";
+
+        //using it for ticket auto assign of status and user/group
+        public const string EMAIL_MUST_BE_FROM = "from";
+        public const string EMAIL_MUST_BE_TO = "to";
+
+        public static string NO_MESSAGE_ID_PREFIX = "no_mail_id";
+        // Equipment
+        public const int MAX_EQUIPMENT_EXPORT_LIMIT = 501;
+
+        // Timer Status
+        public const int TIMER_STATUS_ACTIVE = 1;
+        public const int TIMER_STATUS_INACTIVE = 0;
+
+        // Mail bounce handler
+        public const string EMAIL_BOUNCED = "bounced";
+        public const string NOTIFICATION_TYPE_WHEN_MAIL_BOUNCED_FOR_SENDER = "sender";
+        public const string NOTIFICATION_TYPE_WHEN_MAIL_BOUNCED_CUSTOM_RECEIVER = "default_receivers";
+        public const string NOTIFICATION_TYPE_WHEN_MAIL_BOUNCED_NOTIFY_NONE = "none";
     }
 }

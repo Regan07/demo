@@ -1,11 +1,13 @@
 ﻿using Avalia.Urdal.API.Filters;
-using Avalia.Urdal.BLL.Models;
+using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
 using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System;
 using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
@@ -53,6 +55,9 @@ namespace Avalia.Urdal.API.Controllers
                 }
 
                 url = $"{authUrl}connect/authorize?client_id={clientId}&redirect_uri={redirectUri}&response_type=code&prompt=login&scope={scope}&state={state}";
+            } else
+            {
+                throw new Exception("UniMicro credentials missing!");
             }
             return url;
         }
@@ -70,7 +75,9 @@ namespace Avalia.Urdal.API.Controllers
 
 
         [HttpPost]
-        public async Task<ActionResult<UniMicroConfiguration>> Post(UniMicroConfiguration obj, string code)
+        public async Task<ActionResult<UniMicroConfiguration>> Post(
+            [FromServices] IUnimicroTokenServices unimicroTokenServices,
+            UniMicroConfiguration obj, string code)
         {
             var existingObj = await _commonManipulations.GetSingle(x => x.Id != 0);
             if (existingObj == null)
@@ -85,7 +92,11 @@ namespace Avalia.Urdal.API.Controllers
             }
             if (!string.IsNullOrEmpty(code))
             {
-                existingObj = await _uniMicroServices.GetAccessTokenFromCode(existingObj, code);
+                existingObj = await unimicroTokenServices.GetAccessTokenFromCode(existingObj, code);
+
+                existingObj = await _commonManipulations.Update(existingObj);
+
+                return existingObj;
             }
 
             return existingObj;

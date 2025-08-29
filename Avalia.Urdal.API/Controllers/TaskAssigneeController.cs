@@ -35,7 +35,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<ToDoStatusType> _toDoStatusType;
         private readonly IAuthServices _authServices;
         private readonly INotificationHangfireServices _notificationHangfireServices;
-
+        private readonly IMailServices _mailServices;
 
         public TaskAssigneeController(IDBRepository<TaskAssignee> commonManipulations,
             ISmtpMailboxServices smtpMailboxServices,
@@ -45,7 +45,8 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<ToDo> toDoList,
             IDBRepository<ToDoStatusType> toDoStatusType,
             IAuthServices authServices,
-            INotificationHangfireServices notificationHangfireServices
+            INotificationHangfireServices notificationHangfireServices,
+            IMailServices mailServices
             )
         {
             _commonManipulations = commonManipulations;
@@ -57,6 +58,7 @@ namespace Avalia.Urdal.API.Controllers
             _toDoStatusType = toDoStatusType;
             _authServices = authServices;
             _notificationHangfireServices = notificationHangfireServices;
+            _mailServices = mailServices;
         }
 
         [HttpGet]
@@ -150,6 +152,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 var existingAssingees = await _commonManipulations.GetMultiple(x => x.TaskId == id);
                 var existingAssingeeIds = existingAssingees.Select(x => x.UserId).ToList();
+                var newTaskAssignees = new List<TaskAssignee>();
                 for (int i = 0; i < list.Count; i++)
                 {
                     if (list[i].TaskId != 0)
@@ -163,7 +166,9 @@ namespace Avalia.Urdal.API.Controllers
                         else
                         {
                             obj = await _commonManipulations.Add(list[i]);
+                            newTaskAssignees.Add(obj);
                         }
+
                         result.Add(obj);
                     }
                 }
@@ -171,17 +176,15 @@ namespace Avalia.Urdal.API.Controllers
                 var dbName = _authServices.GetDbName();
                 await _notificationHangfireServices.CreateJobForTodoReminder(dbName, taskObj.Id);
 
-                if (taskObj.SendNotificationAtCreation == true)
+                if (taskObj.SendNotificationAtCreation == true && newTaskAssignees != null && newTaskAssignees.Any())
                 {
-                    var updatedAssignees = await _commonManipulations.GetMultiple(x => x.TaskId == id);
-                    var updatedAssingeeIds = updatedAssignees.Select(x => x.UserId).ToList();
-
-                    if (updatedAssingeeIds != null && updatedAssingeeIds.Any())
+                    var newAssingeeIds = newTaskAssignees.Select(x => x.UserId).ToList();
+                    if (newAssingeeIds != null && newAssingeeIds.Any())
                     {
-                        foreach (var updatedAssignee in  updatedAssingeeIds)
+                        foreach (var newAssignee in  newAssingeeIds)
                         {
-                            await addNotification($"You are assigned to task '{taskObj.Title}'", taskObj.Id, updatedAssignee);
-                            await sendNotificationMail(taskObj, updatedAssignee, "task_created_new");
+                            await addNotification($"You are assigned to task '{taskObj.Title}'", taskObj.Id, newAssignee);
+                            await sendNotificationMail(taskObj, newAssignee, "task_created_new");
                         }
                     }
                 }
@@ -256,7 +259,7 @@ namespace Avalia.Urdal.API.Controllers
                     var subject = await _defaultMailContentServices.GetMailSubjectContent(mailContentGetModel);
                     var body = await _defaultMailContentServices.GetBodyContent(mailContentGetModel);
 
-                    MailSender.SendMailAsync(_smtpConfiguration, from, new List<string>() { userObj.Email }, null, null, subject, body, null);
+                    await _mailServices.SendMail(_smtpConfiguration, from, new List<string>() { userObj.Email }, null, null, subject, body, null);
                 }
             }
         }

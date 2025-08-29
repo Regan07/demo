@@ -4,7 +4,10 @@
     @orderstatus_to_exclude_ids varchar(max) = '',
     --@standard_ids varchar(max) = '',  -- andheim uses this as department. Connected directly to order. 
     @orderdepartment_ids varchar(max) = '',
-	@order_numbers varchar(max) = ''
+	@order_numbers varchar(max) = '',
+	@customerIds varchar(max) = '',
+  @projectLeadIds varchar(max) = '',
+  @minCreatedOn date = NULL 
 AS
 BEGIN
     -- SET NOCOUNT ON added to prevent extra result sets from
@@ -14,7 +17,13 @@ BEGIN
      SET @filterdate = GETDATE()
 	SET @margin = ROUND(1 - @margin/100,2)
 
+  -- Tenant-specific default: for NOSO databases, only include orders created on/after 2025-01-01
+  DECLARE @db sysname = DB_NAME();
+  IF @minCreatedOn IS NULL AND LOWER(@db) = 'digitool_nosoas_no'
+    SET @minCreatedOn = '2025-01-01';
+
     SELECT  
+      Final_raw_data.Order_Id as Id,
       Final_raw_data.Number AS Number,
       ISNULL(Department.Name, '') AS OrderDepartment, -- this one will be Department when it is available
       ISNULL(U.Name, '') AS ProjectLeader,
@@ -49,7 +58,14 @@ BEGIN
 	   SUM(Akonto_ex_vat) AS Akonto_ex_vat , 
        SUM(Fixed_Price) AS Fixed_Price 
      FROM (
-      SELECT [Order_Id],[Created_On],Invoiced,Is_Akonto,Invoice_Date,[Is_Excluded],[Is_Excluded_From_Invoice]--, CurrencyId
+      SELECT 
+		  [Order_Id],
+		  [Created_On],
+		  Invoiced,
+		  Is_Akonto,
+		  Invoice_Date,
+		  [Is_Excluded],
+		  [Is_Excluded_From_Invoice]--, CurrencyId
        ,SUM(CASE WHEN [Entry_Type] = 2 THEN SUM_Cost ELSE 0 END) AS Cost_Hours
        ,SUM(CASE WHEN [Entry_Type] <> 2 AND IsPackage = 0 AND Is_Parent_Row = 0 AND IsFixedPriceRow = 0 AND Entry_Id > 0 THEN SUM_Cost ELSE 0 END) AS Cost_Materials
        ,SUM(CASE WHEN IsPackage = 0 AND Is_Parent_Row = 0 AND IsFixedPriceRow = 0 THEN SUM_Cost ELSE 0 END) AS Cost_Total
@@ -140,7 +156,8 @@ BEGIN
       ON OH1.OrderId = LatestOH.OrderId 
 			AND OH1.UpdatedOn = LatestOH.MaxUpdatedOn
 		       ) OH
-      ON OH.OrderId = O1.Id
+  ON OH.OrderId = O1.Id
+  WHERE (@minCreatedOn IS NULL OR O1.Created_On >= @minCreatedOn)
        ) O
      ON O.id = raw_data.Order_Id
      GROUP BY [Order_Id], O.Number, O.Name, O.CustomerId, O.Status, O.[Type_Id], O.CurrentStatus, O.DepartmentId, O.ProjectLead_Id, O.PowerOfficeDepartmentCodeId--, CurrencyId
@@ -178,6 +195,8 @@ BEGIN
       AND (@orderstatus_to_exclude_ids = '' OR (@orderstatus_to_exclude_ids != '' AND Final_raw_data.Status NOT IN (SELECT CAST(value AS int) FROM OPENJSON(@orderstatus_to_exclude_ids))))
       AND (@orderdepartment_ids = '' OR (@orderdepartment_ids != '' AND Final_raw_data.DepartmentId IN (SELECT CAST(value AS int) FROM OPENJSON(@orderdepartment_ids))))
 	  AND (@order_numbers = '' OR (@order_numbers != '' AND Final_raw_data.Number IN (SELECT CAST(value AS int) FROM OPENJSON(@order_numbers))))
+	  AND (@customerIds = '' OR (Final_raw_data.CustomerId IN (SELECT value FROM OPENJSON(@customerIds))))
+	  AND (@projectLeadIds = '' OR (Final_raw_data.ProjectLead_Id IN (SELECT value FROM OPENJSON(@projectLeadIds))))
     ORDER BY Final_raw_data.Number
 
     EXEC sp_recompile [P_GetOrderFinancialData];

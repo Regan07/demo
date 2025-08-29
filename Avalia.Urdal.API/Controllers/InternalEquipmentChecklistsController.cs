@@ -17,6 +17,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using Avalia.Urdal.API.Services;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -29,13 +30,16 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<InternalEquipmentChecklist> _dBRepository;
         private readonly IConfiguration _configuration;
         private readonly IDBRepository<DrainFill> _drainFillRepository;
+        private readonly IDBProcedureRepository _dbRepositoryProcedure;
         public InternalEquipmentChecklistsController(IDBRepository<InternalEquipmentChecklist> dBRepository,
             IConfiguration configuration,
-            IDBRepository<DrainFill> drainFillRepository)
+            IDBRepository<DrainFill> drainFillRepository,
+            IDBProcedureRepository dbRepositoryProcedure)
         {
             _dBRepository = dBRepository;
             _configuration = configuration;
             _drainFillRepository = drainFillRepository;
+            _dbRepositoryProcedure = dbRepositoryProcedure;
         }
 
         [HttpGet]
@@ -168,12 +172,15 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         public async Task<ActionResult<InternalEquipmentChecklist>> Post(
             [FromServices] IAuthServices authServices,
+            [FromServices] IUserAccessService userAccessServices,
             InternalEquipmentChecklist obj)
         {
+            var userId = authServices.GetUserId();
             obj.Created_On = DateTime.Now;
-            obj.Created_By = authServices.GetUserId();
+            obj.Created_By = userId;
             obj.Updated_On = DateTime.Now;
-            obj.Updated_By = authServices.GetUserId();
+            obj.Updated_By = userId;
+            obj.Created_By_CertificateNumber = await userAccessServices.GetUserCertificateNumber(userId);
             var newObj = await _dBRepository.Add(obj);
             return newObj;
         }
@@ -267,7 +274,7 @@ namespace Avalia.Urdal.API.Controllers
                             if (System.IO.File.Exists(pdfFile))
                             {
                                 equipmentObj = await sharePointFolderServices.SyncInternalEquipmentFolder(equipmentObj);
-                                string subFolderName = "Checklists";
+                                string subFolderName = await _dbRepositoryProcedure.GetFolderNameForDMSByModule((int)ModuleIdConstants.CHECKLIST) ?? "Checklists";
                                 var checklistFolderPath = await documentManagementServices.FindOrCreateFolder(equipmentObj.SharePoint_Id, equipmentObj.AzureSharePath, subFolderName);
                                 if (!string.IsNullOrEmpty(checklistFolderPath))
                                 {

@@ -446,6 +446,10 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBProcedureRepository dBProcedureRepository,
             AppointmentPaginationRequest paginationRequest)
         {
+            // to get all the records
+            paginationRequest.rowsPerPage = 0;
+            paginationRequest.page = 1;
+
             var parameters = constructPaginationParams(paginationRequest);
             var items = await dBProcedureRepository.P_PaginateAppointments(parameters);
             

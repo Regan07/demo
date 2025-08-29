@@ -1,5 +1,7 @@
-﻿using Avalia.Urdal.BLL.Models;
+﻿using Avalia.Urdal.API.Services.Integration.Shopify.Interfaces;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL.AdminModels;
+using Avalia.Urdal.DAL.Models;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 
@@ -13,6 +15,8 @@ namespace Avalia.Urdal.API.Services.HangfireJobs.Interfaces
         Task ImportProductSuppliers(string dbName, int userId, string filePath);
 
         Task UpdateAllProductsOnCurrencyUpdate(int currencyId, int userId, string dbName);
+
+        Task SyncPricesToShopify(Tenant tenant, List<Product> allProducts, IShopifyFixedPriceFromDiscountMatrixHangfireServices shopifyPriceSyncServices);
 
     }
 }

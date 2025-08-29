@@ -54,10 +54,49 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("download")]
-        public async Task<IActionResult> Download(string fileName)//file name
+        public IActionResult Download(string fileName, string folder, string domain) // file name
         {
-            string tempDir = CommonHelper.GetTempFolderPath();
-            string filePath = tempDir + fileName;
+            if (string.IsNullOrWhiteSpace(fileName))
+            {
+                return BadRequest("Missing file name.");
+            }
+
+            // Prevent path traversal / ensure only file name part is used
+            // Commented out to solve this issue: #26875
+            // fileName = Path.GetFileName(fileName);
+
+            string basePath = CommonHelper.GetTempFolderPath();
+            if (!string.IsNullOrEmpty(folder) && !string.IsNullOrEmpty(domain))
+            {
+                basePath = Path.Combine(_configuration["FilesStorageLocation"] ?? string.Empty, folder, domain);
+            }
+
+            string filePath = Path.Combine(basePath, fileName);
+            if (!System.IO.File.Exists(filePath))
+            {
+                return NotFound();
+            }
+
+            try
+            {
+                string mimeType = MimeTypeMap.GetMimeType(Path.GetExtension(filePath));
+                var stream = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.Read, 128 * 1024, FileOptions.SequentialScan | FileOptions.Asynchronous);
+                // Let ASP.NET Core dispose the stream after completing the response
+                return File(stream, mimeType, fileName, enableRangeProcessing: true);
+            }
+            catch (Exception ex)
+            {
+                _logger?.LogError($"Download failed for '{fileName}': {ex.Message}");
+                return StatusCode(500, "Unable to download file.");
+            }
+        }
+
+        [HttpGet]
+        [Route("download_supplierinvoicepdf")]
+        public async Task<IActionResult> DownloadSupplierInvoicePDF(string fileName, string domain)//file name
+        {
+            var path = $"{_configuration["FilesStorageLocation"]}SupplierInvoicePreview/{domain}/";
+            var filePath = path + fileName;
             if (!System.IO.File.Exists(filePath))
             {
                 return Content("File not exists!");
@@ -117,6 +156,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDocumentManagementServices documentManagementServices,
             [FromServices] IDefaultMailContentServices _defaultMailContentServices,
             [FromServices] IDBRepository<ModuleAttachmentFile> moduleAttachmentFileRepo,
+            [FromServices] IMailServices mailServices,
             ShareAttachment share)
         {
             string tempDir = CommonHelper.GetTempFolderPath();
@@ -167,7 +207,7 @@ namespace Avalia.Urdal.API.Controllers
                 attachments.AddRange(await documentManagementServices.GetModuleAttachmentFiles(share.ModuleId ?? 0, share.RecordId ?? 0));
             }
 
-            var mailId = await MailSender.SendMailByApiKey(_smtpConfiguration, fromUser, share.To, share.Cc, share.Bcc, share.Subject, body, attachments);
+            var mailId = await mailServices.SendMail(_smtpConfiguration, fromUser, share.To, share.Cc, share.Bcc, share.Subject, body, attachments, true);
 
             if (share.ModuleId != null && share.ModuleId > 0 && share.RecordId != null && share.RecordId > 0)
             {
@@ -219,13 +259,7 @@ namespace Avalia.Urdal.API.Controllers
                     System.IO.File.Delete(filePath);
                 }
 
-                string url = $"{_checklistApiConfiguration.Url}api/files/download?fileName={fileName}";
-
-                var httpClient = new HttpClient();
-                httpClient.DefaultRequestHeaders.Add("X-AccessToken", await checklistApiServices.GetChecklistApiAccessToken());
-                byte[] bytes = await httpClient.GetByteArrayAsync(url);
-                await System.IO.File.WriteAllBytesAsync(filePath, bytes);
-                System.IO.Path.GetFileName(filePath);
+                await checklistApiServices.DownloadFile(fileName, filePath);
 
                 if (System.IO.File.Exists(filePath))
                 {

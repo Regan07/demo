@@ -53,6 +53,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<ProductUnit> _productUnitRepo;
         private readonly ICurrencyServices _currencyServices;
         private readonly IOfferOrderOverviewService _offerOverviewServices;
+        private readonly IMailServices _mailServices;
 
         public OfferProductsController(IDBRepository<OfferProduct> dBRepository,
             IDBRepository<Product> productRepository,
@@ -74,7 +75,8 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<CostAccount> costAccountRepo,
             IDBRepository<ProductUnit> productUnitRepo,
             ICurrencyServices currencyServices,
-            IOfferOrderOverviewService offerOverviewServices)
+            IOfferOrderOverviewService offerOverviewServices,
+            IMailServices mailServices)
         {
             _dBRepository = dBRepository;
             _productRepository = productRepository;
@@ -99,6 +101,7 @@ namespace Avalia.Urdal.API.Controllers
 
             _currencyServices = currencyServices;
             _offerOverviewServices = offerOverviewServices;
+            _mailServices = mailServices;
         }
 
         [HttpGet]
@@ -165,7 +168,7 @@ namespace Avalia.Urdal.API.Controllers
             }
             var newObj = await _dBRepository.Add(obj);
 
-            await offerOrderOverviewServices.AddOrUpdateFromProduct(new List<OfferProduct> { newObj });
+            await offerOrderOverviewServices.AddOrUpdateFromProduct(new List<OfferProduct> { newObj }, null);
 
             return newObj;
         }
@@ -182,7 +185,7 @@ namespace Avalia.Urdal.API.Controllers
                 orderProduct.UserId = _authServices.GetUserId();
                 var newObj = await _dBRepository.Update(orderProduct);
 
-                await orderOverviewServices.AddOrUpdateFromProduct(new List<OfferProduct> { newObj });
+                await orderOverviewServices.AddOrUpdateFromProduct(new List<OfferProduct> { newObj }, null);
 
                 return newObj;
             }
@@ -265,7 +268,7 @@ namespace Avalia.Urdal.API.Controllers
                         list[i] = await _dBRepository.Add(list[i]);
                     }
                 }
-                await _offerOverviewServices.AddOrUpdateFromProduct(list, fromVismaLakksSync);
+                await _offerOverviewServices.AddOrUpdateFromProduct(list, null, fromVismaLakksSync);
             }
             return true;
         }
@@ -465,7 +468,7 @@ namespace Avalia.Urdal.API.Controllers
             }
             var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
 
-            MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, $"{_configuration["SystemName"]} Ordrerapport", string.Empty, attachments);
+            await _mailServices.SendMail(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, $"{_configuration["SystemName"]} Ordrerapport", string.Empty, attachments);
             return true;
         }
 
@@ -507,7 +510,7 @@ namespace Avalia.Urdal.API.Controllers
             }
             var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
 
-            MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, $"{_configuration["SystemName"]} Ordrerapport", string.Empty, attachments);
+            await _mailServices.SendMail(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, $"{_configuration["SystemName"]} Ordrerapport", string.Empty, attachments);
             return true;
         }
 

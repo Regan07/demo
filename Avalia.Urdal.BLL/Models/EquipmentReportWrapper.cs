@@ -122,4 +122,13 @@ namespace Avalia.Urdal.BLL.Models
         public DateTime RentFrom { get; set; }
         public DateTime RentTill { get; set; }
     }
+
+    public class EquipmentWithLastInspectionReportFilter
+    {
+        public List<int> EquipmentAreaIds { get; set; }
+        public List<int> CustomerIds { get; set; }
+        public List<int> InspectorIds { get; set; }
+        public DateTime? NextInspectionFromDate { get; set; }
+        public DateTime? NextInspectionTillDate { get; set; }
+    }
 }

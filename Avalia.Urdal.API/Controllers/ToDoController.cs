@@ -40,6 +40,8 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IMailHistoryTrackingServices _mailHistoryTrackingServices;
         private readonly IDefaultMailContentServices _defaultMailContentServices;
         private readonly IOutlookServices _outlookServices;
+        private readonly IMailServices _mailServices;
+
         public ToDoController(
             IDBRepository<ToDo> toDoList,
             IDBRepository<ToDoStatusType> toDoStatusRepo,
@@ -51,7 +53,8 @@ namespace Avalia.Urdal.API.Controllers
             ISmtpMailboxServices smtpMailboxServices,
             IMailHistoryTrackingServices mailHistoryTrackingServices,
             IDefaultMailContentServices defaultMailContentServices,
-            IOutlookServices outlookServices)
+            IOutlookServices outlookServices,
+            IMailServices mailServices)
         {
             _toDoList = toDoList;
             _toDoStatusRepo = toDoStatusRepo;
@@ -64,6 +67,7 @@ namespace Avalia.Urdal.API.Controllers
             _mailHistoryTrackingServices = mailHistoryTrackingServices;
             _defaultMailContentServices = defaultMailContentServices;
             _outlookServices = outlookServices;
+            _mailServices = mailServices;
         }
 
         [HttpGet]
@@ -190,8 +194,9 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         public async Task<ActionResult<ToDo>> Post(ToDo obj,
+            [FromServices] IDBRepository<TaskAssignee> taksAssigneeRepository,
             [FromServices] IDBRepository<Order> _ordersRepository,
-            [FromServices] INotificationHangfireServices notificationHangfireServices)
+            int assignedTo)
         {
             obj.CreatedBy = _authServices.GetUserId();
             obj.CreatedDate = DateTime.Now;
@@ -202,19 +207,34 @@ namespace Avalia.Urdal.API.Controllers
             obj.AddToMyDay = false;
 
 
-            if (obj.TaskStatusId != null && obj.TaskStatusId > 0)
-            {
-                var taskStatusObj = await _toDoStatusRepo.GetById(obj.TaskStatusId ?? 0);
-                if (taskStatusObj != null && taskStatusObj.IsClosed == true)
-                {
-                    obj.CompleteDate = DateTime.Now;
-                }
-            }
+            //if (obj.TaskStatusId != null && obj.TaskStatusId > 0 && obj.CompleteDate == null)
+            //{
+            //    var taskStatusObj = await _toDoStatusRepo.GetById(obj.TaskStatusId ?? 0);
+            //    if (taskStatusObj != null && taskStatusObj.IsClosed == true)
+            //    {
+            //        obj.CompleteDate = DateTime.Now;
+            //    }
+            //}
+
+            
+
             // if order id set then set customer id also
             var orderObj = await _ordersRepository.GetById(obj.ProjectId ?? 0);
             if (orderObj != null && orderObj.CustomerId != 0) obj.CustomerId = orderObj.CustomerId;
 
             var newObj = await _toDoList.Add(obj);
+
+            if (assignedTo > 0)
+            {
+                var taskAssignee = new TaskAssignee()
+                {
+                    UserId = assignedTo,
+                    Status = "new",
+                    TaskId = newObj.Id
+                };
+
+                taskAssignee = await taksAssigneeRepository.Add(taskAssignee);
+            }
 
             // sync to sharepoint 
             //13.09.2024 - this needs to be called only after .Add() since we need the Id for syncing
@@ -258,60 +278,34 @@ namespace Avalia.Urdal.API.Controllers
                 obj.Id = _exitData.Id;
                 obj.UpdatedBy = _authServices.GetUserId();
                 obj.UpdatedDate = DateTime.Now;
-                
-                //if (obj.AssignedTo != 0 && obj.AssignedTo != _exitData.AssignedTo)
-                //{
-                //    obj.AssignedDate = DateTime.Now;
-                //}
 
-                var newObj = new ToDo();
-                var isUpdated = false;
-                if (obj.TaskStatusId != null && obj.TaskStatusId > 0)
-                {
-                    var sendClosedNotification = _exitData.TaskStatusId == null || _exitData.TaskStatusId == 0 ? true : (obj.TaskStatusId != _exitData.TaskStatusId ? true : false);
-                    if (sendClosedNotification)
-                    {
-                        var taskStatusObj = await _toDoStatusRepo.GetById(obj.TaskStatusId ?? 0);
-                        if (taskStatusObj != null && taskStatusObj.IsClosed == true)
-                        {
-                            obj.CompleteDate = DateTime.Now;
-                            newObj = await _toDoList.Update(obj);
-                            isUpdated = true;
-                            
-                            // send mail to task author
-                            await sendNotificationMail(newObj, obj.CreatedBy ?? 0, "task_status_closed");
-                        }
-                    }
-                }
-
-                // if order id set then set customer id also
                 var orderObj = await _ordersRepository.GetById(obj.ProjectId ?? 0);
                 if (orderObj != null && orderObj.CustomerId != 0) obj.CustomerId = orderObj.CustomerId;
 
                 string oldTitle = obj.Title;
-                if (!isUpdated) newObj = await _toDoList.Update(obj);
+                var newObj = await _toDoList.Update(obj);
 
-                //if (obj.AssignedTo != 0 && obj.AssignedTo != _exitData.AssignedTo)
-                //{
-                //    //add notification
-                //    await addNotification($"You are assigned to task '{obj.Title}'", newObj.Id, newObj.AssignedTo ?? 0);
-                //}
-                
                 newObj = await _sharePointFolderServices.SyncTodoFolder(newObj);
                 var newObjClone = CommonHelper.Clone(newObj);
 
+                // if status changed to closed
+                if (newObj.TaskStatusId != null && newObj.TaskStatusId > 0 && (oldObj.TaskStatusId ?? 0) != (newObj.TaskStatusId ?? 0))
+                {
+                    var taskStatusObj = await _toDoStatusRepo.GetById(obj.TaskStatusId ?? 0);
+                    if (taskStatusObj != null && taskStatusObj.IsClosed == true)
+                    {
+                        await sendNotificationMail(newObj, obj.CreatedBy ?? 0, "task_status_closed");
+                    }
+                }
+                
+                // if task title modified
                 if (oldTitle != newObj.Title)
                 {
                     await _documentManagementServices.RenameFolder(newObj.SharePoint_Id, newObj.AzureSharePath, oldTitle, newObj.Title);
                 }
-
+                // if due date chanegd
                 if ((oldObj.DueDate != newObjClone.DueDate))
                 {
-                    //if ((oldObj.AssignedTo != newObjClone.AssignedTo))
-                    //{
-                    //    await sendNotificationMail(newObj, newObjClone.AssignedTo ?? 0, "task_created_new");
-                    //}
-
                     var dbName = _authServices.GetDbName();
                     await notificationHangfireServices.CreateJobForTodoReminder(dbName, obj.Id);
                 }
@@ -395,7 +389,7 @@ namespace Avalia.Urdal.API.Controllers
                     var subject = await _defaultMailContentServices.GetMailSubjectContent(mailContentGetModel);
                     var body = await _defaultMailContentServices.GetBodyContent(mailContentGetModel);
 
-                    var mailId = await MailSender.SendMailByApiKey(_smtpConfiguration, from, new List<string>() { userObj.Email }, null, null, subject, body, null);
+                    var mailId = await _mailServices.SendMail(_smtpConfiguration, from, new List<string>() { userObj.Email }, null, null, subject, body, null, true);
 
                     //log the mail sent history
                     await _mailHistoryTrackingServices.LogTracking((int)ModuleIdConstants.TASK, obj.Id, from, new List<string>() { userObj.Email }, null, null, subject, body, mailId, 0);

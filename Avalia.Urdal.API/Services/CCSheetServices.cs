@@ -184,6 +184,7 @@ namespace Avalia.Urdal.API.Services
                 wrapper.WarehouseId = sheetObj.WarehouseId;
                 wrapper.HavingConflict = sheetObj.HavingConflict ?? false;
                 wrapper.Comments = sheetObj.Comments;
+                wrapper.ModifiedOn = sheetObj.ModifiedOn;
 
                 if (sheetObj.ModifiedBy != null)
                 {
@@ -681,7 +682,7 @@ namespace Avalia.Urdal.API.Services
                     sheetObj.EditCount = 2;
                     sheetObj.Status = Constants.CCSHEET_STATE_COMPLETED;
 
-                    await updateGlobalCostPriceWhenStockMatchesWithCount(sheetObj, allProducts.ToList());
+                    // await updateGlobalCostPriceWhenStockMatchesWithCount(sheetObj, allProducts.ToList());
                 }
                 else
                 {
@@ -693,7 +694,7 @@ namespace Avalia.Urdal.API.Services
                     {
                         sheetObj.Status = Constants.CCSHEET_STATE_COMPLETED;
 
-                        await updateGlobalCostPriceWhenStockMatchesWithCount(sheetObj, allProducts.ToList());
+                        // await updateGlobalCostPriceWhenStockMatchesWithCount(sheetObj, allProducts.ToList());
                     }
                 }
 
@@ -843,7 +844,7 @@ namespace Avalia.Urdal.API.Services
                     worksheet.Cells[$"A{row}"].Value = $"Kommentarer: {obj.Comments}";
                     worksheet.Cells[$"A{row}:E{row}"].Merge = true;
                     worksheet.Cells[$"A{row}"].Style.Font.Bold = true;
-                    worksheet.Cells[$"F{row}"].Value = $"Fullført på: {Convert.ToDateTime(obj.Date).ToString("dd.MM.yyyy HH:mm:ss")}";
+                    worksheet.Cells[$"F{row}"].Value = $"Fullført på: {Convert.ToDateTime(obj.ModifiedOn).ToString("dd.MM.yyyy HH:mm:ss")}";
                     worksheet.Cells[$"F{row}:J{row}"].Merge = true;
                     worksheet.Cells[$"F{row}"].Style.Font.Bold = true;
 

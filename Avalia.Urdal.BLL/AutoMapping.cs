@@ -1,6 +1,7 @@
 ﻿using AutoMapper;
 using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.BLL.Models.Production;
+using Avalia.Urdal.BLL.Models.Ticketing;
 using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.CustomerPortalModels;
 using Avalia.Urdal.DAL.Models;
@@ -103,7 +104,21 @@ namespace Avalia.Urdal.BLL
             CreateMap<OrderOverview, ToPickProducts>();
             CreateMap<OrderOverview, PickedProducts>();
             CreateMap<DigiQuipActionCreateModel, DigiQuipAction>();
+            CreateMap<DigiQuipAssetWithIdentifiers, DigiQuipAsset>();
             CreateMap<Product, ProductWithWorkflowWIN>();
+
+            CreateMap<Product, ProductPrintWithMeta>();
+
+            CreateMap<StockPickReport, StockPickReportForMail>();
+            CreateMap<StockPickReportProduct, StockPickReportForMail>();
+            CreateMap<Contact, ContactSimplifiedModel>();
+            CreateMap<ShopifyProductVariant, ShopifyVariantModel>();
+            CreateMap<MailAttachment, MailAttachmentModel>();
+
+            CreateMap<AvaliaTransparencySupplier, AvaliaTransparencySupplierForUpdate>();
+            CreateMap<TripletexCustomer, TripletexSupplier>();
+
+            CreateMap<DAL.Models.Timer, TimerWithDateTimeNow>();
         }
     }
 }

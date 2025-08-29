@@ -12,17 +12,24 @@ namespace Avalia.Urdal.BLL.Models
     public class DuettArtical //* Need to be confirmed!!,  Might be product
     {
         public int id { get; set; }
+
+        public object accounting = null;
+
+        public bool active { get; set; }
+        public object articleCarriers = null;
+        public object groupAffiliations = null;
+        public object hourRegistrations = null;
+
+        public string articleNumber { get; set; }
         public string name { get; set; }
+        public string articleType { get; set; }
+        public string invoiceStatus { get; set; }
+
+        public DuettArticalMetaData metadata { get; set; }
 
         [JsonConverter(typeof(NumericConverter<double>))]
         public double salesPrice { get; set; }
         public string unit { get; set; }
-        public string articleNumber { get; set; }
-        public string articleType { get; set; }
-        public string description { get; set; }
-        public string ean { get; set; }
-        public string invoiceStatus { get; set; }
-        public DuettArticalMetaData metadata { get; set; }
         public bool showInApi { get; set; }
 
     }
@@ -44,6 +51,8 @@ namespace Avalia.Urdal.BLL.Models
         [JsonConverter(typeof(NumericConverter<double>))]
         public double? netWeight { get; set; }
 
+        public string supplierArticleName { get; set; }
+        public string supplierArticleNumber { get; set; }
     }
 
     // Customer
@@ -139,5 +148,73 @@ namespace Avalia.Urdal.BLL.Models
         public int voucherType { get; set; } // default 1
         public string refNumber { get; set; }
         public int? taxCode { get; set; }
+    }
+
+    // Update these models in your BLL.Models namespace
+
+    public class DuettOrderModel
+    {
+        public int id { get; set; }
+        public List<DuettAttachment> attachments { get; set; }
+      //  public List<DuettCarrier> carriers { get; set; }
+        public DuettOrderConfig config { get; set; }
+        public string contractReference { get; set; }
+        public int? currencyCodeReference { get; set; }
+        public decimal currencyConversionRate { get; set; } = 1;
+        public int customerId { get; set; }
+        public string deliveryAddress { get; set; }
+        public DateTime? deliveryDate { get; set; }
+        public string discountType { get; set; } = "percent"; // percent, amount
+        public DateTime? dueDate { get; set; }
+        public string internalReference { get; set; }
+        public string invoiceAddress { get; set; }
+        public string invoiceNote { get; set; }
+        public int invoiceYear { get; set; }
+        public int? number { get; set; } // Auto-generated order number
+        public string orderCategory { get; set; } = "order"; // order, offer
+        public DateTime orderDate { get; set; }
+        public List<DuettOrderLine> orderLines { get; set; }
+        public string orderReference { get; set; }
+        public string orderType { get; set; } = "normal"; // normal, credit, project, hour, offer
+        public string ourReference { get; set; }
+        public int? payDays { get; set; }
+        public string payType { get; set; } = "invoice"; // cash, invoice, autoPay, payCard, creditCard, currency
+        public string status { get; set; } = "saved"; // saved, orderReadyToSend
+        public string yourDepartmentReference { get; set; }
+        public string yourProjectReference { get; set; }
+        public string yourReference { get; set; }
+    }
+
+    public class DuettOrderConfig
+    {
+        public bool directInvoicing { get; set; } = false;
+        public string sendMethod { get; set; } = "autoTrans"; // email, print, autoTrans
+        public int? styleSheetId { get; set; }
+    }
+
+    public class DuettOrderLine
+    {
+        public int id { get; set; }
+        public int? articleId { get; set; }
+        public decimal? calcAmount { get; set; } // Auto-calculated
+        //public List<DuettCarrier> carriers { get; set; }
+        public decimal countAgreed { get; set; }
+        public decimal countDimension { get; set; } = 1;
+        public DateTime? deliveryDate { get; set; }
+        public decimal? discountAmount { get; set; } // Auto-calculated
+        public decimal discountValue { get; set; } = 0;
+        public decimal? grossAmount { get; set; } // Auto-calculated
+        public string key { get; set; } // Article number
+        public string lineType { get; set; } = "normal"; // normal, amount, serial, text, sum
+        public int? masterLineId { get; set; }
+        public string name { get; set; }
+        public decimal? netAmount { get; set; } // Auto-calculated
+        public decimal? netCoverage { get; set; }
+        public decimal? salesPrice { get; set; }
+       // public List<DuettSerialNumber> serialNumbers { get; set; }
+        public string taxSaleId { get; set; } = "vat"; // vat, noVat, abroad, food, low, etc.
+        public string unit { get; set; }
+        public decimal? unitCostPrice { get; set; }
+        public decimal? vatAmount { get; set; } // Auto-calculated
     }
 }

@@ -8,7 +8,7 @@ namespace Avalia.Urdal.DTO
 {
     public class MultipleIds
     {
-
+        public List<int> ids { get; set; }
     }
 
     public class MultipleIntIds

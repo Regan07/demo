@@ -52,4 +52,12 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string Contact_LastName { get; set; }
         public string Contact_FirstName { get; set; }
     }
+
+    public class CustomQuery_SpecificInspectionWithPlacholders
+    {
+        public string Inspection_ControlNumber { get; set; }
+        public DateTime? Inspection_Date { get; set; }
+        public string Inspection_InspectedbyName { get; set; }
+        public string Inspection_ContactName { get; set; }
+    }
 }

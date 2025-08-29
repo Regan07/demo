@@ -19,6 +19,8 @@ using System.IO;
 using System.Text;
 using System.Security.Cryptography;
 using Avalia.Urdal.DAL;
+using Avalia.Urdal.API.Services.Integration.Shopify.Interfaces;
+using Avalia.Urdal.API.Services.Integration.Shopify;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -100,7 +102,8 @@ namespace Avalia.Urdal.API.Controllers
                 if (tenantObj != null)
                 {
                     IOrderOverviewServices orderOverviewServices = new OrderOverviewServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _logger, tenantObj);
-                    IOrderFromMailParserServices orderFromMailServices = new OrderFromMailParserServices(_configuration, _connectionStringProvider, _backgroundActionsManager, tenantObj, tenantObj.Domain, orderOverviewServices);
+                    IShopifyHelperServices _shopifyHelperServices = new ShopifyHelperServices(_configuration, _connectionStringProvider, _backgroundActionsManager, tenantObj);
+                    IOrderFromMailParserServices orderFromMailServices = new OrderFromMailParserServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _logger, _shopifyHelperServices, tenantObj, tenantObj.Domain, orderOverviewServices);
 
                     // 
                     foreach(var prouct in products)
@@ -251,8 +254,9 @@ namespace Avalia.Urdal.API.Controllers
                 if (tenantObj != null)
                 {
                     IOrderOverviewServices orderOverviewServices = new OrderOverviewServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _logger, tenantObj);
-                    IOrderFromMailParserServices orderFromMailServices = new OrderFromMailParserServices(_configuration, _connectionStringProvider, _backgroundActionsManager, tenantObj, tenantObj.Domain, orderOverviewServices);
-                    await orderFromMailServices.AddOrUpdateBulkProducts(model);
+                    IShopifyHelperServices _shopifyHelperServices = new ShopifyHelperServices(_configuration, _connectionStringProvider, _backgroundActionsManager, tenantObj);
+                    IOrderFromMailParserServices orderFromMailServices = new OrderFromMailParserServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _logger, _shopifyHelperServices, tenantObj, tenantObj.Domain, orderOverviewServices);
+                    await orderFromMailServices.AddOrUpdateBulkProducts(tenantObj, model);
                     return true;
                 }
                 else
@@ -284,7 +288,8 @@ namespace Avalia.Urdal.API.Controllers
                 if (tenantObj != null)
                 {
                     IOrderOverviewServices orderOverviewServices = new OrderOverviewServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _logger, tenantObj);
-                    IOrderFromMailParserServices orderFromMailServices = new OrderFromMailParserServices(_configuration, _connectionStringProvider, _backgroundActionsManager, tenantObj, tenantObj.Domain, orderOverviewServices);
+                    IShopifyHelperServices _shopifyHelperServices = new ShopifyHelperServices(_configuration, _connectionStringProvider, _backgroundActionsManager, tenantObj);
+                    IOrderFromMailParserServices orderFromMailServices = new OrderFromMailParserServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _logger, _shopifyHelperServices, tenantObj, tenantObj.Domain, orderOverviewServices);
                     await orderFromMailServices.AddOrUpdateBulkOrders(model);
                     return true;
                 }

@@ -12,6 +12,7 @@ namespace Avalia.Urdal.DTO
         public int ProductId { get; set; }
         public string ProductNumber { get; set; }
         public string Description { get; set; }
+        public string SaleUnitName { get; set; }
         //public float OnStock { get; set; }
         //public float OnOrder { get; set; }
 
@@ -58,5 +59,11 @@ namespace Avalia.Urdal.DTO
     {
         public int LocationId { get; set; }
     }
+    public class ProductStockSummary
+    {
+        public int ProductId { get; set; }
+        public long TotalStock { get; set; }
+    }
+
 
 }

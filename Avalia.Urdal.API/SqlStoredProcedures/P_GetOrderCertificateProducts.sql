@@ -11,7 +11,7 @@ BEGIN
 
     -- Insert statements for procedure here
     SELECT 
-    Product.*, [OrderOverview].Product_Id, [OrderOverview].BatchNumber
+    Product.*, [OrderOverview].Id AS RecordId, [OrderOverview].Product_Id, [OrderOverview].BatchNumber
     FROM Product
     LEFT JOIN [OrderOverview] ON [OrderOverview].Product_Id = Product.Id
     LEFT JOIN [Order] ON [Order].Id = [OrderOverview].Order_Id

@@ -25,16 +25,19 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
         private readonly IConnectionStringProvider  _connectionStringProvider;
         private readonly IDBBackgroundActionsManager _backgroundActionsManager;
         private readonly ILoggerManager _loggerManager;
+        private readonly ISmtpConfiguration _smtpConfiguration;
 
-        public ModuleImageHangfireServices(IConfiguration configuration, 
+        public ModuleImageHangfireServices(IConfiguration configuration,
                                             IConnectionStringProvider connectionStringProvider,
-                                            IDBBackgroundActionsManager backgroundActionsManager, 
-                                            ILoggerManager loggerManager)
+                                            IDBBackgroundActionsManager backgroundActionsManager,
+                                            ILoggerManager loggerManager,
+                                            ISmtpConfiguration smtpConfiguration)
         {
             _configuration = configuration;
             _connectionStringProvider = connectionStringProvider;
             _backgroundActionsManager = backgroundActionsManager;
             _loggerManager = loggerManager;
+            _smtpConfiguration = smtpConfiguration;
         }
 
         [AutomaticRetry(Attempts = 0)]
@@ -184,6 +187,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
         private void FixImageOrientation(string imagePath)
         {
             const int OrientationId = 0x0112; // EXIF "Orientation" tag
+            string tempFile = null;
 
             using (var image = Image.FromFile(imagePath))
             {
@@ -209,17 +213,75 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     image.RemovePropertyItem(OrientationId);
 
                     // Save the corrected image back to the file
-                    image.Save(imagePath, ImageFormat.Jpeg); // Save in JPEG format; adjust if needed
+                    // image.Save(imagePath, ImageFormat.Jpeg); // Save in JPEG format; adjust if needed
+                    // Save to a temporary file first
+                    tempFile = Path.GetTempFileName();
+                    image.Save(tempFile, ImageFormat.Jpeg);
                 }
+            }
+
+            if (tempFile != null)
+            {
+                // Overwrite the original image safely
+                File.Copy(tempFile, imagePath, overwrite: true);
+                File.Delete(tempFile);
             }
         }
 
 
         public async Task<ModuleImageProperties> ProcessImage(string imagePath, string domain, Tenant tenant)
         {
-            string copiedImagePath = Path.Combine(CommonHelper.GetTempFolderPath(), Path.GetFileName(imagePath));
-            File.Copy(imagePath, copiedImagePath, true);
+            var fileExtension = Path.GetExtension(imagePath)?.ToLower();
+            string compressedImagePath = imagePath;
 
+            if (fileExtension == ".jpg" || fileExtension == ".jpeg" || fileExtension == ".png")
+            {
+                try
+                {
+                    // This handles dimensions, compression, and orientation for ALL images
+                    ModuleImagesHelper.CompressImageByHeight(imagePath, 1080, 75);
+
+                    // Check if the file is STILL too large after the first compression
+                    var fileInfo = new FileInfo(imagePath);
+                    if (fileInfo.Length > 1 * 1024 * 1024) // Still > 1MB after first compression
+                    {
+                        // Only then use the more aggressive compression
+                        compressedImagePath = CompressImage(imagePath);
+                    }
+                    else
+                    {
+                        // First method was sufficient - file is now small enough
+                        compressedImagePath = imagePath;
+                    }
+                }
+                catch
+                {
+                    // Fallback to other compression method
+                    compressedImagePath = CompressImage(imagePath);
+                }
+            }
+            else
+            {
+                // For non-standard formats, use the other method
+                compressedImagePath = CompressImage(imagePath);
+            }
+            var props = ModuleImagesHelper.ReadPropertiesFromImage(compressedImagePath);
+            
+            IAzureBlobServices azureBlobServices = new AzureBlobServices(_configuration, _smtpConfiguration, _loggerManager, _backgroundActionsManager, _connectionStringProvider, domain, tenant);
+
+            props.BlobUrl = await azureBlobServices.UploadFile(compressedImagePath);
+
+            return props;
+        }
+
+        public string CompressImage(string imagePath, bool forceRenamingOfFile = false)
+        {
+            string copiedImagePath = Path.Combine(CommonHelper.GetTempFolderPath(), Path.GetFileName(imagePath));
+            if(forceRenamingOfFile)
+            {
+                copiedImagePath = Path.Combine(CommonHelper.GetTempFolderPath(), Guid.NewGuid().ToString() + Path.GetExtension(imagePath));
+            }
+            File.Copy(imagePath, copiedImagePath, true);
 
             ModuleImagesHelper.CompressImage(copiedImagePath);
             var compressedImagePath = imagePath;
@@ -230,15 +292,18 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             if (checkImageIsNotCorrupted(copiedImagePath))
             {
                 compressedImagePath = copiedImagePath;
+                if(forceRenamingOfFile)
+                {
+                    if(File.Exists(imagePath))
+                    {
+                        File.Delete(imagePath);
+                    }
+                    File.Move(copiedImagePath, imagePath);
+                    compressedImagePath = imagePath;
+                }
             }
 
-            var props = ModuleImagesHelper.ReadPropertiesFromImage(compressedImagePath);
-            
-            IAzureBlobServices azureBlobServices = new AzureBlobServices(_configuration, _backgroundActionsManager, _connectionStringProvider, domain, tenant);
-
-            props.BlobUrl = await azureBlobServices.UploadFile(compressedImagePath);
-
-            return props;
+            return compressedImagePath;
         }
 
         private bool checkImageIsNotCorrupted(string imagePath)

@@ -4,6 +4,9 @@ namespace Avalia.Urdal.DAL.ViewModels
 {
     public class InspectionDetailViewModel : Inspection
     {
+        public string ContactEmail { get; set; }
+        public string Contact_FirstName { get; set; }
+        public string Contact_LastName { get; set; }
         public string CustomerName { get; set; }
         public string Customer_Custom_Number { get; set; }
 

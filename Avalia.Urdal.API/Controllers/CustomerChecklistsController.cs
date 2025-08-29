@@ -17,6 +17,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using Avalia.Urdal.API.Services;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -27,11 +28,14 @@ namespace Avalia.Urdal.API.Controllers
     public class CustomerChecklistsController : ControllerBase
     {
         private readonly IDBRepository<CustomerChecklist> _dBRepository;
+        private readonly IDBProcedureRepository _dbRepositoryProcedure;
         private readonly ILoggerManager _logger;
         public CustomerChecklistsController(IDBRepository<CustomerChecklist> dBRepository,
+            IDBProcedureRepository dbRepositoryProcedure,
             ILoggerManager logger)
         {
             _dBRepository = dBRepository;
+            _dbRepositoryProcedure = dbRepositoryProcedure;
             _logger = logger;
         }
 
@@ -96,6 +100,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         public async Task<ActionResult<CustomerChecklist>> Post(
             [FromServices] IAuthServices authServices,
+            [FromServices] IUserAccessService userAccessServices,
             CustomerChecklist obj)
         {
             var userId =  authServices.GetUserId();
@@ -103,6 +108,7 @@ namespace Avalia.Urdal.API.Controllers
             obj.Created_By = userId;
             obj.Updated_On = DateTime.Now;
             obj.Updated_By = userId;
+            obj.Created_By_CertificateNumber = await userAccessServices.GetUserCertificateNumber(userId);
             var newObj = await _dBRepository.Add(obj);
             return newObj;
         }
@@ -165,7 +171,7 @@ namespace Avalia.Urdal.API.Controllers
 
                             if (!string.IsNullOrEmpty(sharepointIdOrAzurePath))
                             {
-                                string subFolderName = "Checklists";
+                                string subFolderName = await _dbRepositoryProcedure.GetFolderNameForDMSByModule((int)ModuleIdConstants.CHECKLIST) ?? "Checklists";
                                 var checklistFolderPath = await documentManagementServices.FindOrCreateFolder(sharepointIdOrAzurePath, sharepointIdOrAzurePath, subFolderName);
                                 if (!string.IsNullOrEmpty(checklistFolderPath))
                                 {

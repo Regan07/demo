@@ -11,19 +11,21 @@
 	@status varchar(MAX),
 	@createdOnFrom datetime,
 	@projectLeadIds varchar(max),
+	@ourreferenceids varchar(max),
 	@createdOnTill datetime,
 	@servicecontractid int
 AS  
 BEGIN  
     -- SET NOCOUNT ON added to prevent extra result sets from  
     -- interfering with SELECT statements.  
+    -- Updated to use OfferPaginationView for improved performance
 	DECLARE @SqlQuery NVARCHAR(MAX);
     DECLARE @CountQuery NVARCHAR(MAX);
     DECLARE @CommonSearchQuery NVARCHAR(MAX);
 	DECLARE @NextVisitFilterQuery NVARCHAR(MAX);
 
 
-	-- COMMON SEARCH QUERY
+	-- COMMON SEARCH QUERY using OfferPaginationView fields
 	 SET @CommonSearchQuery = ' 
 					WHERE  
 						(  
@@ -37,6 +39,8 @@ BEGIN
 							OR Status LIKE ''%''+@search+''%''
 							OR Status_Name LIKE ''%''+@search+''%''
 							OR Description LIKE ''%''+@search+''%''
+							OR Equipment_Model_Name LIKE ''%''+@search+''%''
+							OR Equipment_Fabricate_Name LIKE ''%''+@search+''%''
 							OR Total_Ex_Vat LIKE ''%''+@search+''%''
 							OR Total_Incl_Vat LIKE ''%''+@search+''%''
 							OR Child_OrderNumber LIKE ''%''+@search+''%''
@@ -46,7 +50,7 @@ BEGIN
 							';
 
 
-	-- QUERY TO RETURN RECORDS
+	-- QUERY TO RETURN RECORDS using OfferPaginationView
 	SET @SqlQuery = 'select Results_3.*,
 				offerHistory.UpdatedOn As OfferSentAt,
 				offerHistory2.Type As FollowupSentType,
@@ -54,55 +58,60 @@ BEGIN
 			from (
 			select *, 
 				ROW_NUMBER() OVER (ORDER BY '+ QUOTENAME(@sortcolumn) + N' ' + @sortOrder + N') AS RowNum,
-				count(Id) over() as Total
+				0 as Total
 				from (
 					(SELECT  
-						CONCAT([Offer].Number, '' - '',[Offer].Name) As OfferNameNumber,
-						[Offer].Id,  
-						[Offer].Number,  
-						[Offer].Name,  
-						[Offer].StartDate,  
-						[Offer].EndDate,  
-						Customer_Id,  
-						LeadId,
-						LD.Name as LeadName,
-						CP.Name AS CustomerName,  
-						Emp.Name AS ProjectLead_Name,
-						[Offer].Description,  
-						[Offer].Status,   
-						[Offer].Type,   
-						[Offer].ParentOrderId, 
-						[Offer].ChildOrderId,
-						[Offer].DeliveryTime,
-						[Offer].DeliveryTerm,
-						OfferType.Name As Type_Name,
-						OfferStatusList.Name As Status_Name,
-						OfferStatusList.Color As Status_Color,
-						ParentOrder.Number As Parent_OrderNumber,
-						ChildOrder.Number As Child_OrderNumber,
-						( Select TOP (1) Building.Address, Building.Short_Name FROM Building Where Building.Id 
-								IN (Select OfferBuilding.Building_Id FROM OfferBuilding Where OfferBuilding.Offer_Id = [Offer].Id) FOR JSON AUTO
-							) AS Buildings,
-						(SELECT ISNULL(SUM(Sum_Ex_Vat), 0) FROM  [OfferOrderOverview] WHERE Offer_Id = [Offer].Id AND ([OfferOrderOverview].Parent_Row is null OR [OfferOrderOverview].Parent_Row = 0) AND ([OfferOrderOverview].PackageId is null OR [OfferOrderOverview].PackageId = 0) AND ([OfferOrderOverview].MainPackageId is null OR [OfferOrderOverview].MainPackageId = 0)) AS Total_Ex_Vat,
-						(SELECT ISNULL(SUM(Price), 0) FROM  [OfferOrderOverview] WHERE Offer_Id = [Offer].Id AND ([OfferOrderOverview].Parent_Row is null OR [OfferOrderOverview].Parent_Row = 0) AND ([OfferOrderOverview].PackageId is null OR [OfferOrderOverview].PackageId = 0) AND ([OfferOrderOverview].MainPackageId is null OR [OfferOrderOverview].MainPackageId = 0)) AS Total_Incl_Vat
-						FROM [Offer]  
-						LEFT JOIN [dbo].[Customer] CP ON CP.Id = Customer_Id  
-						LEFT JOIN [dbo].[Lead] LD ON LD.Id = LeadId  
-						LEFT JOIN [dbo].[User] Emp ON Emp.Id = ProjectLead_Id
-						LEFT JOIN [dbo].[OfferType] OfferType ON OfferType.Id = [Offer].Type
-						LEFT JOIN [dbo].[OfferStatusList] OfferStatusList ON OfferStatusList.Status = [Offer].Status
-						LEFT JOIN [dbo].[Order] ParentOrder ON ParentOrder.Id = [Offer].ParentOrderId
-						LEFT JOIN [dbo].[Order] ChildOrder ON ChildOrder.Id = [Offer].ChildOrderId
+						CONCAT(OfferPaginationView.Number, '' - '', OfferPaginationView.Name) As OfferNameNumber,
+						OfferPaginationView.OfferId as Id,  
+						TRY_CAST(OfferPaginationView.Number AS INT) as Number,
+						OfferPaginationView.Name,  
+						OfferPaginationView.StartDate,  
+						OfferPaginationView.EndDate,  
+						OfferPaginationView.Customer_Id,  
+						OfferPaginationView.OurReference_Name,
+						OfferPaginationView.LeadId,
+						OfferPaginationView.LeadName,
+						OfferPaginationView.CustomerName,  
+						OfferPaginationView.ProjectLead_Name,
+						OfferPaginationView.Description,  
+						OfferPaginationView.Status,   
+						OfferPaginationView.Type,   
+						OfferPaginationView.ParentOrderId, 
+						OfferPaginationView.ChildOrderId,
+						OfferPaginationView.DeliveryTime,
+						OfferPaginationView.DeliveryTerm,
+						OfferPaginationView.InvoiceCurrencyId,
+						OfferPaginationView.Type_Name,
+						OfferPaginationView.Status_Name,
+						OfferPaginationView.Status_Color,
+						OfferPaginationView.Parent_OrderNumber,
+						OfferPaginationView.Child_OrderNumber,
+						
+						OfferPaginationView.Equipment_Fabricate_Id,
+						OfferPaginationView.Equipment_Model_Id,
+						OfferPaginationView.Equipment_Serial_Number,
+						OfferPaginationView.Equipment_Fabricate_Name,
+						OfferPaginationView.Equipment_Model_Name,
+						OfferPaginationView.Equipment_Id,
+
+						OfferPaginationView.Buildings,
+
+						OfferPaginationView.Total_Ex_Vat,
+						OfferPaginationView.Total_Incl_Vat,
+						OfferPaginationView.Total_Cost,
+						OfferPaginationView.Total_Invoiced_Cost
+
+						FROM OfferPaginationView
 						WHERE 
-						(@customerid = 0 OR @customerid = [Offer].Customer_Id) -- customer filter
-						AND (@leadId = 0 OR @leadId IS NULL OR @leadId = [Offer].LeadId) -- lead filter
-						AND (@typeId = 0 OR @typeId IS NULL OR @typeId = [Offer].Type) -- type filter
-						AND (@servicecontractid = 0 OR @servicecontractid IS NULL OR @servicecontractid = [Offer].ServiceContractId) -- service contract filter
-						AND (@status = '''' OR ([Offer].Status IN (SELECT value FROM OPENJSON(@status))))
-						AND (@projectLeadIds = '''' OR ([Offer].ProjectLead_Id IN (SELECT value FROM OPENJSON(@projectLeadIds))))
-						AND (@createdOnFrom IS NULL OR [Offer].Created_On >= @createdOnFrom)
-						AND (@createdOnTill IS NULL OR [Offer].Created_On <= @createdOnTill)
-						' +  + '
+						(@customerid = 0 OR @customerid = OfferPaginationView.Customer_Id) -- customer filter
+						AND (@leadId = 0 OR @leadId IS NULL OR @leadId = OfferPaginationView.LeadId) -- lead filter
+						AND (@typeId = 0 OR @typeId IS NULL OR @typeId = OfferPaginationView.Type) -- type filter
+						AND (@servicecontractid = 0 OR @servicecontractid IS NULL OR @servicecontractid = OfferPaginationView.ServiceContractId) -- service contract filter
+						AND (@status = '''' OR (OfferPaginationView.Status IN (SELECT value FROM OPENJSON(@status))))
+						AND (@projectLeadIds = '''' OR (OfferPaginationView.ProjectLead_Id IN (SELECT value FROM OPENJSON(@projectLeadIds))))
+						AND (@ourreferenceids = '''' OR (OfferPaginationView.OurReference_Id IN (SELECT value FROM OPENJSON(@ourreferenceids))))
+						AND (@createdOnFrom IS NULL OR OfferPaginationView.Created_On >= @createdOnFrom)
+						AND (@createdOnTill IS NULL OR OfferPaginationView.Created_On <= @createdOnTill)
 					)) as Results_2
 					' + @CommonSearchQuery +') as Results_3
 					LEFT JOIN (
@@ -115,8 +124,8 @@ BEGIN
 					ORDER BY RowNum
 					';
 
- EXEC sp_executesql @SqlQuery, N'@offset INT, @limit INT, @search varchar(255), @sortcolumn NVARCHAR(MAX), @sortOrder NVARCHAR(MAX), @customerid int, @leadId int, @typeId int, @servicecontractid int, @status varchar(MAX), @createdOnFrom datetime, @createdOnTill datetime, @projectLeadIds varchar(max)',
-                                @offset, @limit, @search, @sortcolumn, @sortOrder, @customerid, @leadId, @typeId, @servicecontractid, @status, @createdOnFrom, @createdOnTill, @projectLeadIds
+ EXEC sp_executesql @SqlQuery, N'@offset INT, @limit INT, @search varchar(255), @sortcolumn NVARCHAR(MAX), @sortOrder NVARCHAR(MAX), @customerid int, @leadId int, @typeId int, @servicecontractid int, @status varchar(MAX), @createdOnFrom datetime, @createdOnTill datetime, @projectLeadIds varchar(max), @ourreferenceids varchar(max)',
+                                @offset, @limit, @search, @sortcolumn, @sortOrder, @customerid, @leadId, @typeId, @servicecontractid, @status, @createdOnFrom, @createdOnTill, @projectLeadIds, @ourreferenceids
 
 EXEC sp_recompile P_PaginateOffers
 

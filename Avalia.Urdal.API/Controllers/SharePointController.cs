@@ -19,6 +19,7 @@ using System.Net.Http.Headers;
 using System.Threading.Tasks;
 using Avalia.Urdal.API.Services;
 using static MsgReader.Outlook.Storage;
+using Microsoft.IdentityModel.Tokens;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -181,19 +182,55 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("get_all_folder_items_and_fields/{id}")]
-        public async Task<ActionResult<SharePointItemsAndFields>> GetAllFolderItemsAndFields(string id, bool fromCustomerPortal)
+        public async Task<ActionResult<SharePointItemsAndFields>> GetAllFolderItemsAndFields(
+            [FromServices] IDBRepository<CommonSetting> commonSettingRepo,
+            string id, bool fromCustomerPortal)
         {
+
             SharePointItemsAndFields result = new SharePointItemsAndFields();
-            result.Items = await _sharePointGraphServices.GetFolderItems(id, null, null, fromCustomerPortal);
+            var accessToParent = false;
+
+            var commonSettingObj = await commonSettingRepo.GetSingle(x => x.Id != 0);
+            if (commonSettingObj != null && commonSettingObj.Show_All_Files_To_CustomerPortal == true)
+            {
+                accessToParent = true;
+            }
+
+            result.Items = await _sharePointGraphServices.GetFolderItems(id, null, null, fromCustomerPortal, accessToParent);
             result.Fields = await _sharePointGraphServices.GetSelectedFields();
             return result;
         }
 
-        [HttpGet]
+        [HttpPost]
         [Route("get_subfolder_items/{id}")]
-        public async Task<ActionResult<List<SharePointItem>>> GetSubfolderFolderItems(string id, string sortColumn, string sortOrder, bool fromCustomerPortal)
+        public async Task<ActionResult<List<SharePointItem>>> GetSubfolderFolderItems(
+            [FromBody] SharePointParentIds sharePointParentIds,
+            [FromServices] IDBRepository<OpenDocument> orderDocupmentRepository,
+            [FromServices] IDBRepository<CommonSetting> commonSettingRepo,
+            string id, string sortColumn, string sortOrder, bool fromCustomerPortal)
         {
-            return await _sharePointGraphServices.GetFolderItems(id, sortColumn, sortOrder, fromCustomerPortal);
+            var sharepointIds = new List<string>();
+            if (sharePointParentIds != null && sharePointParentIds.ParentIds != null && sharePointParentIds.ParentIds.Any())
+            {
+                sharepointIds.AddRange(sharePointParentIds.ParentIds);
+                sharepointIds.Add(id);
+            }
+
+            var accessToParent = true;
+
+            var commonSettingObj = await commonSettingRepo.GetSingle(x => x.Id != 0);
+            if (commonSettingObj != null && commonSettingObj.Show_All_Files_To_CustomerPortal == true)
+            {
+                accessToParent = true;
+            }
+            else
+            {
+                var openDocuments = await orderDocupmentRepository.GetMultiple(x => !string.IsNullOrEmpty(x.SharePointId) && sharepointIds.Contains(x.SharePointId) && x.ShowInCustomerPortal == true);
+                var openDocumentSharepointIds = openDocuments.Select(x => x.SharePointId).ToList();
+                accessToParent = sharepointIds != null && sharepointIds.Any(id => openDocumentSharepointIds.Contains(id));
+            }
+
+            return await _sharePointGraphServices.GetFolderItems(id, sortColumn, sortOrder, fromCustomerPortal, accessToParent);
         }
 
         [HttpGet]
@@ -218,101 +255,54 @@ namespace Avalia.Urdal.API.Controllers
             var orderObj = await orderRepository.GetById(id);
             
 
-            if (orderObj != null)
+            if (orderObj != null && !string.IsNullOrEmpty(orderObj.SharePoint_Id))
             {
-                //sync to sharepoint
-                if (string.IsNullOrEmpty(orderObj.SharePoint_Id))
-                {
-                    orderObj = await _moduleFolderServices.SyncOrderFolder(orderObj);
-                    await orderRepository.Update(orderObj);
-                }
-
-                if (!string.IsNullOrEmpty(orderObj.SharePoint_Id))
-                {
-                    List<string> equipmentdSpIds = new List<string>();
-                    var relatedEquipments = await orderEquipmentRepository.GetMultiple(x => x.Order_Id == orderObj.Id);
-                    if (relatedEquipments != null && relatedEquipments.Count() > 0)
-                    {
-                        var equipmentIds = relatedEquipments.Select(x => x.Equipment_Id).ToList();
-                        var equipments = await eqiupmentRepository.GetMultiple(x => !string.IsNullOrEmpty(x.SharePoint_Id) && equipmentIds.Contains(x.Id));
-                        if (equipments != null && equipments.Count() > 0)
-                        {
-                            equipmentdSpIds = equipments.Select(x => x.SharePoint_Id).ToList();
-                        }
-                    }
-                    result.SharePointMultiFolderItems = await _sharePointGraphServices.GetMultiFoldersItems(orderObj.SharePoint_Id, equipmentdSpIds, sortColumn, sortOrder);
-                }
+                List<string> equipmentdSpIds = new List<string>();
+                result.SharePointMultiFolderItems = await _sharePointGraphServices.GetMultiFoldersItems(orderObj.SharePoint_Id, equipmentdSpIds, sortColumn, sortOrder);
             }
 
             result.Fields = await _sharePointGraphServices.GetSelectedFields();
             return result;
         }
 
-        [HttpGet]
-        [Route("get_production_order_documents_and_fields/{id}")]
-        public async Task<ActionResult<SharePointMultiItemsAndFields>> GetProductionOrderDocumentsAndFieldsAsync(
-            [FromServices] IModuleFolderServices sharePointFolderServices,
-            [FromServices] IDBRepository<ProductionOrder> productionOrderRepository,
-            int id, string sortOrder, string sortColumn)
-        {
-            SharePointMultiItemsAndFields result = new SharePointMultiItemsAndFields();
-            var productionObj = await productionOrderRepository.GetById(id);
-            if (productionObj != null)
-            {
-                if (string.IsNullOrEmpty(productionObj.SharePoint_Id))
-                {
-                    productionObj = await sharePointFolderServices.SyncProductionOrder(productionObj);
-                    await productionOrderRepository.Update(productionObj);
-                }
+        //[HttpGet]
+        //[Route("get_production_order_documents_and_fields/{id}")]
+        //public async Task<ActionResult<SharePointMultiItemsAndFields>> GetProductionOrderDocumentsAndFieldsAsync(
+        //    [FromServices] IModuleFolderServices sharePointFolderServices,
+        //    [FromServices] IDBRepository<ProductionOrder> productionOrderRepository,
+        //    int id, string sortOrder, string sortColumn)
+        //{
+        //    SharePointMultiItemsAndFields result = new SharePointMultiItemsAndFields();
+        //    var productionObj = await productionOrderRepository.GetById(id);
+        //    if (productionObj != null && !string.IsNullOrEmpty(productionObj.SharePoint_Id))
+        //    {
+        //        List<string> spIds = new List<string>();
+        //        result.SharePointMultiFolderItems = await _sharePointGraphServices.GetMultiFoldersItems(productionObj.SharePoint_Id, spIds, sortColumn, sortOrder);
 
-                if (!string.IsNullOrEmpty(productionObj.SharePoint_Id))
-                {
-                    List<string> spIds = new List<string>();
-                    result.SharePointMultiFolderItems = await _sharePointGraphServices.GetMultiFoldersItems(productionObj.SharePoint_Id, spIds, sortColumn, sortOrder);
-                }
+        //    }
+        //    result.Fields = await _sharePointGraphServices.GetSelectedFields();
+        //    return result;
+        //}
 
-            }
-            result.Fields = await _sharePointGraphServices.GetSelectedFields();
-            return result;
-        }
+        //[HttpGet]
+        //[Route("get_offer_documents_and_fields/{id}")]
+        //public async Task<ActionResult<SharePointMultiItemsAndFields>> GetOfferDocumentsAndFields(
+        //    [FromServices] IDBRepository<Offer> offerRepository,
+        //    [FromServices] IDBRepository<OfferEquipment> offerEquipmentRepository,
+        //    [FromServices] IDBRepository<Equipment> eqiupmentRepository,
+        //    int id, string sortOrder, string sortColumn)
+        //{
+        //    SharePointMultiItemsAndFields result = new SharePointMultiItemsAndFields();
+        //    var offerObj = await offerRepository.GetById(id);
+        //    if (offerObj != null && !string.IsNullOrEmpty(offerObj.SharePoint_Id))
+        //    {
+        //        List<string> equipmentdSpIds = new List<string>();
+        //        result.SharePointMultiFolderItems = await _sharePointGraphServices.GetMultiFoldersItems(offerObj.SharePoint_Id, equipmentdSpIds, sortColumn, sortOrder);
+        //    }
 
-        [HttpGet]
-        [Route("get_offer_documents_and_fields/{id}")]
-        public async Task<ActionResult<SharePointMultiItemsAndFields>> GetOfferDocumentsAndFields(
-            [FromServices] IDBRepository<Offer> offerRepository,
-            [FromServices] IDBRepository<OfferEquipment> offerEquipmentRepository,
-            [FromServices] IDBRepository<Equipment> eqiupmentRepository,
-            int id, string sortOrder, string sortColumn)
-        {
-            SharePointMultiItemsAndFields result = new SharePointMultiItemsAndFields();
-            var offerObj = await offerRepository.GetById(id);
-            if (offerObj != null)
-            {
-                if (string.IsNullOrEmpty(offerObj.SharePoint_Id))
-                {
-                    offerObj = await _moduleFolderServices.SyncOfferFolder(offerObj);
-                    offerObj = await offerRepository.Update(offerObj);
-                }
-                if (!string.IsNullOrEmpty(offerObj.SharePoint_Id))
-                {
-                    List<string> equipmentdSpIds = new List<string>();
-                    var relatedEquipments = await offerEquipmentRepository.GetMultiple(x => x.Offer_Id == offerObj.Id);
-                    if (relatedEquipments != null && relatedEquipments.Count() > 0)
-                    {
-                        var equipmentIds = relatedEquipments.Select(x => x.Equipment_Id).ToList();
-                        var equipments = await eqiupmentRepository.GetMultiple(x => !string.IsNullOrEmpty(x.SharePoint_Id) && equipmentIds.Contains(x.Id));
-                        if (equipments != null && equipments.Count() > 0)
-                        {
-                            equipmentdSpIds = equipments.Select(x => x.SharePoint_Id).ToList();
-                        }
-                    }
-                    result.SharePointMultiFolderItems = await _sharePointGraphServices.GetMultiFoldersItems(offerObj.SharePoint_Id, equipmentdSpIds, sortColumn, sortOrder);
-                }
-            }
-
-            result.Fields = await _sharePointGraphServices.GetSelectedFields();
-            return result;
-        }
+        //    result.Fields = await _sharePointGraphServices.GetSelectedFields();
+        //    return result;
+        //}
 
         [HttpGet]
         [Route("get_customer_documents_and_fields/{id}")]
@@ -326,14 +316,96 @@ namespace Avalia.Urdal.API.Controllers
             if (customerObj != null && !string.IsNullOrEmpty(customerObj.SharePoint_Id))
             {
                 List<string> equipmentdSpIds = new List<string>();
-                var equipments = await eqiupmentRepository.GetMultiple(x => !string.IsNullOrEmpty(x.SharePoint_Id) && x.Customer_Id != null && x.Customer_Id == customerObj.Id);
-                if (equipments != null && equipments.Count() > 0)
-                {
-                    equipmentdSpIds = equipments.Select(x => x.SharePoint_Id).ToList();
-                }
                 result.SharePointMultiFolderItems = await _sharePointGraphServices.GetMultiFoldersItems(customerObj.SharePoint_Id, equipmentdSpIds, sortColumn, sortOrder);
             }
             result.Fields = await _sharePointGraphServices.GetSelectedFields();
+            return result;
+        }
+
+
+
+
+        [HttpGet]
+        [Route("get_related_record_documents/{module_id}/{id}")]
+        public async Task<ActionResult<SharePointMultiItemsAndFields>> GetRelatedRecordDocuments(
+            [FromServices] IDBRepository<Customer> customerRepository,
+            [FromServices] IDBRepository<Offer> offerRepository,
+            [FromServices] IDBRepository<Order> orderRepository,
+            [FromServices] IDBRepository<OrderEquipment> orderEquipmentRepository,
+            [FromServices] IDBRepository<OfferEquipment> offerEquipmentRepository,
+            [FromServices] IDBRepository<Equipment> eqiupmentRepository,
+            int id, int module_id, string sortOrder, string sortColumn)
+        {
+            List<string> relatedRecordFolderIds = new List<string>();
+            switch (module_id)
+            {
+                case (int)ModuleIdConstants.CUSTOMER:
+                    {
+                        var customerObj = await customerRepository.GetById(id);
+                        if (customerObj != null)
+                        {
+                            var equipments = await eqiupmentRepository.GetMultiple(x => !string.IsNullOrEmpty(x.SharePoint_Id) && x.Customer_Id != null && x.Customer_Id == customerObj.Id);
+                            if (equipments != null && equipments.Any())
+                            {
+                                relatedRecordFolderIds = equipments.Select(x => x.SharePoint_Id).ToList();
+                            }
+                        }
+                    }
+                    break;
+                case (int)ModuleIdConstants.ORDER:
+                    {
+                        var orderObj = await orderRepository.GetById(id);
+                        if (orderObj != null)
+                        {
+                            var relatedEquipments = await orderEquipmentRepository.GetMultiple(x => x.Order_Id == orderObj.Id);
+                            if (relatedEquipments != null && relatedEquipments.Any())
+                            {
+                                var equipmentIds = relatedEquipments.Select(x => x.Equipment_Id).ToList();
+                                var equipments = await eqiupmentRepository.GetMultiple(x => !string.IsNullOrEmpty(x.SharePoint_Id) && equipmentIds.Contains(x.Id));
+                                if (equipments != null && equipments.Any())
+                                {
+                                    relatedRecordFolderIds = equipments.Select(x => x.SharePoint_Id).ToList();
+                                }
+                            }
+                        }
+                    }
+                    break;
+                case (int)ModuleIdConstants.OFFER:
+                    {
+                        var offerObj = await offerRepository.GetById(id);
+                        if (offerObj != null)
+                        {
+                            var relatedEquipments = await offerEquipmentRepository.GetMultiple(x => x.Offer_Id == offerObj.Id);
+                            if (relatedEquipments != null && relatedEquipments.Any())
+                            {
+                                var equipmentIds = relatedEquipments.Select(x => x.Equipment_Id).ToList();
+                                var equipments = await eqiupmentRepository.GetMultiple(x => !string.IsNullOrEmpty(x.SharePoint_Id) && equipmentIds.Contains(x.Id));
+                                if (equipments != null && equipments.Any())
+                                {
+                                    relatedRecordFolderIds = equipments.Select(x => x.SharePoint_Id).ToList();
+                                }
+                            }
+                        }
+                    }
+                    break;
+            }
+
+            //
+            var multipleFolderItems = new List<SharePointFolderItems>();
+            if (relatedRecordFolderIds != null && relatedRecordFolderIds.Any())
+            {
+                multipleFolderItems = await _sharePointGraphServices.GetMultipleFoldersItems(relatedRecordFolderIds, sortColumn, sortOrder);
+            }
+            //
+            SharePointMultiItemsAndFields result = new SharePointMultiItemsAndFields()
+            {
+                SharePointMultiFolderItems = new SharePointMultiFolderItems()
+                {
+                    ParentFolderItems = new List<SharePointItem>(),
+                    ChildrenFolderItems = multipleFolderItems
+                }
+            };
+
             return result;
         }
 
@@ -389,9 +461,18 @@ namespace Avalia.Urdal.API.Controllers
         {
             if (!string.IsNullOrEmpty(model.Parent_Id))
             {
-                var urlFilePath = CommonHelper.CreateUrlFile(model.Url, model.FileName);
+                if (model.Urls != null && model.Urls.Any())
+                {
+                    var filePaths = new List<string>();
+                    foreach (var urlObj in model.Urls)
+                    {
+                        var urlFilePath = CommonHelper.CreateUrlFile(urlObj.Url, urlObj.FileName);
 
-                await _sharePointGraphServices.UploadFile(model.Parent_Id, new List<string>() { urlFilePath }, new Dictionary<string, object>());
+                        filePaths.Add(urlFilePath);
+                    }
+
+                    await _sharePointGraphServices.UploadFile(model.Parent_Id, filePaths, new Dictionary<string, object>());
+                }
             }
 
             return true;
@@ -400,7 +481,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         [Route("edit_url_file")]
         public async Task<bool> CreateUrlFile([FromServices] ISharePointGraphServices sharePointGraphServices,
-                                              SharePointEditUrlFile model)
+                                              SharePointUrlFileModel model)
         {
             if (!string.IsNullOrEmpty(model.Sharepoint_Id))
             {
@@ -500,7 +581,8 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<List<SharePointDocument>>> Upload(
             [FromServices] IDBRepository<Expense> expenseRepo,
             [FromServices] IDBRepository<ProductInvoiceAttachment> productInvoiceAttachmentRepository,
-            [FromServices] IDBRepository<ProductOfferAttachment> productOfferAttachmentRepository
+            [FromServices] IDBRepository<ProductOfferAttachment> productOfferAttachmentRepository,
+            [FromServices] IDBRepository<WarehouseOrderItem> warehourseOrderItemRepository
             )
         {
             string parentId = string.Empty;
@@ -583,7 +665,26 @@ namespace Avalia.Urdal.API.Controllers
                 }
             }
 
-            if(module == (int)ModuleIdConstants.PRODUCT && recordId != 0)
+            if (module == (int)ModuleIdConstants.WARHOUSE_SUPPLIER_ORDER && recordId != 0)
+            {
+                var firstOrderItem = await warehourseOrderItemRepository.GetSingle(x => x.OrderId == recordId && x.SaleOrderId > 0);
+                if (firstOrderItem != null && (int)firstOrderItem.SaleOrderId > 0)
+                {
+                    int saleOrderId = (int)firstOrderItem.SaleOrderId;
+                    if (saleOrderId > 0)
+                    {
+                        var orderParentId = await _moduleFolderServices.GetRecordsSharePoinFoldertId((int)ModuleIdConstants.ORDER, saleOrderId);
+                        if (!string.IsNullOrEmpty(orderParentId))
+                        {
+                            await _sharePointGraphServices.UploadFile(orderParentId, uploadedFiles, properties);
+                        }
+                    }
+                    
+                }
+                
+            }
+
+            if (module == (int)ModuleIdConstants.PRODUCT && recordId != 0)
             {
                 if (addToInvoiceAttachment)
                 {
@@ -892,6 +993,9 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     var signTrack = new VismaSignTrack();
                     signTrack.FilePath = model.SharepointId;
+                    signTrack.CreatedOn = DateTime.Now;
+                    signTrack.CreatedBy = _authServices.GetUserId();
+                    signTrack.SharePointId = model.SharepointId;
                     signTrack.DocumentId = documentObj.uuid;
                     await vismaSignTrackRepo.Add(signTrack);
                 }
@@ -1052,6 +1156,85 @@ namespace Avalia.Urdal.API.Controllers
             return true;
         }
 
+        [HttpPost]
+        [Route("weburl_to_base64/{sharepointId}")]
+        public async Task<ActionResult<string>> WebUrlToBase64(string sharepointId)
+        {
+            var item = await _sharePointGraphServices.GetDocument(sharepointId);
+            var stream = await _sharePointGraphServices.FileToStream(sharepointId);
+
+            if (stream == null || item == null) return NotFound();
+
+            using var memoryStream = new MemoryStream();
+            await stream.CopyToAsync(memoryStream);
+            var bytes = memoryStream.ToArray();
+
+            var base64 = Convert.ToBase64String(bytes);
+            var extension = Path.GetExtension(item.Name).ToLowerInvariant().TrimStart('.');
+
+            var result = new
+            {
+                FileName = item.Name,
+                Extension = extension,
+                MimeType = GetMimeType(extension),
+                Base64 = $"data:{GetMimeType(extension)};base64,{base64}"
+            };
+
+            return Ok(result);
+        }
+
+        [HttpPost, DisableRequestSizeLimit]
+        [Route("update_image_from_base64/{sharePointId}")]
+        //public async Task<SharePointDocument> ReplaceImageWithBase64(string sharePointId, string base64File, string fileName = null, Dictionary<string, object> properties = null)
+        public async Task<SharePointDocument> ReplaceImageWithBase64(string sharepointId, [FromForm] IFormFile imageFile)
+        {
+            var item = await _sharePointGraphServices.GetDocument(sharepointId);
+            var properties = new Dictionary<string, object>();
+
+            if (item != null && imageFile != null && imageFile.Length > 0)
+            {
+                using (var memoryStream = new MemoryStream())
+                {
+                    await imageFile.CopyToAsync(memoryStream);
+                    byte[] fileBytes = memoryStream.ToArray();
+
+                    string base64 = Convert.ToBase64String(fileBytes);
+
+                    // Write bytes to a temporary file
+                    string tempFilePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + "_" + item.Name);
+                    await System.IO.File.WriteAllBytesAsync(tempFilePath, fileBytes);
+
+                    try
+                    {
+                        // Replace the file using versioning
+                        var result = await _sharePointGraphServices.UploadFileVersion(sharepointId, tempFilePath, properties);
+                        return result;
+                    }
+                    finally
+                    {
+                        // Clean up temp file
+                        if (System.IO.File.Exists(tempFilePath))
+                            System.IO.File.Delete(tempFilePath);
+                    }
+                }
+            }
+
+            return null;
+        }
+
+        private string GetMimeType(string extension)
+        {
+            extension = extension?.ToLowerInvariant();
+
+            if (extension == "png")
+                return "image/png";
+            else if (extension == "jpg" || extension == "jpeg")
+                return "image/jpeg";
+            else if (extension == "gif")
+                return "image/gif";
+            else
+                return "application/octet-stream";
+        }
 
         #region PrivateMethods
 

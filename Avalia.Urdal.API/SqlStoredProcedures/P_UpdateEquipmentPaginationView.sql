@@ -89,6 +89,7 @@ BEGIN
 		    Equipment.Location,
 		    Equipment.Info,
 		    Equipment.IsActive,
+		    Equipment.Unit_Placement,
 		    Equipment.IsServiceAgreement,
 		    Equipment.AirVolume_Supply,
 		    Equipment.AirVolume_Deduction,
@@ -105,6 +106,8 @@ BEGIN
 			Equipment.Model_Id,
 			Equipment.Fabricate_Id,
 			Equipment.Status_Id,
+			Equipment.Swl,
+			Equipment.Model_Details,
 			
 			Equipment.EquipmentAreaId,
 			EquipmentArea.Name As EquipmentAreaName,
@@ -265,6 +268,7 @@ BEGIN
 			Target.Info = Source.Info,
 			
 			Target.IsActive = Source.IsActive,
+			Target.Unit_Placement = Source.Unit_Placement,
 			Target.IsServiceAgreement = Source.IsServiceAgreement,
 			
 			Target.AirVolume_Supply = Source.AirVolume_Supply,
@@ -281,6 +285,8 @@ BEGIN
 
 			Target.Model_Id = Source.Model_Id,
 			Target.Fabricate_Id = Source.Fabricate_Id,
+			Target.Swl = Source.Swl,
+			Target.Model_Details = Source.Model_Details,
 			Target.Status_Id = Source.Status_Id,
 
 			Target.Refrigerant_Name = Source.Refrigerant_Name,
@@ -332,12 +338,12 @@ BEGIN
 			CategoryId, Checklist_Id, Machine, Comment,
 			
 			Type_Id, Location, Info, 
-			IsActive, IsServiceAgreement, 
+			IsActive, IsServiceAgreement, Unit_Placement,
 			AirVolume_Supply, AirVolume_Deduction, Customer_Id, 
 			
 			Building_Id, FollowUp, Year, 
 			Pnr, RentalPercentage, AnsweredMessage, 
-			Model_Id, Fabricate_Id, Status_Id, 
+			Model_Id, Fabricate_Id, Swl, Model_Details, Status_Id, 
 
 			Refrigerant_Name, EquipmentAreaId, EquipmentAreaName, 
 			Responsible_Id, Responsible_Name, ServiceContractId,
@@ -360,12 +366,12 @@ BEGIN
 			Source.CategoryId, Source.Checklist_Id, Source.Machine, Comment,
 			
 			Source.Type_Id, Source.Location, Source.Info, 
-			Source.IsActive, Source.IsServiceAgreement, 
+			Source.IsActive, Source.IsServiceAgreement,  Source.Unit_Placement,
 			Source.AirVolume_Supply, Source.AirVolume_Deduction, Source.Customer_Id, 
 			
 			Source.Building_Id, Source.FollowUp, Source.Year, 
 			Source.Pnr, Source.RentalPercentage, Source.AnsweredMessage, 
-			Source.Model_Id, Source.Fabricate_Id, Source.Status_Id,
+			Source.Model_Id, Source.Fabricate_Id, Source.Swl, Source.Model_Details, Source.Status_Id,
 
 			Source.Refrigerant_Name, Source.EquipmentAreaId, Source.EquipmentAreaName, 
 			Source.Responsible_Id, Source.Responsible_Name, Source.ServiceContractId,

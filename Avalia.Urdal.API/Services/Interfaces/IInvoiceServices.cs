@@ -2,6 +2,7 @@
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DAL.ViewModels;
 using Avalia.Urdal.DTO;
+using Microsoft.AspNetCore.Mvc;
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
@@ -25,18 +26,19 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<SharePointIdAndAzurePath> UploadInvoicePdfToDMS(Invoice invoice, string fileName);
         Task<InvoiceAndInvoiceItems> AddOrUpdateInvoiceItems(int invoiceId, InvoiceItemBulkSave items);
         Task<KidNumberStringObject> GenerateKidNunmber(string invoiceNumber, int customerId);
-        Task<Invoice> PerformInvoicePOSTMethod(Invoice obj, bool doReverseStock);
-        Task<Invoice> PerformInvoicePUTMethod(Invoice obj, Dictionary<string, object> parameters);
+        Task<Invoice> PerformInvoicePOSTMethod(Invoice obj, bool doReverseStock, bool updateOrderStatus);
+        Task<Invoice> PerformInvoicePUTMethod(Invoice obj, Dictionary<string, object> parameters, bool updateOrderStatus);
         Task CheckIfCreditNoteAndReleaseInvoice(Invoice obj);
         Task ReleaseInvoicedHoursAndOrderlines(Invoice invoiceObj, List<int> invoiceItemsIds);
-        Task AddInvoiceSendActivity(Invoice invoiceObj, int type, string subject, List<string> recipients, string pdfName, string mailId = null, int openInvoiceLinkObjId = 0);
-        Task<string> GenerateExcelReport(IEnumerable<InvoicePaginationModel> records, IEnumerable<User> users);
-        Task<string> GenerateExcelReportPerInvoiceRow(IEnumerable<InvoiceReportModelPerInvoiceRow> records, IEnumerable<User> users);
+        Task AddInvoiceSendActivity(Invoice invoiceObj, int type, string subject, List<string> recipients, string pdfName, string mailId = null, int openInvoiceLinkObjId = 0, string status = null);
+        Task<string> GenerateExcelReport(IEnumerable<InvoiceReportPaginationModel> records);
+        Task<string> GenerateExcelReportPerInvoiceRow(IEnumerable<InvoiceReportModelPerInvoiceRow> records);
         Task<string> GenerateExcelReserveReport(IEnumerable<InvoiceReserveModel> records);
         Task<bool> CanStockBePutBackWhenCreationOfCreditNote(int invoiceId);
         Task<string> GetInvoiceSenderEmail(string locale, SmtpConfiguration _smtpConfiguration);
         Task PutBackWarehouseQtiesOnDeletionOrCreditNoteCreation(Invoice invoice, List<int> invoiceItemsIds);
         bool TestFunc(string num);
         Task<InvoiceAndInvoiceItems> BulkSaveForCreditNote(int id, InvoiceItemBulkSave items);
+        Task<ActionResult<StralforsValidationErrorList>> ValidateStralfors(int invoice_id);
     }
 }

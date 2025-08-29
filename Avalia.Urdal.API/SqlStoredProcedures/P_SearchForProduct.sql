@@ -51,7 +51,8 @@ BEGIN
     ;WITH RankedSuppliers AS (
         SELECT
             ProductId,
-            Id AS ProductSupplierId,
+            ProductSupplier.Id AS ProductSupplierId,
+			ProductSupplier.SupplierId as ActualSupplierId,
             AlternativeProductNumber_1,
             AlternativeProductNumber_2,
             ArticleNumber AS SupplierArticleNumber,
@@ -95,7 +96,8 @@ BEGIN
         RS.AlternativeProductNumber_2,
         RS.SupplierArticleNumber,
         RS.SupplierArticleName,
-        RS.IsMain
+        RS.IsMain,
+		Supplier.Name as SupplierName
     FROM Product
     LEFT JOIN ProductUnit AS P_Unit ON Product.UnitId = P_Unit.Id
 	LEFT JOIN CTE_UnitMatrix ON CTE_UnitMatrix.ProductId = Product.Id AND CTE_UnitMatrix.unit_rn = 1
@@ -105,6 +107,7 @@ BEGIN
     LEFT JOIN [ProductAdditionalPrice] AS PAP ON (ORD.Id IS NOT NULL OR OFR.Id IS NOT NULL) AND PAP.ProductId = Product.Id
         AND PAP.CurrencyId = IIF(@InvoiceCurrencyId > 0, @InvoiceCurrencyId, 0)
     LEFT JOIN RankedSuppliers RS ON Product.Id = RS.ProductId AND RS.Rank = 1
+	LEFT JOIN [Customer] Supplier ON Supplier.Id = RS.ActualSupplierId AND Supplier.IsSupplier = 1
     WHERE Product.IsActive = 1 
         AND Product.Is_Rate = 0 
         AND (@id = 0 OR Product.Id = @id)

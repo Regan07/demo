@@ -12,6 +12,7 @@ using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
+using System.Collections.Concurrent;
 using System.Data;
 using System.Data.SqlClient;
 using System.Globalization;
@@ -25,6 +26,26 @@ namespace Avalia.Urdal.DAL
 {
     public class DBRepository<T> : IDBRepository<T> where T : class
     {
+        // Static cross-entity projection selector cache: prevents rebuilding identical expression trees and exploding EF query cache.
+        private static class ProjectionSelectorCache
+        {
+            private static readonly ConcurrentDictionary<(Type Entity, Type Dto), LambdaExpression> _cache = new();
+
+            public static Expression<Func<TEntity, TDest>> GetSelector<TEntity, TDest>()
+            {
+                var key = (typeof(TEntity), typeof(TDest));
+                if (_cache.TryGetValue(key, out var existing))
+                    return (Expression<Func<TEntity, TDest>>)existing;
+
+                var param = Expression.Parameter(typeof(TEntity), "e");
+                var bindings = typeof(TDest).GetProperties()
+                    .Select(p => Expression.Bind(p, Expression.Property(param, p.Name)));
+                var body = Expression.MemberInit(Expression.New(typeof(TDest)), bindings);
+                var lambda = Expression.Lambda<Func<TEntity, TDest>>(body, param);
+                _cache[key] = lambda;
+                return lambda;
+            }
+        }
         private readonly IConfiguration _configuration;
         private readonly ITenantProvider _tenantProvider;
         private readonly ITenantDbContextService _tenantDbContextService;
@@ -35,7 +56,7 @@ namespace Avalia.Urdal.DAL
         private readonly string _dbName;
         private readonly int _userId = -1;
 
-        private readonly List<string> _tablesToDoDBAuditLog = new List<string> { nameof(Order), nameof(Customer), nameof(Offer) };
+        private readonly List<string> _tablesToDoDBAuditLog = new List<string> { nameof(Order), nameof(Customer), nameof(Offer), nameof(ServiceContract) };
 
         public DBRepository(IConfiguration configuration,
             ITenantProvider tenantProvider,
@@ -215,26 +236,30 @@ namespace Avalia.Urdal.DAL
             return await dbContext.Set<T>().FirstOrDefaultAsync(condition);
         }
 
+        // Retrieves multiple entities matching the condition with no tracking to reduce change-tracker memory.
         public async Task<IEnumerable<T>> GetMultiple(Expression<Func<T, bool>> condition)
         {
             using var dbContext = _tenantDbContextService.GetTenantDbContext();
-            return await dbContext.Set<T>().Where(condition).ToListAsync();
+            return await dbContext.Set<T>()
+                                   .AsNoTracking()
+                                   .Where(condition)
+                                   .ToListAsync();
         }
 
-        public async Task<IEnumerable<TResult>> GetMultipleWithProjection<TResult>(Expression<Func<T, bool>> condition)
-        {
-            using var dbContext = _tenantDbContextService.GetTenantDbContext();
+        // public async Task<IEnumerable<TResult>> GetMultipleWithProjection<TResult>(Expression<Func<T, bool>> condition)
+        // {
+        //     using var dbContext = _tenantDbContextService.GetTenantDbContext();
 
-            var parameter = Expression.Parameter(typeof(T), "t");
-            var properties = typeof(TResult).GetProperties();
+        //     var parameter = Expression.Parameter(typeof(T), "t");
+        //     var properties = typeof(TResult).GetProperties();
 
-            var propertyBindings = properties
-                .Select(property => Expression.Bind(property, Expression.Property(parameter, property.Name)));
+        //     var propertyBindings = properties
+        //         .Select(property => Expression.Bind(property, Expression.Property(parameter, property.Name)));
 
-            var selector = Expression.Lambda<Func<T, TResult>>(
-                Expression.MemberInit(Expression.New(typeof(TResult)), propertyBindings), parameter);
-            return await dbContext.Set<T>().Where(condition).Select(selector).ToListAsync();
-        }
+        //     var selector = Expression.Lambda<Func<T, TResult>>(
+        //         Expression.MemberInit(Expression.New(typeof(TResult)), propertyBindings), parameter);
+        //     return await dbContext.Set<T>().Where(condition).Select(selector).ToListAsync();
+        // }
 
         public async Task<IEnumerable<T>> GetAll()
         {
@@ -245,20 +270,61 @@ namespace Avalia.Urdal.DAL
             }
         }
 
+        // public async Task<IEnumerable<TResult>> GetAllWithProjection<TResult>()
+        // {
+        //     using var dbContext = _tenantDbContextService.GetTenantDbContext();
+
+        //     var parameter = Expression.Parameter(typeof(T), "t");
+        //     var properties = typeof(TResult).GetProperties();
+
+        //     var propertyBindings = properties
+        //         .Select(property => Expression.Bind(property, Expression.Property(parameter, property.Name)));
+
+        //     var selector = Expression.Lambda<Func<T, TResult>>(
+        //         Expression.MemberInit(Expression.New(typeof(TResult)), propertyBindings), parameter);
+        //     return await dbContext.Set<T>().AsNoTracking().Select(selector).ToListAsync();
+        // }
+
+        // Async materialized projection (backwards compatible with existing awaited calls)
         public async Task<IEnumerable<TResult>> GetAllWithProjection<TResult>()
         {
             using var dbContext = _tenantDbContextService.GetTenantDbContext();
-
-            var parameter = Expression.Parameter(typeof(T), "t");
-            var properties = typeof(TResult).GetProperties();
-
-            var propertyBindings = properties
-                .Select(property => Expression.Bind(property, Expression.Property(parameter, property.Name)));
-
-            var selector = Expression.Lambda<Func<T, TResult>>(
-                Expression.MemberInit(Expression.New(typeof(TResult)), propertyBindings), parameter);
-            return await dbContext.Set<T>().Select(selector).ToListAsync();
+            var selector = ProjectionSelectorCache.GetSelector<T, TResult>();
+            return await dbContext.Set<T>().AsNoTracking().Select(selector).ToListAsync();
         }
+
+        public async Task<IEnumerable<TResult>> GetMultipleWithProjection<TResult>(Expression<Func<T, bool>> condition)
+        {
+            using var dbContext = _tenantDbContextService.GetTenantDbContext();
+            var selector = ProjectionSelectorCache.GetSelector<T, TResult>();
+            return await dbContext.Set<T>().AsNoTracking().Where(condition).Select(selector).ToListAsync();
+        }
+
+        // Deferred query variants for new optimized usage (caller must enumerate before context disposal)
+        public IQueryable<TResult> QueryAllWithProjection<TResult>()
+        {
+            var dbContext = _tenantDbContextService.GetTenantDbContext();
+            var selector = ProjectionSelectorCache.GetSelector<T, TResult>();
+            return dbContext.Set<T>().AsNoTracking().Select(selector);
+        }
+
+        public IQueryable<TResult> QueryMultipleWithProjection<TResult>(Expression<Func<T, bool>> condition)
+        {
+            var dbContext = _tenantDbContextService.GetTenantDbContext();
+            var selector = ProjectionSelectorCache.GetSelector<T, TResult>();
+            return dbContext.Set<T>().AsNoTracking().Where(condition).Select(selector);
+        }
+
+        // New: Streaming async enumeration for projection results
+        // public IAsyncEnumerable<TResult> StreamAllWithProjection<TResult>()
+        // {
+        //     return QueryAllWithProjection<TResult>().AsAsyncEnumerable();
+        // }
+
+        // public IAsyncEnumerable<TResult> StreamWithProjection<TResult>(Expression<Func<T, bool>> condition)
+        // {
+        //     return QueryWithProjection<TResult>(condition).AsAsyncEnumerable();
+        // }
 
         public async Task<T> Update(T obj, bool dontTriggerDBBackgroundAction = false)
         {
@@ -459,7 +525,7 @@ namespace Avalia.Urdal.DAL
                     }
                 }
             }
-            catch (Exception ex)
+            catch (Exception)
             {
 
             }

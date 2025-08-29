@@ -38,6 +38,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IAuthServices _authServices;
         private readonly IDBRepository<InternalEquipmentChecklist> _internalEquipmentChecklist;
         private readonly IDBRepository<InternalEquipmentUsageHistory> _internalEquipmentUsageHistory;
+        private readonly IDBRepository<SystemCertificate> _systemCertificateRepository;
 
         public InternalEquipmentsController(IDBRepository<InternalEquipment> dBRepository,
             IDBProcedureRepository dBProcedureRepository,
@@ -47,7 +48,8 @@ namespace Avalia.Urdal.API.Controllers
              IDBRepository<Translation> translationRepository,
             IAuthServices authServices,
             IDBRepository<InternalEquipmentChecklist> internalEquipmentChecklist,
-            IDBRepository<InternalEquipmentUsageHistory> internalEquipmentUsageHistory)
+            IDBRepository<InternalEquipmentUsageHistory> internalEquipmentUsageHistory,
+            IDBRepository<SystemCertificate> systemCertificateRepository)
         {
             _dBProcedureRepository = dBProcedureRepository;
             _authServices = authServices;
@@ -59,6 +61,7 @@ namespace Avalia.Urdal.API.Controllers
             _commonSettingsRepository = commonSettingsRepository;
             _internalEquipmentChecklist = internalEquipmentChecklist;
             _internalEquipmentUsageHistory = internalEquipmentUsageHistory;
+            _systemCertificateRepository = systemCertificateRepository;
         }
 
         [HttpGet]
@@ -354,6 +357,8 @@ namespace Avalia.Urdal.API.Controllers
             var usersList = await _userDBRepository.GetAllWithProjection<DTO_UserSimplifiedModel>();
             var commonSettings = await _commonSettingsRepository.GetSingle(x => x.Id > 0);
             if (commonSettings == null) commonSettings = new CommonSetting();
+            var systemCertificate = await _systemCertificateRepository.GetSingle(x => x.Id > 0);
+            if (systemCertificate == null) systemCertificate = new SystemCertificate();
             string tempDir = CommonHelper.GetTempFolderPath();
             string filePath = tempDir + "Internal_Equipments_Report_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
             FileInfo file = new FileInfo(filePath);
@@ -369,11 +374,11 @@ namespace Avalia.Urdal.API.Controllers
 
                 worksheet.Cells[$"C{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.certificateCategory", lang, translations); // "Certificate category";
                 worksheet.Cells[$"C{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"D{row}"].Value = commonSettings.CertificateCategory;
+                worksheet.Cells[$"D{row}"].Value = systemCertificate.CertificateCategory;
 
                 worksheet.Cells[$"E{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.certificateNr", lang, translations); // "Certificatenr";
                 worksheet.Cells[$"E{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"F{row}"].Value = commonSettings.CertificateNumber;
+                worksheet.Cells[$"F{row}"].Value = systemCertificate.CertificateNumber;
                 row++;
 
                 worksheet.Cells[$"A{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.companyNr", lang, translations); // "Companynr";
@@ -505,6 +510,13 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@nextVisitFrom", paginationRequest.From_Date != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.From_Date) : "1950-01-01 00:00:00");//take last 20 years if date is null
             parameters.Add("@nextVisitTo", paginationRequest.To_Date != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.To_Date) : "9999-01-01 00:00:00");//"9999-01-01 00:00:00"
             parameters.Add("@status", paginationRequest.Status);
+
+            var typeIds = string.Empty;
+            if (paginationRequest.Type_Ids != null && paginationRequest.Type_Ids.Count > 0)
+            {
+                typeIds = JsonConvert.SerializeObject(paginationRequest.Type_Ids);
+            }
+            parameters.Add("@typeIds", typeIds);
 
             var responsibleIds = string.Empty;
             if (paginationRequest.ResponsibleIds != null && paginationRequest.ResponsibleIds.Count > 0)

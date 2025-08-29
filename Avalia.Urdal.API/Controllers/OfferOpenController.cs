@@ -25,22 +25,28 @@ namespace Avalia.Urdal.API.Controllers
     public class OfferOpenController : ControllerBase
     {
         private readonly IAdminDBRepository<Tenant> _adminDBRepository;
+        private readonly IAdminDBRepository<SharePointCredential> _sharePointCredentialRepository;
         private readonly IConfiguration _configuration;
         private readonly IConnectionStringProvider _connectionStringProvider;
         private readonly IDBBackgroundActionsManager _backgroundActionsManager;
         private readonly ISmtpConfiguration _smtpConfiguration;
+        private readonly IGraphAPIConfiguration _graphAPIConfiguration;
         public OfferOpenController(
             IAdminDBRepository<Tenant> adminDBRepository,
+            IAdminDBRepository<SharePointCredential> sharePointCredentialRepository,
             IConfiguration configuration,
             IConnectionStringProvider connectionStringProvider,
             IDBBackgroundActionsManager backgroundActionsManager,
-            ISmtpConfiguration smtpConfiguration)
+            ISmtpConfiguration smtpConfiguration,
+            IGraphAPIConfiguration graphAPIConfiguration)
         {
             _configuration = configuration;
             _connectionStringProvider = connectionStringProvider;
             _backgroundActionsManager = backgroundActionsManager;
             _adminDBRepository = adminDBRepository;
+            _sharePointCredentialRepository = sharePointCredentialRepository;
             _smtpConfiguration = smtpConfiguration;
+            _graphAPIConfiguration = graphAPIConfiguration;
         }
 
         [HttpPost]
@@ -161,7 +167,7 @@ namespace Avalia.Urdal.API.Controllers
 
                 //add history
                 IDBRepository<OfferHistory> offersHistoryRepository = new DBRepository<OfferHistory>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
-                await addHistory(offersHistoryRepository, offerObj);
+                await addHistory(offersHistoryRepository, offerObj, null, null);
 
                 //notify the offer creater on acceptance
                 if (offerObj.Created_By != null)
@@ -199,20 +205,21 @@ namespace Avalia.Urdal.API.Controllers
                     return StatusCode(Constants.INVALID_TOKEN_STATUS_CODE);
                 }
 
-                int oldOfferStatus = offerObj.Status ?? 0;
-                int newOfferStatus = status;
-                if (oldOfferStatus != newOfferStatus)
-                {
-                    offerObj.StatusUpdatedOn = DateTime.Now;
-                }
+                // 25844 : No need to update status when accepted, declined. Just add to history
+                //int oldOfferStatus = offerObj.Status ?? 0;
+                //int newOfferStatus = status;
+                //if (oldOfferStatus != newOfferStatus)
+                //{
+                //offerObj.StatusUpdatedOn = DateTime.Now;
+                //}
 
-                offerObj.Status = status;
                 if (offerObj.Status == Constants.CUSTOMER_OFFER_STATUS_DECLINED) offerObj.DeclinedComments = model.DeclinedComments;
                 offerObj.IsUserActionSubmitted = true;
                 await offersRepository.Update(offerObj);
 
                 //add history
                 IDBRepository<OrderHistory> orderHistoryRepository = new DBRepository<OrderHistory>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
+                offerObj.Status = status; // 25844 : No need to update order status, just pass it to orderHistory
                 await addOrderHistory(orderHistoryRepository, offerObj);
 
                 //notify the offer creater on acceptance
@@ -299,6 +306,9 @@ namespace Avalia.Urdal.API.Controllers
 
                 var smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
 
+              //  ISharePointTokenServices _sharePointTokenServices = new SharePointTokenServices(tenant, _configuration, _connectionStringProvider, _backgroundActionsManager, _graphAPIConfiguration, _sharePointCredentialRepository);
+              //  IMailServices mailServices = new MailServices()
+
                 var mailId = await MailSender.SendMailByApiKey(_smtpConfiguration, smtpConfiguration.From, new System.Collections.Generic.List<string> { userObj.Email }, null, null, offerNumber, body, null);
             }
         }
@@ -330,6 +340,8 @@ namespace Avalia.Urdal.API.Controllers
             orderHistory.OrderId = obj.Id;
             orderHistory.Status = obj.Status;
             orderHistory.UpdatedOn = DateTime.Now;
+            orderHistory.UpdatedBy = null;
+            orderHistory.UpdatedByCustomerId = obj.CustomerId;
             if (!string.IsNullOrEmpty(receipents))
             {
                 orderHistory.Recipients = receipents;
@@ -354,6 +366,8 @@ namespace Avalia.Urdal.API.Controllers
             offerHistory.OfferId = obj.Id;
             offerHistory.Status = obj.Status;
             offerHistory.UpdatedOn = DateTime.Now;
+            offerHistory.UpdatedBy = null;
+            offerHistory.UpdatedByCustomerId = obj.Customer_Id;
             if (!string.IsNullOrEmpty(receipents))
             {
                 offerHistory.Recipients = receipents;

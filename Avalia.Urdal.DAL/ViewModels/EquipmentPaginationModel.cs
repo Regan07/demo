@@ -1,5 +1,6 @@
 ﻿using Avalia.Urdal.DAL.Models;
 using System;
+using System.Collections.Generic;
 
 namespace Avalia.Urdal.DAL.ViewModels
 {
@@ -55,8 +56,9 @@ namespace Avalia.Urdal.DAL.ViewModels
         public int? CustomerBookingId { get; set; }
         public int? LatestBookingStatus { get; set; }
         public string EquipmentAreaName { get; set; }
-        public string ServiceContractNumber { get; set; }
-        public string ServiceContractName { get; set; }
+        public string ServiceContractIds { get; set; }
+        public string Number { get; set; }
+        public List<ServiceContract> ServiceContracts { get; set; }
 
         //
         // public int Total { get; set; }

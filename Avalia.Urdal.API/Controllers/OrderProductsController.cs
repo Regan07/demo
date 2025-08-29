@@ -70,6 +70,7 @@ namespace Avalia.Urdal.API.Controllers
 
         private readonly IOrderProductServices _orderProductServices;
         private readonly IOrderOverviewServices _orderOverviewServices;
+        private readonly IMailServices _mailServices;
 
         public OrderProductsController(IDBRepository<OrderProduct> dBRepository,
             IDBRepository<Product> productRepository,
@@ -96,7 +97,8 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<DAL.Models.Translation> translationRepository,
             IDBProcedureRepository dBProcedureRepository,
             IOrderProductServices orderProductServices,
-            IOrderOverviewServices orderOverviewServices)
+            IOrderOverviewServices orderOverviewServices,
+            IMailServices mailServices)
         {
             _dBRepository = dBRepository;
             _productRepository = productRepository;
@@ -125,6 +127,7 @@ namespace Avalia.Urdal.API.Controllers
             _dBProcedureRepository = dBProcedureRepository;
             _orderProductServices = orderProductServices;
             _orderOverviewServices = orderOverviewServices;
+            _mailServices = mailServices;
         }
 
         [HttpGet]
@@ -705,7 +708,7 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
-            MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, $"{_configuration["SystemName"]} Ordrerapport", string.Empty, attachments);
+            await _mailServices.SendMail(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, $"{_configuration["SystemName"]} Ordrerapport", string.Empty, attachments);
             return true;
         }
 
@@ -744,10 +747,17 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
-            MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, $"{_configuration["SystemName"]} Ordrerapport", string.Empty, attachments);
+            await _mailServices.SendMail(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, $"{_configuration["SystemName"]} Ordrerapport", string.Empty, attachments);
             return true;
         }
 
+
+        [HttpPost]
+        [Route("check_if_available_stock_on_non_negatives/{order_id}")]
+        public async Task<List<NonNegativeProductInfo>> CheckIfNonNegativeProductExists(int order_id, [FromBody] List<int> ids)
+        {
+            return await _orderProductServices.CheckIfAnyNonNegativeStockAvailable(order_id, ids);
+        }
 
         [HttpPost]
         [Route("share_report_for_locations_with_zero_stock")]
@@ -781,7 +791,7 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
-            MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, $"{_configuration["SystemName"]} Lokasjoner uten beholdning rapport", string.Empty, attachments);
+            await _mailServices.SendMail(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, $"{_configuration["SystemName"]} Lokasjoner uten beholdning rapport", string.Empty, attachments);
             return true;
         }
 
@@ -796,9 +806,44 @@ namespace Avalia.Urdal.API.Controllers
             result.Orders = new List<OrderOverviewReportOrder>();
 
             var getAllOrders = await _orderRepository.GetAllWithProjection<DTO_OrderSimplifiedModelWithParticipantsAndSharePointId>();
-            var orderOverviewItems = await _orderOverviewRepository.GetMultiple(x => (x.Entry_Type == 0 || x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT
-                || x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_DRAINFILL)
-                && (x.PackageId == null || x.PackageId == 0) && (x.MainPackageId == null || x.MainPackageId == 0) && (x.Parent_Row == null || x.Parent_Row == 0));
+
+            IEnumerable<DTO_OrderOverviewForProductUsage> orderOverviewItems = new List<DTO_OrderOverviewForProductUsage>();
+
+            if (request.Start != null && request.End != null)
+            {
+                orderOverviewItems = await _orderOverviewRepository.GetMultipleWithProjection<DTO_OrderOverviewForProductUsage>(
+                    x => (x.Entry_Type == 0 ||
+                          x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT ||
+                          x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_DRAINFILL)
+                         && x.Created_On != null
+                         && x.Created_On >= request.Start
+                         && x.Created_On <= request.End);
+            }
+            else if (request.Start != null)
+            {
+                orderOverviewItems = await _orderOverviewRepository.GetMultipleWithProjection<DTO_OrderOverviewForProductUsage>(
+                    x => (x.Entry_Type == 0 ||
+                          x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT ||
+                          x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_DRAINFILL)
+                         && x.Created_On != null
+                         && x.Created_On >= request.Start);
+            }
+            else if (request.End != null)
+            {
+                orderOverviewItems = await _orderOverviewRepository.GetMultipleWithProjection<DTO_OrderOverviewForProductUsage>(
+                    x => (x.Entry_Type == 0 ||
+                          x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT ||
+                          x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_DRAINFILL)
+                         && x.Created_On != null
+                         && x.Created_On <= request.End);
+            }
+            else
+            {
+                orderOverviewItems = await _orderOverviewRepository.GetMultipleWithProjection<DTO_OrderOverviewForProductUsage>(
+                    x => (x.Entry_Type == 0 ||
+                          x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT ||
+                          x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_DRAINFILL));
+            }
             orderOverviewItems = orderOverviewItems.OrderBy(x => x.Order_Index);
             if (request != null)
             {
@@ -829,16 +874,6 @@ namespace Avalia.Urdal.API.Controllers
                     var departmentOrders = getAllOrders.Where(x => request.DepartmentIds.Contains(x.DepartmentId ?? 0));
                     var orderIds = departmentOrders.Select(x => x.Id);
                     orderOverviewItems = orderOverviewItems.Where(x => orderIds.Contains(x.Order_Id)).ToList();
-                }
-
-                if (request.Start != null)
-                {
-                    orderOverviewItems = orderOverviewItems.Where(x => x.Created_On != null && x.Created_On >= request.Start).ToList();
-                }
-
-                if (request.End != null)
-                {
-                    orderOverviewItems = orderOverviewItems.Where(x => x.Created_On != null && x.Created_On <= request.End).ToList();
                 }
             }
 

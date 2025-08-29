@@ -11,4 +11,11 @@ namespace Avalia.Urdal.BLL.Models
         public int ModuleId { get; set; }
         public int RecordId { get; set; }
     }
+
+    public class ModuleRecordInfo
+    {
+        public string ModuleName { get; set; }
+        public string RecordInfo { get; set; }
+        public int RecordId { get; set; }
+    }
 }

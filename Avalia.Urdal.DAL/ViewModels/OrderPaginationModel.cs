@@ -8,6 +8,8 @@ namespace Avalia.Urdal.DAL.ViewModels
     public class OrderPaginationModel : Order
     {
         public string CustomerName { get; set; }
+        public string Contact_FirstName { get; set; }
+        public string Contact_LastName { get; set; }
         public string ProjectLead_Name { get; set; }
         public string ProjectLead_DepartmentIds { get; set; }
         public string ResponsibleName { get; set; }
@@ -18,6 +20,7 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string Status_Color { get; set; }
         public string Status_IsInternal { get; set; }
         public string Participant_Name { get; set; }
+        public string OurReference_Name { get; set; }
         public string ProjectAddress_Info { get; set; }
         public string Buildings { get; set; }
         public bool IsActive { get; set; }
@@ -50,6 +53,7 @@ namespace Avalia.Urdal.DAL.ViewModels
         public decimal? Total_DG { get; set; }
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? Total_Cost { get; set; }
+        public decimal? Total_Invoiced_Cost { get; set; }
 
         public int? Total { get; set; }
         public bool OrderHasIncompleteChecklists { get; set; }
@@ -66,6 +70,13 @@ namespace Avalia.Urdal.DAL.ViewModels
         public int? CustomerBookingId { get; set; }
         public int? LatestBookingStatus { get; set; }
         public int? BookingSentConfirmation { get; set; }
+        public string Currency { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public decimal? Total_ExVAT_NOK { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public decimal? Total_InclVAT_NOK { get; set; }
     }
 
     public class OrderPaginationModelWithCompleted : OrderPaginationModel

@@ -18,6 +18,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
+using Avalia.Urdal.API.Services;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -67,13 +68,16 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
-        public async Task<ActionResult<ProductionOrderChecklist>> PostAsync(ProductionOrderChecklist obj,
+        public async Task<ActionResult<ProductionOrderChecklist>> Post(ProductionOrderChecklist obj,
+            [FromServices] IUserAccessService userAccessServices,
              [FromServices] IAuthServices authServices)
         {
+            var userId = authServices.GetUserId();
             obj.Created_On = DateTime.UtcNow;
-            obj.Created_By = authServices.GetUserId();
+            obj.Created_By = userId;
             obj.Updated_On = DateTime.UtcNow;
-            obj.Updated_By = authServices.GetUserId();
+            obj.Updated_By = userId;
+            obj.Created_By_CertificateNumber = await userAccessServices.GetUserCertificateNumber(userId);
             var newObj = await _dBRepository.Add(obj);
             return newObj;
         }
