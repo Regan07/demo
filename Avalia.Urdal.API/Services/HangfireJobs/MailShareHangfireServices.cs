@@ -225,7 +225,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 }
             }
 
-            footerText = replaceFooterPlaceholders(footerText, generalSetting, lang, translations);
+            footerText = await replaceFooterPlaceholders(footerText, generalSetting, lang, translations, orderObj, orderConfirmationFooterFileName, tenant);
 
             /*Adding Terms content header part*/
             var orderConfirmationHeaderFileName = "orderHeader.txt";
@@ -427,7 +427,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             return resultModel;
         }
 
-        public string replaceFooterPlaceholders(string footerText, CommonSetting generalSetting, string lang, IEnumerable<DAL.Models.Translation> translations)
+        public async Task<string> replaceFooterPlaceholders(string footerText, CommonSetting generalSetting, string lang, IEnumerable<DAL.Models.Translation> translations, Order order, string footerFileName, Tenant tenant)
         {
             string powerMecFooterInfo = TranslationHelper.GetTextByTranslationKey("message.invoice.powermecFooterWebsiteInfo", lang, translations);
             string powerMecOrderThankInfo = TranslationHelper.GetTextByTranslationKey("message.invoice.powermecShippingInfo", lang, translations);
@@ -456,6 +456,17 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             footerText = footerText.Replace("{{lang_emailLabel}}", TranslationHelper.GetTextByTranslationKey("message.invoicePdf.emailLabel", lang, translations));
             footerText = footerText.Replace("{{lang_page}}", TranslationHelper.GetTextByTranslationKey("message.invoicePdf.page", lang, translations));
 
+            // Handle Norflo currency-specific account numbers
+            if (footerFileName == "NorfloConfirmationReportFooterTemplate.txt" && order != null)
+            {
+                IDBRepository<CurrencyList> currencyListRepository = new DBRepository<CurrencyList>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                
+                // Get currency-specific account number HTML
+                string currencyAccountHtml = await NorfloAccountHelper.GetCurrencySpecificAccountNumber(order.InvoiceCurrencyId, currencyListRepository);
+                
+                // Replace the hardcoded account number lines with currency-specific ones
+                footerText = footerText.Replace("{{norflo_account_numbers}}", currencyAccountHtml);
+            }
 
             return footerText;
         }
@@ -463,29 +474,29 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
         private async Task<string> replaceHeaderDataForNorflo(string headerString, string lang, IEnumerable<DAL.Models.Translation> translations, Order order, int packingListId, CommonSetting commonSetting, Tenant tenant)
         {
             // Replace translations - matching the template placeholders
-            headerString = headerString.Replace("{{lang_deliveryAddress}}", TranslationHelper.GetTextByTranslationKey("message.order.deliveryAddress", lang, translations));
+            headerString = headerString.Replace("{{lang_deliveryAddress}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.deliveryAddress", lang, translations));
             headerString = headerString.Replace("{{lang_delivery}}", TranslationHelper.GetTextByTranslationKey("message.order.delivery", lang, translations));
-            headerString = headerString.Replace("{{lang_offer_offer}}", TranslationHelper.GetTextByTranslationKey("message.offer.offer", lang, translations));
-            headerString = headerString.Replace("{{lang_confirmationReport_offerNumber}}", TranslationHelper.GetTextByTranslationKey("message.confirmationReport.offerNumber", lang, translations));
-            headerString = headerString.Replace("{{lang_confirmationReport_offerDate}}", TranslationHelper.GetTextByTranslationKey("message.confirmationReport.offerDate", lang, translations));
-            headerString = headerString.Replace("{{lang_unimicro_customerNumber}}", TranslationHelper.GetTextByTranslationKey("message.unimicro.customerNumber", lang, translations));
+            headerString = headerString.Replace("{{lang_offer_offer}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.offer", lang, translations));
+            headerString = headerString.Replace("{{lang_confirmationReport_offerNumber}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.offerNo", lang, translations));
+            headerString = headerString.Replace("{{lang_confirmationReport_offerDate}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.date", lang, translations));
+            headerString = headerString.Replace("{{lang_unimicro_customerNumber}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.customerNo", lang, translations));
             headerString = headerString.Replace("{{lang_theirRef}}", TranslationHelper.GetTextByTranslationKey("message.norflo.theirRef", lang, translations));
-            headerString = headerString.Replace("{{lang_ourReference}}", TranslationHelper.GetTextByTranslationKey("message.invoice.ourReference", lang, translations));
-            headerString = headerString.Replace("{{lang_confirmationReport_deliveryTerms}}", TranslationHelper.GetTextByTranslationKey("message.confirmationReport.deliveryTerms", lang, translations));
+            headerString = headerString.Replace("{{lang_ourReference}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.ourRef", lang, translations));
+            headerString = headerString.Replace("{{lang_confirmationReport_deliveryTerms}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.deliveryTerms", lang, translations));
 
             // Additional translations for order header template
             headerString = headerString.Replace("{{lang_norflo_projectId}}", TranslationHelper.GetTextByTranslationKey("message.norflo.projectId", lang, translations));
-            headerString = headerString.Replace("{{lang_confirmationReport_orderConfirmation}}", TranslationHelper.GetTextByTranslationKey("message.confirmationReport.orderConfirmation", lang, translations));
-            headerString = headerString.Replace("{{lang_order_orderNumber}}", TranslationHelper.GetTextByTranslationKey("message.order.orderNumber", lang, translations));
-            headerString = headerString.Replace("{{lang_whOrder_orderDate}}", TranslationHelper.GetTextByTranslationKey("message.whOrder.orderDate", lang, translations));
+            headerString = headerString.Replace("{{lang_confirmationReport_orderConfirmation}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.order", lang, translations));
+            headerString = headerString.Replace("{{lang_order_orderNumber}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.orderNo", lang, translations));
+            headerString = headerString.Replace("{{lang_whOrder_orderDate}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.date", lang, translations));
             headerString = headerString.Replace("{{lang_norflo_otherRef}}", TranslationHelper.GetTextByTranslationKey("message.norflo.otherRef", lang, translations));
 
             // Additional translations for packing header template
             headerString = headerString.Replace("{{lang_norflo_packingDetails}}", TranslationHelper.GetTextByTranslationKey("message.norflo.packingDetails", lang, translations));
-            headerString = headerString.Replace("{{lang_invoice_deliveryNote}}", TranslationHelper.GetTextByTranslationKey("message.invoice.deliveryNote", lang, translations));
+            headerString = headerString.Replace("{{lang_invoice_deliveryNote}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.deliveryNote", lang, translations));
             headerString = headerString.Replace("{{lang_norflo_number}}", TranslationHelper.GetTextByTranslationKey("message.norflo.number", lang, translations));
-            headerString = headerString.Replace("{{lang_invoice_shipDate}}", TranslationHelper.GetTextByTranslationKey("message.invoice.shipDate", lang, translations));
-            headerString = headerString.Replace("{{lang_invoice_yourReference}}", TranslationHelper.GetTextByTranslationKey("message.invoice.yourReference", lang, translations));
+            headerString = headerString.Replace("{{lang_invoice_shipDate}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.shippingDate", lang, translations));
+            headerString = headerString.Replace("{{lang_invoice_yourReference}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.yourRef", lang, translations));
             headerString = headerString.Replace("{{lang_norflo_attention}}", TranslationHelper.GetTextByTranslationKey("message.norflo.attention", lang, translations));
 
             // Replace company/settings data - fix the logo placeholder name

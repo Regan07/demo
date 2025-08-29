@@ -988,6 +988,78 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
                 }
+                else if (invoiceFileType == Constants.INVOICE_PDF_TEMPLATE_NORFLO)
+                {
+                    foreach (var head in headers)
+                    {
+                        switch (head.Value)
+                        {
+                            case "Number":
+                                head.Text = "P/N";
+                                break;
+                            case "Description":
+                                DAL.Models.Translation translatedKey = null;
+                                translatedKey = allTranslations.ToList().Find(x => x.SectionKey == "norfloReport" && x.Key == "description");
+                                if (translatedKey != null)
+                                {
+                                    string langText = $"{locale}_Value";
+                                    PropertyInfo propertyInfo = translatedKey.GetType().GetProperty(langText);
+                                    object propertyValue = propertyInfo.GetValue(translatedKey);
+
+                                    head.Text = (string)propertyValue;
+                                }
+                                break;
+                            case "Qty":
+                                DAL.Models.Translation translatedKey2 = null;
+                                translatedKey2 = allTranslations.ToList().Find(x => x.SectionKey == "norfloReport" && x.Key == "qty");
+                                if (translatedKey2 != null)
+                                {
+                                    string langText = $"{locale}_Value";
+                                    PropertyInfo propertyInfo = translatedKey2.GetType().GetProperty(langText);
+                                    object propertyValue = propertyInfo.GetValue(translatedKey2);
+
+                                    head.Text = (string)propertyValue;
+                                }
+                                break;
+                            case "ProductUnitName":
+                                DAL.Models.Translation translatedKey3 = null;
+                                translatedKey3 = allTranslations.ToList().Find(x => x.SectionKey == "norfloReport" && x.Key == "unit");
+                                if (translatedKey3 != null)
+                                {
+                                    string langText = $"{locale}_Value";
+                                    PropertyInfo propertyInfo = translatedKey3.GetType().GetProperty(langText);
+                                    object propertyValue = propertyInfo.GetValue(translatedKey3);
+
+                                    head.Text = (string)propertyValue;
+                                }
+                                break;
+                            case "Base_Price":
+
+                                DAL.Models.Translation translatedKey4 = null;
+                                translatedKey4 = allTranslations.ToList().Find(x => x.SectionKey == "norfloReport" && x.Key == "unitPrice");
+                                if (translatedKey4 != null)
+                                {
+                                    string langText = $"{locale}_Value";
+                                    PropertyInfo propertyInfo = translatedKey4.GetType().GetProperty(langText);
+                                    object propertyValue = propertyInfo.GetValue(translatedKey4);
+
+                                    head.Text = (string)propertyValue;
+                                }
+                                break;
+                            case "Sum_Ex_Vat":
+                                var translatedKey1 = allTranslations.ToList().Find(x => x.SectionKey == "norfloReport" && x.Key == "totalPrice");
+                                if (translatedKey1 != null)
+                                {
+                                    string langText = $"{locale}_Value";
+                                    PropertyInfo propertyInfo = translatedKey1.GetType().GetProperty(langText);
+                                    object propertyValue = propertyInfo.GetValue(translatedKey1);
+
+                                    head.Text = (string)propertyValue;
+                                }
+                                break;
+                        }
+                    }
+                }
                 string base64Content = string.Empty;
                 if (invoiceFileType == Constants.INVOICE_PDF_TEMPLATE_DEFAULT)
                 {
@@ -1246,6 +1318,15 @@ namespace Avalia.Urdal.API.Services
             if (invoiceObj.Type == Constants.INVOICE_TYPE_CREDITNOTE || invoiceObj.Type == Constants.INVOICE_TYPE_VIPPS_CREDITNOTE)
             {
                 invoiceOrCrediteNoteLbl = (invoicePdfHeaderTranslations != null && invoicePdfHeaderTranslations.creditNote != null) ? invoicePdfHeaderTranslations.creditNote : "Kreditnota";
+            }
+
+            if (Invoice_Pdf_Template_File_Id == Constants.INVOICE_PDF_TEMPLATE_NORFLO)
+            {
+                invoiceOrCrediteNoteLbl = "Invoice";
+                if (invoiceObj.Type == Constants.INVOICE_TYPE_CREDITNOTE || invoiceObj.Type == Constants.INVOICE_TYPE_VIPPS_CREDITNOTE)
+                {
+                  invoiceOrCrediteNoteLbl = "Creditnote";
+                }
             }
 
             string invoice_title_class = isReminderInvoice ? "reduced_title_font_size" : string.Empty;
@@ -1557,9 +1638,15 @@ namespace Avalia.Urdal.API.Services
             footerText = footerText.Replace("{{lang_mvano}}", (invoicePdfFooterTranslations != null && invoicePdfFooterTranslations.vatnr != null) ? invoicePdfFooterTranslations.vatnr : "VAT-No");
             footerText = footerText.Replace("{{lang_mvano2}}", (invoicePdfFooterTranslations != null && invoicePdfFooterTranslations.vatnr2 != null) ? invoicePdfFooterTranslations.vatnr2 : "VAT-No");
 
+            // Handle currency-specific account numbers for Norflo template
+            if (Invoice_Pdf_Template_File_Id == Constants.INVOICE_PDF_TEMPLATE_NORFLO)
+            {
+                var currencySpecificAccountNumber = await NorfloAccountHelper.GetCurrencySpecificAccountNumber(invoiceObj?.InvoiceCurrencyId, _currencyListRepository);
+                footerText = footerText.Replace("{{norflo_account_numbers}}", currencySpecificAccountNumber);
+            }
+
             return footerText;
         }
-
 
         public InvoiceTotalValues CalculateTotalValues(Invoice invoiceObj, List<InvoiceItem> invoiceItems)
         {
@@ -1821,6 +1908,10 @@ namespace Avalia.Urdal.API.Services
             translations.Add(new InvoiceReportTranslatons() { Property = "shippingsubtext", SectionKey = "invoicePdf", Key = "shippingsubtext" });
             translations.Add(new InvoiceReportTranslatons() { Property = "originalInvoiceNo", SectionKey = "invoicePdf", Key = "originalInvoiceNo" });
             translations.Add(new InvoiceReportTranslatons() { Property = "currency", SectionKey = "product", Key = "currency" });
+            translations.Add(new InvoiceReportTranslatons() { Property = "norfloSubTotal", SectionKey = "norflo", Key = "subTotal" });
+            translations.Add(new InvoiceReportTranslatons() { Property = "norfloTotal", SectionKey = "norfloReport", Key = "total" });
+            translations.Add(new InvoiceReportTranslatons() { Property = "norfloVAT", SectionKey = "norfloReport", Key = "vat" });
+            translations.Add(new InvoiceReportTranslatons() { Property = "norfloRounding", SectionKey = "norfloReport", Key = "rounding" });
 
             dynamic expando = new ExpandoObject();
             var translationValues = (IDictionary<string, object>)expando;
@@ -6989,19 +7080,19 @@ namespace Avalia.Urdal.API.Services
                               <table class='table table-borderless pull-right table-sm'>
                                 <tbody>
                                   <tr>
-                                    <td class='text-right'>" + translation.sumExclMva + @"</td>
+                                    <td class='text-right'>" + translation.norfloSubTotal + @"</td>
                                     <td style='padding: 5px;' class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(sumExVat, true) + " " + payload.CurrencyName + @"</td>
                                   </tr>
                                   <tr>
-                                    <td class='text-right'>" + translation.sumMva + @"</td>
+                                    <td class='text-right'>" + translation.norfloVAT + @"</td>
                                     <td style='padding: 5px;' class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(sumMva, true) + " " + payload.CurrencyName + @"</td>
                                   </tr>
                                   <tr>
-                                    <td class='text-right'>" + translation.rounding + @"</td>
+                                    <td class='text-right'>" + translation.norfloRounding + @"</td>
                                     <td style='padding: 5px;' class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(roundValue, true) + " " + payload.CurrencyName + @"</td>
                                   </tr>
                                   <tr>
-                                    <td class='text-right'><strong>" + translation.totalPay + @"</strong></td>
+                                    <td class='text-right'><strong>" + translation.norfloTotal + @"</strong></td>
                                     <td style='padding: 5px;' class='text-right'><strong>" + CommonHelper.FormatNumberToNorwegianFormat(totalSumRoundedValue, true) + " " + payload.CurrencyName + @"</strong></td>
                                   </tr>
                                   <tr>
@@ -9606,17 +9697,17 @@ namespace Avalia.Urdal.API.Services
                 if (payload.OrderObj == null) payload.OrderObj = new Order();
 
                 // Replace translations - matching the template placeholders
-                headerString = headerString.Replace("{{lang_deliveryAddress}}", TranslationHelper.GetTextByTranslationKey("message.order.deliveryAddress", locale, allTranslations));
+                headerString = headerString.Replace("{{lang_deliveryAddress}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.deliveryAddress", locale, allTranslations));
                 headerString = headerString.Replace("{{lang_norflo_packingDetails}}", TranslationHelper.GetTextByTranslationKey("message.norflo.packingDetails", locale, allTranslations));
-                headerString = headerString.Replace("{{lang_order_orderNumber}}", TranslationHelper.GetTextByTranslationKey("message.order.orderNumber", locale, allTranslations));
-                headerString = headerString.Replace("{{lang_invoiced_date}}", TranslationHelper.GetTextByTranslationKey("message.invoice.invoicedDate", locale, allTranslations));
-                headerString = headerString.Replace("{{lang_whOrder_deliveryDate}}", TranslationHelper.GetTextByTranslationKey("message.whOrder.deliveryDate", locale, allTranslations));
-                headerString = headerString.Replace("{{lang_unimicro_customerNumber}}", TranslationHelper.GetTextByTranslationKey("message.unimicro.customerNumber", locale, allTranslations));
-                headerString = headerString.Replace("{{lang_ourReference}}", TranslationHelper.GetTextByTranslationKey("message.invoice.ourReference", locale, allTranslations));
+                headerString = headerString.Replace("{{lang_order_orderNumber}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.orderNo", locale, allTranslations));
+                headerString = headerString.Replace("{{lang_invoiced_date}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.date", locale, allTranslations));
+                headerString = headerString.Replace("{{lang_whOrder_deliveryDate}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.deliveryDate", locale, allTranslations));
+                headerString = headerString.Replace("{{lang_unimicro_customerNumber}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.customerNo", locale, allTranslations));
+                headerString = headerString.Replace("{{lang_ourReference}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.ourRef", locale, allTranslations));
                 headerString = headerString.Replace("{{lang_norflo_otherRef}}", TranslationHelper.GetTextByTranslationKey("message.norflo.otherRef", locale, allTranslations));
                 headerString = headerString.Replace("{{lang_norflo_attention}}", TranslationHelper.GetTextByTranslationKey("message.norflo.attention", locale, allTranslations));
-                headerString = headerString.Replace("{{lang_confirmationReport_deliveryTerms}}", TranslationHelper.GetTextByTranslationKey("message.confirmationReport.deliveryTerms", locale, allTranslations));
-                headerString = headerString.Replace("{{lang_confirmationReport_offerNumber}}", TranslationHelper.GetTextByTranslationKey("message.confirmationReport.offerNumber", locale, allTranslations));
+                headerString = headerString.Replace("{{lang_confirmationReport_deliveryTerms}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.deliveryTerms", locale, allTranslations));
+                headerString = headerString.Replace("{{lang_confirmationReport_offerNumber}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.offerNo", locale, allTranslations));
 
                 // Replace company/settings data
                 headerString = headerString.Replace("{{Report_Logo}}", commonSettingForInvoiceRendering?.Report_Logo ?? "");

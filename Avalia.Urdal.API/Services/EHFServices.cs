@@ -243,8 +243,9 @@ namespace Avalia.Urdal.API.Services
                 }
 
                 string combinedNotes = string.Join("\n", notes);
-                var noteElement = notes.Any()
-                    ? new XElement(cbcXmlns + "Note", CommonHelper.StripHTML(combinedNotes))
+                var finalNoteContent = CommonHelper.StripHTML(combinedNotes);
+                var noteElement = !string.IsNullOrWhiteSpace(finalNoteContent)
+                    ? new XElement(cbcXmlns + "Note", finalNoteContent)
                     : null;
 
                 string xmlFile = Path.Combine(xmlFilePath, ehfFileName);

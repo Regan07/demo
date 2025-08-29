@@ -31,7 +31,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IAdminDBRepository<Tenant> _tenantsRepository;
         private readonly IDBRepository<CheckList> _checklistsRepository;
         private readonly IDBRepository<ChecklistApiSetting> _checklistApiSettingRepository;
-    private static readonly HttpClient _httpClient = new HttpClient();
+        private static readonly HttpClient _httpClient = new HttpClient();
 
         public ChecklistApiServices(
             IConfiguration configuration,

@@ -600,7 +600,8 @@ namespace Avalia.Urdal.API.Services
                     }
                     finally
                     {
-                        ArrayPool<byte>.Shared.Return(buffer);
+                        // Return buffer to pool and clear its contents to allow earlier GC reclamation of referenced data (at minor CPU cost)
+                        ArrayPool<byte>.Shared.Return(buffer, clearArray: true);
                     }
                 }
 
