@@ -6589,6 +6589,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? SaleAccountVoucherTypeForCreditNote { get; set; }
         public virtual int? RoundingValueVoucherType { get; set; }
         public virtual string RoundingValueAccountCode { get; set; }
+        public virtual bool? CreateOrdersInsteadOfInvoices { get; set; }
+        public virtual int? StatusToSyncFinancialData { get; set; }
     }
 
     /// <summary>
@@ -9228,6 +9230,9 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int OrderNumber { get; set; }
         public virtual string Tripletex_Project_Id { get; set; }
         public virtual string Tripletex_Project_Url { get; set; }
+        public int? Duett_Order_Id { get; set; }
+        public string Duett_Order_Reference { get; set; }
+        public string Duett_Status { get; set; }
         public virtual DateTime? CreatedAt { get; set; }
         public virtual DateTime? UpdatedAt { get; set; }
     }

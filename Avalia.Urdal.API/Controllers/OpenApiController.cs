@@ -832,7 +832,7 @@ namespace Avalia.Urdal.API.Controllers
             string orgNumber)
         {
             // First check offline repository
-            var offlineRecord = peppolOfflineRepository.GetSingle(x => x.OrganizationNumber == orgNumber);
+            var offlineRecord = await peppolOfflineRepository.GetSingle(x => x.OrganizationNumber == orgNumber);
             if (offlineRecord != null)
             {
                 // Construct response from offline data matching PeppolLookupMatch format
