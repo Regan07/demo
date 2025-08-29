@@ -20,6 +20,7 @@ using AttachmentItem = Avalia.Urdal.BLL.Models.AttachmentItem;
 using Attachment = System.Net.Mail.Attachment;
 using MimeKit;
 using System.Text;
+using System.Buffers;
 
 namespace Avalia.Urdal.API.Helpers
 {
@@ -277,11 +278,8 @@ namespace Avalia.Urdal.API.Helpers
                         AttachmentItem attachmentItem = new AttachmentItem();
                         attachmentItem.filename = item.OriginalFileName;
                         attachmentItem.mimetype = MimeTypeMap.GetMimeType(Path.GetExtension(item.PhysicalPath));
-                        // Read file contents into a byte array
-                        byte[] fileBytes = await System.IO.File.ReadAllBytesAsync(item.PhysicalPath);
-
-                        // Convert byte array to Base64 string
-                        attachmentItem.fileblob = Convert.ToBase64String(fileBytes);
+                        // Stream file and build Base64 without loading entire file into a single byte[]
+                        attachmentItem.fileblob = await StreamFileAsBase64Async(item.PhysicalPath, CancellationToken.None);
                         newMail.attachments.Add(attachmentItem);
                     }
                 }
@@ -418,6 +416,69 @@ namespace Avalia.Urdal.API.Helpers
                 default:
                     return string.Empty;
             }
+        }
+
+        private static async Task<string> StreamFileAsBase64Async(string path, CancellationToken cancellationToken)
+        {
+            // Incremental Base64 encoding without loading whole file. Avoids large transient byte[] allocations.
+            const int bufferSize = 64 * 1024; // 64KB
+            var sb = new StringBuilder();
+            byte[] rented = ArrayPool<byte>.Shared.Rent(bufferSize);
+            int carryLen = 0; // leftover bytes count (1 or 2)
+            // Use 3-byte carry buffer to safely merge with next read and encode full 3-byte blocks
+            byte[] carry = new byte[3];
+            try
+            {
+                using (var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, bufferSize, FileOptions.Asynchronous | FileOptions.SequentialScan))
+                {
+                    while (true)
+                    {
+                        int read = await fs.ReadAsync(rented, 0, rented.Length, cancellationToken).ConfigureAwait(false);
+                        if (read == 0) break;
+
+                        int offset = 0;
+                        if (carryLen > 0)
+                        {
+                            int needed = 3 - carryLen;
+                            int toCopy = Math.Min(needed, read);
+                            Buffer.BlockCopy(rented, 0, carry, carryLen, toCopy);
+                            carryLen += toCopy;
+                            offset += toCopy;
+                            if (carryLen == 3)
+                            {
+                                sb.Append(Convert.ToBase64String(carry, 0, 3));
+                                carryLen = 0;
+                            }
+                        }
+
+                        int remaining = read - offset;
+                        int aligned = remaining - (remaining % 3);
+                        if (aligned > 0)
+                        {
+                            sb.Append(Convert.ToBase64String(rented, offset, aligned));
+                            offset += aligned;
+                            remaining = read - offset;
+                        }
+                        if (remaining > 0)
+                        {
+                            for (int i = 0; i < remaining; i++)
+                                carry[i] = rented[offset + i];
+                            carryLen = remaining;
+                        }
+                    }
+                }
+                if (carryLen > 0)
+                {
+                    sb.Append(Convert.ToBase64String(carry, 0, carryLen));
+                }
+            }
+            finally
+            {
+                // Explicitly clear to reduce potential data retention in pooled buffer
+                Array.Clear(rented, 0, rented.Length);
+                ArrayPool<byte>.Shared.Return(rented, clearArray: false);
+            }
+            return sb.ToString();
         }
 
         private static string ProcessChildren(HtmlNode node)
