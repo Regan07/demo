@@ -57,8 +57,6 @@
                 <p style="margin: 0">{{payload_customer_address_address1}}</p>
                 <p style="margin: 0">{{payload_customer_address_address2}}</p>
                 <p style="margin: 0">{{payload_customer_address_postcode}} {{payload_customer_address_city}} {{payload_customer_address_country}}</p>
-                <span>PH: {{payload_customer_phone_dialcode}} {{payload_customer_phone}}</span><br>
-                <span>VAT no: {{payload_customer_organizationnumber}}</span><br>
               </div>
             </div>
             <div class="col-xs-6">
@@ -151,7 +149,7 @@
                   <span style="float: right">:</span>
                   {{lang_confirmationReport_deliveryTerms}}
                 </th>
-                <td width="60%" class="text-left pl-3">{{payload_deliveryterm}}</td>
+                <td width="60%" class="text-left pl-3">{{payload_deliverytermname}}</td>
               </tr>
               <tr>
                 <th width="40%" class="dashed-border">

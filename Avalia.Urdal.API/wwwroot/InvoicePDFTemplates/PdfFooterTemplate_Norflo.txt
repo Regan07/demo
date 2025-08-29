@@ -33,8 +33,7 @@
         <div style="text-align: center;">
         	<p style="margin-bottom: 3px">NORFLO AS - Moseidveien 13 - 4033 Stavanger - Norge - 985901465MVA Foretaksregisteret</p>
           <p style="margin: 0px">Phone: +47 51 60 56 30 - E-mail: post@norflo.no - Invoice: norflo@faktura.poweroffice.net - Web: www.norflo.no</p>
-          <p style="margin: 0px">Konto nr. NOK: NO24 9686 10 29260 - USD: NO51 8396 04 49560</p>
-          <p style="margin: 0px">Konto nr. Euro: NO76 8396 04 69480 - GBP: NO20 8396 04 34598</p>
+          {{norflo_account_numbers}}
         </div>
          <div style="text-align: center;margin-top: 3px;">
 			        <b class="page"></b> <b>of</b> <b class="topage"></b>
