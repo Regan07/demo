@@ -655,7 +655,7 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             Type type = typeof(T);
-            PropertyInfo[] properties = type.GetProperties();
+            PropertyInfo[] properties = Avalia.Urdal.DAL.Infrastructure.TypeMetadataCache.GetProperties(type);
 
             foreach (PropertyInfo property in properties)
             {

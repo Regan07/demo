@@ -357,18 +357,18 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
 
         private object MergeWithId(object baseObj, string id)
         {
-            var baseDict = baseObj.GetType()
-                .GetProperties()
-                .ToDictionary(p => p.Name, p => p.GetValue(baseObj));
-
-            baseDict["id"] = id;
+            var type = baseObj.GetType();
+            var props = Avalia.Urdal.DAL.Infrastructure.TypeMetadataCache.GetProperties(type);
 
             var expando = new System.Dynamic.ExpandoObject();
             var expandoDict = (IDictionary<string, object>)expando;
 
-            foreach (var kv in baseDict)
-                expandoDict[kv.Key] = kv.Value;
+            foreach (var p in props)
+            {
+                expandoDict[p.Name] = p.GetValue(baseObj);
+            }
 
+            expandoDict["id"] = id;
             return expando;
         }
 
