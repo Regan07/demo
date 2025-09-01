@@ -40,10 +40,12 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IAdminDBRepository<Tenant> _adminRepository;
         private readonly IMailGraphServices _mailGraphServices;
         private readonly IDBRepository<MailSentHistory> _mailSentHistoryRepository;
+    private readonly IDBRepository<Customer> _customerRepository;
 
         public Mail365Controller(IAuthServices authServices, IMailServices mailServices, ISmtpMailboxServices smtpMailboxServices,
             IDBRepository<User> userRepository, ITicketMailServices ticketMailServices, ISharePointGraphServices sharePointGraphServices,
-            IAdminDBRepository<Tenant> adminRepository, IMailGraphServices mailGraphServices, IDBRepository<MailSentHistory> mailSentHistoryRepository)
+            IAdminDBRepository<Tenant> adminRepository, IMailGraphServices mailGraphServices, IDBRepository<MailSentHistory> mailSentHistoryRepository,
+            IDBRepository<Customer> customerRepository)
         {
             _authServices = authServices;
             _mailServices = mailServices;
@@ -54,6 +56,7 @@ namespace Avalia.Urdal.API.Controllers
             _adminRepository = adminRepository;
             _mailGraphServices = mailGraphServices;
             _mailSentHistoryRepository = mailSentHistoryRepository;
+            _customerRepository = customerRepository;
         }
 
         /// <summary>
@@ -90,9 +93,49 @@ namespace Avalia.Urdal.API.Controllers
                 if (page < 1) page = 1;
                 if (pageSize < 1 || pageSize > 100) pageSize = 25;
 
-                // Get all mail history records for the module and record
-                var allMailHistory = await _mailSentHistoryRepository.GetMultiple(x => 
-                    x.ModuleId == moduleId && x.RecordId == recordId);
+                // Build base predicate; enhance for CUSTOMER to also match recipient emails
+                IEnumerable<MailSentHistory> allMailHistory;
+                if (moduleId == (int)ModuleIdConstants.CUSTOMER)
+                {
+                    var customer = await _customerRepository.GetById(recordId);
+                    var emailCandidates = new List<string>();
+                    if (customer != null)
+                    {
+                        if (!string.IsNullOrWhiteSpace(customer.Email)) emailCandidates.Add(customer.Email.Trim());
+                        if (!string.IsNullOrWhiteSpace(customer.Invoice_Email)) emailCandidates.Add(customer.Invoice_Email.Trim());
+                    }
+
+                    if (emailCandidates.Count == 0)
+                    {
+                        // Fallback to strict module/record filter
+                        allMailHistory = await _mailSentHistoryRepository.GetMultiple(x => x.ModuleId == moduleId && x.RecordId == recordId);
+                    }
+                    else if (emailCandidates.Count == 1)
+                    {
+                        var e1 = emailCandidates[0];
+                        var e1Quoted = "\"" + e1 + "\""; // match JSON array element: ["e1",...]
+                        allMailHistory = await _mailSentHistoryRepository.GetMultiple(x =>
+                            (x.ModuleId == moduleId && x.RecordId == recordId) ||
+                            (x.To != null && (x.To == e1 || x.To.Contains(e1Quoted)))
+                        );
+                    }
+                    else
+                    {
+                        var e1 = emailCandidates[0];
+                        var e2 = emailCandidates[1];
+                        var e1Quoted = "\"" + e1 + "\"";
+                        var e2Quoted = "\"" + e2 + "\"";
+                        allMailHistory = await _mailSentHistoryRepository.GetMultiple(x =>
+                            (x.ModuleId == moduleId && x.RecordId == recordId) ||
+                            (x.To != null && (x.To == e1 || x.To.Contains(e1Quoted) || x.To == e2 || x.To.Contains(e2Quoted)))
+                        );
+                    }
+                }
+                else
+                {
+                    // Default behavior for non-customer modules
+                    allMailHistory = await _mailSentHistoryRepository.GetMultiple(x => x.ModuleId == moduleId && x.RecordId == recordId);
+                }
 
                 // Apply sorting
                 var sortedHistory = sortBy.ToLower() switch
@@ -274,11 +317,57 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
+        
+        [HttpPost]
+        [Route("get_attachments_by_id/{messageId}")]
+
+        public async Task<ActionResult<AttachmentInformations>> GetAttachmentsById(string messageId)
+        {
+            var currentUserId = _authServices.GetUserId();
+            var user = await _userRepository.GetById(currentUserId);
+            if (user == null)
+            {
+                throw new Exception("Current user not found");
+            }
+            string userName = user.UserName;
+            var message = await _mailGraphServices.GetMessageById(userName, messageId);
+            var replacedModel = new ReplaceBodyContent();
+            if (message != null && !string.IsNullOrEmpty(messageId) && !string.IsNullOrEmpty(message.Body?.Content))
+            {
+                replacedModel.MessageId = messageId;
+                replacedModel.BodyContent = message.Body?.Content;
+            }
+            AttachmentInformations attachmentInfo = await _mailGraphServices.SaveGraphImagesInWebRoot(userName, replacedModel);
+            return attachmentInfo;
+        }
+
+        // Download the attachment
+
+        [HttpPost]
+        [Route("download_attachments/{messageId}/{attachmentFileId}")]
+
+        public async Task<ActionResult<DownloadAtachment>> DownloadAttachmentsFromMail(string messageId, string attachmentFileId)
+        {
+            var currentUserId = _authServices.GetUserId();
+            var user = await _userRepository.GetById(currentUserId);
+            if (user == null)
+            {
+                throw new Exception("Current user not found");
+            }
+            string userName = user.UserName;
+
+            var attachmentInfo = new DownloadAtachment();
+            var fileInfo = await _mailGraphServices.DownloadAttachments(userName, messageId, attachmentFileId);
+            attachmentInfo.filename = Path.GetFileName(fileInfo?.filename);
+            attachmentInfo.attachmentFile = fileInfo?.attachmentFile;
+            return fileInfo;
+        }
+
         /// <summary>
         /// Send a new email with file attachments
         /// </summary>
         /// <returns>Success message or error</returns>
-                [HttpPost("send"), DisableRequestSizeLimit]
+        [HttpPost("send"), DisableRequestSizeLimit]
         public async Task<ActionResult<MailResponse>> SendMail()
         {
             try

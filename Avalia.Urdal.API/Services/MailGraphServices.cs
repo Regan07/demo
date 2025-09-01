@@ -13,6 +13,7 @@ using System.Net.Http.Headers;
 using System.Text.RegularExpressions;
 using OfficeOpenXml.FormulaParsing.Excel.Functions.Math;
 using Newtonsoft.Json;
+using Microsoft.Extensions.Configuration;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -20,10 +21,14 @@ namespace Avalia.Urdal.API.Services
     {
         private readonly ILoggerManager _loggerManager;
         private readonly ISharePointTokenServices _sharePointTokenServices;
-        public MailGraphServices(ISharePointTokenServices sharePointTokenServices, ILoggerManager loggerManager)
+        private readonly IAuthServices _authServices;
+        private readonly IConfiguration _configuration;
+        public MailGraphServices(ISharePointTokenServices sharePointTokenServices, ILoggerManager loggerManager, IAuthServices authServices, IConfiguration configuration)
         {
             _sharePointTokenServices = sharePointTokenServices;
             _loggerManager = loggerManager;
+            _authServices = authServices;
+            _configuration = configuration;
         }
 
         private async Task<GraphServiceClient> initialize(string username)
@@ -61,6 +66,177 @@ namespace Avalia.Urdal.API.Services
             var result = mailConversations.ToList();
             result = result.OrderByDescending(x => x.ReceivedDateTime).ToList();
             return result;
+        }
+        
+        public async Task<Message> GetMessageById(string mailboxUserName, string messageId)
+        {
+            //List<FileAttachment> attachments = new List<FileAttachment>();
+            var _graphClient = await initialize(mailboxUserName);
+
+            if (_graphClient == null)
+            {
+                throw new Exception("Graph client returns null");
+            }
+            var message = await _graphClient.Me.Messages[$"{messageId}"].Request().GetAsync();
+            return message;
+        }
+
+        
+        public async Task<BLL.Models.Ticketing.AttachmentInformations> SaveGraphImagesInWebRoot(string mailboxUserName, BLL.Models.Ticketing.ReplaceBodyContent model)
+        {
+            List<BLL.Models.Ticketing.AttachmentModelForTicket> attachmentsModel = new List<BLL.Models.Ticketing.AttachmentModelForTicket>();
+            BLL.Models.Ticketing.AttachmentInformations attchmentDetails = new BLL.Models.Ticketing.AttachmentInformations();
+            attchmentDetails.Attachments = new List<BLL.Models.Ticketing.AttachmentModelForTicket>();
+            string domain = _authServices.GetDomain();
+            if (model != null)
+            {
+                var graphApiAttachments = await AddAttachmentsInfo(mailboxUserName, model.MessageId);
+                if (graphApiAttachments != null && graphApiAttachments.Count > 0)
+                {
+                    foreach (var attachmentItem in graphApiAttachments)
+                    {
+                        attachmentsModel.Add(new BLL.Models.Ticketing.AttachmentModelForTicket
+                        {
+                            Size = (int)attachmentItem.Size,
+                            Id = attachmentItem.Id,
+                            IsInline = (bool)attachmentItem.IsInline,
+                            ContentType = attachmentItem.ContentType,
+                            Name = attachmentItem.Name,
+                            Extension = $".{attachmentItem.Name.Split('.').LastOrDefault()}",
+                        });
+                    }
+                }
+                if (attachmentsModel != null && attachmentsModel.Count() > 0 && model.BodyContent != null)
+                {
+                    foreach (var attachment in attachmentsModel)
+                    {
+                        if (attachment.IsInline == true)
+                        {
+                            var fileInfo = await DownloadAttachments(mailboxUserName, model.MessageId, attachment.Id, true);
+
+                            var imagePath = $"{_configuration["WebAPIUrl"]}MailInlineImages/{domain}/{fileInfo.filename}";
+
+                            var replacedValue = Regex.Replace(model.BodyContent, $"(cid:{fileInfo.ContentId})", imagePath);
+                            model.BodyContent = model.BodyContent != null ? replacedValue : "";
+                        }
+                        else
+                        {
+                            attchmentDetails.Attachments.Add(attachment);
+                        }
+                    }
+                }
+                attchmentDetails.Body = model.BodyContent;
+
+            }
+            return attchmentDetails;
+        }
+
+        
+        public async Task<IMessageAttachmentsCollectionPage> AddAttachmentsInfo(string mailboxUserName, string messageId)
+        {
+
+            //List<FileAttachment> attachments = new List<FileAttachment>();
+            var _graphClient = await initialize(mailboxUserName);
+
+            if (_graphClient == null)
+            {
+                throw new Exception("Graph client returns null");
+            }
+            var attachments = await _graphClient.Me.Messages[$"{messageId}"].Attachments.Request().GetAsync();
+            return attachments;
+        }
+
+        public async Task<BLL.Models.Ticketing.DownloadAtachment> DownloadAttachments(string mailboxUserName, string messageId, string fileId, bool forInlineImage = false)
+        {
+            var attachmentInfo = new BLL.Models.Ticketing.DownloadAtachment();
+            try
+            {
+                string folderName = "MailInlineImages";
+
+                var _graphClient = await initialize(mailboxUserName);
+
+                if (_graphClient == null)
+                {
+                    throw new Exception("Graph client returns null");
+                }
+
+                // Retrieve the attachment
+                var attachment = await _graphClient.Me.Messages[messageId].Attachments[fileId].Request().GetAsync();
+
+                if (attachment is FileAttachment fileAttachment)
+                {
+                    // Get the content bytes
+                    byte[] contentBytes = fileAttachment.ContentBytes;
+
+                    // Determine the file name
+                    string fileName = fileAttachment.Name;
+                    if (forInlineImage)
+                    {
+                        var timeStampForFile = DateTimeOffset.Now.ToString("yyyyMMddHHmmssffff");
+                        fileName = Guid.NewGuid().ToString() + timeStampForFile + Path.GetExtension(fileAttachment.Name);
+                    }
+
+                    // Generate a unique file path
+
+                    string contentId = fileAttachment.ContentId;
+                    string domain = _authServices.GetDomain();
+                    string filePath = $"{_configuration["FilesStorageLocation"]}{folderName}/{domain}";
+
+                    if (!System.IO.Directory.Exists(filePath))
+                    {
+                        System.IO.Directory.CreateDirectory(filePath);
+                    }
+
+                    string extension = Path.GetExtension(fileName);
+                    string addExtention = string.Empty;
+
+                    if (!string.IsNullOrEmpty(extension))
+                    {
+                        filePath = filePath + "\\" + fileName;
+                    }
+                    else
+                    {
+                        string[] parts = attachment.ContentType.Split('/');
+                        if (parts.Length > 1)
+                        {
+                            string fileType = parts[1];
+                            fileName = $"{fileName}.{fileType}";
+                            filePath = filePath + "\\" + fileName;
+
+                        }
+                    }
+                    if (!forInlineImage)
+                    {
+                        //if this is not for inlineimage then store it in temp for download
+                        filePath = Path.Combine(CommonHelper.GetTempFolderPath(), fileName);
+                    }
+
+                    // Write content bytes to file
+                    //  await System.IO.File.WriteAllBytesAsync(filePath, contentBytes);
+
+                    using (FileStream stream = new FileStream(filePath, FileMode.Create, FileAccess.Write, FileShare.None, bufferSize: 4096, useAsync: true))
+                    {
+                        await stream.WriteAsync(contentBytes, 0, contentBytes.Length);
+                    }
+
+                    attachmentInfo.filename = fileName; // it will be a GUID for unique
+                    attachmentInfo.FileOriginalName = fileAttachment.Name; // the Original name is stored here
+                    attachmentInfo.ContentId = contentId;
+                    attachmentInfo.attachmentFile = fileAttachment;
+                    attachmentInfo.Foldername = folderName;
+                    attachmentInfo.Domain = domain;
+                    return attachmentInfo;
+                }
+                else
+                {
+                    throw new Exception("Attachment is not a file attachment");
+                }
+            }
+            catch (Exception ex)
+            {
+                throw new Exception("An error occurred while downloading attachments. Original message: " + ex.Message, ex);
+            }
+
         }
 
         public async Task<Microsoft.Graph.Message> SendOutlookMail(string mailboxUserName, string FromEmailAddress, string FromEmailName, List<string> To, List<string> Cc, List<string> Bcc, string subject, string body, List<AttachmentModel> attachments)
