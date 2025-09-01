@@ -14,6 +14,7 @@ using System.Data;
 using System.Data.SqlClient;
 using System.Linq;
 using System.Reflection;
+using Avalia.Urdal.DAL.Infrastructure;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading.Channels;
@@ -75,7 +76,7 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
             {
                 List<DBAuditLog> changes = new List<DBAuditLog>();
 
-                var properties = typeof(T).GetProperties(BindingFlags.Public | BindingFlags.Instance);
+                var properties = TypeMetadataCache.GetProperties(typeof(T));
                 var tableName = typeof(T).Name;
 
                 var propertiesTobePreventedFromAudit = getPropertiesTobePreventedFromAudit(tableName);
