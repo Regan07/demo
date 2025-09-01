@@ -7,28 +7,29 @@ using System.Security.Claims;
 using System;
 using System.Linq;
 using System.Collections.Generic;
+using Avalia.Urdal.API.Models;
 
 namespace Avalia.Urdal.API.Filters
 {
     /// <summary>
-    /// Lightweight endpoint tracing filter: logs method, route, duration, user, domain, and (truncated) action parameters.
-    /// Designed for minimal allocations: avoids reading request body streams and limits serialization size.
+    /// Lightweight endpoint tracing filter: captures method, route, duration, user, domain, and (truncated) action parameters
+    /// and persists them as NDJSON events via the ITraceStore. Avoids request body reads and limits serialization size.
     /// </summary>
     public class EndpointTraceFilter : IAsyncActionFilter
     {
         private const int MaxParamValueLength = 256;          // per parameter value cap
         private const int MaxTotalParamsSerialized = 2048;    // cap total serialized param section
-        private readonly ILoggerManager _logger;
+        private readonly ITraceStore _traceStore;
 
-        public EndpointTraceFilter(ILoggerManager logger)
+        public EndpointTraceFilter(ITraceStore traceStore)
         {
-            _logger = logger;
+            _traceStore = traceStore;
         }
 
         public async System.Threading.Tasks.Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)
         {
             var path = context.HttpContext.Request.Path.Value ?? string.Empty;
-            if (path.StartsWith("/swagger", StringComparison.OrdinalIgnoreCase) || path.Equals("/health", StringComparison.OrdinalIgnoreCase))
+            if (path.StartsWith("/swagger", StringComparison.OrdinalIgnoreCase) || path.Equals("/health", StringComparison.OrdinalIgnoreCase) || path.StartsWith("/api/traces", StringComparison.OrdinalIgnoreCase) || path.StartsWith("/api/project-docs", StringComparison.OrdinalIgnoreCase))
             {
                 await next();
                 return;
@@ -68,36 +69,39 @@ namespace Avalia.Urdal.API.Filters
                 var paramSection = SerializePrimitiveParams(context.ActionArguments);
 
                 // Classify performance bucket
-                string perf;
-                if (elapsedMs < 1000)
-                    perf = "fast";              // < 1s
-                else if (elapsedMs >= 2000 && elapsedMs < 4000)
-                    perf = "moderate";          // 2s - <4s
-                else if (elapsedMs >= 4000 && elapsedMs <= 10000)
-                    perf = "slow";              // 4s - 10s
-                else if (elapsedMs > 10000)
-                    perf = "very_slow";         // >10s
-                else
-                    perf = "between_fast_and_moderate"; // Handles 1s - <2s gap not specified by user buckets
+                // string perf;
+                // if (elapsedMs < 1000)
+                //     perf = "fast";              // < 1s
+                // else if (elapsedMs >= 2000 && elapsedMs < 4000)
+                //     perf = "moderate";          // 2s - <4s
+                // else if (elapsedMs >= 4000 && elapsedMs <= 10000)
+                //     perf = "slow";              // 4s - 10s
+                // else if (elapsedMs > 10000)
+                //     perf = "very_slow";         // >10s
+                // else
+                //     perf = "between_fast_and_moderate"; // Handles 1s - <2s gap not specified by user buckets
 
-                var sb = new StringBuilder(512);
-                sb.Append("TRACE_ENDPOINT | method=").Append(method)
-                  .Append(" | path=").Append(path)
-                  .Append(" | ctrl=").Append(controllerName)
-                  .Append(" | action=").Append(actionName)
-                  .Append(" | status=").Append(status)
-                  .Append(" | ms=").Append(elapsedMs)
-                  .Append(" | perf=").Append(perf)
-                  .Append(" | domain=").Append(domain)
-                  .Append(" | user=").Append(username)
-                  .Append(" | params=").Append(paramSection);
-
-                // Route to dedicated trace logger (separate file) to avoid polluting general log.
-                _logger.LogEndpointTrace(sb.ToString());
+                // Also append NDJSON event to trace store
+                var traceEvent = new TraceEvent
+                {
+                    ts = DateTime.UtcNow,
+                    method = method,
+                    path = path,
+                    ctrl = controllerName,
+                    action = actionName,
+                    status = status,
+                    ms = (int)elapsedMs,
+                  //  perf = perf,
+                    domain = domain,
+                    user = username,
+                    traceId = context.HttpContext.TraceIdentifier,
+                    @params = paramSection
+                };
+                await _traceStore.AppendAsync(traceEvent, context.HttpContext.RequestAborted);
             }
-            catch (Exception ex)
+            catch (Exception)
             {
-                _logger.LogError($"TRACE_ENDPOINT_FAILURE: {ex.Message}");
+                // Swallow tracing failures to avoid impacting the request path
             }
         }
 
