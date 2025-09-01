@@ -573,6 +573,7 @@ namespace Avalia.Urdal.API.Services
                 string t_errCustomerDetails = TranslationHelper.GetTextByTranslationKey("message.stralfors.errCustomerDetails", lang, translations);
                 string t_errInvalidPhone = TranslationHelper.GetTextByTranslationKey("message.stralfors.errCustomerPhoneInvalid", lang, translations);
                 string t_errValidEmail = TranslationHelper.GetTextByTranslationKey("message.stralfors.errValidEmail", lang, translations);
+                string t_errInvalidEmailFormat = TranslationHelper.GetTextByTranslationKey("message.stralfors.errInvalidEmailFormat", lang, translations);
                 string t_errOrgNotExist = TranslationHelper.GetTextByTranslationKey("message.stralfors.ehfNotAvailable", lang, translations);
 
                 bool fieldDisabled = false;
@@ -627,14 +628,15 @@ namespace Avalia.Urdal.API.Services
                             var validEmail = CommonHelper.IsValidEmail(customerEmail);
                             if (!validEmail)
                             {
-                                customerDetailfields.Add(formatValidationErrorMessage(t_errValidEmail, string.Empty, customerData));
+                                customerDetailfields.Add(formatValidationErrorMessage(t_errInvalidEmailFormat, string.Empty, customerData));
+                                fieldDisabled = true; 
                             }
                         }
                     }
                     else
                     {
                         // Edi - check valid organisation
-                        var org = CheckOrganizationExists(customerData.OrganizationNumber);
+                        var org = await CheckOrganizationExists(customerData.OrganizationNumber);
                         if (org == null || (org != null && org.Value == null))
                         {
                             customerDetailfields.Add(formatValidationErrorMessage(t_errOrgNotExist, string.Empty, customerData));
@@ -668,6 +670,22 @@ namespace Avalia.Urdal.API.Services
                             customerDetailfields.Add(formatValidationErrorMessage(t_errInvalidPhone, t_custPhone, customerData));
                             fieldDisabled = true;
                         }
+
+                        // eFaktura - check valid email
+                        string customerEmail = customerData.Invoice_Email;
+                        if (string.IsNullOrEmpty(customerEmail) || string.IsNullOrWhiteSpace(customerEmail))
+                        {
+                            customerEmail = customerData.Email;
+                        }
+                        if (!string.IsNullOrEmpty(customerEmail))
+                        {
+                            var validEmail = CommonHelper.IsValidEmail(customerEmail);
+                            if (!validEmail)
+                            {
+                                customerDetailfields.Add(formatValidationErrorMessage(t_errInvalidEmailFormat, string.Empty, customerData));
+                                fieldDisabled = true;
+                            }
+                        }
                     }
 
                     if (customerDetailfields.Count() > 0)
@@ -688,10 +706,10 @@ namespace Avalia.Urdal.API.Services
             return message;
         }
 
-        private ActionResult<PeppolLookupMatch> CheckOrganizationExists(string orgNumber)
+        private async Task<ActionResult<PeppolLookupMatch>> CheckOrganizationExists(string orgNumber)
         {
             // First check offline repository
-            var offlineRecord = _peppolOfflineRepository.GetSingle(x => x.OrganizationNumber == orgNumber);
+            var offlineRecord = await _peppolOfflineRepository.GetSingle(x => x.OrganizationNumber == orgNumber);
             if (offlineRecord != null)
             {
                 // Construct response from offline data matching PeppolLookupMatch format

@@ -781,9 +781,11 @@ namespace Avalia.Urdal.API.Controllers
                 if (is_fixed_price == true)
                 {
                     // mark all the products to be included in the package!
-                    var allOrderOverview = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == id && !(x.IsFixedPriceRow == true) && (x.Invoice_Id == null || x.Invoice_Id == 0));
-                    allOrderOverview = allOrderOverview.Where(x => (x.PackageId == null || x.PackageId == 0) && (x.MainPackageId == null || x.MainPackageId == 0));
-                    if (allOrderOverview.Any())
+                    var allOrderOverview = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == id && x.IsFixedPriceRow != true && !(x.IsFixedPriceRow == true) && (x.Invoice_Id == null || x.Invoice_Id == 0));
+                    allOrderOverview = allOrderOverview.Where(x => x.IsFixedPriceRow != true &&  (x.PackageId == null || x.PackageId == 0) && (x.MainPackageId == null || x.MainPackageId == 0));
+                    var fixedPriceRows = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == id);
+                    fixedPriceRows = fixedPriceRows.Where(x => x.IsFixedPriceRow == true).ToList();
+                    if (allOrderOverview.Any() && fixedPriceRows.Count() == 0)
                     {
                         foreach (var item in allOrderOverview)
                         {

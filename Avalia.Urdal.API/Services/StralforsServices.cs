@@ -47,6 +47,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Currency> _currencyRepository;
         private readonly IDefaultMailContentServices _defaultMailContentServices;
         private readonly IDBRepository<InvoiceItem> _invoiceItemRepository;
+        private readonly IDBRepository<SystemConfiguration_V2> _systemConfigV2Repository;
         private string _accessToken;
 
         public StralforsServices(
@@ -66,7 +67,8 @@ namespace Avalia.Urdal.API.Services
             IDocumentManagementServices documentManagementServices,
             IPricesCalculationServices pricesCalculationServices,
             IDefaultMailContentServices defaultMailContentServices,
-            IDBRepository<InvoiceItem> invoiceItemRepository)
+            IDBRepository<InvoiceItem> invoiceItemRepository,
+            IDBRepository<SystemConfiguration_V2> systemConfigV2Repository)
         {
             _authServices = authServices;
             _configuration = configuration;
@@ -86,6 +88,7 @@ namespace Avalia.Urdal.API.Services
             _accessToken = null;
             _defaultMailContentServices = defaultMailContentServices;
             _invoiceItemRepository = invoiceItemRepository;
+            _systemConfigV2Repository = systemConfigV2Repository;
         }
         public async Task<List<string>> GetInvoiceChannels()
         {
@@ -148,7 +151,21 @@ namespace Avalia.Urdal.API.Services
 
                 Customer customer = JsonConvert.DeserializeObject<Customer>(getInvoice.InvoiceEHF.CustomerData);
                 var commonSetting = JsonConvert.DeserializeObject<CommonSettingForInvoiceRendering>(getInvoice.InvoiceEHF.CommonSettingData);
+
                 CommonSettingDataForInvoiceDetails commonSettingForInvoiceDetail = InvoiceHelper.GetCommonSettingDataForInvoiceDetails(JsonConvert.DeserializeObject<CommonSetting>(getInvoice.InvoiceEHF.CommonSettingData), customer.Language);
+                // if paymentmethod1 option enabled!
+                bool isPaymentMethod1Enabled = await CheckIfPaymentMethod1IsEnabled();
+                if (isPaymentMethod1Enabled)
+                {
+                    var paymentBankData = getInvoice.InvoiceEHF.PaymentMethodBankDetailData != null ? JsonConvert.DeserializeObject<PaymentMethodBankDetail>(getInvoice.InvoiceEHF.PaymentMethodBankDetailData) : null;
+                    if (paymentBankData != null)
+                    {
+                        commonSettingForInvoiceDetail.Financial_Institution_Branch = paymentBankData.Financial_Institution_Branch;
+                        commonSettingForInvoiceDetail.Financial_Payment_Identifier = paymentBankData.Financial_Payment_Identifier;
+                        commonSettingForInvoiceDetail.Financial_Payment_Identifier_International = paymentBankData.Financial_Payment_Identifier_International;
+                    }
+                }
+
                 CustomerAddress customerAddress = JsonConvert.DeserializeObject<CustomerAddress>(getInvoice.InvoiceEHF.CustomerAddressData);
 
                 string ourReferenceName = null;
@@ -257,7 +274,16 @@ namespace Avalia.Urdal.API.Services
                 }
 
                 invoice.AccountingCost = !string.IsNullOrEmpty(getInvoice.InvoiceEHF.Your_Contact) ? getInvoice.InvoiceEHF.Your_Contact.Trim() : null;
-                invoice.BuyerReference = !string.IsNullOrEmpty(getInvoice.InvoiceEHF.Your_Reference) ? getInvoice.InvoiceEHF.Your_Reference.Trim() : "-";
+
+                if (systemConfig != null && systemConfig.UseYourReferenceInOrderReferenceEhf == true)
+                {
+                    invoice.BuyerReference = getInvoice.InvoiceEHF.Order_Number;
+                }
+                else
+                {
+                    invoice.BuyerReference = !string.IsNullOrEmpty(getInvoice.InvoiceEHF.Your_Reference) ? getInvoice.InvoiceEHF.Your_Reference.Trim() : "NA";
+                }
+
                 invoice.InvoiceTypeCode = typeCodeValue;
                 //invoice.TaxExchangeRate = new StralforsTaxExchangeRate() { CalculationRate = exchangerate, SourceCurrencyCode = currency, TargetCurrencyCode = currency, Date = DateTime.Now.AddDays(1).ToString("yyyy-MM-ddTHH:mm:ssZ") };
                 invoice.DocumentCurrencyCode = currency;
@@ -279,22 +305,28 @@ namespace Avalia.Urdal.API.Services
                         ip.EndDate = getInvoice.InvoiceEHF.Due_Date.Value.ToString("yyyy-MM-dd");
                         ip.EndTime = getInvoice.InvoiceEHF.Due_Date.Value.ToString("HH:mm:ssZ");
                     }
-
-                    // OrderReference
-                    StralforsOrderReference or = new StralforsOrderReference();
-                    or.Id = getInvoice.InvoiceEHF.Order_Number;
-
                     // ContractDocumentReference
                     StralforsContractDocumentReference cdr = new StralforsContractDocumentReference();
                     cdr.Id = getInvoice.InvoiceEHF.Your_Contact;
 
                     invoice.InvoicePeriod = ip;
-                    invoice.OrderReference = or;
                     invoice.ContractDocumentReference = cdr;
                 } else
                 {
                     invoice.TaxPointDate = getInvoice.InvoiceEHF.Invoice_Date != null ? getInvoice.InvoiceEHF.Invoice_Date.Value.ToString("yyyy-MM-dd") : null;
                 }
+
+                // OrderReference
+                StralforsOrderReference or = new StralforsOrderReference();
+                if (systemConfig != null && systemConfig.UseYourReferenceInOrderReferenceEhf == true)
+                {
+                    or.Id = !string.IsNullOrEmpty(getInvoice.InvoiceEHF.Your_Reference) ? getInvoice.InvoiceEHF.Your_Reference.Trim() : "NA";
+                }
+                else
+                {
+                    or.Id = getInvoice.InvoiceEHF.Order_Number;
+                }
+                invoice.OrderReference = or;
 
                 if (invoiceParams.Type == 2)
                 {
@@ -1233,6 +1265,20 @@ namespace Avalia.Urdal.API.Services
             }
 
             return actionId;
+        }
+
+        private async Task<bool> CheckIfPaymentMethod1IsEnabled()
+        {
+            var systemConfigV2 = await _systemConfigV2Repository.GetSingle(x => x.KeyName == Constants.ENABLE_PAYMENTMETHOD1);
+            if (systemConfigV2 != null)
+            {
+                bool result;
+                if (bool.TryParse(systemConfigV2.Value, out result))
+                {
+                    return result;
+                }
+            }
+            return false;
         }
     }
 }

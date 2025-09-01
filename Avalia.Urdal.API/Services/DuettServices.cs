@@ -186,98 +186,98 @@ namespace Avalia.Urdal.API.Services
         #region  Sync Order
 
         // Creates or updates an order in Duett. Mirrors SyncProduct pattern and uses MapDuettOrder for payload mapping.
-        public async Task<DuettOrderModel> SyncOrder(Order order, bool isFinancialUpdate = false)
-        {
-            var duettConfiguration = await getDuettConfiguration();
+        // public async Task<DuettOrderModel> SyncOrder(Order order, bool isFinancialUpdate = false)
+        // {
+        //     var duettConfiguration = await getDuettConfiguration();
 
-            //check if CreateOrdersInsteadOfInvoices is enabled, only then proceed
-            if (!duettConfiguration.CreateOrdersInsteadOfInvoices.HasValue || !duettConfiguration.CreateOrdersInsteadOfInvoices.Value)
-            {
-                return null;
-            }
+        //     //check if CreateOrdersInsteadOfInvoices is enabled, only then proceed
+        //     if (!duettConfiguration.CreateOrdersInsteadOfInvoices.HasValue || !duettConfiguration.CreateOrdersInsteadOfInvoices.Value)
+        //     {
+        //         return null;
+        //     }
 
-            // Determine if this update should be considered financial based on config and order status
-            bool financialUpdate = false;
-            if (duettConfiguration.StatusToSyncFinancialData.HasValue && duettConfiguration.StatusToSyncFinancialData.Value > 0 && order.Status.HasValue)
-            {
-                financialUpdate = order.Status.Value == duettConfiguration.StatusToSyncFinancialData.Value;
-            }
+        //     // Determine if this update should be considered financial based on config and order status
+        //     bool financialUpdate = false;
+        //     if (duettConfiguration.StatusToSyncFinancialData.HasValue && duettConfiguration.StatusToSyncFinancialData.Value > 0 && order.Status.HasValue)
+        //     {
+        //         financialUpdate = order.Status.Value == duettConfiguration.StatusToSyncFinancialData.Value;
+        //     }
 
-            if(!financialUpdate)
-            {
-                return null;//We need to sync only when status is set to "Send to duett", because at least one orderline is required for order creation.
-            }
+        //     if(!financialUpdate)
+        //     {
+        //         return null;//We need to sync only when status is set to "Send to duett", because at least one orderline is required for order creation.
+        //     }
 
-            string url = $"api.duett.no/Order/{_duettApiVersion}";
-            string response = string.Empty;
-            var postModel = new DuettOrderModel();
+        //     string url = $"api.duett.no/Order/{_duettApiVersion}";
+        //     string response = string.Empty;
+        //     var postModel = new DuettOrderModel();
 
-            // Find existing integration reference by order number
-            OrderIntegrationReference integrationRef = null;
-            if (order.Number.HasValue)
-            {
-                integrationRef = await _orderIntegrationRepository.GetSingle(x => x.OrderNumber == order.Number.Value);
-            }
+        //     // Find existing integration reference by order number
+        //     OrderIntegrationReference integrationRef = null;
+        //     if (order.Number.HasValue)
+        //     {
+        //         integrationRef = await _orderIntegrationRepository.GetSingle(x => x.OrderNumber == order.Number.Value);
+        //     }
 
-            if (integrationRef == null || integrationRef.Duett_Order_Id == null || integrationRef.Duett_Order_Id == 0)
-            {
-                // Create new order in Duett
-                postModel = await MapDuettOrder(new DuettOrderModel(), order, financialUpdate || isFinancialUpdate);
-                response = await MakeAPIRequest("POST", url, postModel);
-            }
-            else
-            {
-                // Update existing order in Duett
-                url = $"{url}/{integrationRef.Duett_Order_Id}";
-                var existingOrderStr = await MakeAPIRequest("GET", url, null);
-                postModel = JsonConvert.DeserializeObject<DuettOrderModel>(existingOrderStr) ?? new DuettOrderModel();
-                postModel = await MapDuettOrder(postModel, order, financialUpdate || isFinancialUpdate);
-                response = await MakeAPIRequest("PUT", url, postModel);
-            }
+        //     if (integrationRef == null || integrationRef.Duett_Order_Id == null || integrationRef.Duett_Order_Id == 0)
+        //     {
+        //         // Create new order in Duett
+        //         postModel = await MapDuettOrder(new DuettOrderModel(), order, financialUpdate || isFinancialUpdate);
+        //         response = await MakeAPIRequest("POST", url, postModel);
+        //     }
+        //     else
+        //     {
+        //         // Update existing order in Duett
+        //         url = $"{url}/{integrationRef.Duett_Order_Id}";
+        //         var existingOrderStr = await MakeAPIRequest("GET", url, null);
+        //         postModel = JsonConvert.DeserializeObject<DuettOrderModel>(existingOrderStr) ?? new DuettOrderModel();
+        //         postModel = await MapDuettOrder(postModel, order, financialUpdate || isFinancialUpdate);
+        //         response = await MakeAPIRequest("PUT", url, postModel);
+        //     }
 
-            try
-            {
-                if (string.IsNullOrEmpty(response)) return new DuettOrderModel();
-                var duettOrder = JsonConvert.DeserializeObject<DuettOrderModel>(response);
-                if (duettOrder != null && duettOrder.id > 0)
-                {
-                    // Upsert integration reference record
-                    if (order.Number.HasValue)
-                    {
-                        if (integrationRef == null)
-                        {
-                            integrationRef = new OrderIntegrationReference
-                            {
-                                OrderNumber = order.Number.Value,
-                                CreatedAt = DateTime.UtcNow
-                            };
-                            integrationRef.Duett_Order_Id = duettOrder.id;
-                            integrationRef.Duett_Order_Reference = duettOrder.number?.ToString() ?? duettOrder.orderReference;
-                            integrationRef.Duett_Status = duettOrder.status;
-                            integrationRef.UpdatedAt = DateTime.UtcNow;
-                            await _orderIntegrationRepository.Add(integrationRef);
-                        }
-                        else
-                        {
-                            integrationRef.Duett_Order_Id = duettOrder.id;
-                            integrationRef.Duett_Order_Reference = duettOrder.number?.ToString() ?? duettOrder.orderReference;
-                            integrationRef.Duett_Status = duettOrder.status;
-                            integrationRef.UpdatedAt = DateTime.UtcNow;
-                            await _orderIntegrationRepository.Update(integrationRef);
-                        }
-                    }
-                }
-                else
-                {
-                    throw new Exception(response);
-                }
-                return duettOrder;
-            }
-            catch (Exception ex)
-            {
-                throw new Exception("Something went wrong during Duett syncing! Error: " + ex.Message);
-            }
-        }
+        //     try
+        //     {
+        //         if (string.IsNullOrEmpty(response)) return new DuettOrderModel();
+        //         var duettOrder = JsonConvert.DeserializeObject<DuettOrderModel>(response);
+        //         if (duettOrder != null && duettOrder.id > 0)
+        //         {
+        //             // Upsert integration reference record
+        //             if (order.Number.HasValue)
+        //             {
+        //                 if (integrationRef == null)
+        //                 {
+        //                     integrationRef = new OrderIntegrationReference
+        //                     {
+        //                         OrderNumber = order.Number.Value,
+        //                         CreatedAt = DateTime.UtcNow
+        //                     };
+        //                     integrationRef.Duett_Order_Id = duettOrder.id;
+        //                     integrationRef.Duett_Order_Reference = duettOrder.number?.ToString() ?? duettOrder.orderReference;
+        //                     integrationRef.Duett_Status = duettOrder.status;
+        //                     integrationRef.UpdatedAt = DateTime.UtcNow;
+        //                     await _orderIntegrationRepository.Add(integrationRef);
+        //                 }
+        //                 else
+        //                 {
+        //                     integrationRef.Duett_Order_Id = duettOrder.id;
+        //                     integrationRef.Duett_Order_Reference = duettOrder.number?.ToString() ?? duettOrder.orderReference;
+        //                     integrationRef.Duett_Status = duettOrder.status;
+        //                     integrationRef.UpdatedAt = DateTime.UtcNow;
+        //                     await _orderIntegrationRepository.Update(integrationRef);
+        //                 }
+        //             }
+        //         }
+        //         else
+        //         {
+        //             throw new Exception(response);
+        //         }
+        //         return duettOrder;
+        //     }
+        //     catch (Exception ex)
+        //     {
+        //         throw new Exception("Something went wrong during Duett syncing! Error: " + ex.Message);
+        //     }
+        // }
 
         private async Task<DuettOrderModel> MapDuettOrder(DuettOrderModel duettOrder, Order order, bool isFinancialUpdate)
         {

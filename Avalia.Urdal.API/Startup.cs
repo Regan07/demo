@@ -229,6 +229,8 @@ namespace Avalia.Urdal.API
             services.AddAutoMapper(typeof(AutoMapping));
 
             services.AddSingleton<ILoggerManager, LoggerManager>();
+            services.AddSingleton<Avalia.Urdal.API.Services.Interfaces.ITraceStore, Avalia.Urdal.API.Services.FileTraceStore>();
+            services.AddSingleton<Avalia.Urdal.API.Services.Interfaces.IProjectDocsStore, Avalia.Urdal.API.Services.ProjectDocsStore>();
             services.AddSingleton<IAuthServices, AuthServices>();
             services.AddSingleton<ITenantProvider, TenantProvider>();
 
@@ -257,6 +259,7 @@ namespace Avalia.Urdal.API
             services.AddSingleton<ICookieConfiguration>(Configuration.GetSection("CookieConfiguration").Get<CookieConfiguration>());
             services.AddSingleton<IMicrosoftIMAPConfig>(Configuration.GetSection("MicrosoftIMAPConfig").Get<MicrosoftIMAPConfig>());
             services.Configure<ApiAuthenticationConfig>(Configuration.GetSection("ApiAuthentication"));
+            services.AddScoped<StaticTokenAuthFilter>();
 
 
             services.AddScoped<IConnectionStringProvider, ConnectionStringProvider>();

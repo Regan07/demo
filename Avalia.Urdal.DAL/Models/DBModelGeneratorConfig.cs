@@ -1810,6 +1810,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? OrderCopyFixedPriceLine { get; set; }
         public virtual bool? ShowUserExpertise { get; set; }
         public virtual bool? UseYourReferenceInOrderReferenceEhf { get; set; }
+        public virtual bool? UseSchedulerCalendarByDefault { get; set; }
     }
 
     /// <summary>
@@ -5751,6 +5752,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? AddToFixedPriceRow { get; set; }
         public virtual int? FieldOfExpertiseId { get; set; }
         public virtual bool? StoppedBySystem { get; set; }
+        public virtual int? PackageId { get; set; }
 
     }
 
@@ -9988,5 +9990,95 @@ namespace Avalia.Urdal.DAL.Models
         // Metadata
         public virtual DateTime? CreatedAt { get; set; }
         public virtual DateTime UpdatedAt { get; set; }
+    }
+
+    [Table("InvoiceTurnoverSummary", Schema = "dbo")]
+    public class InvoiceTurnoverSummary
+    {
+        [Key]
+        public int Id { get; set; }
+
+        [Required]
+        public int InvoiceId { get; set; }
+
+        public int? InvoiceNumber { get; set; }
+
+        public int? CustomerId { get; set; }
+
+        [MaxLength(255)]
+        public string CustomerName { get; set; }
+
+        public int? CustomerGroupId { get; set; }
+
+        [MaxLength(255)]
+        public string CustomerGroupName { get; set; }
+
+        public int? CustomerIndustryId { get; set; }
+
+        [MaxLength(255)]
+        public string CustomerIndustryName { get; set; }
+
+        public DateTime? InvoiceDate { get; set; }
+
+        public int? InvoiceYear { get; set; }
+
+        public int? InvoiceMonth { get; set; }
+
+        [MaxLength(10)]
+        public string Currency { get; set; }
+
+        [Column(TypeName = "decimal(18,6)")]
+        public decimal? CurrencyRate { get; set; }
+
+        [Column(TypeName = "decimal(18,2)")]
+        public decimal? SumExVat { get; set; }
+
+        [Column(TypeName = "decimal(18,2)")]
+        public decimal? SumExVatNOK { get; set; }
+
+        [Column(TypeName = "decimal(18,2)")]
+        public decimal? Vat { get; set; }
+
+        [Column(TypeName = "decimal(18,2)")]
+        public decimal? VatRef { get; set; }
+
+        [Column(TypeName = "decimal(18,2)")]
+        public decimal? TotalNOK { get; set; }
+
+        [Column(TypeName = "decimal(18,2)")]
+        public decimal? RoundDown { get; set; }
+
+        public int? InvoiceType { get; set; }
+
+        [Column(TypeName = "decimal(18,2)")]
+        public decimal? DG { get; set; }
+
+        [Column(TypeName = "decimal(18,2)")]
+        public decimal? TotalCostNOK { get; set; }
+
+        [Column(TypeName = "decimal(18,2)")]
+        public decimal? TotalDBNOK { get; set; }
+
+        [Column(TypeName = "decimal(18,2)")]
+        public decimal? TotalDB { get; set; }
+
+        [MaxLength(50)]
+        public string InvoiceStatus { get; set; }
+
+        [Required]
+        public bool IsCompleted { get; set; } = false;
+
+        [Required]
+        public DateTime CreatedAt { get; set; } = DateTime.Now;
+
+        [Required]
+        public DateTime UpdatedAt { get; set; } = DateTime.Now;
+
+        // Navigation properties
+        [ForeignKey("InvoiceId")]
+        public virtual Invoice Invoice { get; set; }
+
+        [ForeignKey("CustomerId")]
+        public virtual Customer Customer { get; set; }
     }
 }

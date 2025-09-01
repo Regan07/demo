@@ -9,92 +9,138 @@ using System.Reflection;
 using Microsoft.Extensions.Configuration;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DTO;
+using System.Threading.Tasks;
+using Avalia.Urdal.DAL.Infrastructure;
 
 namespace Avalia.Urdal.DAL
 {
     public class DigitoolCommonDBRepository<T> : IDigitoolCommonDBRepository<T> where T : class
     {
-        private readonly IDbConnection _con;
-        private readonly IConfiguration _configuration;
+    private readonly string _connString;
+    private readonly IConfiguration _configuration;
         public DigitoolCommonDBRepository(
             IConfiguration configuration
             )
         {
             _configuration = configuration;
-            string dbConString = _configuration.GetConnectionString("DigitoolCommonDBConnectionString");
-            _con = new SqlConnection(dbConString);
+            _connString = _configuration.GetConnectionString("DigitoolCommonDBConnectionString");
         }
 
         public DigitoolCommonDBRepository(string connString)
         {
-            _con = new SqlConnection(connString);
+            _connString = connString;
         }
 
-        public T Add(T obj)
+        public async Task<T> Add(T obj)
         {
-            _con.Insert(obj);
-            return obj;
-        }
-
-        public List<T> AddMultiple(List<T> objs)
-        {
-            List<T> result = new List<T>();
-            foreach (var obj in objs)
+            using (var _con = new SqlConnection(_connString))
             {
-                _con.Insert(obj);
-                result.Add(obj);
+                _con.Open();
+                await _con.InsertAsync(obj);
+                return obj;
             }
-            return result;
         }
 
-        public bool Delete(T obj)
+        public async Task<List<T>> AddMultiple(List<T> objs)
         {
-            _con.Delete(obj);
-            return true;
-        }
-
-        public bool DeleteMultiple(Func<T, bool> condition)
-        {
-            var records = _con.Find<T>().Where(condition).ToList();
-            foreach (var item in records)
+            using (var _con = new SqlConnection(_connString))
             {
-                _con.Delete(item);
+                _con.Open();
+                List<T> result = new List<T>();
+                foreach (var obj in objs)
+                {
+                    await _con.InsertAsync(obj);
+                    result.Add(obj);
+                }
+                return result;
             }
-            return true;
         }
 
-        public T GetSingle(Func<T, bool> condition)
+        public async Task<bool> Delete(T obj)
         {
-            return _con.Find<T>().FirstOrDefault(condition);
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                await _con.DeleteAsync(obj);
+                return true;
+            }
         }
 
-        public T GetSingle(string condition)
+        public async Task<bool> DeleteMultiple(Func<T, bool> condition)
         {
-            return _con.Find<T>(statement => statement.Where($"{condition}")).FirstOrDefault();
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                var records = await _con.FindAsync<T>();
+                records = records.Where(condition);
+                foreach (var item in records)
+                {
+                    await _con.DeleteAsync(item);
+                }
+                return true;
+            }
         }
 
-        public T GetById(int id)
+        public async Task<T> GetSingle(Func<T, bool> condition)
         {
-            return _con.Find<T>(statement => statement.Where($"Id={id}")).FirstOrDefault();
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                var results = await _con.FindAsync<T>();
+                return results.FirstOrDefault(condition);
+            }
         }
 
-        public List<T> GetMultiple(Func<T, bool> condition)
+        public async Task<T> GetSingle(string condition)
         {
-            return _con.Find<T>().Where(condition).ToList();
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                var results = await _con.FindAsync<T>(statement => statement.Where($"{condition}"));
+                return results.FirstOrDefault();
+            }
         }
 
-        public List<T> GetAll()
+        public async Task<T> GetById(int id)
         {
-            return _con.Find<T>().ToList();
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                var results = await _con.FindAsync<T>(statement => statement.Where($"Id={id}"));
+                return results.FirstOrDefault();
+            }
         }
 
-        public T Update(T obj)
+        public async Task<IEnumerable<T>> GetMultiple(Func<T, bool> condition)
         {
-            _con.Update(obj);
-            return obj;
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                var results = await _con.FindAsync<T>();
+                return results.Where(condition);
+            }
         }
 
-        public T Update(T obj, Dictionary<string, object> parameters)
+        public async Task<IEnumerable<T>> GetAll()
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                return await _con.FindAsync<T>();
+            }
+        }
+
+        public async Task<T> Update(T obj)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                await _con.UpdateAsync(obj);
+                return obj;
+            }
+        }
+
+        public async Task<T> Update(T obj, Dictionary<string, object> parameters)
         {
             if (parameters != null && parameters.Count > 0)
             {
@@ -106,7 +152,9 @@ namespace Avalia.Urdal.DAL
                     if (variableObj != null)
                     {
                         string variableName = variableObj.OriginalName;
-                        PropertyInfo propertyInfo = type.GetProperty(variableName);
+                        PropertyInfo propertyInfo = TypeMetadataCache.TryGetPropertyInsensitive(type, variableName, out var pInfo)
+                            ? pInfo
+                            : type.GetProperty(variableName);
                         if (propertyInfo != null)
                         {
                             Type propertyType = propertyInfo.PropertyType;
@@ -128,56 +176,66 @@ namespace Avalia.Urdal.DAL
                 }
             }
 
-            _con.Update(obj);
-            return obj;
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                await _con.UpdateAsync(obj);
+                return obj;
+            }
         }
 
-        public List<T> UpdateMultiple(List<T> objs, Dictionary<string, object> parameters)
+        public async Task<List<T>> UpdateMultiple(List<T> objs, Dictionary<string, object> parameters)
         {
-            List<T> result = new List<T>();
-            foreach (var obj in objs)
+            using (var _con = new SqlConnection(_connString))
             {
-                Type type = obj.GetType();
-                var variables = GetVariables(type);
-                foreach (var item in parameters)
+                _con.Open();
+                List<T> result = new List<T>();
+                foreach (var obj in objs)
                 {
-                    var variableObj = variables.FirstOrDefault(x => x.LowerCaseName.Equals(item.Key));
-                    if (variableObj != null)
+                    Type type = obj.GetType();
+                    var variables = GetVariables(type);
+                    foreach (var item in parameters)
                     {
-                        string variableName = variableObj.OriginalName;
-                        PropertyInfo propertyInfo = type.GetProperty(variableName);
-                        if (propertyInfo != null)
+                        var variableObj = variables.FirstOrDefault(x => x.LowerCaseName.Equals(item.Key));
+                        if (variableObj != null)
                         {
-                            Type propertyType = propertyInfo.PropertyType;
-                            if (IsNullableType(propertyType) && item.Value == null)
+                            string variableName = variableObj.OriginalName;
+                            PropertyInfo propertyInfo = TypeMetadataCache.TryGetPropertyInsensitive(type, variableName, out var pInfo)
+                                ? pInfo
+                                : type.GetProperty(variableName);
+                            if (propertyInfo != null)
                             {
-                                propertyInfo.SetValue(obj, item.Value, null);
-                            }
-                            else
-                            {
-                                if (item.Value != null)
+                                Type propertyType = propertyInfo.PropertyType;
+                                if (IsNullableType(propertyType) && item.Value == null)
                                 {
-                                    var targetType = IsNullableType(propertyType) ? Nullable.GetUnderlyingType(propertyType) : propertyType;
-                                    var value = Convert.ChangeType(item.Value, targetType, CultureInfo.InvariantCulture);
-                                    propertyInfo.SetValue(obj, value, null);
+                                    propertyInfo.SetValue(obj, item.Value, null);
                                 }
-                            }
+                                else
+                                {
+                                    if (item.Value != null)
+                                    {
+                                        var targetType = IsNullableType(propertyType) ? Nullable.GetUnderlyingType(propertyType) : propertyType;
+                                        var value = Convert.ChangeType(item.Value, targetType, CultureInfo.InvariantCulture);
+                                        propertyInfo.SetValue(obj, value, null);
+                                    }
+                                }
 
+                            }
                         }
                     }
+                    var updatedObj = await _con.UpdateAsync(obj);
+                    if (updatedObj)
+                    {
+                        result.Add(obj);
+                    }
                 }
-                var updatedObj = _con.Update(obj);
-                if (updatedObj)
-                {
-                    result.Add(obj);
-                }
+                return result;
             }
-            return result;
         }
 
         private static Variable[] GetVariables(Type type)
         {
-            var propertyValues = type.GetProperties();
+            var propertyValues = TypeMetadataCache.GetProperties(type);
             var result = new Variable[propertyValues.Length];
             for (int i = 0; i < propertyValues.Length; i++)
             {

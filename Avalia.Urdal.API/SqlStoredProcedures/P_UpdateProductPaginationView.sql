@@ -382,41 +382,21 @@ BEGIN
 
 
     -- Update materialized view based on changes in ProductSupplier
-    -- Update the materialized view based on the changes in 'ProductSupplier'
+    -- When ProductSupplier changes, refresh the supplier info by getting the main supplier for affected products
     UPDATE target
     SET
-        target.AlternativeProductNumber_1 = CASE 
-                                            WHEN source.OperationType IN ('U', 'I') THEN source.AlternativeProductNumber_1
-                                            ELSE target.AlternativeProductNumber_1
-                                            END,
-        target.AlternativeProductNumber_2 = CASE 
-                                            WHEN source.OperationType IN ('U', 'I') THEN source.AlternativeProductNumber_2
-                                            ELSE target.AlternativeProductNumber_2
-                                            END,
-        target.SupplierName = CASE 
-                                WHEN source.OperationType IN ('U', 'I') THEN source.SupplierName
-                                ELSE target.SupplierName
-                            END,
-        target.SupplierArticleNumber = CASE 
-                                        WHEN source.OperationType IN ('U', 'I') THEN source.SupplierArticleNumber
-                                        ELSE target.SupplierArticleNumber
-                                    END,
-        target.SupplierArticleName = CASE 
-                                        WHEN source.OperationType IN ('U', 'I') THEN source.SupplierArticleName
-                                        ELSE target.SupplierArticleName
-                                    END,
-        target.SupplierPrice = CASE 
-                                WHEN source.OperationType IN ('U', 'I') THEN source.SupplierPrice
-                                ELSE target.SupplierPrice
-                            END,
-        target.ProductSupplierId = CASE 
-                                    WHEN source.OperationType IN ('U', 'I') THEN source.ProductSupplierId
-                                    ELSE target.ProductSupplierId
-                                END,
+        target.AlternativeProductNumber_1 = source.AlternativeProductNumber_1,
+        target.AlternativeProductNumber_2 = source.AlternativeProductNumber_2,
+        target.SupplierName = source.SupplierName,
+        target.SupplierArticleNumber = source.SupplierArticleNumber,
+        target.SupplierArticleName = source.SupplierArticleName,
+        target.SupplierPrice = source.SupplierPrice,
+        target.ProductSupplierId = source.ProductSupplierId,
         target.UpdatedAt = GETDATE()
     FROM ProductPaginationView AS target
     JOIN (
-        SELECT TOP(1)
+        -- Get the main supplier for each affected product
+        SELECT 
             ps.AlternativeProductNumber_1,
             ps.AlternativeProductNumber_2,
             s.Name AS SupplierName,
@@ -425,15 +405,17 @@ BEGIN
             ps.SupplierPrice,
             ps.Id AS ProductSupplierId,
             ps.ProductId,
-            cl.OperationType
+            ROW_NUMBER() OVER (PARTITION BY ps.ProductId ORDER BY ps.IsMain DESC, ps.Id ASC) AS RowNum
         FROM ProductSupplier ps
         LEFT JOIN Customer AS s ON ps.SupplierId = s.Id
-        JOIN @UpdateChanges cl ON ps.Id = cl.PrimaryKeyValue
-        WHERE cl.TableName = 'ProductSupplier'
-            AND ps.ProductId = (SELECT ps2.ProductId FROM ProductSupplier ps2 WHERE ps2.Id = cl.PrimaryKeyValue)
-        ORDER BY ps.IsMain DESC
-    ) AS source
-        ON target.ProductId = source.ProductId;
+        WHERE ps.ProductId IN (
+            -- Get ProductIds for all changed ProductSupplier records
+            SELECT DISTINCT ps2.ProductId
+            FROM ProductSupplier ps2
+            JOIN @UpdateChanges cl ON ps2.Id = cl.PrimaryKeyValue
+            WHERE cl.TableName = 'ProductSupplier'
+        )
+    ) AS source ON target.ProductId = source.ProductId AND source.RowNum = 1;
 
 
     -- Clean up processed changes older than 5 minutes
