@@ -3530,22 +3530,22 @@ namespace Avalia.Urdal.API.Services
 
             try
             {
+                // Fall back to temp path if none provided (parity with old behavior)
+                if (string.IsNullOrWhiteSpace(filePath))
+                {
+                    filePath = Path.Combine(Path.GetTempPath(), $"supplierInvoice_{invoiceId}.pdf");
+                }
+
                 var dir = Path.GetDirectoryName(filePath);
                 if (!string.IsNullOrEmpty(dir) && !Directory.Exists(dir)) Directory.CreateDirectory(dir);
 
-                using var request = new HttpRequestMessage(HttpMethod.Get, url);
-                request.Headers.Remove("Authorization");
-                request.Headers.Add("Authorization", $"Basic {token}");
+                // Create a per-call HttpClient to avoid leaking headers across requests/tenants
+                using var handler = new HttpClientHandler { AllowAutoRedirect = true };
+                using var client = new HttpClient(handler, disposeHandler: true);
+                client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Basic", token);
 
-                var client = _httpClientFactory?.CreateClient("Tripletex") ?? _sharedHttpClient;
-                using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead).ConfigureAwait(false);
-                if (!response.IsSuccessStatusCode) return null;
-
-                await using (var responseStream = await response.Content.ReadAsStreamAsync().ConfigureAwait(false))
-                await using (var fs = new FileStream(filePath, FileMode.Create, FileAccess.Write, FileShare.None, 128 * 1024, FileOptions.Asynchronous | FileOptions.SequentialScan))
-                {
-                    await responseStream.CopyToAsync(fs).ConfigureAwait(false);
-                }
+                var bytes = await client.GetByteArrayAsync(url).ConfigureAwait(false);
+                File.WriteAllBytes(filePath, bytes);
                 return filePath;
             }
             catch (Exception ex)
