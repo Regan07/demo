@@ -1,27 +1,29 @@
+using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.API.Helpers;
+using Avalia.Urdal.API.Services;
 using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.API.Services.Ticketing.Interfaces;
 using Avalia.Urdal.BLL.Models;
+using Avalia.Urdal.BLL.Models.Ticketing;
+using Avalia.Urdal.DAL.AdminModels;
+using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.Models;
+using HtmlAgilityPack;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Win32;
+using Newtonsoft.Json;
+using RtfPipe.Tokens;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
-using System.Threading.Tasks;
-using System;
-using Avalia.Urdal.API.Filters;
-using Avalia.Urdal.DAL.Interfaces;
-using Avalia.Urdal.DAL.Models;
-using System.Text.RegularExpressions;
-using Microsoft.Win32;
-using Avalia.Urdal.API.Helpers;
-using System.IO;
-using Avalia.Urdal.API.Services.Ticketing.Interfaces;
-using Newtonsoft.Json;
-using System.Net.Http.Headers;
-using System.Linq;
-using Avalia.Urdal.DAL.AdminModels;
-using Avalia.Urdal.BLL.Models.Ticketing;
-using HtmlAgilityPack;
 using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Net.Http.Headers;
+using System.Text.RegularExpressions;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -368,7 +370,8 @@ namespace Avalia.Urdal.API.Controllers
         /// </summary>
         /// <returns>Success message or error</returns>
         [HttpPost("send"), DisableRequestSizeLimit]
-        public async Task<ActionResult<MailResponse>> SendMail()
+        public async Task<ActionResult<MailResponse>> SendMail(
+            [FromServices] IDefaultMailContentServices defaultMailContentServices)
         {
             try
             {
@@ -405,19 +408,30 @@ namespace Avalia.Urdal.API.Controllers
 
                 request.Body = await SaveImagesToWebRoot(request.Body); // Save images to web if any
 
+                string subject = request.Subject;
+                string body = request.Body;
+                int moduleId = request.ModuleId;
+                int recordId = request.RecordId;
+
+                if (moduleId > 0 && recordId > 0)
+                {
+                    body = await defaultMailContentServices.ReplacePlaceHoldersValues(body, moduleId, recordId);
+                    subject = await defaultMailContentServices.ReplacePlaceHoldersValues(subject, moduleId, recordId);
+                }
+
                 var result = await _mailServices.SendMail(
                     smtpConfiguration,
                     user.UserName,
                     request.To,
                     request.Cc,
                     request.Bcc,
-                    request.Subject,
-                    request.Body,
+                    subject,
+                    body,
                     attachments,
                     request.SendWithSmtpApi,
                     request.SendWithSmtp,
-                    request.ModuleId,
-                    request.RecordId,
+                    moduleId,
+                    recordId,
                     request.SentBy
                 );
 
@@ -436,12 +450,15 @@ namespace Avalia.Urdal.API.Controllers
                     Message = $"Failed to send email: {ex.Message}"
                 });
             }
-        }        /// <summary>
+        }        
+        
+        /// <summary>
         /// Reply to an existing email with file attachments
         /// </summary>
         /// <returns>Success message or error</returns>
         [HttpPost("reply"), DisableRequestSizeLimit]
-        public async Task<ActionResult<MailResponse>> ReplyToMail()
+        public async Task<ActionResult<MailResponse>> ReplyToMail(
+            [FromServices] IDefaultMailContentServices defaultMailContentServices)
         {
             try
             {
@@ -467,10 +484,17 @@ namespace Avalia.Urdal.API.Controllers
                     throw new Exception("Current user not found");
                 }
 
-                // Construct reply subject if not already prefixed with "Re:"
-                var replySubject = request.Subject.StartsWith("Re:", StringComparison.OrdinalIgnoreCase)
-                    ? request.Subject
-                    : $"Re: {request.Subject}";
+                string subject = request.Subject;
+                string body = request.Body;
+                int moduleId = request.ModuleId;
+                int recordId = request.RecordId;
+
+                if (moduleId > 0 && recordId > 0)
+                {
+                    body = await defaultMailContentServices.ReplacePlaceHoldersValues(body, moduleId, recordId);
+                    subject = await defaultMailContentServices.ReplacePlaceHoldersValues(subject, moduleId, recordId);
+                }
+
 
                 // Handle file uploads and SharePoint files
                 var attachmentFiles = await ProcessAttachments();
@@ -481,11 +505,11 @@ namespace Avalia.Urdal.API.Controllers
                     PhysicalPath = filePath,
                     OriginalFileName = Path.GetFileName(filePath)
                 }).ToList();
-
-                request.Body = await SaveImagesToWebRoot(request.Body); // Save images to web if any
-
+                
                 // Construct reply body with original message
-                var replyBody = $"{request.Body}";
+                var replyBody = await SaveImagesToWebRoot(body); // Save images to web if any
+                // Construct reply subject if not already prefixed with "Re:"
+                var replySubject = subject.StartsWith("Re:", StringComparison.OrdinalIgnoreCase) ? subject : $"Re: {subject}";
 
                 await _mailGraphServices.ReplyOutlookMail(
                     user.UserName,
