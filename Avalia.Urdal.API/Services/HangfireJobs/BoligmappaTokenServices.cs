@@ -89,7 +89,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 model.ExpiresIn = DateTime.Now.AddSeconds(tokenResponse.expires_in).AddMinutes(-10); // for safety 1800 secs
                                                                                                      // RefreshToken expired time, 5 hours, got the time avalia production
                 model.RefreshToken = tokenResponse.refresh_token;
-                model.RefreshToken_ExpiresIn = DateTime.Now.AddHours(tokenResponse.refresh_expires_in).AddMinutes(30);
+                model.RefreshToken_ExpiresIn = DateTime.Now.AddSeconds(tokenResponse.refresh_expires_in).AddMinutes(30);
                 // its newly addde property, to make 
                 model.IDToken = tokenResponse.id_token;
             }
