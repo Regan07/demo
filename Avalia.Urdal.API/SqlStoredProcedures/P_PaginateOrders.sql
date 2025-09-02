@@ -214,8 +214,7 @@ BEGIN
 			OrderPaginationView.LastMailSent,
 			OrderStatusList.IsRemovedFromOrderList AS Status_IsRemovedFromOrderList,
 			OrderPaginationView.CustomerWantServiceContract,
-			OrderPaginationView.ServiceContractMonth,
-			OrderStatusList.IsRemovedFromOrderList AS Status_IsRemovedFromOrderList
+			OrderPaginationView.ServiceContractMonth
 			
             FROM OrderPaginationView
 			-- Join to get user-specific status information
