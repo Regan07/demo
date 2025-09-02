@@ -214,14 +214,12 @@ BEGIN
 			), 0) As LatestBookingStatus,
 			OrderStatusList.IsRemovedFromOrderList AS Status_IsRemovedFromOrderList,
 			OrderPaginationView.CustomerWantServiceContract,
-			OrderPaginationView.ServiceContractMonth,
-			OrderStatusList.IsRemovedFromOrderList AS Status_IsRemovedFromOrderList
+			OrderPaginationView.ServiceContractMonth
 			
             FROM OrderPaginationView
 			-- Join to get user-specific status information
 			LEFT JOIN #CurrentUserOrdersWithResponsibleInfo as ResponsibleStatus ON ResponsibleStatus.OrderId = OrderPaginationView.OrderId
 			LEFT JOIN #CurrentUserOrdersWithParticipantInfo as CurrentUserParticipantStatus ON CurrentUserParticipantStatus.OrderId = OrderPaginationView.OrderId
-			LEFT JOIN OrderStatusList ON OrderStatusList.Status = OrderPaginationView.Status
 
 			
 			LEFT JOIN #OrderEquipmentTemp ON #OrderEquipmentTemp.Order_Id = OrderPaginationView.OrderId
