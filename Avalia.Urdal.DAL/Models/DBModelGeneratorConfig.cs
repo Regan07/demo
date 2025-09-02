@@ -1824,6 +1824,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? UseYourReferenceInOrderReferenceEhf { get; set; }
         public virtual bool? UseSchedulerCalendarByDefault { get; set; }
         public virtual bool? HideDescriptionInEHF { get; set; }
+        public virtual bool? IncludeDiscountInStralfors { get; set; }
     }
 
     /// <summary>
