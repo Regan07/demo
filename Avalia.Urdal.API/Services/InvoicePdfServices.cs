@@ -1885,6 +1885,7 @@ namespace Avalia.Urdal.API.Services
             translations.Add(new InvoiceReportTranslatons() { Property = "mvaNok", SectionKey = "invoicePdf", Key = "mvaNok" });
             translations.Add(new InvoiceReportTranslatons() { Property = "mvaTotalNok", SectionKey = "invoicePdf", Key = "mvaTotalNok" });
             translations.Add(new InvoiceReportTranslatons() { Property = "mvaSek", SectionKey = "invoicePdf", Key = "mvaSek" });
+            translations.Add(new InvoiceReportTranslatons() { Property = "mvaInNok", SectionKey = "invoicePdf", Key = "mvaInNok" });
             translations.Add(new InvoiceReportTranslatons() { Property = "mvaTotalSek", SectionKey = "invoicePdf", Key = "mvaTotalSek" });
             translations.Add(new InvoiceReportTranslatons() { Property = "mvaEur", SectionKey = "invoicePdf", Key = "mvaEur" });
             translations.Add(new InvoiceReportTranslatons() { Property = "mvaTotalEur", SectionKey = "invoicePdf", Key = "mvaTotalEur" });
@@ -9365,12 +9366,18 @@ namespace Avalia.Urdal.API.Services
                 totalAmountMVASEK = getTotalAmount;
             }
 
-            int swedishSaleType = 2; // #23583 as requested from here.
+            int swedishSaleType = Constants.POWERMEC_SALE_TYPE_FOR_SEK; // #23583 as requested from here.
+            int nokSaleType = Constants.POWERMEC_SALE_TYPE_FOR_NOK; // 26917.
             int customerSaleType = payload.CustomerObjData.SaleTypeId ?? 0;
             bool isInvoicedInSEKSaleType = false;
+            bool isInvoicedInNOKSaleType = false;
             if (customerSaleType == swedishSaleType)
             {
                 isInvoicedInSEKSaleType = true;
+            }
+            if (customerSaleType == nokSaleType)
+            {
+                isInvoicedInNOKSaleType = true;
             }
 
             var vatNr = payload.CustomerObjData.OrganizationNumber;
@@ -9655,7 +9662,7 @@ namespace Avalia.Urdal.API.Services
                                                 <tbody>
                                                     <tr>
                                                         <td width='21%' class='text-right pl-1 pr-5'><strong>" + translation.mvaTotalNok + @":</strong></td>
-                                                        <td width='21%' class='text-right pr-5'>"+ $"<strong class='{(isInvoicedInSEKSaleType ? "" : "hide-element")}'>" + translation.mvaSek + @":</strong></td>
+                                                        <td width='21%' class='text-right pr-5'>"+ $"<strong class='{(isInvoicedInSEKSaleType ? "" : "hide-element")}'>" + translation.mvaSek + @":</strong>" + $"<strong class='{(isInvoicedInNOKSaleType ? "" : "hide-element")}'>" + translation.mvaInNok + @":</strong></td>
                                                         <td width='8%'></strong></td>
                                                         <td width='14%' class='pl-5'><strong>" + translation.currency + @"</strong></td>
                                                         <td width='12%' class='text-right pr-5'><strong>" + translation.net + @":</strong></td>
@@ -9664,7 +9671,7 @@ namespace Avalia.Urdal.API.Services
                                                     </tr>
                                                     <tr>
                                                         <td class='text-right pr-5'>" + CommonHelper.FormatNumberToNorwegianFormat(totalAmountMVANOK, true) + @"</td>
-                                                        <td class='text-right pr-5'>" + $"<span class='{(isInvoicedInSEKSaleType ? "" : "hide-element")}'>" + CommonHelper.FormatNumberToNorwegianFormat(totalMVASEK, true) + @"</span></td>
+                                                        <td class='text-right pr-5'>" + $"<span class='{(isInvoicedInSEKSaleType ? "" : "hide-element")}'>" + CommonHelper.FormatNumberToNorwegianFormat(totalMVASEK, true) + @"</span>" + $"<span class='{(isInvoicedInNOKSaleType ? "" : "hide-element")}'>" + CommonHelper.FormatNumberToNorwegianFormat(totalMVANOK, true) + @"</span></td>
                                                         <td></td>
                                                         <td class='pl-5'>" + payload.CurrencyName + @"</td>
                                                         <td class='text-right pr-5'>" + CommonHelper.FormatNumberToNorwegianFormat(sumExVat, true) + @"</td>
