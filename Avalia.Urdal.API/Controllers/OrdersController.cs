@@ -2747,7 +2747,7 @@ namespace Avalia.Urdal.API.Controllers
                 await addHistory(obj, "Sent", receipents, mailId);
 
                 //add mail history tracking
-                await mailHistoryTrackingServices.LogTracking((int)ModuleIdConstants.OFFER, obj.Id, fromUser, model.To, null, null, subject, bodyContent, mailId, 0);
+                await mailHistoryTrackingServices.LogTracking((int)ModuleIdConstants.ORDER, obj.Id, fromUser, model.To, null, null, subject, bodyContent, mailId, 0);
 
                 return true;
             }
