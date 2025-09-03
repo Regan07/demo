@@ -624,5 +624,9 @@ namespace Avalia.Urdal.BLL.Models
         // Timer Status
         public const int TIMER_STATUS_ACTIVE = 1;
         public const int TIMER_STATUS_INACTIVE = 0;
+
+        // POWERMEC VAT display SALE TYPE Id
+        public const int POWERMEC_SALE_TYPE_FOR_SEK = 2;
+        public const int POWERMEC_SALE_TYPE_FOR_NOK = 6;
     }
 }
