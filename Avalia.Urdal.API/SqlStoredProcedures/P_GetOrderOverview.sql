@@ -148,6 +148,8 @@ BEGIN
     Product.BatchRequired,
     Product.Equipment,
     Product.IsEquipmentCreated,
+	  Product.HS AS Product_HS,
+		Product.COO AS Product_COO,
 	CASE
         WHEN sc.HasProductionModule = 1 THEN ProductWorkFlow.Is_Generate_WIN
         ELSE 0
