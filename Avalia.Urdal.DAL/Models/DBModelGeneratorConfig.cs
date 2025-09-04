@@ -1816,15 +1816,15 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? EnableTimeStamp { get; set; }
         public virtual string TicketTerm { get; set; }
         public int? SyncInterval { get; set; }
-        public virtual bool? ShowCurrencyAutoManualUpdate { get; set; }
-        public virtual bool? CurrencyAutoUpdate { get; set; }
-        public virtual bool? CurrencyDoNotRound { get; set; }
         public virtual bool? OrderCopyFixedPriceLine { get; set; }
         public virtual bool? ShowUserExpertise { get; set; }
         public virtual bool? UseYourReferenceInOrderReferenceEhf { get; set; }
         public virtual bool? UseSchedulerCalendarByDefault { get; set; }
         public virtual bool? HideDescriptionInEHF { get; set; }
         public virtual bool? IncludeDiscountInStralfors { get; set; }
+        public virtual bool? ShowCurrencyAutoManualUpdate { get; set; }
+        public virtual bool? CurrencyAutoUpdate { get; set; }
+        public virtual bool? CurrencyDoNotRound { get; set; }
     }
 
     /// <summary>
