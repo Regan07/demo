@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <TargetFramework>net6.0</TargetFramework>
@@ -11,6 +11,7 @@
     <PackageReference Include="Azure.Storage.Blobs" Version="12.18.0" />
     <PackageReference Include="Azure.Storage.Files.Shares" Version="12.16.0" />
     <PackageReference Include="Microsoft.Graph" Version="4.49.0" />
+	<PackageReference Include="MailKit" Version="2.4.0" />
   </ItemGroup>
 
   <ItemGroup>
@@ -62,6 +63,10 @@
     <Reference Include="Microsoft.SharePoint.Client.WorkflowServices.Portable">
       <HintPath>..\packages\sharepoint\Microsoft.SharePoint.Client.WorkflowServices.Portable.dll</HintPath>
     </Reference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <Folder Include="Models\NotificationTemplate\" />
   </ItemGroup>
 
 </Project>

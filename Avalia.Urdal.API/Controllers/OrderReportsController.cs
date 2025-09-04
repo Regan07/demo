@@ -469,6 +469,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDocumentManagementServices documentManagementServices,
             [FromServices] IDBRepository<SystemConfiguration> systemConfigurationRepository,
             [FromServices] IDBRepository<DAL.Models.Translation> translationRepository,
+            [FromServices] IDBRepository<CurrencyList> currencyListRepository,
             [FromServices] IAuthServices authServices,
             [FromServices] IMapper _mapper)
         {
@@ -576,6 +577,10 @@ namespace Avalia.Urdal.API.Controllers
                     invoiceTemplateFooterFileName = "PdfFooterTemplate_UrdKlima.txt";
                 }
             }
+            else if (systemConfig.Proforma_Faktura_Pdf_Template_Id == 5) // norflo
+            {
+                invoiceTemplateFooterFileName = "NorfloConfirmationReportFooterTemplate.txt";
+            }
 
             var domain = authServices.GetDomain();
             if (domain == "urdklima.no" || domain == "urdklima_no")
@@ -657,6 +662,13 @@ namespace Avalia.Urdal.API.Controllers
             /*Kontonr Replace for specific tenant*/
             footerText = footerText.Replace("{{label_Kontonr}}", domain == "processdrive" ? "Bankgiro" : "Kontonr");
             footerText = footerText.Replace("{{label_Foretaksregisteret}}", domain == "processdrive" ? "Företagsregistret" : "Foretaksregisteret");
+
+            // Handle currency-specific account numbers for Norflo template
+            if (systemConfig.Proforma_Faktura_Pdf_Template_Id == 5) // norflo
+            {
+                var currencySpecificAccountNumber = await NorfloAccountHelper.GetCurrencySpecificAccountNumber(orderObj.InvoiceCurrencyId, currencyListRepository);
+                footerText = footerText.Replace("{{norflo_account_numbers}}", currencySpecificAccountNumber);
+            }
 
             PdfConvert.Convert(new PdfConversionSettings
             {

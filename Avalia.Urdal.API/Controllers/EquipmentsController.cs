@@ -60,8 +60,6 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IInspectionServices _inspectionServices;
         private readonly IEquipmentHangfireServices _equipmentHangfireServices;
         private readonly IDBRepository<ServiceContract> _serviceContractRepository;
-        private readonly IDBRepository<Booking> _bookingRepository;
-        private readonly IDBRepository<CustomerBooking> _customerBookingRepository;
         private readonly IBookingServices _bookingServices;
 
         public EquipmentsController(IDBRepository<Equipment> dBRepository,
@@ -87,8 +85,6 @@ namespace Avalia.Urdal.API.Controllers
             IInspectionServices inspectionServices,
             IEquipmentHangfireServices equipmentHangfireServices,
             IDBRepository<ServiceContract> serviceContractRepository,
-            IDBRepository<Booking> bookingRepository,
-            IDBRepository<CustomerBooking> customerBookingRepository,
             IBookingServices bookingServices,
             IDBRepository<EquipmentServiceContract> equipmentServiceContractRepository)
         {
@@ -116,8 +112,6 @@ namespace Avalia.Urdal.API.Controllers
             _inspectionServices = inspectionServices;
             _equipmentHangfireServices = equipmentHangfireServices;
             _serviceContractRepository = serviceContractRepository;
-            _bookingRepository = bookingRepository;
-            _customerBookingRepository = customerBookingRepository;
             _bookingServices = bookingServices;
             _equipmentServiceContractRepository = equipmentServiceContractRepository;
         }
@@ -707,7 +701,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<CheckList> checklistTemplatesRepository,
             [FromServices] IDBRepository<SystemCertificate> systemCertificateRepository)
         {
-            var parameters = await getpaginateParameters(paginationRequest);
+            var parameters = await _equipmentHangfireServices.GetPaginateParameters(_authServices.GetDbName(), paginationRequest);
 
             PaginationResponse<EquipmentPaginationModel> equipmentPaginateResponse = new PaginationResponse<EquipmentPaginationModel>();
             equipmentPaginateResponse.items = await dBProcedureRepository.PaginateEquipments(parameters);
@@ -858,7 +852,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             if (paginationRequest.rowsPerPage <= 0) paginationRequest.rowsPerPage = Int32.MaxValue - 1; // for safety
 
-            var parameters = await getpaginateParameters(paginationRequest);
+            var parameters = await _equipmentHangfireServices.GetPaginateParameters(_authServices.GetDbName(), paginationRequest);
             PaginationResponse<EquipmentPaginationModel> productsPaginationResult = new PaginationResponse<EquipmentPaginationModel>();
             productsPaginationResult.items = await _dBProcedureRepository.PaginateEquipments(parameters);
 
@@ -894,7 +888,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<int>> GetPaginateAndFilterCount(
             EquipmentPaginationRequest paginationRequest)
         {
-            var parameters = await getpaginateParameters(paginationRequest);
+            var parameters = await _equipmentHangfireServices.GetPaginateParameters(_authServices.GetDbName(), paginationRequest);
 
             return await _dBProcedureRepository.GetPaginateEquipmentsCount(parameters);
         }
@@ -1045,7 +1039,10 @@ namespace Avalia.Urdal.API.Controllers
                     equipment.Customer_Id = customer_id;
                     await _dBRepository.Update(equipment, true);
                 }
-                Hangfire.BackgroundJob.Enqueue(() => _equipmentHangfireServices.Hangfire_InsertChangeLogAndRunProcedureToUpdateEquipmentPaginationView(_authServices.GetDbName(), equipment_ids));
+                new Hangfire.BackgroundJobClient().Create(
+                    Hangfire.Common.Job.FromExpression(() => _equipmentHangfireServices.Hangfire_InsertChangeLogAndRunProcedureToUpdateEquipmentPaginationView(_authServices.GetDbName(), equipment_ids)),
+                    new Hangfire.States.EnqueuedState("critical")
+                );
             }
             return true;
         }
@@ -1804,6 +1801,7 @@ namespace Avalia.Urdal.API.Controllers
                                 smsModel.ScheduleType = model.ScheduleType;
                                 smsModel.SendAfterHours = model.SendAfterHours;
                                 smsModel.SendAtSpecificTime = model.SendAtSpecificTime;
+                                smsModel.SendFromOwnNumber = model.SendFromOwnNumber;
                                 smsModel.SmsContent = await defaultMailContentServices.ReplacePlaceHoldersValues(model.Body, (int)ModuleIdConstants.EQUIPMENT, obj.Id);
                                 smsList.Add(smsModel);
                             }
@@ -2008,229 +2006,6 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         // we have the same method in equipment hangfire services as well
-        private async Task<DynamicParameters> getpaginateParameters(EquipmentPaginationRequest paginationRequest)
-        {
-            string searchTerm = string.Empty;
-            string sortOrder = paginationRequest.descending ? "DESC" : "ASC";//0 - ASC , 1 - DESC
-
-            int page = paginationRequest.page;
-            int rowsPerPage = paginationRequest.rowsPerPage;
-
-            if (!string.IsNullOrEmpty(paginationRequest.search))
-            {
-                searchTerm = paginationRequest.search;
-            }
-            DynamicParameters parameters = new DynamicParameters();
-
-            if (rowsPerPage <= 0) rowsPerPage = Int32.MaxValue - 1;
-
-            int offset = (page * rowsPerPage) - rowsPerPage;
-            if (offset < 0) offset = 0;
-
-            parameters.Add("@search", searchTerm);
-            parameters.Add("@offset", offset);
-            parameters.Add("@limit", rowsPerPage + 1);
-
-            if (string.IsNullOrEmpty(paginationRequest.sortBy)) paginationRequest.sortBy = "number";
-
-            int insoectionTypeColumnIdForSort = 0;
-            string insoectionTypeColumnNameForSort = "";
-            if (paginationRequest.sortBy.StartsWith("inspectionControlType_"))
-            {
-                var controlTypeSortingInfo = paginationRequest.sortBy.Split("_");
-                if (controlTypeSortingInfo.Length == 3)
-                {
-                    insoectionTypeColumnIdForSort = CommonHelper.ParseStringToInt(controlTypeSortingInfo[1]);
-                    insoectionTypeColumnNameForSort = controlTypeSortingInfo[2];
-                    paginationRequest.sortBy = "controltype_sort_date";
-                }
-            }
-            parameters.Add("@inspectionTypeColumnIdForSort", insoectionTypeColumnIdForSort);
-            parameters.Add("@inspectionTypeColumnNameForSort", insoectionTypeColumnNameForSort);
-
-            parameters.Add("@sortcolumn", paginationRequest.sortBy);
-            parameters.Add("@sortOrder", sortOrder);
-
-            parameters.Add("@buildingid", paginationRequest.Building_Id ?? 0);
-            parameters.Add("@plannedfilter", paginationRequest.PlannedFilter ?? 0);
-
-            parameters.Add("@fromdate", paginationRequest.From_Date != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.From_Date) : "1950-01-01 00:00:00");//take last 20 years if date is null
-            parameters.Add("@tilldate", paginationRequest.To_Date != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.To_Date) : "9999-01-01 00:00:00");//"9999-01-01 00:00:00"
-
-            parameters.Add("@lastVisitFromDate", paginationRequest.LastVisitFromDate != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.LastVisitFromDate) : "1950-01-01 00:00:00");//take last 20 years if date is null
-            parameters.Add("@lastVisitToDate", paginationRequest.LastVisitToDate != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.LastVisitToDate) : "9999-01-01 00:00:00");//"9999-01-01 00:00:00"
-
-            parameters.Add("@followupFrom", paginationRequest.Followup_From != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.Followup_From) : "1950-01-01 00:00:00");//take last 20 years if date is null
-            parameters.Add("@followupTo", paginationRequest.Followup_To != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.Followup_To) : "9999-01-01 00:00:00");//"9999-01-01 00:00:00"
-
-            parameters.Add("@zipfrom", paginationRequest.ZipFrom != null && paginationRequest.ZipFrom > 0 ? paginationRequest.ZipFrom : 0);
-            parameters.Add("@zipto", paginationRequest.ZipTo != null && paginationRequest.ZipTo > 0 ? paginationRequest.ZipTo : 0);
-
-            parameters.Add("@order_id", paginationRequest.Order_Id ?? 0);
-
-            string customerIdsForCP = string.Empty;
-            if (paginationRequest.Customer_Ids_For_CP != null && paginationRequest.Customer_Ids_For_CP.Any())
-            {
-                paginationRequest.Customer_Id = 0;//if the customer ids are passed from customer portal then customer id filter is not needed
-                customerIdsForCP = JsonConvert.SerializeObject(paginationRequest.Customer_Ids_For_CP);
-            }
-
-            parameters.Add("@customer_id", paginationRequest.Customer_Id ?? 0);
-            parameters.Add("@customer_customfieldid", paginationRequest.Customer_CustomFieldId ?? 0);
-            parameters.Add("@customer_ids_for_cp", customerIdsForCP);
-
-            parameters.Add("@offer_id", paginationRequest.Offer_Id ?? 0);
-            parameters.Add("@customerpriorityid", paginationRequest.CustomerPriorityId ?? 0);
-
-            parameters.Add("@typeId", paginationRequest.TypeId ?? 0);
-            parameters.Add("@fabricateId", paginationRequest.FabricateId ?? 0);
-            parameters.Add("@modelId", paginationRequest.ModelId ?? 0);
-
-            bool filterServiceAgreement = (paginationRequest.ServiceAgreement != null && paginationRequest.ServiceAgreement == true);
-            parameters.Add("@serviceagreement", filterServiceAgreement); // for now it added only for paginate equipments alone
-            parameters.Add("@hasnodefaultchecklistonly", (paginationRequest.HasNoDefaultChecklistOnly != null && paginationRequest.HasNoDefaultChecklistOnly == true)); // for now it added only for paginate equipments alone
-            parameters.Add("@districtSearchTerm", paginationRequest.DistrictSearchTerm ?? string.Empty);
-
-            parameters.Add("@orderEquipmentStatusId", paginationRequest.OrderEquipmentStatusId ?? 0);
-            parameters.Add("@categoryId", paginationRequest.Category_Id ?? 0);
-            parameters.Add("@equipmentareaid", paginationRequest.EquipmentAreaId ?? 0);
-            parameters.Add("@servicecontractid", paginationRequest.ServiceContractId ?? 0);
-            parameters.Add("@availableForRental", paginationRequest.AvailableForRental);
-
-            parameters.Add("@status", paginationRequest.Status ?? -1);
-            parameters.Add("@number", string.IsNullOrEmpty(paginationRequest.Number) ? string.Empty : paginationRequest.Number);
-
-
-
-            // InspectionStatuses filter
-            var InspectionStatuses = string.Empty;
-            if (paginationRequest.InspectionStatuses != null && paginationRequest.InspectionStatuses.Any())
-            {
-                InspectionStatuses = JsonConvert.SerializeObject(paginationRequest.InspectionStatuses);
-            }
-            parameters.Add("@inspectionStatuses", InspectionStatuses);
-
-            // OwnStatusIds
-            string ownStatusIds = string.Empty;
-            if (paginationRequest.OwnStatusIds != null && paginationRequest.OwnStatusIds.Any())
-            {
-                ownStatusIds = JsonConvert.SerializeObject(paginationRequest.OwnStatusIds);
-            }
-            parameters.Add("@ownStatusIds", ownStatusIds);
-
-            // TypeIds
-            string typeIds = string.Empty;
-            if (paginationRequest.TypeIds != null && paginationRequest.TypeIds.Any())
-            {
-                typeIds = JsonConvert.SerializeObject(paginationRequest.TypeIds);
-            }
-            parameters.Add("@typeIds", typeIds);
-
-            // FabricateIds
-            string fabricateIds = string.Empty;
-            if (paginationRequest.FabricateIds != null && paginationRequest.FabricateIds.Any())
-            {
-                fabricateIds = JsonConvert.SerializeObject(paginationRequest.FabricateIds);
-            }
-            parameters.Add("@fabricateIds", fabricateIds);
-
-            // ModelIds
-            string modelIds = string.Empty;
-            if (paginationRequest.ModelIds != null && paginationRequest.ModelIds.Any())
-            {
-                modelIds = JsonConvert.SerializeObject(paginationRequest.ModelIds);
-            }
-            parameters.Add("@modelIds", modelIds);
-
-            // LatestBookingStatus
-            string latestBookingStatusIds = string.Empty;
-            if (paginationRequest.LatestBookingStatus != null && paginationRequest.LatestBookingStatus.Count > 0)
-            {
-                latestBookingStatusIds = JsonConvert.SerializeObject(paginationRequest.LatestBookingStatus);
-            }
-            parameters.Add("@latestbookingstatus", latestBookingStatusIds);
-
-            // 
-            string responsibleIds = string.Empty;
-            if (paginationRequest.Responsible_Ids != null && paginationRequest.Responsible_Ids.Any())
-            {
-                responsibleIds = JsonConvert.SerializeObject(paginationRequest.Responsible_Ids);
-            }
-            parameters.Add("@responsibleIds", responsibleIds);
-
-            if (paginationRequest.Ids == null)
-            {
-                paginationRequest.Ids = new List<int>();
-            }
-
-            var detailFilterApplied = false;
-            var inspectionFilterApplied = false;
-            string ids = string.Empty;
-            
-            if (paginationRequest.DetailFilters != null && paginationRequest.DetailFilters.Any())
-            {
-                DynamicParameters parameters1 = new DynamicParameters();
-                var detailsFiltersJson = JsonConvert.SerializeObject(paginationRequest.DetailFilters, Formatting.None);
-
-                parameters1.Add("@JsonFilter", detailsFiltersJson);
-                var equipmentDetails = await _dBProcedureRepository.GetFilteredEquipmentDetails(parameters1);
-
-                if (equipmentDetails != null && equipmentDetails.Any())
-                {
-                    var equipmentDetailIds = paginationRequest.DetailFilters.Select(x => x.EquipmentDetailId).Distinct().ToList();
-                    equipmentDetails = equipmentDetails.Where(x => equipmentDetailIds.Contains(x.EquipmentDetailId)).ToList();
-
-                    var gropuedByEquipmentId = equipmentDetails.GroupBy(x => x.EquipmentId);
-
-                    foreach (var group in gropuedByEquipmentId)
-                    {
-                        var allDetailSucceeded = group.ToList().All(x => x.IsFilterSucceed);
-
-                        if (allDetailSucceeded)
-                        {
-                            paginationRequest.Ids.Add(group.Key);
-                        }
-                    }
-                }
-
-                detailFilterApplied = true;
-            }
-
-            // pass the ids param to next filter
-            ids = paginationRequest.Ids != null && paginationRequest.Ids.Any() ? JsonConvert.SerializeObject(paginationRequest.Ids) : string.Empty;
-            
-            if (_inspectionServices.IsInspectionFilterApplied(paginationRequest.InspectionFilters))
-            {
-                var filterInspectionEquipments = await _inspectionServices.FilterInspecitonDetails(paginationRequest.InspectionFilters, 0);
-                if (filterInspectionEquipments == null)
-                {
-                    // no filter applied
-                } 
-                else
-                {
-                    inspectionFilterApplied = true;
-                    if (filterInspectionEquipments != null && filterInspectionEquipments.Any())
-                    {
-                        var equipmentIds = filterInspectionEquipments.Select(x => x.EquipmentId);
-                        paginationRequest.Ids.AddRange(equipmentIds);
-                    } else
-                    {
-                        // no record should returned
-                    }
-                }
-            }
-
-            ids = paginationRequest.Ids != null && paginationRequest.Ids.Any() ? JsonConvert.SerializeObject(paginationRequest.Ids) : string.Empty;
-
-            parameters.Add("@detailFilterApplied", detailFilterApplied ? 1 : 0);
-            parameters.Add("@inspectionFilterApplied", inspectionFilterApplied ? 1 : 0);
-
-            parameters.Add("@ids", ids);
-
-            return parameters;
-        }
-
-        
 
         private async Task<List<EquipmentViewModel>> GetUnrelatedOrderEquipments(int order_id, bool show_all)
         {
@@ -2443,40 +2218,11 @@ namespace Avalia.Urdal.API.Controllers
         [Route("sync_eqs_to_erp")]
         public ActionResult<bool> SyncEquipmentToErp(bool sync_only_failed = false)//
         {
-            Hangfire.BackgroundJob.Enqueue(() => _equipmentHangfireServices.BulkSyncAllEquipmentToErp(_authServices.GetDbName(), sync_only_failed));
+            new Hangfire.BackgroundJobClient().Create(
+                Hangfire.Common.Job.FromExpression(() => _equipmentHangfireServices.BulkSyncAllEquipmentToErp(_authServices.GetDbName(), sync_only_failed)),
+                new Hangfire.States.EnqueuedState("critical")
+            );
             return true;
         }
-
-        //[HttpGet]
-        //[Route("temp_eq_import")]
-        //public async Task<ActionResult<bool>> TempEquipmentImport(
-        //    [FromServices] IConfiguration configuration,
-        //    [FromServices] IDBBackgroundActionsManager dBBackgroundActionsManager,
-        //    string filename)
-        //{
-        //    string dbName = "digitool_sis_sandefjord_no";
-        //    IEquipmentReportServices equipmentReportServices = new EquipmentReportServices(configuration, null, new DBRepository<Equipment>(configuration, dBBackgroundActionsManager, dbName),
-        //        new DBRepository<Customer>(configuration, dBBackgroundActionsManager, dbName),
-        //        new DBRepository<Building>(configuration, dBBackgroundActionsManager, dbName),
-        //        new DBRepository<Order>(configuration, dBBackgroundActionsManager, dbName),
-        //        new DBRepository<OrderEquipment>(configuration, dBBackgroundActionsManager, dbName),
-        //        new DBRepository<User>(configuration, dBBackgroundActionsManager, dbName),
-        //        new DBRepository<EquipmentPart>(configuration, dBBackgroundActionsManager, dbName),
-        //        new DBRepository<Refrigerant>(configuration, dBBackgroundActionsManager, dbName),
-        //        new DBRepository<EquipmentCategory>(configuration, dBBackgroundActionsManager, dbName),
-        //        new DBRepository<EquipmentModel>(configuration, dBBackgroundActionsManager, dbName),
-        //        new DBRepository<EquipmentStatusList>(configuration, dBBackgroundActionsManager, dbName),
-        //        new DBRepository<EquipmentType>(configuration, dBBackgroundActionsManager, dbName),
-        //        new DBRepository<EquipmentFabricate>(configuration, dBBackgroundActionsManager, dbName),
-        //        new DBRepository<EquipmentRefrigerantDetail>(configuration, dBBackgroundActionsManager, dbName),
-        //        new DBRepository<Refrigerant>(configuration, dBBackgroundActionsManager, dbName),
-        //        new DBRepository<SystemConfiguration>(configuration, dBBackgroundActionsManager, dbName),
-        //        new DBRepository<Translation>(configuration, dBBackgroundActionsManager, dbName));
-
-        //    await equipmentReportServices.ImportEquipments(Path.Combine(Directory.GetCurrentDirectory(), filename));
-
-        //    return true;
-
-        //}
     }
 }

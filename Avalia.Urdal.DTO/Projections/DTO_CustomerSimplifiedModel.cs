@@ -17,6 +17,10 @@ namespace Avalia.Urdal.DTO.Projections
         public virtual string Email { get; set; }
         public virtual string Invoice_Email { get; set; }
     }
+    public class DTO_CustomerSimplifiedModelWithCity : DTO_CustomerSimplifiedModel
+    {
+        public virtual string City { get; set; }
+    }
 
     public class DTO_CustomerSimplifiedModelWithCurrencyId : DTO_IdEntity
     {

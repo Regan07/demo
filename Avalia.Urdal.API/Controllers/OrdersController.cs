@@ -30,6 +30,7 @@ using System.Text;
 using Avalia.Urdal.DAL.AdminModels;
 using Microsoft.AspNetCore.Hosting;
 using Avalia.Urdal.API.Services;
+using Avalia.Urdal.BLL.Models.Ticketing;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -81,6 +82,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IOrderServices _orderServices;
         private readonly INotificationHangfireServices _notificationHangfireServices;
         private readonly IPdfMergerServices _pdfMergerServices;
+        private readonly IMailServices _mailServices;
 
         private readonly IMapper _mapper;
         private int userId = 0;
@@ -125,7 +127,8 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<CommonSetting> settingsRepository,
             IDBRepository<ModuleAttachmentFile> moduleAttachmentFileRepository,
             IDBRepository<Inspection> inspectionRepository,
-            IDBRepository<PackingListItem> packingListItemRepository
+            IDBRepository<PackingListItem> packingListItemRepository,
+            IMailServices mailServices
            )
         {
             _orderEquipmentsRepository = orderEquipmentsRepository;
@@ -170,6 +173,8 @@ namespace Avalia.Urdal.API.Controllers
             _moduleAttachmentFileRepository = moduleAttachmentFileRepository;
             _inspectionRepository = inspectionRepository;
             _packingListItemRepository = packingListItemRepository;
+
+            _mailServices = mailServices;
         }
 
         [HttpGet]
@@ -301,8 +306,9 @@ namespace Avalia.Urdal.API.Controllers
             string responsible = string.Empty;
             if (paginationRequest.ResponsibleId != null && paginationRequest.ResponsibleId.Any())
             {
-                responsible = string.Join(",", paginationRequest.ResponsibleId);
+                responsible = JsonConvert.SerializeObject(paginationRequest.ResponsibleId);
             }
+            parameters.Add("@responsibleid", responsible);
 
 
             string type = string.Empty;
@@ -418,6 +424,16 @@ namespace Avalia.Urdal.API.Controllers
                 latestBookingStatusIds = JsonConvert.SerializeObject(paginationRequest.LatestBookingStatus);
             }
             parameters.Add("@latestbookingstatus", latestBookingStatusIds);
+
+            // Add cities filter using the same approach
+            string citiesFilterIds = string.Empty;
+            if (paginationRequest.CitiesFilter != null && paginationRequest.CitiesFilter.Any())
+            {
+                citiesFilterIds = JsonConvert.SerializeObject(paginationRequest.CitiesFilter);
+            }
+            parameters.Add("@citiesfilter", citiesFilterIds);
+
+            parameters.Add("@customerwantservicecontract", Convert.ToInt32(paginationRequest.CustomerWantServiceContract));
 
             return parameters;
         }
@@ -765,9 +781,11 @@ namespace Avalia.Urdal.API.Controllers
                 if (is_fixed_price == true)
                 {
                     // mark all the products to be included in the package!
-                    var allOrderOverview = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == id && !(x.IsFixedPriceRow == true) && (x.Invoice_Id == null || x.Invoice_Id == 0));
-                    allOrderOverview = allOrderOverview.Where(x => (x.PackageId == null || x.PackageId == 0) && (x.MainPackageId == null || x.MainPackageId == 0));
-                    if (allOrderOverview.Any())
+                    var allOrderOverview = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == id && x.IsFixedPriceRow != true && !(x.IsFixedPriceRow == true) && (x.Invoice_Id == null || x.Invoice_Id == 0));
+                    allOrderOverview = allOrderOverview.Where(x => x.IsFixedPriceRow != true &&  (x.PackageId == null || x.PackageId == 0) && (x.MainPackageId == null || x.MainPackageId == 0));
+                    var fixedPriceRows = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == id);
+                    fixedPriceRows = fixedPriceRows.Where(x => x.IsFixedPriceRow == true).ToList();
+                    if (allOrderOverview.Any() && fixedPriceRows.Count() == 0)
                     {
                         foreach (var item in allOrderOverview)
                         {
@@ -1281,6 +1299,25 @@ namespace Avalia.Urdal.API.Controllers
                 await Task.Run(() => _orderServices.CreateDefaultChecklistsForOrders(createdOrders));
             }
             return createdOrderIds;
+        }
+
+        [HttpGet]
+        [Route("get_related_tickets/{ticketId}")]
+        public async Task<ActionResult<List<TicketWithOrder>>> GetRelatedTickets(int ticketId)
+        {
+            List<TicketWithOrder> ticketWithOrders = new List<TicketWithOrder>();
+            var allRelatedOrders = await _dBRepository.GetMultiple(x => x.TicketId == ticketId);
+            if (allRelatedOrders != null && allRelatedOrders.Count() > 0)
+            {
+                foreach (var order in allRelatedOrders)
+                {
+                    TicketWithOrder ticketWithOrder = new TicketWithOrder();
+                    ticketWithOrder.Id = order.Id;
+                    ticketWithOrder.Number = order.Number ?? 0;
+                    ticketWithOrders.Add(ticketWithOrder);
+                }
+            }
+            return ticketWithOrders;
         }
 
         [HttpPost]
@@ -2273,7 +2310,7 @@ namespace Avalia.Urdal.API.Controllers
 
             string body = string.Empty;
             string subject = $"{_configuration["SystemName"]} Ordrerapport";
-            var mailId = MailSender.SendMailByApiKey(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, subject, body, attachments);
+            var mailId = _mailServices.SendMail(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, subject, body, attachments, true);
 
             ////add history
             //string receipents = shareReportModel.To != null ? JsonConvert.SerializeObject(shareReportModel.To) : null;
@@ -2467,6 +2504,7 @@ namespace Avalia.Urdal.API.Controllers
                             smsModel.ScheduleType = model.ScheduleType;
                             smsModel.SendAfterHours = model.SendAfterHours;
                             smsModel.SendAtSpecificTime = model.SendAtSpecificTime;
+                            smsModel.SendFromOwnNumber = model.SendFromOwnNumber;
                             smsModel.SmsContent = await defaultMailContentServices.ReplacePlaceHoldersValues(model.Body, (int)ModuleIdConstants.ORDER, obj.Id);
                             smsList.Add(smsModel);
                         }
@@ -2691,7 +2729,7 @@ namespace Avalia.Urdal.API.Controllers
                     fromUser = smtpConfiguration.From;
                 }
 
-                string mailId = await MailSender.SendMailByApiKey(smtpConfiguration, fromUser, model.To, null, null, subject, bodyContent, attachments);
+                string mailId = await _mailServices.SendMail(smtpConfiguration, fromUser, model.To, null, null, subject, bodyContent, attachments, true);
 
                 // obj.Status = Constants.CUSTOMER_OFFER_STATUS_SENT;
 
@@ -2941,6 +2979,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         [Route("pricerequest_share/{order_id}")]
         public async Task<ActionResult<bool>> PriceRequestShare([FromServices] ISmtpMailboxServices smtpMailboxServices,
+            [FromServices] IMailServices mailServices,
              [FromServices] IDBRepository<OrderOverview> orderOverviewRepository,
              [FromServices] IDBRepository<Contact> contactsRepository,
              [FromServices] IDBRepository<OrderPriceRequest> orderPriceRequestRepository,
@@ -3044,7 +3083,7 @@ namespace Avalia.Urdal.API.Controllers
                             currentAttachments.AddRange(attachments);
                         }
 
-                        MailSender.SendMailAsync(_smtpConfiguration, fromUser, share.To, share.Cc, share.Bcc, share.Subject, body, currentAttachments);
+                        await mailServices.SendMail(_smtpConfiguration, fromUser, share.To, share.Cc, share.Bcc, share.Subject, body, currentAttachments);
                     }
                 }
             }
@@ -3417,6 +3456,11 @@ namespace Avalia.Urdal.API.Controllers
             var requestStream = request.GetRequestStream();
             requestStream.Write(zpl, 0, zpl.Length);
             requestStream.Close();
+            if (zpl != null)
+            {
+                try { Array.Clear(zpl, 0, zpl.Length); } catch { }
+                zpl = null;
+            }
 
             try
             {

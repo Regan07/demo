@@ -8,5 +8,6 @@ namespace Avalia.Urdal.API.Services.HangfireJobs.Interfaces
     public interface IOrderRecurringJobServices
     {
         Task UpdateUnInvoicedRowsCountOnAllOrders();
+        Task UpdateWrepOrderTotals(int DaysBackInTime);
     }
 }
