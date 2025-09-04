@@ -31,15 +31,18 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<CurrencyList> _currencyListManipulations;
         private readonly IDBRepository<Currency> _commonManipulations;
         private readonly IProductServices _productServices;
+        private readonly ICurrencyHangfireServices _currencyHangfireServices;
         public CurrenciesController(IDBRepository<Currency> commonManipulations,
             IDBRepository<CurrencyList> currencyListManipulations,
             IDBRepository<ProductSupplier> productSupplierManipulations,
-            IProductServices productServices)
+            IProductServices productServices,
+            ICurrencyHangfireServices currencyHangfireServices)
         {
             _commonManipulations = commonManipulations;
             _currencyListManipulations = currencyListManipulations;
             _productSupplierManipulations = productSupplierManipulations;
             _productServices = productServices;
+            _currencyHangfireServices = currencyHangfireServices;
         }
 
         [HttpGet]
@@ -170,6 +173,14 @@ namespace Avalia.Urdal.API.Controllers
             }
             
             return newObj;
+        }
+
+        [HttpPost]
+        [Route("update_currency_from_norges")]
+        public bool TriggerAutoUpdateCurrenciesHangire()
+        {
+            _currencyHangfireServices.AutoUpdateAllCurrencies();
+            return true;
         }
 
         [HttpPut("{id}")]
