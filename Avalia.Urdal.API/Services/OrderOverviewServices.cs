@@ -98,6 +98,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<PackingList> _packingListsRepository;
         private readonly IDBRepository<Hour> _hoursRepository;
         private readonly IDBRepository<Event> _deviationsRepository;
+        private readonly IDBRepository<OrderEquipment> _orderEquipmentRepository;
 
         private readonly ILoggerManager _logger;
         private readonly IAuthServices _authServices;
@@ -156,6 +157,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<SystemConfiguration_V2> systemConfigV2Repository,
             IDBRepository<ServiceContract> serviceContractRepository,
             IDBRepository<ServiceContractFixedPriceAgreement> serviceContractFixedPriceAgreementRepository,
+            IDBRepository<OrderEquipment> orderEquipmentRepository,
             ILoggerManager logger,
             IAuthServices authServices,
             IMapper mapper,
@@ -227,6 +229,7 @@ namespace Avalia.Urdal.API.Services
             _productOfferAttachmentRepository = productOfferAttachmentRepository;
             _customerNetpricesRepository = customerNetpricesRepository;
             _systemConfigV2Repository = systemConfigV2Repository;
+            _orderEquipmentRepository = orderEquipmentRepository;
             _serviceContractRepository = serviceContractRepository;
             _serviceContractFixedPriceAgreementRepository = serviceContractFixedPriceAgreementRepository;
             _packingListsRepository = packingListsRepository;
@@ -305,6 +308,7 @@ namespace Avalia.Urdal.API.Services
             _codeGeneratedRepository = new DBRepository<CodeGeneratedMaterial>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _hoursRepository = new DBRepository<Hour>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _deviationsRepository = new DBRepository<Event>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _orderEquipmentRepository = new DBRepository<OrderEquipment>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
         }
 
         public async Task<IEnumerable<OrderOverview>> GetOverView(int order_id)
@@ -1190,6 +1194,17 @@ namespace Avalia.Urdal.API.Services
             orderOverview.GeneratedCode = orderProduct.GeneratedCode;
             orderOverview.ShopifyId = orderProduct.ShopifyId;
             orderOverview.FieldOfExpertiseId = orderProduct.FieldOfExpertiseId;
+            orderOverview.DepartmentIdForPO = orderObj.PowerOfficeDepartmentCodeId;
+
+            var enabledIntegrations = await _syncForIntegrations.GetEnabledIntegrations();
+            if (enabledIntegrations != null && enabledIntegrations.Contains(Integrations.POWEROFFICE))
+            {
+                var orderEquipment = await _orderEquipmentRepository.GetSingle(x => x.Order_Id == orderObj.Id);
+                if (orderEquipment != null)
+                {
+                    orderOverview.EquipmentIdForPO = orderEquipment.Equipment_Id;
+                }
+            }
 
             orderOverview.IsFixedPriceRow = orderProduct.IsFixedPriceRow;
             orderOverview.AddToFixedPriceRow = orderProduct.AddToFixedPriceRow;
@@ -1818,6 +1833,17 @@ namespace Avalia.Urdal.API.Services
                     orderOverview.ProductGroupId = taxProductObj.Group_Id;
                     orderOverview.Product_Id = taxProductObj.Id;
                     orderOverview.SaleAccountId = taxProductObj.SalesAccountId;
+                    orderOverview.DepartmentIdForPO = orderObj.PowerOfficeDepartmentCodeId;
+
+                    var enabledIntegrations = await _syncForIntegrations.GetEnabledIntegrations();
+                    if (enabledIntegrations != null && enabledIntegrations.Contains(Integrations.POWEROFFICE))
+                    {
+                        var orderEquipment = await _orderEquipmentRepository.GetSingle(x => x.Order_Id == orderObj.Id);
+                        if (orderEquipment != null)
+                        {
+                            orderOverview.EquipmentIdForPO = orderEquipment.Equipment_Id;
+                        }
+                    }
 
                     //#22825 set sale account from customer sale type if set
                     if (customerSaleTypeObj != null && customerSaleTypeObj.SalesAccountId != null && customerSaleTypeObj.SalesAccountId != 0)
