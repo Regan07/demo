@@ -1811,6 +1811,9 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? ShowUserExpertise { get; set; }
         public virtual bool? UseYourReferenceInOrderReferenceEhf { get; set; }
         public virtual bool? UseSchedulerCalendarByDefault { get; set; }
+        public virtual bool? ShowCurrencyAutoManualUpdate { get; set; }
+        public virtual bool? CurrencyAutoUpdate { get; set; }
+        public virtual bool? CurrencyDoNotRound { get; set; }
     }
 
     /// <summary>
@@ -1875,6 +1878,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? CreatedAt { get; set; }
 
         public virtual bool? DontDoRoundingInInvoice { get; set; }
+        public virtual DateTime? NorgesBankLastUpdatedDate { get; set; }
     }
 
     /// <summary>
