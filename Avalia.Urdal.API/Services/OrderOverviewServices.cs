@@ -3356,6 +3356,8 @@ namespace Avalia.Urdal.API.Services
 
             var allProductTaxes = await _productTaxRepository.GetAll();
 
+            var enabledIntegrations = await _syncForIntegrations.GetEnabledIntegrations();
+
             hours = hours.Where(x => x.Order_Id != null && x.Order_Id != 0).ToList();
             if (hours != null && hours.Any())
             {
@@ -3367,6 +3369,16 @@ namespace Avalia.Urdal.API.Services
                     if (order == null)
                     {
                         order = new Order();
+                    }
+
+                    int? equipmentIdForPO = null;
+                    if (enabledIntegrations != null && enabledIntegrations.Contains(Integrations.POWEROFFICE))
+                    {
+                        var orderEquipment = await _orderEquipmentRepository.GetSingle(x => x.Order_Id == order.Id);
+                        if (orderEquipment != null)
+                        {
+                            equipmentIdForPO = orderEquipment.Equipment_Id;
+                        }
                     }
 
                     var fixedSalePriceItems = await _orderHourPricingRepository.GetMultiple(x => x.OrderId == orderId);
@@ -3645,6 +3657,10 @@ namespace Avalia.Urdal.API.Services
 
                                 //check and add the line under fixed price row
                                 await checkIfOrderOverviewNeedTobeAddedUnderFixedPriceRowAndDoIt(order, orderOverview);
+
+                                // Must happen only on save!
+                                orderOverview.DepartmentIdForPO = order.PowerOfficeDepartmentCodeId;
+                                orderOverview.EquipmentIdForPO = equipmentIdForPO;
 
                                 orderOverview = await _orderOverviewRepository.Add(orderOverview);
 
