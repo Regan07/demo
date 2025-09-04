@@ -61,6 +61,8 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IEquipmentHangfireServices _equipmentHangfireServices;
         private readonly IDBRepository<ServiceContract> _serviceContractRepository;
         private readonly IBookingServices _bookingServices;
+        private readonly IDBRepository<CustomerBuilding> _customerBuildingRepository;
+        private readonly IDBRepository<Building> _buildingRepository;
 
         public EquipmentsController(IDBRepository<Equipment> dBRepository,
             IAuthServices authServices,
@@ -86,7 +88,9 @@ namespace Avalia.Urdal.API.Controllers
             IEquipmentHangfireServices equipmentHangfireServices,
             IDBRepository<ServiceContract> serviceContractRepository,
             IBookingServices bookingServices,
-            IDBRepository<EquipmentServiceContract> equipmentServiceContractRepository)
+            IDBRepository<EquipmentServiceContract> equipmentServiceContractRepository,
+            IDBRepository<CustomerBuilding> customerBuildingRepository,
+            IDBRepository<Building> buildingRepository)
         {
             _authServices = authServices;
             _dBRepository = dBRepository;
@@ -114,6 +118,9 @@ namespace Avalia.Urdal.API.Controllers
             _serviceContractRepository = serviceContractRepository;
             _bookingServices = bookingServices;
             _equipmentServiceContractRepository = equipmentServiceContractRepository;
+
+            _customerBuildingRepository = customerBuildingRepository;
+            _buildingRepository = buildingRepository;
         }
 
         [HttpGet]
@@ -689,6 +696,22 @@ namespace Avalia.Urdal.API.Controllers
                 ).ToList();
             }
             return unrelatedOfferEquipments.Take(50);
+        }
+
+        [HttpPost]
+        [Route("add_facility_to_customer/{customer_id}/{building_id}")]
+        public async Task<bool> AddFacilityToCustomer(int customer_id, int building_id)
+        {
+            var facilityAddress = await _customerBuildingRepository.GetSingle(x => x.Customer_Id == customer_id && x.Building_Id == building_id);
+            if (facilityAddress == null)
+            {
+                var customerBuildingObj = new CustomerBuilding();
+                customerBuildingObj.Customer_Id = customer_id;
+                customerBuildingObj.Building_Id = building_id;
+
+                await _customerBuildingRepository.Add(customerBuildingObj);
+            }
+            return true;
         }
 
         [HttpPost]
