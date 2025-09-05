@@ -132,6 +132,8 @@ BEGIN
 	OrderOverview.UserEditedCostPrice,
 	OrderOverview.UserEditedSalePrice,
 	OrderOverview.NotifiedUserForPicking,
+	OrderOverview.EquipmentIdForPO,
+	OrderOverview.DepartmentIdForPO,
     Invoice.Number AS Invoiced,
     Invoice.Invoice_Date AS InvoiceDate,
     CreatedUser.Initial AS CreatedByInitial,
@@ -181,10 +183,15 @@ BEGIN
 	Product.CostPrice as ProductCostPrice,
 	FieldOfExpertise.Name as FieldOfExpertise_Name,
 	CurrencyList.Name as CurrencyName,
-    0 AS Product_Reserved,
-	0 As Product_Available
-
-    FROM OrderOverview 
+    0 AS Product_Reserved,
+	0 As Product_Available,
+	-- Equipment concatenated string: [Number] - [Machine] - [Serial_Number] (filter out nulls/empty)
+	Equipment.Number AS Equipment_Number,
+	Equipment.Machine AS Equipment_Machine,
+	Equipment.Serial_Number AS Equipment_SerialNumber,
+	PowerOfficeDepartmentCode.Code AS PO_Department_Code,
+	PowerOfficeDepartmentCode.Name AS PO_Department_Name
+    FROM OrderOverview 
     LEFT JOIN Invoice ON OrderOverview.Invoice_Id = Invoice.Id
     LEFT JOIN [User] CreatedUser ON CreatedUser.Id = OrderOverview.Created_By
     LEFT JOIN [User] ModifiedUser ON ModifiedUser.Id = OrderOverview.Modified_By
@@ -211,6 +218,8 @@ BEGIN
 	LEFT JOIN [Order] OriginalOrder ON OriginalOrder.Id = OrderOverview.Order_Id
 	LEFT JOIN CurrencyList ON CurrencyList.Id = OriginalOrder.InvoiceCurrencyId
 	LEFT JOIN FieldOfExpertise ON FieldOfExpertise.Id = OrderOverview.FieldOfExpertiseId
+	LEFT JOIN Equipment ON Equipment.Id = OrderOverview.EquipmentIdForPO
+	LEFT JOIN PowerOfficeDepartmentCode ON PowerOfficeDepartmentCode.Id = OrderOverview.DepartmentIdForPO
     LEFT JOIN SystemConfiguration AS sc ON 1 = 1
     WHERE 
 	OrderOverview.Order_Id = @order_id

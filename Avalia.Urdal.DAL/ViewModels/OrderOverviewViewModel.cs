@@ -56,6 +56,11 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string PackingListData { get; set; }
         public decimal? TotalPackedQty { get; set; }
         public List<OrderOverviewWithPackModel> PackingListDataModel { get; set; }
+        public string Equipment_Number { get; set; }
+        public string Equipment_Machine { get; set; }
+        public string Equipment_SerialNumber { get; set; }
+        public string PO_Department_Code { get; set; }
+        public string PO_Department_Name { get; set; }
     }
 
     public class CustomerOverviewModel : OrderOverviewViewModel
