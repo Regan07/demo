@@ -69,11 +69,6 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             _unimicroTokenServices.RenewAllTenantTokensUsingHangfire();
         }
 
-        public void UpdateUnInvoicedRowsCountOnAllOrders()
-        {
-            // Call the RenewTokensUsingHangfire method with the necessary parameters
-            _orderRecurringJobServices.UpdateUnInvoicedRowsCountOnAllOrders();
-        }
         public void UpdateWrepOrderTotals(int DaysBackInTime )
         {
             // Call the UpdateWrepOrderTotals method with the necessary parameters
