@@ -59,11 +59,12 @@
       </div>
       <div class="row">
         <div class="col-xs-6">
-          <hr style="margin-top: 37px;" />
-          <span>{{payload_comments}}</span>
+          <h4><b>OC {{payload_order_number}} - PO {{payload_order_your_reference}}</b></h4>
+          <hr style="margin-top: 0px;"/>
+          <span style="white-space: pre-wrap;">{{payload_comments}}</span>
         </div>
         <div class="col-xs-6">
-          <h4><b>{{lang_confirmationReport_orderConfirmation}}</b></h4>
+          <h4><b>{{lang_confirmationReport_orderConfirmation}} {{payload_order_number}}</b></h4>
           <hr style="margin-top: 0px;"/>
           <div style="padding-left: 0px;" class="col-xs-12">
             <table style="width: 100%">

@@ -30,6 +30,8 @@ namespace Avalia.Urdal.DAL.ViewModels
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? Product_Akonto { get; set; }
+        public string Product_HS { get; set; }
+        public string Product_COO { get; set; }
         public int? ProductWorkflowId { get; set; }
         public int? CopiedToOrderNumber { get; set; }
         public DateTime? SupplierInvoiceDate { get; set; }
