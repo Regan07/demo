@@ -59,7 +59,7 @@
       <div class="row">
         <div class="col-xs-6">
           <hr style="margin-top: 57px;" />
-          <span></span>
+          <span>{{payload_comments}}</span>
         </div>
         <div class="col-xs-6">
           <h3><b>{{lang_offer_offer}}</b></h3>
@@ -107,6 +107,13 @@
                   {{lang_confirmationReport_deliveryTerms}}
                 </th>
                 <td width="60%" class="text-left pl-3">{{payload_deliverytermname}}</td>
+              </tr>
+              <tr>
+                <th width="40%" class="dashed-border">
+                  <span style="float: right">:</span>
+                  {{lang_norflo_otherRef}}
+                </th>
+                <td width="60%" class="text-left pl-3">{{payload_offer_your_reference}}</td>
               </tr>
             </table>
           </div>

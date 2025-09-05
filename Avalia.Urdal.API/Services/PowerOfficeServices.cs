@@ -1932,6 +1932,21 @@ namespace Avalia.Urdal.API.Services
 
                     foreach (var item in invoiceItems)
                     {
+                        Equipment equipmentObjForInvoiceItem = null;
+                        PowerOfficeDepartmentCode powerOfficeDepartmentCodeObj = null;
+                        string dimensionCode = string.Empty;
+                        if (item.DepartmentIdFromOrderLine != null && item.DepartmentIdFromOrderLine != 0)
+                        {
+                            powerOfficeDepartmentCodeObj = await _powerOfficeDepartmentCodeRepository.GetById((int)item.DepartmentIdFromOrderLine);
+                        }
+                        if (_powerOfficeConfiguration.DoSyncDimension != null && (bool)_powerOfficeConfiguration.DoSyncDimension)
+                        {
+                            if (item.EquipmentIdFromOrderLine != null && item.EquipmentIdFromOrderLine != 0)
+                            {
+                                equipmentObjForInvoiceItem = await _equipmentRepository.GetById((int)item.EquipmentIdFromOrderLine);
+                                dimensionCode = await MakSureCustomDimensionExists(equipmentObjForInvoiceItem, _powerOfficeConfiguration.DimensionOrdinal);
+                            }
+                        }
                         OutgoingInvoiceVoucherLine saleAccountLineInvoiceItem = new OutgoingInvoiceVoucherLine();
 
                         //set sale account line
@@ -2027,6 +2042,30 @@ namespace Avalia.Urdal.API.Services
                                 }
                             }
 
+                            // Set dimensions for invoice items based on equipment
+                            if (!string.IsNullOrEmpty(dimensionCode))
+                            {
+                                var dimensionOrdinal = _powerOfficeConfiguration.DimensionOrdinal ?? 1;
+                                if (dimensionOrdinal == 1)
+                                {
+                                    saleAccountLineInvoiceItem.Dim1Code = dimensionCode;
+                                }
+                                else if (dimensionOrdinal == 2)
+                                {
+                                    saleAccountLineInvoiceItem.Dim2Code = dimensionCode;
+                                }
+                                else if (dimensionOrdinal == 3)
+                                {
+                                    saleAccountLineInvoiceItem.Dim3Code = dimensionCode;
+                                }
+                            }
+
+                            // Set department code for invoice items based on order line department
+                            if (powerOfficeDepartmentCodeObj != null && !string.IsNullOrEmpty(powerOfficeDepartmentCodeObj.Code))
+                            {
+                                saleAccountLineInvoiceItem.DepartmentCode = powerOfficeDepartmentCodeObj.Code;
+                            }
+
                             lines.Add(saleAccountLineInvoiceItem);
                         }
 
@@ -2047,6 +2086,30 @@ namespace Avalia.Urdal.API.Services
                                     invoiceItem.AccountCode = accountCode;//
                                     invoiceItem.VatCode = "0";
 
+                                    // Set dimensions for invoice items based on equipment
+                                    if (!string.IsNullOrEmpty(dimensionCode))
+                                    {
+                                        var dimensionOrdinal = _powerOfficeConfiguration.DimensionOrdinal ?? 1;
+                                        if (dimensionOrdinal == 1)
+                                        {
+                                            invoiceItem.Dim1Code = dimensionCode;
+                                        }
+                                        else if (dimensionOrdinal == 2)
+                                        {
+                                            invoiceItem.Dim2Code = dimensionCode;
+                                        }
+                                        else if (dimensionOrdinal == 3)
+                                        {
+                                            invoiceItem.Dim3Code = dimensionCode;
+                                        }
+                                    }
+
+                                    // Set department code for invoice items based on order line department
+                                    if (powerOfficeDepartmentCodeObj != null && !string.IsNullOrEmpty(powerOfficeDepartmentCodeObj.Code))
+                                    {
+                                        invoiceItem.DepartmentCode = powerOfficeDepartmentCodeObj.Code;
+                                    }
+
                                     lines.Add(invoiceItem);
                                 }
 
@@ -2062,6 +2125,30 @@ namespace Avalia.Urdal.API.Services
                                     long accountCode = item.WarehouseCostAccountNumber ?? 0;
                                     invoiceItem.AccountCode = accountCode;//
                                     invoiceItem.VatCode = "0";
+
+                                    // Set dimensions for invoice items based on equipment
+                                    if (!string.IsNullOrEmpty(dimensionCode))
+                                    {
+                                        var dimensionOrdinal = _powerOfficeConfiguration.DimensionOrdinal ?? 1;
+                                        if (dimensionOrdinal == 1)
+                                        {
+                                            invoiceItem.Dim1Code = dimensionCode;
+                                        }
+                                        else if (dimensionOrdinal == 2)
+                                        {
+                                            invoiceItem.Dim2Code = dimensionCode;
+                                        }
+                                        else if (dimensionOrdinal == 3)
+                                        {
+                                            invoiceItem.Dim3Code = dimensionCode;
+                                        }
+                                    }
+
+                                    // Set department code for invoice items based on order line department
+                                    if (powerOfficeDepartmentCodeObj != null && !string.IsNullOrEmpty(powerOfficeDepartmentCodeObj.Code))
+                                    {
+                                        invoiceItem.DepartmentCode = powerOfficeDepartmentCodeObj.Code;
+                                    }
 
                                     lines.Add(invoiceItem);
                                 }

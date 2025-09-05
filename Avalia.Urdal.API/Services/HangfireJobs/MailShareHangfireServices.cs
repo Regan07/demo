@@ -258,6 +258,13 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     orderConfirmationHeaderFileName = "offerHeader_Norflo.txt";
                 }
             }
+            else if (model.ReportType == 9) // Proforma invoice
+            {
+                if (systemConfigurationObj.Proforma_Faktura_Pdf_Template_Id == 5) // norflo
+                {
+                    orderConfirmationHeaderFileName = "orderProformaHeader_Norflo.txt";
+                }
+            }
 
             var headerTemplatepath = webRootPath + $"/HeaderTemplates/{orderConfirmationHeaderFileName}";
 
@@ -284,7 +291,8 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 // Apply Norflo-specific translations if using Norflo template
                 if (((model.ReportType == 14 || model.ReportType == 22) && systemConfigurationObj.Offer_Report_Pdf_Template_File_Id == 13) || // NORFLO Offer
                     (model.ReportType == 1 && systemConfigurationObj.Order_Confirmation_Pdf_Template_File_Id == 17) || // NORFLO Order
-                    (model.ReportType == 6 && systemConfigurationObj.Order_Packing_Slip_Pdf_Template_Id == 17)) // NORFLO Packing
+                    (model.ReportType == 6 && systemConfigurationObj.Order_Packing_Slip_Pdf_Template_Id == 17) || // NORFLO Packing
+                    (model.ReportType == 9 && systemConfigurationObj.Proforma_Faktura_Pdf_Template_Id == 5)) // NORFLO Proforma
                 {
                     headerString = await replaceHeaderDataForNorflo(headerString, lang, translations, orderObj, model.PackingListId, generalSetting, tenant);
                 }
@@ -301,6 +309,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             bool isNorfloOffer = ((model.ReportType == 14 || model.ReportType == 22) && systemConfigurationObj.Offer_Report_Pdf_Template_File_Id == 13); // NORFLO Offer
             bool isNorfloOrder = (model.ReportType == 1 && systemConfigurationObj.Order_Confirmation_Pdf_Template_File_Id == 17); // NORFLO Order
             bool isNorfloPacking = (model.ReportType == 6 && systemConfigurationObj.Order_Packing_Slip_Pdf_Template_Id == 17); // NORFLO Packing
+            bool isNorfloProforma = (model.ReportType == 9 && systemConfigurationObj.Proforma_Faktura_Pdf_Template_Id == 5); // NORFLO Proforma
 
             PdfPageMargins margins = null;
             if (isNorfloOffer)
@@ -314,6 +323,9 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             else if (isNorfloPacking)
             {
                 margins = new PdfPageMargins() { Top = 110, Bottom = 20, Left = 10, Right = 10 };
+            } else if (isNorfloProforma)
+            {
+                margins = new PdfPageMargins() { Top = 100, Bottom = 30, Left = 10, Right = 10 };
             }
 
             var pdfSettings = new PdfConversionSettings
@@ -483,6 +495,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             headerString = headerString.Replace("{{lang_theirRef}}", TranslationHelper.GetTextByTranslationKey("message.norflo.theirRef", lang, translations));
             headerString = headerString.Replace("{{lang_ourReference}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.ourRef", lang, translations));
             headerString = headerString.Replace("{{lang_confirmationReport_deliveryTerms}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.deliveryTerms", lang, translations));
+            headerString = headerString.Replace("{{lang_whOrder_deliveryDate}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.deliveryDate", lang, translations));
 
             // Additional translations for order header template
             headerString = headerString.Replace("{{lang_norflo_projectId}}", TranslationHelper.GetTextByTranslationKey("message.norflo.projectId", lang, translations));
@@ -521,6 +534,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             DeliveryTerm deliveryTerm = null;
             Project project = null;
             Offer parentOffer = null;
+            Offer childOffer = null;
             PackingList packingList = null;
 
             if (order?.CustomerId > 0)
@@ -584,6 +598,11 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             {
                 parentOffer = await _offersRepository.GetById(order.ParentOfferId ?? 0);
             }
+            // Get offer information
+            if (order?.ChildOfferId != null && order.ChildOfferId > 0)
+            {
+                childOffer = await _offersRepository.GetById(order.ChildOfferId ?? 0);
+            }
 
             // Get packing list information - for packing slip reports
             if (packingListId > 0)
@@ -623,6 +642,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             headerString = headerString.Replace("{{payload_customer_custom_number}}", customer?.Custom_Number?.ToString() ?? "");
             headerString = headerString.Replace("{{payload_customer_contactname}}", $"{contact?.FirstName} {contact?.LastName}".Trim());
             headerString = headerString.Replace("{{payload_projectleader_name}}", projectLeader?.Name ?? "");
+            headerString = headerString.Replace("{{payload_offer_your_reference}}", order?.Your_Reference ?? "");
             headerString = headerString.Replace("{{payload_deliverytermname}}", deliveryTerm?.Name ?? "");
             headerString = headerString.Replace("{{payload_deliveryterm}}", order?.DeliveryTerm ?? "");
 
@@ -631,8 +651,10 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             headerString = headerString.Replace("{{payload_order_number}}", order?.Number?.ToString() ?? "");
             headerString = headerString.Replace("{{payload_order_startdate}}", order?.StartDate?.ToString("dd.MM.yyyy") ?? "");
             headerString = headerString.Replace("{{payload_order_your_reference}}", order?.Your_Reference ?? "");
-            headerString = headerString.Replace("{{payload_parent_offernumber}}", parentOffer?.Number.ToString() ?? "");
+            string offerNumber = parentOffer != null ? parentOffer.Number.ToString() : (childOffer != null ? childOffer.Number.ToString() : "");
+            headerString = headerString.Replace("{{payload_parent_offernumber}}", offerNumber ?? "");
             headerString = headerString.Replace("{{payload_customer_organizationnumber}}", customer?.OrganizationNumber ?? "");
+            headerString = headerString.Replace("{{payload_deliveryDate}}", order?.DeliveryDate?.ToString("dd.MM.yyyy") ?? "");
 
             // Additional placeholders for packing header template
             headerString = headerString.Replace("{{payload_packingList_number}}", packingList?.Number?.ToString() ?? "");

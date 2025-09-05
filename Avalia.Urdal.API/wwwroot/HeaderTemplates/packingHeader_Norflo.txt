@@ -60,7 +60,7 @@
       </div>
       <div class="row">
         <div class="col-xs-6">
-          <h4><b>OB{{payload_order_number}} - {{payload_order_your_reference}}</b></h4>
+          <h4><b>OC {{payload_order_number}} - PO {{payload_order_your_reference}}</b></h4>
           <hr style="margin-top: 0px;"/>
           <span style="white-space: pre-wrap;">{{payload_comments}}</span>
         </div>
@@ -131,6 +131,13 @@
                   {{lang_norflo_attention}}
                 </th>
                 <td width="60%" class="text-left pl-3">{{payload_order_invoicereference}}</td>
+              </tr>
+              <tr>
+                <th width="40%" class="dashed-border">
+                  <span style="float: right">:</span>
+                  {{lang_confirmationReport_deliveryTerms}}
+                </th>
+                <td width="60%" class="text-left pl-3">{{payload_deliverytermname}}</td>
               </tr>
             </table>
           </div>
