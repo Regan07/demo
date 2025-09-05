@@ -69,20 +69,6 @@ BEGIN
 		WHERE epv.EquipmentId = @equipmentid;
 	END
 
-	IF OBJECT_ID('tempdb..#OrdersWithSupplierInoviceCount') IS NOT NULL DROP TABLE #OrdersWithSupplierInoviceCount;
-	CREATE TABLE #OrdersWithSupplierInoviceCount(OrderId INT, [TotalCount] int);
-
-	INSERT INTO #OrdersWithSupplierInoviceCount (OrderId, TotalCount)
-		SELECT 
-				OrderId, 
-				COUNT(*)  as TotalCount
-				FROM TripletexSupplierInvoice 
-				WHERE 
-				TripletexSupplierInvoice.IsImported = 0 
-				AND (TripletexSupplierInvoice.IsDeleted is null OR TripletexSupplierInvoice.IsDeleted = 0)
-				AND OrderId > 0
-				Group By TripletexSupplierInvoice.OrderId;
-
 
 	IF OBJECT_ID('tempdb..#CurrentUserOrdersWithParticipantInfo') IS NOT NULL DROP TABLE #CurrentUserOrdersWithParticipantInfo;
 	CREATE TABLE #CurrentUserOrdersWithParticipantInfo (OrderId INT, [Status] int, UserId int, UserState int);
