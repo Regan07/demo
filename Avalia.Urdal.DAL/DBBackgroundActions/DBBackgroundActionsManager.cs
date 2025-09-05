@@ -150,15 +150,15 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
                                 );
                             }
 
-                            int orderStatus = GetIntPropertyValue(obj, nameof(DAL.Models.Order.Status));
-                            if (orderStatus == 5) // invoiced
-                            {
-                                // update invoiced
-                                new Hangfire.BackgroundJobClient().Create(
-                                    Hangfire.Common.Job.FromExpression(() => orderDBActionsServices.UpdateUnInvoicedRowsCountWhenOrderOverviewModified(dbName, connectionStringId, orderId)),
-                                    new Hangfire.States.EnqueuedState("critical")
-                                );
-                            }
+                            //int orderStatus = GetIntPropertyValue(obj, nameof(DAL.Models.Order.Status));
+                            //if (orderStatus == 5) // invoiced
+                            //{
+                            //    // update invoiced
+                            //    new Hangfire.BackgroundJobClient().Create(
+                            //        Hangfire.Common.Job.FromExpression(() => orderDBActionsServices.UpdateUnInvoicedRowsCountWhenOrderOverviewModified(dbName, connectionStringId, orderId)),
+                            //        new Hangfire.States.EnqueuedState("critical")
+                            //    );
+                            //}
                         }
                     }
                     break;
