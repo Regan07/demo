@@ -602,5 +602,7 @@ namespace Avalia.Urdal.BLL.Models
         // POWERMEC VAT display SALE TYPE Id
         public const int POWERMEC_SALE_TYPE_FOR_SEK = 2;
         public const int POWERMEC_SALE_TYPE_FOR_NOK = 6;
+
+        public const string SEABROKERS_DOMAIN = "seabrokers_no";
     }
 }
