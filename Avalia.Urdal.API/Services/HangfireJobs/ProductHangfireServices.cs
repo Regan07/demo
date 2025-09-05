@@ -1481,7 +1481,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     await _changeLogRepository.Add(changeLog);
                 }
 
-                await _dBProcedureRepository.UpdateEquipmentPaginationView();
+                await _dBProcedureRepository.UpdateProductPaginationView();
             }
         }
 
