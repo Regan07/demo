@@ -467,6 +467,16 @@ namespace Avalia.Urdal.DAL
             }
         }
 
+        public async Task UpdateProductPaginationView()
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                await _con.OpenAsync();
+                //trigger the procedure to update view table
+                await _con.QueryAsync($"P_UpdateProductPaginationView", commandType: CommandType.StoredProcedure);
+            }
+        }
+
         public async Task<IEnumerable<InternalEquipmentViewModel>> PaginateInternalEquipments(DynamicParameters parameters)
         {
             using (var _con = new SqlConnection(_connString))

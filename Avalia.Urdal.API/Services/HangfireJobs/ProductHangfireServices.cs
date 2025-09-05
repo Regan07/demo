@@ -1311,7 +1311,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
                     importedProducts.Add(existingObj);
 
-                    await addOrUpdateProductUnitMatrix(_unitMatrixRepository, existingObj, allUnitMatrices.ToList());
+                    await addOrUpdateProductUnitMatrix(_unitMatrixRepository, existingObj, allUnitMatrices, dontTriggerBackgroundActions);
                     ProductPriceHistory productPriceHistory = new ProductPriceHistory();
                     productPriceHistory.WayOfUpdate = Constants.PRODUCT_PRICE_IMPORT_BY_IMPORT;
                     productPriceHistory.UpdatedBy = userId;
@@ -1481,7 +1481,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     await _changeLogRepository.Add(changeLog);
                 }
 
-                await _dBProcedureRepository.UpdateEquipmentPaginationView();
+                await _dBProcedureRepository.UpdateProductPaginationView();
             }
         }
 
@@ -1550,7 +1550,8 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
         }
 
 
-        private async Task addOrUpdateProductUnitMatrix(IDBRepository<UnitMatrix> _unitMatrixRepository, Product product, List<UnitMatrix> allUnitMatrices)
+        private async Task addOrUpdateProductUnitMatrix(IDBRepository<UnitMatrix> _unitMatrixRepository, Product product, 
+                IEnumerable<UnitMatrix> allUnitMatrices, bool dontTriggerBackgroundActions = false)
         {
             if (product.UnitId != null && product.UnitId != 0)
             {
@@ -1565,7 +1566,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     unitObj.Qty = 1; // set by default
                     unitObj.IsSupplier = true;
                     unitObj.IsSaleUnit = true;
-                    await _unitMatrixRepository.Add(unitObj);
+                    await _unitMatrixRepository.Add(unitObj, dontTriggerBackgroundActions);
                 }
                 else
                 {
@@ -1576,7 +1577,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                         unitObj.UnitId = product.UnitId;
                     }
                     unitObj.Qty = unitObj.Qty ?? 1; // set by default
-                    await _unitMatrixRepository.Update(unitObj);
+                    await _unitMatrixRepository.Update(unitObj, dontTriggerBackgroundActions);
                 }
             }
         }
