@@ -120,17 +120,16 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
                         {
 
                             IDatabase cache = _redisConnectionManager.GetDatabase();
-                            {
-                                string keyName = $"UpdateEquipmentNextServiceDate_OnOrderUpdate_{orderId}";
-                                keyName = constructKeyName(dbName, keyName);
-                                var keyExists = await cache.KeyExistsAsync(keyName);
-                                if (!keyExists)
-                                {
-                                    Hangfire.BackgroundJob.Schedule(() => equipmentDBActionsServices.UpdateEquipmentNextServiceDate_OnOrderUpdate(dbName, connectionStringId, orderId), TimeSpan.FromSeconds(7));
-                                    await cache.StringSetAsync(keyName, true, TimeSpan.FromSeconds(7));
-                                }
-                            }
-
+                            //{
+                            //    string keyName = $"UpdateEquipmentNextServiceDate_OnOrderUpdate_{orderId}";
+                            //    keyName = constructKeyName(dbName, keyName);
+                            //    var keyExists = await cache.KeyExistsAsync(keyName);
+                            //    if (!keyExists)
+                            //    {
+                            //        Hangfire.BackgroundJob.Schedule(() => equipmentDBActionsServices.UpdateEquipmentNextServiceDate_OnOrderUpdate(dbName, connectionStringId, orderId), TimeSpan.FromSeconds(7));
+                            //        await cache.StringSetAsync(keyName, true, TimeSpan.FromSeconds(7));
+                            //    }
+                            //}
                             {
                                 string keyName = $"UpdateEquipmentLastVisitDate_OnOrderUpdate_{orderId}";
                                 keyName = constructKeyName(dbName, keyName);
@@ -168,17 +167,16 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
                         if (orderId > 0)
                         {
                             IDatabase cache = _redisConnectionManager.GetDatabase();
-                            {
-                                string keyName = $"UpdateEquipmentNextServiceDate_OnOrderUpdate_{orderId}";
-                                keyName = constructKeyName(dbName, keyName);
-                                var keyExists = await cache.KeyExistsAsync(keyName);
-                                if (!keyExists)
-                                {
-                                    Hangfire.BackgroundJob.Schedule(() => equipmentDBActionsServices.UpdateEquipmentNextServiceDate_OnOrderUpdate(dbName, connectionStringId, orderId), TimeSpan.FromSeconds(7));
-                                    await cache.StringSetAsync(keyName, true, TimeSpan.FromSeconds(7));
-                                }
-                            }
-
+                            //{
+                            //    string keyName = $"UpdateEquipmentNextServiceDate_OnOrderUpdate_{orderId}";
+                            //    keyName = constructKeyName(dbName, keyName);
+                            //    var keyExists = await cache.KeyExistsAsync(keyName);
+                            //    if (!keyExists)
+                            //    {
+                            //        Hangfire.BackgroundJob.Schedule(() => equipmentDBActionsServices.UpdateEquipmentNextServiceDate_OnOrderUpdate(dbName, connectionStringId, orderId), TimeSpan.FromSeconds(7));
+                            //        await cache.StringSetAsync(keyName, true, TimeSpan.FromSeconds(7));
+                            //    }
+                            //}
                             {
                                 string keyName = $"UpdateEquipmentLastVisitDate_OnOrderUpdate_{orderId}";
                                 keyName = constructKeyName(dbName, keyName);
