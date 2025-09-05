@@ -111,6 +111,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBProcedureRepository _dBProcedureRepository;
         private readonly IMapper _mapper;
         private readonly IMediator _mediator;
+        private readonly string _domain;
 
         public OrderOverviewServices(
             IConfiguration configuration,
@@ -174,7 +175,7 @@ namespace Avalia.Urdal.API.Services
             IRedisConnectionManager redisConnectionManager,
             IDBProcedureRepository dBProcedureRepository,
             IMediator mediator)
-            
+
         {
             _configuration = configuration;
             _connectionStringProvider = connectionStringProvider;
@@ -239,6 +240,7 @@ namespace Avalia.Urdal.API.Services
             _redisConnectionManager = redisConnectionManager;
             _dBProcedureRepository = dBProcedureRepository;
             _mediator = mediator;
+            _domain = _authServices.GetDomain();
         }
 
         public OrderOverviewServices(IConfiguration configuration,
@@ -247,6 +249,7 @@ namespace Avalia.Urdal.API.Services
                                     ILoggerManager logger,
                                     Tenant tenant)
         {
+            _domain = tenant.Domain;
             _configuration = configuration;
             _connectionStringProvider = connectionStringProvider;
             _backgroundActionsManager = backgroundActionsManager;
@@ -1194,15 +1197,19 @@ namespace Avalia.Urdal.API.Services
             orderOverview.GeneratedCode = orderProduct.GeneratedCode;
             orderOverview.ShopifyId = orderProduct.ShopifyId;
             orderOverview.FieldOfExpertiseId = orderProduct.FieldOfExpertiseId;
-            orderOverview.DepartmentIdForPO = orderObj.PowerOfficeDepartmentCodeId;
 
-            var enabledIntegrations = await _syncForIntegrations.GetEnabledIntegrations();
-            if (enabledIntegrations != null && enabledIntegrations.Contains(Integrations.POWEROFFICE))
+            if (_domain == Constants.SEABROKERS_DOMAIN)
             {
-                var orderEquipment = await _orderEquipmentRepository.GetSingle(x => x.Order_Id == orderObj.Id);
-                if (orderEquipment != null)
+                orderOverview.DepartmentIdForPO = orderObj.PowerOfficeDepartmentCodeId;
+
+                var enabledIntegrations = await _syncForIntegrations.GetEnabledIntegrations();
+                if (enabledIntegrations != null && enabledIntegrations.Contains(Integrations.POWEROFFICE))
                 {
-                    orderOverview.EquipmentIdForPO = orderEquipment.Equipment_Id;
+                    var orderEquipment = await _orderEquipmentRepository.GetSingle(x => x.Order_Id == orderObj.Id);
+                    if (orderEquipment != null)
+                    {
+                        orderOverview.EquipmentIdForPO = orderEquipment.Equipment_Id;
+                    }
                 }
             }
 
@@ -1833,15 +1840,19 @@ namespace Avalia.Urdal.API.Services
                     orderOverview.ProductGroupId = taxProductObj.Group_Id;
                     orderOverview.Product_Id = taxProductObj.Id;
                     orderOverview.SaleAccountId = taxProductObj.SalesAccountId;
-                    orderOverview.DepartmentIdForPO = orderObj.PowerOfficeDepartmentCodeId;
 
-                    var enabledIntegrations = await _syncForIntegrations.GetEnabledIntegrations();
-                    if (enabledIntegrations != null && enabledIntegrations.Contains(Integrations.POWEROFFICE))
+                    if (_domain == Constants.SEABROKERS_DOMAIN)
                     {
-                        var orderEquipment = await _orderEquipmentRepository.GetSingle(x => x.Order_Id == orderObj.Id);
-                        if (orderEquipment != null)
+                        orderOverview.DepartmentIdForPO = orderObj.PowerOfficeDepartmentCodeId;
+
+                        var enabledIntegrations = await _syncForIntegrations.GetEnabledIntegrations();
+                        if (enabledIntegrations != null && enabledIntegrations.Contains(Integrations.POWEROFFICE))
                         {
-                            orderOverview.EquipmentIdForPO = orderEquipment.Equipment_Id;
+                            var orderEquipment = await _orderEquipmentRepository.GetSingle(x => x.Order_Id == orderObj.Id);
+                            if (orderEquipment != null)
+                            {
+                                orderOverview.EquipmentIdForPO = orderEquipment.Equipment_Id;
+                            }
                         }
                     }
 
@@ -1953,7 +1964,7 @@ namespace Avalia.Urdal.API.Services
                     orderOverview.Created_By = parentOrderOverview.Created_By;
                     orderOverview.Modified_On = DateTime.Now;
                     orderOverview.Modified_By = parentOrderOverview.Modified_By;
-                    
+
                     bool isNetPriceEnabled = await CheckIfNetPriceOptionIsEnabled();
                     if (isNetPriceEnabled)
                     {
@@ -3658,9 +3669,12 @@ namespace Avalia.Urdal.API.Services
                                 //check and add the line under fixed price row
                                 await checkIfOrderOverviewNeedTobeAddedUnderFixedPriceRowAndDoIt(order, orderOverview);
 
-                                // Must happen only on save!
-                                orderOverview.DepartmentIdForPO = order.PowerOfficeDepartmentCodeId;
-                                orderOverview.EquipmentIdForPO = equipmentIdForPO;
+                                if (_domain == Constants.SEABROKERS_DOMAIN)
+                                {
+                                    // Must happen only on save!
+                                    orderOverview.DepartmentIdForPO = order.PowerOfficeDepartmentCodeId;
+                                    orderOverview.EquipmentIdForPO = equipmentIdForPO;
+                                }
 
                                 orderOverview = await _orderOverviewRepository.Add(orderOverview);
 
