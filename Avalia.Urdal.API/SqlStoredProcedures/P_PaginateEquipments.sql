@@ -795,4 +795,4 @@ IF OBJECT_ID('tempdb..#DetailFilteredEquipmentIds') IS NOT NULL
 
 EXEC sp_recompile P_PaginateEquipments
 
-END
+END;
