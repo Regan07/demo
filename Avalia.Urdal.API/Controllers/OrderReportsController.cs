@@ -471,7 +471,8 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<DAL.Models.Translation> translationRepository,
             [FromServices] IDBRepository<CurrencyList> currencyListRepository,
             [FromServices] IAuthServices authServices,
-            [FromServices] IMapper _mapper)
+            [FromServices] IMapper _mapper,
+            [FromServices] IDBRepository<Offer> offerRepository)
         {
             string tempDir = CommonHelper.GetTempFolderPath();
             string reportFileName = "Proformafaktura_" + DateTime.Now.ToString("dd.MM.yyyy.HH.mm.ss") + ".pdf";
@@ -515,6 +516,16 @@ namespace Avalia.Urdal.API.Controllers
 
             /*Adding Terms content header part*/
             var headerTemplatepath = _hostingEnvironment.WebRootPath + "/HeaderTemplates/orderHeader.txt";
+            var systemConfig = await systemConfigurationRepository.GetSingle(x => x.Id != 0);
+
+            if (systemConfig == null)
+            {
+                systemConfig = new SystemConfiguration();
+            }
+            if (systemConfig.Proforma_Faktura_Pdf_Template_Id == 5) // norflo
+            {
+                headerTemplatepath = _hostingEnvironment.WebRootPath + "/HeaderTemplates/orderProformaHeader_Norflo.txt";
+            }
             string headerString = string.Empty;
             if (System.IO.File.Exists(headerTemplatepath))
             {
@@ -525,21 +536,28 @@ namespace Avalia.Urdal.API.Controllers
             {
                 if (orderObj != null)
                 {
-                    string label = string.Empty;
-                    string customerName = string.Empty;
-                    var customerObj = await _customersRepository.GetById(orderObj.CustomerId);
-                    if (customerObj != null)
+                    if (systemConfig.Proforma_Faktura_Pdf_Template_Id == 5) // norflo
                     {
-                        customerName = customerObj.Name;
-                        if (!string.IsNullOrEmpty(customerObj.Language)) locale = customerObj.Language;
+                       headerString = await replaceHeaderDataForNorflo(headerString, lang, translations, orderObj, commonSetting, offerRepository);
                     }
-                    headerString = headerString.Replace("{{number_label}}", TranslationHelper.GetTextByTranslationKey("message.order.orderNumber", lang, translations));
-                    headerString = headerString.Replace("{{order_offer_number}}", orderObj.Number.ToString());
-                    headerString = headerString.Replace("{{customer_name}}", customerName);
-                    var invoiceToCustomer = await _customersRepository.GetById(orderObj.InvoiceTo);
-                    if(invoiceToCustomer != null && !string.IsNullOrEmpty(invoiceToCustomer.Language))
+                    else
                     {
-                        locale = invoiceToCustomer.Language;
+                        string label = string.Empty;
+                        string customerName = string.Empty;
+                        var customerObj = await _customersRepository.GetById(orderObj.CustomerId);
+                        if (customerObj != null)
+                        {
+                            customerName = customerObj.Name;
+                            if (!string.IsNullOrEmpty(customerObj.Language)) locale = customerObj.Language;
+                        }
+                        headerString = headerString.Replace("{{number_label}}", TranslationHelper.GetTextByTranslationKey("message.order.orderNumber", lang, translations));
+                        headerString = headerString.Replace("{{order_offer_number}}", orderObj.Number.ToString());
+                        headerString = headerString.Replace("{{customer_name}}", customerName);
+                        var invoiceToCustomer = await _customersRepository.GetById(orderObj.InvoiceTo);
+                        if (invoiceToCustomer != null && !string.IsNullOrEmpty(invoiceToCustomer.Language))
+                        {
+                            locale = invoiceToCustomer.Language;
+                        }
                     }
                 }
                 headerString = headerString.Replace("{{Report_Logo}}", commonSettingForInvoiceRendering.Report_Logo);
@@ -549,18 +567,11 @@ namespace Avalia.Urdal.API.Controllers
 
             string invoiceTemplateFooterFileName = "PerformaInvoiceFooterTemplate.txt";
 
-            var systemConfig = await systemConfigurationRepository.GetSingle(x => x.Id != 0);
-
-            if (systemConfig == null)
-            {
-                systemConfig = new SystemConfiguration();
-            }
-
             var footerFileFolderPath = "OrderPDFTemplates";
             if (systemConfig.Proforma_Faktura_Pdf_Template_Id == 2) // df wiig
             {
                 invoiceTemplateFooterFileName = "DFWiigConfirmationReportFooterTemplate.txt";
-            } 
+            }
             else if (systemConfig.Proforma_Faktura_Pdf_Template_Id == 3) // powermec
             {
                 invoiceTemplateFooterFileName = "PowermecConfirmationReportFooterTemplate.txt";
@@ -670,7 +681,14 @@ namespace Avalia.Urdal.API.Controllers
                 footerText = footerText.Replace("{{norflo_account_numbers}}", currencySpecificAccountNumber);
             }
 
-            PdfConvert.Convert(new PdfConversionSettings
+            // Apply appropriate margins for Norflo proforma invoice template to show complete header
+            PdfPageMargins margins = null;
+            if (systemConfig.Proforma_Faktura_Pdf_Template_Id == 5) // norflo proforma invoice
+            {
+                margins = new PdfPageMargins() { Top = 100, Bottom = 30, Left = 10, Right = 10 };
+            }
+
+            var pdfSettings = new PdfConversionSettings
             {
                 Title = $"{_configuration["SystemName"]} Rapport",
                 Content = htmlContent,
@@ -678,7 +696,14 @@ namespace Avalia.Urdal.API.Controllers
                 PdfToolPath = _configuration["WkHtmlExePath"],
                 PageFooterHtml = footerText,
                 PageHeaderHtml = headerString
-            });
+            };
+
+            if (margins != null)
+            {
+                pdfSettings.Margins = margins;
+            }
+
+            PdfConvert.Convert(pdfSettings);
 
             if (include_checklists)
             {
@@ -814,6 +839,164 @@ namespace Avalia.Urdal.API.Controllers
                 </tr>
             </table>";
             return standardInvoiceTextOnFooter;
+        }
+
+        private async Task<string> replaceHeaderDataForNorflo(string headerString, string lang, IEnumerable<DAL.Models.Translation> translations, Order order, CommonSetting commonSetting, IDBRepository<Offer> offerRepository)
+        {
+            // Replace translations - matching the template placeholders
+            headerString = headerString.Replace("{{lang_deliveryAddress}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.deliveryAddress", lang, translations));
+            headerString = headerString.Replace("{{lang_delivery}}", TranslationHelper.GetTextByTranslationKey("message.order.delivery", lang, translations));
+            headerString = headerString.Replace("{{lang_offer_offer}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.offer", lang, translations));
+            headerString = headerString.Replace("{{lang_confirmationReport_offerNumber}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.offerNo", lang, translations));
+            headerString = headerString.Replace("{{lang_confirmationReport_offerDate}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.date", lang, translations));
+            headerString = headerString.Replace("{{lang_unimicro_customerNumber}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.customerNo", lang, translations));
+            headerString = headerString.Replace("{{lang_theirRef}}", TranslationHelper.GetTextByTranslationKey("message.norflo.theirRef", lang, translations));
+            headerString = headerString.Replace("{{lang_ourReference}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.ourRef", lang, translations));
+            headerString = headerString.Replace("{{lang_confirmationReport_deliveryTerms}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.deliveryTerms", lang, translations));
+            headerString = headerString.Replace("{{lang_whOrder_deliveryDate}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.deliveryDate", lang, translations));
+
+            // Additional translations for order header template
+            headerString = headerString.Replace("{{lang_norflo_projectId}}", TranslationHelper.GetTextByTranslationKey("message.norflo.projectId", lang, translations));
+            headerString = headerString.Replace("{{lang_confirmationReport_orderConfirmation}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.order", lang, translations));
+            headerString = headerString.Replace("{{lang_order_orderNumber}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.orderNo", lang, translations));
+            headerString = headerString.Replace("{{lang_whOrder_orderDate}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.date", lang, translations));
+            headerString = headerString.Replace("{{lang_norflo_otherRef}}", TranslationHelper.GetTextByTranslationKey("message.norflo.otherRef", lang, translations));
+
+            // Additional translations for packing header template
+            headerString = headerString.Replace("{{lang_norflo_packingDetails}}", TranslationHelper.GetTextByTranslationKey("message.norflo.packingDetails", lang, translations));
+            headerString = headerString.Replace("{{lang_invoice_deliveryNote}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.deliveryNote", lang, translations));
+            headerString = headerString.Replace("{{lang_norflo_number}}", TranslationHelper.GetTextByTranslationKey("message.norflo.number", lang, translations));
+            headerString = headerString.Replace("{{lang_invoice_shipDate}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.shippingDate", lang, translations));
+            headerString = headerString.Replace("{{lang_invoice_yourReference}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.yourRef", lang, translations));
+            headerString = headerString.Replace("{{lang_norflo_attention}}", TranslationHelper.GetTextByTranslationKey("message.norflo.attention", lang, translations));
+
+            // Replace company/settings data - fix the logo placeholder name
+            headerString = headerString.Replace("{{Report_Logo}}", commonSetting?.Report_Logo ?? "");
+
+            // Get customer information
+            Customer customer = null;
+            CustomerAddress customerAddress = null;
+            CustomerAddress deliveryAddress = null;
+            Contact contact = null;
+            User projectLeader = null;
+            DeliveryTerm deliveryTerm = null;
+            Project project = null;
+            Offer parentOffer = null;
+            Offer childOffer = null;
+
+            if (order?.CustomerId > 0)
+            {
+                customer = await _customersRepository.GetById(order.CustomerId);
+
+                // Get customer address - follow the same logic as OrderReportsController
+                if (order.DeliveryAddress != 0)
+                {
+                    customerAddress = await _customerAddressRepository.GetById(order.DeliveryAddress);
+                }
+
+                if (customerAddress == null)
+                {
+                    var addresses = await _customerAddressRepository.GetMultiple(x => x.Customer_Id == customer.Id);
+                    if (addresses != null && addresses.Any())
+                    {
+                        var defaultAddress = addresses.FirstOrDefault(x => x.IsDefault != null && (bool)x.IsDefault);
+                        customerAddress = defaultAddress ?? addresses.FirstOrDefault();
+                    }
+                }
+
+                // Get delivery address - from ProjectAddressId
+                if (order.ProjectAddressId != null && order.ProjectAddressId != 0)
+                {
+                    deliveryAddress = await _customerAddressRepository.GetById((int)order.ProjectAddressId);
+                }
+
+                // If no specific delivery address, use customer address
+                if (deliveryAddress == null)
+                {
+                    deliveryAddress = customerAddress;
+                }
+            }
+
+            // Get contact information
+            if (order?.Contact_Id != null && order.Contact_Id > 0)
+            {
+                contact = await _contactsRepository.GetById(order.Contact_Id ?? 0);
+            }
+
+            // Get project leader information
+            if (order?.ProjectLead_Id != null && order.ProjectLead_Id > 0)
+            {
+                projectLeader = await _usersRepository.GetById(order.ProjectLead_Id ?? 0);
+            }
+
+            // Get delivery term information
+            if (order?.DeliveryTerms_Id != null && order.DeliveryTerms_Id > 0)
+            {
+                deliveryTerm = await _deliveryTermsRepository.GetById(order.DeliveryTerms_Id ?? 0);
+            }
+
+            // Get project information
+            if (order?.Project_Id != null && order.Project_Id > 0)
+            {
+                project = await _projectsRepository.GetById(order.Project_Id ?? 0);
+            }
+            
+            // Get offer information
+            if (order?.ParentOfferId != null && order.ParentOfferId > 0)
+            {
+                parentOffer = await offerRepository.GetById(order.ParentOfferId ?? 0);
+            }
+            
+            // Get child offer information
+            if (order?.ChildOfferId != null && order.ChildOfferId > 0)
+            {
+                childOffer = await offerRepository.GetById(order.ChildOfferId ?? 0);
+            }
+
+            // Replace customer data placeholders
+            headerString = headerString.Replace("{{customer_name}}", customer?.Name ?? "");
+            headerString = headerString.Replace("{{payload_customer_phone_dialcode}}", customer?.Phone_Dialcode ?? "");
+            headerString = headerString.Replace("{{payload_customer_phone}}", customer?.Phone ?? "");
+
+            // Customer address placeholders
+            headerString = headerString.Replace("{{payload_customer_address_address1}}", customerAddress?.Address1 ?? "");
+            headerString = headerString.Replace("{{payload_customer_address_address2}}", customerAddress?.Address2 ?? "");
+            headerString = headerString.Replace("{{payload_customer_address_postcode}}", customerAddress?.PostCode ?? "");
+            headerString = headerString.Replace("{{payload_customer_address_city}}", customerAddress?.City ?? "");
+            headerString = headerString.Replace("{{payload_customer_address_country}}", customerAddress?.Country ?? "");
+
+            // Delivery address placeholders
+            headerString = headerString.Replace("{{payload_delivery_address_address1}}", deliveryAddress?.Address1 ?? "");
+            headerString = headerString.Replace("{{payload_delivery_address_address2}}", deliveryAddress?.Address2 ?? "");
+            headerString = headerString.Replace("{{payload_delivery_address_postcode}}", deliveryAddress?.PostCode ?? "");
+            headerString = headerString.Replace("{{payload_delivery_address_city}}", deliveryAddress?.City ?? "");
+            headerString = headerString.Replace("{{payload_delivery_address_country}}", deliveryAddress?.Country ?? "");
+
+            // Order/Offer data placeholders
+            headerString = headerString.Replace("{{payload_comments}}", order?.Description ?? "");
+            headerString = headerString.Replace("{{payload_offer_deliveryterm}}", order?.DeliveryTerm ?? "");
+            headerString = headerString.Replace("{{payload_order_deliveryterm}}", order?.DeliveryTerm ?? "");
+            headerString = headerString.Replace("{{payload_offer_number}}", order?.Number?.ToString() ?? "");
+            headerString = headerString.Replace("{{payload_offer_startdate}}", order?.StartDate?.ToString("dd.MM.yyyy") ?? "");
+            headerString = headerString.Replace("{{payload_customer_custom_number}}", customer?.Custom_Number?.ToString() ?? "");
+            headerString = headerString.Replace("{{payload_customer_contactname}}", $"{contact?.FirstName} {contact?.LastName}".Trim());
+            headerString = headerString.Replace("{{payload_projectleader_name}}", projectLeader?.Name ?? "");
+            headerString = headerString.Replace("{{payload_offer_your_reference}}", order?.Your_Reference ?? "");
+            headerString = headerString.Replace("{{payload_deliverytermname}}", deliveryTerm?.Name ?? "");
+            headerString = headerString.Replace("{{payload_deliveryterm}}", order?.DeliveryTerm ?? "");
+
+            // Additional placeholders for order header template
+            headerString = headerString.Replace("{{payload_orderproject_number}}", project?.Number.ToString() ?? "");
+            headerString = headerString.Replace("{{payload_order_number}}", order?.Number?.ToString() ?? "");
+            headerString = headerString.Replace("{{payload_order_startdate}}", order?.StartDate?.ToString("dd.MM.yyyy") ?? "");
+            headerString = headerString.Replace("{{payload_order_your_reference}}", order?.Your_Reference ?? "");
+            string offerNumber = parentOffer != null ? parentOffer.Number.ToString() : (childOffer != null ? childOffer.Number.ToString() : "");
+            headerString = headerString.Replace("{{payload_parent_offernumber}}", offerNumber ?? "");
+            headerString = headerString.Replace("{{payload_customer_organizationnumber}}", customer?.OrganizationNumber ?? "");
+            headerString = headerString.Replace("{{payload_deliveryDate}}", order?.DeliveryDate?.ToString("dd.MM.yyyy") ?? "");
+            headerString = headerString.Replace("{{payload_order_invoicereference}}", order?.InvoiceReference ?? "");
+
+            return headerString;
         }
     }
 }

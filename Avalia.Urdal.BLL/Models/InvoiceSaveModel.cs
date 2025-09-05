@@ -80,6 +80,7 @@ namespace Avalia.Urdal.BLL.Models
         public string DeliveryTerm_Name { get; set; }
         public string ParentOfferName { get; set; }
         public string ParentOfferNumber { get; set; }
+        public string ChildOfferNumber { get; set; }
         public int TT_MvaSats { get; set; }
         public string CurrencyName { get; set; }
         public CustomerAddress ProjectAddressObjData { get; set; }
