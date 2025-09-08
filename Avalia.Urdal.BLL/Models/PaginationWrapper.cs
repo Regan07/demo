@@ -96,6 +96,7 @@ namespace Avalia.Urdal.BLL.Models
         public bool? UserCanSeeOthersOrder { get; set; }
         public int? UserId { get; set; }
         public List<string> CitiesFilter { get; set; }
+        public virtual bool? CustomerWantServiceContract { get; set; }
         // public bool OnlyMyOrders { get; set; }
         // public bool OnlyUnAssignedOrders { get; set; }
     }
@@ -228,7 +229,8 @@ namespace Avalia.Urdal.BLL.Models
         public string EquipmentDetailText { get; set; }
         public decimal? EquipmentDetailNumericValueFrom { get; set; }
         public decimal? EquipmentDetailNumericValueTill { get; set; }
-        public string EquipmentDetailOptionValue { get; set; }
+        // public string EquipmentDetailOptionValue { get; set; }
+        public string EquipmentDetailOptionValues { get; set; }
     }
 
     public class InspectionSettingFilter
@@ -376,6 +378,7 @@ namespace Avalia.Urdal.BLL.Models
         public DateTime? ExpiresFrom { get; set; }
         public DateTime? ExpiresTo { get; set; }
         public int? ProgressId { get; set; }
+        public int? SubtypeId { get; set; }
     }
 
     public class ChemicalListPaginationRequest : PaginationRequest

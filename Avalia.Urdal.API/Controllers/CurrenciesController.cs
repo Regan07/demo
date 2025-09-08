@@ -31,15 +31,18 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<CurrencyList> _currencyListManipulations;
         private readonly IDBRepository<Currency> _commonManipulations;
         private readonly IProductServices _productServices;
+        private readonly ICurrencyHangfireServices _currencyHangfireServices;
         public CurrenciesController(IDBRepository<Currency> commonManipulations,
             IDBRepository<CurrencyList> currencyListManipulations,
             IDBRepository<ProductSupplier> productSupplierManipulations,
-            IProductServices productServices)
+            IProductServices productServices,
+            ICurrencyHangfireServices currencyHangfireServices)
         {
             _commonManipulations = commonManipulations;
             _currencyListManipulations = currencyListManipulations;
             _productSupplierManipulations = productSupplierManipulations;
             _productServices = productServices;
+            _currencyHangfireServices = currencyHangfireServices;
         }
 
         [HttpGet]
@@ -136,7 +139,10 @@ namespace Avalia.Urdal.API.Controllers
 
             if (update_all_prices)
             {
-                Hangfire.BackgroundJob.Enqueue(() => productHangfireServices.UpdateAllProductsOnCurrencyUpdate(newObj.Id, authServices.GetUserId(), authServices.GetDbName()));
+                new Hangfire.BackgroundJobClient().Create(
+                    Hangfire.Common.Job.FromExpression(() => productHangfireServices.UpdateAllProductsOnCurrencyUpdate(newObj.Id, authServices.GetUserId(), authServices.GetDbName())),
+                    new Hangfire.States.EnqueuedState("critical")
+                );
             }
 
             return newObj;
@@ -157,13 +163,24 @@ namespace Avalia.Urdal.API.Controllers
 
                 if (update_all_prices)
                 {
-                    Hangfire.BackgroundJob.Enqueue(() => productHangfireServices.UpdateAllProductsOnCurrencyUpdate(obj.Id, authServices.GetUserId(), authServices.GetDbName()));
+                    new Hangfire.BackgroundJobClient().Create(
+                        Hangfire.Common.Job.FromExpression(() => productHangfireServices.UpdateAllProductsOnCurrencyUpdate(obj.Id, authServices.GetUserId(), authServices.GetDbName())),
+                        new Hangfire.States.EnqueuedState("critical")
+                    );
                 }
 
                 newObj.Add(obj);
             }
             
             return newObj;
+        }
+
+        [HttpPost]
+        [Route("update_currency_from_norges")]
+        public bool TriggerAutoUpdateCurrenciesHangire()
+        {
+            _currencyHangfireServices.AutoUpdateAllCurrencies();
+            return true;
         }
 
         [HttpPut("{id}")]
@@ -183,7 +200,10 @@ namespace Avalia.Urdal.API.Controllers
                     if ((oldObj.ValidFrom != newObj.ValidFrom)
                         || (oldObj.ExchangeRate != newObj.ExchangeRate))
                     {
-                        Hangfire.BackgroundJob.Enqueue(() => productHangfireServices.UpdateAllProductsOnCurrencyUpdate(newObj.Id, authServices.GetUserId(), authServices.GetDbName()));
+                        new Hangfire.BackgroundJobClient().Create(
+                            Hangfire.Common.Job.FromExpression(() => productHangfireServices.UpdateAllProductsOnCurrencyUpdate(newObj.Id, authServices.GetUserId(), authServices.GetDbName())),
+                            new Hangfire.States.EnqueuedState("critical")
+                        );
                     }
                 }
 

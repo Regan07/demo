@@ -60,9 +60,9 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IInspectionServices _inspectionServices;
         private readonly IEquipmentHangfireServices _equipmentHangfireServices;
         private readonly IDBRepository<ServiceContract> _serviceContractRepository;
-        private readonly IDBRepository<Booking> _bookingRepository;
-        private readonly IDBRepository<CustomerBooking> _customerBookingRepository;
         private readonly IBookingServices _bookingServices;
+        private readonly IDBRepository<CustomerBuilding> _customerBuildingRepository;
+        private readonly IDBRepository<Building> _buildingRepository;
 
         public EquipmentsController(IDBRepository<Equipment> dBRepository,
             IAuthServices authServices,
@@ -87,10 +87,10 @@ namespace Avalia.Urdal.API.Controllers
             IInspectionServices inspectionServices,
             IEquipmentHangfireServices equipmentHangfireServices,
             IDBRepository<ServiceContract> serviceContractRepository,
-            IDBRepository<Booking> bookingRepository,
-            IDBRepository<CustomerBooking> customerBookingRepository,
             IBookingServices bookingServices,
-            IDBRepository<EquipmentServiceContract> equipmentServiceContractRepository)
+            IDBRepository<EquipmentServiceContract> equipmentServiceContractRepository,
+            IDBRepository<CustomerBuilding> customerBuildingRepository,
+            IDBRepository<Building> buildingRepository)
         {
             _authServices = authServices;
             _dBRepository = dBRepository;
@@ -116,10 +116,11 @@ namespace Avalia.Urdal.API.Controllers
             _inspectionServices = inspectionServices;
             _equipmentHangfireServices = equipmentHangfireServices;
             _serviceContractRepository = serviceContractRepository;
-            _bookingRepository = bookingRepository;
-            _customerBookingRepository = customerBookingRepository;
             _bookingServices = bookingServices;
             _equipmentServiceContractRepository = equipmentServiceContractRepository;
+
+            _customerBuildingRepository = customerBuildingRepository;
+            _buildingRepository = buildingRepository;
         }
 
         [HttpGet]
@@ -698,6 +699,22 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
+        [Route("add_facility_to_customer/{customer_id}/{building_id}")]
+        public async Task<bool> AddFacilityToCustomer(int customer_id, int building_id)
+        {
+            var facilityAddress = await _customerBuildingRepository.GetSingle(x => x.Customer_Id == customer_id && x.Building_Id == building_id);
+            if (facilityAddress == null)
+            {
+                var customerBuildingObj = new CustomerBuilding();
+                customerBuildingObj.Customer_Id = customer_id;
+                customerBuildingObj.Building_Id = building_id;
+
+                await _customerBuildingRepository.Add(customerBuildingObj);
+            }
+            return true;
+        }
+
+        [HttpPost]
         [Route("order_equipments_paginate_filter")]
         public async Task<ActionResult<PaginationResponse<EquipmentViewWithChecklists>>> PaginateAndFilter(
             [FromBody] EquipmentPaginationRequest paginationRequest,
@@ -1045,7 +1062,10 @@ namespace Avalia.Urdal.API.Controllers
                     equipment.Customer_Id = customer_id;
                     await _dBRepository.Update(equipment, true);
                 }
-                Hangfire.BackgroundJob.Enqueue(() => _equipmentHangfireServices.Hangfire_InsertChangeLogAndRunProcedureToUpdateEquipmentPaginationView(_authServices.GetDbName(), equipment_ids));
+                new Hangfire.BackgroundJobClient().Create(
+                    Hangfire.Common.Job.FromExpression(() => _equipmentHangfireServices.Hangfire_InsertChangeLogAndRunProcedureToUpdateEquipmentPaginationView(_authServices.GetDbName(), equipment_ids)),
+                    new Hangfire.States.EnqueuedState("critical")
+                );
             }
             return true;
         }
@@ -2221,40 +2241,11 @@ namespace Avalia.Urdal.API.Controllers
         [Route("sync_eqs_to_erp")]
         public ActionResult<bool> SyncEquipmentToErp(bool sync_only_failed = false)//
         {
-            Hangfire.BackgroundJob.Enqueue(() => _equipmentHangfireServices.BulkSyncAllEquipmentToErp(_authServices.GetDbName(), sync_only_failed));
+            new Hangfire.BackgroundJobClient().Create(
+                Hangfire.Common.Job.FromExpression(() => _equipmentHangfireServices.BulkSyncAllEquipmentToErp(_authServices.GetDbName(), sync_only_failed)),
+                new Hangfire.States.EnqueuedState("critical")
+            );
             return true;
         }
-
-        //[HttpGet]
-        //[Route("temp_eq_import")]
-        //public async Task<ActionResult<bool>> TempEquipmentImport(
-        //    [FromServices] IConfiguration configuration,
-        //    [FromServices] IDBBackgroundActionsManager dBBackgroundActionsManager,
-        //    string filename)
-        //{
-        //    string dbName = "digitool_sis_sandefjord_no";
-        //    IEquipmentReportServices equipmentReportServices = new EquipmentReportServices(configuration, null, new DBRepository<Equipment>(configuration, dBBackgroundActionsManager, dbName),
-        //        new DBRepository<Customer>(configuration, dBBackgroundActionsManager, dbName),
-        //        new DBRepository<Building>(configuration, dBBackgroundActionsManager, dbName),
-        //        new DBRepository<Order>(configuration, dBBackgroundActionsManager, dbName),
-        //        new DBRepository<OrderEquipment>(configuration, dBBackgroundActionsManager, dbName),
-        //        new DBRepository<User>(configuration, dBBackgroundActionsManager, dbName),
-        //        new DBRepository<EquipmentPart>(configuration, dBBackgroundActionsManager, dbName),
-        //        new DBRepository<Refrigerant>(configuration, dBBackgroundActionsManager, dbName),
-        //        new DBRepository<EquipmentCategory>(configuration, dBBackgroundActionsManager, dbName),
-        //        new DBRepository<EquipmentModel>(configuration, dBBackgroundActionsManager, dbName),
-        //        new DBRepository<EquipmentStatusList>(configuration, dBBackgroundActionsManager, dbName),
-        //        new DBRepository<EquipmentType>(configuration, dBBackgroundActionsManager, dbName),
-        //        new DBRepository<EquipmentFabricate>(configuration, dBBackgroundActionsManager, dbName),
-        //        new DBRepository<EquipmentRefrigerantDetail>(configuration, dBBackgroundActionsManager, dbName),
-        //        new DBRepository<Refrigerant>(configuration, dBBackgroundActionsManager, dbName),
-        //        new DBRepository<SystemConfiguration>(configuration, dBBackgroundActionsManager, dbName),
-        //        new DBRepository<Translation>(configuration, dBBackgroundActionsManager, dbName));
-
-        //    await equipmentReportServices.ImportEquipments(Path.Combine(Directory.GetCurrentDirectory(), filename));
-
-        //    return true;
-
-        //}
     }
 }

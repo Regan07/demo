@@ -19,19 +19,43 @@ using OfficeOpenXml.FormulaParsing.Excel.Functions.Text;
 using System.Globalization;
 using PdfSharp.Charting;
 using Avalia.Urdal.DAL.Interfaces;
+using Microsoft.Extensions.Configuration;
+using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
+using Avalia.Urdal.DAL;
 
 namespace Avalia.Urdal.API.Services
 {
     public class NorgesBankCurrencyServices : INorgesBankCurrencyServices
     {
-        private readonly INorgesBankAPIConfiguration _configuration;
+        private readonly INorgesBankAPIConfiguration _norgesBankConfiguration;
         private readonly IDBRepository<CurrencyList> _currencyListManipulations;
+        private readonly IDBRepository<Currency> _currencyRepository;
+        private IConfiguration _configuration;
+        private IConnectionStringProvider _connectionStringProvider;
+        private IDBBackgroundActionsManager _backgroundActionsManager;
+        private ILoggerManager _loggerManager;
+        private Tenant _tenant;
 
-        public NorgesBankCurrencyServices(INorgesBankAPIConfiguration configuration,
-            IDBRepository<CurrencyList> currencyListManipulations)
+        public NorgesBankCurrencyServices(INorgesBankAPIConfiguration norgesBankConfiguration,
+            IDBRepository<CurrencyList> currencyListManipulations,
+            IDBRepository<Currency> currencyRepository)
+        {
+            _norgesBankConfiguration = norgesBankConfiguration;
+            _currencyListManipulations = currencyListManipulations;
+            _currencyRepository = currencyRepository;
+        }
+
+        public NorgesBankCurrencyServices(IConfiguration configuration, IConnectionStringProvider connectionStringProvider, IDBBackgroundActionsManager backgroundActionsManager, ILoggerManager loggerManager, Tenant tenant, INorgesBankAPIConfiguration norgesBankConfiguration)
         {
             _configuration = configuration;
-            _currencyListManipulations = currencyListManipulations;
+            _connectionStringProvider = connectionStringProvider;
+            _backgroundActionsManager = backgroundActionsManager;
+            _loggerManager = loggerManager;
+            _tenant = tenant;
+
+            _norgesBankConfiguration = norgesBankConfiguration;
+            _currencyListManipulations = new DBRepository<CurrencyList>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _currencyRepository = new DBRepository<Currency>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
         }
 
         public async Task<List<NorgesBankResponseModel>> ReadCurrencyRates()
@@ -40,7 +64,7 @@ namespace Avalia.Urdal.API.Services
 
             List<NorgesBankResponseModel> data = new List<NorgesBankResponseModel>();
 
-            string url = _configuration.Url;
+            string url = _norgesBankConfiguration.Url;
             url = url.Replace("**currency_list**", String.Join("+", allCurrencies.Select(x => x.Name).ToArray()));
 
             var responseString = await MakeAPIRequest("GET", url, string.Empty);
@@ -106,18 +130,26 @@ namespace Avalia.Urdal.API.Services
                                     var currencyObj = allCurrencies.Where(x => x.Name == baseCurrency).First();
                                     if (currencyObj != null)
                                     {
-                                        decimal dRate = Decimal.Parse(sRate, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture);
-                                        if (multiplier == "Hundreds")
+                                        var list = await _currencyRepository.GetMultiple(x => x.CurrencyId == currencyObj.Id);
+                                        var orderedList = list.OrderByDescending(x => x.ValidFrom).ToList();
+                                        var activeCurrency = orderedList.FirstOrDefault(x => x.ValidFrom <= DateTime.Today);
+
+                                        if (activeCurrency != null)
                                         {
-                                            dRate = dRate / 100;
+                                            decimal dRate = Decimal.Parse(sRate, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture);
+                                            if (multiplier == "Hundreds")
+                                            {
+                                                dRate = dRate / 100;
+                                            }
+                                            data.Add(new NorgesBankResponseModel()
+                                            {
+                                                CurrencyId = currencyObj.Id,
+                                                CurrencyName = currencyObj.Name,
+                                                ExchangeRate = dRate,
+                                                ValidFrom = DateTime.Now,
+                                                NorgesBankLastUpdatedDate = activeCurrency.NorgesBankLastUpdatedDate
+                                            });
                                         }
-                                        data.Add(new NorgesBankResponseModel()
-                                        {
-                                            CurrencyId = currencyObj.Id,
-                                            CurrencyName = currencyObj.Name,
-                                            ExchangeRate = dRate,
-                                            ValidFrom = DateTime.Now
-                                        });
                                     }
                                 }
                             }                            

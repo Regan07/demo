@@ -277,7 +277,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             paginationRequest.page = 1;
             //
             var parameters = ConstructPaginationParams(paginationRequest, userId);
-            var list = await _dBProcedureRepository.PaginateCustomers(parameters, true);
+            var list = await _dBProcedureRepository.PaginateCustomers(parameters);
 
             return list;
         }
@@ -306,7 +306,10 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 var userObj = await _usersRepository.GetById(userId);
                 if (userObj != null && !string.IsNullOrEmpty(userObj.Email))
                 {
-                    Hangfire.BackgroundJob.Enqueue(() => ConstructExportFileAndSendInMail(tenant, paginationRequest, userObj.Email, userId, lang));
+                    new Hangfire.BackgroundJobClient().Create(
+                        Hangfire.Common.Job.FromExpression(() => ConstructExportFileAndSendInMail(tenant, paginationRequest, userObj.Email, userId, lang)),
+                        new Hangfire.States.EnqueuedState("critical")
+                    );
                 }
                 else
                 {

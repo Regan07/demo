@@ -11,6 +11,7 @@ using ProcessDrive.Libs.PDOData.Models;
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using Avalia.Urdal.BLL;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -21,22 +22,22 @@ namespace Avalia.Urdal.API.Controllers
     public class ProjectStatusListsController : ControllerBase
     {
 
-        private readonly IDBRepository<ProjectStatusList> _commonManipulations;
-        public ProjectStatusListsController(IDBRepository<ProjectStatusList> commonManipulations)
+        private readonly IProjectStatusListServices _projectStatusListServices;
+        public ProjectStatusListsController(IProjectStatusListServices projectStatusListServices)
         {
-            _commonManipulations = commonManipulations;
+            _projectStatusListServices = projectStatusListServices;
         }
 
         [HttpGet]
         public async Task<IEnumerable<ProjectStatusList>> Get()
         {
-            return await _commonManipulations.GetAll();
+            return await _projectStatusListServices.GetAll();
         }
 
         [HttpGet("{id}")]
         public async Task<ActionResult<ProjectStatusList>> Get(int id)
         {
-            var obj = await _commonManipulations.GetById(id);
+            var obj = await _projectStatusListServices.GetById(id);
             if (obj != null)
             {
                 return obj;
@@ -60,24 +61,17 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         public async Task<ActionResult<ProjectStatusList>> Post(ProjectStatusList obj)
         {
-            var newObj = await _commonManipulations.Add(obj);
-            await UpdateDefaultListItem(newObj);
-
-            // set status value from id
-            newObj.Status = newObj.Id;
-            newObj = await _commonManipulations.Update(newObj);
-
+            var newObj = await _projectStatusListServices.Add(obj);
             return newObj;
         }
 
         [HttpPut("{id}")]
         public async Task<ActionResult<ProjectStatusList>> Put(int id, [FromBody] Dictionary<string, object> parameters)
         {
-            var obj = await _commonManipulations.GetById(id);
+            var obj = await _projectStatusListServices.GetById(id);
             if (obj != null)
             {
-                var newObj = await _commonManipulations.Update(obj, parameters);
-                await UpdateDefaultListItem(newObj);
+                var newObj = await _projectStatusListServices.Update(obj, parameters);
                 return newObj;
             }
             else
@@ -89,10 +83,10 @@ namespace Avalia.Urdal.API.Controllers
         [HttpDelete("{id}")]
         public async Task<ActionResult<bool>> Delete(int id)
         {
-            var obj = await _commonManipulations.GetById(id);
+            var obj = await _projectStatusListServices.GetById(id);
             if (obj != null)
             {
-                return await _commonManipulations.Delete(obj);
+                return await _projectStatusListServices.Delete(obj);
             }
             else
             {
@@ -106,28 +100,11 @@ namespace Avalia.Urdal.API.Controllers
         {
             if (ids != null && ids.ids != null)
             {
-                return await _commonManipulations.DeleteMultiple(x => ids.ids.Contains(x.Id));
+                return await _projectStatusListServices.DeleteMultiple(ids);
             }
             else
             {
                 return NotFound();
-            }
-        }
-
-        private async Task UpdateDefaultListItem(ProjectStatusList obj)
-        {
-            if (obj.IsDefault != null && (bool)obj.IsDefault)
-            {
-                var allRecords = await _commonManipulations.GetMultiple(x => x.IsDefault != null && (bool)x.IsDefault);
-                foreach (var item in allRecords)
-                {
-                    if (item.Id != obj.Id)
-                    {
-                        var param = new Dictionary<string, object>();
-                        param.Add(nameof(item.IsDefault).ToLower(), false);
-                        await _commonManipulations.Update(item, param);
-                    }
-                }
             }
         }
     }

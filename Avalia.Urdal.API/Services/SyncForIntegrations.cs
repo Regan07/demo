@@ -1905,7 +1905,10 @@ namespace Avalia.Urdal.API.Services
                 IShopifyFixedPriceFromDiscountMatrixHangfireServices _shopifyFixedPriceServices = new ShopifyFixedPriceFromDiscountMatrixHangfireServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _logger);
                 foreach (var batch in batchedProductIds)
                 {
-                    Hangfire.BackgroundJob.Enqueue(() => _shopifyFixedPriceServices.AddOrUpdateProductsToCatalog(dbName, batch));
+                    new Hangfire.BackgroundJobClient().Create(
+                        Hangfire.Common.Job.FromExpression(() => _shopifyFixedPriceServices.AddOrUpdateProductsToCatalog(dbName, batch)),
+                        new Hangfire.States.EnqueuedState("critical")
+                    );
                 }
             }
             return true;
@@ -1932,7 +1935,10 @@ namespace Avalia.Urdal.API.Services
                     IShopifyFixedPriceFromDiscountMatrixHangfireServices _shopifyFixedPriceServices = new ShopifyFixedPriceFromDiscountMatrixHangfireServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _logger);
                     foreach (var batch in batchedProductIds)
                     {
-                        Hangfire.BackgroundJob.Enqueue(() => _shopifyFixedPriceServices.AddOrUpdateProductsToCatalog(dbName, batch));
+                        new Hangfire.BackgroundJobClient().Create(
+                            Hangfire.Common.Job.FromExpression(() => _shopifyFixedPriceServices.AddOrUpdateProductsToCatalog(dbName, batch)),
+                            new Hangfire.States.EnqueuedState("critical")
+                        );
                     }
 
 
@@ -2083,17 +2089,17 @@ namespace Avalia.Urdal.API.Services
             return true;
         }
 
-        public async Task<bool> OnStock_Update(int productId, int whsIdToSyncWithSb, int whsIdToSyncWithOc)
+        public async Task<bool> OnStock_Update(DTO_ProductSimplifiedManageReturnAndTakeOut product, int whsIdToSyncWithSb, int whsIdToSyncWithOc)
         {
             var _enabledIntegrations = await GetEnabledIntegrations();
-            if (_enabledIntegrations.Contains(Integrations.SHOPBOX))
+            if (_enabledIntegrations.Contains(Integrations.SHOPBOX) && whsIdToSyncWithSb > 0)
             {
-                await _shopboxServices.OnStock_UpdateShopBox(productId, whsIdToSyncWithSb);
+                await _shopboxServices.OnStock_UpdateShopBox(product, whsIdToSyncWithSb);
             }
 
-            if (_enabledIntegrations.Contains(Integrations.OPENCART))
+            if (_enabledIntegrations.Contains(Integrations.OPENCART) && whsIdToSyncWithOc > 0 )
             {
-                await _opencartServices.OnStock_UpdateOpencart(productId, whsIdToSyncWithOc);
+                await _opencartServices.OnStock_UpdateOpencart(product, whsIdToSyncWithOc);
             }
             
             if (_enabledIntegrations.Contains(Integrations.SHOPIFY))
@@ -2105,7 +2111,7 @@ namespace Avalia.Urdal.API.Services
                 string redisJobKey = $"stock:shopify:job:scheduled:{dbName}:{userId}";
                 string redisListKey = $"stock:shopify:productIds:{dbName}:{userId}";
 
-                await cache.ListRightPushAsync(redisListKey, productId.ToString());
+                await cache.ListRightPushAsync(redisListKey, product.Id.ToString());
 
                 if (!await cache.KeyExistsAsync(redisJobKey))
                 {
@@ -2337,6 +2343,10 @@ namespace Avalia.Urdal.API.Services
                     await _vismaLakksServices.SyncOrderLines(order);
                 }
             }
+            if(_enabledIntegrations.Contains(Integrations.DUETT))
+            {
+               // await _duettServices.SyncOrder(order);
+            }
 
             return order;
         }
@@ -2391,6 +2401,11 @@ namespace Avalia.Urdal.API.Services
                     // sync order lines
                     await _vismaLakksServices.SyncOrderLines(order);
                 }
+            }
+            
+            if(_enabledIntegrations.Contains(Integrations.DUETT))
+            {
+               // await _duettServices.SyncOrder(order);
             }
 
             return order;

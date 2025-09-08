@@ -61,6 +61,21 @@ namespace Avalia.Urdal.BLL.Models
         public decimal Total_Incl_Vat { get; set; }
     }
 
+    // First, create a validation result class to track issues
+    public class ImportValidationResult
+    {
+        public List<ImportValidationError> Errors { get; set; } = new List<ImportValidationError>();
+        public List<EquipmentWithRefrigerentDetail> ValidRows { get; set; } = new List<EquipmentWithRefrigerentDetail>();
+    }
+
+    public class ImportValidationError
+    {
+        public int RowNumber { get; set; }
+        public string ColumnName { get; set; }
+        public string ErrorMessage { get; set; }
+        public string CellValue { get; set; }
+    }
+
     public class EquipmentWithRefrigerentDetail : Equipment
     {
         public virtual int EquipmentId { get; set; }

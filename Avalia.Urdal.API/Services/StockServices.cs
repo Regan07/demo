@@ -71,6 +71,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IOrderOverviewServices _orderOverviewServices;
         private readonly ISyncForIntegrations _syncForIntegrations;
         private readonly IWarehouseServices _warehouseServices;
+        private readonly IMailServices _mailServices;
 
         public StockServices(IDBRepository<WarehouseOrder> orderManipulations,
             IDBRepository<WarehouseOrderItem> orderItemsManipulations,
@@ -110,7 +111,8 @@ namespace Avalia.Urdal.API.Services
             IAuthServices authServices,
             IOrderOverviewServices orderOverviewServices,
             ISyncForIntegrations syncForIntegrations,
-            IWarehouseServices warehouseServices)
+            IWarehouseServices warehouseServices,
+            IMailServices mailServices)
         {
             _unitMatrixManipulations = unitMatrixManipulations;
             _orderManipulations = orderManipulations;
@@ -152,6 +154,7 @@ namespace Avalia.Urdal.API.Services
             _productWorkFlowRepository = productWorkFlowRepository;
             _systemConfigSettings = systemConfigSettings;
             _fifoCostCalculationServices = fifoCostCalculationServices;
+            _mailServices = mailServices;
         }
 
         public async Task<List<StockWrapper>> GetStockIndex(StockListFilter filter, List<StockPaginationResult> procedureStocks)
@@ -1944,19 +1947,6 @@ namespace Avalia.Urdal.API.Services
                                         }
                                     }
                                 }
-                                else
-                                {
-                                    var obj = await _receivedOrdersManipulations.GetById(recOrder.Id);
-                                    if (obj != null)
-                                    {
-                                        obj.Discount = recOrder.Discount;
-                                        obj.Discounted = recOrder.Discounted;
-                                        obj.DiscountedNOK = recOrder.DiscountedNOK;
-                                        obj.CostPrice = recOrder.CostPrice;
-                                        obj.CostPriceNOK = recOrder.CostPriceNOK;
-                                        await _receivedOrdersManipulations.Update(obj);
-                                    }
-                                }
                             }
                         }
 
@@ -1967,6 +1957,9 @@ namespace Avalia.Urdal.API.Services
 
                     item.ReceivedQty = totalReceivedCount;
                 }
+
+                // Update order item prices for partially received orders
+                await UpdateOrderItemPrices(order, orderItems);
 
                 var oldOrder = CommonHelper.Clone(order);
                 if (allReceived)
@@ -1988,83 +1981,8 @@ namespace Avalia.Urdal.API.Services
             }
             else if (order.Status.Equals(Constants.ORDER_STATE_RECEIVED))
             {
-                var productIds = orderItems.Select(x => x.ProductId).Distinct().ToList();
-                if (productIds == null) productIds = new List<int>();
-
-                var allOrderItemList = await _orderItemsManipulations.GetMultiple(x => x.OrderId == order.Id && productIds.Contains(x.ProductId));
-                var allReceivedOrders = await _receivedOrdersManipulations.GetMultiple(x => productIds.Contains(x.ProductId));
-                var allAdjustOrderList = await _adjustOrdersManipulations.GetMultiple(x => productIds.Contains(x.ProductId));
-                if (productIds == null) productIds = new List<int>();
-                var productStockHistory = await _productStockHistoryRepository.GetMultiple(x => productIds.Contains(x.ProductId));
-
-                foreach (var item in orderItems)
-                {
-                    // Update WarehouseOrderItem
-                    var orderItem = allOrderItemList.FirstOrDefault(x => x.Id == item.Id);
-                    if (orderItem != null)
-                    {
-                        orderItem.Discount = item.Discount;
-                        orderItem.Discounted = item.Discounted;
-                        orderItem.DiscountedNOK = item.DiscountedNOK;
-                        orderItem.CostPrice = item.CostPrice;
-                        orderItem.CostPriceNOK = item.CostPriceNOK;
-                        orderItem.ModifiedBy = _authServices.GetUserId();
-                        orderItem.ModifiedOn = DateTime.Now;
-                        await _orderItemsManipulations.Update(orderItem);
-                    }
-
-                    // Update WarehouseAdjustOrder
-                    var warehouseAdjustOrderItem = allAdjustOrderList.FirstOrDefault(x => x.OrderItemId == item.Id);
-                    if (warehouseAdjustOrderItem != null)
-                    {
-                        warehouseAdjustOrderItem.Discounted = item.Discounted;
-                        warehouseAdjustOrderItem.DiscountedNOK = item.DiscountedNOK;
-                        warehouseAdjustOrderItem.CostPrice = item.CostPrice;
-                        warehouseAdjustOrderItem.CostPriceNOK = item.CostPriceNOK;
-                        await _adjustOrdersManipulations.Update(warehouseAdjustOrderItem);
-                    }
-
-                    if (item.ReceivedQty != null)
-                    {
-                        for (int i = 0; i < item.ReceivedOrders.Count; i++)
-                        {
-                            var recOrder = item.ReceivedOrders[i];
-                            // Update WarehouseReceivedOrder price details!
-                            var obj = await _receivedOrdersManipulations.GetById(recOrder.Id);
-                            decimal oldDiscountedNOKPrice = obj.DiscountedNOK ?? 0;
-                            if (obj != null)
-                            {
-                                obj.Discount = recOrder.Discount;
-                                obj.Discounted = recOrder.Discounted;
-                                obj.DiscountedNOK = recOrder.DiscountedNOK;
-                                obj.CostPrice = recOrder.CostPrice;
-                                obj.CostPriceNOK = recOrder.CostPriceNOK;
-                                await _receivedOrdersManipulations.Update(obj);
-                            }
-
-                            // Update the productstockhistory if exists and price is not same!
-                            var stockHistory = productStockHistory.FirstOrDefault(x =>
-                                x.OrderId == item.OrderId &&
-                                x.DiscountedNOK == oldDiscountedNOKPrice && // to differentitate, if it is from same orderitem but has split!
-                                x.OrderItemId == recOrder.OrderItemId &&
-                                x.Qty == recOrder.ReceivedQty &&
-                                x.ProductId == recOrder.ProductId &&
-                                x.WarehouseId == recOrder.WarehouseId &&
-                                x.LocationId == recOrder.LocationId);
-
-                            if (stockHistory != null)
-                            {
-                                stockHistory.CostPrice = recOrder.CostPrice;
-                                stockHistory.CostPriceNOK = recOrder.CostPriceNOK;
-                                stockHistory.Discounted = recOrder.Discounted;
-                                stockHistory.DiscountedNOK = recOrder.DiscountedNOK;
-                                await _productStockHistoryRepository.Update(stockHistory);
-
-                                await updateCostOnStockSnapshot(stockHistory.Id, stockHistory.DiscountedNOK ?? 0);
-                            }
-                        }
-                    }
-                }
+                // Update order item prices for fully received orders
+                await UpdateOrderItemPrices(order, orderItems);
             }
 
             // #20586 - update the orderitems cost price to overview
@@ -2783,7 +2701,7 @@ namespace Avalia.Urdal.API.Services
                     {
                         mailAddress.Add(getWarehouse.NotificationMail);
                         var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
-                        MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, mailAddress,
+                        await _mailServices.SendMail(_smtpConfiguration, _smtpConfiguration.From, mailAddress,
                             null, null,
                             "Hi Hei. Nytt produkt forespørsel er blitt sendt til lager.",
                             "Hi Hei. Nytt produkt forespørsel er blitt sendt til lager.", null);
@@ -4051,6 +3969,8 @@ namespace Avalia.Urdal.API.Services
                 && x.LocationId == item.AdjustOrder.LocationId
                 && x.WarehouseId == order.WarehouseId);
 
+            var productObj = allProducts.FirstOrDefault(x => x.Id == item.ProductId);
+
             var whsIdToSyncWithSb = 0;
             var whsIdToSyncWithOc = 0;
             /*get warehouseId and set*/
@@ -4064,8 +3984,6 @@ namespace Avalia.Urdal.API.Services
             {
                 whsIdToSyncWithOc = warehouseObjForOC.Id;
             }
-
-            var productObj = await _productManipulations.GetSingle(x => x.Id == item.ProductId);
 
             if (stockObj == null)
             {
@@ -4084,17 +4002,17 @@ namespace Avalia.Urdal.API.Services
 
             if (whsIdToSyncWithSb != 0 && stockObj != null && stockObj.WarehouseId.Equals(whsIdToSyncWithSb))
             {
-                await _syncForIntegrations.OnStock_Update(productObj.Id, whsIdToSyncWithSb, 0);
+                await _syncForIntegrations.OnStock_Update(productObj, whsIdToSyncWithSb, 0);
             }
 
             if (whsIdToSyncWithOc != 0 && stockObj != null && stockObj.WarehouseId.Equals(whsIdToSyncWithOc))
             {
-                await _syncForIntegrations.OnStock_Update(productObj.Id, 0, whsIdToSyncWithOc);
+                await _syncForIntegrations.OnStock_Update(productObj, 0, whsIdToSyncWithOc);
             }
 
             if (stockObj != null)
             {
-                await _syncForIntegrations.OnStock_Update(productObj.Id, 0, 0);
+                await _syncForIntegrations.OnStock_Update(productObj, 0, 0);
             }
 
             await AddAdjustReturnHistory(order, item, allProducts);
@@ -4109,6 +4027,8 @@ namespace Avalia.Urdal.API.Services
                 var stockObj = await _stockManipulations.GetSingle(x => x.ProductId == productId
                     && x.LocationId == warehouseReceivedOrder.LocationId
                     && x.WarehouseId == order.WarehouseId);
+
+                var productObj = allProducts.FirstOrDefault(x => x.Id == productId);
 
                 var whsIdToSyncWithSb = 0;
                 var whsIdToSyncWithOc = 0;
@@ -4145,17 +4065,17 @@ namespace Avalia.Urdal.API.Services
 
                 if (whsIdToSyncWithSb != 0 && stockObj != null && stockObj.WarehouseId.Equals(whsIdToSyncWithSb))
                 {
-                    await _syncForIntegrations.OnStock_Update(productId, whsIdToSyncWithSb, 0);
+                    await _syncForIntegrations.OnStock_Update(productObj, whsIdToSyncWithSb, 0);
                 }
 
                 if (whsIdToSyncWithOc != 0 && stockObj != null && stockObj.WarehouseId.Equals(whsIdToSyncWithOc))
                 {
-                    await _syncForIntegrations.OnStock_Update(productId, 0, whsIdToSyncWithOc);
+                    await _syncForIntegrations.OnStock_Update(productObj, 0, whsIdToSyncWithOc);
                 }
 
                 if (stockObj != null)
                 {
-                    await _syncForIntegrations.OnStock_Update(productId, 0, 0);
+                    await _syncForIntegrations.OnStock_Update(productObj, 0, 0);
                 }
             }
         }
@@ -4170,6 +4090,8 @@ namespace Avalia.Urdal.API.Services
                 var stockObj = await _stockManipulations.GetSingle(x => x.ProductId == productId
                     && x.LocationId == warehouseReceivedOrder.LocationId
                     && x.WarehouseId == warehouseReceivedOrder.WarehouseId);
+
+                var productObj = allProducts.FirstOrDefault(x => x.Id == productId);
 
                 var whsIdToSyncWithSb = 0;
                 var whsIdToSyncWithOc = 0;
@@ -4204,17 +4126,17 @@ namespace Avalia.Urdal.API.Services
 
                 if (whsIdToSyncWithSb != 0 && stockObj != null && stockObj.WarehouseId.Equals(whsIdToSyncWithSb))
                 {
-                    await _syncForIntegrations.OnStock_Update(productId, whsIdToSyncWithSb, 0);
+                    await _syncForIntegrations.OnStock_Update(productObj, whsIdToSyncWithSb, 0);
                 }
 
                 if (whsIdToSyncWithOc != 0 && stockObj != null && stockObj.WarehouseId.Equals(whsIdToSyncWithOc))
                 {
-                    await _syncForIntegrations.OnStock_Update(productId, 0, whsIdToSyncWithOc);
+                    await _syncForIntegrations.OnStock_Update(productObj, 0, whsIdToSyncWithOc);
                 }
 
                 if (stockObj != null)
                 {
-                    await _syncForIntegrations.OnStock_Update(productId, 0, 0);
+                    await _syncForIntegrations.OnStock_Update(productObj, 0, 0);
                 }
             }
         }
@@ -4619,6 +4541,85 @@ namespace Avalia.Urdal.API.Services
                                     ) SP ON SP.StockSnapshotId = SSP.Id
                                     WHERE CONVERT(DATE, SSP.Date) <= @date;";
             return queryToGetResults;
+        }
+
+        private async Task UpdateOrderItemPrices(WarehouseOrder order, List<WarehouseOrderItemSaveModel> orderItems)
+        {
+            var productIds = orderItems.Select(x => x.ProductId).Distinct().ToList();
+            if (productIds == null) productIds = new List<int>();
+
+            var allOrderItemList = await _orderItemsManipulations.GetMultiple(x => x.OrderId == order.Id && productIds.Contains(x.ProductId));
+            var allAdjustOrderList = await _adjustOrdersManipulations.GetMultiple(x => productIds.Contains(x.ProductId));
+            var productStockHistory = await _productStockHistoryRepository.GetMultiple(x => x.OrderId == order.Id && productIds.Contains(x.ProductId));
+
+            foreach (var item in orderItems)
+            {
+                // Update WarehouseOrderItem
+                var orderItem = allOrderItemList.FirstOrDefault(x => x.Id == item.Id);
+                if (orderItem != null)
+                {
+                    orderItem.Discount = item.Discount;
+                    orderItem.Discounted = item.Discounted;
+                    orderItem.DiscountedNOK = item.DiscountedNOK;
+                    orderItem.CostPrice = item.CostPrice;
+                    orderItem.CostPriceNOK = item.CostPriceNOK;
+                    orderItem.ModifiedBy = _authServices.GetUserId();
+                    orderItem.ModifiedOn = DateTime.Now;
+                    await _orderItemsManipulations.Update(orderItem);
+                }
+
+                // Update WarehouseAdjustOrder
+                var warehouseAdjustOrderItem = allAdjustOrderList.FirstOrDefault(x => x.OrderItemId == item.Id);
+                if (warehouseAdjustOrderItem != null)
+                {
+                    warehouseAdjustOrderItem.Discounted = item.Discounted;
+                    warehouseAdjustOrderItem.DiscountedNOK = item.DiscountedNOK;
+                    warehouseAdjustOrderItem.CostPrice = item.CostPrice;
+                    warehouseAdjustOrderItem.CostPriceNOK = item.CostPriceNOK;
+                    await _adjustOrdersManipulations.Update(warehouseAdjustOrderItem);
+                }
+
+                if (item.ReceivedQty != null && item.ReceivedOrders != null)
+                {
+                    for (int i = 0; i < item.ReceivedOrders.Count; i++)
+                    {
+                        var recOrder = item.ReceivedOrders[i];
+                        // Update WarehouseReceivedOrder price details!
+                        var obj = await _receivedOrdersManipulations.GetById(recOrder.Id);
+                        decimal oldDiscountedNOKPrice = obj?.DiscountedNOK ?? 0;
+                        if (obj != null)
+                        {
+                            obj.Discount = recOrder.Discount;
+                            obj.Discounted = recOrder.Discounted;
+                            obj.DiscountedNOK = recOrder.DiscountedNOK;
+                            obj.CostPrice = recOrder.CostPrice;
+                            obj.CostPriceNOK = recOrder.CostPriceNOK;
+                            await _receivedOrdersManipulations.Update(obj);
+                        }
+
+                        // Update the productstockhistory if exists and price is not same!
+                        var stockHistory = productStockHistory.FirstOrDefault(x =>
+                            x.OrderId == item.OrderId &&
+                            x.DiscountedNOK == oldDiscountedNOKPrice && // to differentitate, if it is from same orderitem but has split!
+                            x.OrderItemId == recOrder.OrderItemId &&
+                            x.Qty == recOrder.ReceivedQty &&
+                            x.ProductId == recOrder.ProductId &&
+                            x.WarehouseId == recOrder.WarehouseId &&
+                            x.LocationId == recOrder.LocationId);
+
+                        if (stockHistory != null)
+                        {
+                            stockHistory.CostPrice = recOrder.CostPrice;
+                            stockHistory.CostPriceNOK = recOrder.CostPriceNOK;
+                            stockHistory.Discounted = recOrder.Discounted;
+                            stockHistory.DiscountedNOK = recOrder.DiscountedNOK;
+                            await _productStockHistoryRepository.Update(stockHistory);
+
+                            await updateCostOnStockSnapshot(stockHistory.Id, stockHistory.DiscountedNOK ?? 0);
+                        }
+                    }
+                }
+            }
         }
 
         #endregion Private_Methods

@@ -291,16 +291,16 @@ namespace Avalia.Urdal.API.Controllers
                 doSimplifiedPagination = true;
             }
 
-            paginationResult.items = new List<ProductPaginationModel>();
-            if(doSimplifiedPagination)
-            {
-                paginationResult.items = await dBProcedureRepository.PaginateProductsSimplified(parameters);
-            }
-            else
-            {
-                paginationResult.items = await dBProcedureRepository.PaginateProducts(parameters);
-            }
-            
+            paginationResult.items = await dBProcedureRepository.PaginateProducts(parameters, doSimplifiedPagination);
+            //if (doSimplifiedPagination)
+            //{
+            //    paginationResult.items = await dBProcedureRepository.PaginateProductsSimplified(parameters);
+            //}
+            //else
+            //{
+            //    paginationResult.items = await dBProcedureRepository.PaginateProducts(parameters, doSimplifiedPagination);
+            //}
+
             paginationResult.total = paginationResult.items == null || paginationResult.items.Count() == 0 ? 0 : paginationResult.items.FirstOrDefault().Total;
             var paginateItemsCount = paginationResult.items != null && paginationResult.items.Any() ? paginationResult.items.Count() : 0;
             if (paginateItemsCount > 0 && paginateItemsCount > paginationRequest.rowsPerPage)
@@ -779,7 +779,8 @@ namespace Avalia.Urdal.API.Controllers
                                                                             int orderid,
                                                                             int offerid,
                                                                             bool excludeopenstructure = false,
-                                                                            bool showfavorite = false)
+                                                                            bool showfavorite = false,
+                                                                            bool doNameOnlySearch = false)
         {
             DynamicParameters parameters = new DynamicParameters();
             parameters.Add("@id", productId);
@@ -802,14 +803,42 @@ namespace Avalia.Urdal.API.Controllers
                 parameters.Add("@orderId", string.Empty);
                 parameters.Add("@offerId", string.Empty);
             }
+
+            bool doSimplifiedSearch = false;
+            var systemConfigObj = await _systemConfigV2Repository.GetSingle(x => x.KeyName == SystemConfigurationV2_Constants.ENABLE_SIMPLIFIED_PRODUCT_SEARCH);
+            if (systemConfigObj != null && !string.IsNullOrEmpty(systemConfigObj.Value) && systemConfigObj.Value == "true")
+            {
+                doSimplifiedSearch = true;
+            }
+
+            if (doNameOnlySearch)
+            {
+                doSimplifiedSearch = true;
+            }
+
             IEnumerable<ProductSearchModel> productSearchModels = new List<ProductSearchModel>();
-            productSearchModels = await dBProcedureRepository.SearchForProduct(parameters);
+            if (doSimplifiedSearch)
+            {
+                productSearchModels = await dBProcedureRepository.SearchForProductSimplified(parameters);
+            }
+            else
+            {
+                productSearchModels = await dBProcedureRepository.SearchForProduct(parameters);
+            }
+
             if (excludeopenstructure)
             {
                 productSearchModels = productSearchModels.Where(x => x.OpenStructure == null || !(bool)x.OpenStructure).ToList();
             }
 
-            productSearchModels = await setOrderEarningAndDiscountsForProducts(orderid, offerid, productSearchModels);
+            if (doNameOnlySearch)
+            {
+                //
+            }
+            else
+            {
+                productSearchModels = await setOrderEarningAndDiscountsForProducts(orderid, offerid, productSearchModels);
+            }
             
             if (showfavorite)
             {
@@ -858,11 +887,14 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<IEnumerable<ProductSearchModel>> SearchForProductBySupplier(
            [FromServices] IDBProcedureRepository dBProcedureRepository,
            int supplierId,
-           string term, int product_id, int orderid, int offerid, bool excludeopenstructure = false, bool showfavorite = false)
+           string term, int product_id, int orderid, int offerid, 
+           bool excludeopenstructure = false, 
+           bool showfavorite = false,
+           bool doNameOnlySearch = false)
         {
             DynamicParameters parameters = new DynamicParameters();
             parameters.Add("@supplierId", supplierId);
-            parameters.Add("@term", term);
+            parameters.Add("@term", term ?? string.Empty);
             parameters.Add("@productId", product_id);
 
             if (orderid > 0)
@@ -878,7 +910,7 @@ namespace Avalia.Urdal.API.Controllers
                 parameters.Add("@orderId", string.Empty);
                 parameters.Add("@offerId", string.Empty);
             }
-
+            
             IEnumerable<ProductSearchModel> productSearchModels = new List<ProductSearchModel>();
             productSearchModels = await dBProcedureRepository.SearchForProductBySupplier(parameters);
             if (excludeopenstructure)
@@ -886,7 +918,13 @@ namespace Avalia.Urdal.API.Controllers
                 productSearchModels = productSearchModels.Where(x => x.OpenStructure == null || !(bool)x.OpenStructure).ToList();
             }
 
-            productSearchModels = await setOrderEarningAndDiscountsForProducts(orderid, offerid, productSearchModels);
+            if (doNameOnlySearch)
+            {
+
+            } else
+            {
+                productSearchModels = await setOrderEarningAndDiscountsForProducts(orderid, offerid, productSearchModels);
+            }
 
             if (showfavorite)
             {
@@ -1104,19 +1142,27 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("export")]
-        public async Task<ProductExportResultModel> ExportProducts([FromServices] IProductServices productServices,
-            bool? is_package, int? group_id, int? main_supplier)
+        public async Task<ProductExportResultModel> ExportProducts(
+            [FromBody] ProductExportRequestModel model,
+            [FromServices] IProductServices productServices,
+            bool? is_package, 
+            int? group_id, 
+            int? main_supplier)
         {
-            return await productServices.ExportProductsAsXlsx(is_package, group_id, main_supplier);
+            var isPackage = model.IsPackage != null ? model.IsPackage : is_package;
+            var groupId = model.GroupId != null ? model.GroupId : group_id;
+            var mainSupplier = model.MainSupplier != null ? model.MainSupplier : main_supplier;
+
+            return await productServices.ExportProductsAsXlsx(isPackage, groupId, mainSupplier, model.ProductIds);
         }
 
-        [HttpPost]
-        [Route("export_selected")]
-        public async Task<ProductExportResultModel> Export([FromServices] IProductServices productServices,
-            [FromBody] List<int> ids)
-        {
-            return await productServices.ExportProductsAsXlsx(ids);
-        }
+        //[HttpPost]
+        //[Route("export_selected")]
+        //public async Task<ProductExportResultModel> Export([FromServices] IProductServices productServices,
+        //    [FromBody] List<int> ids)
+        //{
+        //    return await productServices.ExportProductsAsXlsx(ids);
+        //}
 
         [HttpPost]
         [Route("export_suppliers")]
@@ -1131,7 +1177,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("export_warehouse_locations")]
         public async Task<string> ExportWarehouseLocations(
             [FromServices] IProductServices productServices,
-            [FromBody] ProductDefaultWarehouseLocationExport_FilterModel model)
+            [FromBody] ProductDefaultWarehouseLocationExportRequestModel model)
         {
             var filePath = await productServices.ExportProductWarehouseLocations(model);
             return Path.GetFileName(filePath);

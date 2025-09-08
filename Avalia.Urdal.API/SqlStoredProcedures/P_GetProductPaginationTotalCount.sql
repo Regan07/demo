@@ -18,34 +18,30 @@ BEGIN
 	SET NOCOUNT ON;
 
 	SELECT Count(*) FROM (
-		Select [Product].Id
-		FROM Product
-		  LEFT JOIN ProductGroup on ProductGroup.Id = Product.Group_Id
-		  LEFT JOIN ProductSupplier ON ProductSupplier.Id = ((Select TOP(1) ProductSupplier.Id FROM ProductSupplier WHERE ProductSupplier.ProductId = Product.Id Order By ProductSupplier.IsMain desc))
-		  LEFT JOIN Customer as Supplier ON ProductSupplier.SupplierId = Supplier.Id
-		  LEFT JOIN ProductFavorite ON ProductFavorite.ProductId = Product.Id
+		Select ProductId
+		FROM ProductPaginationView
 		WHERE
-		(@status = 0 OR (@status = 1 AND Product.IsActive = 1) OR (@status = 2 AND Product.IsActive != 1))
-		AND (@groupId = 0 OR (@groupId = Product.Group_Id))
-		AND (@supplierId = 0 OR (@supplierId = (Select TOP(1) ProductSupplier.SupplierId FROM ProductSupplier WHERE ProductSupplier.ProductId = Product.Id AND ProductSupplier.SupplierId = @supplierId AND ProductSupplier.IsMain = @isMainSupplier)))
-		AND (@whatToShow = 0 OR (@whatToShow = 1 AND Product.IsPackage = 1) OR (@whatToShow = 2 AND Product.IsPackage != 1))
-		AND (@isfavorite = 0 OR (@isfavorite = 1 AND ProductFavorite.ProductId > 0))
+		(@status = 0 OR (@status = 1 AND IsActive = 1) OR (@status = 2 AND IsActive != 1))
+		AND (@groupId = 0 OR (@groupId = Group_Id))
+		AND (@supplierId = 0 OR (@supplierId = (Select TOP(1) ProductSupplier.SupplierId FROM ProductSupplier WHERE ProductSupplier.ProductId = ProductPaginationView.ProductId AND ProductSupplier.SupplierId = @supplierId AND ProductSupplier.IsMain = @isMainSupplier)))
+		AND (@whatToShow = 0 OR (@whatToShow = 1 AND IsPackage = 1) OR (@whatToShow = 2 AND IsPackage != 1))
+		AND (@isfavorite = 0 OR (@isfavorite = 1 AND IsFavorite > 0))
 		AND (
-			[Product].Number LIKE '%'+@search+'%'
-			OR [Product].Name LIKE '%'+@search+'%'
+			Number LIKE '%'+@search+'%'
+			OR Name LIKE '%'+@search+'%'
 			OR ShortName LIKE '%'+@search+'%'
-			OR ProductGroup.Name LIKE '%'+@search+'%'
-			OR ProductGroup.Number LIKE '%'+@search+'%'
+			OR ProductGroupName LIKE '%'+@search+'%'
+			OR ProductGroupNumber LIKE '%'+@search+'%'
 			OR Type LIKE '%'+@search+'%'
 			OR CostPrice LIKE '%'+@search+'%'
 			OR SalesPrice LIKE '%'+@search+'%'
 			OR GrosMargin LIKE '%'+@search+'%'
 			OR Barcode LIKE '%'+@search+'%'
-			OR CONVERT(VARCHAR(25), [Product].PriceValidFrom, 126) LIKE '%'+@search+'%'
-			OR ArticleNumber LIKE '%'+@search+'%'
+			OR CONVERT(VARCHAR(25), PriceValidFrom, 126) LIKE '%'+@search+'%'
+			OR SupplierArticleNumber LIKE '%'+@search+'%'
 			OR AlternativeProductNumber_1 LIKE '%'+@search+'%'
 			OR AlternativeProductNumber_2 LIKE '%'+@search+'%'
-			OR [Product].Name LIKE '%'+@search+'%'
+			OR SupplierName LIKE '%'+@search+'%'
 			OR SupplierPrice LIKE '%'+@search+'%'
 			)) As Records 
 		

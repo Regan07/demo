@@ -1,4 +1,5 @@
 ﻿using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.BLL.Interfaces;
 using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
@@ -21,8 +22,8 @@ namespace Avalia.Urdal.API.Controllers
     public class EventTypesController : ControllerBase
     {
 
-        private readonly IDBRepository<EventType> _commonManipulations;
-        public EventTypesController(IDBRepository<EventType> commonManipulations)
+        private readonly IEventTypeServices _commonManipulations;
+        public EventTypesController(IEventTypeServices commonManipulations)
         {
             _commonManipulations = commonManipulations;
         }
@@ -61,7 +62,6 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<EventType>> Post(EventType obj)
         {
             var newObj = await _commonManipulations.Add(obj);
-            await UpdateDefaultListItem(newObj);
 
             newObj = await _commonManipulations.Update(newObj);
 
@@ -75,7 +75,6 @@ namespace Avalia.Urdal.API.Controllers
             if (obj != null)
             {
                 var newObj = await _commonManipulations.Update(obj, parameters);
-                await UpdateDefaultListItem(newObj);
                 return newObj;
             }
             else
@@ -104,33 +103,11 @@ namespace Avalia.Urdal.API.Controllers
         {
             if (ids != null && ids.ids != null)
             {
-                bool IsInternalSelected = await _commonManipulations.GetSingle(x => x.IsInternal == true && ids.ids.Contains(x.Id)) != null;
-                if (IsInternalSelected)
-                {
-                    throw new Exception("Can't able to delete Internal status.");
-                }
-                return await _commonManipulations.DeleteMultiple(x => ids.ids.Contains(x.Id));
+                return await _commonManipulations.DeleteMultiple(ids);
             }
             else
             {
                 return NotFound();
-            }
-        }
-
-        private async Task UpdateDefaultListItem(EventType obj)
-        {
-            if (obj.IsDefault != null && (bool)obj.IsDefault)
-            {
-                var allRecords = await _commonManipulations.GetMultiple(x => x.IsDefault != null && (bool)x.IsDefault);
-                foreach (var item in allRecords)
-                {
-                    if (item.Id != obj.Id)
-                    {
-                        var param = new Dictionary<string, object>();
-                        param.Add(nameof(item.IsDefault).ToLower(), false);
-                        await _commonManipulations.Update(item, param);
-                    }
-                }
             }
         }
     }

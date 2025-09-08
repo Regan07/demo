@@ -45,6 +45,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBBackgroundActionsManager _backgroundActionsManager;
         private readonly IDBProcedureRepository _dBProcedureRepository;
         private readonly ILoggerManager _logger;
+        private readonly ISmtpConfiguration _smtpConfiguration;
         private int userId = 0;
         public OfferImagesController(
                 IDBProcedureRepository dBProcedureRepository,
@@ -57,7 +58,8 @@ namespace Avalia.Urdal.API.Controllers
                 IConfiguration configuration,
                 IConnectionStringProvider connectionStringProvider,
                 IDBBackgroundActionsManager backgroundActionsManager,
-                ILoggerManager logger)
+                ILoggerManager logger,
+                ISmtpConfiguration smtpConfiguration)
         {
             _dBProcedureRepository = dBProcedureRepository;
             _offerImageRepository = offerImageRepository;
@@ -71,6 +73,7 @@ namespace Avalia.Urdal.API.Controllers
             _connectionStringProvider = connectionStringProvider;
             _backgroundActionsManager = backgroundActionsManager;
             _logger = logger;
+            _smtpConfiguration = smtpConfiguration;
         }
 
         [HttpGet]
@@ -318,7 +321,7 @@ namespace Avalia.Urdal.API.Controllers
 
                         if (isLastChunk)
                         {
-                            if (ModuleImagesHelper.CheckImageIsNotCorrupted(fullPath))
+                            if (ModuleImagesHelper.CheckImageIsNotCorrupted(fullPath)  || file.ContentType == "image/webp")
                             {
                                 var fileExtension = Path.GetFileNameWithoutExtension(Path.GetFileName(fullPath));
                                 string finalFileName = Guid.NewGuid() + Path.GetExtension(fileExtension);
@@ -339,12 +342,15 @@ namespace Avalia.Urdal.API.Controllers
                                 };
                                 var newObj = await _offerImageRepository.Add(ordImage);
 
-                                var imageHangeFireServices = new ModuleImageHangfireServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _logger);
+                                var imageHangeFireServices = new ModuleImageHangfireServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _logger, _smtpConfiguration);
 
                                 var dbName = _authServices.GetDbName();
                                 var domain = _authServices.GetDomain();
 
-                                Hangfire.BackgroundJob.Enqueue(() => imageHangeFireServices.ProcessModuleImages(dbName, domain, (int)ModuleIdConstants.OFFER, newObj.Id, true));
+                                new Hangfire.BackgroundJobClient().Create(
+                                    Hangfire.Common.Job.FromExpression(() => imageHangeFireServices.ProcessModuleImages(dbName, domain, (int)ModuleIdConstants.OFFER, newObj.Id, true)),
+                                    new Hangfire.States.EnqueuedState("critical")
+                                );
                             }
                         }
                     }
@@ -427,8 +433,11 @@ namespace Avalia.Urdal.API.Controllers
 
                     var dbName = _authServices.GetDbName();
                     var domain = _authServices.GetDomain();
-                    var imageHangeFireServices = new ModuleImageHangfireServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _logger);
-                    Hangfire.BackgroundJob.Enqueue(() => imageHangeFireServices.ProcessModuleImages(dbName, domain, (int)ModuleIdConstants.OFFER, id, false));
+                    var imageHangeFireServices = new ModuleImageHangfireServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _logger, _smtpConfiguration);
+                    new Hangfire.BackgroundJobClient().Create(
+                        Hangfire.Common.Job.FromExpression(() => imageHangeFireServices.ProcessModuleImages(dbName, domain, (int)ModuleIdConstants.OFFER, id, false)),
+                        new Hangfire.States.EnqueuedState("critical")
+                    );
 
                 }
             }
