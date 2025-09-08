@@ -20,6 +20,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Net.Http.Headers;
+using System.Reflection;
 using System.Threading.Tasks;
 using Avalia.Urdal.API.Services;
 using Microsoft.Extensions.Configuration;
@@ -1612,6 +1613,26 @@ namespace Avalia.Urdal.API.Controllers
             return false;
         }
 
+        private async Task<bool> CheckPnrExistsOnAnotherEquipment(int equipmentId, int? pnr)
+        {
+            bool pnrExistsOnAnother = false;
+            var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
+            bool equipmenntAsMachine = systemConfig != null && systemConfig.Equipment_As_Machine == true;
+
+            if (equipmenntAsMachine)
+            {
+                if (pnr != null && pnr > 0)
+                {
+                    var samePnrEquipment = await _dBRepository.GetSingle(x => x.Id != equipmentId && x.Pnr == pnr);
+                    if (samePnrEquipment != null)
+                    {
+                        pnrExistsOnAnother = true;
+                    }
+                }
+            }
+            return pnrExistsOnAnother;
+        }
+
         [HttpPut("{id}")]
         public async Task<ActionResult<EquipmentViewWithBuilding>> Put(
             [FromServices] IModuleFolderServices sharePointFolderServices,
@@ -1623,26 +1644,14 @@ namespace Avalia.Urdal.API.Controllers
             var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
-                var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
-                bool equipmenntAsMachine = systemConfig != null && systemConfig.Equipment_As_Machine == true;
-
-                if (equipmenntAsMachine)
+                var pnrExistsOnAnother = await CheckPnrExistsOnAnotherEquipment(id, parameters.Pnr);
+                if (pnrExistsOnAnother)
                 {
-                    if (parameters.Pnr != null && parameters.Pnr > 0)
-                    {
-                        var samePnrEquipment = await _dBRepository.GetSingle(x => x.Id != id && x.Pnr == parameters.Pnr);
-                        if (samePnrEquipment != null)
-                        {
-                            // don't change this message, web has conditions with message content
-                            throw new Exception("Pnr Exists with another equipment. Please generate new one");
-                        }
-                    }
+                    // don't change this message, web has conditions with message content
+                    throw new Exception("Pnr Exists with another equipment. Please generate new one");
                 }
 
                 var newObj = await _dBRepository.Update(parameters);
-
-                //if the equipment was flagged as Rental EQ earlier, but is been removed now, then set all its products as not rental products
-                await equipmentReportServices.RemoveRentalOrNormalProductsWhenFlagChanges(obj, newObj);
 
                 // update service contracts if any
                 await _equipmentServiceContractRepository.DeleteMultiple(x => x.EquipmentId == newObj.Id);
@@ -1658,6 +1667,9 @@ namespace Avalia.Urdal.API.Controllers
                         await _equipmentServiceContractRepository.Add(equipmentServiceContract);
                     }
                 }
+
+                //if the equipment was flagged as Rental EQ earlier, but is been removed now, then set all its products as not rental products
+                await equipmentReportServices.RemoveRentalOrNormalProductsWhenFlagChanges(obj, newObj);
 
                 //check for customer building existense
                 if (newObj.Building_Id != null && newObj.Customer_Id != null)
@@ -1714,57 +1726,60 @@ namespace Avalia.Urdal.API.Controllers
             var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
-                var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
-                bool equipmenntAsMachine = systemConfig != null && systemConfig.Equipment_As_Machine == true ? true : false;
-
-                if (equipmenntAsMachine)
+                var originalObj = CommonHelper.Clone(obj);
+                if (parameters.ContainsKey(nameof(Equipment.Pnr).ToLower()))
                 {
-                    if (parameters.ContainsKey(nameof(Equipment.Pnr).ToLower()))
+                    var pnrValue = CommonHelper.ParseStringToInt(parameters[nameof(Equipment.Pnr).ToLower()].ToString());
+                    if (pnrValue != 0)
                     {
-                        var pnrValue = CommonHelper.ParseStringToInt(parameters[nameof(Equipment.Pnr).ToLower()].ToString());
-                        if(pnrValue != 0)
+                        var pnrExistsOnAnother = await CheckPnrExistsOnAnotherEquipment(id, pnrValue);
+                        if (pnrExistsOnAnother)
                         {
-                            var samePnrEquipment = await _dBRepository.GetSingle(x => x.Id != id && x.Pnr == pnrValue);
-                            if (samePnrEquipment != null)
-                            {
-                                // don't change this message, web has conditions with message content
-                                throw new Exception("Pnr Exists with another equipment. Please generate new one");
-                            }
+                            // don't change this message, web has conditions with message content
+                            throw new Exception("Pnr Exists with another equipment. Please generate new one");
+                        }
+                    }
+                }
+
+                var newObj = await _dBRepository.Update(obj, parameters);
+                
+                var updatedEquipmentObj = CommonHelper.Clone(newObj);
+
+                // Serialize both objects to JSON strings and compare
+                string originalJson = JsonConvert.SerializeObject(originalObj, Formatting.None);
+                string updatedJson = JsonConvert.SerializeObject(updatedEquipmentObj, Formatting.None);
+                // Check if any of the properties specified in parameters actually changed
+                bool hasChanges = !string.Equals(originalJson, updatedJson, StringComparison.Ordinal);
+                if (hasChanges)
+                {
+                    //if the equipment was flagged as Rental EQ earlier, but is been removed now, then set all its products as not rental products
+                    await equipmentReportServices.RemoveRentalOrNormalProductsWhenFlagChanges(obj, newObj);
+
+                    //check for customer building existense
+                    if (newObj.Building_Id != null && newObj.Customer_Id != null)
+                    {
+                        var customerBuilding = await customerBuildingRepository.GetSingle(x => x.Customer_Id == newObj.Customer_Id
+                                        && x.Building_Id == newObj.Building_Id);
+                        if (customerBuilding == null)
+                        {
+                            customerBuilding = new CustomerBuilding();
+                            customerBuilding.Building_Id = (int)newObj.Building_Id;
+                            customerBuilding.Customer_Id = (int)newObj.Customer_Id;
+                            await customerBuildingRepository.Add(customerBuilding);
                         }
                     }
 
+                    newObj.UpdatedBy = _authServices.GetUserId();
+                    //sync to sharepoint
+                    newObj = await sharePointFolderServices.SyncEquipmentFolder(newObj);
+                    newObj = await _dBRepository.Update(newObj);
+
+                    await addHistory(newObj);
+                    
+                    //sync to ERP
+                    await _equipmentHangfireServices.SyncEquipmentsToErp(_authServices.GetDbName(), new List<int> { newObj.Id });
                 }
 
-
-                var newObj = await _dBRepository.Update(obj, parameters);
-
-                //if the equipment was flagged as Rental EQ earlier, but is been removed now, then set all its products as not rental products
-                await equipmentReportServices.RemoveRentalOrNormalProductsWhenFlagChanges(obj, newObj);
-
-                //check for customer building existense
-                if (newObj.Building_Id != null && newObj.Customer_Id != null)
-                {
-                    var customerBuilding = await customerBuildingRepository.GetSingle(x => x.Customer_Id == newObj.Customer_Id
-                                    && x.Building_Id == newObj.Building_Id);
-                    if (customerBuilding == null)
-                    {
-                        customerBuilding = new CustomerBuilding();
-                        customerBuilding.Building_Id = (int)newObj.Building_Id;
-                        customerBuilding.Customer_Id = (int)newObj.Customer_Id;
-                        await customerBuildingRepository.Add(customerBuilding);
-                    }
-                }
-
-                newObj.UpdatedBy = _authServices.GetUserId();
-                //sync to sharepoint
-                newObj = await sharePointFolderServices.SyncEquipmentFolder(newObj);
-                newObj = await _dBRepository.Update(newObj);
-
-                //add history
-                await addHistory(newObj);
-
-                //sync to ERP
-                await _equipmentHangfireServices.SyncEquipmentsToErp(_authServices.GetDbName(), new List<int> { newObj.Id });
                 //read the equipment obj once, after calling sync equipment to erp
                 newObj = await _dBRepository.GetById(newObj.Id);
 
