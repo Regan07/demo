@@ -457,7 +457,7 @@ namespace Avalia.Urdal.API.Controllers
             // sync to integrations
             var newObj = await _dBRepository.Add(obj);
             
-            await _productServices.AddProductHistory(newObj.Id, Constants.PRODUCT_CREATED);
+            await _productServices.AddProductHistory(newObj.Id, Constants.PRODUCT_CREATED, Constants.PRODUCT_UPDATE_BY_DIRECT_UPDATE);
 
             newObj = await _syncForIntegrations.On_ProductCreate(newObj);
 
@@ -488,7 +488,7 @@ namespace Avalia.Urdal.API.Controllers
                 var priceHistoryAdded = await _productServices.HandlePriceHistoryUpdateOnProductOrSupplierUpdate(oldObj, newObj, null);
                 if (!priceHistoryAdded)
                 {
-                    await _productServices.AddProductHistory(newObj.Id, Constants.PRODUCT_UPDATED);
+                    await _productServices.AddProductHistory(newObj.Id, Constants.PRODUCT_UPDATED, Constants.PRODUCT_UPDATE_BY_DIRECT_UPDATE);
                 }
 
                 //sync for integrations
@@ -544,7 +544,7 @@ namespace Avalia.Urdal.API.Controllers
                 newObj = await _syncForIntegrations.On_ProductUpdate(newObj);
 
                 //
-                await _productServices.AddProductHistory(newObj.Id, Constants.PRODUCT_UPDATED);
+                await _productServices.AddProductHistory(newObj.Id, Constants.PRODUCT_UPDATED, Constants.PRODUCT_UPDATE_BY_DIRECT_UPDATE);
 
                 return newObj;
             }

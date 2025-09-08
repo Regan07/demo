@@ -70,11 +70,17 @@ namespace Avalia.Urdal.API.Services
             var priceHistoryAdded = false;
             var singleRecord = await _productPriceHistoryRepository.GetSingle(x => x.Id != 0 && x.ProductId == newObject.Id);
             bool hasNoHistory = singleRecord == null; // Just to make sure it has the history while adding the product itself!
+            //
+            var oldCostPrice = Math.Round(oldObject.CostPrice ?? 0, 2, MidpointRounding.AwayFromZero);
+            var newCostPrice = Math.Round(newObject.CostPrice ?? 0, 2, MidpointRounding.AwayFromZero);
+            //
+            var oldSalePrice = Math.Round(oldObject.SalesPrice ?? 0, 2, MidpointRounding.AwayFromZero);
+            var newSalePrice = Math.Round(newObject.SalesPrice ?? 0, 2, MidpointRounding.AwayFromZero);
             if (newObject.PriceValidFrom != null
                 &&
                 (oldObject.PriceValidFrom != newObject.PriceValidFrom
-                || oldObject.CostPrice != newObject.CostPrice
-                || oldObject.SalesPrice != newObject.SalesPrice
+                || oldCostPrice != newCostPrice
+                || oldSalePrice != newSalePrice
                 || oldObject.GrosMargin != newObject.GrosMargin
                 || hasNoHistory
                 )
