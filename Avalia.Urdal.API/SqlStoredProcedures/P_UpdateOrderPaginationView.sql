@@ -114,7 +114,6 @@ BEGIN
             [Order].EndDate,
             [Order].ProjectAddressId,
             [Order].ServiceContractId,
-            [Order].UnInvoicedRowsCount,
             [Order].StartAt,
             [Order].EndAt,
             [Order].Type_Id,
@@ -177,10 +176,12 @@ BEGIN
             -- Calculate financial totals
             (SELECT COUNT(*) FROM [OrderOverview] 
                 WHERE Order_Id = [Order].Id 
-                    AND ([OrderOverview].Invoice_Id is null OR [OrderOverview].Invoice_Id = 0)
-                    AND (([OrderOverview].Is_Excluded is null OR [OrderOverview].Is_Excluded = 0) 
-                    AND ([OrderOverview].Is_Excluded_From_Invoice is null OR [OrderOverview].Is_Excluded_From_Invoice = 0))
-                ) AS Total_UninvoicedRows_Count,
+                AND ([OrderOverview].Invoice_Id is null OR [OrderOverview].Invoice_Id = 0)
+                AND (([OrderOverview].Is_Excluded is null OR [OrderOverview].Is_Excluded = 0) 
+                AND ([OrderOverview].Is_Excluded_From_Invoice is null OR [OrderOverview].Is_Excluded_From_Invoice = 0))
+                AND ([OrderOverview].Parent_Row is null OR [OrderOverview].Parent_Row = 0) 
+                AND ([OrderOverview].PackageId is null OR [OrderOverview].PackageId = 0) 
+                AND ([OrderOverview].MainPackageId is null OR [OrderOverview].MainPackageId = 0)) AS Total_UninvoicedRows_Count,
 
             (SELECT SUM(ISNULL(Sum_Ex_Vat, 0)) FROM [OrderOverview] 
                 WHERE Order_Id = [Order].Id 
@@ -342,7 +343,6 @@ BEGIN
             Target.EndDate = Source.EndDate,
             Target.ProjectAddressId = Source.ProjectAddressId,
             Target.ServiceContractId = Source.ServiceContractId,
-            Target.UnInvoicedRowsCount = Source.UnInvoicedRowsCount,
             Target.StartAt = Source.StartAt,
             Target.EndAt = Source.EndAt,
             Target.Type_Id = Source.Type_Id,
@@ -409,7 +409,7 @@ BEGIN
             OrderId, Number, Name, CustomerId, CustomerName, Contact_FirstName, Contact_LastName,
             ProjectLead_Id, ProjectLead_Name, OurReference_Name, DepartmentId, Responsible_Id,
             ResponsibleName, SharePoint_Id, Heading, Progress, StartDate, EndDate, ProjectAddressId,
-            ServiceContractId, UnInvoicedRowsCount, StartAt, EndAt, Type_Id, OrderDate, DeliveryDate,
+            ServiceContractId, StartAt, EndAt, Type_Id, OrderDate, DeliveryDate,
             DeliveryTime, DeliveryTerm, VismaBusiness_Id, InvoiceCurrencyId, Type, Standard,
             DepartmentName, Description, Tasks_Performed, Internal_Comments, Participant,
             NewSupplierInvoicesCount, Participant_Name, Status, Status_Name, Status_Color, 
@@ -428,7 +428,7 @@ BEGIN
             Source.Contact_FirstName, Source.Contact_LastName, Source.ProjectLead_Id, Source.ProjectLead_Name,
             Source.OurReference_Name, Source.DepartmentId, Source.Responsible_Id, Source.ResponsibleName,
             Source.SharePoint_Id, Source.Heading, Source.Progress, Source.StartDate, Source.EndDate,
-            Source.ProjectAddressId, Source.ServiceContractId, Source.UnInvoicedRowsCount, Source.StartAt,
+            Source.ProjectAddressId, Source.ServiceContractId, Source.StartAt,
             Source.EndAt, Source.Type_Id, Source.OrderDate, Source.DeliveryDate, Source.DeliveryTime,
             Source.DeliveryTerm, Source.VismaBusiness_Id, Source.InvoiceCurrencyId, Source.Type,
             Source.Standard, Source.DepartmentName, Source.Description, Source.Tasks_Performed,
@@ -770,6 +770,9 @@ BEGIN
                 AND ([OrderOverview].Invoice_Id is null OR [OrderOverview].Invoice_Id = 0)
                 AND (([OrderOverview].Is_Excluded is null OR [OrderOverview].Is_Excluded = 0) 
                 AND ([OrderOverview].Is_Excluded_From_Invoice is null OR [OrderOverview].Is_Excluded_From_Invoice = 0))
+                AND ([OrderOverview].Parent_Row is null OR [OrderOverview].Parent_Row = 0) 
+                AND ([OrderOverview].PackageId is null OR [OrderOverview].PackageId = 0) 
+                AND ([OrderOverview].MainPackageId is null OR [OrderOverview].MainPackageId = 0)
         ),
         target.Total_Ex_Vat = (
             SELECT SUM(ISNULL(Sum_Ex_Vat, 0)) 

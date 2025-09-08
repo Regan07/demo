@@ -1148,46 +1148,24 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             }
             parameters.Add("@responsibleIds", responsibleIds);
 
-            if (paginationRequest.Ids == null)
-            {
-                paginationRequest.Ids = new List<int>();
-            }
-
             var detailFilterApplied = false;
             var inspectionFilterApplied = false;
-            string ids = string.Empty;
+            string detailFiltersJson = null;
 
+            // Optimized approach: Pass detail filters directly to main pagination procedure
             if (paginationRequest.DetailFilters != null && paginationRequest.DetailFilters.Any())
             {
-                DynamicParameters parameters1 = new DynamicParameters();
-                var detailsFiltersJson = JsonConvert.SerializeObject(paginationRequest.DetailFilters, Formatting.None);
-
-                parameters1.Add("@JsonFilter", detailsFiltersJson);
-                var equipmentDetails = await _dBProcedureRepository.GetFilteredEquipmentDetails(parameters1);
-
-                if (equipmentDetails != null && equipmentDetails.Any())
-                {
-                    var equipmentDetailIds = paginationRequest.DetailFilters.Select(x => x.EquipmentDetailId).Distinct().ToList();
-                    equipmentDetails = equipmentDetails.Where(x => equipmentDetailIds.Contains(x.EquipmentDetailId)).ToList();
-
-                    var gropuedByEquipmentId = equipmentDetails.GroupBy(x => x.EquipmentId);
-
-                    foreach (var group in gropuedByEquipmentId)
-                    {
-                        var allDetailSucceeded = group.ToList().All(x => x.IsFilterSucceed);
-
-                        if (allDetailSucceeded)
-                        {
-                            paginationRequest.Ids.Add(group.Key);
-                        }
-                    }
-                }
-
+                detailFiltersJson = JsonConvert.SerializeObject(paginationRequest.DetailFilters, Formatting.None);
                 detailFilterApplied = true;
             }
 
-            // pass the ids param to next filter
-            ids = paginationRequest.Ids != null && paginationRequest.Ids.Any() ? JsonConvert.SerializeObject(paginationRequest.Ids) : string.Empty;
+            // pass the ids param to next filter (keep for backward compatibility)
+            string ids = string.Empty;
+            if (paginationRequest.Ids != null && paginationRequest.Ids.Any())
+            {
+                ids = JsonConvert.SerializeObject(paginationRequest.Ids);
+            }
+            parameters.Add("@ids", ids);
 
             // Optimized approach: Pass inspection filters directly to main pagination procedure
             string inspectionFiltersJson = null;
@@ -1223,6 +1201,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             parameters.Add("@detailFilterApplied", detailFilterApplied ? 1 : 0);
             parameters.Add("@inspectionFilterApplied", inspectionFilterApplied ? 1 : 0);
             parameters.Add("@inspectionFiltersJson", inspectionFiltersJson ?? string.Empty);
+            parameters.Add("@detailFiltersJson", detailFiltersJson ?? string.Empty);
 
             parameters.Add("@ids", ids);
 
