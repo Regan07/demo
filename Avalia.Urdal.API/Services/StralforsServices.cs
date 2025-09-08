@@ -689,6 +689,22 @@ namespace Avalia.Urdal.API.Services
                     var basePrice = Math.Abs(lineSumExVat) / Math.Abs(lineQty);
                     basePrice = Math.Round(basePrice, 2, MidpointRounding.AwayFromZero);
 
+                    // Get discount
+                    decimal discountPercentage = 0;
+                    var discountAmount = 0m;
+                    if (systemConfig != null && systemConfig.IncludeDiscountInStralfors == true && invoiceItem.InvoiceItem_Id > 0)
+                    {
+                        var invoiceItemObj = await _invoiceItemRepository.GetById(invoiceItem.InvoiceItem_Id);
+                        if (invoiceItemObj?.Discount != null)
+                        {
+                            discountPercentage = invoiceItemObj.Discount.Value;
+                            if (discountPercentage > 0)
+                            {
+                                discountAmount = Math.Round(Math.Abs((decimal)invoiceItemObj.Base_Price) * (discountPercentage / 100), 2, MidpointRounding.AwayFromZero);
+                            }
+                        }
+                    }
+
                     //var basePrice = (decimal)0;
                     //var invoiceItemObj = await _invoiceItemRepository.GetById(invoiceItem.InvoiceItem_Id);
                     //if (invoiceItemObj != null)
@@ -746,6 +762,7 @@ namespace Avalia.Urdal.API.Services
                     line.TaxExclusiveAmount = new StralforsTaxExclusiveAmount() { CurrencyId = currency, Value = lineSumExVat };
                     line.TaxInclusiveAmount = new StralforsTaxInclusiveAmount() { CurrencyId = currency, Value = lineIncVat };
 
+                    line.AllowanceCharge = null;
                     // check if there are difference between (qty * baseprice) and (total / qty)
                     var fromBasePriceTotal = Math.Round(lineQty * basePrice, 2, MidpointRounding.AwayFromZero);
                     if (fromBasePriceTotal != lineSumExVat)
@@ -757,7 +774,37 @@ namespace Avalia.Urdal.API.Services
                         allowanceCharge.AllowanceChargeReason = "RoundingAdjustment";
                         allowanceCharge.Amount = new StralforsAmount() { CurrencyId = currency, Value = chargeAmount };
 
-                        line.AllowanceCharge = new List<StralforsAllowanceCharge>() { allowanceCharge };
+                        // Add to line's allowance charges
+                        if (line.AllowanceCharge == null)
+                        {
+                            line.AllowanceCharge = new List<StralforsAllowanceCharge>();
+                        }
+                        line.AllowanceCharge.Add(allowanceCharge);
+                    }
+
+                    if (systemConfig != null && systemConfig.IncludeDiscountInStralfors == true && discountPercentage > 0)
+                    {
+                        // Add discount as an allowance
+                        StralforsAllowanceCharge allowanceCharge = new StralforsAllowanceCharge();
+                        allowanceCharge.ChargeIndicator = false; // false indicates this is an allowance (discount)
+                        allowanceCharge.AllowanceChargeReason = $"Discount {discountPercentage}%";
+                        allowanceCharge.Amount = new StralforsAmount()
+                        {
+                            CurrencyId = currency,
+                            Value = discountAmount
+                        };
+                        allowanceCharge.BaseAmount = new StralforsBaseAmount()
+                        {
+                            CurrencyId = currency,
+                            Value = basePrice + discountAmount
+                        };
+
+                        // Add to line's allowance charges
+                        if (line.AllowanceCharge == null)
+                        {
+                            line.AllowanceCharge = new List<StralforsAllowanceCharge>();
+                        }
+                        line.AllowanceCharge.Add(allowanceCharge);
                     }
 
                     lineItems.Add(line);
