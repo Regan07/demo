@@ -576,6 +576,7 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
+
         public async Task<bool> HandlePriceHistoryUpdateOnProductOrSupplierUpdate(Product oldObject, Product newObject, string wayOfUpdate)
         {
             int userId = _authServices.GetUserId();
@@ -918,11 +919,11 @@ namespace Avalia.Urdal.API.Services
             return listOfProductIds;
         }
 
-        public async Task AddProductHistory(int productId, string type)
+        public async Task AddProductHistory(int productId, string type, string wayOfUpdate)
         {
             ProductHistory historyObj = new ProductHistory();
             historyObj.ProductId = productId;
-            historyObj.WayOfUpdate = Constants.PRODUCT_UPDATE_BY_DIRECT_UPDATE;
+            historyObj.WayOfUpdate = wayOfUpdate;
             if (type == Constants.PRODUCT_CREATED) historyObj.Comments = "product.productCreated";
             else if (type == Constants.PRODUCT_UPDATED) historyObj.Comments = "product.productUpdated";
             historyObj.CreatedOn = DateTime.Now;
