@@ -1311,14 +1311,14 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                         existingObj.CreatedBy = userId;
                         existingObj.UpdatedAt = DateTime.Now;
                         existingObj.UpdatedBy = userId;
-                        historyObj.Comments = Constants.PRODUCT_CREATED;
+                        historyObj.Comments = "product.productCreated";
                         existingObj = await _productRepository.Add(existingObj, dontTriggerBackgroundActions);
                     }
                     else
                     {
                         existingObj.UpdatedAt = DateTime.Now;
                         existingObj.UpdatedBy = userId;
-                        historyObj.Comments = Constants.PRODUCT_UPDATED;
+                        historyObj.Comments = "product.productUpdated";
                         existingObj = await _productRepository.Update(existingObj, dontTriggerBackgroundActions);
                     }
 
