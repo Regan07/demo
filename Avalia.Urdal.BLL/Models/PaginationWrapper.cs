@@ -257,6 +257,7 @@ namespace Avalia.Urdal.BLL.Models
         public int? LeadId { get; set; }
         public int TypeId { get; set; }
         public int? ServiceContractId { get; set; }
+        public bool? ShowOnlyHavingOrder { get; set; }
         public DateTime? CreatedOnFrom { get; set; }
         public DateTime? CreatedOnTill { get; set; }
         public List<int> Status { get; set; }
