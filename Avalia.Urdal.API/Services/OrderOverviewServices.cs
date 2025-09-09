@@ -85,6 +85,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<OrderHourPricing> _orderHourPricingRepository;
         private readonly IDBRepository<ProductPackage> _productPackagesRepository;
         private readonly IDBRepository<HourCostMatrix> _hourCostMatrixRepository;
+        private readonly IDBRepository<ProductAdditionalPrice> _productAdditionalPriceRepository;
 
         private readonly IDBRepository<DrainFill> _drainFillRepository;
         private readonly IDBRepository<ModuleAttachmentFile> _moduleAttachmentRepository;
@@ -151,6 +152,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<ProductPackage> productPackagesRepository,
             IDBRepository<ProductSupplier> productSupplierRepository,
             IDBRepository<HourCostMatrix> hourCostMatrixRepository,
+            IDBRepository<ProductAdditionalPrice> productAdditionalPriceRepository,
             IDBRepository<DrainFill> drainFillRepository,
             IDBRepository<WarehouseOrderItem> warehouseOrderItemRepository,
             IDBRepository<Department> departmentRepository,
@@ -222,6 +224,7 @@ namespace Avalia.Urdal.API.Services
             _productPackagesRepository = productPackagesRepository;
             _productSupplierRepository = productSupplierRepository;
             _hourCostMatrixRepository = hourCostMatrixRepository;
+            _productAdditionalPriceRepository = productAdditionalPriceRepository;
             _drainFillRepository = drainFillRepository;
             _departmentRepository = departmentRepository;
             _warehouseOrderItemRepository = warehouseOrderItemRepository;
@@ -312,6 +315,7 @@ namespace Avalia.Urdal.API.Services
             _hoursRepository = new DBRepository<Hour>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _deviationsRepository = new DBRepository<Event>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _orderEquipmentRepository = new DBRepository<OrderEquipment>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _productAdditionalPriceRepository = new DBRepository<ProductAdditionalPrice>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
         }
 
         public async Task<IEnumerable<OrderOverview>> GetOverView(int order_id)
@@ -1409,6 +1413,16 @@ namespace Avalia.Urdal.API.Services
             //do sale price calculation from cost margin percentage
             orderOverview.Base_Price = DoSalePriceCalculationWithCostMargin(orderOverview);
 
+            // Apply ProductAdditionalPrice logic similar to P_SearchForProduct stored procedure
+            if (orderOverview.Id == 0 && orderProduct.ProductId != null && orderProduct.ProductId > 0 && orderObj?.InvoiceCurrencyId != null)
+            {
+                var additionalPrice = await GetProductAdditionalPrice(orderProduct.ProductId.Value, orderObj.InvoiceCurrencyId, exchangeRate);
+                if (additionalPrice.HasValue)
+                {
+                    orderOverview.Base_Price = additionalPrice.Value;
+                }
+            }
+
             orderOverview.AkontoInclVat = CommonHelper.CalculateAmountInclVat(orderOverview.AkontoExclVat ?? 0, orderOverview.Vat ?? 0);
 
             if (orderProduct.ProductId != null && orderProduct.ProductId != 0 && (orderObj.HasFixedPrice != null && orderObj.HasFixedPrice == true))// if(orderProduct.ProductId != 0 && (orderObj.IsHourlyBased == null || orderObj.IsHourlyBased == false))
@@ -1575,6 +1589,28 @@ namespace Avalia.Urdal.API.Services
             return orderOverview;
         }
 
+        /// <summary>
+        /// Gets the additional price for a product based on the currency, similar to the logic in P_SearchForProduct stored procedure
+        /// </summary>
+        /// <param name="productId">The product ID</param>
+        /// <param name="invoiceCurrencyId">The invoice currency ID from the order</param>
+        /// <param name="exchangeRate">The exchange rate to apply</param>
+        /// <returns>The additional price or null if not found</returns>
+        private async Task<decimal?> GetProductAdditionalPrice(int productId, int? invoiceCurrencyId, decimal exchangeRate)
+        {
+            if (productId <= 0 || invoiceCurrencyId == null || invoiceCurrencyId <= 0)
+                return null;
+
+            var additionalPrice = await _productAdditionalPriceRepository.GetSingle(x => x.ProductId == productId && x.CurrencyId == invoiceCurrencyId.Value);
+
+            if (additionalPrice != null && additionalPrice.SalePrice > 0)
+            {
+                return additionalPrice.SalePrice * exchangeRate;
+            }
+
+            return null;
+        }
+
         public async Task AddOrUpdateFromDrainFill(DrainFill orderProduct, decimal filledQty, string userInitial, int sysNr, string equipmentNumber, Order orderObj, IEnumerable<OrderHourPricing> fixedSalePriceItems)
         {
             List<OrderOverview> results = new List<OrderOverview>();
@@ -1695,6 +1731,16 @@ namespace Avalia.Urdal.API.Services
                     orderOverview.Discount = orderPoductWithEarningAndDiscount.Discount ?? 0;//7.6.2022 changed discount setting as per #15053
                     //calculate the sale price with cost margin percentage
                     orderOverview.Base_Price = DoSalePriceCalculationWithCostMargin(orderOverview);
+
+                    // Apply ProductAdditionalPrice logic similar to P_SearchForProduct stored procedure
+                    if (orderOverview.Id == 0 && orderOverview.Product_Id != null && orderOverview.Product_Id > 0 && orderObj?.InvoiceCurrencyId != null)
+                    {
+                        var additionalPrice = await GetProductAdditionalPrice(orderOverview.Product_Id.Value, orderObj.InvoiceCurrencyId, exchangeRate);
+                        if (additionalPrice.HasValue)
+                        {
+                            orderOverview.Base_Price = additionalPrice.Value;
+                        }
+                    }
 
                     //if it is not a rate then set discount #8869
                     //if (orderOverview.Is_Rate == null || !(bool)orderOverview.Is_Rate)
@@ -1893,6 +1939,15 @@ namespace Avalia.Urdal.API.Services
 
                     //calculate the sale price with cost margin percentage
                     orderOverview.Base_Price = DoSalePriceCalculationWithCostMargin(orderOverview);
+
+                    if (orderOverview.Id == 0 && taxProductObj != null && orderOverview.Product_Id != null && orderOverview.Product_Id > 0 && orderObj?.InvoiceCurrencyId != null)
+                    {
+                        var additionalPrice = await GetProductAdditionalPrice(orderOverview.Product_Id.Value, orderObj.InvoiceCurrencyId, (decimal)exchangeRate);
+                        if (additionalPrice.HasValue)
+                        {
+                            orderOverview.Base_Price = additionalPrice.Value;
+                        }
+                    }
 
                     //set the sale price from fixed price
                     if (orderOverview.Product_Id != null && orderOverview.Product_Id != 0 && (orderObj.HasFixedPrice != null && orderObj.HasFixedPrice == true))// if(orderProduct.ProductId != 0 && (orderObj.IsHourlyBased == null || orderObj.IsHourlyBased == false))
