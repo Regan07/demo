@@ -466,6 +466,7 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@leadId", paginationRequest.LeadId ?? 0);
             parameters.Add("@typeId", paginationRequest.TypeId);
             parameters.Add("@servicecontractid", paginationRequest.ServiceContractId ?? 0);
+            parameters.Add("@showonlyhavingorder", paginationRequest.ShowOnlyHavingOrder == true ? 1 : 0);
             parameters.Add("@search", searchTerm);
             parameters.Add("@createdOnFrom", paginationRequest.CreatedOnFrom);
             parameters.Add("@createdOnTill", paginationRequest.CreatedOnTill);
