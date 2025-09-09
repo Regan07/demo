@@ -1,8 +1,9 @@
 ﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.BLL.Models;
+using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services;
 using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DAL.ViewModels;
@@ -13,7 +14,9 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
+using Microsoft.SqlServer.Management.HadrModel;
 using Newtonsoft.Json;
+using NuGet.Packaging.Signing;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
 using Shark.PdfConvert;
@@ -51,6 +54,8 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<InspectionChecklist> _inspectionChecklistRepository;
         private readonly IDBRepository<InternalEquipmentChecklist> _internalEquipmentChecklistRepository;
         private readonly IDBRepository<ProductionOrderChecklist> _productionOrderChecklistRepository;
+        private readonly IDBRepository<Inspection> _inspectionRepository;
+        private readonly IDBRepository<InspectionHistory> _inspectionHistoryRepository;
 
         private readonly IConfiguration _configuration;
         private readonly IAuthServices _authServices;
@@ -59,6 +64,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly ISpireDocServices _spireDocServices;
         private readonly IModuleFolderServices _moduleFolderServices;
         private readonly IChecklistServices _checklistServices;
+        private readonly ISyncForIntegrations _syncForIntegrationService;
 
         private readonly IPdfMergerServices _pdfMergerServices;
 
@@ -72,16 +78,19 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<InspectionChecklist> inspectionChecklistRepository,
             IDBRepository<InternalEquipmentChecklist> internalEquipmentChecklistRepository,
             IDBRepository<ProductionOrderChecklist> productionOrderChecklistRepository,
+            IDBRepository<Inspection> inspectionRepository,
+            IDBRepository<InspectionHistory> inspectionHistoryRepository,
 
             IChecklistApiConfiguration checklistApiConfiguration,
             IConfiguration configuration,
             IAuthServices authServices,
             IChecklistApiServices checklistApiServices,
-            IInspectionServices inspectionServices,
             ISpireDocServices spireDocServices,
             IModuleFolderServices moduleFolderServices,
             IPdfMergerServices pdfMergerServices,
-            IChecklistServices checklistServices)
+            IChecklistServices checklistServices,
+            IInspectionServices inspectionServices,
+            ISyncForIntegrations syncForIntegrationService)
         {
             _checklistApiConfiguration = checklistApiConfiguration;
             _dBRepository = dBRepository;
@@ -94,6 +103,8 @@ namespace Avalia.Urdal.API.Controllers
             _inspectionChecklistRepository = inspectionChecklistRepository;
             _internalEquipmentChecklistRepository = internalEquipmentChecklistRepository;
             _productionOrderChecklistRepository = productionOrderChecklistRepository;
+            _inspectionRepository = inspectionRepository;
+            _inspectionHistoryRepository = inspectionHistoryRepository;
 
             _configuration = configuration;
             _authServices = authServices;
@@ -102,7 +113,8 @@ namespace Avalia.Urdal.API.Controllers
             _checklistServices = checklistServices;
             _checklistApiServices = checklistApiServices;
             _spireDocServices = spireDocServices;
-            _moduleFolderServices = moduleFolderServices;
+            _inspectionServices = inspectionServices;
+            _syncForIntegrationService = syncForIntegrationService;
         }
 
         [HttpGet]
@@ -1139,6 +1151,8 @@ namespace Avalia.Urdal.API.Controllers
                         _spireDocServices.ConvertPdfToPdf_A(pdfPath);
 
                         fileName = Path.GetFileName(pdfPath);
+
+                        await CreateInspectionHistory(pdfGenerateModel.InspectionHistoryStatusModel, pdfPath);
                     }
                     else
                     {
@@ -1196,6 +1210,54 @@ namespace Avalia.Urdal.API.Controllers
             await _checklistServices.MapChecklistToPdf(filePath, destMappedPdfPath, model.ChecklistPDFTemplateModel.Fields);
         }
 
+        private async Task CreateInspectionHistory(InspectionHistoryStatusModel inspectionHistoryStatusModel, string pdfPath)
+        {
+            if (inspectionHistoryStatusModel == null || inspectionHistoryStatusModel.InspectionId == 0)
+            {
+                return;
+            }
+
+            var inspectionObj = await _inspectionRepository.GetById(inspectionHistoryStatusModel.InspectionId);
+            if (inspectionObj != null)
+            {
+                string fileName = Path.GetFileName(pdfPath);
+
+                InspectionHistory inspectionHistory = new InspectionHistory();
+                inspectionHistory.Inspection_Id = inspectionObj.Id;
+                inspectionHistory.FileName = Path.GetFileNameWithoutExtension(fileName);
+                inspectionHistory.Type = Constants.INSPECTION_HISTORY_TYPE_ARCHIVE;
+                inspectionHistory.CreatedBy = _authServices.GetUserId();
+                inspectionHistory.CreatedAt = DateTime.Now;
+                inspectionHistory.Subject = String.Empty;
+                if (inspectionHistoryStatusModel != null)
+                {
+                    inspectionHistory.StatusFrom = inspectionHistoryStatusModel.StatusFrom;
+                    inspectionHistory.StatusTo = inspectionHistoryStatusModel.StatusTo;
+                }
+
+                //upload the invoice pdf to sharepoint 
+                var docUploadResult = await _inspectionServices.UploadInspectionHistoryPdfToDMS(inspectionObj, fileName);
+                if (docUploadResult != null)
+                {
+                    if (!string.IsNullOrEmpty(docUploadResult.SharePointId))
+                    {
+                        inspectionHistory.SharePointId = docUploadResult.SharePointId;
+                    }
+                    else if (!string.IsNullOrEmpty(docUploadResult.AzurePath))
+                    {
+                        inspectionHistory.AzurePath = docUploadResult.AzurePath;
+                    }
+                }
+                inspectionHistory = await _inspectionHistoryRepository.Add(inspectionHistory);
+
+                //add action & action documents on DigiQuip
+                var tenantDomain = _authServices.GetDomain();
+                if (System.IO.File.Exists(pdfPath))
+                {
+                    await _syncForIntegrationService.SyncInspectionToDigiQuip(inspectionHistory.Id, inspectionObj, pdfPath, tenantDomain);
+                }
+            }
+        }
         private void ConvertHtmlContentToPDF(HtmlContent htmlContent, string filesLocation)
         {
             try
