@@ -97,7 +97,7 @@ namespace Avalia.Urdal.API.Services
                     Bcc = Bcc != null && Bcc.Any() ? string.Join(";", Bcc) : null,
                     Subject = subject,
                     Body = null, // Not storing body as requested - will be read from Graph API later
-                    SentOn = sentMessage.SentDateTime?.DateTime ?? DateTime.UtcNow,
+                    SentOn = sentMessage.SentDateTime?.DateTime.ToLocalTime() ?? DateTime.Now,
                     SentBy = sentBy,
                     TemplateId = null,
                     MailId = sentMessage.Id, // Graph API message ID for future reference
@@ -105,7 +105,7 @@ namespace Avalia.Urdal.API.Services
                     ScheduledAt = null,
                     MailSent = true,
                     Smtp2GoMessage = null,
-                    MailStatusUpdatedAt = DateTime.UtcNow,
+                    MailStatusUpdatedAt = DateTime.Now,
                     IsSentWith365 = true, // Mark as sent via Office 365
                     OutlookConversationId = sentMessage.ConversationId // Store Outlook conversation ID for tracking
                 };
