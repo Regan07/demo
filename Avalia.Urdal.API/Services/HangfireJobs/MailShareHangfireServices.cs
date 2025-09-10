@@ -1230,7 +1230,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
                                 IAzureBlobServices azureBlobServices = new AzureBlobServices(_configuration, _smtpConfiguration, _loggerManager, _backgroundActionsManager, _connectionStringProvider, tenant.Domain, tenant);
 
-                                string lang = "no";
+                                // string lang = "no";
 
                                 // Example with Azure Blob Storage or similar cloud service
                                 string cloudUrl = azureBlobServices.UploadFile(finalPdfFilePath, 14).Result;
