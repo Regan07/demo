@@ -14,6 +14,9 @@ using System.Text.RegularExpressions;
 using OfficeOpenXml.FormulaParsing.Excel.Functions.Math;
 using Newtonsoft.Json;
 using Microsoft.Extensions.Configuration;
+using Avalia.Urdal.DAL.AdminModels;
+using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -21,13 +24,25 @@ namespace Avalia.Urdal.API.Services
     {
         private readonly ILoggerManager _loggerManager;
         private readonly ISharePointTokenServices _sharePointTokenServices;
-        private readonly IAuthServices _authServices;
+        private readonly string _domain;
         private readonly IConfiguration _configuration;
         public MailGraphServices(ISharePointTokenServices sharePointTokenServices, ILoggerManager loggerManager, IAuthServices authServices, IConfiguration configuration)
         {
             _sharePointTokenServices = sharePointTokenServices;
             _loggerManager = loggerManager;
-            _authServices = authServices;
+            _domain = authServices.GetDomain();
+            _configuration = configuration;
+        }
+
+        public MailGraphServices(Tenant tenantObj, IConfiguration configuration, ILoggerManager loggerManager,
+            IConnectionStringProvider connectionStringProvider,
+            IDBBackgroundActionsManager backgroundActionsManager,
+            IGraphAPIConfiguration graphAPIConfiguration,
+            IAdminDBRepository<SharePointCredential> sharePointCredentialsRepository)
+        {
+            _domain = tenantObj.Domain;
+            _sharePointTokenServices = new SharePointTokenServices(tenantObj, configuration, connectionStringProvider, backgroundActionsManager, graphAPIConfiguration, sharePointCredentialsRepository);
+            _loggerManager = loggerManager;
             _configuration = configuration;
         }
 
@@ -87,7 +102,7 @@ namespace Avalia.Urdal.API.Services
             List<BLL.Models.Ticketing.AttachmentModelForTicket> attachmentsModel = new List<BLL.Models.Ticketing.AttachmentModelForTicket>();
             BLL.Models.Ticketing.AttachmentInformations attchmentDetails = new BLL.Models.Ticketing.AttachmentInformations();
             attchmentDetails.Attachments = new List<BLL.Models.Ticketing.AttachmentModelForTicket>();
-            string domain = _authServices.GetDomain();
+            string domain = _domain;
             if (model != null)
             {
                 var graphApiAttachments = await AddAttachmentsInfo(mailboxUserName, model.MessageId);
@@ -179,7 +194,7 @@ namespace Avalia.Urdal.API.Services
                     // Generate a unique file path
 
                     string contentId = fileAttachment.ContentId;
-                    string domain = _authServices.GetDomain();
+                    string domain = _domain;
                     string filePath = $"{_configuration["FilesStorageLocation"]}{folderName}/{domain}";
 
                     if (!System.IO.Directory.Exists(filePath))

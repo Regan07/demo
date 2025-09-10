@@ -10,6 +10,9 @@ using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using System;
 using System.Linq;
+using Microsoft.Extensions.Configuration;
+using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
+using Avalia.Urdal.DAL;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -27,8 +30,20 @@ namespace Avalia.Urdal.API.Services
             _mailGraphServices = mailGraphServices;
             _mailSentHistoryRepository = mailSentHistoryRepository;
         }
+        
+        public MailServices(Tenant tenantObj, IConfiguration configuration, ILoggerManager loggerManager,
+            IConnectionStringProvider connectionStringProvider,
+            IDBBackgroundActionsManager backgroundActionsManager,
+            IGraphAPIConfiguration graphAPIConfiguration,
+            IAdminDBRepository<SystemUser> systemUsersRepository,
+            IAdminDBRepository<SharePointCredential> sharePointCredentialsRepository)
+        {
+            _systemUsersRepository = systemUsersRepository;
+            _mailGraphServices = new MailGraphServices(tenantObj, configuration, loggerManager, connectionStringProvider, backgroundActionsManager, graphAPIConfiguration, sharePointCredentialsRepository);
+            _mailSentHistoryRepository = new DBRepository<MailSentHistory>(configuration, backgroundActionsManager, connectionStringProvider, tenantObj);
+        }
 
-        public async Task<string> SendMail(ISmtpConfiguration smtpConfig, string From, List<string> To, List<string> Cc, List<string> Bcc, string subject, string body, 
+        public async Task<string> SendMail(ISmtpConfiguration smtpConfig, string From, List<string> To, List<string> Cc, List<string> Bcc, string subject, string body,
                 List<AttachmentModel> attachments, bool sendWithSmtpApi = false, bool sendWithSmtp = false, int moduleId = 0, int recordId = 0, int sentBy = 0)
         {
             if (string.IsNullOrEmpty(From))
@@ -51,7 +66,7 @@ namespace Avalia.Urdal.API.Services
             if (sendWithSmtp)
             {
                 //If this flag was exclusively passed, then just do normal mail sending with smtp
-                if(sendWithSmtpApi)
+                if (sendWithSmtpApi)
                 {
                     return await MailSender.SendMailByApiKey(smtpConfig, From, To, Cc, Bcc, subject, body, attachments);
                 }
@@ -61,7 +76,7 @@ namespace Avalia.Urdal.API.Services
 
             bool sendMailWitho365 = false;
             var systemUserObj = await _systemUsersRepository.GetSingle(x => x.UserName == userName);
-            if(systemUserObj != null && systemUserObj.SendMailWithO365 != null && (bool)systemUserObj.SendMailWithO365)
+            if (systemUserObj != null && systemUserObj.SendMailWithO365 != null && (bool)systemUserObj.SendMailWithO365)
             {
                 sendMailWitho365 = true;
             }
@@ -70,7 +85,7 @@ namespace Avalia.Urdal.API.Services
             {
                 //SEND mail with O365
                 var sentMessage = await _mailGraphServices.SendOutlookMail(systemUserObj.UserName, From, systemUserObj.Name, To, Cc, Bcc, subject, body, attachments);
-                
+
                 // Store mail history record for Graph API sent emails (without body as requested)
                 var mailHistoryRecord = new MailSentHistory
                 {
@@ -94,9 +109,9 @@ namespace Avalia.Urdal.API.Services
                     IsSentWith365 = true, // Mark as sent via Office 365
                     OutlookConversationId = sentMessage.ConversationId // Store Outlook conversation ID for tracking
                 };
-                
+
                 await _mailSentHistoryRepository.Add(mailHistoryRecord);
-                
+
                 return null;
             }
             else
