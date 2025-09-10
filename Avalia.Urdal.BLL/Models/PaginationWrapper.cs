@@ -519,7 +519,12 @@ namespace Avalia.Urdal.BLL.Models
 
         public DateTime? NextInspectionDate_From { get; set; }
         public DateTime? NextInspectionDate_Till { get; set; }
+
+        public DateTime? OrderDate_From { get; set; }
+        public DateTime? OrderDate_Till { get; set; }
+
         public int? TypeId { get; set; }
+        public int? HavingOrderFilter { get; set; }
 
     }
 

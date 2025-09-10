@@ -165,6 +165,11 @@ namespace Avalia.Urdal.API.Services
             parameters.Add("@nextInspectionDateFrom", paginationRequest.NextInspectionDate_From);
             parameters.Add("@nextInspectionDateTill", paginationRequest.NextInspectionDate_Till);
 
+            parameters.Add("@orderDateFrom", paginationRequest.OrderDate_From);
+            parameters.Add("@orderDateTill", paginationRequest.OrderDate_Till);
+
+            parameters.Add("@havingOrderFilter", paginationRequest.HavingOrderFilter ?? -1);
+
             parameters.Add("@typeId", paginationRequest.TypeId ?? 0);
 
             parameters.Add("@equipmentareaid", paginationRequest.EquipmentAreaId ?? 0);

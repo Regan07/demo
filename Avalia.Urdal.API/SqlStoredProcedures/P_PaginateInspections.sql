@@ -5,15 +5,23 @@
     @search varchar(255),  
     @sortcolumn varchar(50),
     @order int,
+	
 	@status varchar(2000),
 	@equipmentId int,
+	
 	@nextInspectionDateFrom datetime,
 	@nextInspectionDateTill datetime,
 	@inspectionDateFrom datetime,
 	@inspectionDateTill datetime,
+
+	@orderDateFrom datetime,
+	@orderDateTill datetime,
+	@havingOrderFilter int,
+	
 	@customerId int,
 	@orderDepartmentIds varchar(255),
 	@orderId int,
+	
 	@withoutOrderOnly int,
 	@inspectedBy int,
 	@equipmentareaid int,
@@ -54,6 +62,7 @@ BEGIN
 			EquipmentModel.Name as EquipmentModel_Name,
 			[User].Name as InspectedBy_Name,
 			[Order].Name as OrderName,
+			[Order].StartDate as OrderStartDate,
 			[Order].DepartmentId as Order_DepartmentId,
 			[Department].Name as Order_DepartmentName,
 			[Order].Number as OrderNumber,
@@ -72,13 +81,31 @@ BEGIN
 		WHERE 
 		(@equipmentId = 0 OR (@equipmentId = [Inspection].EquipmentId))
 		AND (@equipmentareaid = 0 OR (@equipmentareaid = [Equipment].EquipmentAreaId))
+		
 		AND ([Inspection].IsHidden is null Or [Inspection].IsHidden = 0)
+		
 		AND (@customerId = 0 OR @customerId = [Inspection].CustomerId)
 		AND (@orderId = 0 OR @orderId = [Inspection].OrderId)
 		AND (@typeId = 0 OR @typeId = [Inspection].TypeId)
+		
 		AND (@inspectedBy = 0 OR @inspectedBy = [Inspection].InspectedBy)
 		AND (@orderDepartmentIds = '' OR ([Order].DepartmentId IN (SELECT value FROM OPENJSON(@orderDepartmentIds))))
+		AND (@status = '' OR ([Inspection].Status IN (SELECT value FROM OPENJSON(@status))))
+		-- AND (@withoutOrderOnly = 0 OR (Records.OrderId Is NUll Or Records.OrderId = 0))
 		
+		AND (@havingOrderFilter = -1 
+			OR (@havingOrderFilter = 1 AND [Inspection].OrderId IS NOT NULL AND [Inspection].OrderId > 0)
+			OR (@havingOrderFilter = 2 AND ([Inspection].OrderId IS NULL OR [Inspection].OrderId = 0)))
+
+		AND (@nextInspectionDateFrom IS NULL OR [Inspection].NextInspection >= @nextInspectionDateFrom)
+		AND (@nextInspectionDateTill IS NULL OR [Inspection].NextInspection <= @nextInspectionDateTill)
+
+		AND (@inspectionDateFrom IS NULL OR [Inspection].Date >= @inspectionDateFrom)
+		AND (@inspectionDateTill IS NULL OR [Inspection].Date <= @inspectionDateTill)
+
+		AND (@orderDateFrom IS NULL OR [Order].StartDate >= @orderDateFrom)
+		AND (@orderDateTill IS NULL OR [Order].StartDate <= @inspectionDateTill)
+
     )  
 	Select 
 		Results2.*,
@@ -118,22 +145,14 @@ BEGIN
 		EquipmentModel_Name,
 		OrderName,
 		OrderNumber,
+		OrderStartDate,
 		Order_DepartmentName,
 		Order_DepartmentId,
 		TypeName,
 		count(Id) over() as Total
     FROM Records  
     WHERE 
-	 (@status = '' OR (Records.Status IN (SELECT value FROM OPENJSON(@status))))
-	AND (@withoutOrderOnly = 0 OR (Records.OrderId Is NUll Or Records.OrderId = 0))
-	AND (Records.NextInspection >= @nextInspectionDateFrom OR @nextInspectionDateFrom IS NULL)
-	AND (Records.NextInspection <= @nextInspectionDateTill OR @nextInspectionDateTill IS NULL)
-
-	AND (Records.Date >= @inspectionDateFrom OR @inspectionDateFrom IS NULL)
-	AND (Records.Date <= @inspectionDateTill OR @inspectionDateTill IS NULL)
-
-	AND
-        (
+	(
 		[ControlNumber] LIKE '%'+@search+'%'
         OR [Name] LIKE '%'+@search+'%'
         OR Equipment_Name LIKE '%'+@search+'%'
@@ -152,28 +171,35 @@ BEGIN
     CASE WHEN @sortcolumn = 'name' AND @order = 1 THEN [Name] END DESC,
 	CASE WHEN @sortcolumn = 'date' AND @order = 0 THEN [Date] END ASC,
     CASE WHEN @sortcolumn = 'date' AND @order = 1 THEN [Date] END DESC,
+	
 	CASE WHEN @sortcolumn = 'controlnumber' AND @order = 0 THEN ControlNumber END ASC,
     CASE WHEN @sortcolumn = 'controlnumber' AND @order = 1 THEN ControlNumber END DESC,
 	CASE WHEN @sortcolumn = 'lastinspected' AND @order = 0 THEN LastInspected END ASC,
     CASE WHEN @sortcolumn = 'lastinspected' AND @order = 1 THEN LastInspected END DESC,
 	CASE WHEN @sortcolumn = 'nextinspection' AND @order = 0 THEN NextInspection END ASC,
     CASE WHEN @sortcolumn = 'nextinspection' AND @order = 1 THEN NextInspection END DESC,
+
 	CASE WHEN @sortcolumn = 'timeinterval' AND @order = 0 THEN TimeInterval END ASC,
     CASE WHEN @sortcolumn = 'timeinterval' AND @order = 1 THEN TimeInterval END DESC,
 	CASE WHEN @sortcolumn = 'order_departmentname' AND @order = 0 THEN Order_DepartmentName END ASC,
     CASE WHEN @sortcolumn = 'order_departmentname' AND @order = 1 THEN Order_DepartmentName END DESC,
+	CASE WHEN @sortcolumn = 'orderstartdate' AND @order = 0 THEN OrderStartDate END ASC,
+    CASE WHEN @sortcolumn = 'orderstartdate' AND @order = 1 THEN OrderStartDate END DESC,
+
 	CASE WHEN @sortcolumn = 'equipment_number' AND @order = 0 THEN Equipment_Number END ASC,
     CASE WHEN @sortcolumn = 'equipment_number' AND @order = 1 THEN Equipment_Number END DESC,
 	CASE WHEN @sortcolumn = 'equipment_serial_number' AND @order = 0 THEN Equipment_Serial_Number END ASC,
     CASE WHEN @sortcolumn = 'equipment_serial_number' AND @order = 1 THEN Equipment_Serial_Number END DESC,
 	CASE WHEN @sortcolumn = 'equipment_name' AND @order = 0 THEN Equipment_Name END ASC,
     CASE WHEN @sortcolumn = 'equipment_name' AND @order = 1 THEN Equipment_Name END DESC,
+	
 	CASE WHEN @sortcolumn = 'customer_name' AND @order = 0 THEN Customer_Name END ASC,
     CASE WHEN @sortcolumn = 'customer_name' AND @order = 1 THEN Customer_Name END DESC,
 	CASE WHEN @sortcolumn = 'equipmentfabricate_name' AND @order = 0 THEN EquipmentFabricate_Name END ASC,
     CASE WHEN @sortcolumn = 'equipmentfabricate_name' AND @order = 1 THEN EquipmentFabricate_Name END DESC,
 	CASE WHEN @sortcolumn = 'equipmentmodel_name' AND @order = 0 THEN EquipmentModel_Name END ASC,
     CASE WHEN @sortcolumn = 'equipmentmodel_name' AND @order = 1 THEN EquipmentModel_Name END DESC,
+	
 	CASE WHEN @sortcolumn = 'order_number' AND @order = 0 THEN OrderNumber END ASC,
     CASE WHEN @sortcolumn = 'order_number' AND @order = 1 THEN OrderNumber END DESC,
 	CASE WHEN @sortcolumn = 'inspectedby_name' AND @order = 0 THEN InspectedBy_Name END ASC,
