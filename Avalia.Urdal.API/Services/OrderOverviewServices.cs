@@ -4399,7 +4399,7 @@ namespace Avalia.Urdal.API.Services
                         orderProduct.OrderId = orderId;
                         orderProduct.UserId = userId;
                         orderProduct.Supplier_Id = productObj.Supplier_Id;
-                        orderProduct.Qty = 1;
+                        orderProduct.Qty = (decimal)fixedPriceAgreementsProduct.Qty;
                         orderProduct.Earning_Percentage = 0;
                         orderProduct.Discount = 0;
                         orderProduct.Price = fixedPriceAgreementsProduct.CurrentPrice ?? 0;
