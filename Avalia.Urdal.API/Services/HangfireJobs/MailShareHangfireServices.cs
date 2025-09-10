@@ -1239,7 +1239,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                 string linkExpireInfo = TranslationHelper.GetTextByTranslationKey("message.common.linkWillExpiredIn14Days", lang, translations); // "This link will expire in 14 days.";
 
                                 bodyContent = bodyContent + $@"<br/><a href='{cloudUrl}' target='_blank'>{clickHereText}</a>
-                                                               <br/><small>{linkExpireInfo}</small>";
+                                                               <br/><br/><small>{linkExpireInfo}</small>";
 
                                 _loggerManager.LogInfo($"Large attachment uploaded to cloud: {cloudUrl}");
                             }
