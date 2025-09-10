@@ -1219,18 +1219,27 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                         FileInfo attachmentFileInfo = new FileInfo(finalPdfFilePath);
                         List<AttachmentModel> attachments = new List<AttachmentModel>();
 
+                        string bodyContent = message.Body;
+                        
                         if (attachmentFileInfo.Length > maxAttachmentSizeBytes)
                         {
                             try
                             {
+                                IDBRepository<DAL.Models.Translation> translationRepo = new DBRepository<DAL.Models.Translation>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                                var translations = await translationRepo.GetAll();
+
                                 IAzureBlobServices azureBlobServices = new AzureBlobServices(_configuration, _smtpConfiguration, _loggerManager, _backgroundActionsManager, _connectionStringProvider, tenant.Domain, tenant);
+
+                                string lang = "no";
 
                                 // Example with Azure Blob Storage or similar cloud service
                                 string cloudUrl = azureBlobServices.UploadFile(finalPdfFilePath, 14).Result;
 
-                                body = getFileShareMailTemplate($"Hi, <br/> Please find the attached expense report for {user.Name} generated on {DateTime.Now.ToString("dd.MM.yyyy")}<br/><br/>" +
-                                                    $"Please <a href='{cloudUrl}' target='_blank'>click here to download the report</a>. " +
-                                                    $"<br/><small>This link will expire in 14 days.</small>");
+                                string clickHereText = TranslationHelper.GetTextByTranslationKey("message.common.clickHereToDownloadReport", lang, translations); // "click here to download report";
+                                string linkExpireInfo = TranslationHelper.GetTextByTranslationKey("message.common.linkWillExpiredIn14Days", lang, translations); // "This link will expire in 14 days.";
+
+                                bodyContent = bodyContent + $@"<br/><a href='{cloudUrl}' target='_blank'>{clickHereText}</a>
+                                                               <br/><small>{linkExpireInfo}</small>";
 
                                 _loggerManager.LogInfo($"Large attachment uploaded to cloud: {cloudUrl}");
                             }
@@ -1241,14 +1250,14 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                         }
                         else
                         {
-                            body = getFileShareMailTemplate($"Hi, <br/> Please find the attached expense report for {user.Name} generated on {DateTime.Now.ToString("dd.MM.yyyy")}");
                             // File size is acceptable, attach normally
                             AttachmentModel attachment = new AttachmentModel();
                             attachment.OriginalFileName = Path.GetFileName(finalPdfFilePath);
                             attachment.PhysicalPath = finalPdfFilePath;
                             attachments.Add(attachment);
-                            // Log.Info("Sending the expense report as an attachment in the email.");
                         }
+
+                        body = getFileShareMailTemplate(bodyContent);
 
                         var mailId = await MailSender.SendMailByApiKey(smtpConfiguration, smtpConfiguration.From, new List<string>() { user.UserName }, null, null, subject, body, attachments);
 
