@@ -1151,7 +1151,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
         }
 
         [AutomaticRetry(Attempts = 0)]
-        public async Task CreateExpenseReportPdfAndSend(string dbName, int userId, BackgroundJobExpensesReportShareModel model, MsgFileInfo message)
+        public async Task CreateExpenseReportPdfAndSend(string dbName, int userId, string lang, BackgroundJobExpensesReportShareModel model, MsgFileInfo message)
         {
             var tenant = await getTenantByDbName(dbName);
             if (tenant != null)
