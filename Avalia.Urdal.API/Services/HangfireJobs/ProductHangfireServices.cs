@@ -1460,7 +1460,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
             if (productIds == null || productIds.Count == 0)
             {
-                var allEqs = await _equipmentRepository.GetAllWithProjection<DTO_EquipmentSimplifiedModel>();
+                var allEqs = await _equipmentRepository.GetAllWithProjection<DTO_ProductSimplifiedModel>();
                 if (allEqs != null)
                 {
                     productIds = allEqs.Select(x => x.Id).ToList();
