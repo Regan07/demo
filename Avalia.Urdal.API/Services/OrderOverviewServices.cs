@@ -658,7 +658,7 @@ namespace Avalia.Urdal.API.Services
                     foreach (var fixedPriceRow in fixedPriceRows)
                     {
                         var listOfRows = new List<OrderOverview>();
-                        allOrderOverviews = allOrderOverviews.OrderByDescending(x => x.IsFixedPriceRow).ThenByDescending(x => x.AddToFixedPriceRow).ToList();
+                        allOrderOverviews = allOrderOverviews.OrderByDescending(x => x.IsFixedPriceRow).ThenBy(x => x.Order_Index).ThenBy(x => x.AddToFixedPriceRow).ToList();
                         OrderIndexReference count = new OrderIndexReference() { order_index = 1 };
                         List<int> alreadySetIds = new List<int>();
                         foreach (var item in allOrderOverviews)
