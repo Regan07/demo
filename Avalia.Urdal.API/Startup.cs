@@ -46,19 +46,21 @@ namespace Avalia.Urdal.API
 {
     public class Startup
     {
-        public Startup(IConfiguration configuration)
+        public Startup(IConfiguration configuration, IWebHostEnvironment environment)
         {
             LogManager.Setup().LoadConfigurationFromFile(Path.Combine(Directory.GetCurrentDirectory(), "nlog.config"));
             Configuration = configuration;
+            HostEnvironment = environment;
         }
 
         public IConfiguration Configuration { get; }
+        public IWebHostEnvironment HostEnvironment { get; }
 
         // This method gets called by the runtime. Use this method to add services to the container.
         public void ConfigureServices(IServiceCollection services)
         {
-            // Configure GlitchTip for error tracking
-            services.AddGlitchTip(Configuration);
+            // Configure GlitchTip for error tracking - skip in Development environment
+            services.AddGlitchTip(Configuration, HostEnvironment);
 
             services.AddMvc(o =>
             {

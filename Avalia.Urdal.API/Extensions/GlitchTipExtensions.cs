@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Sentry;
 using Sentry.Extensibility;
 using System;
@@ -11,19 +12,29 @@ namespace Avalia.Urdal.API.Extensions
     /// </summary>
     public static class GlitchTipExtensions
     {
-        public static IServiceCollection AddGlitchTip(this IServiceCollection services, IConfiguration configuration)
+        public static IServiceCollection AddGlitchTip(this IServiceCollection services, IConfiguration configuration, IHostEnvironment environment = null)
         {
+            // Skip GlitchTip configuration in Development environment
+            if (environment?.IsDevelopment() == true)
+            {
+                return services;
+            }
+
             var glitchTipSection = configuration.GetSection("Sentry");
             
             if (glitchTipSection.Exists())
             {
+                var dsn = glitchTipSection["Dsn"];
+                
+                // Skip if DSN is empty or null (allows disabling via config)
+                if (string.IsNullOrEmpty(dsn))
+                {
+                    return services;
+                }
+
                 services.Configure<SentryOptions>(options =>
                 {
-                    var dsn = glitchTipSection["Dsn"];
-                    if (!string.IsNullOrEmpty(dsn))
-                    {
-                        options.Dsn = dsn;
-                    }
+                    options.Dsn = dsn;
 
                     if (bool.TryParse(glitchTipSection["SendDefaultPii"], out bool sendPii))
                         options.SendDefaultPii = sendPii;
