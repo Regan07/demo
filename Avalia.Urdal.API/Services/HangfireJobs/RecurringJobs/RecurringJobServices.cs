@@ -56,11 +56,11 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
         }
 
         // This method will be called by Hangfire at the specified interval
-        public void RenewAllTenantBoligmappaTokensUsingHangfire()
-        {
-            // Call the RenewTokensUsingHangfire method with the necessary parameters
-            _boligmappaTokenServices.RenewAllTenantTokensUsingHangfire();
-        }
+        //public void RenewAllTenantBoligmappaTokensUsingHangfire()
+        //{
+        //    // Call the RenewTokensUsingHangfire method with the necessary parameters
+        //    _boligmappaTokenServices.RenewAllTenantTokensUsingHangfire();
+        //}
 
         // This method will be called by Hangfire at the specified interval
         public void RenewAllTenantUniMicroTokensUsingHangfire()
