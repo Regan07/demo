@@ -405,7 +405,7 @@ namespace Avalia.Urdal.API
 
             // Register the recurring jobs (defaulted to 'low' queue)
             var lowQueueOptions = new RecurringJobOptions { QueueName = "low" };
-            RecurringJob.AddOrUpdate<RecurringJobServices>("Renew_AllTenants_BoligmappaToken", x => x.RenewAllTenantBoligmappaTokensUsingHangfire(), "0 */6 * * *", lowQueueOptions); // every 6 hours
+            // RecurringJob.AddOrUpdate<RecurringJobServices>("Renew_AllTenants_BoligmappaToken", x => x.RenewAllTenantBoligmappaTokensUsingHangfire(), "0 */6 * * *", lowQueueOptions); // every 6 hours
             RecurringJob.AddOrUpdate<RecurringJobServices>("Renew_AllTenants_UniMicroToken", x => x.RenewAllTenantUniMicroTokensUsingHangfire(), "0 */6 * * *", lowQueueOptions); // every 6 hours
             RecurringJob.AddOrUpdate<RecurringJobServices>("Renew_AllTenants_SharepointSystemToken", x => x.RenewAllTenantSystemSharepointTokensUsingHangfire(), "*/45 * * * *", lowQueueOptions); // every 45 minutes
             

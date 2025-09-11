@@ -54,36 +54,38 @@ namespace Avalia.Urdal.API.Controllers
             {
                 obj = new BoligmappaConfiguration();
             }
-            if (!string.IsNullOrEmpty(obj.RefreshToken) && obj.ExpiresIn <= DateTime.Now)
-            {
-                obj = await _boligmappaServices.GetAccessTokenFromRefreshToken(obj);
-            }
+            //if (!string.IsNullOrEmpty(obj.RefreshToken) && obj.ExpiresIn <= DateTime.Now)
+            //{
+            //    obj = await _boligmappaServices.GetAccessTokenFromRefreshToken(obj);
+            //}
             return obj;
         }
 
 
         [HttpPost]
-        public async Task<ActionResult<BoligmappaConfiguration>> Post(BoligmappaConfiguration obj, string code)
+        public async Task<ActionResult<BoligmappaConfiguration>> Post(BoligmappaConfiguration obj)
         {
             var existingObj = await _commonManipulations.GetSingle(x => x.Id != 0);
-            if (existingObj == null)
+            if (existingObj != null)
             {
-                existingObj = await _commonManipulations.Add(obj);
+                obj.Id = existingObj.Id;
             }
+
+            obj = await _boligmappaServices.SaveTokensUsingCredentials(obj);
+
+            obj.LastLoggedInAt = DateTime.Now;
+
+            if (obj.Id == 0)
+            {
+                obj = await _commonManipulations.Add(obj);
+            } 
             else
             {
-                existingObj = await _commonManipulations.Update(existingObj);
+                obj = await _commonManipulations.Update(obj);
             }
-            if (!string.IsNullOrEmpty(code))
-            {
-                existingObj = await _boligmappaServices.GetAccessTokenFromCode(existingObj, code);
 
-                existingObj.LastLoggedInAt = DateTime.Now;
-
-                existingObj = await _commonManipulations.Update(existingObj);
-            }
             
-            return existingObj;
+            return obj;
         }
 
         [HttpGet]
