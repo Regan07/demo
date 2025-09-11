@@ -6,6 +6,7 @@ using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL;
+using Avalia.Urdal.DAL.DBBackgroundActions;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DAL.ViewModels;
@@ -18,6 +19,7 @@ using Newtonsoft.Json;
 using OfficeOpenXml;
 using OfficeOpenXml.FormulaParsing.Excel.Functions.Text;
 using OfficeOpenXml.Style;
+using ProcessDrive.Libs.PDOData;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics.Eventing.Reader;
@@ -111,6 +113,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Stock> _stocksRepository;
         private readonly IDBRepository<OrderType> _orderTypeListRepository;
         private readonly IDBRepository<Currency> _currencyRepository;
+        private readonly IDBRepository<ChangeLog> _changeLogRepository;
         private readonly IDBRepository<OrderNotificationScheduledJob> _orderNotificationBackgroundJobRepo;
         private readonly IChecklistApiServices _checklistApiServices;
 
@@ -211,6 +214,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Stock> stocksRepository,
             IDBRepository<OrderType> orderTypeListRepository,
             IDBRepository<Currency> currencyRepository,
+            IDBRepository<ChangeLog> changeLogRepository,
             IDBRepository<OrderNotificationScheduledJob> orderNotificationBackgroundJobRepo,
             ISyncForIntegrations syncForIntegrations,
             IModuleFolderServices sharePointFolderServices,
@@ -311,6 +315,7 @@ namespace Avalia.Urdal.API.Services
             _productUnitRepository = productUnitRepository;
             _stocksRepository = stocksRepository;
             _orderTypeListRepository = orderTypeListRepository;
+            _changeLogRepository = changeLogRepository;
 
             _syncForIntegrations = syncForIntegrations;
             _currencyServices = currencyServices;
@@ -2350,12 +2355,16 @@ namespace Avalia.Urdal.API.Services
             var orderList = await _ordersRepository.GetAll();
             var allOrders = orderList.ToList();
 
+            bool dontTriggerBackgroundActions = true;
+
             var allOrdersNumbers = _ordersRepository.GetAllWithProjection<DTO_OrderSimplifiedModel>().Result.ToList();
 
             var allCustomers = await _customersRepository.GetAllWithProjection<DTO_CustomerSimplifiedModelWithCurrencyId>();
             var defaultCategory = await _orderCategoriesRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
             var defaultType = await _orderTypesRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
             var domain = _authServices.GetDomain();
+
+            var orderIds = new List<int>();
 
             foreach (var order in orders)
             {
@@ -2494,7 +2503,8 @@ namespace Avalia.Urdal.API.Services
                     existingObj.Created_On = DateTime.Now;
                     existingObj.Updated_By = userId;
                     existingObj.Updated_On = DateTime.Now;
-                    var newOrder = await _ordersRepository.Add(existingObj);
+                    var newOrder = await _ordersRepository.Add(existingObj, dontTriggerBackgroundActions);
+                    orderIds.Add(newOrder.Id);
 
                     //must add it to allorders list
                     allOrders.Add(newOrder);
@@ -2505,8 +2515,42 @@ namespace Avalia.Urdal.API.Services
                 {
                     existingObj.Updated_By = userId;
                     existingObj.Updated_On = DateTime.Now;
-                    await _ordersRepository.Update(existingObj);
+                    existingObj = await _ordersRepository.Update(existingObj, dontTriggerBackgroundActions);
+
+                    orderIds.Add(existingObj.Id);
                 }
+            }
+
+            await Hangfire_InsertChangeLogAndRunProcedureToUpdateOrderPaginationView(orderIds);
+        }
+
+
+        public async Task Hangfire_InsertChangeLogAndRunProcedureToUpdateOrderPaginationView(List<int> orderIds)
+        {
+            if (orderIds == null || orderIds.Count == 0)
+            {
+                var allEqs = await _ordersRepository.GetAllWithProjection<DTO_OrderSimplifiedModel>();
+                if (allEqs != null)
+                {
+                    orderIds = allEqs.Select(x => x.Id).ToList();
+                }
+            }
+
+            if (orderIds != null && orderIds.Any())
+            {
+                foreach (var orderId in orderIds)
+                {
+                    ChangeLog changeLog = new ChangeLog();
+                    changeLog.PrimaryKeyValue = orderId;
+                    changeLog.TableName = "Order";
+                    changeLog.OperationType = 'U';
+                    changeLog.ChangeTimestamp = DateTime.Now;
+                    changeLog.Processed = false;
+                    changeLog.Purpose = "order_pagination";
+                    await _changeLogRepository.Add(changeLog);
+                }
+
+                await _dBProcedureRepository.UpdateOrderPaginationView();
             }
         }
 

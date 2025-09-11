@@ -476,7 +476,7 @@ namespace Avalia.Urdal.API.Services
             return customer;
         }
 
-        public async Task<Customer> On_CustomerUpdate(Customer customer)
+        public async Task<Customer> On_CustomerUpdate(Customer customer, bool dontTriggerBackgroundActions = false)
         {
             //#23364 - if the "Dont sync to ERP" flag is true, then dont sync it to any ERP
             if (customer.Priority != null)
@@ -934,7 +934,7 @@ namespace Avalia.Urdal.API.Services
             if (updateNeeded)
             {
                 customer.IntegrationErrorMessage = JsonConvert.SerializeObject(integrationErrors);
-                customer = await _customersRepository.Update(customer);
+                customer = await _customersRepository.Update(customer, dontTriggerBackgroundActions);
             }
 
             return customer;
@@ -963,7 +963,7 @@ namespace Avalia.Urdal.API.Services
         }
 
 
-        public async Task<CustomerAddress> On_CustomerAddressUpdate(Customer customer, CustomerAddress customerAddress)
+        public async Task<CustomerAddress> On_CustomerAddressUpdate(Customer customer, CustomerAddress customerAddress, bool dontTriggerBackgroundActions = false)
         {
             //#23364 - if the "Dont sync to ERP" flag is true, then dont sync it to any ERP
             if (customer.Priority != null)
@@ -1003,21 +1003,21 @@ namespace Avalia.Urdal.API.Services
                             {
                                 customer.Tripletex_Id = customerObj.id.ToString();
                                 customer.Tripletex_Url = customerObj.url;
-                                customer = await _customersRepository.Update(customer);
+                                customer = await _customersRepository.Update(customer, dontTriggerBackgroundActions);
                             }
 
                             if (string.IsNullOrEmpty(customerAddress.Tripletex_Id) && customerAddress.Type == Constants.CUSTOMER_VISITING_ADDRESS && customerObj.physicalAddress != null)
                             {
                                 customerAddress.Tripletex_Id = customerObj.physicalAddress.id.ToString();
                                 customerAddress.Tripletex_Url = customerObj.physicalAddress.url;
-                                await _customerAddressRepository.Update(customerAddress);
+                                await _customerAddressRepository.Update(customerAddress, dontTriggerBackgroundActions);
                             }
 
                             if (string.IsNullOrEmpty(customerAddress.Tripletex_Id) && customerAddress.Type == Constants.CUSTOMER_POSTAL_ADDRESS && customerObj.postalAddress != null)
                             {
                                 customerAddress.Tripletex_Id = customerObj.postalAddress.id.ToString();
                                 customerAddress.Tripletex_Url = customerObj.postalAddress.url;
-                                await _customerAddressRepository.Update(customerAddress);
+                                await _customerAddressRepository.Update(customerAddress, dontTriggerBackgroundActions);
                             }
 
                             if (customerObj.id > 0)
@@ -1145,7 +1145,7 @@ namespace Avalia.Urdal.API.Services
             if (updateNeeded)
             {
                 customer.IntegrationErrorMessage = JsonConvert.SerializeObject(integrationErrors);
-                await _customersRepository.Update(customer);
+                await _customersRepository.Update(customer, dontTriggerBackgroundActions);
             }
 
             return customerAddress;

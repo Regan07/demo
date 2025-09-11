@@ -1892,7 +1892,7 @@ namespace Avalia.Urdal.API.Services
         }
 
         private async Task addOrUpdateAdditionalRateTaxProductRow(OrderOverview parentOrderOverview, Order orderObj, List<int> taxRateProductIds, CustomerSaleType customerSaleTypeObj, decimal? exchangeRate,
-           IEnumerable<OrderHourPricing> fixedSalePriceItems)
+            IEnumerable<OrderHourPricing> fixedSalePriceItems)
         {
             if(taxRateProductIds != null && taxRateProductIds.Any())
             {
@@ -1900,10 +1900,8 @@ namespace Avalia.Urdal.API.Services
 
                 var userFieldOfExpertiseId = await getCurrentUserFieldOfExpertiseId();
 
-                int orderIndex = parentOrderOverview.Order_Index ?? 0;
                 foreach (var taxProductObj in taxProductObjs)
                 {
-                    orderIndex++;
                     OrderOverview orderOverview = await _orderOverviewRepository.GetSingle(x => x.RelatedTaxProductRowId != null && x.RelatedTaxProductRowId == parentOrderOverview.Id && taxProductObj.Id == x.Product_Id);
                     if (orderOverview == null)
                     {
@@ -1911,7 +1909,7 @@ namespace Avalia.Urdal.API.Services
                         orderOverview.AddToFixedPriceRow = orderObj.IsFixedPriceOrder;
                     }
                     orderOverview.RelatedTaxProductRowId = parentOrderOverview.Id;
-                    orderOverview.Order_Index = orderIndex;
+                    orderOverview.Order_Index = parentOrderOverview.Order_Index;
 
                     orderOverview.Order_Id = parentOrderOverview.Order_Id;
                     orderOverview.Entry_Type = Constants.ORDER_OVERVIEW_ENTRY_TYPE_ADDITIONAL_TAX;
@@ -2021,8 +2019,27 @@ namespace Avalia.Urdal.API.Services
                         orderOverview.CostEarning_Percentage = 0;
                         orderOverview.Discount = 0;
                     }
+                    ////if it is not a rate then set discount #8869
+                    //if (orderOverview.Is_Rate == null || !(bool)orderOverview.Is_Rate)
+                    //{
+                    //    var customerObj = await getInvoiceCustomer(orderOverview.Order_Id);
+                    //    if (customerObj.Supply_Discount_Rate != null)
+                    //    {
+                    //        orderOverview.Discount = (decimal)customerObj.Supply_Discount_Rate;
+                    //    }
+                    //    else
+                    //    {
+                    //        orderOverview.Discount = 0;
+                    //    }
+                    //}
+                    //else
+                    //{
+                    //    orderOverview.Discount = 0;
+                    //}
+                    // orderOverview = DoAllSummingForOrderOverview(orderOverview, 0, (decimal)exchangeRate);
 
-                    
+                    // calculate the cost earning if it is missing
+                    // orderOverview.CostEarning_Percentage = GetCostMarginFromCostAndSalePrice(orderOverview);
 
                     //when fixed price is set, set no earning marging and discount
                     orderOverview.CostEarning_Percentage = 0;
@@ -2038,9 +2055,6 @@ namespace Avalia.Urdal.API.Services
                     {
                         orderOverview = await getSalePriceFromNetPriceUnderCustomer(orderObj, orderOverview, taxProductObj);
                     }
-
-                    //calculate the cost earning if it is missing
-                    orderOverview.CostEarning_Percentage = GetCostMarginFromCostAndSalePrice(orderOverview);
 
                     ////if it is not a rate then set discount #8869
                     //if (orderOverview.Is_Rate == null || !(bool)orderOverview.Is_Rate)
@@ -2091,7 +2105,7 @@ namespace Avalia.Urdal.API.Services
                 }
 
             }
-
+            
         }
 
         public async Task<bool> AutoAddProductsToOrderOnCreation(Order order, Building building, bool setCostAsZero = false)

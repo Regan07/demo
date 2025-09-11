@@ -574,6 +574,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             var dbName = authServices.GetDbName();
             var userId = authServices.GetUserId();
+            var lang = authServices.GetSystemLang();
 
             MailContentGetModel mailContentGetModel = new MailContentGetModel();
             mailContentGetModel.RecordId = 0;
@@ -585,7 +586,7 @@ namespace Avalia.Urdal.API.Controllers
             message.Body = await _defaultMailContentServices.GetBodyContent(mailContentGetModel);
 
             new Hangfire.BackgroundJobClient().Create(
-                Hangfire.Common.Job.FromExpression(() => _mailShareHangfireServices.CreateExpenseReportPdfAndSend(dbName, userId, model, message)),
+                Hangfire.Common.Job.FromExpression(() => _mailShareHangfireServices.CreateExpenseReportPdfAndSend(dbName, userId, lang, model, message)),
                 new Hangfire.States.EnqueuedState("critical")
             );
 
