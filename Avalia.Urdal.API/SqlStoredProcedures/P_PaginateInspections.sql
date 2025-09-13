@@ -104,7 +104,7 @@ BEGIN
 		AND (@inspectionDateTill IS NULL OR [Inspection].Date <= @inspectionDateTill)
 
 		AND (@orderDateFrom IS NULL OR [Order].StartDate >= @orderDateFrom)
-		AND (@orderDateTill IS NULL OR [Order].StartDate <= @inspectionDateTill)
+		AND (@orderDateTill IS NULL OR [Order].StartDate <= @orderDateTill)
 
     )  
 	Select 
