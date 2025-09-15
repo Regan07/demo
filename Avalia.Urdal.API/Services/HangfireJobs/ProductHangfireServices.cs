@@ -689,7 +689,8 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round(products[i].CostPrice ?? 0, 2, MidpointRounding.AwayFromZero);
                     columnIndex++;
                     // L
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round(products[i].GrosMargin ?? 0, 2, MidpointRounding.AwayFromZero);
+                    // Gross margin decmial increased to 3 digits - akash
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round(products[i].GrosMargin ?? 0, 3, MidpointRounding.AwayFromZero);
                     columnIndex++;
                     // M
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round(products[i].SalesPrice ?? 0, 2, MidpointRounding.AwayFromZero);
@@ -1146,6 +1147,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
             IDBRepository<ProductUnit> _productUnitsRepository = new DBRepository<ProductUnit>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             IDBRepository<ProductPriceHistory> _productPriceHistoryRepository = new DBRepository<ProductPriceHistory>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            IDBRepository<ProductHistory> _productHistoryRepository = new DBRepository<ProductHistory>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             IShopifyHelperServices _shopifyHelperServices = new ShopifyHelperServices(_configuration, _connectionStringProvider, _backgroundActionsManager, tenant);
             IProductPriceHistoryServices productPriceHistoryServices = new ProductPriceHistoryServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _logger, _shopifyHelperServices, tenant);
             IShopifyFixedPriceFromDiscountMatrixHangfireServices shopifyPriceSyncServices = new ShopifyFixedPriceFromDiscountMatrixHangfireServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _logger);
@@ -1290,8 +1292,17 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                         existingObj.CostPrice = product.CostPrice != null && product.CostPrice != 0 ? product.CostPrice : existingObj.CostPrice ?? 0;
                         existingObj.GrosMargin = product.GrosMargin != null && product.GrosMargin != 0 ? product.GrosMargin : existingObj.GrosMargin ?? 0;
                         existingObj.SalesPrice = product.SalesPrice != null && product.SalesPrice != 0 ? product.SalesPrice : existingObj.SalesPrice ?? 0;
-                        existingObj.SalesPriceIncVat = product.SalesPriceIncVat != null ? product.SalesPriceIncVat : existingObj.SalesPriceIncVat; //  && product.SalesPriceIncVat != 0
+                        // existingObj.SalesPriceIncVat = product.SalesPriceIncVat != null ? product.SalesPriceIncVat : existingObj.SalesPriceIncVat; //  && product.SalesPriceIncVat != 0
+                        existingObj.SalesPriceIncVat = existingObj.SalesPrice * (existingObj.VATId + 100) / 100;
                     }
+
+                    ProductHistory historyObj = new ProductHistory()
+                    {
+                        WayOfUpdate = Constants.PRODUCT_UPDATE_BY_IMPORT,
+                        CreatedOn = DateTime.Now,
+                        CreatedBy = userId
+                    };
+
 
                     // SAVE NEW OR UPDATE EXISTING
                     if (existingObj.Id == 0)
@@ -1300,28 +1311,35 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                         existingObj.CreatedBy = userId;
                         existingObj.UpdatedAt = DateTime.Now;
                         existingObj.UpdatedBy = userId;
+                        historyObj.Comments = "product.productCreated";
                         existingObj = await _productRepository.Add(existingObj, dontTriggerBackgroundActions);
                     }
                     else
                     {
                         existingObj.UpdatedAt = DateTime.Now;
                         existingObj.UpdatedBy = userId;
+                        historyObj.Comments = "product.productUpdated";
                         existingObj = await _productRepository.Update(existingObj, dontTriggerBackgroundActions);
                     }
 
+                    //
+                    historyObj.ProductId = existingObj.Id;
+                    await _productHistoryRepository.Add(historyObj);
+                    //
                     importedProducts.Add(existingObj);
 
                     await addOrUpdateProductUnitMatrix(_unitMatrixRepository, existingObj, allUnitMatrices, dontTriggerBackgroundActions);
-                    ProductPriceHistory productPriceHistory = new ProductPriceHistory();
-                    productPriceHistory.WayOfUpdate = Constants.PRODUCT_PRICE_IMPORT_BY_IMPORT;
-                    productPriceHistory.UpdatedBy = userId;
-                    productPriceHistory.ProductId = existingObj.Id;
-                    productPriceHistory.PriceValidFrom = product.PriceValidFrom ?? DateTime.MinValue;
-                    productPriceHistory.IsUpdated = canDoThePricesUpdateNow;
-                    productPriceHistory.CostPrice = product.CostPrice;
-                    productPriceHistory.GrosMargin = product.GrosMargin;
-                    productPriceHistory.SalePrice = product.SalesPrice;
-                    productPriceHistory.SalesPriceIncVat = product.SalesPriceIncVat;
+                    //ProductPriceHistory productPriceHistory = new ProductPriceHistory();
+                    //productPriceHistory.WayOfUpdate = Constants.PRODUCT_PRICE_IMPORT_BY_IMPORT;
+                    //productPriceHistory.UpdatedBy = userId;
+                    //productPriceHistory.ProductId = existingObj.Id;
+                    //productPriceHistory.PriceValidFrom = product.PriceValidFrom ?? DateTime.MinValue;
+                    //productPriceHistory.IsUpdated = canDoThePricesUpdateNow;
+                    //productPriceHistory.CostPrice = product.CostPrice;
+                    //productPriceHistory.GrosMargin = product.GrosMargin;
+                    //productPriceHistory.SalePrice = product.SalesPrice;
+                    //productPriceHistory.SalesPriceIncVat = product.SalesPriceIncVat;
+                    var priceValidFrom = product.PriceValidFrom ?? DateTime.MinValue;
 
                     var supplier = productWithSupplier.supplier;
                     if (supplier != null)
@@ -1339,14 +1357,14 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                             }
                             var productSupplier = await saveWithMainSupplierForProduct(
                                 _productRepository, _grossMarginRepository, _productSupplierRepository, productPriceHistoryServices, shopifyPriceSyncServices, tenant, userId,
-                                productSuppliers.ToList(), supplier, getExistingSupplier, currencyHistories.ToList(), canDoThePricesUpdateNow, productPriceHistory.PriceValidFrom,
-                                canAddPriceHistory: false, replaceMainSupplierWithNewAndDeactivateExisting: replaceMainSupplierWithNewAndDeactivateExisting,
+                                productSuppliers.ToList(), supplier, getExistingSupplier, currencyHistories.ToList(), canDoThePricesUpdateNow, priceValidFrom,
+                                canAddPriceHistory: true, replaceMainSupplierWithNewAndDeactivateExisting: replaceMainSupplierWithNewAndDeactivateExisting,
                                 fromProductExcel: true, dontTriggerBackgroundActions: dontTriggerBackgroundActions);
-                            productPriceHistory.SupplierId = productSupplier.SupplierId;
-                            productPriceHistory.SupplierPrice = productSupplier.SupplierPrice;
-                            productPriceHistory.Discounted = productSupplier.Discounted;
-                            productPriceHistory.RealCost = productSupplier.RealCost;
-                            productPriceHistory.RealCostNOK = productSupplier.RealCostNOK;
+                            //productPriceHistory.SupplierId = productSupplier.SupplierId;
+                            //productPriceHistory.SupplierPrice = productSupplier.SupplierPrice;
+                            //productPriceHistory.Discounted = productSupplier.Discounted;
+                            //productPriceHistory.RealCost = productSupplier.RealCost;
+                            //productPriceHistory.RealCostNOK = productSupplier.RealCostNOK;
 
                             //calculate the CostPrice and SalePrice 
                             // Prices values will be used from Excel unless it is empty, so we don't have to calculate again if prices exists (asked by Vitali 20.10.2022)
@@ -1405,21 +1423,21 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                             {
                                 existingObj = await _productRepository.Update(existingObj, dontTriggerBackgroundActions);
                             }
-                            productPriceHistory.CostPrice = existingObj.CostPrice;
-                            productPriceHistory.GrosMargin = existingObj.GrosMargin;
-                            productPriceHistory.SalePrice = existingObj.SalesPrice;
-                            productPriceHistory.SalesPriceIncVat = existingObj.SalesPriceIncVat;
+                            //productPriceHistory.CostPrice = existingObj.CostPrice;
+                            //productPriceHistory.GrosMargin = existingObj.GrosMargin;
+                            //productPriceHistory.SalePrice = existingObj.SalesPrice;
+                            //productPriceHistory.SalesPriceIncVat = existingObj.SalesPriceIncVat;
                             //   }
                         }
 
                     }
 
-                    //add productprice history , if only pricevalidfrom value is set
-                    if (productPriceHistory.PriceValidFrom != DateTime.MinValue)
-                    {
-                        productPriceHistory.CreatedAt = DateTime.Now;
-                        productPriceHistory = await _productPriceHistoryRepository.Add(productPriceHistory, dontTriggerBackgroundActions);
-                    }
+                    ////add productprice history , if only pricevalidfrom value is set
+                    //if (productPriceHistory.PriceValidFrom != DateTime.MinValue)
+                    //{
+                    //    productPriceHistory.CreatedAt = DateTime.Now;
+                    //    productPriceHistory = await _productPriceHistoryRepository.Add(productPriceHistory, dontTriggerBackgroundActions);
+                    //}
                 }
                 catch (Exception ex)
                 {
@@ -2181,17 +2199,17 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 productSupplier.Active = true;
                 productSupplier = await _productSupplierRepository.Add(productSupplier, dontTriggerBackgroundActions);
                 allProductSuppliers.Add(productSupplier);
-
-                if (productSupplier.IsMain) await updateMainSupplierItem(_productRepository, _grossMarginRepository, _productSupplierRepository, productPriceHistoryServices, shopifyPriceSyncServices, tenant, userId, allProductSuppliers, productSupplier, canAddPriceHistory, dontTriggerBackgroundActions);
-
             }
             else
             {
                 productSupplier.Id = existingObj.Id;
                 productSupplier.Active = true; // existingObj.Active
                 productSupplier = await _productSupplierRepository.Update(productSupplier, dontTriggerBackgroundActions);
+            }
 
-                if (productSupplier.IsMain) await updateMainSupplierItem(_productRepository, _grossMarginRepository, _productSupplierRepository, productPriceHistoryServices, shopifyPriceSyncServices, tenant, userId, allProductSuppliers, productSupplier, canAddPriceHistory, dontTriggerBackgroundActions);
+            if (productSupplier.IsMain)
+            {
+                await updateMainSupplierItem(_productRepository, _grossMarginRepository, _productSupplierRepository, productPriceHistoryServices, shopifyPriceSyncServices, tenant, userId, allProductSuppliers, productSupplier, dontTriggerBackgroundActions);
             }
 
             if (replaceMainSupplierWithNewAndDeactivateExisting)
@@ -2257,7 +2275,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             IDBRepository<GrossMargin> _grossMarginRepository,
             IDBRepository<ProductSupplier> _productSupplierRepository,
             IProductPriceHistoryServices productPriceHistoryServices, IShopifyFixedPriceFromDiscountMatrixHangfireServices shopifyPriceSyncServices, Tenant tenant, int userId,
-            List<ProductSupplier> allProductSuppliers, ProductSupplier obj, bool canAddPriceHistory, bool dontTriggerBackgroundActions = false)
+            List<ProductSupplier> allProductSuppliers, ProductSupplier obj, bool dontTriggerBackgroundActions = false)
         {
             if (obj.IsMain)
             {
@@ -2287,10 +2305,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     getProduct = await _productRepository.Update(getProduct, dontTriggerBackgroundActions);
 
                     //need to update the price history
-                    if(canAddPriceHistory)
-                    {
-                        await productPriceHistoryServices.HandlePriceHistoryUpdateOnProductOrSupplierUpdate(tenant, oldObject, getProduct, Constants.PRODUCT_PRICE_IMPORT_BY_IMPORT, userId);
-                    }
+                    await productPriceHistoryServices.HandlePriceHistoryUpdateOnProductOrSupplierUpdate(tenant, oldObject, getProduct, Constants.PRODUCT_PRICE_IMPORT_BY_IMPORT, userId);
                 }
 
                 var allRecords = allProductSuppliers.Where(x => x.IsMain && x.ProductId == obj.ProductId);

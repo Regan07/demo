@@ -264,10 +264,13 @@ namespace Avalia.Urdal.BLL.Models
         public const string CCSHEET_TYPE_PER_PRODUCT_GROUP = "per_product_group";
 
         // public const string CURRENCY_NOK = "NOK";
+        public const string PRODUCT_UPDATE_BY_IMPORT = "by_import";
+        public const string PRODUCT_UPDATE_BY_DIRECT_UPDATE = "by_direct_update";
 
-        public const string PRODUCT_PRICE_IMPORT_BY_MASS_ADJUSTMENT = "by_mass_adjust";
+        //
         public const string PRODUCT_PRICE_IMPORT_BY_IMPORT = "by_import";
         public const string PRODUCT_PRICE_IMPORT_BY_DIRECT_UPDATE = "by_direct_update";
+        public const string PRODUCT_PRICE_IMPORT_BY_MASS_ADJUSTMENT = "by_mass_adjust";
         public const string PRODUCT_PRICE_IMPORT_BY_GROSSMARGIN_UPDATE = "by_gross_margin";
 
         public const string ORDER_STATE_DRAFT = "draft";
@@ -487,6 +490,12 @@ namespace Avalia.Urdal.BLL.Models
         // Customer history types
         public const string CUSTOMER_CREATED = "customer_created";
         public const string CUSTOMER_UPDATED = "customer_updated";
+
+        // Customer history types
+        public const string PRODUCT_CREATED = "product_created";
+        public const string PRODUCT_UPDATED = "product_updated";
+        public const string PRODUCT_CREATED_FROM_EXCEL_IMPORT = "product_created_from_excel_import";
+        public const string PRODUCT_UPDATED_FROM_EXCEL_IMPORT = "product_updated_from_excel_import";
 
         // Appointment Recurrent type
         public const string THIS_EVENT_ONLY = "this_event_only";
