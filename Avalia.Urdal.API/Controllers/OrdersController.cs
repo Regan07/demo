@@ -2933,7 +2933,8 @@ namespace Avalia.Urdal.API.Controllers
         private async Task<int> getNumber()
         {
             var allRecords = await _dBRepository.GetAllWithProjection<DTO_OrderSimplifiedModel>();
-            return OrderHelper.GetNextOrderNumber(allRecords, _authServices.GetDomain());
+            var systemConfig = (await _systemConfigRepository.GetAll()).FirstOrDefault();
+            return OrderHelper.GetNextOrderNumber(allRecords, _authServices.GetDomain(), systemConfig);
         }
 
         private string GeneratePdfReport(string content, bool isLandscape, string fileName = null, bool canDecode = true)
