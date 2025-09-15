@@ -380,7 +380,7 @@ namespace Avalia.Urdal.API.Controllers
                 customer.IsCustomer = true;
                 customer.CreatedFrom = leadObj.Id.ToString();
 
-                var newCustomer = await customerServices.CreateAsync(customer, false, false);
+                var newCustomer = await customerServices.CreateAsync(customer, isFromImport: false, createBuiliding: false);
 
                 await _moduleFolderServices.MoveLeadToCustomerBaseFolder(leadObj, customer);
 
@@ -753,6 +753,7 @@ namespace Avalia.Urdal.API.Controllers
                             smsModel.ScheduleType = model.ScheduleType;
                             smsModel.SendAfterHours = model.SendAfterHours;
                             smsModel.SendAtSpecificTime = model.SendAtSpecificTime;
+                            smsModel.SendFromOwnNumber = model.SendFromOwnNumber;
                             smsModel.SmsContent = model.Body; // await defaultMailContentServices.GetSmsBodyContent(new MailContentGetModel() { Action = "sms_to_lead", Module = (int)ModuleIdConstants.LEAD, RecordId = obj.Id });
                             smsList.Add(smsModel);
                         }

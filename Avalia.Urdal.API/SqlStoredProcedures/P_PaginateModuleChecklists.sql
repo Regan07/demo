@@ -400,7 +400,7 @@ BEGIN
 					InspectionChecklist.Checklist_Template_Id,
 					0 as Order_Id,
 					0 as Offer_Id,
-					0 as Equipment_Id,
+					Inspection.EquipmentId as Equipment_Id,
 					InspectionChecklist.Inspection_Id,
 					0 as Customer_Id,
 					Inspection.Status as Inspection_Status,

@@ -327,7 +327,10 @@ namespace Avalia.Urdal.API.Controllers
             var userId = _authServices.GetUserId();
             var smtpConfig = await smtpMailboxServices.GetSmtpConfiguration();
 
-            Hangfire.BackgroundJob.Enqueue(() => inspectionHangfireServices.DoBulkInspectionChecklistsShare(model, dbName, userId));
+            new Hangfire.BackgroundJobClient().Create(
+                Hangfire.Common.Job.FromExpression(() => inspectionHangfireServices.DoBulkInspectionChecklistsShare(model, dbName, userId)),
+                new Hangfire.States.EnqueuedState("critical")
+            );
 
             return true;
         }

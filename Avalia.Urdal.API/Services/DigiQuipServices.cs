@@ -43,6 +43,8 @@ namespace Avalia.Urdal.API.Services
         private readonly ILoggerManager _logger;
         private readonly IMapper _mapper;
         private readonly IConfiguration _configuration;
+    private readonly IHttpClientFactory _httpClientFactory;
+    private static readonly HttpClient _sharedHttpClient = new HttpClient();
 
         public DigiQuipServices(
             IConfiguration configuration,
@@ -60,7 +62,8 @@ namespace Avalia.Urdal.API.Services
             ISecondarySharePointGraphServices secondarySharePointServices,
             IAzureStorageServices azureStorageServices,
             ILoggerManager logger,
-            IMapper mapper)
+            IMapper mapper,
+            IHttpClientFactory httpClientFactory)
         {
             _configuration = configuration;
             _digiQuipAppSettings = digiQuipAppSettings;
@@ -79,6 +82,7 @@ namespace Avalia.Urdal.API.Services
 
             _logger = logger;
             _mapper = mapper;
+            _httpClientFactory = httpClientFactory;
         }
 
         [System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
@@ -111,6 +115,7 @@ namespace Avalia.Urdal.API.Services
             _azureStorageServices = azureStorageServices;
             _logger = logger;
             _mapper = mapper;
+            _httpClientFactory = null; // fallback to shared client when constructed manually
         }
 
         public async Task<Equipment> SyncEquipment(string tenantDomain, Equipment equipment, EquipmentModel model, EquipmentFabricate fabricateObj)
@@ -364,7 +369,7 @@ namespace Avalia.Urdal.API.Services
                 var newAssetObj = JsonConvert.DeserializeObject<DigiQuipAssetWithIdentifiers>(response);
                 return newAssetObj;
             }
-            catch(Exception ex)
+            catch
             {
                 return null;
             }
@@ -373,6 +378,15 @@ namespace Avalia.Urdal.API.Services
         public async Task<DigiQuipAssetWithIdentifiers> GetAsset(string accessToken, string assetId)
         {
             string url = $"assets/{assetId}";
+            var response = await MakeAPIRequest("GET", accessToken, url);
+            var assetObj = JsonConvert.DeserializeObject<DigiQuipAssetWithIdentifiers>(response);
+            return assetObj;
+        }
+
+        public async Task<DigiQuipAssetWithIdentifiers> GetAsset(string assetId)
+        {
+            string url = $"assets/{assetId}";
+            var accessToken = await GetAccessToken();
             var response = await MakeAPIRequest("GET", accessToken, url);
             var assetObj = JsonConvert.DeserializeObject<DigiQuipAssetWithIdentifiers>(response);
             return assetObj;
@@ -775,37 +789,34 @@ namespace Avalia.Urdal.API.Services
 
         private async Task<string> UploadFileWithParams(string url, string accessToken, string filePath, List<KeyValuePair<string, string>> parameters)
         {
-            using (var httpClient = new HttpClient())
+            var client = _httpClientFactory?.CreateClient("DigiQuip") ?? _sharedHttpClient;
+            using (var content = new MultipartFormDataContent())
             {
-                httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", $"{accessToken}");
-                using (var content = new MultipartFormDataContent())
+                // Add file content (streaming to avoid large byte[] allocation)
+                var fileStream = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.Read, 128 * 1024, FileOptions.Asynchronous | FileOptions.SequentialScan);
+                var fileContent = new StreamContent(fileStream);
+                fileContent.Headers.ContentType = MediaTypeHeaderValue.Parse("application/octet-stream");
+                try { fileContent.Headers.ContentLength = fileStream.Length; } catch { }
+                content.Add(fileContent, "file", Path.GetFileName(filePath));
+
+                foreach (var param in parameters)
                 {
-                    // Add file content
-                    byte[] fileData = await File.ReadAllBytesAsync(filePath);
-                    var fileContent = new ByteArrayContent(fileData);
-                    fileContent.Headers.ContentType = MediaTypeHeaderValue.Parse("application/octet-stream");
-                    content.Add(fileContent, "file", Path.GetFileName(filePath));
-
-                    // Add parameters
-                    foreach (var param in parameters)
-                    {
-                        content.Add(new StringContent(param.Value), param.Key);
-                    }
-
-                    var uri = new Uri($"{_digiQuipAppSettings.ApiBaseUrl}" + url);
-                    // Send the HTTP POST request
-                    var response = await httpClient.PostAsync(uri, content);
-
-                    if (response.IsSuccessStatusCode)
-                    {
-                        var responseStr = await response.Content.ReadAsStringAsync();
-                        return responseStr;
-                    }
-                    else
-                    {
-                        throw new Exception($"Failed to fetch access token: {response.StatusCode} - {await response.Content.ReadAsStringAsync()}");
-                    }
+                    content.Add(new StringContent(param.Value), param.Key);
                 }
+
+                var uri = new Uri($"{_digiQuipAppSettings.ApiBaseUrl}" + url);
+                using var request = new HttpRequestMessage(HttpMethod.Post, uri)
+                {
+                    Content = content
+                };
+                request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+
+                using var response = await client.SendAsync(request).ConfigureAwait(false);
+                if (response.IsSuccessStatusCode)
+                {
+                    return await response.Content.ReadAsStringAsync().ConfigureAwait(false);
+                }
+                throw new Exception($"Failed to upload file: {response.StatusCode} - {await response.Content.ReadAsStringAsync().ConfigureAwait(false)}");
             }
         }
 
@@ -826,83 +837,59 @@ namespace Avalia.Urdal.API.Services
             string tokenEndpoint = _digiQuipAppSettings.LogToTokenEndpoint;
             string applicationId = digiQuipConfig.AppId;
             string applicationSecret = digiQuipConfig.AppSecret;
+            var client = _httpClientFactory?.CreateClient("DigiQuip") ?? _sharedHttpClient;
+            // Construct the Basic Authorization header
+            string basicAuth = Convert.ToBase64String(Encoding.UTF8.GetBytes($"{applicationId}:{applicationSecret}"));
 
-            using (var httpClient = new HttpClient())
+            // Create the request body
+            var requestBody = new FormUrlEncodedContent(new[]
             {
-                // Construct the Basic Authorization header
-                string basicAuth = Convert.ToBase64String(Encoding.UTF8.GetBytes($"{applicationId}:{applicationSecret}"));
+                new KeyValuePair<string, string>("grant_type", "client_credentials"),
+                new KeyValuePair<string, string>("resource", _digiQuipAppSettings.Resource),
+                new KeyValuePair<string, string>("scope", _digiQuipAppSettings.Scope)
+            });
 
-                // Create the request body
-                var requestBody = new FormUrlEncodedContent(new[]
-                {
-                    new KeyValuePair<string, string>("grant_type", "client_credentials"),
-                    new KeyValuePair<string, string>("resource", _digiQuipAppSettings.Resource),
-                    new KeyValuePair<string, string>("scope", _digiQuipAppSettings.Scope)
-                });
+            using var request = new HttpRequestMessage(HttpMethod.Post, tokenEndpoint)
+            {
+                Content = requestBody,
+            };
+            request.Headers.Add("Authorization", $"Basic {basicAuth}");
 
-                // Add headers and send the POST request
-                var request = new HttpRequestMessage(HttpMethod.Post, tokenEndpoint)
-                {
-                    Content = requestBody,
-                };
-                request.Headers.Add("Authorization", $"Basic {basicAuth}");
-
-                var response = await httpClient.SendAsync(request);
-
-                if (response.IsSuccessStatusCode)
-                {
-                    var responseStr = await response.Content.ReadAsStringAsync();
-                    var responseModel = JsonConvert.DeserializeObject<DigiQuipAuthResponse>(responseStr);
-                    digiQuipConfig.AccessToken = responseModel.access_token;
-                    digiQuipConfig.AccessTokenExpiresAt = DateTime.Now.AddSeconds(responseModel.expires_in).AddMinutes(-5);//adding -5 mins for safety
-                    await _digiQuipAppRepository.Update(digiQuipConfig);
-
-                    return responseModel.access_token;
-                }
-                else
-                {
-                    throw new Exception($"Failed to fetch access token: {response.StatusCode} - {await response.Content.ReadAsStringAsync()}");
-                }
+            using var response = await client.SendAsync(request).ConfigureAwait(false);
+            if (response.IsSuccessStatusCode)
+            {
+                var responseStr = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
+                var responseModel = JsonConvert.DeserializeObject<DigiQuipAuthResponse>(responseStr);
+                digiQuipConfig.AccessToken = responseModel.access_token;
+                digiQuipConfig.AccessTokenExpiresAt = DateTime.Now.AddSeconds(responseModel.expires_in).AddMinutes(-5);//adding -5 mins for safety
+                await _digiQuipAppRepository.Update(digiQuipConfig);
+                return responseModel.access_token;
             }
+            throw new Exception($"Failed to fetch access token: {response.StatusCode} - {await response.Content.ReadAsStringAsync().ConfigureAwait(false)}");
         }
 
         public virtual async Task<string> MakeAPIRequest(string method, string accessToken, string url, object formData = null)
         {
             try
             {
-
-                HttpClient httpClient = new HttpClient();
-                httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", $"{accessToken}");
-
-                HttpResponseMessage response = new HttpResponseMessage();
+                var client = _httpClientFactory?.CreateClient("DigiQuip") ?? _sharedHttpClient;
                 var uri = new Uri($"{_digiQuipAppSettings.ApiBaseUrl}" + url);
 
-                var jsonData = JsonConvert.SerializeObject(formData);
-                StringContent content = new StringContent(jsonData, Encoding.UTF8, "application/json");
+                using var request = new HttpRequestMessage(new HttpMethod(method), uri);
+                request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
 
-                switch (method)
+                if (formData != null && (method == "POST" || method == "PUT"))
                 {
-                    case "GET":
-                        response = await httpClient.GetAsync(uri);
-                        break;
-                    case "POST":
-                        response = await httpClient.PostAsync(uri, content);
-                        break;
-                    case "PUT":
-                        response = await httpClient.PutAsync(uri, content);
-                        break;
-                    case "DELETE":
-                        await httpClient.DeleteAsync(uri);
-                        break;
+                    var jsonData = JsonConvert.SerializeObject(formData);
+                    request.Content = new StringContent(jsonData, Encoding.UTF8, "application/json");
                 }
+
+                using var response = await client.SendAsync(request).ConfigureAwait(false);
                 if (response.IsSuccessStatusCode)
                 {
-                    return await response.Content.ReadAsStringAsync();
+                    return await response.Content.ReadAsStringAsync().ConfigureAwait(false);
                 }
-                else
-                {
-                    throw new Exception($"DigiQuip error : {response.StatusCode} - {await response.Content.ReadAsStringAsync()}");
-                }
+                throw new Exception($"DigiQuip error : {response.StatusCode} - {await response.Content.ReadAsStringAsync().ConfigureAwait(false)}");
             }
             catch (WebException ex)
             {

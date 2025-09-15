@@ -25,16 +25,19 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
         private readonly IConnectionStringProvider  _connectionStringProvider;
         private readonly IDBBackgroundActionsManager _backgroundActionsManager;
         private readonly ILoggerManager _loggerManager;
+        private readonly ISmtpConfiguration _smtpConfiguration;
 
-        public ModuleImageHangfireServices(IConfiguration configuration, 
+        public ModuleImageHangfireServices(IConfiguration configuration,
                                             IConnectionStringProvider connectionStringProvider,
-                                            IDBBackgroundActionsManager backgroundActionsManager, 
-                                            ILoggerManager loggerManager)
+                                            IDBBackgroundActionsManager backgroundActionsManager,
+                                            ILoggerManager loggerManager,
+                                            ISmtpConfiguration smtpConfiguration)
         {
             _configuration = configuration;
             _connectionStringProvider = connectionStringProvider;
             _backgroundActionsManager = backgroundActionsManager;
             _loggerManager = loggerManager;
+            _smtpConfiguration = smtpConfiguration;
         }
 
         [AutomaticRetry(Attempts = 0)]
@@ -228,10 +231,43 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
         public async Task<ModuleImageProperties> ProcessImage(string imagePath, string domain, Tenant tenant)
         {
-            var compressedImagePath = CompressImage(imagePath);
+            var fileExtension = Path.GetExtension(imagePath)?.ToLower();
+            string compressedImagePath = imagePath;
+
+            if (fileExtension == ".jpg" || fileExtension == ".jpeg" || fileExtension == ".png")
+            {
+                try
+                {
+                    // This handles dimensions, compression, and orientation for ALL images
+                    ModuleImagesHelper.CompressImageByHeight(imagePath, 1080, 75);
+
+                    // Check if the file is STILL too large after the first compression
+                    var fileInfo = new FileInfo(imagePath);
+                    if (fileInfo.Length > 1 * 1024 * 1024) // Still > 1MB after first compression
+                    {
+                        // Only then use the more aggressive compression
+                        compressedImagePath = CompressImage(imagePath);
+                    }
+                    else
+                    {
+                        // First method was sufficient - file is now small enough
+                        compressedImagePath = imagePath;
+                    }
+                }
+                catch
+                {
+                    // Fallback to other compression method
+                    compressedImagePath = CompressImage(imagePath);
+                }
+            }
+            else
+            {
+                // For non-standard formats, use the other method
+                compressedImagePath = CompressImage(imagePath);
+            }
             var props = ModuleImagesHelper.ReadPropertiesFromImage(compressedImagePath);
             
-            IAzureBlobServices azureBlobServices = new AzureBlobServices(_configuration, _backgroundActionsManager, _connectionStringProvider, domain, tenant);
+            IAzureBlobServices azureBlobServices = new AzureBlobServices(_configuration, _smtpConfiguration, _loggerManager, _backgroundActionsManager, _connectionStringProvider, domain, tenant);
 
             props.BlobUrl = await azureBlobServices.UploadFile(compressedImagePath);
 

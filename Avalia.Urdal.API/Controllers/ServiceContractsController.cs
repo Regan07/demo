@@ -251,5 +251,12 @@ namespace Avalia.Urdal.API.Controllers
         {
             return await _serviceContractService.GetServiceContractHisory(id);
         }
+
+        [HttpPost]
+        [Route("create_orders")]
+        public async Task<bool> Copy(ServiceContractCreateOrderRequest request)
+        {
+            return await _serviceContractService.CreateOrderFromServiceContracts(request);
+        }
     }
 }

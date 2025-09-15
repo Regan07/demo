@@ -52,7 +52,10 @@ namespace Avalia.Urdal.API.Controllers
                 throw new Exception("Sharepoint credential doesn't exist for the activve user");
             }
             
-            Hangfire.BackgroundJob.Enqueue(() => _outlookHangfireServices.SyncEventsBetweenTwoDates(username, domain, model.StartDate, model.EndDate));
+            new Hangfire.BackgroundJobClient().Create(
+                Hangfire.Common.Job.FromExpression(() => _outlookHangfireServices.SyncEventsBetweenTwoDates(username, domain, model.StartDate, model.EndDate)),
+                new Hangfire.States.EnqueuedState("low")
+            );
             
             return true;
         }

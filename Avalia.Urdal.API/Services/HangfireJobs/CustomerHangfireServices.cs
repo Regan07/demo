@@ -145,6 +145,14 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             }
             parameters.Add("@latestbookingstatus", latestBookingStatusIds);
 
+            // Add cities filter using the same approach
+            string citiesFilterIds = string.Empty;
+            if (paginationRequest.CitiesFilter != null && paginationRequest.CitiesFilter.Any())
+            {
+                citiesFilterIds = JsonConvert.SerializeObject(paginationRequest.CitiesFilter);
+            }
+            parameters.Add("@citiesfilter", citiesFilterIds);
+
             return parameters;
         }
 
@@ -269,7 +277,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             paginationRequest.page = 1;
             //
             var parameters = ConstructPaginationParams(paginationRequest, userId);
-            var list = await _dBProcedureRepository.PaginateCustomers(parameters, true);
+            var list = await _dBProcedureRepository.PaginateCustomers(parameters);
 
             return list;
         }
@@ -298,7 +306,10 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 var userObj = await _usersRepository.GetById(userId);
                 if (userObj != null && !string.IsNullOrEmpty(userObj.Email))
                 {
-                    Hangfire.BackgroundJob.Enqueue(() => ConstructExportFileAndSendInMail(tenant, paginationRequest, userObj.Email, userId, lang));
+                    new Hangfire.BackgroundJobClient().Create(
+                        Hangfire.Common.Job.FromExpression(() => ConstructExportFileAndSendInMail(tenant, paginationRequest, userObj.Email, userId, lang)),
+                        new Hangfire.States.EnqueuedState("critical")
+                    );
                 }
                 else
                 {
