@@ -1100,7 +1100,9 @@ namespace Avalia.Urdal.API.Controllers
 
                 var smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
 
-                attachments.AddRange(await _documentManagementServices.GetModuleAttachmentFiles((int)ModuleIdConstants.OFFER, model.OfferId));
+                var preselectedAttachments = await _documentManagementServices.GetModuleAttachmentFiles((int)ModuleIdConstants.OFFER, model.OfferId);
+
+                attachments.AddRange(preselectedAttachments);
 
                 var fromUser = model.FromMailAddress;
                 if (string.IsNullOrEmpty(fromUser))
@@ -1403,7 +1405,8 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     FileId = item.FilePath,
                     FileName = item.FileName,
-                    Position = item.Position ?? 0
+                    Position = item.Position ?? 0,
+                    Source = item.Storage_Types == 3 ? "image" : "document"
                 });
             }
             return offerAttachments;
@@ -1492,7 +1495,7 @@ namespace Avalia.Urdal.API.Controllers
                     FilePath = item.FileId, // sharepoint - sharepoit id, azure - file path
                     Offer_Id = offerId,
                     Position = _position,
-                    Storage_Types = 0,//share point ,1 local,2 aws or etc
+                    Storage_Types = item.Source == "image" ? 3 : 0,//share point ,1 local,2 aws or etc
                 });
                 _position = _position + 1;
             }

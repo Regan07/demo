@@ -2712,7 +2712,8 @@ namespace Avalia.Urdal.API.Controllers
                 }
 
                 var orderId = model.OfferId;
-                attachments.AddRange(await _documentManagementServices.GetModuleAttachmentFiles((int)ModuleIdConstants.ORDER, orderId));
+                var preselectedAttachments = await _documentManagementServices.GetModuleAttachmentFiles((int)ModuleIdConstants.ORDER, orderId);
+                attachments.AddRange(preselectedAttachments);
 
                 //
                 /*if (model.WithInspectionChecklist)
@@ -2770,7 +2771,7 @@ namespace Avalia.Urdal.API.Controllers
                     Module_Id = (int)ModuleIdConstants.ORDER,
                     Record_Id = recordId,
                     Position = _position,
-                    Storage_Types = 0,//share point ,1 local,2 aws or etc
+                    Storage_Types = item.Source == "image" ? 3 : 0,//share point ,1 local,2 aws or etc
                 });
                 _position = _position + 1;
             }

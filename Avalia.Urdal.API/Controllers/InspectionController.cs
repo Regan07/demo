@@ -243,7 +243,7 @@ namespace Avalia.Urdal.API.Controllers
                     Module_Id = (int)ModuleIdConstants.INSPECTION,
                     Record_Id = recordId,
                     Position = _position,
-                    Storage_Types = 0,//share point ,1 local,2 aws or etc
+                    Storage_Types = item.Source == "image" ? 3 : 0,//share point ,1 local,2 aws or etc
                 });
                 _position = _position + 1;
             }
