@@ -13,7 +13,8 @@
 	@projectLeadIds varchar(max),
 	@ourreferenceids varchar(max),
 	@createdOnTill datetime,
-	@servicecontractid int
+	@servicecontractid int,
+	@showonlyhavingorder int
 AS  
 BEGIN  
     SET NOCOUNT ON;
@@ -31,6 +32,7 @@ BEGIN
         AND (@ourreferenceids = '' OR (OfferPaginationView.OurReference_Id IN (SELECT value FROM OPENJSON(@ourreferenceids))))
         AND (@createdOnFrom IS NULL OR OfferPaginationView.Created_On >= @createdOnFrom)
         AND (@createdOnTill IS NULL OR OfferPaginationView.Created_On <= @createdOnTill)
+        AND (@showonlyhavingorder = 0 OR (@showonlyhavingorder = 1 AND OfferPaginationView.ChildOrderId IS NOT NULL AND OfferPaginationView.ChildOrderId > 0))
         AND (
             OfferPaginationView.Number LIKE '%'+@search+'%'
             OR OfferPaginationView.Name LIKE '%'+@search+'%'
