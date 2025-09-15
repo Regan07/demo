@@ -178,6 +178,13 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
+        [HttpGet("get_attachments_count/{offer_id}")]
+        public async Task<ActionResult<int>> GetOfferAttachmentsCount(int offer_id)
+        {
+            var attachmentsCount = await _offerAttachmentFileRepository.GetTotalCount(x => x.Offer_Id == offer_id);
+
+            return attachmentsCount;
+        }
 
         [HttpGet("get_view/{id}")]
         public async Task<ActionResult<OfferPaginationModel>> GetDetailView(
