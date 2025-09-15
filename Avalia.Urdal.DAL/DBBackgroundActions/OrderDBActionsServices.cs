@@ -65,33 +65,33 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
             }
         }
 
-        [AutomaticRetry(Attempts = 1)]
-        public async Task UpdateUnInvoicedRowsCountWhenOrderOverviewModified(string dbName, string connectionStringId, int orderId)
-        {
-            string connString = _connectionStringProvider.GetConnectionString(connectionStringId);
-            connString = string.Format(connString, dbName);
+        //[AutomaticRetry(Attempts = 1)]
+        //public async Task UpdateUnInvoicedRowsCountWhenOrderOverviewModified(string dbName, string connectionStringId, int orderId)
+        //{
+        //    string connString = _connectionStringProvider.GetConnectionString(connectionStringId);
+        //    connString = string.Format(connString, dbName);
 
-            using (var _con = new SqlConnection(connString))
-            {
-                _con.Open();
+        //    using (var _con = new SqlConnection(connString))
+        //    {
+        //        _con.Open();
 
-                string queryToSelectOrderMeta = @"Update [Order] Set UnInvoicedRowsCount = (SELECT COUNT(*) FROM  [OrderOverview] 
-					                                    WHERE 
-						                                    Order_Id = [Order].Id
-						                                    AND ([OrderOverview].Invoice_Id is null OR [OrderOverview].Invoice_Id = 0)
-			                                                AND ([OrderOverview].Is_Excluded is null OR [OrderOverview].Is_Excluded = 0)
-			                                                AND ([OrderOverview].Is_Excluded_From_Invoice is null OR [OrderOverview].Is_Excluded_From_Invoice = 0)
-			                                                AND ([OrderOverview].PackageId is null OR [OrderOverview].PackageId = 0)
-			                                                AND ([OrderOverview].MainPackageId is null OR [OrderOverview].MainPackageId = 0)
-			                                                AND ([OrderOverview].Parent_Row is null OR [OrderOverview].Parent_Row = 0)
-					                                ) 
-                                                    WHERE Id = @orderId";
-                DynamicParameters parameters = new DynamicParameters();
-                parameters.Add("@orderId", orderId);
+        //        string queryToSelectOrderMeta = @"Update [Order] Set UnInvoicedRowsCount = (SELECT COUNT(*) FROM  [OrderOverview] 
+					   //                                 WHERE 
+						  //                                  Order_Id = [Order].Id
+						  //                                  AND ([OrderOverview].Invoice_Id is null OR [OrderOverview].Invoice_Id = 0)
+			     //                                           AND ([OrderOverview].Is_Excluded is null OR [OrderOverview].Is_Excluded = 0)
+			     //                                           AND ([OrderOverview].Is_Excluded_From_Invoice is null OR [OrderOverview].Is_Excluded_From_Invoice = 0)
+			     //                                           AND ([OrderOverview].PackageId is null OR [OrderOverview].PackageId = 0)
+			     //                                           AND ([OrderOverview].MainPackageId is null OR [OrderOverview].MainPackageId = 0)
+			     //                                           AND ([OrderOverview].Parent_Row is null OR [OrderOverview].Parent_Row = 0)
+					   //                             ) 
+        //                                            WHERE Id = @orderId";
+        //        DynamicParameters parameters = new DynamicParameters();
+        //        parameters.Add("@orderId", orderId);
 
-                await _con.ExecuteAsync(queryToSelectOrderMeta, parameters, commandType: CommandType.Text);
-            }
-        }
+        //        await _con.ExecuteAsync(queryToSelectOrderMeta, parameters, commandType: CommandType.Text);
+        //    }
+        //}
 
         [AutomaticRetry(Attempts = 2)]
         public async Task UpdateWRepOrderTotals(string dbName, string connectionStringId, int orderId)

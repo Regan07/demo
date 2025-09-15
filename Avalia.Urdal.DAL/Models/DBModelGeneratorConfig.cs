@@ -1705,6 +1705,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? SetOrderDateAsEndOfYear { get; set; }
         public virtual string ChecklistColumns { get; set; }
         public virtual int? InvoiceNumberStartsAt { get; set; }
+        public virtual int? OrderNumberStartsAt { get; set; }
         public virtual bool? WarehouseEnabled { get; set; }
         public virtual bool? Equipment_As_Machine { get; set; }
         public virtual bool Get_Hour_Cost_From_Employee { get; set; }
@@ -1811,6 +1812,10 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? ShowUserExpertise { get; set; }
         public virtual bool? UseYourReferenceInOrderReferenceEhf { get; set; }
         public virtual bool? UseSchedulerCalendarByDefault { get; set; }
+        public virtual bool? ShowCurrencyAutoManualUpdate { get; set; }
+        public virtual bool? CurrencyAutoUpdate { get; set; }
+        public virtual bool? CurrencyDoNotRound { get; set; }
+        public virtual bool? IncludeDiscountInStralfors { get; set; }
     }
 
     /// <summary>
@@ -1875,6 +1880,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? CreatedAt { get; set; }
 
         public virtual bool? DontDoRoundingInInvoice { get; set; }
+        public virtual DateTime? NorgesBankLastUpdatedDate { get; set; }
     }
 
     /// <summary>
@@ -2510,6 +2516,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? UserEditedCostPrice { get; set; }
         public virtual bool UserEditedSalePrice { get; set; }
         public virtual bool? NotifiedUserForPicking { get; set; }
+        public virtual int? EquipmentIdForPO { get; set; }
+        public virtual int? DepartmentIdForPO { get; set; }
 
     }
 
@@ -4991,6 +4999,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string VismaBusinessOrg7Id { get; set; }
         public virtual string IntegrationErrorMessage { get; set; }
         public virtual string DigiQuipId { get; set; }
+        public virtual string ExtEquipId { get; set; }
         public virtual string QrCodeSource { get; set; }
         public virtual bool? SyncToPO { get; set; }
         public virtual string PowerOfficeProjectId { get; set; }
@@ -7781,6 +7790,25 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Content { get; set; }
         public virtual int? MailSentId { get; set; }
         public virtual int? NoteId { get; set; }
+        public virtual DateTime? CreatedOn { get; set; }
+        public virtual int? CreatedBy { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the Lead table.
+    /// </summary>
+    [Table("ProductHistory", Schema = "dbo")]
+    public partial class ProductHistory
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int ProductId { get; set; }
+        public virtual string Comments { get; set; }
+        // public virtual string Type { get; set; }
+        public virtual string WayOfUpdate { get; set; }
+        public virtual string Content { get; set; }
+        public virtual int? MailSentId { get; set; }
         public virtual DateTime? CreatedOn { get; set; }
         public virtual int? CreatedBy { get; set; }
     }

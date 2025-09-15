@@ -63,6 +63,9 @@ namespace Avalia.Urdal.DAL.Interfaces
         Task<IEnumerable<SmsSentTrackPaginationModel>> PaginateSmsSentTrack(DynamicParameters parameters);
         Task<IEnumerable<EquipmentPaginationModel>> PaginateEquipments(DynamicParameters parameters);
         Task UpdateEquipmentPaginationView();
+        Task UpdateProductPaginationView();
+        Task UpdateOrderPaginationView();
+        Task UpdateCustomerPaginationView();
         Task<int> GetPaginateEquipmentsCount(DynamicParameters parameters);
         // Task<IEnumerable<EquipmentPaginationModel>> PaginateCustomerEquipments(DynamicParameters parameters);
         Task<IEnumerable<InternalEquipmentViewModel>> PaginateInternalEquipments(DynamicParameters parameters);

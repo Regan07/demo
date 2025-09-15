@@ -85,6 +85,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<OrderHourPricing> _orderHourPricingRepository;
         private readonly IDBRepository<ProductPackage> _productPackagesRepository;
         private readonly IDBRepository<HourCostMatrix> _hourCostMatrixRepository;
+        private readonly IDBRepository<ProductAdditionalPrice> _productAdditionalPriceRepository;
 
         private readonly IDBRepository<DrainFill> _drainFillRepository;
         private readonly IDBRepository<ModuleAttachmentFile> _moduleAttachmentRepository;
@@ -98,6 +99,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<PackingList> _packingListsRepository;
         private readonly IDBRepository<Hour> _hoursRepository;
         private readonly IDBRepository<Event> _deviationsRepository;
+        private readonly IDBRepository<OrderEquipment> _orderEquipmentRepository;
 
         private readonly ILoggerManager _logger;
         private readonly IAuthServices _authServices;
@@ -110,6 +112,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBProcedureRepository _dBProcedureRepository;
         private readonly IMapper _mapper;
         private readonly IMediator _mediator;
+        private readonly string _domain;
 
         public OrderOverviewServices(
             IConfiguration configuration,
@@ -149,6 +152,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<ProductPackage> productPackagesRepository,
             IDBRepository<ProductSupplier> productSupplierRepository,
             IDBRepository<HourCostMatrix> hourCostMatrixRepository,
+            IDBRepository<ProductAdditionalPrice> productAdditionalPriceRepository,
             IDBRepository<DrainFill> drainFillRepository,
             IDBRepository<WarehouseOrderItem> warehouseOrderItemRepository,
             IDBRepository<Department> departmentRepository,
@@ -156,6 +160,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<SystemConfiguration_V2> systemConfigV2Repository,
             IDBRepository<ServiceContract> serviceContractRepository,
             IDBRepository<ServiceContractFixedPriceAgreement> serviceContractFixedPriceAgreementRepository,
+            IDBRepository<OrderEquipment> orderEquipmentRepository,
             ILoggerManager logger,
             IAuthServices authServices,
             IMapper mapper,
@@ -172,7 +177,7 @@ namespace Avalia.Urdal.API.Services
             IRedisConnectionManager redisConnectionManager,
             IDBProcedureRepository dBProcedureRepository,
             IMediator mediator)
-            
+
         {
             _configuration = configuration;
             _connectionStringProvider = connectionStringProvider;
@@ -219,6 +224,7 @@ namespace Avalia.Urdal.API.Services
             _productPackagesRepository = productPackagesRepository;
             _productSupplierRepository = productSupplierRepository;
             _hourCostMatrixRepository = hourCostMatrixRepository;
+            _productAdditionalPriceRepository = productAdditionalPriceRepository;
             _drainFillRepository = drainFillRepository;
             _departmentRepository = departmentRepository;
             _warehouseOrderItemRepository = warehouseOrderItemRepository;
@@ -227,6 +233,7 @@ namespace Avalia.Urdal.API.Services
             _productOfferAttachmentRepository = productOfferAttachmentRepository;
             _customerNetpricesRepository = customerNetpricesRepository;
             _systemConfigV2Repository = systemConfigV2Repository;
+            _orderEquipmentRepository = orderEquipmentRepository;
             _serviceContractRepository = serviceContractRepository;
             _serviceContractFixedPriceAgreementRepository = serviceContractFixedPriceAgreementRepository;
             _packingListsRepository = packingListsRepository;
@@ -236,6 +243,7 @@ namespace Avalia.Urdal.API.Services
             _redisConnectionManager = redisConnectionManager;
             _dBProcedureRepository = dBProcedureRepository;
             _mediator = mediator;
+            _domain = _authServices.GetDomain();
         }
 
         public OrderOverviewServices(IConfiguration configuration,
@@ -244,6 +252,7 @@ namespace Avalia.Urdal.API.Services
                                     ILoggerManager logger,
                                     Tenant tenant)
         {
+            _domain = tenant.Domain;
             _configuration = configuration;
             _connectionStringProvider = connectionStringProvider;
             _backgroundActionsManager = backgroundActionsManager;
@@ -305,6 +314,8 @@ namespace Avalia.Urdal.API.Services
             _codeGeneratedRepository = new DBRepository<CodeGeneratedMaterial>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _hoursRepository = new DBRepository<Hour>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _deviationsRepository = new DBRepository<Event>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _orderEquipmentRepository = new DBRepository<OrderEquipment>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _productAdditionalPriceRepository = new DBRepository<ProductAdditionalPrice>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
         }
 
         public async Task<IEnumerable<OrderOverview>> GetOverView(int order_id)
@@ -1191,6 +1202,21 @@ namespace Avalia.Urdal.API.Services
             orderOverview.ShopifyId = orderProduct.ShopifyId;
             orderOverview.FieldOfExpertiseId = orderProduct.FieldOfExpertiseId;
 
+            if (_domain == Constants.SEABROKERS_DOMAIN)
+            {
+                orderOverview.DepartmentIdForPO = orderObj.PowerOfficeDepartmentCodeId;
+
+                var enabledIntegrations = await _syncForIntegrations.GetEnabledIntegrations();
+                if (enabledIntegrations != null && enabledIntegrations.Contains(Integrations.POWEROFFICE))
+                {
+                    var orderEquipment = await _orderEquipmentRepository.GetSingle(x => x.Order_Id == orderObj.Id);
+                    if (orderEquipment != null)
+                    {
+                        orderOverview.EquipmentIdForPO = orderEquipment.Equipment_Id;
+                    }
+                }
+            }
+
             orderOverview.IsFixedPriceRow = orderProduct.IsFixedPriceRow;
             orderOverview.AddToFixedPriceRow = orderProduct.AddToFixedPriceRow;
             if (orderOverview.Invoice_Id == null && orderProduct.Invoice_Id != null && orderProduct.Invoice_Id > 0)
@@ -1387,6 +1413,16 @@ namespace Avalia.Urdal.API.Services
             //do sale price calculation from cost margin percentage
             orderOverview.Base_Price = DoSalePriceCalculationWithCostMargin(orderOverview);
 
+            // Apply ProductAdditionalPrice logic similar to P_SearchForProduct stored procedure
+            if (orderOverview.Id == 0 && orderProduct.ProductId != null && orderProduct.ProductId > 0 && orderObj?.InvoiceCurrencyId != null)
+            {
+                var additionalPrice = await GetProductAdditionalPrice(orderProduct.ProductId.Value, orderObj.InvoiceCurrencyId, exchangeRate);
+                if (additionalPrice.HasValue)
+                {
+                    orderOverview.Base_Price = additionalPrice.Value;
+                }
+            }
+
             orderOverview.AkontoInclVat = CommonHelper.CalculateAmountInclVat(orderOverview.AkontoExclVat ?? 0, orderOverview.Vat ?? 0);
 
             if (orderProduct.ProductId != null && orderProduct.ProductId != 0 && (orderObj.HasFixedPrice != null && orderObj.HasFixedPrice == true))// if(orderProduct.ProductId != 0 && (orderObj.IsHourlyBased == null || orderObj.IsHourlyBased == false))
@@ -1553,6 +1589,28 @@ namespace Avalia.Urdal.API.Services
             return orderOverview;
         }
 
+        /// <summary>
+        /// Gets the additional price for a product based on the currency, similar to the logic in P_SearchForProduct stored procedure
+        /// </summary>
+        /// <param name="productId">The product ID</param>
+        /// <param name="invoiceCurrencyId">The invoice currency ID from the order</param>
+        /// <param name="exchangeRate">The exchange rate to apply</param>
+        /// <returns>The additional price or null if not found</returns>
+        private async Task<decimal?> GetProductAdditionalPrice(int productId, int? invoiceCurrencyId, decimal exchangeRate)
+        {
+            if (productId <= 0 || invoiceCurrencyId == null || invoiceCurrencyId <= 0)
+                return null;
+
+            var additionalPrice = await _productAdditionalPriceRepository.GetSingle(x => x.ProductId == productId && x.CurrencyId == invoiceCurrencyId.Value);
+
+            if (additionalPrice != null && additionalPrice.SalePrice > 0)
+            {
+                return additionalPrice.SalePrice * exchangeRate;
+            }
+
+            return null;
+        }
+
         public async Task AddOrUpdateFromDrainFill(DrainFill orderProduct, decimal filledQty, string userInitial, int sysNr, string equipmentNumber, Order orderObj, IEnumerable<OrderHourPricing> fixedSalePriceItems)
         {
             List<OrderOverview> results = new List<OrderOverview>();
@@ -1673,6 +1731,16 @@ namespace Avalia.Urdal.API.Services
                     orderOverview.Discount = orderPoductWithEarningAndDiscount.Discount ?? 0;//7.6.2022 changed discount setting as per #15053
                     //calculate the sale price with cost margin percentage
                     orderOverview.Base_Price = DoSalePriceCalculationWithCostMargin(orderOverview);
+
+                    // Apply ProductAdditionalPrice logic similar to P_SearchForProduct stored procedure
+                    if (orderOverview.Id == 0 && orderOverview.Product_Id != null && orderOverview.Product_Id > 0 && orderObj?.InvoiceCurrencyId != null)
+                    {
+                        var additionalPrice = await GetProductAdditionalPrice(orderOverview.Product_Id.Value, orderObj.InvoiceCurrencyId, exchangeRate);
+                        if (additionalPrice.HasValue)
+                        {
+                            orderOverview.Base_Price = additionalPrice.Value;
+                        }
+                    }
 
                     //if it is not a rate then set discount #8869
                     //if (orderOverview.Is_Rate == null || !(bool)orderOverview.Is_Rate)
@@ -1802,8 +1870,10 @@ namespace Avalia.Urdal.API.Services
 
                 var userFieldOfExpertiseId = await getCurrentUserFieldOfExpertiseId();
 
+                int orderIndex = parentOrderOverview.Order_Index ?? 0;
                 foreach (var taxProductObj in taxProductObjs)
                 {
+                    orderIndex++;
                     OrderOverview orderOverview = await _orderOverviewRepository.GetSingle(x => x.RelatedTaxProductRowId != null && x.RelatedTaxProductRowId == parentOrderOverview.Id && taxProductObj.Id == x.Product_Id);
                     if (orderOverview == null)
                     {
@@ -1811,13 +1881,28 @@ namespace Avalia.Urdal.API.Services
                         orderOverview.AddToFixedPriceRow = orderObj.IsFixedPriceOrder;
                     }
                     orderOverview.RelatedTaxProductRowId = parentOrderOverview.Id;
-                    orderOverview.Order_Index = parentOrderOverview.Order_Index;
+                    orderOverview.Order_Index = orderIndex;
 
                     orderOverview.Order_Id = parentOrderOverview.Order_Id;
                     orderOverview.Entry_Type = Constants.ORDER_OVERVIEW_ENTRY_TYPE_ADDITIONAL_TAX;
                     orderOverview.ProductGroupId = taxProductObj.Group_Id;
                     orderOverview.Product_Id = taxProductObj.Id;
                     orderOverview.SaleAccountId = taxProductObj.SalesAccountId;
+
+                    if (_domain == Constants.SEABROKERS_DOMAIN)
+                    {
+                        orderOverview.DepartmentIdForPO = orderObj.PowerOfficeDepartmentCodeId;
+
+                        var enabledIntegrations = await _syncForIntegrations.GetEnabledIntegrations();
+                        if (enabledIntegrations != null && enabledIntegrations.Contains(Integrations.POWEROFFICE))
+                        {
+                            var orderEquipment = await _orderEquipmentRepository.GetSingle(x => x.Order_Id == orderObj.Id);
+                            if (orderEquipment != null)
+                            {
+                                orderOverview.EquipmentIdForPO = orderEquipment.Equipment_Id;
+                            }
+                        }
+                    }
 
                     //#22825 set sale account from customer sale type if set
                     if (customerSaleTypeObj != null && customerSaleTypeObj.SalesAccountId != null && customerSaleTypeObj.SalesAccountId != 0)
@@ -1856,6 +1941,15 @@ namespace Avalia.Urdal.API.Services
 
                     //calculate the sale price with cost margin percentage
                     orderOverview.Base_Price = DoSalePriceCalculationWithCostMargin(orderOverview);
+
+                    if (orderOverview.Id == 0 && taxProductObj != null && orderOverview.Product_Id != null && orderOverview.Product_Id > 0 && orderObj?.InvoiceCurrencyId != null)
+                    {
+                        var additionalPrice = await GetProductAdditionalPrice(orderOverview.Product_Id.Value, orderObj.InvoiceCurrencyId, (decimal)exchangeRate);
+                        if (additionalPrice.HasValue)
+                        {
+                            orderOverview.Base_Price = additionalPrice.Value;
+                        }
+                    }
 
                     //set the sale price from fixed price
                     if (orderOverview.Product_Id != null && orderOverview.Product_Id != 0 && (orderObj.HasFixedPrice != null && orderObj.HasFixedPrice == true))// if(orderProduct.ProductId != 0 && (orderObj.IsHourlyBased == null || orderObj.IsHourlyBased == false))
@@ -1914,10 +2008,10 @@ namespace Avalia.Urdal.API.Services
                     //{
                     //    orderOverview.Discount = 0;
                     //}
-                    orderOverview = DoAllSummingForOrderOverview(orderOverview, 0, (decimal)exchangeRate);
+                    // orderOverview = DoAllSummingForOrderOverview(orderOverview, 0, (decimal)exchangeRate);
 
-                    //calculate the cost earning if it is missing
-                    orderOverview.CostEarning_Percentage = GetCostMarginFromCostAndSalePrice(orderOverview);
+                    // calculate the cost earning if it is missing
+                    // orderOverview.CostEarning_Percentage = GetCostMarginFromCostAndSalePrice(orderOverview);
 
                     //when fixed price is set, set no earning marging and discount
                     orderOverview.CostEarning_Percentage = 0;
@@ -1927,7 +2021,7 @@ namespace Avalia.Urdal.API.Services
                     orderOverview.Created_By = parentOrderOverview.Created_By;
                     orderOverview.Modified_On = DateTime.Now;
                     orderOverview.Modified_By = parentOrderOverview.Modified_By;
-                    
+
                     bool isNetPriceEnabled = await CheckIfNetPriceOptionIsEnabled();
                     if (isNetPriceEnabled)
                     {
@@ -3330,6 +3424,8 @@ namespace Avalia.Urdal.API.Services
 
             var allProductTaxes = await _productTaxRepository.GetAll();
 
+            var enabledIntegrations = await _syncForIntegrations.GetEnabledIntegrations();
+
             hours = hours.Where(x => x.Order_Id != null && x.Order_Id != 0).ToList();
             if (hours != null && hours.Any())
             {
@@ -3341,6 +3437,16 @@ namespace Avalia.Urdal.API.Services
                     if (order == null)
                     {
                         order = new Order();
+                    }
+
+                    int? equipmentIdForPO = null;
+                    if (enabledIntegrations != null && enabledIntegrations.Contains(Integrations.POWEROFFICE))
+                    {
+                        var orderEquipment = await _orderEquipmentRepository.GetSingle(x => x.Order_Id == order.Id);
+                        if (orderEquipment != null)
+                        {
+                            equipmentIdForPO = orderEquipment.Equipment_Id;
+                        }
                     }
 
                     var fixedSalePriceItems = await _orderHourPricingRepository.GetMultiple(x => x.OrderId == orderId);
@@ -3619,6 +3725,13 @@ namespace Avalia.Urdal.API.Services
 
                                 //check and add the line under fixed price row
                                 await checkIfOrderOverviewNeedTobeAddedUnderFixedPriceRowAndDoIt(order, orderOverview);
+
+                                if (_domain == Constants.SEABROKERS_DOMAIN)
+                                {
+                                    // Must happen only on save!
+                                    orderOverview.DepartmentIdForPO = order.PowerOfficeDepartmentCodeId;
+                                    orderOverview.EquipmentIdForPO = equipmentIdForPO;
+                                }
 
                                 orderOverview = await _orderOverviewRepository.Add(orderOverview);
 
@@ -3932,6 +4045,7 @@ namespace Avalia.Urdal.API.Services
                                                    && (x.Is_Rate == null || !(bool)x.Is_Rate)
                                                    && (x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT
                                                    || x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_DRAINFILL
+                                                   || x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_ADDITIONAL_TAX
                                                    || x.Entry_Type == 0)
                                                    && (x.Created_On != null && x.Created_On.Value <= createdDate));
 
@@ -5138,6 +5252,8 @@ namespace Avalia.Urdal.API.Services
                         newOrderLine.ShopifyFulfillmentOrderLineItemId = null;
                         newOrderLine.CommercialInvoiceId = null;
                         newOrderLine.NotifiedUserForPicking = null;
+                        newOrderLine.DepartmentIdForPO = null;
+                        newOrderLine.EquipmentIdForPO = null;
 
                         newOrderLine.FieldOfExpertiseId = userFieldOfExpertiseId;
 
@@ -6376,7 +6492,7 @@ namespace Avalia.Urdal.API.Services
             if (productObj != null)
             {
                 var tenantDomain = _authServices.GetDomain();
-                if (tenantDomain == "processdrive_com" || tenantDomain == "avalia_no" || tenantDomain == "scanlift" || tenantDomain == "scanliftmaskin_no" || tenantDomain == "seabrokers_no")
+                if (tenantDomain == "processdrive_com" || tenantDomain == "avalia_no" || tenantDomain == "scanlift" || tenantDomain == "scanliftmaskin_no" || tenantDomain == "seabrokers_no" || tenantDomain == "sandhaug_no")
                 {
                     //allowing this FIFO logic only for scanlift
                     var priceForQty = priceModel.Qty;

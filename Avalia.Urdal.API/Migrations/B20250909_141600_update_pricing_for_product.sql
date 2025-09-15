@@ -1,0 +1,1 @@
+UPDATE [FieldCustomization] SET DefaultValue = 'client_default' WHERE Module = 'product' and FieldName = 'prices_section';

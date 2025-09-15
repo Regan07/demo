@@ -422,9 +422,9 @@ namespace Avalia.Urdal.API
 
             RecurringJob.AddOrUpdate<RecurringJobServices>("Upload_Visma_signed_pdf_to_dms", x => x.UploadVismaSignedDocumentsToDms(), "0 3 * * *", lowQueueOptions); // daily at 3:00 AM
 
-            RecurringJob.AddOrUpdate<RecurringJobServices>("UpdateUnInvoicedRowsCountOnAllOrders", x => x.UpdateUnInvoicedRowsCountOnAllOrders(), "0 0 * * *", lowQueueOptions); // daily at 12:00 AM
             RecurringJob.AddOrUpdate<RecurringJobServices>("UpdateWrepOrderTotals", x => x.UpdateWrepOrderTotals(1), "30 0 * * *", lowQueueOptions); // daily at 12:30 AM
             RecurringJob.AddOrUpdate<RecurringJobServices>("CloseAllOpenTimerForAllTenants", x => x.CloseAllOpenTimerForAllTenants(), "0 0 * * *", lowQueueOptions); // daily at 12:00 AM
+            RecurringJob.AddOrUpdate<RecurringJobServices>("AutoUpdateCurrencies", x => x.AutoUpdateCurrencies(), "0 0 * * *", lowQueueOptions); // run a job at midnight (12:00 AM) every day // using serviceworker
 
             app.UseEndpoints(endpoints =>
             {

@@ -483,14 +483,14 @@ namespace Avalia.Urdal.API.Controllers
                 sObj.IsSupplier = true;
                 sObj.IsCustomer = false;
 
-                var supplierObj = await _customerServices.CreateAsync(sObj, false, createBuiliding);
+                var supplierObj = await _customerServices.CreateAsync(sObj, isFromImport: false, createBuiliding);
                 await AddCustomerHistory(supplierObj.Id, Constants.CUSTOMER_CREATED);
 
                 obj.IsSupplier = false;
                 obj.IsCustomer = true;
             }
 
-            var customerObj = await _customerServices.CreateAsync(obj, false, createBuiliding);
+            var customerObj = await _customerServices.CreateAsync(obj, isFromImport: false, createBuiliding);
             await AddCustomerHistory(customerObj.Id, Constants.CUSTOMER_CREATED);
             return customerObj;
         }

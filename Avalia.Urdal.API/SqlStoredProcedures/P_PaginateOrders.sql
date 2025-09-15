@@ -41,28 +41,33 @@ BEGIN
 
     SET NOCOUNT ON;
 
-	-- Step 1: Precompute order-to-equipment mapping into a temp table
+	-- Step 1: Precompute order-to-equipment mapping into a temp table (only when equipment filter is applied)
 	IF OBJECT_ID('tempdb..#OrderEquipmentTemp') IS NOT NULL DROP TABLE #OrderEquipmentTemp;
+	IF OBJECT_ID('tempdb..#EquipmentInfo') IS NOT NULL DROP TABLE #EquipmentInfo;
+	
+	CREATE TABLE #EquipmentInfo (EquipmentId INT, [Fabricate_Id] INT, [Model_Id] INT, [Fabricate_Name] varchar(250), [Model_Name] varchar(250), [Serial_Number] varchar(250));
+	CREATE TABLE #OrderEquipmentTemp (EquipmentId INT, Order_Id INT);
 
-	SELECT Order_Id, MIN(Equipment_Id) AS Equipment_Id
-		INTO #OrderEquipmentTemp
+	IF (@equipmentid != 0)
+	BEGIN
+		INSERT INTO #OrderEquipmentTemp (Order_Id, EquipmentId)
+		SELECT Order_Id, @equipmentid AS EquipmentId
 		FROM OrderEquipment
-	WHERE (@equipmentid = 0 OR Equipment_Id = @equipmentid)
-	GROUP BY Order_Id;
+		WHERE Equipment_Id = @equipmentid
+		GROUP BY Order_Id;
 
-	IF OBJECT_ID('tempdb..#OrdersWithSupplierInoviceCount') IS NOT NULL DROP TABLE #OrdersWithSupplierInoviceCount;
-	CREATE TABLE #OrdersWithSupplierInoviceCount(OrderId INT, [TotalCount] int);
-
-	INSERT INTO #OrdersWithSupplierInoviceCount (OrderId, TotalCount)
+		-- Include equipment details for the specific equipment being filtered
+		INSERT INTO #EquipmentInfo (EquipmentId, [Fabricate_Id], [Model_Id], [Fabricate_Name], [Model_Name], [Serial_Number])
 		SELECT 
-				OrderId, 
-				COUNT(*)  as TotalCount
-				FROM TripletexSupplierInvoice 
-				WHERE 
-				TripletexSupplierInvoice.IsImported = 0 
-				AND (TripletexSupplierInvoice.IsDeleted is null OR TripletexSupplierInvoice.IsDeleted = 0)
-				AND OrderId > 0
-				Group By TripletexSupplierInvoice.OrderId;
+			epv.EquipmentId,
+			epv.Fabricate_Id,
+			epv.Model_Id,
+			epv.Fabricate_Name,
+			epv.Model_Name,
+			epv.Serial_Number
+		FROM EquipmentPaginationView epv 
+		WHERE epv.EquipmentId = @equipmentid;
+	END
 
 
 	IF OBJECT_ID('tempdb..#CurrentUserOrdersWithParticipantInfo') IS NOT NULL DROP TABLE #CurrentUserOrdersWithParticipantInfo;
@@ -122,7 +127,7 @@ BEGIN
 			OrderPaginationView.EndDate,
 			OrderPaginationView.ProjectAddressId,
 			OrderPaginationView.ServiceContractId,
-			OrderPaginationView.UnInvoicedRowsCount,
+			OrderPaginationView.Total_UninvoicedRows_Count as UnInvoicedRowsCount,
 			OrderPaginationView.StartAt,
 			OrderPaginationView.EndAt,
             OrderPaginationView.Type_Id,
@@ -147,13 +152,13 @@ BEGIN
 			OrderPaginationView.ProjectAddress_Zip,
 			OrderPaginationView.ProjectAddress_Info,
 			
-			-- Include equipment details but it fetched on runtime
-			Equipment.Fabricate_Id AS Equipment_Fabricate_Id,
-			Equipment.Model_Id AS Equipment_Model_Id,
-			Equipment.Serial_Number AS Equipment_Serial_Number,
-			EF.Name As Equipment_Fabricate_Name,
-			EM.Name As Equipment_Model_Name,
-			Equipment.Id As Equipment_Id,
+			-- Include equipment details - show specific equipment when filtered, otherwise show first equipment from OrderPaginationView
+			CASE WHEN @equipmentid != 0 THEN EquipmentInfo.Fabricate_Id ELSE OrderPaginationView.Equipment_Fabricate_Id END AS Equipment_Fabricate_Id,
+			CASE WHEN @equipmentid != 0 THEN EquipmentInfo.Model_Id ELSE OrderPaginationView.Equipment_Model_Id END AS Equipment_Model_Id,
+			CASE WHEN @equipmentid != 0 THEN EquipmentInfo.EquipmentId ELSE OrderPaginationView.Equipment_Id END As Equipment_Id,
+			CASE WHEN @equipmentid != 0 THEN EquipmentInfo.Serial_Number ELSE OrderPaginationView.Equipment_Serial_Number END AS Equipment_Serial_Number,
+			CASE WHEN @equipmentid != 0 THEN EquipmentInfo.Fabricate_Name ELSE OrderPaginationView.Equipment_Fabricate_Name END As Equipment_Fabricate_Name,
+			CASE WHEN @equipmentid != 0 THEN EquipmentInfo.Model_Name ELSE OrderPaginationView.Equipment_Model_Name END As Equipment_Model_Name,
 
 			-- Calculate user-specific fields at runtime using @user_id parameter
 			ResponsibleStatus.UserId As ResponsibleStatus_UserId,
@@ -205,12 +210,10 @@ BEGIN
 			LEFT JOIN [Order] o ON o.Id = OrderPaginationView.OrderId
 
 			LEFT JOIN #OrderEquipmentTemp ON #OrderEquipmentTemp.Order_Id = OrderPaginationView.OrderId
-			LEFT JOIN Equipment ON Equipment.Id = #OrderEquipmentTemp.Equipment_Id
-			LEFT JOIN [dbo].EquipmentFabricate EF ON EF.Id = Equipment.Fabricate_Id
-			LEFT JOIN [dbo].EquipmentModel EM ON EM.Id = Equipment.Model_Id
+			LEFT JOIN #EquipmentInfo AS EquipmentInfo ON EquipmentInfo.EquipmentId = #OrderEquipmentTemp.EquipmentId
 
 				WHERE
-				(@equipmentid = 0 OR @equipmentid = Equipment.Id) -- equipment filter
+				(@equipmentid = 0 OR (@equipmentid != 0 AND #OrderEquipmentTemp.Order_Id IS NOT NULL)) -- equipment filter
 				AND (@customerid = 0 OR @customerid = OrderPaginationView.CustomerId) -- customer filter
 				AND (@customerwantservicecontract = 0 OR @customerwantservicecontract = OrderPaginationView.CustomerWantServiceContract)
 				AND (@citiesfilter = '''' OR EXISTS(SELECT 1 FROM Customer WHERE Customer.Id = OrderPaginationView.CustomerId AND Customer.City IN (SELECT value FROM OPENJSON(@citiesfilter)))) -- cities filter
@@ -226,7 +229,7 @@ BEGIN
 				AND (@status = '''' OR (OrderPaginationView.Status IN (SELECT value FROM OPENJSON(@status)))) -- type filter
 				AND (@havingSupplierInvoicesOnly = 0 or OrderPaginationView.NewSupplierInvoicesCount > 0)
 				AND (@bookingsentconfirmation = 0 OR EXISTS(SELECT 1 FROM OrderHistory WHERE OrderHistory.OrderId = OrderPaginationView.OrderId AND OrderHistory.Comments = ''SentConfirmation''))
-				AND (@showInvoicedStateWithUninvoicedLinesOnly = 0 OR (OrderPaginationView.Status = 5 AND OrderPaginationView.UnInvoicedRowsCount > 0 AND (OrderPaginationView.VismaBusiness_Id is null OR OrderPaginationView.VismaBusiness_Id = '''')))
+				AND (@showInvoicedStateWithUninvoicedLinesOnly = 0 OR (OrderPaginationView.Status = 5 AND OrderPaginationView.Total_UninvoicedRows_Count > 0 AND (OrderPaginationView.VismaBusiness_Id is null OR OrderPaginationView.VismaBusiness_Id = '''')))
 				AND ((@fromdate = ''1950-01-01 00:00:00'' AND @tilldate = ''9999-01-01 00:00:00'') OR (OrderPaginationView.StartDate >= CONVERT(DATETIME, @fromdate, 102) AND OrderPaginationView.StartDate <= CONVERT(DATETIME, @tilldate, 102))) -- date filter
 				AND (@zipfrom = 0 AND @zipto = 0 OR (
 					(@zipfrom = 0 AND @zipto = 0) 
@@ -247,9 +250,9 @@ BEGIN
 					OR OrderPaginationView.Heading LIKE ''%''+@search+''%''
 					OR OrderPaginationView.Standard LIKE ''%''+@search+''%''
 					OR OrderPaginationView.ResponsibleName LIKE ''%''+@search+''%''
-					OR Equipment.Serial_Number LIKE ''%''+@search+''%''
-					OR EF.Name LIKE ''%''+@search+''%''
-					OR EM.Name LIKE ''%''+@search+''%''
+					OR (CASE WHEN @equipmentid != 0 THEN EquipmentInfo.Serial_Number ELSE OrderPaginationView.Equipment_Serial_Number END) LIKE ''%''+@search+''%''
+					OR (CASE WHEN @equipmentid != 0 THEN EquipmentInfo.Fabricate_Name ELSE OrderPaginationView.Equipment_Fabricate_Name END) LIKE ''%''+@search+''%''
+					OR (CASE WHEN @equipmentid != 0 THEN EquipmentInfo.Model_Name ELSE OrderPaginationView.Equipment_Model_Name END) LIKE ''%''+@search+''%''
 					OR OrderPaginationView.ProjectLead_Name LIKE ''%''+@search+''%''
 					OR OrderPaginationView.Type LIKE ''%''+@search+''%''
 					OR OrderPaginationView.Your_Reference LIKE ''%''+@search+''%''
@@ -317,4 +320,4 @@ BEGIN
 
 	EXEC sp_recompile P_PaginateOrders
 
-END
+END;

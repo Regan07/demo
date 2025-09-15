@@ -52,6 +52,8 @@ namespace Avalia.Urdal.API.Services
         // Documentation link
         // https://boligmappa.stoplight.io/docs/proff-api/44bc01dcfdf34-get-all-plants
 
+        // https://boligmappa.stoplight.io/docs/professional-apis/024df6b0fbe78-post-create-plant
+
         private async Task<BoligmappaConfiguration> getBoligmappaConfiguration()
         {
             var config = await _boligmappaConfigRepository.GetSingle(x => x.Id != 0);

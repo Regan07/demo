@@ -2192,6 +2192,7 @@ namespace Avalia.Urdal.API.Services
             headerString = headerString.Replace("{{lang_theirRef}}", TranslationHelper.GetTextByTranslationKey("message.norflo.theirRef", lang, translations));
             headerString = headerString.Replace("{{lang_ourReference}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.ourRef", lang, translations));
             headerString = headerString.Replace("{{lang_confirmationReport_deliveryTerms}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.deliveryTerms", lang, translations));
+            headerString = headerString.Replace("{{lang_norflo_otherRef}}", TranslationHelper.GetTextByTranslationKey("message.norflo.otherRef", lang, translations));
             headerString = headerString.Replace("{{lang_norflo_projectId}}", TranslationHelper.GetTextByTranslationKey("message.norflo.projectId", lang, translations));
 
             // Replace company/settings data
@@ -2287,7 +2288,7 @@ namespace Avalia.Urdal.API.Services
             headerString = headerString.Replace("{{payload_delivery_address_country}}", deliveryAddress?.Country ?? "");
 
             // Offer data placeholders
-            headerString = headerString.Replace("{{payload_comments}}", offer?.Description ?? "");
+            headerString = headerString.Replace("{{payload_comments}}", offer?.Comments ?? "");
             headerString = headerString.Replace("{{payload_offer_deliveryterm}}", offer?.DeliveryTerm ?? "");
             headerString = headerString.Replace("{{payload_offer_number}}", offer?.Number?.ToString() ?? "");
             headerString = headerString.Replace("{{payload_offer_startdate}}", offer?.StartDate?.ToString("dd.MM.yyyy") ?? "");
