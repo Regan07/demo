@@ -18,5 +18,6 @@ namespace Avalia.Urdal.BLL.Models
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal ExchangeRate { get; set; }
+        public DateTime? NorgesBankLastUpdatedDate { get; set; }
     }
 }

@@ -32,6 +32,7 @@ namespace Avalia.Urdal.BLL.Models
     {
         public string scheme { get; set; }
         public string value { get; set; }
+        public bool isoffline { get; set; } = false; // Default value set to false
     }
 
     public class PeppolLookupModel

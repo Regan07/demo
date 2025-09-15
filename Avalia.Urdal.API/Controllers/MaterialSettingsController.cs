@@ -1,4 +1,5 @@
 ﻿using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.BLL.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
@@ -19,23 +20,23 @@ namespace Avalia.Urdal.API.Controllers
     [ApiController]
     public class MaterialSettingsController : Controller
     {
-        private readonly IDBRepository<MaterialSetting> _commonManipulations;
-        public MaterialSettingsController(IDBRepository<MaterialSetting> commonManipulations)
+        private readonly IMaterialSettingServices _materialSettingServices;
+        public MaterialSettingsController(IMaterialSettingServices materialSettingServices)
         {
-            _commonManipulations = commonManipulations;
+            _materialSettingServices = materialSettingServices;
         }
 
         [HttpGet]
         public async Task<ActionResult<List<MaterialSetting>>> Get()
         {
-            var result = await _commonManipulations.GetAll();
-            return result.OrderBy(x => x.Name).ToList();
+            var result = await _materialSettingServices.GetAll();
+            return result.ToList();
         }
 
         [HttpGet("{id}")]
         public async Task<ActionResult<MaterialSetting>> Get(int id)
         {
-            var obj = await _commonManipulations.GetSingle(x => x.Id == id);
+            var obj = await _materialSettingServices.GetById(id);
             if (obj != null)
             {
                 return obj;
@@ -59,17 +60,17 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         public async Task<ActionResult<MaterialSetting>> Post(MaterialSetting obj)
         {
-            var newObj = await _commonManipulations.Add(obj);
+            var newObj = await _materialSettingServices.Add(obj);
             return newObj;
         }
 
         [HttpPut("{id}")]
         public async Task<ActionResult<MaterialSetting>> Put(int id, [FromBody] Dictionary<string, object> parameters)
         {
-            var obj = await _commonManipulations.GetSingle(x => x.Id == id);
+            var obj = await _materialSettingServices.GetById(id);
             if (obj != null)
             {
-                var newObj = await _commonManipulations.Update(obj, parameters);
+                var newObj = await _materialSettingServices.Update(obj, parameters);
                 return newObj;
             }
             else
@@ -81,10 +82,10 @@ namespace Avalia.Urdal.API.Controllers
         [HttpDelete("{id}")]
         public async Task<ActionResult<bool>> Delete(int id)
         {
-            var obj = await _commonManipulations.GetSingle(x => x.Id == id);
+            var obj = await _materialSettingServices.GetById(id);
             if (obj != null)
             {
-                return await _commonManipulations.Delete(obj);
+                return await _materialSettingServices.Delete(obj);
             }
             else
             {
@@ -98,7 +99,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             if (ids != null && ids.ids != null)
             {
-                return await _commonManipulations.DeleteMultiple(x => ids.ids.Contains(x.Id));
+                return await _materialSettingServices.DeleteMultiple(ids);
             }
             else
             {

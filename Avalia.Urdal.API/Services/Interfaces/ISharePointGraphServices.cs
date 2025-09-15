@@ -15,6 +15,8 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<List<SharePointFolder>> GetChildrenFolders(string id);
         Task<List<SharePointDocument>> GetDocumentsFromAllFolderLayers(string parentId, List<SharePointDocument> sharePointDocuments);
         Task<SharePointMultiFolderItems> GetMultiFoldersItems(string id, List<string> childrenIds, string sortColumn = "Name", string sortOrder = "ASC", bool fromCustomerPortal = false);
+
+        Task<List<SharePointFolderItems>> GetMultipleFoldersItems(List<string> folderIds, string sortColumn = "Name", string sortOrder = "ASC", bool fromCustomerPortal = false);
         Task<SharePointFolder> CreateFolder(string parent_id, string name);
         Task CopyFile(string sourceFileId, string destFolderId, bool isReplace = false);
         Task MoveFolder(string sourceFileId, string destFolderId);
@@ -36,6 +38,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<List<SharePointDocumentVersion>> GetDocumentVersions(string id);
         Task<string> DownloadFile(string id, string downloadDir = null, string fileNamePrefix = null);
         Task<Stream> DownloadFile_GetStream(string id, string downloadPath = null);
+        Task<Stream> FileToStream(string id);
         Task<SharePointDocument> UploadFileVersion(string document_id, string filePath,
              Dictionary<string, object> properties
              );
@@ -65,5 +68,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
 
         // 
         Task SynchronizeFolders(string sourceFolderId, string targetFolderId);
+        string GetAttachmentsTempLocation();
     }
 }

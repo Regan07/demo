@@ -1,22 +1,27 @@
-﻿using Avalia.Urdal.BLL.Models;
+﻿using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.BLL.Models;
+using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.AdminModels;
+using Avalia.Urdal.DAL.DBBackgroundActions;
+using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
+using NLog.Targets;
+using ProcessDrive.Libs.PDOData;
 using System;
 using System.Collections.Generic;
+using System.IO;
+using System.Linq;
 using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
+using System.Net.Mime;
 using System.Text;
 using System.Threading.Tasks;
 using System.Web;
-using System.IO;
-using NLog.Targets;
-using Avalia.Urdal.API.Helpers;
-using System.Linq;
-using System.Net.Mime;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -24,6 +29,10 @@ namespace Avalia.Urdal.API.Services
     {
         private readonly IAdminDBRepository<VismaSignApiConfiguration> _vismaSignApiConfigurationRepository;
         private readonly IDBRepository<VismaSignConfiguration> _vismaSignConfigurationRepository;
+
+        private readonly IConfiguration _configuration;
+        private readonly IConnectionStringProvider _connectionStringProvider;
+        private readonly IDBBackgroundActionsManager _backgroundActionsManager;
 
 
         public VismaSignServices(IAdminDBRepository<VismaSignApiConfiguration> vismaSignApiConfigurationRepository,
@@ -33,7 +42,25 @@ namespace Avalia.Urdal.API.Services
             _vismaSignConfigurationRepository = vismaSignConfigurationRepository;
         }
 
-        
+        public VismaSignServices(IConfiguration configuration,
+                                IConnectionStringProvider connectionStringProvider,
+                                IDBBackgroundActionsManager backgroundActionsManager, Tenant tenant)
+        {
+            _configuration = configuration;
+            _connectionStringProvider = connectionStringProvider;
+            _backgroundActionsManager = backgroundActionsManager;
+
+            _vismaSignApiConfigurationRepository = new AdminDBRepository<VismaSignApiConfiguration>(configuration);
+            _vismaSignConfigurationRepository = new DBRepository<VismaSignConfiguration>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
+        }
+
+        private async Task<Tenant> getTenantByDbName(string dbName)
+        {
+            IAdminDBRepository<Tenant> adminDBRepository = new AdminDBRepository<Tenant>(_configuration);
+            var tenantObj = await adminDBRepository.GetSingle(x => x.DBName.ToLower().Trim() == dbName.ToLower().Trim());
+            return tenantObj;
+        }
+
 
         // Documentation Link
         // https://sign.visma.net/api/docs/v1/partners/

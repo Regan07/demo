@@ -1,4 +1,5 @@
 ﻿using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.BLL.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
@@ -19,23 +20,22 @@ namespace Avalia.Urdal.API.Controllers
     [ApiController]
     public class PaymentMethodBankDetailController : ControllerBase
     {
-        private readonly IDBRepository<PaymentMethodBankDetail> _commonManipulations;
-        public PaymentMethodBankDetailController(IDBRepository<PaymentMethodBankDetail> commonManipulations)
+        private readonly IPaymentMethodBankDetailServices _paymentMethodBankDetailServices;
+        public PaymentMethodBankDetailController(IPaymentMethodBankDetailServices paymentMethodBankDetailServices)
         {
-            _commonManipulations = commonManipulations;
+            _paymentMethodBankDetailServices = paymentMethodBankDetailServices;
         }
 
         [HttpGet]
         public async Task<IEnumerable<PaymentMethodBankDetail>> Get()
         {
-            var result = await _commonManipulations.GetAll();
-            return result.OrderBy(x => x.PaymentMethod1Id);
+            return await _paymentMethodBankDetailServices.GetAll();
         }
 
         [HttpGet("{id}")]
         public async Task<ActionResult<PaymentMethodBankDetail>> Get(int id)
         {
-            var obj = await _commonManipulations.GetById(id);
+            var obj = await _paymentMethodBankDetailServices.GetById(id);
             if (obj != null)
             {
                 return obj;
@@ -59,17 +59,17 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         public async Task<ActionResult<PaymentMethodBankDetail>> Post(PaymentMethodBankDetail obj)
         {
-            var newObj = await _commonManipulations.Add(obj);
+            var newObj = await _paymentMethodBankDetailServices.Add(obj);
             return newObj;
         }
 
         [HttpPut("{id}")]
         public async Task<ActionResult<PaymentMethodBankDetail>> Put(int id, [FromBody] Dictionary<string, object> parameters)
         {
-            var obj = await _commonManipulations.GetById(id);
+            var obj = await _paymentMethodBankDetailServices.GetById(id);
             if (obj != null)
             {
-                var newObj = await _commonManipulations.Update(obj, parameters);
+                var newObj = await _paymentMethodBankDetailServices.Update(obj, parameters);
                 return newObj;
             }
             else
@@ -81,15 +81,8 @@ namespace Avalia.Urdal.API.Controllers
         [HttpDelete("{id}")]
         public async Task<ActionResult<bool>> Delete(int id)
         {
-            var obj = await _commonManipulations.GetById(id);
-            if (obj != null)
-            {
-                return await _commonManipulations.Delete(obj);
-            }
-            else
-            {
-                return NotFound();
-            }
+            var result = await _paymentMethodBankDetailServices.Delete(id);
+            return result;
         }
 
         [HttpDelete]
@@ -98,7 +91,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             if (ids != null && ids.ids != null)
             {
-                return await _commonManipulations.DeleteMultiple(x => ids.ids.Contains(x.Id));
+                return await _paymentMethodBankDetailServices.DeleteMultiple(ids);
             }
             else
             {

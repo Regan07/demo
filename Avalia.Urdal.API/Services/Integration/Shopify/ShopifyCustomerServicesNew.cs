@@ -60,7 +60,8 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
                         {
                             await createOrUpdateCustomerOnShopifyFromContact(customerPriorityName, getAllContacts[i], getAllAddresses.ToList());
                         }
-                    } else
+                    }
+                    else
                     {
                         // No contact found should inform the user!
                     }
@@ -259,7 +260,7 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
                         address1 = a.Address1,
                         address2 = a.Address2,
                         city = a.City,
-                        country = a.Country,
+                        country = CountryHelper.GetShopifyCountryName(a.Country),
                         zip = a.PostCode
                     }).ToList()
                 };
@@ -300,27 +301,39 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
                 var result = new ShopifyCustomerCreateResult();
                 var response = await _shopifyHelperServices.SendGraphQLRequestAsync(jsonPayload);
 
+                var errorList = new List<string>();
+
                 if (response.errors != null)
                 {
                     foreach (var error in response.errors)
                     {
-                        result.Errors.Add(error.Message);
+                        var errorMessage = error.Message?.ToString() ?? error.ToString();
+                        if (!errorList.Contains(errorMessage))
+                        {
+                            errorList.Add(errorMessage);
+                        }
                     }
                 }
                 else if (!isUpdate && response.data.customerCreate.userErrors.Count > 0)
                 {
                     foreach (var error in response.data.customerCreate.userErrors)
                     {
-                        var errorMessage = $"{error.message}";
-                        result.Errors.Add(errorMessage);
+                        var errorMessage = error.message?.ToString() ?? "";
+                        if (!string.IsNullOrEmpty(errorMessage) && !errorList.Contains(errorMessage))
+                        {
+                            errorList.Add(errorMessage);
+                        }
                     }
                 }
                 else if (isUpdate && response.data.customerUpdate.userErrors.Count > 0)
                 {
                     foreach (var error in response.data.customerUpdate.userErrors)
                     {
-                        var errorMessage = $"{error.message}";
-                        result.Errors.Add(errorMessage);
+                        var errorMessage = error.message?.ToString() ?? "";
+                        if (!string.IsNullOrEmpty(errorMessage) && !errorList.Contains(errorMessage))
+                        {
+                            errorList.Add(errorMessage);
+                        }
                     }
                 }
                 else
@@ -328,10 +341,13 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
                     string id = isUpdate ? response.data.customerUpdate.customer.id : response.data.customerCreate.customer.id;
                     result.ShopifyId = _shopifyHelperServices.ExtractShopifyId(id);
                 }
+
+                result.Errors.AddRange(errorList);
+
                 if (inputDto.ShopifyId > 0) result.ShopifyId = inputDto.ShopifyId;
 
                 return result;
-            } 
+            }
             catch (Exception ex)
             {
                 Console.WriteLine($"Error creating/updating Shopify customer: {ex.Message}");
@@ -341,18 +357,18 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
 
         private object MergeWithId(object baseObj, string id)
         {
-            var baseDict = baseObj.GetType()
-                .GetProperties()
-                .ToDictionary(p => p.Name, p => p.GetValue(baseObj));
-
-            baseDict["id"] = id;
+            var type = baseObj.GetType();
+            var props = Avalia.Urdal.DAL.Infrastructure.TypeMetadataCache.GetProperties(type);
 
             var expando = new System.Dynamic.ExpandoObject();
             var expandoDict = (IDictionary<string, object>)expando;
 
-            foreach (var kv in baseDict)
-                expandoDict[kv.Key] = kv.Value;
+            foreach (var p in props)
+            {
+                expandoDict[p.Name] = p.GetValue(baseObj);
+            }
 
+            expandoDict["id"] = id;
             return expando;
         }
 

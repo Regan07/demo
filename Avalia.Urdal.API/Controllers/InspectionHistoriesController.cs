@@ -98,12 +98,64 @@ namespace Avalia.Urdal.API.Controllers
                 string tempDir = CommonHelper.GetTempFolderPath();
                 string pdfPath = Path.Combine(tempDir, pdf_file_name);
                 if(System.IO.File.Exists(pdfPath))
-                { 
+                {
                     await syncForIntegrationService.SyncInspectionToDigiQuip(inspectionHistory.Id, inspectionObj, pdfPath, tenantDomain);
                 }
             }
-                
             return true;
+        }
+
+        [HttpGet]
+        [Route("download_latest/{inspection_id}")]
+        public async Task<ActionResult<string>> DownloadLatestInspectionHistory(
+            [FromServices] IDocumentManagementServices documentManagementServices,
+            int inspection_id)
+        {
+            try
+            {
+                var inspectionObj = await _inspectionRepository.GetById(inspection_id);
+                if (inspectionObj == null)
+                {
+                    return String.Empty;
+                }
+                if (inspectionObj.isFinalized == false)
+                {
+                    return String.Empty;
+                }
+                // Get the latest inspection history for the given inspection ID
+                var inspectionHistories = await _inspectionHistoriesRepository.GetMultipleWithProjection<DTO_InspectionSimplifiedModel>(x => x.Inspection_Id == inspection_id);
+
+                var latestInspectionHistory = inspectionHistories.OrderByDescending(x => x.Id).FirstOrDefault();
+
+                if (latestInspectionHistory == null)
+                {
+                    return String.Empty;
+                }
+
+                // Check if either SharePointId or AzurePath exists
+                if (string.IsNullOrEmpty(latestInspectionHistory.SharePointId) && string.IsNullOrEmpty(latestInspectionHistory.AzurePath))
+                {
+                    return String.Empty;
+                }
+
+                // Get temp directory
+                string tempDir = CommonHelper.GetTempFolderPath();
+
+                // Download the file using DocumentManagementServices
+                string downloadedFilePath = await documentManagementServices.DownloadFile(latestInspectionHistory.SharePointId, latestInspectionHistory.AzurePath, tempDir);
+
+                if (string.IsNullOrEmpty(downloadedFilePath) || !System.IO.File.Exists(downloadedFilePath))
+                {
+                    return String.Empty;
+                }
+
+                // Return just the filename
+                return Ok(Path.GetFileName(downloadedFilePath));
+            }
+            catch (Exception ex)
+            {
+                return String.Empty;
+            }
         }
     }
 }

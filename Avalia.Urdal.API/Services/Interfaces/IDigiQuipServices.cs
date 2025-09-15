@@ -12,5 +12,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<Inspection> CreateActionAndActionDocument(string domain, int inspectionHistoryId, Inspection inspection, string filePath);
         Task<List<DigiQuipAssetWithAssetType>> FindAssetsBySerialNumber(string serialNumber, string fabricate, string model);
         Task<DigiQuipIdentifierWithExternalContent> GetIdentifier(string accessToken, string identityValue, string qrCodeSource);
+        Task<DigiQuipAssetWithIdentifiers> GetAsset(string assetId);
     }
 }
