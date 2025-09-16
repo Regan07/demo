@@ -1540,7 +1540,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPut("{id}")]
         public async Task<ActionResult<EquipmentViewWithBuilding>> Put(
-            [FromServices] IModuleFolderServices sharePointFolderServices,
+            [FromServices] IModuleFolderServices moduleFolderServices,
             [FromServices] IDBRepository<User> userRepository,
             [FromServices] IDBRepository<CustomerBuilding> customerBuildingRepository,
             [FromServices] IEquipmentReportServices equipmentReportServices,
@@ -1549,6 +1549,7 @@ namespace Avalia.Urdal.API.Controllers
             var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
+                var oldAzurePath = obj.AzureSharePath ?? string.Empty;
                 var pnrExistsOnAnother = await CheckPnrExistsOnAnotherEquipment(id, parameters.Pnr);
                 if (pnrExistsOnAnother)
                 {
@@ -1592,8 +1593,10 @@ namespace Avalia.Urdal.API.Controllers
 
                 newObj.UpdatedBy = _authServices.GetUserId();
                 //sync to sharepoint
-                newObj = await sharePointFolderServices.SyncEquipmentFolder(newObj);
+                newObj = await moduleFolderServices.SyncEquipmentFolder(newObj);
                 newObj = await _dBRepository.Update(newObj);
+
+                var newAzurePath = newObj.AzureSharePath ?? string.Empty;
 
                 //sync to ERP
                 await _equipmentHangfireServices.SyncEquipmentsToErp(_authServices.GetDbName(), new List<int> { newObj.Id });
@@ -1602,6 +1605,12 @@ namespace Avalia.Urdal.API.Controllers
 
                 //add history
                 await addHistory(newObj);
+
+                //if azure path changed, then sync the inspection and document paths
+                if (oldAzurePath != newAzurePath)
+                {
+                    await moduleFolderServices.SyncEquipmentRelatedInspectionAndDocumentsPaths(newObj.Id);
+                }
 
                 EquipmentViewWithBuilding model = new EquipmentViewWithBuilding();
                 model = _mapper.Map<EquipmentViewWithBuilding>(newObj);

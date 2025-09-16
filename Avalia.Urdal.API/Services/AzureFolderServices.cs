@@ -1,11 +1,12 @@
 ﻿using AutoMapper;
 using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Microsoft.IdentityModel.Tokens;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
@@ -636,12 +637,6 @@ namespace Avalia.Urdal.API.Services
             
             obj.AzureSharePath = sPFolder.Path;
 
-            // Update all related inspection folder paths if equipment folder changed
-            if (equipmentFolderChanged)
-            {
-                await UpdateRelatedInspectionAndDocumentsPaths(obj.Id, obj.AzureSharePath, setting);
-            }
-
             return obj;
         }
 
@@ -649,16 +644,19 @@ namespace Avalia.Urdal.API.Services
         /// Updates all inspection folder paths for a given equipment when equipment folder changes
         /// </summary>
         /// <param name="equipmentId">The ID of the equipment whose inspections need to be updated</param>
-        private async Task UpdateRelatedInspectionAndDocumentsPaths(int equipmentId, string equipmentAzurePath, AzureStorageSettingViewModel setting)
+        public async Task UpdateRelatedInspectionAndDocumentsPaths(int equipmentId)
         {
             try
             {
-                if (string.IsNullOrEmpty(equipmentAzurePath)) return;
+                var equipmentObj = await _equipmentRepo.GetById(equipmentId);
+                if (string.IsNullOrEmpty(equipmentObj.AzureSharePath)) return;
 
                 // Get all inspections for this equipment
                 var relatedInspections = await _inspectionRepository.GetMultiple(x => x.EquipmentId == equipmentId);
                 if (relatedInspections != null && relatedInspections.Any())
                 {
+                    var setting = await getSetting();
+
                     foreach (var inspection in relatedInspections)
                     {
                         // Store the old inspection path before updating
@@ -667,7 +665,7 @@ namespace Avalia.Urdal.API.Services
                         // Re-sync each inspection folder to update its path based on the new equipment path
                         string name = ModuleFolderNamingHelper.GetInspectionFolderName(inspection);
 
-                        var moduleFolder = await _azureStorageServices.FindOrCreateFolder(equipmentAzurePath, setting.SharePointFolderNames.InspectionFolder, null);
+                        var moduleFolder = await _azureStorageServices.FindOrCreateFolder(equipmentObj.AzureSharePath, setting.SharePointFolderNames.InspectionFolder, null);
                         var moduleFolderPath = moduleFolder.Path;
                         string oldName = getOldNameIfItIsDifferent(inspection.AzureSharePath, name);
 
@@ -688,13 +686,13 @@ namespace Avalia.Urdal.API.Services
                             {
                                 foreach (var history in inspectionHistories)
                                 {
-                                    // Check if the history's Azure path starts with the old inspection path
-                                    if (history.AzurePath.StartsWith(oldInspectionPath, StringComparison.OrdinalIgnoreCase))
-                                    {
-                                        // Replace the old path with the new path
-                                        string updatedPath = history.AzurePath.Replace(oldInspectionPath, newInspectionPath, StringComparison.OrdinalIgnoreCase);
-                                        history.AzurePath = updatedPath;
+                                    var fileName = Path.GetFileName(history.AzurePath);
+                                    var newPath = $"{inspection.AzureSharePath}/{Constants.INSPECTION_HISTORY}/{fileName}";
+                                    var currentPdfPath = await _azureStorageServices.CheckFileExists(inspection.AzureSharePath, fileName);
 
+                                    if (!string.IsNullOrEmpty(currentPdfPath))
+                                    {
+                                        history.AzurePath = newPath;
                                         await _inspectionHistoryRepository.Update(history);
                                     }
                                 }
