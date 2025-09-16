@@ -179,6 +179,33 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
+        public async Task<string> CheckFileExists(string path, string fileName)
+        {
+            try
+            {
+                var setting = await getSetting();
+
+                if (string.IsNullOrEmpty(path))
+                {
+                    path = string.Empty;
+                }
+
+                ShareDirectoryClient shareDirectoryClient = new ShareDirectoryClient(setting.ConnectionString, setting.ShareName, path);
+                ShareFileClient file = shareDirectoryClient.GetFileClient(fileName);
+
+                if (file != null && !string.IsNullOrEmpty(file.Path))
+                {
+                    return file.Path;
+                }
+            }
+            catch
+            {
+                //
+            }
+            return null;
+        }
+
+
         private void CreateDirectoriesIfNotExist(AzureStorageSettingViewModel setting, string destPath)
         {
             try
