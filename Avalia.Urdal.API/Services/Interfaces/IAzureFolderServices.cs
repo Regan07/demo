@@ -25,7 +25,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<User> SyncEmployeeFolder(User obj);
         Task<Project> SyncProjectFolder(Project obj);
         Task<Offer> SyncOfferFolder(Offer obj);
-        Task<Inspection> SyncInspectionFolder(Inspection obj);
+        Task<Inspection> SyncInspectionFolder(Inspection obj, bool dontSyncEquipmetFolder = false);
         Task<Product> SyncProductFolder(Product obj);
         Task<string> FindHseBaseFolderId();
         Task<string> FindDocumentTemplateFolderId();

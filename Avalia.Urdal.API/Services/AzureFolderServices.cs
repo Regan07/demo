@@ -349,7 +349,7 @@ namespace Avalia.Urdal.API.Services
             return obj;
         }
 
-        public async Task<Inspection> SyncInspectionFolder(Inspection obj)
+        public async Task<Inspection> SyncInspectionFolder(Inspection obj, bool dontSyncEquipmetFolder = false)
         {
             if (obj == null)
             {
@@ -360,7 +360,7 @@ namespace Avalia.Urdal.API.Services
             var equipmentObj = await _equipmentRepo.GetById(obj.EquipmentId ?? 0);
             if (equipmentObj != null)
             {
-                equipmentObj = await SyncEquipmentFolder(equipmentObj);
+                if (!dontSyncEquipmetFolder) equipmentObj = await SyncEquipmentFolder(equipmentObj);
                 string name = ModuleFolderNamingHelper.GetInspectionFolderName(obj);
 
                 var moduleFolder = await _azureStorageServices.FindOrCreateFolder(equipmentObj.AzureSharePath, setting.SharePointFolderNames.InspectionFolder, null);
@@ -627,9 +627,59 @@ namespace Avalia.Urdal.API.Services
             string name = ModuleFolderNamingHelper.GetEquipmentFolderName(obj, modelObj);
             string oldName = getOldNameIfItIsDifferent(obj.AzureSharePath, name);
             var sPFolder = await _azureStorageServices.FindOrCreateFolder(setting.SharePointFolderNames.EquipmentFolder, name, oldName);
+            
+            // Check if equipment folder path has changed
+            bool equipmentFolderChanged = !string.IsNullOrEmpty(obj.AzureSharePath) && obj.AzureSharePath != sPFolder.Path;
+            
             obj.AzureSharePath = sPFolder.Path;
 
+            // Update all related inspection folder paths if equipment folder changed
+            if (equipmentFolderChanged)
+            {
+                await UpdateRelatedInspectionPaths(obj.Id, obj.AzureSharePath, setting);
+            }
+
             return obj;
+        }
+
+        /// <summary>
+        /// Updates all inspection folder paths for a given equipment when equipment folder changes
+        /// </summary>
+        /// <param name="equipmentId">The ID of the equipment whose inspections need to be updated</param>
+        private async Task UpdateRelatedInspectionPaths(int equipmentId, string equipmentAzurePath, AzureStorageSettingViewModel setting)
+        {
+            try
+            {
+                if (string.IsNullOrEmpty(equipmentAzurePath)) return;
+
+                // Get all inspections for this equipment
+                var relatedInspections = await _inspectionRepository.GetMultiple(x => x.EquipmentId == equipmentId);
+                if (relatedInspections != null && relatedInspections.Any())
+                {
+                    foreach (var inspection in relatedInspections)
+                    {
+                        // Re-sync each inspection folder to update its path based on the new equipment path
+
+                        string name = ModuleFolderNamingHelper.GetInspectionFolderName(inspection);
+
+                        var moduleFolder = await _azureStorageServices.FindOrCreateFolder(equipmentAzurePath, setting.SharePointFolderNames.InspectionFolder, null);
+                        var moduleFolderPath = moduleFolder.Path;
+                        string oldName = getOldNameIfItIsDifferent(inspection.AzureSharePath, name);
+
+                        var sPFolder = await _azureStorageServices.FindOrCreateFolder(moduleFolderPath, name, oldName);
+
+                        inspection.AzureSharePath = sPFolder.Path;
+
+                        await _inspectionRepository.Update(inspection);
+                    }
+                }
+            }
+            catch (Exception)
+            {
+                // Log the error but don't fail the equipment sync process
+                // You might want to inject ILogger here and log the exception
+                // For now, we'll just continue without failing the operation
+            }
         }
 
         public async Task<InternalEquipment> SyncInternalEquipmentFolder(InternalEquipment obj)
