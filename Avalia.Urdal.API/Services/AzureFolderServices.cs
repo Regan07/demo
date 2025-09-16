@@ -38,6 +38,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Lead> _leadRepository;
         private readonly IDBRepository<WarehouseOrder> _warehouseOrderRepository;
         private readonly IDBRepository<Inspection> _inspectionRepository;
+        private readonly IDBRepository<InspectionHistory> _inspectionHistoryRepository;
         private readonly IDBRepository<EnabledIntegration> _enabledIntegrationsRepository;
         private readonly IDBRepository<ServiceContract> _serviceContractRepository;
         private readonly IMapper _mapper;
@@ -63,6 +64,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Product> productsRepository,
             IDBRepository<WarehouseOrder> warehouseOrderRepository,
             IDBRepository<Inspection> inspectionRepository,
+            IDBRepository<InspectionHistory> inspectionHistoryRepository,
             IDBRepository<EnabledIntegration> enabledIntegrationsRepository,
             IDBRepository<ServiceContract> serviceContractRepository,
             IMapper mapper
@@ -89,6 +91,7 @@ namespace Avalia.Urdal.API.Services
             _productsRepository = productsRepository;
             _warehouseOrderRepository = warehouseOrderRepository;
             _inspectionRepository = inspectionRepository;
+            _inspectionHistoryRepository = inspectionHistoryRepository;
             _enabledIntegrationsRepository = enabledIntegrationsRepository;
             _serviceContractRepository = serviceContractRepository;
             _mapper = mapper;
@@ -636,7 +639,7 @@ namespace Avalia.Urdal.API.Services
             // Update all related inspection folder paths if equipment folder changed
             if (equipmentFolderChanged)
             {
-                await UpdateRelatedInspectionPaths(obj.Id, obj.AzureSharePath, setting);
+                await UpdateRelatedInspectionAndDocumentsPaths(obj.Id, obj.AzureSharePath, setting);
             }
 
             return obj;
@@ -646,7 +649,7 @@ namespace Avalia.Urdal.API.Services
         /// Updates all inspection folder paths for a given equipment when equipment folder changes
         /// </summary>
         /// <param name="equipmentId">The ID of the equipment whose inspections need to be updated</param>
-        private async Task UpdateRelatedInspectionPaths(int equipmentId, string equipmentAzurePath, AzureStorageSettingViewModel setting)
+        private async Task UpdateRelatedInspectionAndDocumentsPaths(int equipmentId, string equipmentAzurePath, AzureStorageSettingViewModel setting)
         {
             try
             {
@@ -658,8 +661,10 @@ namespace Avalia.Urdal.API.Services
                 {
                     foreach (var inspection in relatedInspections)
                     {
-                        // Re-sync each inspection folder to update its path based on the new equipment path
+                        // Store the old inspection path before updating
+                        string oldInspectionPath = inspection.AzureSharePath;
 
+                        // Re-sync each inspection folder to update its path based on the new equipment path
                         string name = ModuleFolderNamingHelper.GetInspectionFolderName(inspection);
 
                         var moduleFolder = await _azureStorageServices.FindOrCreateFolder(equipmentAzurePath, setting.SharePointFolderNames.InspectionFolder, null);
@@ -671,6 +676,30 @@ namespace Avalia.Urdal.API.Services
                         inspection.AzureSharePath = sPFolder.Path;
 
                         await _inspectionRepository.Update(inspection);
+
+                        // Update inspection history paths if the inspection path changed
+                        var newInspectionPath = inspection.AzureSharePath;
+                        if (!string.IsNullOrEmpty(oldInspectionPath) && oldInspectionPath != inspection.AzureSharePath)
+                        {
+                            // Get all inspection histories for this inspection that have Azure paths
+                            var inspectionHistories = await _inspectionHistoryRepository.GetMultiple(x => x.Inspection_Id == inspection.Id && !string.IsNullOrEmpty(x.AzurePath));
+
+                            if (inspectionHistories != null && inspectionHistories.Any())
+                            {
+                                foreach (var history in inspectionHistories)
+                                {
+                                    // Check if the history's Azure path starts with the old inspection path
+                                    if (history.AzurePath.StartsWith(oldInspectionPath, StringComparison.OrdinalIgnoreCase))
+                                    {
+                                        // Replace the old path with the new path
+                                        string updatedPath = history.AzurePath.Replace(oldInspectionPath, newInspectionPath, StringComparison.OrdinalIgnoreCase);
+                                        history.AzurePath = updatedPath;
+
+                                        await _inspectionHistoryRepository.Update(history);
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }
