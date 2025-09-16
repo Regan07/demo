@@ -1541,6 +1541,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPut("{id}")]
         public async Task<ActionResult<EquipmentViewWithBuilding>> Put(
             [FromServices] IModuleFolderServices moduleFolderServices,
+            [FromServices] IDocumentManagementServices documentManagementServices,
             [FromServices] IDBRepository<User> userRepository,
             [FromServices] IDBRepository<CustomerBuilding> customerBuildingRepository,
             [FromServices] IEquipmentReportServices equipmentReportServices,
@@ -1609,6 +1610,9 @@ namespace Avalia.Urdal.API.Controllers
                 //if azure path changed, then sync the inspection and document paths
                 if (oldAzurePath != newAzurePath)
                 {
+                    // have to implement
+                    await documentManagementServices.CopyFolder(string.Empty, string.Empty, oldAzurePath, newAzurePath);
+
                     await moduleFolderServices.SyncEquipmentRelatedInspectionAndDocumentsPaths(newObj.Id);
                 }
 
