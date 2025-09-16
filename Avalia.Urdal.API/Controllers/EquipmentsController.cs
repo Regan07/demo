@@ -1607,14 +1607,29 @@ namespace Avalia.Urdal.API.Controllers
                 //add history
                 await addHistory(newObj);
 
-                //if azure path changed, then sync the inspection and document paths
-                if (oldAzurePath != newAzurePath)
+                try
                 {
-                    // have to implement
-                    await documentManagementServices.CopyFolder(string.Empty, string.Empty, oldAzurePath, newAzurePath);
+                    //if azure path changed, then sync the inspection and document paths
+                    if (oldAzurePath != newAzurePath)
+                    {
+                        oldAzurePath = oldAzurePath.Replace("/", "\\");
+                        newAzurePath = newAzurePath.Replace("/", "\\");
 
-                    await moduleFolderServices.SyncEquipmentRelatedInspectionAndDocumentsPaths(newObj.Id);
+                        if (oldAzurePath != newAzurePath)
+                        {
+                            // have to implement
+                            await documentManagementServices.CopyFolder(string.Empty, string.Empty, oldAzurePath, newAzurePath);
+
+                            await moduleFolderServices.SyncEquipmentRelatedInspectionAndDocumentsPaths(newObj.Id);
+                        }
+                    }
+
+                } 
+                catch(Exception ex) 
+                {
+                    //
                 }
+                
 
                 EquipmentViewWithBuilding model = new EquipmentViewWithBuilding();
                 model = _mapper.Map<EquipmentViewWithBuilding>(newObj);
