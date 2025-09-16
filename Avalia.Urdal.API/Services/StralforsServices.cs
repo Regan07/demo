@@ -167,7 +167,8 @@ namespace Avalia.Urdal.API.Services
                 }
 
                 CustomerAddress customerAddress = JsonConvert.DeserializeObject<CustomerAddress>(getInvoice.InvoiceEHF.CustomerAddressData);
-
+                
+                User ourReferenceUserObj = null;
                 string ourReferenceName = null;
                 string ourReferenceEmail = null;
                 string ourReferencePhone = null;
@@ -176,7 +177,7 @@ namespace Avalia.Urdal.API.Services
 
                 if (getInvoice.InvoiceEHF.Our_Reference != null)
                 {
-                    var ourReferenceUserObj = await _usersRepository.GetById((int)getInvoice.InvoiceEHF.Our_Reference);
+                    ourReferenceUserObj = await _usersRepository.GetById((int)getInvoice.InvoiceEHF.Our_Reference);
                     if (ourReferenceUserObj != null)
                     {
                         ourReferenceDialCode = string.IsNullOrEmpty(ourReferenceUserObj.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : ourReferenceUserObj.Phone_Dialcode.Trim().Replace(" ", "");
@@ -445,7 +446,7 @@ namespace Avalia.Urdal.API.Services
                 aspparty.PostalAddress = asppa;
                 aspparty.PartyTaxScheme = asppts;
                 aspparty.PartyLegalEntity = aspple;
-                aspparty.Contact = asppc;
+                aspparty.Contact = ourReferenceUserObj != null ? asppc : null;
 
                 if (invoiceParams.IsEinvoice)
                 {
