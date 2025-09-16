@@ -2362,6 +2362,7 @@ namespace Avalia.Urdal.API.Services
             var allCustomers = await _customersRepository.GetAllWithProjection<DTO_CustomerSimplifiedModelWithCurrencyId>();
             var defaultCategory = await _orderCategoriesRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
             var defaultType = await _orderTypesRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
+            var systemConfig = await _systemConfigRepository.GetSingle(x => x.Id != 0);
             var domain = _authServices.GetDomain();
 
             var orderIds = new List<int>();
@@ -2399,7 +2400,7 @@ namespace Avalia.Urdal.API.Services
                     existingObj.Number = order.Number;
                     if (existingObj.Number == null || existingObj.Number == 0)
                     {
-                        existingObj.Number = OrderHelper.GetNextOrderNumber(allOrdersNumbers, domain);
+                        existingObj.Number = OrderHelper.GetNextOrderNumber(allOrdersNumbers, domain, systemConfig);
                     }
                 }
 
@@ -4928,7 +4929,8 @@ namespace Avalia.Urdal.API.Services
         private async Task<int> getNumber()
         {
             var allRecords = await _ordersRepository.GetAllWithProjection<DTO_OrderSimplifiedModel>();
-            return OrderHelper.GetNextOrderNumber(allRecords, _authServices.GetDomain());
+            var systemConfig = await _systemConfigRepository.GetSingle(x => x.Id != 0);
+            return OrderHelper.GetNextOrderNumber(allRecords, _authServices.GetDomain(), systemConfig);
         }
 
         public async Task<bool> CloneEarningAndDiscountsFromBuilding(int orderId, int buildingId)
