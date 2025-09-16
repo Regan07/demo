@@ -1705,6 +1705,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? SetOrderDateAsEndOfYear { get; set; }
         public virtual string ChecklistColumns { get; set; }
         public virtual int? InvoiceNumberStartsAt { get; set; }
+        public virtual int? OrderNumberStartsAt { get; set; }
         public virtual bool? WarehouseEnabled { get; set; }
         public virtual bool? Equipment_As_Machine { get; set; }
         public virtual bool Get_Hour_Cost_From_Employee { get; set; }
@@ -1815,6 +1816,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? CurrencyAutoUpdate { get; set; }
         public virtual bool? CurrencyDoNotRound { get; set; }
         public virtual bool? IncludeDiscountInStralfors { get; set; }
+        public virtual bool? HideDescriptionInEHF { get; set; }
     }
 
     /// <summary>
@@ -7770,6 +7772,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? MailSent { get; set; }
         public virtual string Smtp2GoMessage { get; set; }
         public virtual DateTime? MailStatusUpdatedAt { get; set; }
+        public virtual bool? IsSentWith365 { get; set; }
+        public virtual string OutlookConversationId { get; set; }
     }
 
     /// <summary>

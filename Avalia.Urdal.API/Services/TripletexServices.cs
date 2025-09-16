@@ -1,4 +1,4 @@
-﻿using AutoMapper;
+using AutoMapper;
 using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services.Interfaces;
@@ -3817,4 +3817,3 @@ namespace Avalia.Urdal.API.Services
 
     }
 }
-

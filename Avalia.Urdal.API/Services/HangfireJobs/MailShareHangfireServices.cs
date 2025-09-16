@@ -77,8 +77,11 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             IMailHistoryTrackingServices mailHistoryTrackingServices = new MailHistoryTrackingServices(_configuration, _connectionStringProvider, _backgroundActionsManager, tenant);
 
             var attachments = await GetModuleRecordAttachments(tenant, (int)ModuleId, RecordId);
+            IAdminDBRepository<SystemUser> systemUserRepository = new AdminDBRepository<SystemUser>(_configuration);
+            IAdminDBRepository<SharePointCredential> sharePointCredentialRepository = new AdminDBRepository<SharePointCredential>(_configuration);
+            MailServices mailServices = new MailServices(tenant, _configuration, _loggerManager, _connectionStringProvider, _backgroundActionsManager, _graphAPIConfiguration, systemUserRepository, sharePointCredentialRepository);
 
-            var mailId = await MailSender.SendMailByApiKey(smtpConfiguration, fromAddress, toAddress, ccAddress, bccAddress, subject, body, attachments);
+            var mailId = await mailServices.SendMail(smtpConfiguration, fromAddress, toAddress, ccAddress, bccAddress, subject, body, attachments, true);
 
             //log the mail sent history
             await mailHistoryTrackingServices.LogTracking(ModuleId, RecordId, fromAddress, toAddress, ccAddress, bccAddress, subject, body, mailId, mailTemplateId, null, mailSentHistoryId);
@@ -751,8 +754,11 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
             body = body.Replace("{mailPath}", downloadUrl);
 
+            IAdminDBRepository<SystemUser> systemUserRepository = new AdminDBRepository<SystemUser>(_configuration);
+            IAdminDBRepository<SharePointCredential> sharePointCredentialRepository = new AdminDBRepository<SharePointCredential>(_configuration);
+            MailServices mailServices = new MailServices(tenant, _configuration, _loggerManager, _connectionStringProvider, _backgroundActionsManager, _graphAPIConfiguration, systemUserRepository, sharePointCredentialRepository);
 
-            var mailId = await MailSender.SendMailByApiKey(_smtpConfiguration, fromUser, share.To, share.Cc, share.Bcc, share.Subject, body, attachments);
+            var mailId = await mailServices.SendMail(_smtpConfiguration, fromUser, share.To, share.Cc, share.Bcc, share.Subject, body, attachments, true);
             // await addWarehouseOrderTrackingActivity(order_id, "Sent", share.To);
 
             //add history
@@ -1080,7 +1086,11 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     string body = constructMailBodyForFileShare(downloadUrl);
                     if (!string.IsNullOrEmpty(userObj.Email))
                     {
-                        MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, new List<string> { userObj.Email }, null, null, "Order confirmation", body, null);
+                        IAdminDBRepository<SystemUser> systemUserRepository = new AdminDBRepository<SystemUser>(_configuration);
+                        IAdminDBRepository<SharePointCredential> sharePointCredentialRepository = new AdminDBRepository<SharePointCredential>(_configuration);
+                        MailServices mailServices = new MailServices(tenant, _configuration, _loggerManager, _connectionStringProvider, _backgroundActionsManager, _graphAPIConfiguration, systemUserRepository, sharePointCredentialRepository);
+
+                        await mailServices.SendMail(_smtpConfiguration, _smtpConfiguration.From, new List<string> { userObj.Email }, null, null, "Order confirmation", body, null);
                     }
 
                     // notification should send only for download
@@ -1256,11 +1266,13 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                             attachment.PhysicalPath = finalPdfFilePath;
                             attachments.Add(attachment);
                         }
+                        IAdminDBRepository<SystemUser> systemUserRepository = new AdminDBRepository<SystemUser>(_configuration);
+                        IAdminDBRepository<SharePointCredential> sharePointCredentialRepository = new AdminDBRepository<SharePointCredential>(_configuration);
+                        MailServices mailServices = new MailServices(tenant, _configuration, _loggerManager, _connectionStringProvider, _backgroundActionsManager, _graphAPIConfiguration, systemUserRepository, sharePointCredentialRepository);
 
                         body = getFileShareMailTemplate(bodyContent);
 
-                        var mailId = await MailSender.SendMailByApiKey(smtpConfiguration, smtpConfiguration.From, new List<string>() { user.UserName }, null, null, subject, body, attachments);
-
+                        var mailId = await mailServices.SendMail(smtpConfiguration, smtpConfiguration.From, new List<string>() { user.UserName }, null, null, subject, body, attachments, true);
 
                         //copy the file into temp storage
                         string tempFolderBasePath = $"TempStore/{tenant.Domain}/";
@@ -1717,7 +1729,11 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     body = body.Replace("{LinkOrButtonToDownloadFile}", downloadUrl);
                     body = body.Replace("{standard_footer}", standardFooter);
 
-                    var mailId = await MailSender.SendMailByApiKey(smtpConfiguration, fromUser, model.To, model.Cc, model.Bcc, model.Subject, body, null);
+                    IAdminDBRepository<SystemUser> systemUserRepository = new AdminDBRepository<SystemUser>(_configuration);
+                    IAdminDBRepository<SharePointCredential> sharePointCredentialRepository = new AdminDBRepository<SharePointCredential>(_configuration);
+                    MailServices mailServices = new MailServices(tenant, _configuration, _loggerManager, _connectionStringProvider, _backgroundActionsManager, _graphAPIConfiguration, systemUserRepository, sharePointCredentialRepository);
+
+                    var mailId = await mailServices.SendMail(smtpConfiguration, fromUser, model.To, model.Cc, model.Bcc, model.Subject, body, null, true);
 
                     //add notification
                     await notificationSaverServices.AddNotification("Multiple Inspections mail sent", userId, 0, 0, Constants.NOTIFICATION_STATUS_DOWNLOAD_READY, fileUrl);
