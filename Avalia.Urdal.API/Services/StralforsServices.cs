@@ -116,7 +116,6 @@ namespace Avalia.Urdal.API.Services
 
                 string actionId = await GetActionId();
                 Boolean isTest = config.isTest;
-                string swiftCode = config.SwiftCode;
                 string url = $"outputmanagement/apiomni/v1/invoices{(isTest ? "/true" : "")}";
 
                 string nameSpace = string.Empty;
@@ -543,6 +542,17 @@ namespace Avalia.Urdal.API.Services
                 {
                     financialAccountId = Regex.Replace(commonSettingForInvoiceDetail.Financial_Payment_Identifier.Trim().Replace(" ", ""), @"\D", "");
                 }
+                // check if Financial_Payment_Identifier is empty, use Financial_Payment_Identifier_International
+                // if (string.IsNullOrEmpty(financialAccountId) && !string.IsNullOrEmpty(commonSettingForInvoiceDetail.Financial_Payment_Identifier_International))
+                // {
+                //     financialAccountId = commonSettingForInvoiceDetail.Financial_Payment_Identifier_International.Trim().Replace(" ", "");
+                // }
+                // use Financial_Institution_Branch
+                string swiftCode = config.SwiftCode;
+                if (!string.IsNullOrEmpty(commonSettingForInvoiceDetail.Financial_Institution_Branch))
+                {
+                    swiftCode = commonSettingForInvoiceDetail.Financial_Institution_Branch.Trim().Replace(" ", "");
+                }
                 StralforsPaymentMean pm = new StralforsPaymentMean();
                 pm.PaymentId = paymentAutoCode ?? null;
                 pm.PaymentMeansCode = paymentCode;
@@ -843,7 +853,7 @@ namespace Avalia.Urdal.API.Services
                 var channelMetadata = new StralforsChannelMetadata();
                 foreach (var channel in allowedChannels)
                 {
-                    var channelObj = await loadChannel(channel, customer, customerAddress, tenantCompanyName, getInvoice.InvoiceEHF.Id, invoice.Id);
+                    var channelObj = await loadChannel(channel, customer, customerAddress, tenantCompanyName, getInvoice.InvoiceEHF.Id, invoice.Id, getInvoice.InvoiceEHF);
                     SetProperty(channelMetadata, channel, channelObj);
                 }
 
@@ -1072,7 +1082,7 @@ namespace Avalia.Urdal.API.Services
             return messages;
         }
 
-        private async Task<dynamic> loadChannel(string name, Customer customer, CustomerAddress customerAddress, string companyName, int invoiceId, string invoiceNumber)
+        private async Task<dynamic> loadChannel(string name, Customer customer, CustomerAddress customerAddress, string companyName, int invoiceId, string invoiceNumber, InvoiceEHF invoiceObj)
         {
             StralforsAdditionalLookupParameters alp = new StralforsAdditionalLookupParameters();
 
@@ -1105,14 +1115,14 @@ namespace Avalia.Urdal.API.Services
                     }
                 case "eMail":
                     {
-                        string[] content = await getInvoiceEMail(invoiceId);
+                        string[] content = await getInvoiceEMail(invoiceObj);
                         StralforsEMail channel = new StralforsEMail();
                         StralforsTemplate template = new StralforsTemplate();
                         template.StandardId = 1;
 
                         channel.Subject = $"Faktura {invoiceNumber} fra {companyName}";
-                        channel.EmailBody = content[0] ?? string.Empty;
-                        channel.EmailSignatureText = content[1] ?? string.Empty;
+                        channel.EmailBody = content[0] ?? "NA";
+                        channel.EmailSignatureText = content[1] ?? "NA";
                         channel.UseLayoutAsAttachment = true;
                         channel.Template = template;
                         return channel;
@@ -1253,27 +1263,36 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        private async Task<string[]> getInvoiceEMail(int id)
+        private async Task<string[]> getInvoiceEMail(InvoiceEHF invoiceObj)
         {
+            // Default content in case everything fails
+            string DEFAULT_BODY = "<p>Hei,</p><p>Her er faktura for {Invoice_Date}</p><p>Må betales før: {Due_Date}</p>";
+            string DEFAULT_SIGNATURE = "Med vennlig hilsen";
+
+            DEFAULT_BODY = DEFAULT_BODY.Replace("{Invoice_Date}", invoiceObj.Invoice_Date != null ? invoiceObj.Invoice_Date.Value.ToString("dd.MM.yyyy") : "");
+            DEFAULT_BODY = DEFAULT_BODY.Replace("{Due_Date}", invoiceObj.Due_Date != null ? invoiceObj.Due_Date.Value.ToString("dd.MM.yyyy") : "");
+
+            // Get email body
             MailContentGetModel mailBodyModel = new MailContentGetModel();
-            mailBodyModel.RecordId = id;
+            mailBodyModel.RecordId = invoiceObj.Id;
             mailBodyModel.Action = "invoice_send_invoice";
             mailBodyModel.Module = (int)ModuleIdConstants.INVOICE;
             string body = await _defaultMailContentServices.GetBodyContent(mailBodyModel, true);
-            if (!string.IsNullOrEmpty(body))
-            {
-                body = body.Trim();
-            }
-            if (string.IsNullOrEmpty(body))
-            {
-                body = "<p>Hei,</p><p>Her er faktura for {Invoice_Date}</p><p>Må betales før: {Due_Date}</p>";
-            }
 
+            // Get signature
             MailContentGetModel mailSignatureModel = new MailContentGetModel();
             mailSignatureModel.Action = Constants.STANDARD_FOOTER;
             string signature = await _defaultMailContentServices.GetBodyContent(mailSignatureModel, true);
 
-            return new string[] { ToPlainText(body), ToPlainText(signature) };
+            // Process body/signature
+            body = !string.IsNullOrWhiteSpace(body) ? ToPlainText(body.Trim()) : ToPlainText(DEFAULT_BODY);
+            signature = !string.IsNullOrWhiteSpace(signature) ? ToPlainText(signature.Trim()) : DEFAULT_SIGNATURE;
+
+            // Ensure neither is empty after processing
+            body = string.IsNullOrWhiteSpace(body) ? ToPlainText(DEFAULT_BODY) : body;
+            signature = string.IsNullOrWhiteSpace(signature) ? DEFAULT_SIGNATURE : signature;
+
+            return new string[] { body, signature };
         }
 
         private string ToPlainText(string html)
