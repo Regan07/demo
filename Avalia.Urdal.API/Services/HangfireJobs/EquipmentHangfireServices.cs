@@ -1784,13 +1784,13 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             return null;
         }
 
-        // Helper method to validate barcode format - only letters and digits allowed
+        // Helper method to validate barcode format - only letters, digits, and dashes allowed
         private ImportValidationError ValidateBarcodeFormat(EquipmentWithRefrigerentDetail model, int rowNumber, string originalBarcodeValue = null)
         {
             if (!string.IsNullOrEmpty(originalBarcodeValue))
             {
                 // Check if the original barcode contains invalid characters
-                if (!System.Text.RegularExpressions.Regex.IsMatch(originalBarcodeValue, @"^[a-zA-Z0-9]+$"))
+                if (!System.Text.RegularExpressions.Regex.IsMatch(originalBarcodeValue, @"^[a-zA-Z0-9\-]+$"))
                 {
                     var errorRow = new ImportValidationError()
                     {
@@ -2147,15 +2147,15 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     columnIndex++;
 
                     // L
-                    // Barcode - Clean the barcode to contain only letters and digits
+                    // Barcode - Clean the barcode to contain only letters, digits, and dashes
                     var originalBarcodeValue = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
                     if (!string.IsNullOrEmpty(originalBarcodeValue))
                     {
                         // Store original barcode value for validation
                         originalBarcodeValues[row] = originalBarcodeValue;
                         
-                        // Clean barcode by removing any characters that are not letters or digits
-                        model.Barcode = System.Text.RegularExpressions.Regex.Replace(originalBarcodeValue, @"[^a-zA-Z0-9]", "");
+                        // Clean barcode by removing any characters that are not letters, digits, or dashes
+                        model.Barcode = System.Text.RegularExpressions.Regex.Replace(originalBarcodeValue, @"[^a-zA-Z0-9\-]", "");
                     }
                     columnIndex++;
 
