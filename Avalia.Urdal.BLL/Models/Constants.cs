@@ -570,6 +570,10 @@ namespace Avalia.Urdal.BLL.Models
         public const int CUSTOMER_STATE_POTENTIAL_CUSTOMER = 2;
         public const int CUSTOMER_STATE_SUPPLIER = 3;
 
+        public const string CUSTOMER_STATE_BUYING_CUSTOMER_TEXT_ID = "buying";
+        public const string CUSTOMER_STATE_POTENTIAL_CUSTOMER_TEXT_ID = "potential";
+        public const string CUSTOMER_STATE_SUPPLIER_TEXT_ID = "supplier";
+
         public const string LANGUAGE_EN = "en";
         public const string LANGUAGE_NO = "no";
 
