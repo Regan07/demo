@@ -295,6 +295,7 @@ namespace Avalia.Urdal.API.Services
                     existingObj.PaymentMethod = item.PaymentMethod;
                     existingObj.PaymentMethod1 = item.PaymentMethod1;
                     existingObj.PaymentTerm = item.PaymentTerm;
+                    existingObj.CurrencyId = item.CurrencyId;
 
                     existingObj.Description = item.Description;
                     existingObj.Hours_Discount_Rate = item.Hours_Discount_Rate;
@@ -305,7 +306,6 @@ namespace Avalia.Urdal.API.Services
 
                     existingObj.IsActive = item.IsActive;
                     existingObj.IsFavourite = item.IsFavourite;
-                    existingObj.IsBlacklisted = item.IsBlacklisted;
                     existingObj.IsBlacklisted = item.IsBlacklisted;
                     existingObj.CustomerClub = item.CustomerClub;
 
