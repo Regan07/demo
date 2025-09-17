@@ -12,6 +12,8 @@ using Avalia.Urdal.DAL.ViewModels;
 using Avalia.Urdal.DTO.Projections;
 using Dapper;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Graph.SecurityNamespace;
+using Microsoft.IdentityModel.Tokens;
 using Newtonsoft.Json;
 using OfficeOpenXml;
 using Spire.Xls;
@@ -280,9 +282,23 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             
             IDBRepository<User> _usersRepository = new DBRepository<User>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             IDBRepository<Customer> _customerRepository = new DBRepository<Customer>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+
+            DBRepository<Shipment> shipmentRepository = new DBRepository<Shipment>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            IDBRepository<CustomerPriority> customerPriorityRepository = new DBRepository<CustomerPriority>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            IDBRepository<CustomerSaleType> customerSaleTypeRepository = new DBRepository<CustomerSaleType>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            IDBRepository<CustomerIndustry> customerIndustryRepository = new DBRepository<CustomerIndustry>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            IDBRepository<CurrencyList> currencyListRepository = new DBRepository<CurrencyList>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+
             IDBRepository<ListConfiguration> _listConfigurationRepository = new DBRepository<ListConfiguration>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
             var allCustomers = await _customerRepository.GetAll();
+            var allUsers = await _usersRepository.GetAll();
+
+            var allShipments = (await shipmentRepository.GetAll()).ToList();
+            var allCustomerSaleTypes = (await customerSaleTypeRepository.GetAll()).ToList();
+            var allPriorities = (await customerPriorityRepository.GetAll()).ToList();
+            var allCustomerIndustries = (await customerIndustryRepository.GetAll()).ToList();
+            var allCurrencies = (await currencyListRepository.GetAll()).ToList();
 
             List<CustomerPaginationModel> models = new List<CustomerPaginationModel>();
             FileInfo file = new FileInfo(filePath);
@@ -330,6 +346,9 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                         columnIndex++;
 
                         model.ResponsibleName = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        columnIndex++;
+
+                        model.SecondaryResponsibleName = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
                         columnIndex++;
 
                         model.PriorityName = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
@@ -408,94 +427,120 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                         model.CustomerClub = CommonHelper.ParseStringToBoolean(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                         columnIndex++;
 
-
-                        model.CustomerClub = CommonHelper.ParseStringToBoolean(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                        model.IsFavourite = CommonHelper.ParseStringToBoolean(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                         columnIndex++;
 
-                        if (listColumns != null && listColumns.Contains("isblacklisted"))
-                        {
-                            model.IsBlacklisted = CommonHelper.ParseStringToBoolean(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
-                            columnIndex++;
-                        }
+                        model.IsBlacklisted = CommonHelper.ParseStringToBoolean(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                        columnIndex++;
 
-                        if (listColumns != null && listColumns.Contains("responsibleid"))
+                        var currencyName = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        if (!string.IsNullOrEmpty(currencyName))
                         {
-                            model.ResponsibleName = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
-                            columnIndex++;
+                            var currencyObj = allCurrencies.FirstOrDefault(x => !string.IsNullOrEmpty(x.Name) && x.Name == currencyName);
+                            if (currencyObj != null)
+                            {
+                                model.CurrencyId = currencyObj.Id;
+                            }
                         }
+                        columnIndex++;
 
-                        if (listColumns != null && listColumns.Contains("secondaryresponsibleid"))
+                        model.Language = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        columnIndex++;
+
+                        model.RentalInvoicePeriod = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        columnIndex++;
+
+                        var saleTypeName = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        if (!string.IsNullOrEmpty(saleTypeName))
                         {
-                            model.SecondaryResponsibleName = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
-                            columnIndex++;
+                            var saleTypeObj = allCustomerSaleTypes.FirstOrDefault(x => !string.IsNullOrEmpty(x.Name) && x.Name.ToLower() == saleTypeName.ToLower());
+                            if (saleTypeObj == null)
+                            {
+                                saleTypeObj = new CustomerSaleType()
+                                {
+                                    Name = saleTypeName,
+                                    IsActive = true,
+                                };
+                                saleTypeObj = await customerSaleTypeRepository.Add(saleTypeObj);
+                                allCustomerSaleTypes.Add(saleTypeObj);
+                            } 
+                            model.SaleTypeId = saleTypeObj.Id;
                         }
+                        columnIndex++;
 
+                        model.NoOfEmployees = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                        columnIndex++;
 
-                        if (listColumns != null && listColumns.Contains("currencyid"))
+                        model.Location = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        columnIndex++;
+
+                        var stateKey = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        var customerState = 0;
+                        if (!string.IsNullOrEmpty(stateKey))
                         {
-                            model.CurrencyId = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
-                            columnIndex++;
+                            switch (stateKey)
+                            {
+                                case Constants.CUSTOMER_STATE_BUYING_CUSTOMER_TEXT_ID:
+                                    {
+                                        customerState = Constants.CUSTOMER_STATE_BUYING_CUSTOMER;
+                                        break;
+                                    }
+                                case Constants.CUSTOMER_STATE_POTENTIAL_CUSTOMER_TEXT_ID:
+                                    {
+                                        customerState = Constants.CUSTOMER_STATE_POTENTIAL_CUSTOMER;
+                                        break;
+                                    }
+                                case Constants.CUSTOMER_STATE_SUPPLIER_TEXT_ID:
+                                    {
+                                        customerState = Constants.CUSTOMER_STATE_SUPPLIER;
+                                        break;
+                                    }
+                            }
                         }
+                        model.State = customerState;
+                        columnIndex++;
 
-                        if (listColumns != null && listColumns.Contains("language"))
+                        var customerIndustryName = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        if (!string.IsNullOrEmpty(customerIndustryName))
                         {
-                            model.Language = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
-                            columnIndex++;
+                            var customerIndustryObj = allCustomerIndustries.FirstOrDefault(x => !string.IsNullOrEmpty(x.Name) && x.Name == customerIndustryName);
+                            if (customerIndustryObj == null)
+                            {
+                                customerIndustryObj = new CustomerIndustry()
+                                {
+                                    Name = saleTypeName,
+                                    IsActive = true,
+                                };
+                                customerIndustryObj = await customerIndustryRepository.Add(customerIndustryObj);
+                                allCustomerIndustries.Add(customerIndustryObj);
+                            }
+                            model.Customer_Industry = customerIndustryObj.Id;
                         }
+                        columnIndex++;
 
-                        if (listColumns != null && listColumns.Contains("rentalinvoiceperiod"))
+                        var shipmentName = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        if (!string.IsNullOrEmpty(shipmentName))
                         {
-                            model.RentalInvoicePeriod = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
-                            columnIndex++;
+                            var shipmentObj = allShipments.FirstOrDefault(x => !string.IsNullOrEmpty(x.Name) && x.Name == shipmentName);
+                            if (shipmentObj == null)
+                            {
+                                shipmentObj = new Shipment()
+                                {
+                                    Name = saleTypeName,
+                                    IsActive = true,
+                                };
+                                shipmentObj = await shipmentRepository.Add(shipmentObj);
+                                allShipments.Add(shipmentObj);
+                            }
+                            model.ShipmentId = shipmentObj.Id;
                         }
+                        columnIndex++;
 
-                        if (listColumns != null && listColumns.Contains("saletypeid"))
-                        {
-                            model.SaleTypeId = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
-                            columnIndex++;
-                        }
+                        model.PaymentMethod1 = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                        columnIndex++;
 
-                        if (listColumns != null && listColumns.Contains("noofemployees"))
-                        {
-                            model.NoOfEmployees = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
-                            columnIndex++;
-                        }
-
-                        if (listColumns != null && listColumns.Contains("location"))
-                        {
-                            model.Location = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
-                            columnIndex++;
-                        }
-
-                        if (listColumns != null && listColumns.Contains("state"))
-                        {
-                            model.State = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
-                            columnIndex++;
-                        }
-
-                        if (listColumns != null && listColumns.Contains("customer_industry"))
-                        {
-                            model.Customer_Industry = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
-                            columnIndex++;
-                        }
-
-                        if (listColumns != null && listColumns.Contains("shipmentid"))
-                        {
-                            model.ShipmentId = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
-                            columnIndex++;
-                        }
-
-                        if (listColumns != null && listColumns.Contains("paymentmethod1"))
-                        {
-                            model.PaymentMethod1 = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
-                            columnIndex++;
-                        }
-
-                        if (listColumns != null && listColumns.Contains("leadtime"))
-                        {
-                            model.Leadtime = CommonHelper.ParseStringToLong(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
-                            columnIndex++;
-                        }
+                        model.Leadtime = CommonHelper.ParseStringToLong(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                        columnIndex++;
 
                         if (listColumns != null && listColumns.Contains("lastinvoicedate")) columnIndex++; // Last Invoice Date
 
@@ -755,6 +800,10 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
 
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.secondaryResponsible", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.customer.customerType", lang, translations);
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
@@ -839,13 +888,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
 
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.primaryResponsible", lang, translations);
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                columnIndex++;
-
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.secondaryResponsible", lang, translations);
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                columnIndex++;
+                
 
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.product.currency", lang, translations);
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
@@ -950,6 +993,9 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.ResponsibleName ?? string.Empty;
                     columnIndex++;
 
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.SecondaryResponsibleName ?? string.Empty;
+                    columnIndex++;
+
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.PriorityName ?? string.Empty;
                     columnIndex++;
 
@@ -1027,11 +1073,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = customerObj.IsBlacklisted ?? false;
                     columnIndex++;
 
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.ResponsibleName ?? string.Empty;
-                    columnIndex++;
-
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.SecondaryResponsibleName ?? string.Empty;
-                    columnIndex++;
+                    
 
                     {
                         var currencyName = string.Empty;
