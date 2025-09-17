@@ -2212,8 +2212,13 @@ namespace Avalia.Urdal.API.Services
             {
                 customer = await _customersRepository.GetById(offer.Customer_Id ?? 0);
 
-                // Get customer address
-                if (customer != null)
+                // Get customer address - follow the same logic as OrderReportsController
+                if (offer.DeliveryAddress != null && offer.DeliveryAddress > 0)
+                {
+                    customerAddress = await _customerAddressRepository.GetById((int)offer.DeliveryAddress);
+                }
+
+                if (customerAddress == null)
                 {
                     var addresses = await _customerAddressRepository.GetMultiple(x => x.Customer_Id == customer.Id);
                     if (addresses != null && addresses.Any())
@@ -2223,12 +2228,14 @@ namespace Avalia.Urdal.API.Services
                     }
                 }
 
-                // For offers, delivery address could be from DeliveryAddress property or same as customer address
-                if (offer.DeliveryAddress != null && offer.DeliveryAddress > 0)
+                // Get delivery address - from ProjectAddressId
+                if (offer.ProjectAddressId != null && offer.ProjectAddressId != 0)
                 {
-                    deliveryAddress = await _customerAddressRepository.GetById(offer.DeliveryAddress ?? 0);
+                    deliveryAddress = await _customerAddressRepository.GetById((int)offer.ProjectAddressId);
                 }
-                else
+
+                // If no specific delivery address, use customer address
+                if (deliveryAddress == null)
                 {
                     deliveryAddress = customerAddress;
                 }
