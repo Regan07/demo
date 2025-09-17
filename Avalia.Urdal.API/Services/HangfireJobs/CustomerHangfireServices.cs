@@ -345,13 +345,38 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                         model.Industry = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
                         columnIndex++;
 
-                        model.ResponsibleName = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        var responsibleName = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        if (!string.IsNullOrEmpty(responsibleName))
+                        {
+                            var responsibleObj = allUsers.FirstOrDefault(x => !string.IsNullOrEmpty(x.Name) && x.Name == responsibleName);
+                            model.ResponsibleId = responsibleObj?.Id ?? 0;
+                        }
                         columnIndex++;
 
-                        model.SecondaryResponsibleName = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        var secondaryResponsibleName = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        if (!string.IsNullOrEmpty(secondaryResponsibleName))
+                        {
+                            var secondaryResponsibleObj = allUsers.FirstOrDefault(x => !string.IsNullOrEmpty(x.Name) && x.Name == secondaryResponsibleName);
+                            model.SecondaryResponsibleId = secondaryResponsibleObj?.Id ?? 0;
+                        }
                         columnIndex++;
 
-                        model.PriorityName = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        var priortyName = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        if (!string.IsNullOrEmpty(priortyName))
+                        {
+                            var priorityObj = allPriorities.FirstOrDefault(x => !string.IsNullOrEmpty(x.Name) && x.Name.ToLower() == priortyName.ToLower());
+                            if (priorityObj == null)
+                            {
+                                priorityObj = new CustomerPriority()
+                                {
+                                    Name = priortyName,
+                                    IsActive = true,
+                                };
+                                priorityObj = await customerPriorityRepository.Add(priorityObj);
+                                allPriorities.Add(priorityObj);
+                            }
+                            model.Priority = priorityObj.Id;
+                        }
                         columnIndex++;
 
                         var phoneWithDialCode = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;

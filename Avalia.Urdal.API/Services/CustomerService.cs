@@ -266,35 +266,11 @@ namespace Avalia.Urdal.API.Services
                         existingObj.Custom_Number = item.Custom_Number;
                     }
 
-                    if (!string.IsNullOrEmpty(item.PriorityName))
-                    {
-                        var priorityObj = allPrioritesList.FirstOrDefault(x => !string.IsNullOrEmpty(x.Name) && x.Name.ToLower() == item.PriorityName.ToLower());
-                        if (priorityObj == null)
-                        {
-                            priorityObj = new CustomerPriority()
-                            {
-                                Name = item.PriorityName,
-                                IsActive = true,
-                            };
-
-                            priorityObj = await _customerPriortyRepository.Add(priorityObj);
-                            allPrioritesList.Add(priorityObj);
-                        }
-
-                        existingObj.Priority = priorityObj.Id;
-                    }
-
-                    if (!string.IsNullOrEmpty(item.ResponsibleName))
-                    {
-                        var responsibleObj = allUsers.FirstOrDefault(x => !string.IsNullOrEmpty(x.Name) && x.Name.ToLower() == item.ResponsibleName.ToLower());
-                        if (responsibleObj != null)
-                        {
-                            existingObj.ResponsibleId = responsibleObj.Id;
-                        }
-
-                    }
+                    existingObj.ResponsibleId = item.ResponsibleId;
+                    existingObj.SecondaryResponsibleId = item.SecondaryResponsibleId;
 
                     existingObj.Agreement_Number = item.Agreement_Number;
+                    
                     existingObj.Industry = item.Industry;
                     
                     existingObj.Phone_Dialcode = string.IsNullOrEmpty(item.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : item.Phone_Dialcode;
@@ -315,22 +291,45 @@ namespace Avalia.Urdal.API.Services
                     existingObj.Invoice_Email = item.Invoice_Email;
                     existingObj.Website = item.Website;
                     existingObj.Company_Id = item.Company_Id;
+
                     existingObj.PaymentMethod = item.PaymentMethod;
+                    existingObj.PaymentMethod1 = item.PaymentMethod1;
                     existingObj.PaymentTerm = item.PaymentTerm;
+
                     existingObj.Description = item.Description;
                     existingObj.Hours_Discount_Rate = item.Hours_Discount_Rate;
+                    
                     existingObj.IsCustomer = item.IsCustomer;
                     existingObj.IsSupplier = item.IsSupplier;
                     existingObj.IsPrivateCustomer = item.IsPrivateCustomer;
+
                     existingObj.IsActive = item.IsActive;
+                    existingObj.IsFavourite = item.IsFavourite;
+                    existingObj.IsBlacklisted = item.IsBlacklisted;
+                    existingObj.IsBlacklisted = item.IsBlacklisted;
+                    existingObj.CustomerClub = item.CustomerClub;
+
                     existingObj.Address = item.Address;
                     existingObj.PostCode = item.PostCode;
                     existingObj.City = item.City;
+                    existingObj.Country = item.Country;
+                    
                     existingObj.LastServiceDate = item.LastServiceDate;
                     existingObj.NextServiceDate = item.NextServiceDate;
 
-                    existingObj.Country = item.Country;
-                    existingObj.CustomerClub = item.CustomerClub;
+
+                    existingObj.SaleTypeId = item.SaleTypeId;
+                    existingObj.Priority = item.Priority;
+                    existingObj.Customer_Industry = item.Customer_Industry;
+                    existingObj.ShipmentId = item.ShipmentId;
+
+                    existingObj.State = item.State;
+                    existingObj.Language = item.Language;
+                    existingObj.RentalInvoicePeriod = item.RentalInvoicePeriod;
+                    existingObj.NoOfEmployees = item.NoOfEmployees;
+
+                    existingObj.Location = item.Location;
+                    existingObj.Leadtime = item.Leadtime;
 
                     existingObj.CustomerType = Constants.CUSTOMER_BUSINESS;
 
