@@ -2927,6 +2927,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string DeliveryTerm { get; set; }
         public virtual int? CustomerContactId { get; set; }
         public virtual string OtherRef { get; set; }
+        public virtual decimal? Vat { get; set; }
     }
 
     /// <summary>
