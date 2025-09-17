@@ -249,7 +249,7 @@ namespace Avalia.Urdal.API.Controllers
                         var allWarehouseLocations = await warehouseLocationRepository.GetAll();
 
                         var skipHolidays = rentalEquipment.SkipHolidays == true;
-                        var skipWeekends = rentalEquipment.SkipWeekends == true;
+                        var skipWeekends = rentalEquipment.SkipWeekends ?? 0; // Get the integer value directly
 
                         var allHolidays = await holidaysRepository.GetAll();
 
@@ -403,7 +403,7 @@ namespace Avalia.Urdal.API.Controllers
             return newObj;
         }
 
-        private int removeHolidaysAndWeekendDaysCount(int totalDays, DateTime startDate, DateTime endDate, IEnumerable<Holiday> allHolidays, bool skipHolidays, bool skipWeekends)
+        private int removeHolidaysAndWeekendDaysCount(int totalDays, DateTime startDate, DateTime endDate, IEnumerable<Holiday> allHolidays, bool skipHolidays, int skipWeekends)
         {
 
             var allDatesBetweenStartAndEnd = CommonHelper.GetAllBetweenDates(startDate, endDate);
@@ -415,13 +415,26 @@ namespace Avalia.Urdal.API.Controllers
                 totalDays = totalDays - holidaysCount;
             }
 
-            //skip weekends in the rental period
-            if (skipWeekends)
+            //skip weekends in the rental period based on dropdown selection
+            if (skipWeekends == Constants.SKIP_WEEKENDS_WEEKENDS)
             {
+                // Skip both Saturday and Sunday
                 var weekendsCount = allDatesBetweenStartAndEnd.Where(d => d.DayOfWeek == DayOfWeek.Saturday || d.DayOfWeek == DayOfWeek.Sunday).Count();
-
                 totalDays = totalDays - weekendsCount;
             }
+            else if (skipWeekends == Constants.SKIP_WEEKENDS_SATURDAY)
+            {
+                // Skip only Saturday
+                var saturdayCount = allDatesBetweenStartAndEnd.Where(d => d.DayOfWeek == DayOfWeek.Saturday).Count();
+                totalDays = totalDays - saturdayCount;
+            }
+            else if (skipWeekends == Constants.SKIP_WEEKENDS_SUNDAY)
+            {
+                // Skip only Sunday
+                var sundayCount = allDatesBetweenStartAndEnd.Where(d => d.DayOfWeek == DayOfWeek.Sunday).Count();
+                totalDays = totalDays - sundayCount;
+            }
+            // For SKIP_WEEKENDS_NONE (0), no weekend days are skipped
 
             return totalDays;
         }
