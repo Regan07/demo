@@ -3070,8 +3070,8 @@ namespace Avalia.Urdal.API.Services
             invoice.Invoice_Date = DateTime.Now;
             invoice.Status = Constants.INVOICE_STATUS_DRAFT;
             invoice.Comments = order.Description;
-            invoice.Tasks_Performed = order.Tasks_Performed;
-            invoice.ReferenceComment = order.InvoiceReference;
+            invoice.Tasks_Performed = order.Tasks_Performed ?? string.Empty;
+            invoice.ReferenceComment = order.InvoiceReference ?? string.Empty;
 
             //#22255 - set order nr on the invoice reference
             var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
