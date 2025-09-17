@@ -549,11 +549,12 @@ namespace Avalia.Urdal.API.Services
                 //     financialAccountId = commonSettingForInvoiceDetail.Financial_Payment_Identifier_International.Trim().Replace(" ", "");
                 // }
                 // use Financial_Institution_Branch
-                string swiftCode = config.SwiftCode;
-                if (!string.IsNullOrEmpty(commonSettingForInvoiceDetail.Financial_Institution_Branch))
-                {
-                    swiftCode = commonSettingForInvoiceDetail.Financial_Institution_Branch.Trim().Replace(" ", "");
-                }
+                string swiftCode = "BGABSESS";
+                //string swiftCode = config.SwiftCode;
+                //if (!string.IsNullOrEmpty(commonSettingForInvoiceDetail.Financial_Institution_Branch))
+                //{
+                //    swiftCode = commonSettingForInvoiceDetail.Financial_Institution_Branch.Trim().Replace(" ", "");
+                //}
                 StralforsPaymentMean pm = new StralforsPaymentMean();
                 pm.PaymentId = paymentAutoCode ?? null;
                 pm.PaymentMeansCode = paymentCode;
