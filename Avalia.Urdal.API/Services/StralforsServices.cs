@@ -549,7 +549,7 @@ namespace Avalia.Urdal.API.Services
                 //     financialAccountId = commonSettingForInvoiceDetail.Financial_Payment_Identifier_International.Trim().Replace(" ", "");
                 // }
                 // use Financial_Institution_Branch
-                string swiftCode = "DNBANOKKXXX";
+                string swiftCode = "BGABSESS";
                 //string swiftCode = config.SwiftCode;
                 //if (!string.IsNullOrEmpty(commonSettingForInvoiceDetail.Financial_Institution_Branch))
                 //{
