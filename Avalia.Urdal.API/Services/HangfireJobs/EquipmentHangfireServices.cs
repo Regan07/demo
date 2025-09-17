@@ -1255,13 +1255,41 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
                 if (dataExtractValidationResult.Errors != null && dataExtractValidationResult.Errors.Any())
                 {
-                    var rowNumbers = dataExtractValidationResult.Errors.Select(x => x.RowNumber).Distinct().ToList();
-                    var rowNumbersString = string.Join(", ", rowNumbers);
+                    // Group errors by type
+                    var requiredFieldErrors = dataExtractValidationResult.Errors.Where(e => string.IsNullOrEmpty(e.ColumnName)).ToList();
+                    var barcodeErrors = dataExtractValidationResult.Errors.Where(e => e.ColumnName == "Barcode").ToList();
+                    
+                    // Only fail import for critical errors (required fields), treat barcode issues as warnings
+                    if (requiredFieldErrors.Any())
+                    {
+                        var rowNumbers = requiredFieldErrors.Select(x => x.RowNumber).Distinct().ToList();
+                        var rowNumbersString = string.Join(", ", rowNumbers);
+                        var errorDetailMessage = $"Missing required fields (Name, Number, or Serial Number) in rows: {rowNumbersString}";
+                        await notificationSaverServices.AddNotification($"Import failed: Required equipment's data is missing!", userId, 0, 0, Constants.NOTIFICATION_STATUS_ERROR, errorDetailMessage);
 
-                    var errorDetailMessage = $"The following rows are missing required fields (Name, Number, or Serial Number). Please ensure at least one of these fields is filled: {rowNumbersString}";
-                    await notificationSaverServices.AddNotification($"Import failed: Required equipment's data is missing!", userId, 0, 0, Constants.NOTIFICATION_STATUS_ERROR, errorDetailMessage);
+                        backgroundJob.Status = Constants.COMMON_BACKGROUND_JOB_STATUS_ERROR;
+                    }
+                    else
+                    {
+                        // Only barcode warnings - proceed with import but notify about barcode cleaning
+                        var equipments = dataExtractValidationResult.ValidRows;
 
-                    backgroundJob.Status = Constants.COMMON_BACKGROUND_JOB_STATUS_ERROR;
+                        await importEquipments(tenant, equipments, allEquipmentDetails, allEquipmentDetailTypes, allEquipmentInspectionTypes, allInspectionTypes, equipmenntAsMachine, hasFacilityAddress);
+                        
+                        if (barcodeErrors.Any())
+                        {
+                            var rowNumbers = barcodeErrors.Select(x => x.RowNumber).Distinct().ToList();
+                            var rowNumbersString = string.Join(", ", rowNumbers);
+                            var warningMessage = $"Equipment import completed with warnings. Barcode values were cleaned in rows: {rowNumbersString}";
+                            await notificationSaverServices.AddNotification($"Equipment import completed with barcode warnings. Barcode values were cleaned in rows: {rowNumbersString}", userId, 0, 0, Constants.NOTIFICATION_STATUS_INFO, warningMessage);
+                        }
+                        else
+                        {
+                            await notificationSaverServices.AddNotification($"Equipment import completed with file {Path.GetFileName(filePath)}", userId, 0, 0, Constants.NOTIFICATION_STATUS_SUCCESS, null);
+                        }
+                        
+                        backgroundJob.Status = Constants.COMMON_BACKGROUND_JOB_STATUS_COMPLETED;
+                    }
                 }
                 else
                 {
@@ -1616,6 +1644,28 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             return null;
         }
 
+        // Helper method to validate barcode format - only letters, digits, and dashes allowed
+        private ImportValidationError ValidateBarcodeFormat(EquipmentWithRefrigerentDetail model, int rowNumber, string originalBarcodeValue = null)
+        {
+            if (!string.IsNullOrEmpty(originalBarcodeValue))
+            {
+                // Check if the original barcode contains invalid characters
+                if (!System.Text.RegularExpressions.Regex.IsMatch(originalBarcodeValue, @"^[a-zA-Z0-9\-]+$"))
+                {
+                    var errorRow = new ImportValidationError()
+                    {
+                        RowNumber = rowNumber,
+                        ColumnName = "Barcode",
+                        ErrorMessage = $"Barcode contained invalid characters and was cleaned from '{originalBarcodeValue}' to '{model.Barcode}'. Import will continue with cleaned barcode."
+                    };
+
+                    return errorRow;
+                }
+            }
+
+            return null;
+        }
+
         // Alternative simple row-by-row error message (your original request)
         private string GenerateSimpleRowErrorMessage(List<ImportValidationError> errors)
         {
@@ -1664,6 +1714,9 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 ValidRows = new List<EquipmentWithRefrigerentDetail>(),
                 Errors = new List<ImportValidationError>()
             };
+
+            // Dictionary to store original barcode values for validation
+            var originalBarcodeValues = new Dictionary<int, string>();
 
             //
             IDBRepository<SystemConfiguration> _systemConfgiurationRepo = new DBRepository<SystemConfiguration>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
@@ -1954,8 +2007,16 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     columnIndex++;
 
                     // L
-                    // Barcode
-                    model.Barcode = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                    // Barcode - Clean the barcode to contain only letters, digits, and dashes
+                    var originalBarcodeValue = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                    if (!string.IsNullOrEmpty(originalBarcodeValue))
+                    {
+                        // Store original barcode value for validation
+                        originalBarcodeValues[row] = originalBarcodeValue;
+                        
+                        // Clean barcode by removing any characters that are not letters, digits, or dashes
+                        model.Barcode = System.Text.RegularExpressions.Regex.Replace(originalBarcodeValue, @"[^a-zA-Z0-9\-]", "");
+                    }
                     columnIndex++;
 
                     // M
@@ -2231,13 +2292,23 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                         }
                     }
 
-                    // Validate the current row
+                    // Validate the current row for required fields
                     var rowError = ValidateRequiredFields(model, row);
                     if (rowError != null)
                     {
                         result.Errors.Add(rowError);
                     }
-                    else
+
+                    // Validate barcode format
+                    var originalBarcodeForValidation = originalBarcodeValues.ContainsKey(row) ? originalBarcodeValues[row] : null;
+                    var barcodeError = ValidateBarcodeFormat(model, row, originalBarcodeForValidation);
+                    if (barcodeError != null)
+                    {
+                        result.Errors.Add(barcodeError);
+                    }
+
+                    // Only add to valid rows if no critical errors (allow barcode warnings)
+                    if (rowError == null)
                     {
                         result.ValidRows.Add(model);
                     }
