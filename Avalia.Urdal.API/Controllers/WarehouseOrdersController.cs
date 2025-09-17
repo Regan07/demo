@@ -1112,6 +1112,7 @@ namespace Avalia.Urdal.API.Controllers
             headerString = headerString.Replace("{{lang_supplierOrderNr}}", TranslationHelper.GetTextByTranslationKey("message.whOrder.supplierOrderNr", lang, translations));
             headerString = headerString.Replace("{{lang_orderNumber}}", TranslationHelper.GetTextByTranslationKey("message.report.orderNumber", lang, translations));
             headerString = headerString.Replace("{{lang_orderDate}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.date", lang, translations));
+            headerString = headerString.Replace("{{lang_requestedDelieveryDate}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.requestedDelieveryDate", lang, translations));
             headerString = headerString.Replace("{{lang_purchaseNo}}", TranslationHelper.GetTextByTranslationKey("message.norflo.purchaseNo", lang, translations));
             headerString = headerString.Replace("{{lang_supplierNo}}", TranslationHelper.GetTextByTranslationKey("message.norflo.supplierNo", lang, translations));
             headerString = headerString.Replace("{{lang_theirRef}}", TranslationHelper.GetTextByTranslationKey("message.norflo.theirRef", lang, translations));
@@ -1179,6 +1180,7 @@ namespace Avalia.Urdal.API.Controllers
             headerString = headerString.Replace("{{payload_comments}}", warehouseOrder?.Comments ?? "");
             headerString = headerString.Replace("{{payload_number}}", warehouseOrder?.Number ?? "");
             headerString = headerString.Replace("{{payload_orderdate}}", warehouseOrder?.OrderDate.ToString("dd.MM.yyyy") ?? "");
+            headerString = headerString.Replace("{{payload_estimated_date}}", warehouseOrder?.Estimated_Date != null ? warehouseOrder?.Estimated_Date.Value.ToString("dd.MM.yyyy") ?? "" : "");
             headerString = headerString.Replace("{{payload_customer_custom_number}}", supplier?.Custom_Number?.ToString() ?? "");
             headerString = headerString.Replace("{{payload_suppliercontactname}}", supplierName);
             headerString = headerString.Replace("{{payload_responsible_name}}", responsibleUser?.Name ?? ""); // This would need user data
