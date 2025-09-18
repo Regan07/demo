@@ -8,5 +8,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs.Interfaces
     public interface IInspectionRecurringHangfireServices
     {
         Task SendInspecitonSummary();
+
+        Task SendInspecitonDueDateNotificationToCustomer();
     }
 }

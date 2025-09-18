@@ -69,4 +69,10 @@ namespace Avalia.Urdal.BLL.Models
         public string PropertyOldValue { get; set; }
         public string PropertyNewValue { get; set; }
     }
+
+    public class ServiceContractCreateOrderRequest
+    {
+        public List<int> ids { get; set; }
+        public int OrderTypeId { get; set; }
+    }
 }

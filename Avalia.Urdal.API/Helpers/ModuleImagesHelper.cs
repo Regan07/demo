@@ -33,55 +33,15 @@ namespace Avalia.Urdal.API.Helpers
             return path;
         }
 
-        public static void CompressImageByHeight(string sourceFilePath, int maxHeight = 0, long compressionQuality = 75L)
+        /// <summary>
+        /// Backward compatibility overload - maintains original void signature
+        /// </summary>
+        /// <param name="sourceFilePath">Path to the source image file</param>
+        /// <param name="maxHeight">Maximum height in pixels (0 = no height limit)</param>
+        /// <param name="compressionQuality">JPEG quality (1-100, higher = better quality)</param>
+        public static void CompressImageByHeight(string sourceFilePath, int maxHeight, long compressionQuality)
         {
-            string srcImgFromTemp = Path.Combine(CommonHelper.GetTempFolderPath(), Guid.NewGuid() + Path.GetExtension(sourceFilePath));
-            System.IO.File.Copy(sourceFilePath, srcImgFromTemp, true);
-            byte[] bytes = System.IO.File.ReadAllBytes(sourceFilePath);
-            var encoder = GetEncoderInfoFromExtension(Path.GetExtension(sourceFilePath));
-
-            if (encoder != null)
-            {
-                using (MemoryStream ms = new MemoryStream(bytes))
-                {
-                    var scaleImage = Image.FromStream(ms);
-
-                    int newWidth = (int)scaleImage.Width;
-                    int newHeight = (int)scaleImage.Height;
-
-                    /*if (newHeight > 1000)
-                    {
-                        maxHeight = 1000;
-                    }*/
-
-                    if (maxHeight > 0)
-                    {
-
-                        double aspectRatio = (double)scaleImage.Width / scaleImage.Height;
-                        newWidth = (int)(maxHeight * aspectRatio);
-                        newHeight = maxHeight;
-                    }
-
-                    using (Bitmap resizedImage = new Bitmap(newWidth, newHeight))
-                    {
-                        using (Graphics graphics = Graphics.FromImage(resizedImage))
-                        {
-                            graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.HighQuality;
-                            graphics.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
-                            graphics.DrawImage(scaleImage, 0, 0, newWidth, newHeight);
-
-
-                            // Create an EncoderParameters object to specify the quality
-                            EncoderParameters myEncoderParameters = new EncoderParameters(1);
-                            EncoderParameter myEncoderParameter = new EncoderParameter(System.Drawing.Imaging.Encoder.Quality, compressionQuality);
-                            myEncoderParameters.Param[0] = myEncoderParameter;
-
-                            // Save the compressed image to the output path
-                            resizedImage.Save(sourceFilePath, encoder, myEncoderParameters);
-                        }
-                    }
-                }
-            }
+            CompressImageByHeight(sourceFilePath, maxHeight, compressionQuality, false);
         }
 
         public static void CompressImage(string sourceFilePath, int maxFileSize = 1737598) // 2 MB
@@ -96,7 +56,7 @@ namespace Avalia.Urdal.API.Helpers
                 {
                     string srcImgFromTemp = Path.Combine(CommonHelper.GetTempFolderPath(), Guid.NewGuid() + fileExtension);
                     System.IO.File.Copy(sourceFilePath, srcImgFromTemp, true);
-                    
+
                     string compressedImage = Path.Combine(CommonHelper.GetTempFolderPath(), Guid.NewGuid() + fileExtension);
                     System.IO.File.Copy(sourceFilePath, compressedImage, true);
 
@@ -177,6 +137,11 @@ namespace Avalia.Urdal.API.Helpers
                 result = true;
             }
             scaleImage = null;
+            if (bytes != null)
+            {
+                try { Array.Clear(bytes, 0, bytes.Length); } catch { }
+                bytes = null;
+            }
 
             return result;
         }
@@ -196,6 +161,12 @@ namespace Avalia.Urdal.API.Helpers
             {
                 image = Image.FromStream(ms);
                 image.Save(targetPath);
+            }
+            image = null;
+            if (data != null)
+            {
+                try { Array.Clear(data, 0, data.Length); } catch { }
+                data = null;
             }
 
             return targetPath;
@@ -221,12 +192,12 @@ namespace Avalia.Urdal.API.Helpers
                                       + $"<div style='background-image: url(\"{url}\")' class='my-1 img-responsive img-custom-styles'></div>" +
                                      @"</div>
                                     <div class='col-xs-4 mt-20'>"
-                                        + $"<p>{ TranslationHelper.GetTextByTranslationKey("message.common.filename", lang, translations)}: <strong>{image.File_Name ?? string.Empty}</strong></p>"
-                                        + $"<p>{ TranslationHelper.GetTextByTranslationKey("message.common.uploaded_by", lang, translations)}: <strong>{image.UploadedBy ?? string.Empty}</strong></p>"
-                                        + $"<p>{ TranslationHelper.GetTextByTranslationKey("message.common.uploaded_date", lang, translations)}: <strong>{createdOn}</strong></p>"
-                                        + $"<p>{ TranslationHelper.GetTextByTranslationKey("message.common.taken_date", lang, translations)}: <strong>{takenDate}</strong></p>"
-                                        + $"<p>{ TranslationHelper.GetTextByTranslationKey("message.common.taken_with", lang, translations)}: <strong>{image.Taken_With ?? string.Empty}</strong></p>"
-                                        + $"<p>{ TranslationHelper.GetTextByTranslationKey("message.form.comments", lang, translations)}: <strong style='word-break: break-word;'>{image.Comment ?? string.Empty}</strong></p></div></div>";
+                                        + $"<p>{TranslationHelper.GetTextByTranslationKey("message.common.filename", lang, translations)}: <strong>{image.File_Name ?? string.Empty}</strong></p>"
+                                        + $"<p>{TranslationHelper.GetTextByTranslationKey("message.common.uploaded_by", lang, translations)}: <strong>{image.UploadedBy ?? string.Empty}</strong></p>"
+                                        + $"<p>{TranslationHelper.GetTextByTranslationKey("message.common.uploaded_date", lang, translations)}: <strong>{createdOn}</strong></p>"
+                                        + $"<p>{TranslationHelper.GetTextByTranslationKey("message.common.taken_date", lang, translations)}: <strong>{takenDate}</strong></p>"
+                                        + $"<p>{TranslationHelper.GetTextByTranslationKey("message.common.taken_with", lang, translations)}: <strong>{image.Taken_With ?? string.Empty}</strong></p>"
+                                        + $"<p>{TranslationHelper.GetTextByTranslationKey("message.form.comments", lang, translations)}: <strong style='word-break: break-word;'>{image.Comment ?? string.Empty}</strong></p></div></div>";
                 index++;
             }
 
@@ -360,11 +331,262 @@ namespace Avalia.Urdal.API.Helpers
                     return true;
                 }
             }
-            catch (Exception ex)
+            catch
             {
                 // If an exception is thrown while loading the image, it is corrupted
                 return false;
             }
+        }
+
+        public static bool CompressImageByHeight(string sourceFilePath, int maxHeight = 0, long compressionQuality = 75L, bool createBackup = false)
+        {
+            // Input validation
+            if (string.IsNullOrWhiteSpace(sourceFilePath))
+                throw new ArgumentException("Source file path cannot be null or empty", nameof(sourceFilePath));
+
+            if (!System.IO.File.Exists(sourceFilePath))
+                throw new FileNotFoundException($"Source file not found: {sourceFilePath}");
+
+            if (maxHeight < 0)
+                throw new ArgumentOutOfRangeException(nameof(maxHeight), "Max height cannot be negative");
+
+            if (compressionQuality < 1 || compressionQuality > 100)
+                throw new ArgumentOutOfRangeException(nameof(compressionQuality), "Compression quality must be between 1 and 100");
+
+            string backupPath = null;
+
+            try
+            {
+                // Create backup if requested
+                if (createBackup)
+                {
+                    backupPath = sourceFilePath + ".backup." + DateTime.Now.ToString("yyyyMMdd_HHmmss");
+                    System.IO.File.Copy(sourceFilePath, backupPath, false);
+                }
+
+                var fileExtension = Path.GetExtension(sourceFilePath);
+                var encoder = GetEncoderInfoFromExtension(fileExtension);
+                if (encoder == null)
+                {
+                    // Unsupported format - clean up backup if created
+                    CleanupFile(createBackup ? null : backupPath); // Only cleanup if backup wasn't requested
+                    return false;
+                }
+
+                // Use temporary file to avoid corruption if process fails
+                string tempPath = Path.Combine(Path.GetTempPath(), $"img_compress_{Guid.NewGuid()}{fileExtension}");
+
+                try
+                {
+                    var bytes = System.IO.File.ReadAllBytes(sourceFilePath);
+
+                    using (var ms = new MemoryStream(bytes))
+                    using (var original = Image.FromStream(ms, useEmbeddedColorManagement: false, validateImageData: false)) // Faster loading
+                    {
+                        // Fix orientation first
+                        bool orientationChanged = CorrectImageOrientation(original);
+
+                        // Check if resizing is actually needed - only resize if image is LARGER than maxHeight
+                        bool needsResize = maxHeight > 0 && original.Height > maxHeight;
+
+                        // Compute new dimensions only if resizing is needed
+                        int newWidth = original.Width;
+                        int newHeight = original.Height;
+
+                        if (needsResize)
+                        {
+                            double aspectRatio = (double)original.Width / original.Height;
+                            newHeight = maxHeight;
+                            newWidth = Math.Max(1, (int)Math.Round(maxHeight * aspectRatio));
+                        }
+
+                        // Enhanced decision logic for optimal processing
+                        if (!needsResize && compressionQuality >= 100 && !orientationChanged)
+                        {
+                            // Perfect scenario: small image, max quality, no orientation fix needed
+                            CleanupFile(createBackup ? null : backupPath);
+                            return true; // No processing needed at all
+                        }
+                        else if (!needsResize && !orientationChanged)
+                        {
+                            // Small image, just needs compression (no dimension changes)
+                            using (var encParams = new EncoderParameters(1))
+                            {
+                                encParams.Param[0] = new EncoderParameter(System.Drawing.Imaging.Encoder.Quality, compressionQuality);
+                                original.Save(tempPath, encoder, encParams);
+                            }
+                        }
+                        else if (!needsResize && orientationChanged)
+                        {
+                            // Small image with orientation fix only (no resizing needed)
+                            using (var encParams = new EncoderParameters(1))
+                            {
+                                encParams.Param[0] = new EncoderParameter(System.Drawing.Imaging.Encoder.Quality, compressionQuality);
+                                original.Save(tempPath, encoder, encParams);
+                            }
+                        }
+                        else
+                        {
+                            // Large image: needs actual resizing
+                            using (var resized = new Bitmap(newWidth, newHeight))
+                            {
+                                SetSafeDPI(resized, original);
+
+                                using (var graphics = Graphics.FromImage(resized))
+                                {
+                                    graphics.CompositingMode = System.Drawing.Drawing2D.CompositingMode.SourceCopy;
+                                    graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.HighQuality;
+                                    graphics.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
+
+                                    if (SupportTransparency(fileExtension))
+                                        graphics.Clear(Color.Transparent);
+                                    else
+                                        graphics.Clear(Color.White);
+
+                                    graphics.DrawImage(original, 0, 0, newWidth, newHeight);
+                                }
+
+                                using (var encParams = new EncoderParameters(1))
+                                {
+                                    encParams.Param[0] = new EncoderParameter(System.Drawing.Imaging.Encoder.Quality, compressionQuality);
+                                    resized.Save(tempPath, encoder, encParams);
+                                }
+                            }
+                        }
+
+                        // Atomically replace the original file
+                        System.IO.File.Copy(tempPath, sourceFilePath, true);
+                    }
+
+                    // Proactively release large buffer memory (helps GC under pressure)
+                    if (bytes != null)
+                    {
+                        try { Array.Clear(bytes, 0, bytes.Length); } catch { }
+                        bytes = null; // allow earlier collection
+                    }
+                }
+                finally
+                {
+                    // Clean up temp file
+                    CleanupFile(tempPath);
+                }
+
+                // Remove backup if not explicitly requested to keep
+                if (!createBackup)
+                {
+                    CleanupFile(backupPath);
+                }
+
+                return true;
+            }
+            catch (Exception)
+            {
+                // Restore backup if processing failed
+                if (backupPath != null && System.IO.File.Exists(backupPath))
+                {
+                    try
+                    {
+                        System.IO.File.Copy(backupPath, sourceFilePath, true);
+                        if (!createBackup)
+                            CleanupFile(backupPath);
+                    }
+                    catch { }
+                }
+
+                return false;
+            }
+        }
+
+        // Helper method for orientation correction
+        private static bool CorrectImageOrientation(Image image)
+        {
+            const int ExifOrientationId = 0x0112; // 274
+            try
+            {
+                // Bail if no orientation tag
+                if (Array.IndexOf(image.PropertyIdList, ExifOrientationId) < 0)
+                    return false;
+
+                var prop = image.GetPropertyItem(ExifOrientationId);
+
+                // Orientation is a SHORT (2 bytes). Fall back to first byte if needed.
+                ushort orientation = 1;
+                if (prop.Type == 3 && prop.Len >= 2)
+                    orientation = BitConverter.ToUInt16(prop.Value, 0);
+                else if (prop.Len >= 1)
+                    orientation = prop.Value[0];
+
+                RotateFlipType rft = RotateFlipType.RotateNoneFlipNone;
+                switch (orientation)
+                {
+                    case 2: rft = RotateFlipType.RotateNoneFlipX; break;   // mirror horizontal
+                    case 3: rft = RotateFlipType.Rotate180FlipNone; break; // rotate 180
+                    case 4: rft = RotateFlipType.RotateNoneFlipY; break;   // mirror vertical
+                    case 5: rft = RotateFlipType.Rotate90FlipX; break;     // mirror horizontal + rotate 270 CW
+                    case 6: rft = RotateFlipType.Rotate90FlipNone; break;  // rotate 90 CW
+                    case 7: rft = RotateFlipType.Rotate270FlipX; break;    // mirror horizontal + rotate 90 CW
+                    case 8: rft = RotateFlipType.Rotate270FlipNone; break; // rotate 270 CW
+                }
+
+                if (rft != RotateFlipType.RotateNoneFlipNone)
+                {
+                    image.RotateFlip(rft);
+
+                    // Reset orientation to "top-left" to avoid future double-rotations
+                    try
+                    {
+                        prop.Value = BitConverter.GetBytes((ushort)1);
+                        image.SetPropertyItem(prop);
+                    }
+                    catch
+                    {
+                        // If setting fails, removing is also fine:
+                        try { image.RemovePropertyItem(ExifOrientationId); } catch { }
+                    }
+
+                    return true; // Orientation was changed
+                }
+
+                return false; // No orientation change needed
+            }
+            catch
+            {
+                // Ignore EXIF issues – continue without correction
+                return false;
+            }
+        }
+
+        // Helper methods for cleaner code
+        private static void CleanupFile(string filePath)
+        {
+            if (filePath != null && System.IO.File.Exists(filePath))
+            {
+                try { System.IO.File.Delete(filePath); } catch { }
+            }
+        }
+
+        private static void SetSafeDPI(Bitmap bitmap, Image original)
+        {
+            try
+            {
+                // Validate DPI values before setting
+                float hRes = original.HorizontalResolution;
+                float vRes = original.VerticalResolution;
+
+                if (hRes > 0 && hRes <= 32767 && vRes > 0 && vRes <= 32767)
+                    bitmap.SetResolution(hRes, vRes);
+                else
+                    bitmap.SetResolution(96f, 96f);
+            }
+            catch
+            {
+                bitmap.SetResolution(96f, 96f);
+            }
+        }
+
+        private static bool SupportTransparency(string extension)
+        {
+            return extension.ToLowerInvariant() == ".png";
         }
     }
 }

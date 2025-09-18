@@ -1,0 +1,2 @@
+ALTER TABLE [ProductHistory]
+		ALTER COLUMN [Type] VARCHAR(100);

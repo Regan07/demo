@@ -11,6 +11,8 @@ using ProcessDrive.Libs.PDOData.Models;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using Avalia.Urdal.BLL;
+using Avalia.Urdal.BLL.Interfaces;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -20,23 +22,22 @@ namespace Avalia.Urdal.API.Controllers
     [ApiController]
     public class TaskTypesController : ControllerBase
     {
-        private readonly IDBRepository<TaskType> _commonManipulations;
-        public TaskTypesController(IDBRepository<TaskType> commonManipulations)
+        private readonly ITaskTypeServices _taskTypeServices;
+        public TaskTypesController(ITaskTypeServices taskTypeServices)
         {
-            _commonManipulations = commonManipulations;
+            _taskTypeServices = taskTypeServices;
         }
 
         [HttpGet]
         public async Task<IEnumerable<TaskType>> Get()
         {
-            var result = await _commonManipulations.GetAll();
-            return result.OrderBy(x => x.Name);
+            return await _taskTypeServices.GetAll();
         }
 
         [HttpGet("{id}")]
         public async Task<ActionResult<TaskType>> Get(int id)
         {
-            var obj = await _commonManipulations.GetById(id);
+            var obj = await _taskTypeServices.GetById(id);
             if (obj != null)
             {
                 return obj;
@@ -60,19 +61,17 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         public async Task<ActionResult<TaskType>> Post(TaskType obj)
         {
-            var newObj = await _commonManipulations.Add(obj);
-            await UpdateDefaultListItem(newObj);
+            var newObj = await _taskTypeServices.Add(obj);
             return newObj;
         }
 
         [HttpPut("{id}")]
         public async Task<ActionResult<TaskType>> Put(int id, [FromBody] Dictionary<string, object> parameters)
         {
-            var obj = await _commonManipulations.GetById(id);
+            var obj = await _taskTypeServices.GetById(id);
             if (obj != null)
             {
-                var newObj = await _commonManipulations.Update(obj, parameters);
-                await UpdateDefaultListItem(newObj);
+                var newObj = await _taskTypeServices.Update(obj, parameters);
                 return newObj;
             }
             else
@@ -84,10 +83,10 @@ namespace Avalia.Urdal.API.Controllers
         [HttpDelete("{id}")]
         public async Task<ActionResult<bool>> Delete(int id)
         {
-            var obj = await _commonManipulations.GetById(id);
+            var obj = await _taskTypeServices.GetById(id);
             if (obj != null)
             {
-                return await _commonManipulations.Delete(obj);
+                return await _taskTypeServices.Delete(obj);
             }
             else
             {
@@ -101,29 +100,11 @@ namespace Avalia.Urdal.API.Controllers
         {
             if (ids != null && ids.ids != null)
             {
-                return await _commonManipulations.DeleteMultiple(x => ids.ids.Contains(x.Id));
+                return await _taskTypeServices.DeleteMultiple(ids);
             }
             else
             {
                 return NotFound();
-            }
-        }
-
-        private async Task UpdateDefaultListItem(TaskType obj)
-        {
-
-            if (obj.IsDefault == true)
-            {
-                var allRecords = await _commonManipulations.GetMultiple(x => x.Id != obj.Id && x.IsDefault == true);
-                foreach (var item in allRecords)
-                {
-                    var param = new Dictionary<string, object>();
-                    if (obj.IsDefault == true)
-                    {
-                        param.Add(nameof(item.IsDefault).ToLower(), false);
-                    }
-                    await _commonManipulations.Update(item, param);
-                }
             }
         }
     }

@@ -96,6 +96,7 @@ namespace Avalia.Urdal.BLL.Models
         public bool? UserCanSeeOthersOrder { get; set; }
         public int? UserId { get; set; }
         public List<string> CitiesFilter { get; set; }
+        public virtual bool? CustomerWantServiceContract { get; set; }
         // public bool OnlyMyOrders { get; set; }
         // public bool OnlyUnAssignedOrders { get; set; }
     }
@@ -110,6 +111,12 @@ namespace Avalia.Urdal.BLL.Models
         public int SubSupplier { get; set; }
         public int Status { get; set; }
         public int IsFavorite { get; set; }
+    }
+
+    public class ChecklistTemplatePaginationRequest : PaginationRequest 
+    {
+        public List<int> ModuleIds { get; set; }
+        public List<int> Status { get; set; }
     }
 
     public class ChecklistPaginationRequest : PaginationRequest
@@ -222,7 +229,8 @@ namespace Avalia.Urdal.BLL.Models
         public string EquipmentDetailText { get; set; }
         public decimal? EquipmentDetailNumericValueFrom { get; set; }
         public decimal? EquipmentDetailNumericValueTill { get; set; }
-        public string EquipmentDetailOptionValue { get; set; }
+        // public string EquipmentDetailOptionValue { get; set; }
+        public string EquipmentDetailOptionValues { get; set; }
     }
 
     public class InspectionSettingFilter
@@ -249,6 +257,7 @@ namespace Avalia.Urdal.BLL.Models
         public int? LeadId { get; set; }
         public int TypeId { get; set; }
         public int? ServiceContractId { get; set; }
+        public bool? ShowOnlyHavingOrder { get; set; }
         public DateTime? CreatedOnFrom { get; set; }
         public DateTime? CreatedOnTill { get; set; }
         public List<int> Status { get; set; }
@@ -370,6 +379,7 @@ namespace Avalia.Urdal.BLL.Models
         public DateTime? ExpiresFrom { get; set; }
         public DateTime? ExpiresTo { get; set; }
         public int? ProgressId { get; set; }
+        public int? SubtypeId { get; set; }
     }
 
     public class ChemicalListPaginationRequest : PaginationRequest
@@ -402,8 +412,8 @@ namespace Avalia.Urdal.BLL.Models
 
     public class WarehouseOrderPaginationRequest : PaginationRequest
     {
-        public string type { get; set; }
-        public string status { get; set; }
+        public List<string> type { get; set; }
+        public List<string> status { get; set; }
         public List<int> products { get; set; }
         public List<int> ids { get; set; }
     }
@@ -508,7 +518,12 @@ namespace Avalia.Urdal.BLL.Models
 
         public DateTime? NextInspectionDate_From { get; set; }
         public DateTime? NextInspectionDate_Till { get; set; }
+
+        public DateTime? OrderDate_From { get; set; }
+        public DateTime? OrderDate_Till { get; set; }
+
         public int? TypeId { get; set; }
+        public int? HavingOrderFilter { get; set; }
 
     }
 
