@@ -1149,6 +1149,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IDBRepository<ModuleFoldersForDMS>, DBRepository<ModuleFoldersForDMS>>();
             services.AddScoped<IPDOData<ModuleFoldersForDMS>, PDOData<ModuleFoldersForDMS>>();
+
+            services.AddScoped<IDBRepository<BookingSetting>, DBRepository<BookingSetting>>();
+            services.AddScoped<IPDOData<BookingSetting>, PDOData<BookingSetting>>();
         }
     }
 }
