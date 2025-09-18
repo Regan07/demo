@@ -2021,6 +2021,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpDelete("{id}")]
         public async Task<ActionResult<bool>> Delete(
             [FromServices] IDBRepository<OrderEquipment> orderEquipmentRepo,
+            [FromServices] IDBRepository<Offer> offerRepo,
             [FromServices] IDBRepository<OrderBuilding> orderBuildingsRepo,
             [FromServices] IDBRepository<OrderRentalEquipment> orderEquipmentRentalRepo,
             [FromServices] IDBRepository<OrderRentalEquipmentProduct> orderRentalEquipmentProductRepo,
@@ -2058,6 +2059,14 @@ namespace Avalia.Urdal.API.Controllers
                     await orderRentalApprovalRepo.DeleteMultiple(x => x.OrderRentalEquipmentId == item.Id);
 
                     await orderEquipmentRentalRepo.Delete(item);
+                }
+
+                //delete the rentals
+                var parentOffers = await offerRepo.GetMultiple(x => x.ChildOrderId == obj.Id);
+                foreach (var parentOffer in parentOffers)
+                {
+                   parentOffer.ChildOrderId = null;
+                    await offerRepo.Update(parentOffer);  
                 }
 
                 return true;
