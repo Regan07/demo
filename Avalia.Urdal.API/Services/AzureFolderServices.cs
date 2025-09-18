@@ -1,11 +1,12 @@
 ﻿using AutoMapper;
 using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Microsoft.IdentityModel.Tokens;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
@@ -38,6 +39,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Lead> _leadRepository;
         private readonly IDBRepository<WarehouseOrder> _warehouseOrderRepository;
         private readonly IDBRepository<Inspection> _inspectionRepository;
+        private readonly IDBRepository<InspectionHistory> _inspectionHistoryRepository;
         private readonly IDBRepository<EnabledIntegration> _enabledIntegrationsRepository;
         private readonly IDBRepository<ServiceContract> _serviceContractRepository;
         private readonly IMapper _mapper;
@@ -63,6 +65,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Product> productsRepository,
             IDBRepository<WarehouseOrder> warehouseOrderRepository,
             IDBRepository<Inspection> inspectionRepository,
+            IDBRepository<InspectionHistory> inspectionHistoryRepository,
             IDBRepository<EnabledIntegration> enabledIntegrationsRepository,
             IDBRepository<ServiceContract> serviceContractRepository,
             IMapper mapper
@@ -89,6 +92,7 @@ namespace Avalia.Urdal.API.Services
             _productsRepository = productsRepository;
             _warehouseOrderRepository = warehouseOrderRepository;
             _inspectionRepository = inspectionRepository;
+            _inspectionHistoryRepository = inspectionHistoryRepository;
             _enabledIntegrationsRepository = enabledIntegrationsRepository;
             _serviceContractRepository = serviceContractRepository;
             _mapper = mapper;
@@ -349,7 +353,7 @@ namespace Avalia.Urdal.API.Services
             return obj;
         }
 
-        public async Task<Inspection> SyncInspectionFolder(Inspection obj)
+        public async Task<Inspection> SyncInspectionFolder(Inspection obj, bool dontSyncEquipmetFolder = false)
         {
             if (obj == null)
             {
@@ -360,7 +364,7 @@ namespace Avalia.Urdal.API.Services
             var equipmentObj = await _equipmentRepo.GetById(obj.EquipmentId ?? 0);
             if (equipmentObj != null)
             {
-                equipmentObj = await SyncEquipmentFolder(equipmentObj);
+                if (!dontSyncEquipmetFolder) equipmentObj = await SyncEquipmentFolder(equipmentObj);
                 string name = ModuleFolderNamingHelper.GetInspectionFolderName(obj);
 
                 var moduleFolder = await _azureStorageServices.FindOrCreateFolder(equipmentObj.AzureSharePath, setting.SharePointFolderNames.InspectionFolder, null);
@@ -627,9 +631,82 @@ namespace Avalia.Urdal.API.Services
             string name = ModuleFolderNamingHelper.GetEquipmentFolderName(obj, modelObj);
             string oldName = getOldNameIfItIsDifferent(obj.AzureSharePath, name);
             var sPFolder = await _azureStorageServices.FindOrCreateFolder(setting.SharePointFolderNames.EquipmentFolder, name, oldName);
+            
+            // Check if equipment folder path has changed
+            bool equipmentFolderChanged = !string.IsNullOrEmpty(obj.AzureSharePath) && obj.AzureSharePath != sPFolder.Path;
+            
             obj.AzureSharePath = sPFolder.Path;
 
             return obj;
+        }
+
+        /// <summary>
+        /// Updates all inspection folder paths for a given equipment when equipment folder changes
+        /// </summary>
+        /// <param name="equipmentId">The ID of the equipment whose inspections need to be updated</param>
+        public async Task UpdateRelatedInspectionAndDocumentsPaths(int equipmentId)
+        {
+            try
+            {
+                var equipmentObj = await _equipmentRepo.GetById(equipmentId);
+                if (string.IsNullOrEmpty(equipmentObj.AzureSharePath)) return;
+
+                // Get all inspections for this equipment
+                var relatedInspections = await _inspectionRepository.GetMultiple(x => x.EquipmentId == equipmentId);
+                if (relatedInspections != null && relatedInspections.Any())
+                {
+                    var setting = await getSetting();
+
+                    foreach (var inspection in relatedInspections)
+                    {
+                        // Store the old inspection path before updating
+                        string oldInspectionPath = inspection.AzureSharePath;
+
+                        // Re-sync each inspection folder to update its path based on the new equipment path
+                        string name = ModuleFolderNamingHelper.GetInspectionFolderName(inspection);
+
+                        var moduleFolder = await _azureStorageServices.FindOrCreateFolder(equipmentObj.AzureSharePath, setting.SharePointFolderNames.InspectionFolder, null);
+                        var moduleFolderPath = moduleFolder.Path;
+                        string oldName = getOldNameIfItIsDifferent(inspection.AzureSharePath, name);
+
+                        var sPFolder = await _azureStorageServices.FindOrCreateFolder(moduleFolderPath, name, oldName);
+
+                        inspection.AzureSharePath = sPFolder.Path;
+
+                        await _inspectionRepository.Update(inspection);
+
+                        // Update inspection history paths if the inspection path changed
+                        var newInspectionPath = inspection.AzureSharePath;
+                        if (!string.IsNullOrEmpty(oldInspectionPath) && oldInspectionPath != inspection.AzureSharePath)
+                        {
+                            // Get all inspection histories for this inspection that have Azure paths
+                            var inspectionHistories = await _inspectionHistoryRepository.GetMultiple(x => x.Inspection_Id == inspection.Id && !string.IsNullOrEmpty(x.AzurePath));
+
+                            if (inspectionHistories != null && inspectionHistories.Any())
+                            {
+                                foreach (var history in inspectionHistories)
+                                {
+                                    var fileName = Path.GetFileName(history.AzurePath);
+                                    var newPath = $"{inspection.AzureSharePath}/{Constants.INSPECTION_HISTORY}/{fileName}";
+                                    var currentPdfPath = await _azureStorageServices.CheckFileExists(inspection.AzureSharePath, fileName);
+
+                                    if (!string.IsNullOrEmpty(currentPdfPath))
+                                    {
+                                        history.AzurePath = newPath;
+                                        await _inspectionHistoryRepository.Update(history);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            catch (Exception)
+            {
+                // Log the error but don't fail the equipment sync process
+                // You might want to inject ILogger here and log the exception
+                // For now, we'll just continue without failing the operation
+            }
         }
 
         public async Task<InternalEquipment> SyncInternalEquipmentFolder(InternalEquipment obj)

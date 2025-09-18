@@ -11,6 +11,8 @@ using ProcessDrive.Libs.PDOData.Models;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using Avalia.Urdal.BLL;
+using Avalia.Urdal.BLL.Interfaces;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -21,23 +23,22 @@ namespace Avalia.Urdal.API.Controllers
 
     public class RentalTypeController : ControllerBase
     {
-        private readonly IDBRepository<RentalType> _commonManipulations;
-        public RentalTypeController(IDBRepository<RentalType> commonManipulations)
+        private readonly IRentalTypeServices _rentalTypeServices;
+        public RentalTypeController(IRentalTypeServices rentalTypeServices)
         {
-            _commonManipulations = commonManipulations;
+            _rentalTypeServices = rentalTypeServices;
         }
 
         [HttpGet]
         public async Task<IEnumerable<RentalType>> Get()
         {
-            var result = await _commonManipulations.GetAll();
-            return result.OrderBy(x => x.Name);
+            return await _rentalTypeServices.GetAll();
         }
 
         [HttpGet("{id}")]
         public async Task<ActionResult<RentalType>> Get(int id)
         {
-            var obj = await _commonManipulations.GetById(id);
+            var obj = await _rentalTypeServices.GetById(id);
             if (obj != null)
             {
                 return obj;
@@ -61,17 +62,17 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         public async Task<ActionResult<RentalType>> Post(RentalType obj)
         {
-            var newObj = await _commonManipulations.Add(obj);
+            var newObj = await _rentalTypeServices.Add(obj);
             return newObj;
         }
 
         [HttpPut("{id}")]
         public async Task<ActionResult<RentalType>> Put(int id, [FromBody] Dictionary<string, object> parameters)
         {
-            var obj = await _commonManipulations.GetById(id);
+            var obj = await _rentalTypeServices.GetById(id);
             if (obj != null)
             {
-                var newObj = await _commonManipulations.Update(obj, parameters);
+                var newObj = await _rentalTypeServices.Update(obj, parameters);
                 return newObj;
             }
             else
@@ -83,10 +84,10 @@ namespace Avalia.Urdal.API.Controllers
         [HttpDelete("{id}")]
         public async Task<ActionResult<bool>> Delete(int id)
         {
-            var obj = await _commonManipulations.GetById(id);
+            var obj = await _rentalTypeServices.GetById(id);
             if (obj != null)
             {
-                return await _commonManipulations.Delete(obj);
+                return await _rentalTypeServices.Delete(obj);
             }
             else
             {
@@ -100,7 +101,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             if (ids != null && ids.ids != null)
             {
-                return await _commonManipulations.DeleteMultiple(x => ids.ids.Contains(x.Id));
+                return await _rentalTypeServices.DeleteMultiple(ids);
             }
             else
             {

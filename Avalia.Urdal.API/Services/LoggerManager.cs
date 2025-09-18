@@ -6,6 +6,7 @@ namespace Avalia.Urdal.API.Services
     public class LoggerManager : ILoggerManager
     {
         private static ILogger logger = LogManager.GetCurrentClassLogger();
+        private static ILogger endpointTraceLogger = LogManager.GetLogger("EndpointTrace");
 
         public LoggerManager()
         {
@@ -29,6 +30,12 @@ namespace Avalia.Urdal.API.Services
         public void LogWarn(string message)
         {
             logger.Warn(message);
+        }
+
+        public void LogEndpointTrace(string message)
+        {
+            // Keep layout minimal; Info level so rule can capture.
+            endpointTraceLogger.Info(message);
         }
     }
 }

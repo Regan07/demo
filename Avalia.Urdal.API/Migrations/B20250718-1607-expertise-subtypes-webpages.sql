@@ -1,0 +1,3 @@
+INSERT [dbo].[WebPage] ([Name_EN], [Name_NO], [Name_PO], [Name_SW], [IsEnabled], [ModuleId], [Path], [Icon], [Order_No], [Is_Mobile_Page], [Parent_Id], [Is_Setting_Page], [TranslationKey])
+                VALUES (N'Expertise sub-types', N'Expertise sub-types', N'Expertise sub-types', N'Expertise sub-types', 1, null, '/expertise_subtypes' ,N'mdi-clipboard-check-outline', (Select (Order_No) From WebPage where Path = '/expertise_progress') + 1, 0, (Select (Parent_Id) From WebPage where Path = '/expertise_progress'), 1, 'expertise.subtypeTitleMenu')
+GO

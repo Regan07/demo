@@ -77,8 +77,11 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             IMailHistoryTrackingServices mailHistoryTrackingServices = new MailHistoryTrackingServices(_configuration, _connectionStringProvider, _backgroundActionsManager, tenant);
 
             var attachments = await GetModuleRecordAttachments(tenant, (int)ModuleId, RecordId);
+            IAdminDBRepository<SystemUser> systemUserRepository = new AdminDBRepository<SystemUser>(_configuration);
+            IAdminDBRepository<SharePointCredential> sharePointCredentialRepository = new AdminDBRepository<SharePointCredential>(_configuration);
+            MailServices mailServices = new MailServices(tenant, _configuration, _loggerManager, _connectionStringProvider, _backgroundActionsManager, _graphAPIConfiguration, systemUserRepository, sharePointCredentialRepository);
 
-            var mailId = await MailSender.SendMailByApiKey(smtpConfiguration, fromAddress, toAddress, ccAddress, bccAddress, subject, body, attachments);
+            var mailId = await mailServices.SendMail(smtpConfiguration, fromAddress, toAddress, ccAddress, bccAddress, subject, body, attachments, true);
 
             //log the mail sent history
             await mailHistoryTrackingServices.LogTracking(ModuleId, RecordId, fromAddress, toAddress, ccAddress, bccAddress, subject, body, mailId, mailTemplateId, null, mailSentHistoryId);
@@ -182,7 +185,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                         footerFileFolderPath = "InvoicePDFTemplates";
                         orderConfirmationFooterFileName = "PdfFooterTemplate_UrdKlima.txt";
                     }
-                    else if (systemConfigurationObj.Order_Packing_Slip_Pdf_Template_Id == 17) // norflo
+                    else if (systemConfigurationObj.Order_Confirmation_Pdf_Template_File_Id == 17) // norflo
                     {
                         orderConfirmationFooterFileName = "NorfloConfirmationReportFooterTemplate.txt";
                     }
@@ -225,7 +228,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 }
             }
 
-            footerText = replaceFooterPlaceholders(footerText, generalSetting, lang, translations);
+            footerText = await replaceFooterPlaceholders(footerText, generalSetting, lang, translations, orderObj, orderConfirmationFooterFileName, tenant);
 
             /*Adding Terms content header part*/
             var orderConfirmationHeaderFileName = "orderHeader.txt";
@@ -251,11 +254,18 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     orderConfirmationHeaderFileName = "packingHeader_Norflo.txt";
                 }
             }
-            else if (model.ReportType == 14)
+            else if (model.ReportType == 14 || model.ReportType == 22)
             {
                 if (systemConfigurationObj.Offer_Report_Pdf_Template_File_Id == 13) // norflo
                 {
                     orderConfirmationHeaderFileName = "offerHeader_Norflo.txt";
+                }
+            }
+            else if (model.ReportType == 9) // Proforma invoice
+            {
+                if (systemConfigurationObj.Proforma_Faktura_Pdf_Template_Id == 5) // norflo
+                {
+                    orderConfirmationHeaderFileName = "orderProformaHeader_Norflo.txt";
                 }
             }
 
@@ -282,9 +292,10 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 }
 
                 // Apply Norflo-specific translations if using Norflo template
-                if ((model.ReportType == 14 && systemConfigurationObj.Offer_Report_Pdf_Template_File_Id == 13) || // NORFLO Offer
+                if (((model.ReportType == 14 || model.ReportType == 22) && systemConfigurationObj.Offer_Report_Pdf_Template_File_Id == 13) || // NORFLO Offer
                     (model.ReportType == 1 && systemConfigurationObj.Order_Confirmation_Pdf_Template_File_Id == 17) || // NORFLO Order
-                    (model.ReportType == 6 && systemConfigurationObj.Order_Packing_Slip_Pdf_Template_Id == 17)) // NORFLO Packing
+                    (model.ReportType == 6 && systemConfigurationObj.Order_Packing_Slip_Pdf_Template_Id == 17) || // NORFLO Packing
+                    (model.ReportType == 9 && systemConfigurationObj.Proforma_Faktura_Pdf_Template_Id == 5)) // NORFLO Proforma
                 {
                     headerString = await replaceHeaderDataForNorflo(headerString, lang, translations, orderObj, model.PackingListId, generalSetting, tenant);
                 }
@@ -298,9 +309,10 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             }
 
             // Apply appropriate margins for Norflo templates to show complete header
-            bool isNorfloOffer = (model.ReportType == 14 && systemConfigurationObj.Offer_Report_Pdf_Template_File_Id == 13); // NORFLO Offer
+            bool isNorfloOffer = ((model.ReportType == 14 || model.ReportType == 22) && systemConfigurationObj.Offer_Report_Pdf_Template_File_Id == 13); // NORFLO Offer
             bool isNorfloOrder = (model.ReportType == 1 && systemConfigurationObj.Order_Confirmation_Pdf_Template_File_Id == 17); // NORFLO Order
             bool isNorfloPacking = (model.ReportType == 6 && systemConfigurationObj.Order_Packing_Slip_Pdf_Template_Id == 17); // NORFLO Packing
+            bool isNorfloProforma = (model.ReportType == 9 && systemConfigurationObj.Proforma_Faktura_Pdf_Template_Id == 5); // NORFLO Proforma
 
             PdfPageMargins margins = null;
             if (isNorfloOffer)
@@ -314,6 +326,9 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             else if (isNorfloPacking)
             {
                 margins = new PdfPageMargins() { Top = 110, Bottom = 20, Left = 10, Right = 10 };
+            } else if (isNorfloProforma)
+            {
+                margins = new PdfPageMargins() { Top = 100, Bottom = 30, Left = 10, Right = 10 };
             }
 
             var pdfSettings = new PdfConversionSettings
@@ -367,7 +382,10 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 if (userObj != null)
                 {
 
-                    Hangfire.BackgroundJob.Enqueue(() => downloadAndMergeCheclistWithOrderConfirmationPdfAndSendMail(tenant.DBName, userObj.Id, pdfPath, orderObj.Id, sharePointOrAzurePath, model.IsforPdfShare ?? false, true, includeDataSheet, share));
+                    new Hangfire.BackgroundJobClient().Create(
+                        Hangfire.Common.Job.FromExpression(() => downloadAndMergeCheclistWithOrderConfirmationPdfAndSendMail(tenant.DBName, userObj.Id, pdfPath, orderObj.Id, sharePointOrAzurePath, model.IsforPdfShare ?? false, true, includeDataSheet, share)),
+                        new Hangfire.States.EnqueuedState("critical")
+                    );
                 }
                 else
                 {
@@ -381,7 +399,10 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 if (userObj != null)
                 {
 
-                    Hangfire.BackgroundJob.Enqueue(() => downloadAndMergeCheclistWithOrderConfirmationPdfAndSendMail(tenant.DBName, userObj.Id, pdfPath, orderObj.Id, sharePointOrAzurePath, model.IsforPdfShare ?? false, false, true, share));
+                    new Hangfire.BackgroundJobClient().Create(
+                        Hangfire.Common.Job.FromExpression(() => downloadAndMergeCheclistWithOrderConfirmationPdfAndSendMail(tenant.DBName, userObj.Id, pdfPath, orderObj.Id, sharePointOrAzurePath, model.IsforPdfShare ?? false, false, true, share)),
+                        new Hangfire.States.EnqueuedState("critical")
+                    );
                 }
                 else
                 {
@@ -421,7 +442,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             return resultModel;
         }
 
-        public string replaceFooterPlaceholders(string footerText, CommonSetting generalSetting, string lang, IEnumerable<DAL.Models.Translation> translations)
+        public async Task<string> replaceFooterPlaceholders(string footerText, CommonSetting generalSetting, string lang, IEnumerable<DAL.Models.Translation> translations, Order order, string footerFileName, Tenant tenant)
         {
             string powerMecFooterInfo = TranslationHelper.GetTextByTranslationKey("message.invoice.powermecFooterWebsiteInfo", lang, translations);
             string powerMecOrderThankInfo = TranslationHelper.GetTextByTranslationKey("message.invoice.powermecShippingInfo", lang, translations);
@@ -450,6 +471,17 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             footerText = footerText.Replace("{{lang_emailLabel}}", TranslationHelper.GetTextByTranslationKey("message.invoicePdf.emailLabel", lang, translations));
             footerText = footerText.Replace("{{lang_page}}", TranslationHelper.GetTextByTranslationKey("message.invoicePdf.page", lang, translations));
 
+            // Handle Norflo currency-specific account numbers
+            if (footerFileName == "NorfloConfirmationReportFooterTemplate.txt" && order != null)
+            {
+                IDBRepository<CurrencyList> currencyListRepository = new DBRepository<CurrencyList>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                
+                // Get currency-specific account number HTML
+                string currencyAccountHtml = await NorfloAccountHelper.GetCurrencySpecificAccountNumber(order.InvoiceCurrencyId, currencyListRepository);
+                
+                // Replace the hardcoded account number lines with currency-specific ones
+                footerText = footerText.Replace("{{norflo_account_numbers}}", currencyAccountHtml);
+            }
 
             return footerText;
         }
@@ -457,29 +489,30 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
         private async Task<string> replaceHeaderDataForNorflo(string headerString, string lang, IEnumerable<DAL.Models.Translation> translations, Order order, int packingListId, CommonSetting commonSetting, Tenant tenant)
         {
             // Replace translations - matching the template placeholders
-            headerString = headerString.Replace("{{lang_deliveryAddress}}", TranslationHelper.GetTextByTranslationKey("message.order.deliveryAddress", lang, translations));
+            headerString = headerString.Replace("{{lang_deliveryAddress}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.deliveryAddress", lang, translations));
             headerString = headerString.Replace("{{lang_delivery}}", TranslationHelper.GetTextByTranslationKey("message.order.delivery", lang, translations));
-            headerString = headerString.Replace("{{lang_offer_offer}}", TranslationHelper.GetTextByTranslationKey("message.offer.offer", lang, translations));
-            headerString = headerString.Replace("{{lang_confirmationReport_offerNumber}}", TranslationHelper.GetTextByTranslationKey("message.confirmationReport.offerNumber", lang, translations));
-            headerString = headerString.Replace("{{lang_confirmationReport_offerDate}}", TranslationHelper.GetTextByTranslationKey("message.confirmationReport.offerDate", lang, translations));
-            headerString = headerString.Replace("{{lang_unimicro_customerNumber}}", TranslationHelper.GetTextByTranslationKey("message.unimicro.customerNumber", lang, translations));
+            headerString = headerString.Replace("{{lang_offer_offer}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.offer", lang, translations));
+            headerString = headerString.Replace("{{lang_confirmationReport_offerNumber}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.offerNo", lang, translations));
+            headerString = headerString.Replace("{{lang_confirmationReport_offerDate}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.date", lang, translations));
+            headerString = headerString.Replace("{{lang_unimicro_customerNumber}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.customerNo", lang, translations));
             headerString = headerString.Replace("{{lang_theirRef}}", TranslationHelper.GetTextByTranslationKey("message.norflo.theirRef", lang, translations));
-            headerString = headerString.Replace("{{lang_ourReference}}", TranslationHelper.GetTextByTranslationKey("message.invoice.ourReference", lang, translations));
-            headerString = headerString.Replace("{{lang_confirmationReport_deliveryTerms}}", TranslationHelper.GetTextByTranslationKey("message.confirmationReport.deliveryTerms", lang, translations));
+            headerString = headerString.Replace("{{lang_ourReference}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.ourRef", lang, translations));
+            headerString = headerString.Replace("{{lang_confirmationReport_deliveryTerms}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.deliveryTerms", lang, translations));
+            headerString = headerString.Replace("{{lang_whOrder_deliveryDate}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.deliveryDate", lang, translations));
 
             // Additional translations for order header template
             headerString = headerString.Replace("{{lang_norflo_projectId}}", TranslationHelper.GetTextByTranslationKey("message.norflo.projectId", lang, translations));
-            headerString = headerString.Replace("{{lang_confirmationReport_orderConfirmation}}", TranslationHelper.GetTextByTranslationKey("message.confirmationReport.orderConfirmation", lang, translations));
-            headerString = headerString.Replace("{{lang_order_orderNumber}}", TranslationHelper.GetTextByTranslationKey("message.order.orderNumber", lang, translations));
-            headerString = headerString.Replace("{{lang_whOrder_orderDate}}", TranslationHelper.GetTextByTranslationKey("message.whOrder.orderDate", lang, translations));
+            headerString = headerString.Replace("{{lang_confirmationReport_orderConfirmation}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.order", lang, translations));
+            headerString = headerString.Replace("{{lang_order_orderNumber}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.orderNo", lang, translations));
+            headerString = headerString.Replace("{{lang_whOrder_orderDate}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.date", lang, translations));
             headerString = headerString.Replace("{{lang_norflo_otherRef}}", TranslationHelper.GetTextByTranslationKey("message.norflo.otherRef", lang, translations));
 
             // Additional translations for packing header template
             headerString = headerString.Replace("{{lang_norflo_packingDetails}}", TranslationHelper.GetTextByTranslationKey("message.norflo.packingDetails", lang, translations));
-            headerString = headerString.Replace("{{lang_invoice_deliveryNote}}", TranslationHelper.GetTextByTranslationKey("message.invoice.deliveryNote", lang, translations));
+            headerString = headerString.Replace("{{lang_invoice_deliveryNote}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.deliveryNote", lang, translations));
             headerString = headerString.Replace("{{lang_norflo_number}}", TranslationHelper.GetTextByTranslationKey("message.norflo.number", lang, translations));
-            headerString = headerString.Replace("{{lang_invoice_shipDate}}", TranslationHelper.GetTextByTranslationKey("message.invoice.shipDate", lang, translations));
-            headerString = headerString.Replace("{{lang_invoice_yourReference}}", TranslationHelper.GetTextByTranslationKey("message.invoice.yourReference", lang, translations));
+            headerString = headerString.Replace("{{lang_invoice_shipDate}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.shippingDate", lang, translations));
+            headerString = headerString.Replace("{{lang_invoice_yourReference}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.yourRef", lang, translations));
             headerString = headerString.Replace("{{lang_norflo_attention}}", TranslationHelper.GetTextByTranslationKey("message.norflo.attention", lang, translations));
 
             // Replace company/settings data - fix the logo placeholder name
@@ -504,6 +537,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             DeliveryTerm deliveryTerm = null;
             Project project = null;
             Offer parentOffer = null;
+            Offer childOffer = null;
             PackingList packingList = null;
 
             if (order?.CustomerId > 0)
@@ -567,6 +601,11 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             {
                 parentOffer = await _offersRepository.GetById(order.ParentOfferId ?? 0);
             }
+            // Get offer information
+            if (order?.ChildOfferId != null && order.ChildOfferId > 0)
+            {
+                childOffer = await _offersRepository.GetById(order.ChildOfferId ?? 0);
+            }
 
             // Get packing list information - for packing slip reports
             if (packingListId > 0)
@@ -606,15 +645,19 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             headerString = headerString.Replace("{{payload_customer_custom_number}}", customer?.Custom_Number?.ToString() ?? "");
             headerString = headerString.Replace("{{payload_customer_contactname}}", $"{contact?.FirstName} {contact?.LastName}".Trim());
             headerString = headerString.Replace("{{payload_projectleader_name}}", projectLeader?.Name ?? "");
+            headerString = headerString.Replace("{{payload_offer_your_reference}}", order?.Your_Reference ?? "");
             headerString = headerString.Replace("{{payload_deliverytermname}}", deliveryTerm?.Name ?? "");
+            headerString = headerString.Replace("{{payload_deliveryterm}}", order?.DeliveryTerm ?? "");
 
             // Additional placeholders for order header template
             headerString = headerString.Replace("{{payload_orderproject_number}}", project?.Number.ToString() ?? "");
             headerString = headerString.Replace("{{payload_order_number}}", order?.Number?.ToString() ?? "");
             headerString = headerString.Replace("{{payload_order_startdate}}", order?.StartDate?.ToString("dd.MM.yyyy") ?? "");
             headerString = headerString.Replace("{{payload_order_your_reference}}", order?.Your_Reference ?? "");
-            headerString = headerString.Replace("{{payload_parent_offernumber}}", parentOffer?.Number.ToString() ?? "");
+            string offerNumber = parentOffer != null ? parentOffer.Number.ToString() : (childOffer != null ? childOffer.Number.ToString() : "");
+            headerString = headerString.Replace("{{payload_parent_offernumber}}", offerNumber ?? "");
             headerString = headerString.Replace("{{payload_customer_organizationnumber}}", customer?.OrganizationNumber ?? "");
+            headerString = headerString.Replace("{{payload_deliveryDate}}", order?.DeliveryDate?.ToString("dd.MM.yyyy") ?? "");
 
             // Additional placeholders for packing header template
             headerString = headerString.Replace("{{payload_packingList_number}}", packingList?.Number?.ToString() ?? "");
@@ -711,8 +754,11 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
             body = body.Replace("{mailPath}", downloadUrl);
 
+            IAdminDBRepository<SystemUser> systemUserRepository = new AdminDBRepository<SystemUser>(_configuration);
+            IAdminDBRepository<SharePointCredential> sharePointCredentialRepository = new AdminDBRepository<SharePointCredential>(_configuration);
+            MailServices mailServices = new MailServices(tenant, _configuration, _loggerManager, _connectionStringProvider, _backgroundActionsManager, _graphAPIConfiguration, systemUserRepository, sharePointCredentialRepository);
 
-            var mailId = await MailSender.SendMailByApiKey(_smtpConfiguration, fromUser, share.To, share.Cc, share.Bcc, share.Subject, body, attachments);
+            var mailId = await mailServices.SendMail(_smtpConfiguration, fromUser, share.To, share.Cc, share.Bcc, share.Subject, body, attachments, true);
             // await addWarehouseOrderTrackingActivity(order_id, "Sent", share.To);
 
             //add history
@@ -1040,7 +1086,11 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     string body = constructMailBodyForFileShare(downloadUrl);
                     if (!string.IsNullOrEmpty(userObj.Email))
                     {
-                        MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, new List<string> { userObj.Email }, null, null, "Order confirmation", body, null);
+                        IAdminDBRepository<SystemUser> systemUserRepository = new AdminDBRepository<SystemUser>(_configuration);
+                        IAdminDBRepository<SharePointCredential> sharePointCredentialRepository = new AdminDBRepository<SharePointCredential>(_configuration);
+                        MailServices mailServices = new MailServices(tenant, _configuration, _loggerManager, _connectionStringProvider, _backgroundActionsManager, _graphAPIConfiguration, systemUserRepository, sharePointCredentialRepository);
+
+                        await mailServices.SendMail(_smtpConfiguration, _smtpConfiguration.From, new List<string> { userObj.Email }, null, null, "Order confirmation", body, null);
                     }
 
                     // notification should send only for download
@@ -1111,7 +1161,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
         }
 
         [AutomaticRetry(Attempts = 0)]
-        public async Task CreateExpenseReportPdfAndSend(string dbName, int userId, BackgroundJobExpensesReportShareModel model, MsgFileInfo message)
+        public async Task CreateExpenseReportPdfAndSend(string dbName, int userId, string lang, BackgroundJobExpensesReportShareModel model, MsgFileInfo message)
         {
             var tenant = await getTenantByDbName(dbName);
             if (tenant != null)
@@ -1179,18 +1229,27 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                         FileInfo attachmentFileInfo = new FileInfo(finalPdfFilePath);
                         List<AttachmentModel> attachments = new List<AttachmentModel>();
 
+                        string bodyContent = message.Body;
+                        
                         if (attachmentFileInfo.Length > maxAttachmentSizeBytes)
                         {
                             try
                             {
+                                IDBRepository<DAL.Models.Translation> translationRepo = new DBRepository<DAL.Models.Translation>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                                var translations = await translationRepo.GetAll();
+
                                 IAzureBlobServices azureBlobServices = new AzureBlobServices(_configuration, _smtpConfiguration, _loggerManager, _backgroundActionsManager, _connectionStringProvider, tenant.Domain, tenant);
+
+                                // string lang = "no";
 
                                 // Example with Azure Blob Storage or similar cloud service
                                 string cloudUrl = azureBlobServices.UploadFile(finalPdfFilePath, 14).Result;
 
-                                body = getFileShareMailTemplate($"Hi, <br/> Please find the attached expense report for {user.Name} generated on {DateTime.Now.ToString("dd.MM.yyyy")}<br/><br/>" +
-                                                    $"Please <a href='{cloudUrl}' target='_blank'>click here to download the report</a>. " +
-                                                    $"<br/><small>This link will expire in 14 days.</small>");
+                                string clickHereText = TranslationHelper.GetTextByTranslationKey("message.common.clickHereToDownloadReport", lang, translations); // "click here to download report";
+                                string linkExpireInfo = TranslationHelper.GetTextByTranslationKey("message.common.linkWillExpiredIn14Days", lang, translations); // "This link will expire in 14 days.";
+
+                                bodyContent = bodyContent + $@"<br/><a href='{cloudUrl}' target='_blank'>{clickHereText}</a>
+                                                               <br/><br/><small>{linkExpireInfo}</small>";
 
                                 _loggerManager.LogInfo($"Large attachment uploaded to cloud: {cloudUrl}");
                             }
@@ -1201,17 +1260,19 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                         }
                         else
                         {
-                            body = getFileShareMailTemplate($"Hi, <br/> Please find the attached expense report for {user.Name} generated on {DateTime.Now.ToString("dd.MM.yyyy")}");
                             // File size is acceptable, attach normally
                             AttachmentModel attachment = new AttachmentModel();
                             attachment.OriginalFileName = Path.GetFileName(finalPdfFilePath);
                             attachment.PhysicalPath = finalPdfFilePath;
                             attachments.Add(attachment);
-                            // Log.Info("Sending the expense report as an attachment in the email.");
                         }
+                        IAdminDBRepository<SystemUser> systemUserRepository = new AdminDBRepository<SystemUser>(_configuration);
+                        IAdminDBRepository<SharePointCredential> sharePointCredentialRepository = new AdminDBRepository<SharePointCredential>(_configuration);
+                        MailServices mailServices = new MailServices(tenant, _configuration, _loggerManager, _connectionStringProvider, _backgroundActionsManager, _graphAPIConfiguration, systemUserRepository, sharePointCredentialRepository);
 
-                        var mailId = await MailSender.SendMailByApiKey(smtpConfiguration, smtpConfiguration.From, new List<string>() { user.UserName }, null, null, subject, body, attachments);
+                        body = getFileShareMailTemplate(bodyContent);
 
+                        var mailId = await mailServices.SendMail(smtpConfiguration, smtpConfiguration.From, new List<string>() { user.UserName }, null, null, subject, body, attachments, true);
 
                         //copy the file into temp storage
                         string tempFolderBasePath = $"TempStore/{tenant.Domain}/";
@@ -1668,7 +1729,11 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     body = body.Replace("{LinkOrButtonToDownloadFile}", downloadUrl);
                     body = body.Replace("{standard_footer}", standardFooter);
 
-                    var mailId = await MailSender.SendMailByApiKey(smtpConfiguration, fromUser, model.To, model.Cc, model.Bcc, model.Subject, body, null);
+                    IAdminDBRepository<SystemUser> systemUserRepository = new AdminDBRepository<SystemUser>(_configuration);
+                    IAdminDBRepository<SharePointCredential> sharePointCredentialRepository = new AdminDBRepository<SharePointCredential>(_configuration);
+                    MailServices mailServices = new MailServices(tenant, _configuration, _loggerManager, _connectionStringProvider, _backgroundActionsManager, _graphAPIConfiguration, systemUserRepository, sharePointCredentialRepository);
+
+                    var mailId = await mailServices.SendMail(smtpConfiguration, fromUser, model.To, model.Cc, model.Bcc, model.Subject, body, null, true);
 
                     //add notification
                     await notificationSaverServices.AddNotification("Multiple Inspections mail sent", userId, 0, 0, Constants.NOTIFICATION_STATUS_DOWNLOAD_READY, fileUrl);

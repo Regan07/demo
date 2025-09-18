@@ -25,20 +25,20 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
             _connectionStringProvider = connectionStringProvider;
         }
 
-        [AutomaticRetry(Attempts = 1)]
-        public async Task UpdateEquipmentNextServiceDate_OnOrderUpdate(string dbName, string connectionStringId, int orderId)
-        {
-            string connString = _connectionStringProvider.GetConnectionString(connectionStringId);
-            connString = string.Format(connString, dbName);
+        //[AutomaticRetry(Attempts = 1)]
+        //public async Task UpdateEquipmentNextServiceDate_OnOrderUpdate(string dbName, string connectionStringId, int orderId)
+        //{
+        //    string connString = _connectionStringProvider.GetConnectionString(connectionStringId);
+        //    connString = string.Format(connString, dbName);
 
-            using (var _con = new SqlConnection(connString))
-            {
-                _con.Open();
-                DynamicParameters parameters = new DynamicParameters();
-                parameters.Add("@OrderId", orderId);
-                await _con.QueryAsync($"P_UpdateEquipmentNextVisit_FromOrder", parameters, commandType: CommandType.StoredProcedure);
-            }
-        }
+        //    using (var _con = new SqlConnection(connString))
+        //    {
+        //        _con.Open();
+        //        DynamicParameters parameters = new DynamicParameters();
+        //        parameters.Add("@OrderId", orderId);
+        //        await _con.QueryAsync($"P_UpdateEquipmentNextVisit_FromOrder", parameters, commandType: CommandType.StoredProcedure);
+        //    }
+        //}
 
         [AutomaticRetry(Attempts = 1)]
         public async Task UpdateEquipmentLastVisitDate_OnOrderUpdate(string dbName, string connectionStringId, int orderId)

@@ -1,6 +1,7 @@
 ﻿using AutoMapper;
 using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.BLL.Models.Production;
+using Avalia.Urdal.BLL.Models.Ticketing;
 using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.CustomerPortalModels;
 using Avalia.Urdal.DAL.Models;
@@ -112,6 +113,7 @@ namespace Avalia.Urdal.BLL
             CreateMap<StockPickReportProduct, StockPickReportForMail>();
             CreateMap<Contact, ContactSimplifiedModel>();
             CreateMap<ShopifyProductVariant, ShopifyVariantModel>();
+            CreateMap<MailAttachment, MailAttachmentModel>();
 
             CreateMap<AvaliaTransparencySupplier, AvaliaTransparencySupplierForUpdate>();
             CreateMap<TripletexCustomer, TripletexSupplier>();

@@ -7,8 +7,9 @@ namespace Avalia.Urdal.API.Services.Interfaces
 {
     public interface IBoligmappaServices
     {
-        Task<BoligmappaConfiguration> GetAccessTokenFromCode(BoligmappaConfiguration model, string code);
-        Task<BoligmappaConfiguration> GetAccessTokenFromRefreshToken(BoligmappaConfiguration model);
+        Task<BoligmappaConfiguration> SaveTokensUsingCredentials(BoligmappaConfiguration model);
+        // Task<BoligmappaConfiguration> GetAccessTokenFromCode(BoligmappaConfiguration model, string code);
+        //Task<BoligmappaConfiguration> GetAccessTokenFromRefreshToken(BoligmappaConfiguration model);
         Task<List<BoligmappaPlant>> GetPlants();
         Task<List<BoligmappaChapterTag>> GetChapterTags();
         Task<List<BoligmappaRecordBasicInfo>> GetDocumentTypes();

@@ -1111,13 +1111,14 @@ namespace Avalia.Urdal.API.Controllers
             headerString = headerString.Replace("{{lang_purchaseOrder}}", TranslationHelper.GetTextByTranslationKey("message.norflo.purchaseOrder", lang, translations));
             headerString = headerString.Replace("{{lang_supplierOrderNr}}", TranslationHelper.GetTextByTranslationKey("message.whOrder.supplierOrderNr", lang, translations));
             headerString = headerString.Replace("{{lang_orderNumber}}", TranslationHelper.GetTextByTranslationKey("message.report.orderNumber", lang, translations));
-            headerString = headerString.Replace("{{lang_orderDate}}", TranslationHelper.GetTextByTranslationKey("message.report.orderDate", lang, translations));
+            headerString = headerString.Replace("{{lang_orderDate}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.date", lang, translations));
+            headerString = headerString.Replace("{{lang_requestedDelieveryDate}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.requestedDelieveryDate", lang, translations));
             headerString = headerString.Replace("{{lang_purchaseNo}}", TranslationHelper.GetTextByTranslationKey("message.norflo.purchaseNo", lang, translations));
             headerString = headerString.Replace("{{lang_supplierNo}}", TranslationHelper.GetTextByTranslationKey("message.norflo.supplierNo", lang, translations));
             headerString = headerString.Replace("{{lang_theirRef}}", TranslationHelper.GetTextByTranslationKey("message.norflo.theirRef", lang, translations));
-            headerString = headerString.Replace("{{lang_ourReference}}", TranslationHelper.GetTextByTranslationKey("message.invoice.ourReference", lang, translations));
+            headerString = headerString.Replace("{{lang_ourReference}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.ourRef", lang, translations));
             headerString = headerString.Replace("{{lang_otherRef}}", TranslationHelper.GetTextByTranslationKey("message.norflo.otherRef", lang, translations));
-            headerString = headerString.Replace("{{lang_deliveryTerms}}", TranslationHelper.GetTextByTranslationKey("message.confirmationReport.deliveryTerms", lang, translations));
+            headerString = headerString.Replace("{{lang_deliveryTerms}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.deliveryTerms", lang, translations));
 
             // Replace company/settings data
             headerString = headerString.Replace("{{companydetail_report_logo}}", commonSetting?.Report_Logo ?? "");
@@ -1179,11 +1180,18 @@ namespace Avalia.Urdal.API.Controllers
             headerString = headerString.Replace("{{payload_comments}}", warehouseOrder?.Comments ?? "");
             headerString = headerString.Replace("{{payload_number}}", warehouseOrder?.Number ?? "");
             headerString = headerString.Replace("{{payload_orderdate}}", warehouseOrder?.OrderDate.ToString("dd.MM.yyyy") ?? "");
+            headerString = headerString.Replace("{{payload_estimated_date}}", warehouseOrder?.Estimated_Date != null ? warehouseOrder?.Estimated_Date.Value.ToString("dd.MM.yyyy") ?? "" : "");
             headerString = headerString.Replace("{{payload_customer_custom_number}}", supplier?.Custom_Number?.ToString() ?? "");
             headerString = headerString.Replace("{{payload_suppliercontactname}}", supplierName);
             headerString = headerString.Replace("{{payload_responsible_name}}", responsibleUser?.Name ?? ""); // This would need user data
             headerString = headerString.Replace("{{payload_otherref}}", warehouseOrder?.OtherRef ?? "");
             headerString = headerString.Replace("{{payload_deliveryterm}}", warehouseOrder?.DeliveryTerm ?? "");
+            string saleReference = string.Empty;
+            if (!string.IsNullOrEmpty(warehouseOrder?.SalesReference))
+            {
+                saleReference = $"- {warehouseOrder.SalesReference}";
+            }
+            headerString = headerString.Replace("{{payload_salesreference}}", saleReference ?? "");
             return headerString;
         }
 
@@ -1346,6 +1354,7 @@ namespace Avalia.Urdal.API.Controllers
              [FromServices] IModuleFolderServices moduleFolderServices,
              [FromServices] IMailHistoryTrackingServices mailHistorTrackingServices, 
              [FromServices] IDocumentManagementServices documentManagementServices,
+             [FromServices] IMailServices mailServices,
              int order_id,
              ShareAttachment share)
         {
@@ -1402,7 +1411,7 @@ namespace Avalia.Urdal.API.Controllers
                 fromUser = _smtpConfiguration.From;
             }
 
-            var mailId = await MailSender.SendMailByApiKey(_smtpConfiguration, fromUser, share.To, share.Cc, share.Bcc, share.Subject, body, attachments);
+            var mailId = await mailServices.SendMail(_smtpConfiguration, fromUser, share.To, share.Cc, share.Bcc, share.Subject, body, attachments, true);
             if (share.ModuleId != null && share.ModuleId > 0 && share.RecordId != null && share.RecordId > 0)
             {
                 //log the mail sent history

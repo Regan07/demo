@@ -51,6 +51,8 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IStockServices _stockServices;
         private readonly ILoggerManager _loggerManager;
         private readonly IOrderServices _orderServices;
+        private readonly IMailServices _mailServices;
+
         public OrderOverviewController(IOrderOverviewServices orderOverviewServices,
             IDBRepository<OrderOverview> dBRepository,
             IDBRepository<Order> ordersRepository,
@@ -68,7 +70,8 @@ namespace Avalia.Urdal.API.Controllers
             IAuthServices authServices,
             IStockServices stockServices,
             ILoggerManager loggerManager,
-            IOrderServices orderServices)
+            IOrderServices orderServices,
+            IMailServices mailServices)
         {
             _orderOverviewServices = orderOverviewServices;
             _dBRepository = dBRepository;
@@ -88,6 +91,7 @@ namespace Avalia.Urdal.API.Controllers
             _productRepository = productRepository;
             _loggerManager = loggerManager;
             _orderServices = orderServices;
+            _mailServices = mailServices;
 
             //delete temp files older than 1 hr
             CommonHelper.DeleteTempFiles(CommonHelper.GetTempFolderPath(), DateTime.Now.AddHours(-1), null);
@@ -120,7 +124,7 @@ namespace Avalia.Urdal.API.Controllers
 
             var materials = list.ToList();
 
-            if (filter.StockFilter != null)
+            if (filter.StockFilter != null && filter.StockFilter != 0)
             {
                 // read the stock value and apply the filter here!
                 var productIds = list.Where(x => x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT || x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_DRAINFILL).Select(x => x.Product_Id ?? 0).ToList();
@@ -465,6 +469,8 @@ namespace Avalia.Urdal.API.Controllers
             orderOverViewClone.ShopifyFulfillmentOrderLineItemId = null;
             orderOverViewClone.CommercialInvoiceId = null;
             orderOverViewClone.NotifiedUserForPicking = null;
+            orderOverViewClone.DepartmentIdForPO = null;
+            orderOverViewClone.EquipmentIdForPO = null;
             return orderOverViewClone;
         }
 
@@ -821,6 +827,8 @@ namespace Avalia.Urdal.API.Controllers
             newOrderlineObj.ShopifyFulfillmentOrderLineItemId = null;
             newOrderlineObj.CommercialInvoiceId = null;
             newOrderlineObj.NotifiedUserForPicking = null;
+            newOrderlineObj.DepartmentIdForPO = null;
+            newOrderlineObj.EquipmentIdForPO = null;
             return newOrderlineObj;
         }
 
@@ -1542,7 +1550,7 @@ namespace Avalia.Urdal.API.Controllers
 
             string body = string.Empty;
             string subject = $"{_configuration["SystemName"]} Order sale account rapport";
-            MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, subject, body, attachments);
+            await _mailServices.SendMail(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, subject, body, attachments);
             return true;
         }
 
@@ -1647,7 +1655,7 @@ namespace Avalia.Urdal.API.Controllers
 
             string body = string.Empty;
             string subject = $"{_configuration["SystemName"]} Provision rapport";
-            MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, subject, body, attachments);
+            await _mailServices.SendMail(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, subject, body, attachments);
             return true;
         }
 

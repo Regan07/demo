@@ -1,4 +1,5 @@
 ﻿using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.BLL.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DTO;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -19,23 +20,22 @@ namespace Avalia.Urdal.API.Controllers
     [ApiController]
     public class DeliveryTermsController : ControllerBase
     {
-        private readonly IDBRepository<DeliveryTerm> _commonManipulations;
-        public DeliveryTermsController(IDBRepository<DeliveryTerm> commonManipulations)
+        private readonly IDeliveryTermServices _deliveryTermServices;
+        public DeliveryTermsController(IDeliveryTermServices deliveryTermServices)
         {
-            _commonManipulations = commonManipulations;
+            _deliveryTermServices = deliveryTermServices;
         }
 
         [HttpGet]
         public async Task<IEnumerable<DeliveryTerm>> Get()
         {
-            var result = await _commonManipulations.GetAll();
-            return result.OrderBy(x => x.Name);
+            return await _deliveryTermServices.GetAll();
         }
 
         [HttpGet("{id}")]
         public async Task<ActionResult<DeliveryTerm>> Get(int id)
         {
-            var obj = await _commonManipulations.GetById(id);
+            var obj = await _deliveryTermServices.GetById(id);
             if (obj != null)
             {
                 return obj;
@@ -59,19 +59,17 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         public async Task<ActionResult<DeliveryTerm>> Post(DeliveryTerm obj)
         {
-            var newObj = await _commonManipulations.Add(obj);
-            await UpdateDefaultListItem(newObj);
+            var newObj = await _deliveryTermServices.Add(obj);
             return newObj;
         }
 
         [HttpPut("{id}")]
         public async Task<ActionResult<DeliveryTerm>> Put(int id, [FromBody] Dictionary<string, object> parameters)
         {
-            var obj = await _commonManipulations.GetById(id);
+            var obj = await _deliveryTermServices.GetById(id);
             if (obj != null)
             {
-                var newObj = await _commonManipulations.Update(obj, parameters);
-                await UpdateDefaultListItem(newObj);
+                var newObj = await _deliveryTermServices.Update(obj, parameters);
                 return newObj;
             }
             else
@@ -83,10 +81,10 @@ namespace Avalia.Urdal.API.Controllers
         [HttpDelete("{id}")]
         public async Task<ActionResult<bool>> Delete(int id)
         {
-            var obj = await _commonManipulations.GetById(id);
+            var obj = await _deliveryTermServices.GetById(id);
             if (obj != null)
             {
-                return await _commonManipulations.Delete(obj);
+                return await _deliveryTermServices.Delete(obj);
             }
             else
             {
@@ -100,29 +98,11 @@ namespace Avalia.Urdal.API.Controllers
         {
             if (ids != null && ids.ids != null)
             {
-                return await _commonManipulations.DeleteMultiple(x => ids.ids.Contains(x.Id));
+                return await _deliveryTermServices.DeleteMultiple(ids);
             }
             else
             {
                 return NotFound();
-            }
-        }
-
-        private async Task UpdateDefaultListItem(DeliveryTerm obj)
-        {
-
-            if (obj.IsDefault == true)
-            {
-                var allRecords = await _commonManipulations.GetMultiple(x => x.Id != obj.Id && x.IsDefault == true);
-                foreach (var item in allRecords)
-                {
-                    var param = new Dictionary<string, object>();
-                    if (obj.IsDefault == true)
-                    {
-                        param.Add(nameof(item.IsDefault).ToLower(), false);
-                    }
-                    await _commonManipulations.Update(item, param);
-                }
             }
         }
     }
