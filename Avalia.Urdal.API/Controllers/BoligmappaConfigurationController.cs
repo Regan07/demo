@@ -117,6 +117,43 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
+        [Route("get_files/{boligmappa_number}")]
+        public async Task<ActionResult<List<BoligmappaFile>>> GetFiles(string boligmappa_number)
+        {
+            if (string.IsNullOrEmpty(boligmappa_number))
+            {
+                return BadRequest("Boligmappa number is required");
+            }
+
+            var result = await _boligmappaServices.GetFiles(boligmappa_number);
+            return result;
+        }
+
+        [HttpDelete]
+        [Route("delete_file/{boligmappa_number}/{file_id}")]
+        public async Task<ActionResult<bool>> DeleteFile(string boligmappa_number, int file_id)
+        {
+            if (string.IsNullOrEmpty(boligmappa_number))
+            {
+                return BadRequest("Boligmappa number is required");
+            }
+
+            if (file_id <= 0)
+            {
+                return BadRequest("Valid file ID is required");
+            }
+
+            var result = await _boligmappaServices.DeleteFile(boligmappa_number, file_id);
+            
+            if (!result)
+            {
+                return NotFound("File not found or could not be deleted");
+            }
+
+            return Ok(result);
+        }
+
+        [HttpGet]
         [Route("search_street")]
         public async Task<ActionResult<List<BoligmappaStreet>>> SearchStreetsByName(string streetName)
         {

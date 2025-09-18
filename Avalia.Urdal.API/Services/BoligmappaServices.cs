@@ -216,6 +216,48 @@ namespace Avalia.Urdal.API.Services
             return 0;
         }
 
+        public async Task<List<BoligmappaFile>> GetFiles(string boligmappaNumber)
+        {
+            var result = new List<BoligmappaFile>();
+
+            if (!string.IsNullOrEmpty(boligmappaNumber))
+            {
+                var response = await MakeAPIRequest("GET", $"plants/{boligmappaNumber}/files?pageSize={_fetchRecordsCount}", null);
+                if (!string.IsNullOrEmpty(response))
+                {
+                    // Get the response content
+                    var boligmappaResponse = JsonConvert.DeserializeObject<BoligmappaResponse<List<BoligmappaFile>>>(response);
+                    if (boligmappaResponse != null && boligmappaResponse.response != null)
+                    {
+                        result = boligmappaResponse.response;
+                    }
+                }
+            }
+
+            return result;
+        }
+
+        public async Task<bool> DeleteFile(string boligmappaNumber, int fileId)
+        {
+            try
+            {
+                if (string.IsNullOrEmpty(boligmappaNumber) || fileId <= 0)
+                {
+                    return false;
+                }
+
+                var response = await MakeAPIRequest("DELETE", $"plants/{boligmappaNumber}/files/{fileId}", null);
+                
+                // If we get here without exception, the delete was successful
+                return true;
+            }
+            catch (Exception)
+            {
+                // If any exception occurs during deletion, return false
+                return false;
+            }
+        }
+
         public async Task<List<BoligmappaStreet>> SearchStreetsByName(string streetName)
         {
             var result = new List<BoligmappaStreet>();
