@@ -57,6 +57,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<InvoiceAttachmentFile> _invoiceAttachmentFileRepository;
         private readonly IDBRepository<RentalApprovalAttachment_File> _rentalAttachmentFileRepository;
         private readonly IDBRepository<SystemConfiguration> _systemConfigurationRepository;
+        private readonly IDBRepository<SystemConfiguration_V2> _systemConfigV2Repository;
         private readonly IDBRepository<SalesAccount> _salesAccountRepository;
         private readonly IDBRepository<DAL.Models.Translation> _translationRepository;
         private readonly IConfiguration _configuration;
@@ -87,6 +88,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<InvoiceActivity> invoiceActivitiesRepository,
             IDBRepository<InvoiceAttachmentFile> invoiceAttachmentFileRepository,
             IDBRepository<SystemConfiguration> systemConfigurationRepository,
+            IDBRepository<SystemConfiguration_V2> systemConfigV2Repository,
             IDBRepository<RentalApprovalAttachment_File> rentalAttachmentFileRepository,
             IDBRepository<SalesAccount> salesAccountRepository,
             IDBRepository<DAL.Models.Translation> translationRepository,
@@ -116,6 +118,7 @@ namespace Avalia.Urdal.API.Controllers
             _invoiceChecklistRepository = invoiceChecklistRepository;
             _invoiceActivitiesRepository = invoiceActivitiesRepository;
             _systemConfigurationRepository = systemConfigurationRepository;
+            _systemConfigV2Repository = systemConfigV2Repository;
             _salesAccountRepository = salesAccountRepository;
             _translationRepository = translationRepository;
             _configuration = configuration;
@@ -844,10 +847,14 @@ namespace Avalia.Urdal.API.Controllers
         {
             var invoice = await _invoiceServices.CreateInvoiceFromOrderOverview(order_id, include_hours_and_products, ids.ids, isVippsPayment);
 
-            // create rest order
+            // create rest order - check if ActivateRestOrder flag is enabled in SystemConfiguration_V2
             if (invoice != null && createRestOrder)
             {
-                await _orderServices.CreateRestOrderFromUninvoicedItems(order_id);
+                var activateRestOrderConfig = await _systemConfigV2Repository.GetSingle(x => x.KeyName == SystemConfigurationV2_Constants.ACTIVATE_REST_ORDER);
+                if (activateRestOrderConfig != null && activateRestOrderConfig.Value?.ToLower() == "true")
+                {
+                    await _orderServices.CreateRestOrderFromUninvoicedItems(order_id);
+                }
             }
             return invoice;
         }

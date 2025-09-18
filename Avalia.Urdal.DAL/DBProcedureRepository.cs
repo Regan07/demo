@@ -2265,6 +2265,8 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
         {
             using (var _con = new SqlConnection(_connString))
             {
+                await _con.OpenAsync();
+
                 string query = @"
                     SELECT
                         RestOrder.Id,
