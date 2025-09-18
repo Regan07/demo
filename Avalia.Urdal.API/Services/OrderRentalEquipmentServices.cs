@@ -722,10 +722,21 @@ namespace Avalia.Urdal.API.Services
                 }
 
                 //skip weekends in the rental period
-                if (rentalEquipment.SkipWeekends == true)
+                int skipWeekendsOption = rentalEquipment.SkipWeekends ?? Constants.SKIP_WEEKENDS_NONE;
+                if (skipWeekendsOption == Constants.SKIP_WEEKENDS_WEEKENDS)
                 {
                     var weekendsCount = allDatesBetweenStartAndEnd.Where(d => d.DayOfWeek == DayOfWeek.Saturday || d.DayOfWeek == DayOfWeek.Sunday).Count();
                     totalDays = totalDays - weekendsCount;
+                }
+                else if (skipWeekendsOption == Constants.SKIP_WEEKENDS_SATURDAY)
+                {
+                    var saturdaysCount = allDatesBetweenStartAndEnd.Where(d => d.DayOfWeek == DayOfWeek.Saturday).Count();
+                    totalDays = totalDays - saturdaysCount;
+                }
+                else if (skipWeekendsOption == Constants.SKIP_WEEKENDS_SUNDAY)
+                {
+                    var sundaysCount = allDatesBetweenStartAndEnd.Where(d => d.DayOfWeek == DayOfWeek.Sunday).Count();
+                    totalDays = totalDays - sundaysCount;
                 }
 
                 calcualtedTotalDaysOfRental = totalDays;
