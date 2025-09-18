@@ -10211,4 +10211,16 @@ namespace Avalia.Urdal.DAL.Models
         [ForeignKey("CustomerId")]
         public virtual Customer Customer { get; set; }
     }
+
+    /// <summary>
+    /// A class which represents the BookingSettings table.
+    /// </summary>
+    [Table("BookingSettings", Schema = "dbo")]
+    public partial class BookingSetting
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string WebpageDescription { get; set; }
+    }
 }
