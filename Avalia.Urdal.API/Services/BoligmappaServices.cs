@@ -58,39 +58,60 @@ namespace Avalia.Urdal.API.Services
         {
             var config = await _boligmappaConfigRepository.GetSingle(x => x.Id != 0);
 
-            if (config == null)
+            if (config == null || string.IsNullOrEmpty(config.Username) || string.IsNullOrEmpty(config.Password))
             {
                 throw new Exception("Boligmappa Configuration not found");
             }
-            config = await GetAccessTokenFromRefreshToken(config);
+
+            if (string.IsNullOrEmpty(config.AccessToken) || config.ExpiresIn == null || config.ExpiresIn < DateTime.Now)
+            {
+                var boligmappaTokenServices = new BoligmappaTokenServices(_boligmappaAPIConfiguration, _configuration, _connectionStringProvider, _backgroundActionsManager, _loggerManager);
+                var tokenResponse = await boligmappaTokenServices.GetNewTokenUsingCredentials(config);
+
+                config = boligmappaTokenServices.MapTokenToConfigurationModel(tokenResponse, config);
+
+                config = await _boligmappaConfigRepository.Update(config);
+            }
 
             return config;
         }
 
-        public async Task<BoligmappaConfiguration> GetAccessTokenFromCode(BoligmappaConfiguration model, string code)
+
+        public async Task<BoligmappaConfiguration> SaveTokensUsingCredentials(BoligmappaConfiguration model)
         {
 
             var boligmappaTokenServices = new BoligmappaTokenServices(_boligmappaAPIConfiguration, _configuration, _connectionStringProvider, _backgroundActionsManager, _loggerManager);
-            var tokenResponse = await boligmappaTokenServices.GetAccessTokenFromCode(model, code);
+            var tokenResponse = await boligmappaTokenServices.GetNewTokenUsingCredentials(model);
 
             model = boligmappaTokenServices.MapTokenToConfigurationModel(tokenResponse, model);
 
             return model;
         }
 
-        public async Task<BoligmappaConfiguration> GetAccessTokenFromRefreshToken(BoligmappaConfiguration model)
-        {
-            if (model.ExpiresIn < DateTime.Now)
-            {
-                var boligmappaTokenServices = new BoligmappaTokenServices(_boligmappaAPIConfiguration, _configuration, _connectionStringProvider, _backgroundActionsManager, _loggerManager);
-                var tokenResponse = await boligmappaTokenServices.GetAccessTokenFromRefreshToken(model);
+        //public async Task<BoligmappaConfiguration> GetAccessTokenFromCode(BoligmappaConfiguration model, string code)
+        //{
 
-                model = boligmappaTokenServices.MapTokenToConfigurationModel(tokenResponse, model);
+        //    var boligmappaTokenServices = new BoligmappaTokenServices(_boligmappaAPIConfiguration, _configuration, _connectionStringProvider, _backgroundActionsManager, _loggerManager);
+        //    var tokenResponse = await boligmappaTokenServices.GetAccessTokenFromCode(model, code);
 
-                model = await _boligmappaConfigRepository.Update(model);
-            }
-            return model;
-        }
+        //    model = boligmappaTokenServices.MapTokenToConfigurationModel(tokenResponse, model);
+
+        //    return model;
+        //}
+
+        //public async Task<BoligmappaConfiguration> GetAccessTokenFromRefreshToken(BoligmappaConfiguration model)
+        //{
+        //    if (model.ExpiresIn < DateTime.Now)
+        //    {
+        //        var boligmappaTokenServices = new BoligmappaTokenServices(_boligmappaAPIConfiguration, _configuration, _connectionStringProvider, _backgroundActionsManager, _loggerManager);
+        //        var tokenResponse = await boligmappaTokenServices.GetNewTokenUsingCredentials(model);
+
+        //        model = boligmappaTokenServices.MapTokenToConfigurationModel(tokenResponse, model);
+
+        //        model = await _boligmappaConfigRepository.Update(model);
+        //    }
+        //    return model;
+        //}
 
         public async Task<List<BoligmappaPlant>> GetPlants()
         {

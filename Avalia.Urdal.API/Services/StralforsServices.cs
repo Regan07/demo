@@ -483,7 +483,8 @@ namespace Avalia.Urdal.API.Services
 
                     StralforsContact acppc = new StralforsContact();
                     acppc.Name = !string.IsNullOrEmpty(customer.Name) ? customer.Name.Trim() : null;
-                    acppc.Telephone = customerPhone;
+                    // acppc.Telephone = customerPhone;
+                    acppc.Telephone = null;
                     acppc.ElectronicMail = customerEmail ?? null;
 
                     // acpparty.EndPointId = acpei;
@@ -523,7 +524,8 @@ namespace Avalia.Urdal.API.Services
 
                     StralforsContact acppc = new StralforsContact();
                     acppc.Name = !string.IsNullOrEmpty(customer.Name) ? customer.Name.Trim() : null;
-                    acppc.Telephone = !string.IsNullOrEmpty(customer.Phone) ? $"{(string.IsNullOrEmpty(customer.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : customer.Phone_Dialcode.Trim().Replace(" ", ""))}{customer.Phone.Trim().Replace(" ", "")}" : null;
+                    // acppc.Telephone = !string.IsNullOrEmpty(customer.Phone) ? $"{(string.IsNullOrEmpty(customer.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : customer.Phone_Dialcode.Trim().Replace(" ", ""))}{customer.Phone.Trim().Replace(" ", "")}" : null;
+                    acppc.Telephone = null;
                     acppc.ElectronicMail = customerEmail ?? null;
 
                     acpparty.EndPointId = acpei;
@@ -549,15 +551,16 @@ namespace Avalia.Urdal.API.Services
                 //     financialAccountId = commonSettingForInvoiceDetail.Financial_Payment_Identifier_International.Trim().Replace(" ", "");
                 // }
                 // use Financial_Institution_Branch
-                string swiftCode = config.SwiftCode;
-                if (!string.IsNullOrEmpty(commonSettingForInvoiceDetail.Financial_Institution_Branch))
-                {
-                    swiftCode = commonSettingForInvoiceDetail.Financial_Institution_Branch.Trim().Replace(" ", "");
-                }
+                string swiftCode = "BGABSESS";
+                //string swiftCode = config.SwiftCode;
+                //if (!string.IsNullOrEmpty(commonSettingForInvoiceDetail.Financial_Institution_Branch))
+                //{
+                //    swiftCode = commonSettingForInvoiceDetail.Financial_Institution_Branch.Trim().Replace(" ", "");
+                //}
                 StralforsPaymentMean pm = new StralforsPaymentMean();
                 pm.PaymentId = paymentAutoCode ?? null;
                 pm.PaymentMeansCode = paymentCode;
-                pm.PaymentDueDate = getInvoice.InvoiceEHF.Due_Date.Value != null ? getInvoice.InvoiceEHF.Due_Date.Value.ToString("yyyy-MM-dd") : null;
+                pm.PaymentDueDate = invoiceParams.Type == 1 ? (getInvoice.InvoiceEHF.Due_Date.Value != null ? getInvoice.InvoiceEHF.Due_Date.Value.ToString("yyyy-MM-dd") : null) : null;
                 pm.PayeeFinancialAccount = new StralforsPayeeFinancialAccount()
                 {
                     Id = new StralforsId()

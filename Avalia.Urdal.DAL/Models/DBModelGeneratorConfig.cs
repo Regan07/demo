@@ -3174,6 +3174,8 @@ namespace Avalia.Urdal.DAL.Models
         // public virtual string ClientId { get; set; }
         // public virtual string ClientSecret { get; set; }
         public virtual string IDToken { get; set; }
+        public virtual string Username { get; set; }
+        public virtual string Password { get; set; }
         public virtual string AccessToken { get; set; }
         public virtual string RefreshToken { get; set; }
         public virtual DateTime? ExpiresIn { get; set; }
@@ -7250,6 +7252,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string OrderLineDescription { get; set; }
         public virtual string ShopifyDescription { get; set; }
         public virtual bool? IsActiveOnShopify { get; set; }
+        public virtual bool? IsNonStockableItem { get; set; }
         public virtual bool? IsNegativeStockNotAllowed { get; set; }
         public virtual string ProductVariantName { get; set; }
     }

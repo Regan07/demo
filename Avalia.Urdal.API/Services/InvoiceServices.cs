@@ -3070,9 +3070,35 @@ namespace Avalia.Urdal.API.Services
             invoice.Invoice_Date = DateTime.Now;
             invoice.Status = Constants.INVOICE_STATUS_DRAFT;
             invoice.Comments = order.Description;
-            invoice.Tasks_Performed = order.Tasks_Performed;
-            invoice.ReferenceComment = order.InvoiceReference;
+            invoice.Tasks_Performed = order.Tasks_Performed ?? string.Empty;
+            invoice.ReferenceComment = order.InvoiceReference ?? string.Empty;
+
+            //#22255 - set order nr on the invoice reference
+            var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
+            if (systemConfig != null && systemConfig.SetOrderNrOnInvoiceReference != null && (bool)systemConfig.SetOrderNrOnInvoiceReference)
+            {
+                invoice.ReferenceComment = $"{order.Number} {order.InvoiceReference ?? string.Empty}";
+            }
+
             invoice.InvoiceCurrencyId = order.InvoiceCurrencyId;
+            
+            //set if invoice total can be rounded or not
+            if (invoice.InvoiceCurrencyId != null && invoice.InvoiceCurrencyId != 0)
+            {
+                var currencyExchangeRateList = await _currencyRepository.GetMultiple(x => x.CurrencyId == invoice.InvoiceCurrencyId);
+                if (currencyExchangeRateList != null && currencyExchangeRateList.Count() > 0)
+                {
+                    var currencyObj = currencyExchangeRateList.OrderByDescending(x => x.ValidFrom).FirstOrDefault(x => x.ValidFrom <= DateTime.Today);
+                    if (currencyObj != null)
+                    {
+                        invoice.CurrencyRate = currencyObj.ExchangeRate;
+                        if (currencyObj.DontDoRoundingInInvoice != null && currencyObj.DontDoRoundingInInvoice == true)
+                        {
+                            invoice.DontDoTotalRounding = true;
+                        }
+                    }
+                }
+            }
 
             bool isInvoiceToCustomerIsDifferent = false;
             var customerObj = await _companyRepository.GetById(order.CustomerId);
@@ -3119,6 +3145,24 @@ namespace Avalia.Urdal.API.Services
                     var projectSimplifiedObj = _mapper.Map<ProjectSimplifiedModel>(projectObj);
                     invoice.ProjectData = JsonConvert.SerializeObject(projectSimplifiedObj);
                 }
+            }
+
+            //Set ourreference
+            int ourReferenceUserId = order.Our_Reference ?? 0;
+            if (order.ProjectLead_Id != null && order.ProjectLead_Id != 0)
+            {
+                ourReferenceUserId = (int)order.ProjectLead_Id;
+            }
+            else
+            {
+                ourReferenceUserId = _authServices.GetUserId();
+            }
+
+            var ourReferenceUserObj = await _usersRepository.GetById(ourReferenceUserId);
+            if (ourReferenceUserObj != null)
+            {
+                invoice.Our_Reference = ourReferenceUserId;
+                invoice.OurReferenceName = ourReferenceUserObj.Name;
             }
 
             //take and set the address
@@ -3190,6 +3234,7 @@ namespace Avalia.Urdal.API.Services
                 invoice.ModifiedByName = userObj.Name;
                 invoice.ModifiedByInitial = userObj.Initial;
             }
+
             invoice.Modified_On = DateTime.Now;
             invoice.CreatedOn = DateTime.Now;
 
@@ -3201,9 +3246,30 @@ namespace Avalia.Urdal.API.Services
             }
             invoice.CommonSettingData = JsonConvert.SerializeObject(commonSetting);
 
+            invoice.PaymentMethod1 = order.PaymentMethod1;
+            int deliveryTermId = 0;
+            if (order.DeliveryTerms_Id != null)
+            {
+                deliveryTermId = order.DeliveryTerms_Id != null ? (int)order.DeliveryTerms_Id : (int)customerObj.DeliveryTerms_Id;
+            }
+
+            invoice.DeliveryTerms_Id = deliveryTermId;
+            var deliveryTerm = await _deliveryTermRepository.GetSingle(x => x.Id == deliveryTermId);
+            if (deliveryTerm != null)
+            {
+                invoice.DeliveryTermName = deliveryTerm.Name;
+            }
+
+            //payment bank details!
+            var paymentBank = await _paymentMethodBankRepository.GetSingle(x => x.PaymentMethod1Id == invoice.PaymentMethod1);
+            if (paymentBank == null)
+            {
+                paymentBank = new PaymentMethodBankDetail();
+            }
+            invoice.PaymentMethodBankDetailData = JsonConvert.SerializeObject(paymentBank);
+
             invoice = await _invoiceRepository.Add(invoice);
 
-            var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
             decimal salesPriceForAkonto = 0;
             if (systemConfig != null && systemConfig.HasAkontoCalculation != null && (bool)systemConfig.HasAkontoCalculation)
             {
