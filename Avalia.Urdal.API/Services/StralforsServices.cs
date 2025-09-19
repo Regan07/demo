@@ -817,12 +817,6 @@ namespace Avalia.Urdal.API.Services
                             CurrencyId = currency,
                             Value = discountAmount * lineQty
                         };
-                        allowanceCharge.BaseAmount = new StralforsBaseAmount()
-                        {
-                            CurrencyId = currency,
-                            Value = (basePrice + discountAmount) * lineQty
-                        };
-
                         // Add to line's allowance charges
                         if (line.AllowanceCharge == null)
                         {
