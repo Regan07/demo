@@ -560,7 +560,13 @@ namespace Avalia.Urdal.API.Services
                 StralforsPaymentMean pm = new StralforsPaymentMean();
                 pm.PaymentId = paymentAutoCode ?? null;
                 pm.PaymentMeansCode = paymentCode;
-                pm.PaymentDueDate = invoiceParams.Type == 1 ? (getInvoice.InvoiceEHF.Due_Date.Value != null ? getInvoice.InvoiceEHF.Due_Date.Value.ToString("yyyy-MM-dd") : null) : null;
+                if (invoiceParams.IsEinvoice)
+                {
+                    pm.PaymentDueDate = getInvoice.InvoiceEHF.Due_Date.Value != null ? getInvoice.InvoiceEHF.Due_Date.Value.ToString("yyyy-MM-dd") : null;
+                } else
+                {
+                    pm.PaymentDueDate = invoiceParams.Type == 1 ? (getInvoice.InvoiceEHF.Due_Date.Value != null ? getInvoice.InvoiceEHF.Due_Date.Value.ToString("yyyy-MM-dd") : null) : null;
+                }
                 pm.PayeeFinancialAccount = new StralforsPayeeFinancialAccount()
                 {
                     Id = new StralforsId()
