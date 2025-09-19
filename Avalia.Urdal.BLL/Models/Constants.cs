@@ -617,5 +617,9 @@ namespace Avalia.Urdal.BLL.Models
         public const int POWERMEC_SALE_TYPE_FOR_NOK = 6;
 
         public const string SEABROKERS_DOMAIN = "seabrokers_no";
+
+        //DIGIQUIP
+        public const string DIGIQUIP_DIGIQUIP_QR = "digiquip_qr";
+        public const string DIGIQUIP_DIGIQUIP_HOST = "qr.digiquip.com";
     }
 }

@@ -225,7 +225,7 @@ namespace Avalia.Urdal.API.Services
                         try
                         {
                             //do this if only external_content.Url contains the current domain
-                            string sourceOfDigiquip = "digiquip_qr";
+                            string sourceOfDigiquip = Constants.DIGIQUIP_DIGIQUIP_QR;
                             var existingIdentifier = await GetIdentifier(accessToken, barcodeValue, sourceOfDigiquip);
                             if(existingIdentifier != null
                                     && existingIdentifier.identity == barcodeValue
@@ -315,20 +315,43 @@ namespace Avalia.Urdal.API.Services
             //if assetList is not empty, check if records are matching with same serial_number, and same fabricate and partial model
             if (assetList != null && assetList.Any())
             {
-                assetList = assetList.Where(x => x.serial_number == serialNumber && x.asset_type != null &&
-                                                  (string.IsNullOrEmpty(fabricate) || x.asset_type.brand == fabricate) &&
-                                                  (string.IsNullOrEmpty(model) || Fuzz.Ratio(x.asset_type.model, model) > 70)).ToList();
+                assetList = assetList.Where(x => x.serial_number != null && x.serial_number.ToLower().Trim() == serialNumber.ToLower().Trim() && x.asset_type != null &&
+                                                  (string.IsNullOrEmpty(fabricate) || x.asset_type.brand.ToLower().Trim() == fabricate.ToLower().Trim()) &&
+                                                  (string.IsNullOrEmpty(model) || x.asset_type.model.ToLower().Trim() == model.ToLower().Trim()
+                                                            || Fuzz.Ratio(x.asset_type.model, model) > 70)).ToList();
             }
 
             return assetList;
         }
 
-        public async Task<DigiQuipIdentifierWithExternalContent> GetIdentifier(string accessToken, string identityValue, string qrCodeSource)
+        private async Task<DigiQuipIdentifierWithExternalContent> GetIdentifier(string accessToken, string identityValue, string qrCodeSource)
         {
             string url = $"identifiers/{identityValue}?source={qrCodeSource}";
             var response = await MakeAPIRequest("GET", accessToken, url);
             var identifierObj = JsonConvert.DeserializeObject<DigiQuipIdentifierWithExternalContent>(response);
             return identifierObj;
+        }
+
+        public async Task<DigiQuipIdentifierWithExternalContentAndAsset> GetIdentifier(string identityValue, string qrCodeSource)
+        {
+            DigiQuipIdentifierWithExternalContentAndAsset result = null;
+            string accessToken = await GetAccessToken();
+            var identifier = await GetIdentifier(accessToken, identityValue, qrCodeSource);
+            if (identifier != null)
+            {
+                var asset = await GetAsset(accessToken, identifier.foreign_id);
+                if (asset != null)
+                {
+                    result = new DigiQuipIdentifierWithExternalContentAndAsset();
+                    result.asset = asset;
+                    result.external_content = identifier.external_content;
+                    result.foreign_id = identifier.foreign_id;
+                    result.identity = identifier.identity;
+                    result.source = identifier.source;
+                    result.type = identifier.type;
+                }
+            }
+            return result;
         }
 
         public async Task<DigiQuipAssetWithIdentifiers> FindOrCreateEquipment(string accessToken, string serialNumber, string model, string fabricate)
@@ -349,7 +372,7 @@ namespace Avalia.Urdal.API.Services
                 }
             }
             DigiQuipAssetFindOrCreate findOrCreateModel = new DigiQuipAssetFindOrCreate();
-            findOrCreateModel.serial_number = serialNumber;
+            findOrCreateModel.serial_number = serialNumber.Trim();
             findOrCreateModel.model = model;
             findOrCreateModel.brand = fabricate;
             string url = $"assets/find?create=true";
@@ -424,19 +447,19 @@ namespace Avalia.Urdal.API.Services
                 }
                 if (qrCodeSource.StartsWith("https"))
                 {
-                    if (Uri.TryCreate(qrCodeSource, UriKind.Absolute, out Uri uri) && uri.Host == "qr.digiquip.com")
+                    if (Uri.TryCreate(qrCodeSource, UriKind.Absolute, out Uri uri) && uri.Host == Constants.DIGIQUIP_DIGIQUIP_HOST)
                     {
-                        qrCodeSource = "digiquip_qr";
+                        qrCodeSource = Constants.DIGIQUIP_DIGIQUIP_QR;
                     }
                 }
 
                 if(identityValue.Length == 7)
                 {
                     //21.03.2025 - according to Vitali, if the barcode length is 7, we can consider it as digiquip_qr as source
-                    qrCodeSource = "digiquip_qr";
+                    qrCodeSource = Constants.DIGIQUIP_DIGIQUIP_QR;
                 }
 
-                if (qrCodeSource == "digiquip_qr")
+                if (qrCodeSource == Constants.DIGIQUIP_DIGIQUIP_QR)
                 {
                     DigiQuipIdentifierWithExternalContent identifier = new DigiQuipIdentifierWithExternalContent();
                     identifier.source = qrCodeSource;
