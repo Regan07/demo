@@ -780,7 +780,7 @@ namespace Avalia.Urdal.API.Services
                     };
                     line.Price = new StralforsPrice()
                     {
-                        PriceAmount = new StralforsPriceAmount() { CurrencyId = currency, Value = Math.Abs(basePrice) },
+                        PriceAmount = new StralforsPriceAmount() { CurrencyId = currency, Value = Math.Abs(basePrice + discountAmount) },
                         BaseQuantity = new StralforsBaseQuantity() { Value = Math.Abs(baseQty), UnitCode = !string.IsNullOrEmpty(invoiceItem.UnitName) ? GetUnitValue(invoiceItem.UnitName) : "STK" }
                     };
                     line.TaxExclusiveAmount = new StralforsTaxExclusiveAmount() { CurrencyId = currency, Value = lineSumExVat };
@@ -815,12 +815,12 @@ namespace Avalia.Urdal.API.Services
                         allowanceCharge.Amount = new StralforsAmount()
                         {
                             CurrencyId = currency,
-                            Value = discountAmount
+                            Value = discountAmount * lineQty
                         };
                         allowanceCharge.BaseAmount = new StralforsBaseAmount()
                         {
                             CurrencyId = currency,
-                            Value = basePrice + discountAmount
+                            Value = (basePrice + discountAmount) * lineQty
                         };
 
                         // Add to line's allowance charges
