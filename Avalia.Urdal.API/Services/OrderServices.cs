@@ -3204,6 +3204,7 @@ namespace Avalia.Urdal.API.Services
                     {
                         newObj.HasFixedPrice = customerToDecideOnPrices.HasFixedPrice;
                         newObj.IsHourlyBased = customerToDecideOnPrices.IsHourlyBased;
+                        newObj.PriceFromByCustomerId = customerToDecideOnPrices.Id;
                         newObj = await _ordersRepository.Update(newObj);
                     }
                     await CloneEarningAndDiscountsFromCustomer(newObj.Id, customerToDecideOnPrices.Id);
@@ -3484,6 +3485,7 @@ namespace Avalia.Urdal.API.Services
                         {
                             order.HasFixedPrice = customerObj.HasFixedPrice;
                             order.IsHourlyBased = customerObj.IsHourlyBased;
+                            order.PriceFromByCustomerId = order.CustomerId;
                             await _ordersRepository.Update(order);
                         }
 
@@ -3497,6 +3499,7 @@ namespace Avalia.Urdal.API.Services
                         {
                             order.HasFixedPrice = invoiceToObj.HasFixedPrice;
                             order.IsHourlyBased = invoiceToObj.IsHourlyBased;
+                            order.PriceFromByCustomerId = order.InvoiceTo;
                             await _ordersRepository.Update(order);
                         }
 
@@ -5134,6 +5137,7 @@ namespace Avalia.Urdal.API.Services
                             {
                                 newObj.HasFixedPrice = customerObj.HasFixedPrice;
                                 newObj.IsHourlyBased = customerObj.IsHourlyBased;
+                                newObj.PriceFromByCustomerId = newObj.CustomerId;
                                 newObj = await _ordersRepository.Update(newObj);
                             }
                             await CloneEarningAndDiscountsFromCustomer(newObj.Id, newObj.CustomerId);
@@ -5460,6 +5464,7 @@ namespace Avalia.Urdal.API.Services
                                 {
                                     newObj.HasFixedPrice = customerObj.HasFixedPrice;
                                     newObj.IsHourlyBased = customerObj.IsHourlyBased;
+                                    newObj.PriceFromByCustomerId = newObj.CustomerId;
                                     newObj = await _ordersRepository.Update(newObj);
                                 }
                                 await CloneEarningAndDiscountsFromCustomer(newObj.Id, newObj.CustomerId);
