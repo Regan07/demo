@@ -15,6 +15,7 @@ using System.Net.Http.Headers;
 using System.Text;
 using System.Threading.Tasks;
 using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
+using Avalia.Urdal.API.Helpers;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -255,6 +256,45 @@ namespace Avalia.Urdal.API.Services
             {
                 // If any exception occurs during deletion, return false
                 return false;
+            }
+        }
+
+        public async Task<string> DownloadFile(int fileId, string fileName)
+        {
+            try
+            {
+                // Get configuration for authentication
+                var boligmappaConfig = await getBoligmappaConfiguration();
+                if (string.IsNullOrEmpty(boligmappaConfig.AccessToken))
+                {
+                    throw new Exception("Boligmappa access token is missing...");
+                }
+
+                // Use the proper API endpoint to get document byte stream
+                using (var httpClient = new HttpClient())
+                {
+                    httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", boligmappaConfig.AccessToken);
+                    
+                    string baseUrl = _boligmappaAPIConfiguration.ApiUrl;
+                    string apiEndpoint = $"{baseUrl}documents/{fileId}/download";
+                    
+                    var response = await httpClient.GetAsync(apiEndpoint);
+                    response.EnsureSuccessStatusCode();
+
+                    var fileBytes = await response.Content.ReadAsByteArrayAsync();
+                    
+                    // Store file in temp storage like other reports
+                    string tempDir = CommonHelper.GetTempFolderPath();
+                    string filePath = Path.Combine(tempDir, $"{fileName}_{DateTime.Now.ToString("dd.MM.yyyy_HH.mm.ss")}");
+                    
+                    await File.WriteAllBytesAsync(filePath, fileBytes);
+                    
+                    return fileName;
+                }
+            }
+            catch (Exception ex)
+            {
+                throw new Exception($"Error downloading file {fileId} for boligmappa: {ex.Message}");
             }
         }
 

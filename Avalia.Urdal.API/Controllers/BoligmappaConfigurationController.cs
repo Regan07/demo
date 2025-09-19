@@ -8,6 +8,8 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System;
 using System.Collections.Generic;
+using System.IO;
+using System.Linq;
 using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
@@ -151,6 +153,29 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             return Ok(result);
+        }
+
+        [HttpGet]
+        [Route("download_file/{file_id}")]
+        public async Task<ActionResult<string>> DownloadFile(int file_id, string fileName)
+        {
+            try
+            {
+
+                // Download file and store in temp storage
+                var tempFileName = await _boligmappaServices.DownloadFile(file_id, fileName);
+
+                if (string.IsNullOrEmpty(tempFileName))
+                {
+                    return NotFound("File could not be downloaded");
+                }
+                
+                return Path.GetFileName(tempFileName);
+            }
+            catch
+            {
+                return StatusCode(500, $"Could not download file with ID {file_id}");
+            }
         }
 
         [HttpGet]
