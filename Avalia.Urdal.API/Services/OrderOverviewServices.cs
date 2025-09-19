@@ -642,74 +642,148 @@ namespace Avalia.Urdal.API.Services
             {
                 if (allOrderOverviews.Any())
                 {
+                    // First, assign items to their respective fixed price rows
                     foreach (var fixedPriceRow in fixedPriceRows)
                     {
-                        var listOfRows = new List<OrderOverview>();
-                        allOrderOverviews = allOrderOverviews.OrderByDescending(x => x.IsFixedPriceRow).ThenByDescending(x => x.AddToFixedPriceRow).ToList();
-                        OrderIndexReference count = new OrderIndexReference() { order_index = 1 };
-                        List<int> alreadySetIds = new List<int>();
-                        foreach (var item in allOrderOverviews)
+                        var itemsToAddToThisRow = allOrderOverviews.Where(x => x.AddToFixedPriceRow == true && x.IsFixedPriceRow != true).ToList();
+                        
+                        foreach (var item in itemsToAddToThisRow)
                         {
-                            if (!alreadySetIds.Contains(item.Id))
+                            if (item.IsPackage == true)
                             {
-                                if (item.IsFixedPriceRow == true)
-                                {
-                                    item.Order_Index = count.order_index;
-                                }
-                                else if (item.AddToFixedPriceRow == true)
-                                {
-                                    if (item.IsPackage == true)
-                                    {
-                                        item.MainPackageId = fixedPriceRow.Id;
-                                    }
-                                    else
-                                    {
-                                        if (item.PackageId == null || item.PackageId == 0)
-                                        {
-                                            item.PackageId = fixedPriceRow.Id;
-                                        }
-                                    }
-                                    item.PaddingIndex = 1;
-                                    item.AddToFixedPriceRow = true;
-                                    item.Order_Index = count.order_index;
-                                    count.order_index++;
-                                    await updateOrderIndexToActualPackageAndContentAsync(allOrderOverviews, item.Id, count, alreadySetIds);
-                                }
-                                else
-                                {
-                                    if (item.IsPackage == true)
-                                    {
-                                        item.Order_Index = count.order_index;
-                                        count.order_index++;
-                                        await updateOrderIndexToActualPackageAndContentAsync(allOrderOverviews, item.Id, count, alreadySetIds);
-                                    }
-                                    else
-                                    {
-                                        if ((item.PackageId == null || item.PackageId == 0) && (item.MainPackageId == null || item.MainPackageId == 0))
-                                        {
-                                            item.Order_Index = count.order_index;
-                                        }
-                                        else
-                                        {
-                                            var getParentPackage = allOrderOverviews.Find(x => x.Id == item.PackageId && x.AddToFixedPriceRow == true);
-                                            if (getParentPackage != null)
-                                            {
-                                                item.PaddingIndex = getParentPackage.PaddingIndex + 1;
-                                            }
-                                        }
-                                    }
-                                }
-                                count.order_index++;
-                                await _orderOverviewRepository.Update(item);
-                                alreadySetIds.Add(item.Id);
+                                item.MainPackageId = fixedPriceRow.Id;
                             }
-                            listOfRows.Add(item);
+                            else
+                            {
+                                if (item.PackageId == null || item.PackageId == 0)
+                                {
+                                    item.PackageId = fixedPriceRow.Id;
+                                }
+                            }
+                            item.PaddingIndex = 1;
+                            item.AddToFixedPriceRow = true;
                         }
+                    }
 
-                        await calculateTotalCostPriceAsync(listOfRows, fixedPriceRow.Id);
+                    // Now assign order indices globally across all rows
+                    await AssignGlobalOrderIndices(allOrderOverviews);
+
+                    // Calculate total cost price for each fixed price row
+                    foreach (var fixedPriceRow in fixedPriceRows)
+                    {
+                        await calculateTotalCostPriceAsync(allOrderOverviews, fixedPriceRow.Id);
                     }
                 }
             }
+        }
+
+        private async Task AssignGlobalOrderIndices(List<OrderOverview> allOrderOverviews)
+        {
+            var globalOrderIndex = 1;
+            var processedIds = new HashSet<int>();
+
+            // Phase 1: Process all Fixed Price rows and their contents first
+            var fixedPriceRows = allOrderOverviews
+                .Where(x => x.IsFixedPriceRow == true)
+                .OrderBy(x => x.Order_Index ?? int.MaxValue)
+                .ThenBy(x => x.Id)
+                .ToList();
+
+            foreach (var fixedPriceRow in fixedPriceRows)
+            {
+                if (!processedIds.Contains(fixedPriceRow.Id))
+                {
+                    // Fixed price row gets the current global index
+                    fixedPriceRow.Order_Index = globalOrderIndex;
+                    globalOrderIndex++;
+
+                    // Process all items belonging to this fixed price row
+                    var childItems = GetChildItemsForFixedPriceRow(allOrderOverviews, fixedPriceRow.Id);
+                    foreach (var childItem in childItems.OrderBy(x => x.Order_Index ?? int.MaxValue))
+                    {
+                        if (!processedIds.Contains(childItem.Id))
+                        {
+                            childItem.Order_Index = globalOrderIndex;
+                            globalOrderIndex++;
+                            
+                            // Handle nested packages and their contents
+                            globalOrderIndex = await ProcessPackageContents(allOrderOverviews, childItem, globalOrderIndex, processedIds);
+                            
+                            await _orderOverviewRepository.Update(childItem);
+                            processedIds.Add(childItem.Id);
+                        }
+                    }
+
+                    await _orderOverviewRepository.Update(fixedPriceRow);
+                    processedIds.Add(fixedPriceRow.Id);
+                }
+            }
+
+            // Phase 2: Process standalone/direct products (not belonging to any package or fixed price row)
+            var standaloneItems = allOrderOverviews
+                .Where(x => (x.PackageId == null || x.PackageId == 0) && 
+                           (x.MainPackageId == null || x.MainPackageId == 0) && 
+                           x.IsFixedPriceRow != true &&
+                           !processedIds.Contains(x.Id))
+                .OrderBy(x => x.Order_Index ?? int.MaxValue)
+                .ThenBy(x => x.Id)
+                .ToList();
+
+            foreach (var item in standaloneItems)
+            {
+                if (!processedIds.Contains(item.Id))
+                {
+                    item.Order_Index = globalOrderIndex;
+                    globalOrderIndex++;
+                    
+                    globalOrderIndex = await ProcessPackageContents(allOrderOverviews, item, globalOrderIndex, processedIds);
+                    
+                    await _orderOverviewRepository.Update(item);
+                    processedIds.Add(item.Id);
+                }
+            }
+        }
+
+        private List<OrderOverview> GetChildItemsForFixedPriceRow(List<OrderOverview> allOrderOverviews, int fixedPriceRowId)
+        {
+            return allOrderOverviews
+                .Where(x => (x.PackageId == fixedPriceRowId || x.MainPackageId == fixedPriceRowId) && x.IsFixedPriceRow != true)
+                .ToList();
+        }
+
+        private async Task<int> ProcessPackageContents(List<OrderOverview> allOrderOverviews, OrderOverview item, int globalOrderIndex, HashSet<int> processedIds)
+        {
+            if (item.IsPackage == true)
+            {
+                // Get all direct children of this package
+                var packageContents = allOrderOverviews
+                    .Where(x => (x.PackageId == item.Id || x.MainPackageId == item.Id) && !processedIds.Contains(x.Id))
+                    .OrderBy(x => x.Order_Index ?? int.MaxValue)
+                    .ToList();
+
+                foreach (var content in packageContents)
+                {
+                    if (!processedIds.Contains(content.Id))
+                    {
+                        // Set padding index based on parent
+                        if (item.PaddingIndex.HasValue)
+                        {
+                            content.PaddingIndex = item.PaddingIndex + 1;
+                        }
+
+                        content.Order_Index = globalOrderIndex;
+                        globalOrderIndex++;
+                        
+                        // Recursively process nested packages
+                        globalOrderIndex = await ProcessPackageContents(allOrderOverviews, content, globalOrderIndex, processedIds);
+                        
+                        await _orderOverviewRepository.Update(content);
+                        processedIds.Add(content.Id);
+                    }
+                }
+            }
+            
+            return globalOrderIndex;
         }
 
         private async Task updateOrderIndexToActualPackageAndContentAsync(List<OrderOverview> allOrderOverviews, int packageId, OrderIndexReference count, List<int> alreadySetIds)
