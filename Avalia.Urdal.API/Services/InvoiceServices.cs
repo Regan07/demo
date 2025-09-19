@@ -3099,23 +3099,23 @@ namespace Avalia.Urdal.API.Services
 
             invoice.InvoiceCurrencyId = order.InvoiceCurrencyId;
             
-            //set if invoice total can be rounded or not
-            if (invoice.InvoiceCurrencyId != null && invoice.InvoiceCurrencyId != 0)
-            {
-                var currencyExchangeRateList = await _currencyRepository.GetMultiple(x => x.CurrencyId == invoice.InvoiceCurrencyId);
-                if (currencyExchangeRateList != null && currencyExchangeRateList.Count() > 0)
-                {
-                    var currencyObj = currencyExchangeRateList.OrderByDescending(x => x.ValidFrom).FirstOrDefault(x => x.ValidFrom <= DateTime.Today);
-                    if (currencyObj != null)
-                    {
-                        invoice.CurrencyRate = currencyObj.ExchangeRate;
-                        if (currencyObj.DontDoRoundingInInvoice != null && currencyObj.DontDoRoundingInInvoice == true)
-                        {
-                            invoice.DontDoTotalRounding = true;
-                        }
-                    }
-                }
-            }
+            ////set if invoice total can be rounded or not
+            //if (invoice.InvoiceCurrencyId != null && invoice.InvoiceCurrencyId != 0)
+            //{
+            //    var currencyExchangeRateList = await _currencyRepository.GetMultiple(x => x.CurrencyId == invoice.InvoiceCurrencyId);
+            //    if (currencyExchangeRateList != null && currencyExchangeRateList.Count() > 0)
+            //    {
+            //        var currencyObj = currencyExchangeRateList.OrderByDescending(x => x.ValidFrom).FirstOrDefault(x => x.ValidFrom <= DateTime.Today);
+            //        if (currencyObj != null)
+            //        {
+            //            invoice.CurrencyRate = currencyObj.ExchangeRate;
+            //            if (currencyObj.DontDoRoundingInInvoice != null && currencyObj.DontDoRoundingInInvoice == true)
+            //            {
+            //                invoice.DontDoTotalRounding = true;
+            //            }
+            //        }
+            //    }
+            //}
 
             bool isInvoiceToCustomerIsDifferent = false;
             var customerObj = await _companyRepository.GetById(order.CustomerId);
