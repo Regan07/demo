@@ -666,7 +666,7 @@ namespace Avalia.Urdal.API.Services
                     }
 
                     // Now assign order indices globally across all rows
-                    await AssignGlobalOrderIndices(allOrderOverviews);
+                    await assignGlobalOrderIndices(allOrderOverviews);
 
                     // Calculate total cost price for each fixed price row
                     foreach (var fixedPriceRow in fixedPriceRows)
@@ -677,7 +677,7 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        private async Task AssignGlobalOrderIndices(List<OrderOverview> allOrderOverviews)
+        private async Task assignGlobalOrderIndices(List<OrderOverview> allOrderOverviews)
         {
             var globalOrderIndex = 1;
             var processedIds = new HashSet<int>();
@@ -698,7 +698,7 @@ namespace Avalia.Urdal.API.Services
                     globalOrderIndex++;
 
                     // Process all items belonging to this fixed price row
-                    var childItems = GetChildItemsForFixedPriceRow(allOrderOverviews, fixedPriceRow.Id);
+                    var childItems = getChildItemsForFixedPriceRow(allOrderOverviews, fixedPriceRow.Id);
                     foreach (var childItem in childItems.OrderBy(x => x.Order_Index ?? int.MaxValue))
                     {
                         if (!processedIds.Contains(childItem.Id))
@@ -707,7 +707,7 @@ namespace Avalia.Urdal.API.Services
                             globalOrderIndex++;
                             
                             // Handle nested packages and their contents
-                            globalOrderIndex = await ProcessPackageContents(allOrderOverviews, childItem, globalOrderIndex, processedIds);
+                            globalOrderIndex = await processPackageContents(allOrderOverviews, childItem, globalOrderIndex, processedIds);
                             
                             await _orderOverviewRepository.Update(childItem);
                             processedIds.Add(childItem.Id);
@@ -736,7 +736,7 @@ namespace Avalia.Urdal.API.Services
                     item.Order_Index = globalOrderIndex;
                     globalOrderIndex++;
                     
-                    globalOrderIndex = await ProcessPackageContents(allOrderOverviews, item, globalOrderIndex, processedIds);
+                    globalOrderIndex = await processPackageContents(allOrderOverviews, item, globalOrderIndex, processedIds);
                     
                     await _orderOverviewRepository.Update(item);
                     processedIds.Add(item.Id);
@@ -744,14 +744,14 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        private List<OrderOverview> GetChildItemsForFixedPriceRow(List<OrderOverview> allOrderOverviews, int fixedPriceRowId)
+        private List<OrderOverview> getChildItemsForFixedPriceRow(List<OrderOverview> allOrderOverviews, int fixedPriceRowId)
         {
             return allOrderOverviews
                 .Where(x => (x.PackageId == fixedPriceRowId || x.MainPackageId == fixedPriceRowId) && x.IsFixedPriceRow != true)
                 .ToList();
         }
 
-        private async Task<int> ProcessPackageContents(List<OrderOverview> allOrderOverviews, OrderOverview item, int globalOrderIndex, HashSet<int> processedIds)
+        private async Task<int> processPackageContents(List<OrderOverview> allOrderOverviews, OrderOverview item, int globalOrderIndex, HashSet<int> processedIds)
         {
             if (item.IsPackage == true)
             {
@@ -775,7 +775,7 @@ namespace Avalia.Urdal.API.Services
                         globalOrderIndex++;
                         
                         // Recursively process nested packages
-                        globalOrderIndex = await ProcessPackageContents(allOrderOverviews, content, globalOrderIndex, processedIds);
+                        globalOrderIndex = await processPackageContents(allOrderOverviews, content, globalOrderIndex, processedIds);
                         
                         await _orderOverviewRepository.Update(content);
                         processedIds.Add(content.Id);
