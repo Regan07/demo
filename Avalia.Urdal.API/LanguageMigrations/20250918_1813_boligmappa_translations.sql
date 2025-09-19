@@ -29,3 +29,11 @@ BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) 
     VALUES (N'boligmappa', N'boligmappaProperties', N'Boligmappa properties', N'Boligmappa properties', N'Boligmappa properties', N'Boligmappa properties')
 END;
+
+
+IF NOT EXISTS (SELECT [Key] FROM [dbo].[Translation] WHERE [SectionKey] = 'boligmappa' AND [Key] = 'showAllBoligmappaPlants')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) 
+    VALUES (N'boligmappa', N'showAllBoligmappaPlants', N'Show all Boligmappa plants', N'Show all Boligmappa plants', N'Show all Boligmappa plants', N'Show all Boligmappa plants')
+END;
+
