@@ -2634,9 +2634,16 @@ namespace Avalia.Urdal.API.Services
 
         private async Task<List<TripletexSupplierProduct>> getTripletexSupplierProductsByProduct(int tripletexProductId, TripletexSetting tripletexSetting)
         {
-            string url = tripletexSetting.Api_Url + $"/product/supplierProduct?productId={tripletexProductId}&fields=id,url,name,displayName,number,supplier,costExcludingVatCurrency,cost,priceExcludingVatCurrency,isMainSupplierProduct,priceIncludingVatCurrency,isInactive,productUnit,currency,discountPrice";
-            var supplierProducts = await GetTripletexEntities<TripletexSupplierProduct>(url);
-            return supplierProducts;
+            if (tripletexProductId > 0)
+            {
+                string url = tripletexSetting.Api_Url + $"/product/supplierProduct?productId={tripletexProductId}&fields=id,url,name,displayName,number,supplier,costExcludingVatCurrency,cost,priceExcludingVatCurrency,isMainSupplierProduct,priceIncludingVatCurrency,isInactive,productUnit,currency,discountPrice";
+                var supplierProducts = await GetTripletexEntities<TripletexSupplierProduct>(url);
+                return supplierProducts;
+            }
+            else
+            {
+                return new List<TripletexSupplierProduct>();
+            }
         }
 
         #endregion Product
