@@ -326,31 +326,48 @@ namespace Avalia.Urdal.API.Services
 
         private async Task<DigiQuipIdentifierWithExternalContent> GetIdentifier(string accessToken, string identityValue, string qrCodeSource)
         {
-            string url = $"identifiers/{identityValue}?source={qrCodeSource}";
-            var response = await MakeAPIRequest("GET", accessToken, url);
-            var identifierObj = JsonConvert.DeserializeObject<DigiQuipIdentifierWithExternalContent>(response);
-            return identifierObj;
+            try
+            {
+                string url = $"identifiers/{identityValue}?source={qrCodeSource}";
+                var response = await MakeAPIRequest("GET", accessToken, url);
+                var identifierObj = JsonConvert.DeserializeObject<DigiQuipIdentifierWithExternalContent>(response);
+                return identifierObj;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError($"Error while getting identifier: {identityValue}, {ex.Message}");
+                return null;
+            }
         }
 
         public async Task<DigiQuipIdentifierWithExternalContentAndAsset> GetIdentifier(string identityValue, string qrCodeSource)
         {
             DigiQuipIdentifierWithExternalContentAndAsset result = null;
-            string accessToken = await GetAccessToken();
-            var identifier = await GetIdentifier(accessToken, identityValue, qrCodeSource);
-            if (identifier != null)
+            try
             {
-                var asset = await GetAsset(accessToken, identifier.foreign_id);
-                if (asset != null)
+                string accessToken = await GetAccessToken();
+                var identifier = await GetIdentifier(accessToken, identityValue, qrCodeSource);
+                if (identifier != null)
                 {
-                    result = new DigiQuipIdentifierWithExternalContentAndAsset();
-                    result.asset = asset;
-                    result.external_content = identifier.external_content;
-                    result.foreign_id = identifier.foreign_id;
-                    result.identity = identifier.identity;
-                    result.source = identifier.source;
-                    result.type = identifier.type;
+                    var asset = await GetAsset(accessToken, identifier.foreign_id);
+                    if (asset != null)
+                    {
+                        result = new DigiQuipIdentifierWithExternalContentAndAsset();
+                        result.asset = asset;
+                        result.external_content = identifier.external_content;
+                        result.foreign_id = identifier.foreign_id;
+                        result.identity = identifier.identity;
+                        result.source = identifier.source;
+                        result.type = identifier.type;
+                    }
                 }
             }
+            catch (Exception ex)
+            {
+                _logger.LogError($"Error while getting identifier: {identityValue}, {ex.Message}");
+                return null;
+            }
+            
             return result;
         }
 
