@@ -1714,7 +1714,8 @@ namespace Avalia.Urdal.API.Services
                 {
                     var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
                     // When IsOrderInvoicedOnce is checked on tenant setting, which means if the invoice is completed then, just change the status of the Order to Invoiced or else, just check for CONTROLLED as today!
-                    bool shouldSetOrderToInvoiced = (systemConfig != null && systemConfig.IsOrderInvoicedOnce) || (orderObj.Status == Constants.CUSTOMER_ORDER_STATUS_CONTROLLED);
+                    var isOrderInvoicedOnceFlagEnabled = systemConfig != null && systemConfig.IsOrderInvoicedOnce;
+                    bool shouldSetOrderToInvoiced = (isOrderInvoicedOnceFlagEnabled || (orderObj.Status == Constants.CUSTOMER_ORDER_STATUS_CONTROLLED));
                     bool canStillCreateInvoice = false;
                     if (!shouldSetOrderToInvoiced)
                     {
@@ -1901,14 +1902,18 @@ namespace Avalia.Urdal.API.Services
                 if (orderObj != null)
                 {
                     // When IsOrderInvoicedOnce is checked on tenant setting, which means if the invoice is completed then, just change the status of the Order to Invoiced or else, just check for CONTROLLED as today!
-                    bool shouldSetOrderToInvoiced = (systemConfig != null && systemConfig.IsOrderInvoicedOnce) || (orderObj.Status == Constants.CUSTOMER_ORDER_STATUS_CONTROLLED);
+                    var isOrderInvoicedOnceFlagEnabled = systemConfig != null && systemConfig.IsOrderInvoicedOnce;
+                    bool shouldSetOrderToInvoiced = (isOrderInvoicedOnceFlagEnabled || (orderObj.Status == Constants.CUSTOMER_ORDER_STATUS_CONTROLLED))
+                                                    && (newObj.Is_Akonto == null || newObj.Is_Akonto == false);
                     bool canStillCreateInvoice = false;
                     if (!shouldSetOrderToInvoiced)
                     {
                         if (orderObj.Status != null && orderObj.Status > 0)
                         {
                             var orderStatusObj = await _orderStatusListRepository.GetSingle(x => x.Status == orderObj.Status);
-                            if (orderStatusObj != null && orderStatusObj.WhenInvoicing_SetOrderStatus_As_Invoiced == true)
+                            if (orderStatusObj != null
+                                && (newObj.Is_Akonto == null || newObj.Is_Akonto == false)
+                                && orderStatusObj.WhenInvoicing_SetOrderStatus_As_Invoiced == true)
                             {
                                 shouldSetOrderToInvoiced = true;
                             }

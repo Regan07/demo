@@ -2,6 +2,7 @@
 Delete from [AzureStorageSetting];
 Delete from SharePointSetting;
 Delete from Checklist;
+Delete from InvoiceTurnoverSummary;
 Delete from Customer;
 Delete from Contact;
 Delete from CustomerAddress;
