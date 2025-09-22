@@ -239,7 +239,7 @@ BEGIN
                 AND ([OrderOverview].MainPackageId is null OR [OrderOverview].MainPackageId = 0)) AS Total_DG,
             
             -- Buildings information
-            (SELECT Building.Address, Building.Short_Name 
+            (SELECT Building.Address, Building.Short_Name, Building.Zip, Building.City 
             FROM Building 
             WHERE Building.Id IN (
                 SELECT OrderBuilding.Building_Id 
@@ -847,7 +847,7 @@ BEGIN
     -- Update Buildings information when OrderBuilding or Building changes
     UPDATE target
     SET target.Buildings = (
-            SELECT Building.Address, Building.Short_Name 
+            SELECT Building.Address, Building.Short_Name, Building.Zip, Building.City 
             FROM Building 
             WHERE Building.Id IN (
                 SELECT OrderBuilding.Building_Id 
