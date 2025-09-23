@@ -16,6 +16,7 @@ using System.Linq;
 using Microsoft.Extensions.Configuration;
 using System.Threading.Tasks;
 using Avalia.Urdal.DTO;
+using Avalia.Urdal.DTO.Projections;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -40,7 +41,7 @@ namespace Avalia.Urdal.API.Controllers
             int orderid)
         {
             var result = new List<TripletexSupplierInvoiceViewModel>();
-            var supplierInvoices = await _commonManipulations.GetMultiple(x => x.OrderId == orderid && x.IsImported == false && x.IsDeleted != true);
+            var supplierInvoices = await _commonManipulations.GetMultipleWithProjection<DTO_TripletexSupplierInvoiceWithoutOrderLines>(x => x.OrderId == orderid && x.IsImported == false && x.IsDeleted != true);
             if (supplierInvoices.Count() > 0)
             {
                 result = JsonConvert.DeserializeObject<List<TripletexSupplierInvoiceViewModel>>(JsonConvert.SerializeObject(supplierInvoices));
@@ -114,6 +115,20 @@ namespace Avalia.Urdal.API.Controllers
             invoicePreviewModal.Domain = domain;
             invoicePreviewModal.FileName = !string.IsNullOrEmpty(outputfile) ? Path.GetFileName(filePath) : string.Empty;
             return invoicePreviewModal;
+        }
+
+        [HttpGet]
+        [Route("get_order_lines/{id}")]
+        public async Task<ActionResult<string>> GetOrderLines(int id)
+        {
+            var supplierInvoice = await _commonManipulations.GetMultipleWithProjection<DTO_TripletexSupplierInvoiceOrderLines>(x => x.Id == id);
+            var invoice = supplierInvoice.FirstOrDefault();
+            if (invoice == null)
+            {
+                return NotFound($"TripletexSupplierInvoice with ID {id} not found.");
+            }
+
+            return Ok(invoice.OrderLines);
         }
 
     }
