@@ -271,6 +271,7 @@ namespace Avalia.Urdal.API.Services
                 if (!string.IsNullOrEmpty(invoice.Note) && systemConfig != null && systemConfig.HideDescriptionInEHF != true)
                 {
                     invoice.Note = ToPlainText(invoice.Note);
+                    if (string.IsNullOrEmpty(invoice.Note) || string.IsNullOrWhiteSpace(invoice.Note)) invoice.Note = null;
                 }
                 else
                 {
