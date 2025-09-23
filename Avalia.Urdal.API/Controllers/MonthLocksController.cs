@@ -133,6 +133,38 @@ namespace Avalia.Urdal.API.Controllers
             else await _dBRepository.Update(obj);
         }
 
+        private async Task addForAllLock(MonthLockModel monthLockModel)
+        {
+            if (monthLockModel.UntilDate != null)
+            {
+                if (monthLockModel.For_All)
+                {
+                    bool exist = true;
+                    var obj = await _dBRepository.GetSingle(x => x.For_All == true);
+                    if (obj == null)
+                    {
+                        obj = new MonthLock();
+                        exist = false;
+                    }
+
+                    obj.For_All = true;
+                    obj.User_Id = null;
+                    obj.UntilDate = monthLockModel.UntilDate;
+
+                    if (!exist) await _dBRepository.Add(obj);
+                    else await _dBRepository.Update(obj);
+                }
+                else
+                {
+                    var obj = await _dBRepository.GetSingle(x => x.For_All == true);
+                    if (obj != null)
+                    {
+                        await _dBRepository.Delete(obj);
+                    }
+                }
+            }
+        }
+
         private async Task deleteMonthLock(int userId)
         {
             var obj = await _dBRepository.GetSingle(x => x.User_Id == userId);
@@ -158,14 +190,25 @@ namespace Avalia.Urdal.API.Controllers
 
         private async Task<bool> addOrRemoveDayLock(DateTime specificDate)
         {
+            bool isLock = false;
             var obj = await _dayLockRepository.GetSingle(x => x.Date == specificDate);
+            var forAllObj = await _dBRepository.GetSingle(x => x.For_All == true);
+
+            bool isBeforeOrSameAsUntilDate = false;
+            if (forAllObj != null)
+            {
+                isBeforeOrSameAsUntilDate = forAllObj.UntilDate.HasValue && specificDate.Date <= forAllObj.UntilDate.Value.Date;
+                isLock = !isBeforeOrSameAsUntilDate;
+            }
+
+            
             if (obj == null)
             {
                 obj = new DayLock();
                 obj.Date = specificDate;
-                obj.IsLock = true;
+                obj.IsLock = forAllObj != null ? isLock : true;
                 await _dayLockRepository.Add(obj);
-                return true;
+                return forAllObj != null ? isLock : true;
             } else
             {
                 obj.IsLock = !obj.IsLock;
@@ -176,7 +219,8 @@ namespace Avalia.Urdal.API.Controllers
 
         private async Task<bool> resetDayLock(DateTime date)
         {
-            return await _dayLockRepository.DeleteMultiple(x => x.Date <= date);
+            if (date != null) return await _dayLockRepository.DeleteMultiple(x => x.Date <= date);
+            else return await _dayLockRepository.DeleteMultiple(x => x.Date != null);
         }
 
         [HttpPost]
@@ -184,6 +228,8 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<MonthLockModel> LockForUsers(MonthLockModel monthLockModel)
         {
             List<int> userIds = new List<int>();
+
+            await addForAllLock(monthLockModel);
 
             if (monthLockModel.For_All || monthLockModel.SpecificDate != null)
             {
@@ -201,24 +247,58 @@ namespace Avalia.Urdal.API.Controllers
                 }
             }
 
+            bool globalShouldLock = false;
+            int shouldLockCount = 0;
+            int shouldNotLockCount = 0;
+            if (monthLockModel.For_All)
+            {
+                foreach (int userId in userIds)
+                {
+                    bool shouldLock = await shouldAddOrRemoveMonthLock(userId, (DateTime)monthLockModel.UntilDate);
+                    if (shouldLock) shouldLockCount++;
+                    else shouldNotLockCount++;
+                }
+                // shouldLock = number of users that needs to lock
+                // shouldNotLockCount = number of users that needs to unlock
+                // if shouldLockCount is greater than or equal to shouldNotLockCount, override all records to lock all records, and vise versa
+                globalShouldLock = shouldLockCount >= shouldNotLockCount;
+            }
+
             if (userIds.Any())
             {
                 if (monthLockModel.UntilDate != null)
                 {
                     foreach (int userId in userIds)
                     {
-
-                        bool shouldLock = await shouldAddOrRemoveMonthLock(userId, (DateTime)monthLockModel.UntilDate);
+                        bool shouldLock = false;
+                        if (monthLockModel.For_All)
+                        {
+                            shouldLock = globalShouldLock;
+                            await resetDayLock((DateTime)monthLockModel.UntilDate);
+                        }
+                        else
+                        {
+                            shouldLock = await shouldAddOrRemoveMonthLock(userId, (DateTime)monthLockModel.UntilDate);
+                        }
                         monthLockModel.IsLock = shouldLock;
 
                         if (shouldLock)
                         {
                             await addNewMonthLock(monthLockModel, userId);
-                            await resetDayLock((DateTime)monthLockModel.UntilDate);
                         }
                         else
                         {
                             await deleteMonthLock(userId);
+                        }
+                    }
+
+                    // Remove For_All if For_All is selected and globalShouldLock is false
+                    if (monthLockModel.For_All && !globalShouldLock)
+                    {
+                        var obj = await _dBRepository.GetSingle(x => x.For_All == true);
+                        if (obj != null)
+                        {
+                            await _dBRepository.Delete(obj);
                         }
                     }
                 }
