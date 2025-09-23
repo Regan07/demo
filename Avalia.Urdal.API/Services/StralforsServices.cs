@@ -560,7 +560,13 @@ namespace Avalia.Urdal.API.Services
                 StralforsPaymentMean pm = new StralforsPaymentMean();
                 pm.PaymentId = paymentAutoCode ?? null;
                 pm.PaymentMeansCode = paymentCode;
-                pm.PaymentDueDate = invoiceParams.Type == 1 ? (getInvoice.InvoiceEHF.Due_Date.Value != null ? getInvoice.InvoiceEHF.Due_Date.Value.ToString("yyyy-MM-dd") : null) : null;
+                if (invoiceParams.IsEinvoice)
+                {
+                    pm.PaymentDueDate = getInvoice.InvoiceEHF.Due_Date.Value != null ? getInvoice.InvoiceEHF.Due_Date.Value.ToString("yyyy-MM-dd") : null;
+                } else
+                {
+                    pm.PaymentDueDate = invoiceParams.Type == 1 ? (getInvoice.InvoiceEHF.Due_Date.Value != null ? getInvoice.InvoiceEHF.Due_Date.Value.ToString("yyyy-MM-dd") : null) : null;
+                }
                 pm.PayeeFinancialAccount = new StralforsPayeeFinancialAccount()
                 {
                     Id = new StralforsId()
@@ -774,7 +780,7 @@ namespace Avalia.Urdal.API.Services
                     };
                     line.Price = new StralforsPrice()
                     {
-                        PriceAmount = new StralforsPriceAmount() { CurrencyId = currency, Value = Math.Abs(basePrice) },
+                        PriceAmount = new StralforsPriceAmount() { CurrencyId = currency, Value = Math.Abs(basePrice + discountAmount) },
                         BaseQuantity = new StralforsBaseQuantity() { Value = Math.Abs(baseQty), UnitCode = !string.IsNullOrEmpty(invoiceItem.UnitName) ? GetUnitValue(invoiceItem.UnitName) : "STK" }
                     };
                     line.TaxExclusiveAmount = new StralforsTaxExclusiveAmount() { CurrencyId = currency, Value = lineSumExVat };
@@ -809,14 +815,8 @@ namespace Avalia.Urdal.API.Services
                         allowanceCharge.Amount = new StralforsAmount()
                         {
                             CurrencyId = currency,
-                            Value = discountAmount
+                            Value = discountAmount * lineQty
                         };
-                        allowanceCharge.BaseAmount = new StralforsBaseAmount()
-                        {
-                            CurrencyId = currency,
-                            Value = basePrice + discountAmount
-                        };
-
                         // Add to line's allowance charges
                         if (line.AllowanceCharge == null)
                         {
