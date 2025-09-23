@@ -1,4 +1,4 @@
-﻿using Avalia.Urdal.API.Services.Interfaces;
+﻿﻿using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.BLL.Models;
 using System.Collections.Generic;
 using System.Net.Http;
@@ -196,14 +196,29 @@ namespace Avalia.Urdal.API.Services
 
                 if (!string.IsNullOrEmpty(barcodeValue) && !string.IsNullOrWhiteSpace(barcodeValue))
                 {
-                    //19.03.2025 as discussed with Vitali, we will always clear the barcodes then create a new one.
+                    string identityWithDomain = $"{tenantDomain}{equipment.Id.ToString()}";
+                    bool shouldCreateDomainIdentifier = true;
+                    bool shouldCreateBarcodeIdentifier = true;
+
+                    //Check existing identifiers and only delete equipment.Id.ToString() matches
                     if (digiQuipAssetObj.identifiers != null && digiQuipAssetObj.identifiers.Count > 0)
                     {
                         foreach (var identifierObj in digiQuipAssetObj.identifiers)
                         {
-                            //check if current barcode exists in the array and call the deleteindentifer method
-                            string identityWithDomain = $"{tenantDomain}{equipment.Id.ToString()}";
-                            if (identifierObj.identity == barcodeValue || identifierObj.identity == equipment.Id.ToString() || identifierObj.identity == identityWithDomain)
+                            // Check if barcodeValue identifier already exists - if so, don't create it
+                            if (identifierObj.identity == barcodeValue)
+                            {
+                                shouldCreateBarcodeIdentifier = false;
+                            }
+                            
+                            // Check if identityWithDomain identifier already exists - if so, don't create it
+                            if (identifierObj.identity == identityWithDomain)
+                            {
+                                shouldCreateDomainIdentifier = false;
+                            }
+
+                            // Only delete identifiers that match equipment.Id.ToString()
+                            if (identifierObj.identity == equipment.Id.ToString())
                             {
                                 await DeleteIdentifier(accessToken, identifierObj.identity, identifierObj.source);
                             }
@@ -214,7 +229,6 @@ namespace Avalia.Urdal.API.Services
                         //check if there is an identifier with digitool's identity and source and delete it
                         try
                         {
-                            string identityWithDomain = $"{tenantDomain}{equipment.Id.ToString()}";
                             await DeleteIdentifier(accessToken, identityWithDomain, _digiQuipAppSettings.Source);
                         }
                         catch (Exception ex)
@@ -243,8 +257,8 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
 
-                    //create identifier
-                    await CreateIdentifier(equipment.Id, digiQuipAssetObj.id, "asset", barcodeValue, equipment.QrCodeSource, tenantDomain);
+                    //create identifiers only if they don't already exist
+                    await CreateIdentifier(equipment.Id, digiQuipAssetObj.id, "asset", barcodeValue, equipment.QrCodeSource, tenantDomain, shouldCreateDomainIdentifier, shouldCreateBarcodeIdentifier);
                 }
 
                 //check if equipment has actions, and inspection exists and create it for status update
@@ -440,9 +454,10 @@ namespace Avalia.Urdal.API.Services
             var updatedResponse = await MakeAPIRequest("PUT", accessToken, url, digiQuipAsset);
         }
 
-        public async Task CreateIdentifier(int equipmentId, string foreingId, string type, string identityValue, string qrCodeSource, string tenantDomain)
+        public async Task CreateIdentifier(int equipmentId, string foreingId, string type, string identityValue, string qrCodeSource, string tenantDomain, bool createDomainIdentifier = true, bool createBarcodeIdentifier = true)
         {
             //as #25701 mentioned here, we need to always create two identifiers if the qrCodeSource is digiquip
+            if (createDomainIdentifier)
             {
                 //Create first identity with equipment id and source as "digitool"
                 DigiQuipIdentifierWithExternalContent identifier = new DigiQuipIdentifierWithExternalContent();
@@ -455,8 +470,9 @@ namespace Avalia.Urdal.API.Services
                 string accessToken = await GetAccessToken();
                 var response = await MakeAPIRequest("POST", accessToken, url, identifier);
             }
+            
+            if (createBarcodeIdentifier)
             {
-
                 //Create 2nd identity with equipment id, if the qrsource is digiquip
                 if (string.IsNullOrEmpty(qrCodeSource))
                 {
