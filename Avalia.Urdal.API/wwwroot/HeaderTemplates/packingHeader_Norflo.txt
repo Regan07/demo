@@ -93,6 +93,13 @@
               <tr>
                 <th width="40%" class="dashed-border">
                   <span style="float: right">:</span>
+                  {{lang_whOrder_deliveryDate}}
+                </th>
+                <td width="60%" class="text-left pl-3">{{payload_deliveryDate}}</td>
+              </tr>
+              <tr>
+                <th width="40%" class="dashed-border">
+                  <span style="float: right">:</span>
                   {{lang_invoice_shipDate}}
                 </th>
                 <td width="60%" class="text-left pl-3">{{payload_packingList_dateon}}</td>
