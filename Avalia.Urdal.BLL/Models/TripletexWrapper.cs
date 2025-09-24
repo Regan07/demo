@@ -42,6 +42,13 @@ namespace Avalia.Urdal.BLL.Models
         public bool isInactive { get; set; }
     }
 
+    public class TripletexCustomerWithDigitoolAddressRef
+    {
+        public TripletexCustomer TripletexCustomer { get; set; }
+        public int? PhysicalAddressDigitoolId { get; set; }
+        public int? PostalAddressDigitoolId { get; set; }
+    }
+
     public class TripletexCustomer : TripletexEntity
     {
         public string name { get; set; }
