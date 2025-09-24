@@ -260,6 +260,10 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 {
                     orderConfirmationHeaderFileName = "offerHeader_Norflo.txt";
                 }
+                else if (systemConfigurationObj.Offer_Report_Pdf_Template_File_Id == 15) // mamre
+                {
+                    orderConfirmationHeaderFileName = "offerHeader_Mamre.txt";
+                }
             }
             else if (model.ReportType == 9) // Proforma invoice
             {
@@ -299,6 +303,10 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 {
                     headerString = await replaceHeaderDataForNorflo(headerString, lang, translations, orderObj, model.PackingListId, generalSetting, tenant);
                 }
+                
+                var commonSettingForInvoiceRendering = _mapper.Map<CommonSettingForInvoiceRendering>(generalSetting);
+                headerString = headerString.Replace("{{ReturnAddress}}", commonSettingForInvoiceRendering.Post_Address);
+                headerString = headerString.Replace("{{lang_offer}}", TranslationHelper.GetTextByTranslationKey("message.file.offer", lang, translations));
 
                 headerString = headerString.Replace("{{order_offer_number}}", orderOfferNumber);
                 headerString = headerString.Replace("{{number_label}}", TranslationHelper.GetTextByTranslationKey("message.order.orderNumber", lang, translations));
