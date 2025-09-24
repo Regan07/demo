@@ -549,12 +549,21 @@ namespace Avalia.Urdal.API.Controllers
             if (systemConfig.Proforma_Faktura_Pdf_Template_Id == 5) // norflo
             {
                 headerTemplatepath = _hostingEnvironment.WebRootPath + "/HeaderTemplates/orderProformaHeader_Norflo.txt";
+            } 
+            else if (systemConfig.Proforma_Faktura_Pdf_Template_Id == 6) // mamre
+            {
+                headerTemplatepath = _hostingEnvironment.WebRootPath + "/HeaderTemplates/orderProformoHeader_Mamre.txt";
             }
+
             string headerString = string.Empty;
             if (System.IO.File.Exists(headerTemplatepath))
             {
                 headerString = System.IO.File.ReadAllText(headerTemplatepath);
             }
+
+
+            headerString = headerString.Replace("{{ReturnAddress}}", commonSettingForInvoiceRendering.Post_Address);
+            headerString = headerString.Replace("{{proformaInvoiceTitle}}", TranslationHelper.GetTextByTranslationKey("message.order.proformaInvoice", lang, translations));
 
             if (!string.IsNullOrEmpty(headerString))
             {
