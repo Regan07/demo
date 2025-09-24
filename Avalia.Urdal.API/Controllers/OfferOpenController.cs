@@ -1,9 +1,11 @@
 ﻿using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.BLL.Models;
+using Avalia.Urdal.API.Interfaces;
 using Avalia.Urdal.API.Services;
 using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.AdminModels;
+using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.AspNetCore.Mvc;
@@ -12,10 +14,9 @@ using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection.Metadata.Ecma335;
 using System.Threading.Tasks;
 using System.Xml.Linq;
-using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
-using System.Reflection.Metadata.Ecma335;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -31,6 +32,9 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBBackgroundActionsManager _backgroundActionsManager;
         private readonly ISmtpConfiguration _smtpConfiguration;
         private readonly IGraphAPIConfiguration _graphAPIConfiguration;
+        private readonly IMailServices _mailServices;
+        private readonly ISmtpMailboxServices _smtpMailboxServices;
+        private readonly ILoggerManager _loggerManager;
         public OfferOpenController(
             IAdminDBRepository<Tenant> adminDBRepository,
             IAdminDBRepository<SharePointCredential> sharePointCredentialRepository,
@@ -38,7 +42,10 @@ namespace Avalia.Urdal.API.Controllers
             IConnectionStringProvider connectionStringProvider,
             IDBBackgroundActionsManager backgroundActionsManager,
             ISmtpConfiguration smtpConfiguration,
-            IGraphAPIConfiguration graphAPIConfiguration)
+            IGraphAPIConfiguration graphAPIConfiguration,
+            IMailServices mailServices,
+            ISmtpMailboxServices smtpMailboxServices,
+            ILoggerManager loggerManager)
         {
             _configuration = configuration;
             _connectionStringProvider = connectionStringProvider;
@@ -47,6 +54,9 @@ namespace Avalia.Urdal.API.Controllers
             _sharePointCredentialRepository = sharePointCredentialRepository;
             _smtpConfiguration = smtpConfiguration;
             _graphAPIConfiguration = graphAPIConfiguration;
+            _mailServices = mailServices;
+            _smtpMailboxServices = smtpMailboxServices;
+            _loggerManager = loggerManager;
         }
 
         [HttpPost]
@@ -276,40 +286,38 @@ namespace Avalia.Urdal.API.Controllers
         private async Task notifyCreatorOfTheOffer(Tenant tenant, Offer offer)
         {
             IDBRepository<User> usersRepository = new DBRepository<User>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            IDBRepository<DefaultMailContent> defaultMailContentRepository = new DBRepository<DefaultMailContent>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            IModuleServices moduleServices = new ModuleServices(tenant.DBName, _configuration, _backgroundActionsManager, _connectionStringProvider, _loggerManager);
+
             var userObj = await usersRepository.GetById(offer.Created_By ?? 0);
             if (userObj != null && !string.IsNullOrEmpty(userObj.Email))
             {
-                string status = string.Empty;
-                if (offer.Status == Constants.OFFER_STATE_DECLINED)
-                {
-                    status = "Avslått";
-                }
-                else if (offer.Status == Constants.OFFER_STATE_ACCEPTED)
-                {
-                    status = "Akseptert";
-                }
-                else if (offer.Status == Constants.OFFER_STATE_CONTACT_ME)
-                {
-                    status = "Kontakt meg";
-                }
-                string offerNumber = string.Empty;
-                if (offer.Number != null)
-                {
-                    offerNumber = $"Tilbud: {offer.Number} - {status}";
-                }
-                string webUrl = _configuration["WebUrl"];
-                string offerUrl = $"{webUrl}offers/{offer.Id}/detail";
-                string body = $"Hei {userObj.Name}, <br><br> tilbudsnr <a href='{offerUrl}'>{offer.Number}</a> er blitt {status.ToLower()}.";
-                body = MailTemplatesHelper.GetInfoShareMailTemplate(body);
+                var userId = 0;
+                string subject = string.Empty;
+                string body = string.Empty;
 
-                var smtpMailboxServices = new SmtpMailboxServices(_smtpConfiguration, _configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                MailContentGetModel mailContentGetModel = new MailContentGetModel();
+                mailContentGetModel.RecordId = offer.Id;
+                mailContentGetModel.Action = Constants.OFFER_OFFER_NOTIFICATION;
+                mailContentGetModel.Module = (int)ModuleIdConstants.OFFER;
 
-                var smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
+                var defaultMailContent = await defaultMailContentRepository.GetSingle(x => x.Action.Equals(mailContentGetModel.Action));
+                var moduleFieldValues = await moduleServices.GetModuleRecordPlaceholderValues((int)ModuleIdConstants.OFFER, offer.Id, userId, new Dictionary<string, string>());
 
-              //  ISharePointTokenServices _sharePointTokenServices = new SharePointTokenServices(tenant, _configuration, _connectionStringProvider, _backgroundActionsManager, _graphAPIConfiguration, _sharePointCredentialRepository);
-              //  IMailServices mailServices = new MailServices()
+                if (defaultMailContent != null)
+                {
+                    subject = defaultMailContent.Subject ?? string.Empty;
+                    body = defaultMailContent.Content ?? string.Empty;
 
-                var mailId = await MailSender.SendMailByApiKey(_smtpConfiguration, smtpConfiguration.From, new System.Collections.Generic.List<string> { userObj.Email }, null, null, offerNumber, body, null);
+                    foreach (var item in moduleFieldValues)
+                    {
+                        body = body.Replace("{" + item.Key + "}", item.Value != null ? item.Value.ToString() : string.Empty);
+                        subject = subject.Replace("{" + item.Key + "}", item.Value != null ? item.Value.ToString() : string.Empty);
+                    }
+                }
+
+                var from = _smtpConfiguration.From;
+                var mailId = await _mailServices.SendMail(_smtpConfiguration, from, new List<string>() { userObj.Email }, null, null, subject, body, null, true);
             }
         }
 
