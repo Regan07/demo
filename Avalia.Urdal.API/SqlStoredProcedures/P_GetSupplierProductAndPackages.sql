@@ -47,7 +47,9 @@ BEGIN
 		or Product.IsPackage = 1 
 	)
     And (
-        Product.Name LIKE '%'+@search_term+'%'  Or Product.Number LIKE '%'+@search_term+'%'
+        Product.Name LIKE '%'+@search_term+'%'  
+        Or Product.Number LIKE '%'+@search_term+'%'
+        Or [ProductSupplier].ArticleNumber LIKE '%'+@search_term+'%'
     )
 	AND
 	ProductSupplier.SupplierId = @supplierid AND ProductSupplier.Active = 1

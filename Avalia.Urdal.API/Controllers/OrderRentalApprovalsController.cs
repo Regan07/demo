@@ -12,6 +12,7 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using Avalia.Urdal.DAL;
 using System.Linq;
+using Avalia.Urdal.DTO.Projections;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -56,7 +57,7 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             var objs = await _orderRentalApprovalsRepository.GetMultiple(x => approvalIds.Contains(x.Id));
-            if(objs != null && objs.Any())
+            if (objs != null && objs.Any())
             {
                 foreach (var obj in objs)
                 {
@@ -69,6 +70,35 @@ namespace Avalia.Urdal.API.Controllers
             {
                 return NotFound();
             }
+        }
+
+        [HttpGet]
+        [Route("get_rental_invoice_issues")]
+        public async Task<ActionResult<List<RentalInvoiceIssueViewModel>>> GetRentalInvoiceIssues(
+            [FromServices] IDBRepository<RentalInvoiceIssue> rentalInvoiceIssueRepository,
+            [FromServices] IDBRepository<Order> orderRepository
+            )
+        {
+            List<RentalInvoiceIssueViewModel> result = new List<RentalInvoiceIssueViewModel>();
+            var allIssues = await rentalInvoiceIssueRepository.GetAll();
+            //filter the orders from issues and return the ordernumbers
+            if (allIssues != null && allIssues.Any())
+            {
+                var orderIds = allIssues.Select(x => x.OrderId).Distinct().ToList();
+                var orders = await orderRepository.GetMultipleWithProjection<DTO_OrderSimplifiedModel>(x => orderIds.Contains(x.Id));
+                if (orders == null || !orders.Any())
+                {
+                    return Ok(new List<RentalInvoiceIssueViewModel>());
+                }
+                result = allIssues.Select(issue => new RentalInvoiceIssueViewModel
+                {
+                    Id = issue.Id,
+                    OrderId = issue.OrderId,
+                    OrderNumber = orders.FirstOrDefault(o => o.Id == issue.OrderId)?.Number ?? 0
+                }).ToList();
+                return Ok(result);
+            }
+            return Ok(new List<RentalInvoiceIssueViewModel>());
         }
     }
 }

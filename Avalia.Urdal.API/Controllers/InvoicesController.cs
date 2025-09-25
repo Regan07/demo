@@ -1252,6 +1252,8 @@ namespace Avalia.Urdal.API.Controllers
                     invoiceObj.EHFSentBy = _authServices.GetUserId();
                     await _dBRepository.Update(invoiceObj);
                 }
+                //clear rental invoice issues if any
+                await _invoiceServices.ClearRentalInvoiceIssuesOnSucessfulInvoiceCreation(invoiceObj.Order_Id);
             }
             return result;
         }
@@ -1462,6 +1464,9 @@ namespace Avalia.Urdal.API.Controllers
                     //log the mail sent history
                     await mailHistoryTrackingServices.LogTracking((int)ModuleIdConstants.INVOICE, invoiceObj.Id, fromAddress, share.To, share.Cc, share.Bcc, share.Subject, getBody, mailId, 0);
                 }
+
+                //clear rental invoice issues if any
+                await _invoiceServices.ClearRentalInvoiceIssuesOnSucessfulInvoiceCreation(invoiceObj.Order_Id);
 
                 actionResult.Status = 200;
             }

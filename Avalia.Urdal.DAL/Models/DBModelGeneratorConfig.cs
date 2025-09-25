@@ -461,7 +461,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsInvoiced { get; set; }
         public virtual string RentalPeriod { get; set; }
         public virtual bool? SkipHolidays { get; set; }
-        public virtual bool? SkipWeekends { get; set; }
+        public virtual int? SkipWeekends { get; set; }
     }
 
     /// <summary>
@@ -10011,6 +10011,19 @@ namespace Avalia.Urdal.DAL.Models
         public DateTime? Modified_At { get; set; }
     }
 
+    /// A class which represents the RentalInvoiceIssue table.
+    /// </summary>
+    [Table("RentalInvoiceIssue", Schema = "dbo")]
+    public partial class RentalInvoiceIssue
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int OrderId { get; set; }
+        public virtual int ForUserId { get; set; }
+        public virtual bool IsReadByUser { get; set; }
+    }
+
     /// <summary>
     /// A class which represents the ExpertiseSubtype table.
     /// </summary>
@@ -10229,6 +10242,19 @@ namespace Avalia.Urdal.DAL.Models
 
         [ForeignKey("CustomerId")]
         public virtual Customer Customer { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the CalendarSettings table.
+    /// </summary>
+    [Table("CalendarSettings", Schema = "dbo")]
+    public partial class CalendarSettings
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string MainWorkHourStart { get; set; }
+        public virtual string MainWorkHourEnd { get; set; }
     }
 
     /// <summary>
