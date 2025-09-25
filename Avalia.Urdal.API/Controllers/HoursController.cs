@@ -784,6 +784,8 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<List<Hour>>> BulkSave(
             [FromServices] IOrderOverviewServices orderOverviewServices,
             [FromServices] ITimeAndLeaveServices timeAndLeaveServices,
+            [FromServices] IDBRepository<OrderStatusList> _orderStatusRepository,
+            [FromServices] IDBRepository<Order> _orderRepository,
             List<Hour> hours)
         {
             var result = new List<Hour>();
@@ -791,6 +793,26 @@ namespace Avalia.Urdal.API.Controllers
             var systemConfig = await _systemConfigRepository.GetSingle(x => x.Id != 0);
 
             var fieldOfExpertiseId = await getCurrentUserFieldOfExpertiseId();
+
+            var lockedOrderStatus = await _orderStatusRepository.GetMultiple(x => x.IsLocked == true);
+            var lockerOrderStatusIds = lockedOrderStatus.Select(x => x.Id).ToList();
+
+            if (lockerOrderStatusIds != null && lockerOrderStatusIds.Any())
+            {
+                var orderIdsFromHour = hours.Select(x => x.Order_Id).Distinct().ToList();
+                if (orderIdsFromHour != null && orderIdsFromHour.Any())
+                {
+                    var lockedOrder = await _orderRepository.GetSingle(x => orderIdsFromHour.Contains(x.Id)
+                                                                        && x.Status != null && x.Status > 0
+                                                                        && lockerOrderStatusIds.Contains(x.Status ?? 0));
+                    if (lockedOrder != null)
+                    {
+                        throw new Exception("Hours can not be saved to the orders which are locked.");
+                    }
+
+                }
+            }
+
 
             foreach (var hour in hours)
             {
