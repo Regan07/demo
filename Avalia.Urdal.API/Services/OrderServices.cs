@@ -880,8 +880,8 @@ namespace Avalia.Urdal.API.Services
 
                             if (!result.IsSaleTypeVATSame)
                             {
-                                result.OldSaleTypeVAT = oldCustomerSaleType.DefaultVatValue ?? 0;
-                                result.NewSaleTypeVAT = newCustomerSaleType.DefaultVatValue ?? 0;
+                                result.OldSaleTypeVAT = oldCustomerSaleType.DefaultVatValue;
+                                result.NewSaleTypeVAT = newCustomerSaleType.DefaultVatValue;
                             }
                         }
                         else
@@ -904,16 +904,16 @@ namespace Avalia.Urdal.API.Services
 
                             if (!result.IsSaleTypeVATSame)
                             {
-                                result.OldSaleTypeVAT = oldCustomerSaleType.DefaultVatValue ?? 0;
-                                result.NewSaleTypeVAT = newCustomerSaleType.DefaultVatValue ?? 0;
+                                result.OldSaleTypeVAT = oldCustomerSaleType.DefaultVatValue;
+                                result.NewSaleTypeVAT = newCustomerSaleType.DefaultVatValue;
                             }
                         }
                         else
                         {
                             // If we can't find one or both sale types, consider VAT as different
                             result.IsSaleTypeVATSame = false;
-                            result.OldSaleTypeVAT = oldCustomerSaleType?.DefaultVatValue ?? 0;
-                            result.NewSaleTypeVAT = newCustomerSaleType?.DefaultVatValue ?? 0;
+                            result.OldSaleTypeVAT = oldCustomerSaleType?.DefaultVatValue;
+                            result.NewSaleTypeVAT = newCustomerSaleType?.DefaultVatValue;
                         }
                     }
                 }
