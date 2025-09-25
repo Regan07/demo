@@ -6504,6 +6504,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual long? ShopifyId { get; set; }
         public virtual string ShopifyOrderName { get; set; }
         public virtual string ShopifyShippingMethod { get; set; } // "Shop location", "Standard", "Bring", "PostNord"
+        public virtual string OrderEarningAndDiscountAndSaleTypeFrom { get; set; }
         public virtual int? OrderBudgetType { get; set; }
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Progress { get; set; }
@@ -6511,6 +6512,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? TicketId { get; set; }
         public virtual bool? CustomerWantServiceContract { get; set; }
         public virtual int? ServiceContractMonth { get; set; }
+        public virtual int? PriceFromByCustomerId { get; set; }
     }
 
     /// <summary>
