@@ -59,7 +59,7 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IDBRepository<ShiftSetting>, DBRepository<ShiftSetting>>();
             services.AddScoped<IPDOData<ShiftSetting>, PDOData<ShiftSetting>>();
-            
+
             services.AddScoped<IDBRepository<AutomatedSmsEntry>, DBRepository<AutomatedSmsEntry>>();
             services.AddScoped<IPDOData<AutomatedSmsEntry>, PDOData<AutomatedSmsEntry>>();
 
@@ -1240,6 +1240,8 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IDBRepository<ModuleFoldersForDMS>, DBRepository<ModuleFoldersForDMS>>();
             services.AddScoped<IPDOData<ModuleFoldersForDMS>, PDOData<ModuleFoldersForDMS>>();
+
+            services.AddScoped<IDBRepository<RentalInvoiceIssue>, DBRepository<RentalInvoiceIssue>>();
             services.AddScoped<IDBRepository<ProductFavorite>, DBRepository<ProductFavorite>>();
 
             services.AddScoped<IDBRepository<ClickSendOwnNumber>, DBRepository<ClickSendOwnNumber>>();

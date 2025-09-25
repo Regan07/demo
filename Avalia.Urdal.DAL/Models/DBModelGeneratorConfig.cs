@@ -456,7 +456,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsInvoiced { get; set; }
         public virtual string RentalPeriod { get; set; }
         public virtual bool? SkipHolidays { get; set; }
-        public virtual bool? SkipWeekends { get; set; }
+        public virtual int? SkipWeekends { get; set; }
     }
 
     /// <summary>
@@ -9896,6 +9896,20 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? DateTimeStart { get; set; }
         public virtual DateTime? DateTimeEnd { get; set; }
         public virtual int? Status { get; set; }
+    }
+
+     /// <summary>
+    /// A class which represents the RentalInvoiceIssue table.
+    /// </summary>
+    [Table("RentalInvoiceIssue", Schema = "dbo")]
+    public partial class RentalInvoiceIssue
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int OrderId { get; set; }
+        public virtual int ForUserId { get; set; }
+        public virtual bool IsReadByUser { get; set; }
     }
 
     /// <summary>

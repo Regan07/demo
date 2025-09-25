@@ -3743,6 +3743,7 @@ namespace Avalia.Urdal.API.Services
             {
                 var client = _httpClientFactory?.CreateClient("Tripletex") ?? _sharedHttpClient;
                 string body = JsonConvert.SerializeObject(formData);
+                _logger.LogInfo($"Tripletex Request Url: {url}, Body: " + body);
                 using var request = new HttpRequestMessage(isPut ? HttpMethod.Put : HttpMethod.Post, url)
                 {
                     Content = new StringContent(body, Encoding.UTF8, "application/json")

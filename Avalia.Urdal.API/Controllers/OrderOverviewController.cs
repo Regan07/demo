@@ -902,6 +902,9 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<Product> productsRepository,
             [FromServices] IDBRepository<Warehouse> warehouseRepository,
             [FromServices] IDBRepository<WarehouseLocation> warehouseLocationRepository,
+            [FromServices] IOrderProductServices _orderProductServices,
+            [FromServices] ICurrencyServices _currencyServices,
+            [FromServices] IDBRepository<CurrencyList> _currencyListRepository,
             RentalEquipmentModelView model)
         {
             var allProducts = await productsRepository.GetAllWithProjection<DTO_ProductSimplifiedModelWithNameAndGroupId>();
@@ -909,12 +912,15 @@ namespace Avalia.Urdal.API.Controllers
             var allWarehouseLocations = await warehouseLocationRepository.GetAll();
 
             List<OrderProduct> orderProducts = new List<OrderProduct>();
-
             foreach (var rentalObj in model.RentalAndProducts)
             {
                 var rentalEquipment = rentalObj.OrderRentalEquipment;
                 var rentalEquipmentProducts = rentalObj.OrderRentalEquipmentProducts;
-
+                var orderObj = await _ordersRepository.GetById(rentalEquipment.OrderId);
+                if(orderObj == null)
+                {
+                    throw new Exception("Order not found for the rental equipment!");
+                }
                 // Loop throgh the rental products
                 foreach (var rentalProduct in rentalEquipmentProducts)
                 {
@@ -939,6 +945,12 @@ namespace Avalia.Urdal.API.Controllers
                     orderProduct.Qty = rentalProduct.Qty ?? 0;
 
                     orderProduct.DateUsed = DateTime.Now;
+
+                    //Calculate the currency once as per #26385
+                    var allCurrencies = await _currencyRepository.GetAll();
+                    var defaultCurrency = await _currencyServices.GetDefaultCurrency();
+                    var defaultCurrencyObj = await _currencyListRepository.GetSingle(x => x.Name == defaultCurrency);
+                    orderProduct = _orderProductServices.CurrencyCalculationBeforeAdd(orderObj, orderProduct, allCurrencies, defaultCurrencyObj);
 
                     orderProduct = await _orderOverviewServices.AddOrderProductWithWWarehouseDetails(orderProduct, allWarehouses.ToList(), allWarehouseLocations.ToList());
 
