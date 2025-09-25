@@ -646,7 +646,7 @@ namespace Avalia.Urdal.API.Services
             {
                 ApplicationKey = _powerOfficeConfiguration.ApplicationKey,
                 ClientKey = _powerOfficeConfiguration.ClientKey,
-                TokenStore = new BasicTokenStore(@"my.tokenstore")
+                TokenStore = new BasicTokenStore($"my.tokenstore")
             };
 
             if (_powerOfficeConfiguration.Environment == Constants.PO_ENV_DEMO)

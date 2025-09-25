@@ -229,8 +229,9 @@ namespace Avalia.Urdal.API.Helpers
             return (int)Math.Ceiling(days / 7);
         }
 
-        public static decimal GetQtyForRental(DateTime startDate, DateTime endDate, string rentalPeriodType)
+        public static decimal GetQtyForRental(DateTime startDate, DateTime endDate, string rentalPeriodType, List<(DateTime pauseStart, DateTime pauseEnd)> pausePeriods)
         {
+
             var avgDaysInPeriod = 5;
 
             if (rentalPeriodType == Constants.RENTAL_PRICE_PERIOD_MONTH)
@@ -244,6 +245,8 @@ namespace Avalia.Urdal.API.Helpers
 
             decimal result = 0;
 
+            startDate = startDate.Date;
+            endDate = endDate.Date;
 
             var dateStart = startDate;
 
@@ -257,10 +260,28 @@ namespace Avalia.Urdal.API.Helpers
 
                 if (periodEnd > endDate)
                 {
-                    // partial month
+                    // partial period
                     periodEnd = endDate;
 
                     var datesBetweenPeriod = GetAllBetweenDates(periodStart, periodEnd);
+
+                    // Remove paused dates from working days calculation
+                    if (pausePeriods != null && pausePeriods.Count > 0)
+                    {
+                        var pausedDatesInPeriod = new List<DateTime>();
+                        foreach (var pausePeriod in pausePeriods)
+                        {
+                            var effectivePauseStart = pausePeriod.pauseStart > periodStart ? pausePeriod.pauseStart : periodStart;
+                            var effectivePauseEnd = pausePeriod.pauseEnd < periodEnd ? pausePeriod.pauseEnd : periodEnd;
+                            
+                            if (effectivePauseStart <= effectivePauseEnd && pausePeriod.pauseStart <= periodEnd && pausePeriod.pauseEnd >= periodStart)
+                            {
+                                var pausedDates = GetAllBetweenDates(effectivePauseStart, effectivePauseEnd);
+                                pausedDatesInPeriod.AddRange(pausedDates);
+                            }
+                        }
+                        datesBetweenPeriod = datesBetweenPeriod.Except(pausedDatesInPeriod).ToList();
+                    }
 
                     var workingDaysBetweenPeriod = datesBetweenPeriod.Where(d => d.DayOfWeek != DayOfWeek.Saturday && d.DayOfWeek != DayOfWeek.Sunday).ToList();
 
@@ -268,11 +289,36 @@ namespace Avalia.Urdal.API.Helpers
 
                     result = result + (workingDaysCountBetweenPeriod / avgDaysInPeriod);
 
-                }
+                } 
                 else
                 {
-                    // full month
-                    result = result + 1;
+                    // full period - check if any pause periods overlap with this period
+                    decimal periodMultiplier = 1;
+                    
+                    if (pausePeriods != null && pausePeriods.Count > 0)
+                    {
+                        var datesBetweenPeriod = GetAllBetweenDates(periodStart, periodEnd);
+                        var pausedDatesInPeriod = new List<DateTime>();
+                        
+                        foreach (var pausePeriod in pausePeriods)
+                        {
+                            var effectivePauseStart = pausePeriod.pauseStart > periodStart ? pausePeriod.pauseStart : periodStart;
+                            var effectivePauseEnd = pausePeriod.pauseEnd < periodEnd ? pausePeriod.pauseEnd : periodEnd;
+                            
+                            if (effectivePauseStart <= effectivePauseEnd && pausePeriod.pauseStart <= periodEnd && pausePeriod.pauseEnd >= periodStart)
+                            {
+                                var pausedDates = GetAllBetweenDates(effectivePauseStart, effectivePauseEnd);
+                                pausedDatesInPeriod.AddRange(pausedDates);
+                            }
+                        }
+                        
+                        var activeDates = datesBetweenPeriod.Except(pausedDatesInPeriod).ToList();
+                        var activeWorkingDays = activeDates.Where(d => d.DayOfWeek != DayOfWeek.Saturday && d.DayOfWeek != DayOfWeek.Sunday).Count();
+                        
+                        periodMultiplier = (decimal)activeWorkingDays / avgDaysInPeriod;
+                    }
+                    
+                    result = result + periodMultiplier;
                 }
 
                 dateStart = nextPeriodDateStart;
@@ -283,7 +329,6 @@ namespace Avalia.Urdal.API.Helpers
 
             return result;
         }
-
 
         public static T Clone<T>(this T source)
         {
