@@ -3743,6 +3743,7 @@ namespace Avalia.Urdal.API.Services
             {
                 var client = _httpClientFactory?.CreateClient("Tripletex") ?? _sharedHttpClient;
                 string body = JsonConvert.SerializeObject(formData);
+                _logger.LogInfo($"Tripletex Request Url: {url}, Body: " + body);
                 using var request = new HttpRequestMessage(isPut ? HttpMethod.Put : HttpMethod.Post, url)
                 {
                     Content = new StringContent(body, Encoding.UTF8, "application/json")
@@ -3817,37 +3818,41 @@ namespace Avalia.Urdal.API.Services
             }
             catch (WebException ex)
             {
-                var resp = new StreamReader(ex.Response.GetResponseStream()).ReadToEnd();
-
                 string errorMsg = ex.Message;
-                if (!string.IsNullOrEmpty(resp))
+                if (ex.Response != null)
                 {
-                    _logger.LogError(resp);
-                    var errorResp = JsonConvert.DeserializeObject<TripletexErrorResponse>(resp);
-                    if (errorResp != null && !string.IsNullOrEmpty(errorResp.message))
+                    var resp = new StreamReader(ex.Response.GetResponseStream()).ReadToEnd();
+
+                    if (!string.IsNullOrEmpty(resp))
                     {
-                        errorMsg = errorResp.message;
-                    }
-                    if (errorResp.validationMessages != null && errorResp.validationMessages.Count > 0)
-                    {
-                        foreach (var msg in errorResp.validationMessages)
+                        _logger.LogError(resp);
+                        var errorResp = JsonConvert.DeserializeObject<TripletexErrorResponse>(resp);
+                        if (errorResp != null && !string.IsNullOrEmpty(errorResp.message))
                         {
-                            if (msg.message == "Exception")
+                            errorMsg = errorResp.message;
+                        }
+                        if (errorResp.validationMessages != null && errorResp.validationMessages.Count > 0)
+                        {
+                            foreach (var msg in errorResp.validationMessages)
                             {
-                                errorMsg = "Vennligst prøv igjen om noen minutter. Kontakt support hvis fortsatt feil.";
-                                break;
-                            }
-                            else
-                            {
-                                errorMsg = errorMsg + $" {msg.message}";
-                                if (!string.IsNullOrEmpty(msg.field))
+                                if (msg.message == "Exception")
                                 {
-                                    errorMsg = errorMsg + $" Field: '{msg.field}'.";
+                                    errorMsg = "Vennligst prøv igjen om noen minutter. Kontakt support hvis fortsatt feil.";
+                                    break;
+                                }
+                                else
+                                {
+                                    errorMsg = errorMsg + $" {msg.message}";
+                                    if (!string.IsNullOrEmpty(msg.field))
+                                    {
+                                        errorMsg = errorMsg + $" Field: '{msg.field}'.";
+                                    }
                                 }
                             }
                         }
                     }
                 }
+
                 throw new Exception("Tripletex error: " + errorMsg);
             }
         }

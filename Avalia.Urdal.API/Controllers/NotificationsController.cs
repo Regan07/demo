@@ -55,11 +55,84 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("get_unread_notifications_count")]
-        public async Task<ActionResult<int>> GetUnreadNotificationCount()
+        public async Task<ActionResult<NotificationViewModel>> GetUnreadNotificationCount(
+            [FromServices] IDBRepository<RentalInvoiceIssue> rentalInvoiceIssueRepository
+        )
         {
+            NotificationViewModel result = new NotificationViewModel();
             var userId = _authServices.GetUserId();
             var recordsCount = await _notificationRepository.GetTotalCount(x => x.ForUserId != null && x.ForUserId == userId && (x.IsRead == null || !(bool)x.IsRead));
-            return recordsCount;
+            result.NotificationCount = recordsCount;
+
+            result.RentalInvoiceIssuesCount = await rentalInvoiceIssueRepository.GetTotalCount(x => x.ForUserId == userId && !(bool)x.IsReadByUser);
+            return result;
+        }
+
+        [HttpGet]
+        [Route("get_rental_invoice_issue_orders")]
+        public async Task<ActionResult<IEnumerable<object>>> GetRentalInvoiceIssueOrders(
+            [FromServices] IDBRepository<RentalInvoiceIssue> rentalInvoiceIssueRepository,
+            [FromServices] IDBRepository<Order> orderRepository
+        )
+        {
+            var userId = _authServices.GetUserId();
+            
+            // Get rental invoice issues for current user
+            var rentalIssues = await rentalInvoiceIssueRepository.GetMultiple(x => x.ForUserId == userId);
+            
+            if (rentalIssues == null || !rentalIssues.Any())
+            {
+                return Ok(new List<object>());
+            }
+            
+            // Get unique order IDs from rental issues
+            var orderIds = rentalIssues.Select(x => x.OrderId)
+                                    .Distinct()
+                                    .ToList();
+            
+            if (!orderIds.Any())
+            {
+                return Ok(new List<object>());
+            }
+            
+            // Fetch orders with projection
+            var orders = await orderRepository.GetMultipleWithProjection<DTO_OrderSimplifiedModel>(x => orderIds.Contains(x.Id));
+            
+            var result = orders.Select(order => new 
+            {
+                orderid = order.Id,
+                ordernumber = order.Number
+            }).ToList();
+            
+            return Ok(result);
+        }
+
+        [HttpPost]
+        [Route("set_all_rental_issues_as_read")]
+        public async Task<ActionResult<bool>> SetAllRentalIssuesAsRead(
+            [FromServices] IDBRepository<RentalInvoiceIssue> rentalInvoiceIssueRepository
+        )
+        {
+            var userId = _authServices.GetUserId();
+                
+            // Get all unread rental invoice issues for current user
+            var unreadRentalIssues = await rentalInvoiceIssueRepository.GetMultiple(
+                x => x.ForUserId == userId && !(bool)x.IsReadByUser
+            );
+            
+            if (unreadRentalIssues == null || !unreadRentalIssues.Any())
+            {
+                return Ok(true); // No unread issues to update
+            }
+            
+            // Mark all as read
+            foreach (var issue in unreadRentalIssues)
+            {
+                issue.IsReadByUser = true;
+                await rentalInvoiceIssueRepository.Update(issue);
+            }
+            
+            return Ok(true);
         }
 
         [HttpGet]
