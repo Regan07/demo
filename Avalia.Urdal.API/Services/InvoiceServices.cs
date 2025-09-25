@@ -72,6 +72,8 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Customer> _customerRepository;
         private readonly IDBRepository<RentalInvoiceIssue> _rentalInvoiceIssueRepository;
         private readonly IDBRepository<OrderRentalApproval> _rentalApprovalRepository;
+        private readonly IDBRepository<OrderRentalEquipment> _orderRentalEquipmentRepository;
+        private readonly IDBRepository<OrderRentalEquipmentProduct> _orderRentalEquipmentProductRepository;
 
         private readonly IMapper _mapper;
         private readonly IConfiguration _configuration;
@@ -119,6 +121,9 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Equipment> equipmentRepository,
             IDBRepository<PackingListItem> packingListItemsRepository,
             IDBRepository<PackingList> packingListsRepository,
+            IDBRepository<OrderRentalEquipment> orderRentalEquipmentRepository,
+            IDBRepository<OrderRentalEquipmentProduct> orderRentalEquipmentProductRepository,
+
             IDBRepository<Customer> customerRepository,
             IMapper mapper,
             IConfiguration configuration,
@@ -165,6 +170,9 @@ namespace Avalia.Urdal.API.Services
             _invoiceActivitiesRepository = invoiceActivitiesRepository;
             _equipmentRepository = equipmentRepository;
             _orderEquipmentRepository = orderEquipmentRepository;
+            _orderRentalEquipmentRepository = orderRentalEquipmentRepository;
+            _orderRentalEquipmentProductRepository = orderRentalEquipmentProductRepository;
+
             _mapper = mapper;
             _configuration = configuration;
             _syncForIntegrations = syncForIntegrations;
@@ -4500,25 +4508,95 @@ namespace Avalia.Urdal.API.Services
         {
             if (invoice.Status == Constants.INVOICE_STATUS_COMPLETED)
             {
+                int invoiceIdToReadOrderLines = invoice.Id;
+                if (invoice.Type == Constants.INVOICE_TYPE_CREDITNOTE && invoice.Invoice_Ref != null)
+                {
+                    invoiceIdToReadOrderLines = invoice.Invoice_Ref ?? 0;
+                }
                 //read orderoverviews with invoiceid and check if any has rentalequipmentid set, if yes take the uninvoiced rentalapprovals and set them as invoiced
-                var orderOverviews = await _orderOverviewRepository.GetMultipleWithProjection<DTO_OrderOverviewSimplifiedModelWithQtyAndCostAndSumExVatWithRentalId>(x => x.Invoice_Id == invoice.Id && x.EquipmentRentalId != null);
+                var orderOverviews = await _orderOverviewRepository.GetMultipleWithProjection<DTO_OrderOverviewSimplifiedModelWithQtyAndCostAndSumExVatWithRentalId>(x => x.Invoice_Id == invoiceIdToReadOrderLines && x.EquipmentRentalId != null);
                 if (orderOverviews != null && orderOverviews.Count() > 0)
                 {
                     var rentalEquipmentIds = orderOverviews.Select(x => x.EquipmentRentalId).Distinct().ToList();
-                    var rentalApprovals = await _rentalApprovalRepository.GetMultiple(x => rentalEquipmentIds.Contains(x.OrderRentalEquipmentId) 
-                                                                && x.IsApproved && (x.IsInvoiced == null || x.IsInvoiced == false));
-                    foreach (var approval in rentalApprovals)
+                    if (rentalEquipmentIds != null && rentalEquipmentIds.Count() > 0)
                     {
                         if (invoice.Type == Constants.INVOICE_TYPE_INVOICE)
                         {
-                            approval.IsInvoiced = true;
+                            var rentalApprovals = await _rentalApprovalRepository.GetMultiple(x => rentalEquipmentIds.Contains(x.OrderRentalEquipmentId)
+                                                                && (x.IsInvoiced == null || x.IsInvoiced == false));
+                            foreach (var approval in rentalApprovals)
+                            {
+                                approval.IsApproved = true;
+                                approval.ApprovedBy = invoice.Modified_By ?? 0;
+                                approval.ApprovedOn = DateTime.Now;
+                                approval.IsInvoiced = true;
+
+                                await _rentalApprovalRepository.Update(approval);
+
+                                //update the rental equipment
+                                var rentalEquipments = await _orderRentalEquipmentRepository.GetMultiple(x => rentalEquipmentIds.Contains(x.Id));
+                                foreach (var rentalEquipment in rentalEquipments)
+                                {
+                                    rentalEquipment.IsInvoiced = true;
+                                    await _orderRentalEquipmentRepository.Update(rentalEquipment);
+                                }
+
+                                //update the rental products
+                                var rentalProductIds = orderOverviews.Where(x => x.EquipmentRentalProductId != null).Select(x => x.EquipmentRentalProductId).Distinct().ToList();
+                                if(rentalProductIds != null && rentalProductIds.Count() > 0)
+                                {
+                                    var rentalProducts = await _orderRentalEquipmentProductRepository.GetMultiple(x => rentalProductIds.Contains(x.Id));
+                                    foreach (var rentalProduct in rentalProducts)
+                                    {
+                                        rentalProduct.IsInvoiced = true;
+                                        rentalProduct.InvoicedDate = invoice.Invoice_Date;
+                                        await _orderRentalEquipmentProductRepository.Update(rentalProduct);
+                                    }
+                                }
+                            }
                         }
                         else if (invoice.Type == Constants.INVOICE_TYPE_CREDITNOTE)
                         {
-                            approval.IsInvoiced = false;
-                        }
+                            var rentalApprovals = await _rentalApprovalRepository.GetMultiple(x => rentalEquipmentIds.Contains(x.OrderRentalEquipmentId));
+                            if (rentalApprovals.Any(x => x.IsInvoiced == null || x.IsInvoiced == false))
+                            {
+                                return;//allready uninvoiced rental lines exists, so nothing to do here
+                            }
+                            else
+                            {
+                                var lastApprovedRecord = rentalApprovals.OrderByDescending(x => x.Id).FirstOrDefault();
+                                if (lastApprovedRecord != null)
+                                {
+                                    lastApprovedRecord.IsApproved = false;
+                                    lastApprovedRecord.ApprovedBy = null;
+                                    lastApprovedRecord.ApprovedOn = null;
+                                    lastApprovedRecord.IsInvoiced = false;
 
-                        await _rentalApprovalRepository.Update(approval);
+                                    await _rentalApprovalRepository.Update(lastApprovedRecord);
+
+                                    //update the rental equipment
+                                    var rentalEquipments = await _orderRentalEquipmentRepository.GetMultiple(x => rentalEquipmentIds.Contains(x.Id));
+                                    foreach (var rentalEquipment in rentalEquipments)
+                                    {
+                                        rentalEquipment.IsInvoiced = false;
+                                        await _orderRentalEquipmentRepository.Update(rentalEquipment);
+                                    }
+
+                                    //update the rental products
+                                    var rentalProductIds = orderOverviews.Where(x => x.EquipmentRentalProductId != null).Select(x => x.EquipmentRentalProductId).Distinct().ToList();
+                                    if (rentalProductIds != null && rentalProductIds.Count() > 0)
+                                    {
+                                        var rentalProducts = await _orderRentalEquipmentProductRepository.GetMultiple(x => rentalProductIds.Contains(x.Id));
+                                        foreach (var rentalProduct in rentalProducts)
+                                        {
+                                            rentalProduct.IsInvoiced = false;
+                                            rentalProduct.InvoicedDate = null;
+                                            await _orderRentalEquipmentProductRepository.Update(rentalProduct);
+                                        }
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }

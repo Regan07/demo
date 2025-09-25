@@ -683,6 +683,29 @@ namespace Avalia.Urdal.API.Services
 
         private decimal calculateRentalQty(OrderRentalEquipmentReportResult rentalEquipment, DateTime rentalStartDate, DateTime rentalEndDate, IEnumerable<RentalPauseAndResume> allRentalPauseAndResumes, IEnumerable<Holiday> allHolidays)
         {
+            var pausePeriods = new List<(DateTime pauseStart, DateTime pauseEnd)>();
+            DateTime effectivePauseStart, effectivePauseEnd;
+            int pausedDays = 0;
+            var rentalPauseResumeData = allRentalPauseAndResumes.Where(x => x.OrderRentalEquipmentId == rentalEquipment.Id);
+            if (rentalPauseResumeData != null && rentalPauseResumeData.Any())
+            {
+                foreach (var pauseData in rentalPauseResumeData)
+                {
+                    var pausedAt = pauseData.PausedOn;
+                    var resumedAt = pauseData.ResumedOn != null ? (DateTime)pauseData.ResumedOn : DateTime.Now.Date;
+
+                    // Only count pause days that fall within the current rental period
+                    effectivePauseStart = pausedAt > rentalStartDate ? pausedAt : rentalStartDate;
+                    effectivePauseEnd = resumedAt < rentalEndDate ? resumedAt : rentalEndDate;
+
+                    // Only add pause days if the pause period overlaps with current rental period
+                    if (effectivePauseStart <= effectivePauseEnd && pausedAt <= rentalEndDate && resumedAt >= rentalStartDate)
+                    {
+                        pausedDays += ((effectivePauseEnd - effectivePauseStart).Days + 1);
+                        pausePeriods.Add((effectivePauseStart, effectivePauseEnd));
+                    }
+                }
+            }
 
             decimal calcualtedTotalDaysOfRental = 0;
             if (rentalEquipment.RentalPeriod == Constants.RENTAL_PRICE_PERIOD_DAY)
@@ -691,20 +714,7 @@ namespace Avalia.Urdal.API.Services
                 int totalDays = (rentalEndDate.Date - rentalStartDate.Date).Days + 1;
 
                 // check for pause and resume information subtract the days
-                var pausedDays = 0;
-                var rentalPauseResumeData = allRentalPauseAndResumes.Where(x => x.OrderRentalEquipmentId == rentalEquipment.Id);
-                if (rentalPauseResumeData != null && rentalPauseResumeData.Any())
-                {
-                    var pauseForRental = rentalPauseResumeData.Where(x => x.OrderRentalEquipmentId == rentalEquipment.Id && x.PausedOn != null).OrderBy(x => x.PausedOn).ToList();
-
-                    foreach (var pauseData in pauseForRental)
-                    {
-                        var pausedAt = pauseData.PausedOn;
-                        var resumedAt = pauseData.ResumedOn != null ? (DateTime)pauseData.ResumedOn : DateTime.Now.Date;
-                        pausedDays += ((resumedAt - pausedAt).Days + 1);
-                    }
-                    totalDays = totalDays - pausedDays;
-                }
+                totalDays = totalDays - pausedDays;
 
                 var allDatesBetweenStartAndEnd = CommonHelper.GetAllBetweenDates(rentalStartDate.Date, rentalEndDate.Date);
                 //skip holidays in the rental period
@@ -744,11 +754,11 @@ namespace Avalia.Urdal.API.Services
             }
             else if (rentalEquipment.RentalPeriod == Constants.RENTAL_PRICE_PERIOD_WEEK)
             {
-                calcualtedTotalDaysOfRental = CommonHelper.GetQtyForRental(rentalStartDate.Date, rentalEndDate.Date, Constants.RENTAL_PRICE_PERIOD_WEEK);
+                calcualtedTotalDaysOfRental = CommonHelper.GetQtyForRental(rentalStartDate.Date, rentalEndDate.Date, Constants.RENTAL_PRICE_PERIOD_WEEK, pausePeriods);
             }
             else if (rentalEquipment.RentalPeriod == Constants.RENTAL_PRICE_PERIOD_MONTH)
             {
-                calcualtedTotalDaysOfRental = CommonHelper.GetQtyForRental(rentalStartDate.Date, rentalEndDate.Date, Constants.RENTAL_PRICE_PERIOD_MONTH);
+                calcualtedTotalDaysOfRental = CommonHelper.GetQtyForRental(rentalStartDate.Date, rentalEndDate.Date, Constants.RENTAL_PRICE_PERIOD_MONTH, pausePeriods);
             }
             return calcualtedTotalDaysOfRental;
         }
