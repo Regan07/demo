@@ -172,8 +172,8 @@ namespace Avalia.Urdal.BLL.Models
         public string NewCurrencyName { get; set; }
         public string OldSaleTypeName { get; set; }
         public string NewSaleTypeName { get; set; }
-        public decimal OldSaleTypeVAT { get; set; }
-        public decimal NewSaleTypeVAT { get; set; }
+        public decimal? OldSaleTypeVAT { get; set; }
+        public decimal? NewSaleTypeVAT { get; set; }
     }
 
     public class OrderComparisonRequestModel
