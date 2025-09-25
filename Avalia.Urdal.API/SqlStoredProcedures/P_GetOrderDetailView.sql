@@ -85,11 +85,12 @@ BEGIN
 	From [Order] 
 	WHERE [Order].Id = @id) As OrderResult
 	LEFT JOIN [Customer] On Customer.Id = OrderResult.CustomerId
+	LEFT JOIN [Customer] PriceCustomer On PriceCustomer.Id = ISNULL(NULLIF(OrderResult.PriceFromByCustomerId, 0), OrderResult.CustomerId)
 	LEFT JOIN [Contact] on Contact.Id = OrderResult.Contact_Id
 	LEFT JOIN [CustomerAddress] AS CA on CA.Id =  OrderResult.DeliveryAddress
 	LEFT JOIN [CustomerAddress] AS PA on PA.Id =  OrderResult.ProjectAddressId
 	LEFT JOIN [Customer] InvCus On InvCus.Id = OrderResult.InvoiceTo
-	LEFT JOIN [CustomerSaleType] CustomerSaleType On CustomerSaleType.Id = [Customer].SaleTypeId
+	LEFT JOIN [CustomerSaleType] CustomerSaleType On CustomerSaleType.Id = PriceCustomer.SaleTypeId
 	LEFT JOIN OrderCategory ON OrderCategory.Id = OrderResult.Category_Id
 	LEFT JOIN OrderType ON OrderType.Id = OrderResult.Type_Id
 	LEFT JOIN OrderStatusList ON OrderStatusList.Status = OrderResult.Status
