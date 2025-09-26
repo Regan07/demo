@@ -682,7 +682,7 @@ namespace Avalia.Urdal.API.Services
                     sheetObj.EditCount = 2;
                     sheetObj.Status = Constants.CCSHEET_STATE_COMPLETED;
 
-                    // await updateGlobalCostPriceWhenStockMatchesWithCount(sheetObj, allProducts.ToList());
+                    await updateGlobalCostPriceWhenStockMatchesWithCount(sheetObj, allProducts.ToList());
                 }
                 else
                 {
@@ -694,7 +694,7 @@ namespace Avalia.Urdal.API.Services
                     {
                         sheetObj.Status = Constants.CCSHEET_STATE_COMPLETED;
 
-                        // await updateGlobalCostPriceWhenStockMatchesWithCount(sheetObj, allProducts.ToList());
+                        await updateGlobalCostPriceWhenStockMatchesWithCount(sheetObj, allProducts.ToList());
                     }
                 }
 
@@ -1230,6 +1230,7 @@ namespace Avalia.Urdal.API.Services
             var allWorkflows = await _workFlowManipulations.GetAll();
             if (allExistingItems != null && allExistingItems.Any())
             {
+                var userId = _authServices.GetUserId();
                 foreach (var sheetItem in allExistingItems)
                 {
                     IEnumerable<WarehouseReceivedOrder> getExistingItems = null;
@@ -1253,34 +1254,74 @@ namespace Avalia.Urdal.API.Services
                                                                         && x.LocationId == sheetItem.LocationId && (x.ReceivedQty + (x.AdjustedQty ?? 0)) > 0);
                     }
 
-                    bool isUpdated = false;
-                    // update the global cost price!
-                    foreach (var item in getExistingItems)
+                    // Check if cost price needs to be updated
+                    bool needsCostPriceUpdate = getExistingItems.Any(item => item.DiscountedNOK != sheetItem.CostPrice);
+                    // Additional validation: Only process if we have stock that needs price update
+                    if (needsCostPriceUpdate && getExistingItems.Any())
                     {
-                        if (item.DiscountedNOK != sheetItem.CostPrice)
+                        // Use the actual net stock quantity from CCSheet (OnStock = Counted)
+                        // This is the authoritative source - CCSheet has calculated the actual available stock
+                        decimal actualNetStock = sheetItem.OnStock;
+                        if (actualNetStock > 0)
                         {
-                            // Update all the price details on WarehouseReceivedOrder table!
-                            decimal? costPriceVal = sheetItem.CostPrice;
-                            item.CostPrice = costPriceVal;
-                            item.CostPriceNOK = costPriceVal;
-                            item.Discounted = costPriceVal;
-                            item.DiscountedNOK = costPriceVal;
-                            item.Discount = 0;
-
-                            await _receivedOrdersManipulations.Update(item);
-
-                            if (!isUpdated)
+                            // Step 1: Neutralize ALL existing stock records to avoid double counting
+                            // This preserves the original supplier order records while making their net stock contribution zero
+                            foreach (var item in getExistingItems)
                             {
-                                await AddAdjustProductStockHistory(sheet, item, allProducts);
+                                decimal currentNetQty = item.ReceivedQty + (item.AdjustedQty ?? 0);
+                                if (currentNetQty > 0)
+                                {
+                                    // Neutralize ALL records (regardless of price) to create unified pricing
+                                    // This preserves the original ReceivedQty while neutralizing the effective stock
+                                    item.AdjustedQty = -item.ReceivedQty;
+                                    await _receivedOrdersManipulations.Update(item);
+                                }
                             }
-                            isUpdated = true;
+
+                            // Create single consolidated history entry for total stock deduction (old mixed prices)
+                            var recordsNeedingUpdate = getExistingItems.Where(x => x.DiscountedNOK != sheetItem.CostPrice).ToList();
+                            if (recordsNeedingUpdate.Any())
+                            {
+                                var firstItemForHistory = recordsNeedingUpdate.First();
+                                await AddStockHistoryForCostPriceAdjustment(sheet, firstItemForHistory, allProducts, -actualNetStock);
+                            }
+
+                            // Step 2: Add new stock entry with updated cost price from CCSheet
+                            // This creates a CCSheet adjustment record with the new cost price
+                            var templateItem = getExistingItems.First();
+                            var newReceivedOrder = new WarehouseReceivedOrder
+                            {
+                                WarehouseId = sheet.WarehouseId,
+                                ProductId = sheetItem.ProductId,
+                                OrderItemId = 0, // CCSheet adjustment - no original supplier order reference
+                                LocationId = sheetItem.LocationId,
+                                BatchNumber = sheetItem.BatchNumber,
+                                ReceivedQty = actualNetStock,
+                                AdjustedQty = 0,
+                                ReceivedOn = DateTime.Now,
+                                UnitQty = templateItem.UnitQty,
+                                ExpiryDate = templateItem.ExpiryDate,
+                                CostPrice = sheetItem.CostPrice,
+                                CostPriceNOK = sheetItem.CostPrice,
+                                SupplierId = null, // CCSheet adjustment - no supplier reference
+                                IsFromProductionOrder = false,
+                                Is_WIN = false,
+                                Discount = 0,
+                                Discounted = sheetItem.CostPrice,
+                                DiscountedNOK = sheetItem.CostPrice,
+                                ReceivedBy = userId
+                            };
+                            var addedItem = await _receivedOrdersManipulations.Add(newReceivedOrder);
+
+                            // Create single consolidated history entry for stock addition (new price)
+                            await AddStockHistoryForCostPriceAdjustment(sheet, addedItem, allProducts, actualNetStock);
                         }
                     }
                 }
             }
         }
 
-        private async Task AddAdjustProductStockHistory(CCSheet ccsheetObj, WarehouseReceivedOrder item, List<DTO_ProductSimplifiedModelWithPriceAndVat> allProducts)
+        private async Task AddStockHistoryForCostPriceAdjustment(CCSheet ccsheetObj, WarehouseReceivedOrder item, List<DTO_ProductSimplifiedModelWithPriceAndVat> allProducts, decimal qtyChange)
         {
             if (item != null)
             {
@@ -1290,7 +1331,7 @@ namespace Avalia.Urdal.API.Services
                 stock.WarehouseId = ccsheetObj.WarehouseId;
                 stock.LocationId = item.LocationId;
                 stock.BatchNumber = item.BatchNumber;
-                stock.Qty = 0;
+                stock.Qty = qtyChange; // Positive for addition, negative for deduction
                 stock.Date = DateTime.Now;
                 stock.ReceivedDate = DateTime.Now;
                 stock.Type = Constants.CCSHEET;
