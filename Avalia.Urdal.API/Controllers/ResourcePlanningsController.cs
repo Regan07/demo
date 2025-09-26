@@ -758,6 +758,10 @@ namespace Avalia.Urdal.API.Controllers
             }
             selectedOrders = selectedOrders.Distinct().ToList();
 
+            if (filter.Employees != null && filter.Employees.Any())
+            {
+                selectedOrders = selectedOrders.Where(x => filter.Employees.Contains((int)x.Responsible_Id)).ToList();
+            }
 
             foreach (var order in selectedOrders)
             {
