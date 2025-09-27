@@ -19,7 +19,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<ProductWrapper> GetProductDetails(string barCode);
         Task<CustomerNetPrice> GetCustomerNetPriceForSaleOrder(Order orderObj, int productid);
         Task SendOrderNotificationFromSmsSetting(Order order, string action, Order oldOrder = null);
-        Task<Order> CreateOrder(Order obj, int equipment_id, int building_id, string from_module, bool isfromequipmentrental, bool isfrompartialcredit = false, int clonedorder = 0, string selectedequipments = "", bool includeEquipmentProducts = true);
+        Task<Order> CreateOrder(Order obj, int equipment_id, int building_id, string from_module, bool isfromequipmentrental, bool isfrompartialcredit = false, int clonedorder = 0, string selectedequipments = "", bool includeEquipmentProducts = true, bool isRestOrder = false);
         Task<Order> CreateOrderFromProject(Project project);
 
         Task CreateDefaultChecklistsForOrders(List<Order> orders);
@@ -51,6 +51,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<List<OrderOverviewWithPackedModel>> MaterialsForOrderIncludesPackedQty(int orderId);
         Task<Order> CreateStoreSaleOrder(Order order);
         Task<ProductsViewWithStock> GetProductView(string productCode);
+        Task CreateRestOrderFromUninvoicedItems(int originalOrderId);
         Task<Order> CreateOrderFromServiceContract(ServiceContract obj, int orderTypeId);
         Task<OrderComparisonResult> CheckOrderCustomerAndRelatedChanges(OrderComparisonRequestModel request);
     }

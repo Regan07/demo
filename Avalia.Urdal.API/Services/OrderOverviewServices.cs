@@ -4791,7 +4791,7 @@ namespace Avalia.Urdal.API.Services
                                 packingList.OrderId = orderId;
                                 packingList.DateOn = DateTime.Now;
                                 packingList.PackedBy = _authServices != null ? _authServices.GetUserId() : -1;
-                                packingList.Number = await getNextPackingListNumber();
+                                packingList.Number = await GetNextPackingListNumber();
                                 packingList = await _packingListRepository.Add(packingList);
                             }
 
@@ -5100,7 +5100,7 @@ namespace Avalia.Urdal.API.Services
             return false;
         }
 
-        private async Task<int> getNextPackingListNumber()
+        public async Task<int> GetNextPackingListNumber()
         {
             int numStarts = 0;
 

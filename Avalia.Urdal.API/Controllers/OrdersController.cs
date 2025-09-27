@@ -207,6 +207,23 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
+        [Route("rest_orders/{id}")]
+        public async Task<ActionResult<List<RestOrderModel>>> GetRestOrders(
+            [FromServices] IDBProcedureRepository dBProcedureRepository,
+            int id)
+        {
+            try
+            {
+                var restOrderDetails = await dBProcedureRepository.GetRestOrderDetails(id);
+                return Ok(restOrderDetails);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, $"Error retrieving rest orders: {ex.Message}");
+            }
+        }
+
+        [HttpGet]
         [Route("get_view/{id}")]
         public async Task<ActionResult<OrderDetailViewModel>> GetView(
              [FromServices] IDBProcedureRepository dBProcedureRepository,

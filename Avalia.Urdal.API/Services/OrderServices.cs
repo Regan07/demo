@@ -105,7 +105,9 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<InspectionControlType> _inspectionControlTypeRepository;
         private readonly IDBRepository<EquipmentInspectionDetail> _equipmentInspectionRepository;
         private readonly IDBRepository<PackingListItem> _packingListItemRepository;
+        private readonly IDBRepository<PackingList> _packingListRepository;
         private readonly IDBRepository<WarehouseReceivedOrder> _receivedOrderRepository;
+        private readonly IDBRepository<WarehouseOrderItem> _warehouseOrderItemRepository;
         private readonly IDBRepository<WarehouseLocation> _locationsRepository;
         private readonly IDBRepository<ProductUnit> _productUnitRepository;
         private readonly IDBRepository<Stock> _stocksRepository;
@@ -207,6 +209,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<TextTemplate> textTemplateRepository,
             IDBRepository<InspectionControlType> inspectionControlTypeRepository,
             IDBRepository<WarehouseReceivedOrder> receivedOrderRepository,
+            IDBRepository<WarehouseOrderItem> warehouseOrderItemRepository,
             IDBRepository<ProductUnit> productUnitRepository,
             IDBRepository<Stock> stocksRepository,
             IDBRepository<OrderType> orderTypeListRepository,
@@ -229,6 +232,7 @@ namespace Avalia.Urdal.API.Services
             IMailHistoryTrackingServices mailHistoryTrackingServices,
             IDBRepository<EquipmentInspectionDetail> equipmentInspectionRepository,
             IDBRepository<PackingListItem> packingListItemRepository,
+            IDBRepository<PackingList> packingListRepository,
             IDBRepository<WarehouseLocation> locationsRepository,
             IMapper mapper,
             IDBRepository<EquipmentServiceContract> equipmentServiceContractRepository,
@@ -307,6 +311,7 @@ namespace Avalia.Urdal.API.Services
             _inspectionControlTypeRepository = inspectionControlTypeRepository;
 
             _receivedOrderRepository = receivedOrderRepository;
+            _warehouseOrderItemRepository = warehouseOrderItemRepository;
             _locationsRepository = locationsRepository;
             _productUnitRepository = productUnitRepository;
             _stocksRepository = stocksRepository;
@@ -330,6 +335,7 @@ namespace Avalia.Urdal.API.Services
             _equipmentInspectionRepository = equipmentInspectionRepository;
             _checklistApiServices = checklistApiServices;
             _packingListItemRepository = packingListItemRepository;
+            _packingListRepository = packingListRepository;
             _currencyRepository = currencyRepository;
             _orderNotificationBackgroundJobRepo = orderNotificationBackgroundJobRepo;
             _mailServices = mailServices;
@@ -2834,7 +2840,8 @@ namespace Avalia.Urdal.API.Services
         }
 
         public async Task<Order> CreateOrder(Order obj, int equipment_id, int building_id, string from_module,
-                                                    bool isfromequipmentrental, bool isfrompartialcredit = false, int clonedorder = 0, string selectedequipments = "", bool includeEquipmentProducts = true)
+                                                    bool isfromequipmentrental, bool isfrompartialcredit = false, int clonedorder = 0, string selectedequipments = "",
+                                                    bool includeEquipmentProducts = true, bool isRestOrder = false)
         {
             var blacklistedCustomer = await checkCustomerBlackListed(obj.CustomerId);
             if (blacklistedCustomer)
@@ -3278,7 +3285,7 @@ namespace Avalia.Urdal.API.Services
             }
 
             //do auto add products
-            if (!isfrompartialcredit && from_module != "servicecontracts" && clonedorder == 0)
+            if (!isfrompartialcredit && from_module != "servicecontracts" && clonedorder == 0 && !isRestOrder)
             {
                 if (buildingObj == null && building_id != 0)
                 {
@@ -3299,7 +3306,7 @@ namespace Avalia.Urdal.API.Services
                     orderEquipment.Equipment_Id = equipment_id;
                     orderEquipment = await _orderEquipmentsRepository.Add(orderEquipment);
 
-                    if(includeEquipmentProducts && !equipment.AvailableForRental)
+                    if (includeEquipmentProducts && !equipment.AvailableForRental)
                     {
                         //include the equipment products to orderoverview
                         var allProducts = await _productsRepository.GetAllWithProjection<DTO_ProductSimplifiedModelWithPriceAndSupplierId>();
@@ -3441,6 +3448,155 @@ namespace Avalia.Urdal.API.Services
             return newObj;
         }
 
+        public async Task CreateRestOrderFromUninvoicedItems(int originalOrderId)
+        {
+            try
+            {
+                var originalOrder = await _ordersRepository.GetById(originalOrderId);
+                if (originalOrder == null)
+                {
+                    throw new Exception($"Original order with ID {originalOrderId} not found.");
+                }
+
+                var uninvoicedItems = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == originalOrderId && (x.Invoice_Id == null || x.Invoice_Id == 0));
+
+                if (uninvoicedItems == null || !uninvoicedItems.Any())
+                {
+                    return;
+                }
+
+                var unInvoicedOrderOverviewIds = uninvoicedItems.Select(x => x.Id).ToList();
+
+                var warehouseOrderItems = await _warehouseOrderItemRepository.GetMultiple(x => x.SaleOrderId == originalOrderId && unInvoicedOrderOverviewIds.Contains(x.SaleOrderlineId ?? 0));
+
+                var allRecords = await _ordersRepository.GetAllWithProjection<DTO_OrderSimplifiedModel>();
+                int nextOrderNumber = OrderHelper.GetNextOrderNumber(allRecords, _authServices.GetDomain());
+
+                var restOrder = CommonHelper.Clone(originalOrder);
+                restOrder.Number = nextOrderNumber;
+                restOrder.SharePoint_Id = null;
+                restOrder.SharePoint_Link = null;
+                restOrder.CoBuilder_Folder_SharePoint_Id = string.Empty;
+                restOrder.CoBuilder_Folder_SharePoint_Link = string.Empty;
+                restOrder.Tripletex_Id = null;
+                restOrder.Tripletex_Url = null;
+                restOrder.Cordel_Id = null;
+                restOrder.ExpenseSharepoint_Id = null;
+                restOrder.ParentOfferId = null;
+                restOrder.PcKasse_Id = null;
+                restOrder.UniMicro_Id = 0;
+                restOrder.VismaBusiness_Id = null;
+                restOrder.ExpenseSharepoint_Link = null;
+                restOrder.ParentOfferId = null;
+                restOrder.ChildOfferId = null;
+                restOrder.Id = 0;
+                var userId = _authServices.GetUserId();
+                restOrder.Created_On = DateTime.Now;
+                restOrder.Created_By = userId;
+                restOrder.Updated_On = DateTime.Now;
+                restOrder.Updated_By = userId;
+                restOrder.ShopifyId = null;
+                restOrder.RestCreatedFrom = originalOrder.Id;
+
+                restOrder = await CreateOrder(restOrder, 0, 0, null, false, false, 0, string.Empty, false, true);
+
+                if (restOrder == null || restOrder.Id == 0)
+                {
+                    throw new Exception("Invoice has been created! Failed to create rest order!.");
+                }
+
+                var packingListItems = await _packingListItemRepository.GetMultiple(x => unInvoicedOrderOverviewIds.Contains(x.OrderOverviewId));
+
+                var orderOverviewMapping = new Dictionary<int, int>();
+                var itemsToUpdate = new List<OrderOverview>();
+                foreach (var item in uninvoicedItems)
+                {
+                    var oldOrderOverviewId = item.Id;
+                    item.Order_Id = restOrder.Id;
+                    var updatedItem = await _orderOverviewRepository.Update(item);
+                    orderOverviewMapping[oldOrderOverviewId] = updatedItem.Id;
+                    itemsToUpdate.Add(updatedItem);
+                }
+
+                if (packingListItems != null && packingListItems.Any())
+                {
+                    var originalPackingLists = await _packingListRepository.GetMultiple(x => x.OrderId == originalOrderId);
+                    var packingListItemsGrouped = packingListItems.GroupBy(x => x.PackingListId);
+                    var packingListMapping = new Dictionary<int, int>();
+
+                    foreach (var packingListGroup in packingListItemsGrouped)
+                    {
+                        var packingListId = packingListGroup.Key;
+                        var itemsInThisList = packingListGroup.ToList();
+
+                        var originalPackingList = originalPackingLists.FirstOrDefault(x => x.Id == packingListId);
+                        if (originalPackingList == null) continue;
+
+                        var remainingOriginalOrderOverviews = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == originalOrderId);
+                        var remainingOriginalOverviewIds = remainingOriginalOrderOverviews.Select(x => x.Id).ToList();
+                        var remainingPackingListItems = await _packingListItemRepository.GetMultiple(x => remainingOriginalOverviewIds.Contains(x.OrderOverviewId) && x.PackingListId == packingListId);
+
+                        PackingList restOrderPackingList;
+                        if (remainingPackingListItems == null || !remainingPackingListItems.Any())
+                        {
+                            originalPackingList.OrderId = restOrder.Id;
+                            restOrderPackingList = await _packingListRepository.Update(originalPackingList);
+                            packingListMapping[packingListId] = restOrderPackingList.Id;
+                        }
+                        else
+                        {
+                            // Items exist in both orders for this packing list, create a new packing list for rest order
+                            restOrderPackingList = CommonHelper.Clone(originalPackingList);
+                            restOrderPackingList.Id = 0;
+                            restOrderPackingList.OrderId = restOrder.Id;
+                            restOrderPackingList.Number = await _orderOverviewServices.GetNextPackingListNumber();
+                            restOrderPackingList = await _packingListRepository.Add(restOrderPackingList);
+                            packingListMapping[packingListId] = restOrderPackingList.Id;
+                        }
+
+                        foreach (var packingItem in itemsInThisList)
+                        {
+                            if (orderOverviewMapping.ContainsKey(packingItem.OrderOverviewId))
+                            {
+                                packingItem.OrderOverviewId = orderOverviewMapping[packingItem.OrderOverviewId];
+                                packingItem.PackingListId = packingListMapping[packingListId];
+
+                                await _packingListItemRepository.Update(packingItem);
+                            }
+                        }
+                    }
+                }
+
+                // Update WarehouseOrderItems to point to the new rest order
+                if (warehouseOrderItems != null && warehouseOrderItems.Any())
+                {
+                    var warehouseOrderItemsToUpdate = new List<WarehouseOrderItem>();
+                    foreach (var warehouseOrderItem in warehouseOrderItems)
+                    {
+                        // Update the SaleOrderId to point to the rest order
+                        warehouseOrderItem.SaleOrderId = restOrder.Id;
+                        // Update OrderOverviewId if it has changed (though it shouldn't in this case since we're updating the same record)
+                        if (warehouseOrderItem.SaleOrderlineId.HasValue && orderOverviewMapping.ContainsKey(warehouseOrderItem.SaleOrderlineId.Value))
+                        {
+                            warehouseOrderItem.SaleOrderlineId = orderOverviewMapping[warehouseOrderItem.SaleOrderlineId.Value];
+                        }
+                        warehouseOrderItemsToUpdate.Add(warehouseOrderItem);
+                    }
+
+                    // Bulk update the warehouse order items
+                    foreach (var item in warehouseOrderItemsToUpdate)
+                    {
+                        await _warehouseOrderItemRepository.Update(item);
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError($"Error creating rest order from uninvoiced items: {ex.ToString()}");
+                throw new Exception($"Invoice has been created! but Error creating rest order from uninvoiced items: {ex.Message}");
+            }
+        }
+
         public async Task<string> ReplacePlaceholdersInOrderName(Order order)
         {
             if (!string.IsNullOrEmpty(order.Name))
@@ -3453,7 +3609,7 @@ namespace Avalia.Urdal.API.Services
                     if (orderName.Contains(placeholder))
                     {
                         string value = string.Empty;
-                        switch(placeholder)
+                        switch (placeholder)
                         {
                             case "{Year}":
                                 {
@@ -3470,11 +3626,12 @@ namespace Avalia.Urdal.API.Services
                                             if (!string.IsNullOrEmpty(responsibleUserObj.Initial))
                                             {
                                                 value = responsibleUserObj.Initial;
-                                            } else
+                                            }
+                                            else
                                             {
                                                 value = CommonHelper.GetInitialFromName(responsibleUserObj.Name);
                                             }
-                                        } 
+                                        }
                                     }
                                 }
                                 break;
@@ -3538,7 +3695,7 @@ namespace Avalia.Urdal.API.Services
                 }
 
                 return orderName;
-            } 
+            }
             else
             {
                 return string.Empty;

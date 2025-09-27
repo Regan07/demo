@@ -73,6 +73,9 @@ BEGIN
 		[Equipment].Serial_Number as EquipmentSerialNumber,
 		[Equipment].Pnr as EquipmentPnr,
 		EquipmentList.EquipmentSerialNumbers as EquipmentSerialNumber,
+		-- RestCreatedFrom references
+		RestCreatedFromOrder.Id as RestCreatedFrom_Id,
+		RestCreatedFromOrder.Number as RestCreatedFrom_Number,
 		IIF((SELECT TOP(1) Id From FirstPageTemplate WHERE FirstPageTemplate.Can_Download_As_Order_Detail_Report = 1) is not null, 1, 0) As OrderDetailReportExists
 		from 
 	( Select
@@ -103,6 +106,7 @@ BEGIN
 	LEFT JOIN [User] CompletedBy on CompletedBy.Id = OrderResult.CompletedBy
 	LEFT JOIN Offer AS ChildOffer ON ChildOffer.Id = OrderResult.ChildOfferId
 	LEFT JOIN Offer AS ParentOffer ON ParentOffer.Id = OrderResult.ParentOfferId
+	LEFT JOIN [Order] AS RestCreatedFromOrder ON RestCreatedFromOrder.Id = OrderResult.RestCreatedFrom
 	LEFT JOIN [Equipment] ON (SELECT TOP(1) Equipment_Id From OrderEquipment WHERE OrderEquipment.Order_Id = OrderResult.Id) = [Equipment].Id
 	LEFT JOIN (
 		SELECT 
