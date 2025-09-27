@@ -370,9 +370,27 @@ namespace Avalia.Urdal.API.Services
                 if (orderObj != null && orderObj.CustomerId != 0)
                 {
                     var customerObj = await _customersRepository.GetById(orderObj.CustomerId);
+                    int customerSaleTypeId = 0;
                     if (customerObj != null && customerObj.SaleTypeId != null)
                     {
-                        customerSaleTypeObj = await _customerSaleTypesRepository.GetById((int)customerObj.SaleTypeId);
+                        customerSaleTypeId = customerObj.SaleTypeId ?? 0;
+                    }
+
+                    if (orderObj.InvoiceTo != 0)
+                    {
+                        if (orderObj.OrderEarningAndDiscountAndSaleTypeFrom == Constants.ORDER_EARNINGANDDISCOUNT_SALETYPE_FROM_INVOICETO_CUSTOMER)
+                        {
+                            var invoiceCustomerObj = await _customersRepository.GetById(orderObj.InvoiceTo);
+                            if (invoiceCustomerObj != null && invoiceCustomerObj.SaleTypeId != null)
+                            {
+                                customerSaleTypeId = invoiceCustomerObj.SaleTypeId ?? 0;
+                            }
+                        }
+                    }
+
+                    if (customerSaleTypeId != 0)
+                    {
+                        customerSaleTypeObj = await _customerSaleTypesRepository.GetById(customerSaleTypeId);
                     }
 
                     // update customer state!
@@ -1697,9 +1715,27 @@ namespace Avalia.Urdal.API.Services
                 if (orderObj != null && orderObj.CustomerId != 0)
                 {
                     var customerObj = await _customersRepository.GetById(orderObj.CustomerId);
+                    int customerSaleTypeId = 0;
                     if (customerObj != null && customerObj.SaleTypeId != null)
                     {
-                        customerSaleTypeObj = await _customerSaleTypesRepository.GetById((int)customerObj.SaleTypeId);
+                        customerSaleTypeId = customerObj.SaleTypeId ?? 0;
+                    }
+
+                    if (orderObj.InvoiceTo != 0)
+                    {
+                        if (orderObj.OrderEarningAndDiscountAndSaleTypeFrom == Constants.ORDER_EARNINGANDDISCOUNT_SALETYPE_FROM_INVOICETO_CUSTOMER)
+                        {
+                            var invoiceCustomerObj = await _customersRepository.GetById(orderObj.InvoiceTo);
+                            if (invoiceCustomerObj != null && invoiceCustomerObj.SaleTypeId != null)
+                            {
+                                customerSaleTypeId = invoiceCustomerObj.SaleTypeId ?? 0;
+                            }
+                        }
+                    }
+
+                    if (customerSaleTypeId != 0)
+                    {
+                        customerSaleTypeObj = await _customerSaleTypesRepository.GetById(customerSaleTypeId);
                     }
                 }
 
@@ -2414,9 +2450,28 @@ namespace Avalia.Urdal.API.Services
                 if (orderObj != null && orderObj.CustomerId != 0)
                 {
                     var customerObj = await _customersRepository.GetById(orderObj.CustomerId);
+
+                    int customerSaleTypeId = 0;
                     if (customerObj != null && customerObj.SaleTypeId != null)
                     {
-                        customerSaleTypeObj = await _customerSaleTypesRepository.GetById((int)customerObj.SaleTypeId);
+                        customerSaleTypeId = customerObj.SaleTypeId ?? 0;
+                    }
+
+                    if (orderObj.InvoiceTo != 0)
+                    {
+                        if (orderObj.OrderEarningAndDiscountAndSaleTypeFrom == Constants.ORDER_EARNINGANDDISCOUNT_SALETYPE_FROM_INVOICETO_CUSTOMER)
+                        {
+                            var invoiceCustomerObj = await _customersRepository.GetById(orderObj.InvoiceTo);
+                            if (invoiceCustomerObj != null && invoiceCustomerObj.SaleTypeId != null)
+                            {
+                                customerSaleTypeId = invoiceCustomerObj.SaleTypeId ?? 0;
+                            }
+                        }
+
+                    }
+                    if (customerSaleTypeId != 0)
+                    {
+                        customerSaleTypeObj = await _customerSaleTypesRepository.GetById(customerSaleTypeId);
 
                         if (customerSaleTypeObj != null)
                         {
@@ -2454,6 +2509,61 @@ namespace Avalia.Urdal.API.Services
             }
 
             return true;
+        }
+
+        public async Task<bool> DoCurrencyRecalculation(int orderId, Dictionary<string, object> parameters)
+        {
+            var obj = await _ordersRepository.GetSingle(x => x.Id == orderId);
+            int currencyId = obj.InvoiceCurrencyId ?? 0;
+            if (obj != null)
+            {
+                var order = await _ordersRepository.Update(obj, parameters);
+                decimal previousRate = 0;
+                if (currencyId != 0)
+                {
+                    var previousRates = await _currencyRepository.GetMultiple(x => x.CurrencyId == currencyId);
+                    var previousCurrencyList = previousRates.OrderByDescending(x => x.ValidFrom).ToList();
+                    var prevExchangeRateObj = previousCurrencyList.Find(x => x.ValidFrom <= DateTime.Today);
+                    if (prevExchangeRateObj != null)
+                    {
+                        previousRate = prevExchangeRateObj.ExchangeRate;
+                    }
+                }
+
+                // Get currency exchange rate & do the calculation!
+                var currencies = await _currencyRepository.GetMultiple(x => x.CurrencyId == order.InvoiceCurrencyId);
+                var currencyList = currencies.OrderByDescending(x => x.ValidFrom).ToList();
+                var currencyExchangeRate = currencyList.Find(x => x.ValidFrom <= DateTime.Today);
+                if (currencyExchangeRate != null)
+                {
+                    await recalculateProductPrices(orderId, previousRate, currencyExchangeRate.ExchangeRate);
+                }
+                return true;
+            }
+            else
+            {
+                return false;
+            }
+        }
+
+        private async Task recalculateProductPrices(int orderId, decimal previousRate, decimal activeExchangeRate)
+        {
+            var allOverview = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderId);
+            if (allOverview != null)
+            {
+                foreach (var overview in allOverview)
+                {
+                    var orderOverview = CommonHelper.Clone(overview);
+                    orderOverview = DoAllSummingForOrderOverview(orderOverview, (decimal)previousRate, (decimal)activeExchangeRate);
+
+                    //calculate the cost earning
+                    orderOverview.CostEarning_Percentage = GetCostMarginFromCostAndSalePrice(orderOverview);
+
+                    orderOverview.Modified_By = _authServices.GetUserId();
+                    orderOverview.Modified_On = DateTime.Now;
+                    await _orderOverviewRepository.Update(orderOverview);
+                }
+            }
         }
 
         public async Task<bool> DoBulkEarningAndDiscountCalculation(int orderId, List<int> ids)
@@ -3552,9 +3662,27 @@ namespace Avalia.Urdal.API.Services
                     if (order != null && order.CustomerId != 0)
                     {
                         var customerObj = await _customersRepository.GetById(order.CustomerId);
+                        int customerSaleTypeId = 0;
                         if (customerObj != null && customerObj.SaleTypeId != null)
                         {
-                            customerSaleTypeObj = await _customerSaleTypesRepository.GetById((int)customerObj.SaleTypeId);
+                            customerSaleTypeId = customerObj.SaleTypeId ?? 0;
+                        }
+
+                        if (order.InvoiceTo != 0)
+                        {
+                            if (order.OrderEarningAndDiscountAndSaleTypeFrom == Constants.ORDER_EARNINGANDDISCOUNT_SALETYPE_FROM_INVOICETO_CUSTOMER)
+                            {
+                                var invoiceCustomerObj = await _customersRepository.GetById(order.InvoiceTo);
+                                if (invoiceCustomerObj != null && invoiceCustomerObj.SaleTypeId != null)
+                                {
+                                    customerSaleTypeId = invoiceCustomerObj.SaleTypeId ?? 0;
+                                }
+                            }
+                        }
+
+                        if (customerSaleTypeId != 0)
+                        {
+                            customerSaleTypeObj = await _customerSaleTypesRepository.GetById(customerSaleTypeId);
                         }
                     }
 

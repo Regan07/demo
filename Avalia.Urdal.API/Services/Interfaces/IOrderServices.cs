@@ -31,8 +31,8 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task CloneFixedPricingFromAnotherOrder(int targetOrderId, int? sourceOrderId);
         Task CloneEarningAndDiscountsFromAnotherOrder(int targetOrderId, int sourceOrderId);
         Task<bool> UpdatePriceFromSource(int orderId, string source);
-        Task CloneEarningAndDiscountsFromCustomer(int orderId, int customerId);
-        Task CloneFixedPricingFromCustomerIntoOrder(int orderId, int? customerId);
+        Task CloneEarningAndDiscountsFromCustomer(int orderId, int customerId, bool canOverwrite = false);
+        Task CloneFixedPricingFromCustomerIntoOrder(int orderId, int? customerId, bool canOverwrite = false);
         Task<List<int>> CreateOrderFromEquipments(CreateOrderFromEquipmentsModel model);
         Task<Order> CreateSingleOrderFromEquipments(CreateOrderFromEquipmentsModel model);
 
@@ -52,5 +52,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<Order> CreateStoreSaleOrder(Order order);
         Task<ProductsViewWithStock> GetProductView(string productCode);
         Task<Order> CreateOrderFromServiceContract(ServiceContract obj, int orderTypeId);
+        Task<OrderComparisonResult> CheckOrderCustomerAndRelatedChanges(OrderComparisonRequestModel request);
     }
 }
