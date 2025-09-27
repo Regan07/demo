@@ -8232,6 +8232,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string DecOptDontWantOfferNewEqText { get; set; }
         public virtual string DecOptMovedAddrText { get; set; }
         public virtual string DecOptOtherText { get; set; }
+        public virtual string WebpageDescription { get; set; }
     }
 
     /// <summary>
@@ -10132,5 +10133,17 @@ namespace Avalia.Urdal.DAL.Models
 
         [ForeignKey("CustomerId")]
         public virtual Customer Customer { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the BookingSettings table.
+    /// </summary>
+    [Table("BookingSettings", Schema = "dbo")]
+    public partial class BookingSetting
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string WebpageDescription { get; set; }
     }
 }
