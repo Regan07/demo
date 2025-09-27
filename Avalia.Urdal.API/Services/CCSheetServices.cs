@@ -1256,54 +1256,58 @@ namespace Avalia.Urdal.API.Services
 
                     // Check if cost price needs to be updated
                     bool needsCostPriceUpdate = getExistingItems.Any(item => item.DiscountedNOK != sheetItem.CostPrice);
-                    // Additional validation: Only process if we have stock that needs price update
-                    if (needsCostPriceUpdate && getExistingItems.Any())
+                    decimal actualNetStock = sheetItem.OnStock;
+                    if (actualNetStock > 0 && needsCostPriceUpdate)
                     {
-                        // Use the actual net stock quantity from CCSheet (OnStock = Counted)
-                        // This is the authoritative source - CCSheet has calculated the actual available stock
-                        decimal actualNetStock = sheetItem.OnStock;
-                        if (actualNetStock > 0)
+                        decimal totalAvailableQty = 0;
+                        // Calculate total available stock that needs cost price update
+                        foreach (var item in getExistingItems)
                         {
-                            // Step 1: Neutralize ALL existing stock records to avoid double counting
-                            // This preserves the original supplier order records while making their net stock contribution zero
+                            if (item.DiscountedNOK != sheetItem.CostPrice)
+                            {
+                                decimal availableQty = item.ReceivedQty + (item.AdjustedQty ?? 0);
+                                totalAvailableQty += availableQty;
+                            }
+                        }
+                        if (totalAvailableQty > 0)
+                        {
+                            // Step 1: Deduct existing stock by setting AdjustedQty to neutralize the stock
                             foreach (var item in getExistingItems)
                             {
-                                decimal currentNetQty = item.ReceivedQty + (item.AdjustedQty ?? 0);
-                                if (currentNetQty > 0)
+                                if (item.DiscountedNOK != sheetItem.CostPrice)
                                 {
-                                    // Neutralize ALL records (regardless of price) to create unified pricing
-                                    // This preserves the original ReceivedQty while neutralizing the effective stock
-                                    item.AdjustedQty = -item.ReceivedQty;
-                                    await _receivedOrdersManipulations.Update(item);
+                                    decimal availableQty = item.ReceivedQty + (item.AdjustedQty ?? 0);
+                                    if (availableQty > 0)
+                                    {
+                                        // Set AdjustedQty to negative ReceivedQty to neutralize this stock entry
+                                        item.AdjustedQty = -item.ReceivedQty;
+                                        await _receivedOrdersManipulations.Update(item);
+                                    }
                                 }
                             }
 
-                            // Create single consolidated history entry for total stock deduction (old mixed prices)
-                            var recordsNeedingUpdate = getExistingItems.Where(x => x.DiscountedNOK != sheetItem.CostPrice).ToList();
-                            if (recordsNeedingUpdate.Any())
-                            {
-                                var firstItemForHistory = recordsNeedingUpdate.First();
-                                await AddStockHistoryForCostPriceAdjustment(sheet, firstItemForHistory, allProducts, -actualNetStock);
-                            }
+                            // Create single consolidated history entry for total stock deduction (old price)
+                            var firstItem = getExistingItems.First(x => x.DiscountedNOK != sheetItem.CostPrice);
+                            await AddStockHistoryForCostPriceAdjustment(sheet, firstItem, allProducts, -actualNetStock);
 
-                            // Step 2: Add new stock entry with updated cost price from CCSheet
-                            // This creates a CCSheet adjustment record with the new cost price
+                            // Step 2: Add new stock entry with updated cost price
+                            // Use the first existing item as template for new entry
                             var templateItem = getExistingItems.First();
                             var newReceivedOrder = new WarehouseReceivedOrder
                             {
                                 WarehouseId = sheet.WarehouseId,
                                 ProductId = sheetItem.ProductId,
-                                OrderItemId = 0, // CCSheet adjustment - no original supplier order reference
+                                OrderItemId = 0, // No reference to original supplier order - this is a CCSheet adjustment
                                 LocationId = sheetItem.LocationId,
                                 BatchNumber = sheetItem.BatchNumber,
-                                ReceivedQty = actualNetStock,
+                                ReceivedQty = totalAvailableQty,
                                 AdjustedQty = 0,
                                 ReceivedOn = DateTime.Now,
                                 UnitQty = templateItem.UnitQty,
                                 ExpiryDate = templateItem.ExpiryDate,
                                 CostPrice = sheetItem.CostPrice,
                                 CostPriceNOK = sheetItem.CostPrice,
-                                SupplierId = null, // CCSheet adjustment - no supplier reference
+                                SupplierId = null,
                                 IsFromProductionOrder = false,
                                 Is_WIN = false,
                                 Discount = 0,
@@ -1344,7 +1348,6 @@ namespace Avalia.Urdal.API.Services
                 }
 
                 var productObj = allProducts.FirstOrDefault(x => x.Id == item.ProductId);
-
                 if (item.CostPrice != null && item.CostPrice != 0)
                 {
                     stock.CostPrice = item.CostPrice;
