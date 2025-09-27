@@ -84,5 +84,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task SyncDeviationEntries(List<OrderOverview> items);
         Task<List<OrderOverview>> BulkAddOrUpdateOrderOverview(int order_id, List<OrderOverview> items, bool singleRecordUpdate);
         Task<bool> DoCurrencyRecalculation(int orderId, Dictionary<string, object> parameters);
+        Task<int> GetNextPackingListNumber();
     }
 }
