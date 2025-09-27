@@ -6504,13 +6504,16 @@ namespace Avalia.Urdal.DAL.Models
         public virtual long? ShopifyId { get; set; }
         public virtual string ShopifyOrderName { get; set; }
         public virtual string ShopifyShippingMethod { get; set; } // "Shop location", "Standard", "Bring", "PostNord"
+        public virtual string OrderEarningAndDiscountAndSaleTypeFrom { get; set; }
         public virtual int? OrderBudgetType { get; set; }
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Progress { get; set; }
         public virtual int? UnInvoicedRowsCount { get; set; }
+        public virtual int? RestCreatedFrom { get; set; }
         public virtual int? TicketId { get; set; }
         public virtual bool? CustomerWantServiceContract { get; set; }
         public virtual int? ServiceContractMonth { get; set; }
+        public virtual int? PriceFromByCustomerId { get; set; }
     }
 
     /// <summary>
@@ -8230,6 +8233,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string DecOptDontWantOfferNewEqText { get; set; }
         public virtual string DecOptMovedAddrText { get; set; }
         public virtual string DecOptOtherText { get; set; }
+        public virtual string WebpageDescription { get; set; }
     }
 
     /// <summary>
@@ -10130,5 +10134,17 @@ namespace Avalia.Urdal.DAL.Models
 
         [ForeignKey("CustomerId")]
         public virtual Customer Customer { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the BookingSettings table.
+    /// </summary>
+    [Table("BookingSettings", Schema = "dbo")]
+    public partial class BookingSetting
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string WebpageDescription { get; set; }
     }
 }

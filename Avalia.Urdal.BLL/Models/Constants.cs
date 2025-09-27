@@ -524,6 +524,9 @@ namespace Avalia.Urdal.BLL.Models
         public const int BOOKING_STATUS_CANCELLED = 3;
         public const int BOOKING_STATUS_CLOSED = 2;
 
+        // offer constants
+        public const string OFFER_OFFER_NOTIFICATION = "offer_offer_notification";
+
         // expense constants
         public const string EXPENSE_SENDPDF_NOTIFICATION = "expense_sendpdf_email";
 
@@ -627,5 +630,12 @@ namespace Avalia.Urdal.BLL.Models
         //DIGIQUIP
         public const string DIGIQUIP_DIGIQUIP_QR = "digiquip_qr";
         public const string DIGIQUIP_DIGIQUIP_HOST = "qr.digiquip.com";
+        //Order earning and discount and saletypefrom!
+        public const string ORDER_EARNINGANDDISCOUNT_SALETYPE_FROM_CUSTOMER = "customer";
+        public const string ORDER_EARNINGANDDISCOUNT_SALETYPE_FROM_INVOICETO_CUSTOMER = "invoiceto_customer";
+
+        // New pricing source type constants
+        public const string PRICING_SOURCE_ORDER_CUSTOMER = "OrderCustomer";
+        public const string PRICING_SOURCE_INVOICE_TO = "InvoiceTo";
     }
 }

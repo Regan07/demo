@@ -105,7 +105,9 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<InspectionControlType> _inspectionControlTypeRepository;
         private readonly IDBRepository<EquipmentInspectionDetail> _equipmentInspectionRepository;
         private readonly IDBRepository<PackingListItem> _packingListItemRepository;
+        private readonly IDBRepository<PackingList> _packingListRepository;
         private readonly IDBRepository<WarehouseReceivedOrder> _receivedOrderRepository;
+        private readonly IDBRepository<WarehouseOrderItem> _warehouseOrderItemRepository;
         private readonly IDBRepository<WarehouseLocation> _locationsRepository;
         private readonly IDBRepository<ProductUnit> _productUnitRepository;
         private readonly IDBRepository<Stock> _stocksRepository;
@@ -132,6 +134,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IMailServices _mailServices;
 
         private readonly IDBRepository<EquipmentServiceContract> _equipmentServiceContractRepository;
+        private readonly IDBRepository<CustomerSaleType> _customerSaleTypesRepository;
 
         private readonly IMapper _mapper;
         private int userId = 0;
@@ -160,7 +163,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<CustomerNetPrice> customerNetpricessRepository,
             IDBRepository<Hour> hoursRepository,
             IDBRepository<WorkType> workTypesRepository,
-            IDBRepository<Invoice> invoicesRepository, 
+            IDBRepository<Invoice> invoicesRepository,
             IDBRepository<Department> departmentRepository,
             IDBRepository<AutomatedSmsEntry> automatedSmsEntryRepository,
             IDBRepository<UserRunningNumber> userRunningNumberRepository,
@@ -206,6 +209,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<TextTemplate> textTemplateRepository,
             IDBRepository<InspectionControlType> inspectionControlTypeRepository,
             IDBRepository<WarehouseReceivedOrder> receivedOrderRepository,
+            IDBRepository<WarehouseOrderItem> warehouseOrderItemRepository,
             IDBRepository<ProductUnit> productUnitRepository,
             IDBRepository<Stock> stocksRepository,
             IDBRepository<OrderType> orderTypeListRepository,
@@ -228,10 +232,12 @@ namespace Avalia.Urdal.API.Services
             IMailHistoryTrackingServices mailHistoryTrackingServices,
             IDBRepository<EquipmentInspectionDetail> equipmentInspectionRepository,
             IDBRepository<PackingListItem> packingListItemRepository,
+            IDBRepository<PackingList> packingListRepository,
             IDBRepository<WarehouseLocation> locationsRepository,
             IMapper mapper,
             IDBRepository<EquipmentServiceContract> equipmentServiceContractRepository,
-            IMailServices mailServices)
+            IMailServices mailServices,
+            IDBRepository<CustomerSaleType> customerSaleTypesRepository)
         {
             _checklistApiConfiguration = checklistApiConfiguration;
             _configuration = configuration;
@@ -305,6 +311,7 @@ namespace Avalia.Urdal.API.Services
             _inspectionControlTypeRepository = inspectionControlTypeRepository;
 
             _receivedOrderRepository = receivedOrderRepository;
+            _warehouseOrderItemRepository = warehouseOrderItemRepository;
             _locationsRepository = locationsRepository;
             _productUnitRepository = productUnitRepository;
             _stocksRepository = stocksRepository;
@@ -328,6 +335,7 @@ namespace Avalia.Urdal.API.Services
             _equipmentInspectionRepository = equipmentInspectionRepository;
             _checklistApiServices = checklistApiServices;
             _packingListItemRepository = packingListItemRepository;
+            _packingListRepository = packingListRepository;
             _currencyRepository = currencyRepository;
             _orderNotificationBackgroundJobRepo = orderNotificationBackgroundJobRepo;
             _mailServices = mailServices;
@@ -335,6 +343,7 @@ namespace Avalia.Urdal.API.Services
             _mapper = mapper;
             userId = _authServices.GetUserId();
             _equipmentServiceContractRepository = equipmentServiceContractRepository;
+            _customerSaleTypesRepository = customerSaleTypesRepository;
         }
 
         public async Task<List<OrderReportResult>> GetProjectReportResult(OrderReportRequestModel request)
@@ -808,6 +817,114 @@ namespace Avalia.Urdal.API.Services
                 }
             }
             return results;
+        }
+
+        public async Task<OrderComparisonResult> CheckOrderCustomerAndRelatedChanges(OrderComparisonRequestModel requestModel)
+        {
+            int oldCustomerId = requestModel.OldCustomerId;
+            int newCustomerId = requestModel.NewCustomerId;
+            int orderId = requestModel.OrderId;
+
+            var result = new OrderComparisonResult
+            {
+                IsCustomerSame = oldCustomerId == newCustomerId,
+                IsCurrencySame = true,
+                IsSaleTypeSame = true,
+                IsSaleTypeVATSame = true
+            };
+
+            // If customers are different, we need to check currency and sale type changes
+            if (!result.IsCustomerSame)
+            {
+                var orderObj = await _ordersRepository.GetById(orderId);
+                int[] customerIds = { oldCustomerId, newCustomerId };
+                var customersList = await _customersRepository.GetMultiple(x => customerIds.Contains(x.Id));
+
+                var oldCustomer = customersList.FirstOrDefault(x => x.Id == oldCustomerId);
+                var newCustomer = customersList.FirstOrDefault(x => x.Id == newCustomerId);
+
+                // Check currency comparison
+                var oldCurrencyId = orderObj.InvoiceCurrencyId ?? (oldCustomer?.CurrencyId ?? 0);
+                var newCurrencyId = newCustomer?.CurrencyId ?? 0;
+                result.IsCurrencySame = oldCurrencyId == newCurrencyId;
+
+                if (!result.IsCurrencySame)
+                {
+                    var currencies = await _currencyListRepository.GetMultiple(x => x.Id == oldCurrencyId || x.Id == newCurrencyId);
+                    result.OldCurrencyName = currencies.FirstOrDefault(x => x.Id == oldCurrencyId)?.Name ?? "";
+                    result.NewCurrencyName = currencies.FirstOrDefault(x => x.Id == newCurrencyId)?.Name ?? "";
+                }
+
+                // Check sale type comparison
+                if (oldCustomer != null && newCustomer != null)
+                {
+                    result.IsSaleTypeSame = oldCustomer.SaleTypeId == newCustomer.SaleTypeId;
+
+                    if (!result.IsSaleTypeSame)
+                    {
+                        var customerSaleTypes = await _customerSaleTypesRepository.GetMultiple(x => x.Id == oldCustomer.SaleTypeId || x.Id == newCustomer.SaleTypeId);
+                        result.OldSaleTypeName = customerSaleTypes.FirstOrDefault(x => x.Id == oldCustomer.SaleTypeId)?.Name ?? "";
+                        result.NewSaleTypeName = customerSaleTypes.FirstOrDefault(x => x.Id == newCustomer.SaleTypeId)?.Name ?? "";
+                    }
+
+                    // Check sale type VAT comparison only if sale types are the same
+                    if (result.IsSaleTypeSame && oldCustomer.SaleTypeId != null && newCustomer.SaleTypeId != null)
+                    {
+                        var customerSaleTypes = await _customerSaleTypesRepository.GetMultiple(x => x.Id == oldCustomer.SaleTypeId || x.Id == newCustomer.SaleTypeId);
+                        var oldCustomerSaleType = customerSaleTypes.FirstOrDefault(x => x.Id == oldCustomer.SaleTypeId);
+                        var newCustomerSaleType = customerSaleTypes.FirstOrDefault(x => x.Id == newCustomer.SaleTypeId);
+
+                        if (oldCustomerSaleType != null && newCustomerSaleType != null)
+                        {
+                            result.IsSaleTypeVATSame = oldCustomerSaleType.DefaultVatValue == newCustomerSaleType.DefaultVatValue;
+
+                            if (!result.IsSaleTypeVATSame)
+                            {
+                                result.OldSaleTypeVAT = oldCustomerSaleType.DefaultVatValue;
+                                result.NewSaleTypeVAT = newCustomerSaleType.DefaultVatValue;
+                            }
+                        }
+                        else
+                        {
+                            result.IsSaleTypeVATSame = false;
+                        }
+                    }
+                    else if (!result.IsSaleTypeSame)
+                    {
+                        var customerSaleTypes = await _customerSaleTypesRepository.GetMultiple(x => x.Id == oldCustomer.SaleTypeId || x.Id == newCustomer.SaleTypeId);
+                        var oldCustomerSaleType = customerSaleTypes.FirstOrDefault(x => x.Id == oldCustomer.SaleTypeId);
+                        var newCustomerSaleType = customerSaleTypes.FirstOrDefault(x => x.Id == newCustomer.SaleTypeId);
+
+                        result.OldSaleTypeName = oldCustomerSaleType?.Name ?? "";
+                        result.NewSaleTypeName = newCustomerSaleType?.Name ?? "";
+
+                        if (oldCustomerSaleType != null && newCustomerSaleType != null)
+                        {
+                            result.IsSaleTypeVATSame = oldCustomerSaleType.DefaultVatValue == newCustomerSaleType.DefaultVatValue;
+
+                            if (!result.IsSaleTypeVATSame)
+                            {
+                                result.OldSaleTypeVAT = oldCustomerSaleType.DefaultVatValue;
+                                result.NewSaleTypeVAT = newCustomerSaleType.DefaultVatValue;
+                            }
+                        }
+                        else
+                        {
+                            // If we can't find one or both sale types, consider VAT as different
+                            result.IsSaleTypeVATSame = false;
+                            result.OldSaleTypeVAT = oldCustomerSaleType?.DefaultVatValue;
+                            result.NewSaleTypeVAT = newCustomerSaleType?.DefaultVatValue;
+                        }
+                    }
+                }
+                else
+                {
+                    result.IsSaleTypeSame = false;
+                    result.IsSaleTypeVATSame = false;
+                }
+            }
+
+            return result;
         }
 
         private bool hasSubOrders(string mainOrders, int orderId)
@@ -2723,7 +2840,8 @@ namespace Avalia.Urdal.API.Services
         }
 
         public async Task<Order> CreateOrder(Order obj, int equipment_id, int building_id, string from_module,
-                                                    bool isfromequipmentrental, bool isfrompartialcredit = false, int clonedorder = 0, string selectedequipments = "", bool includeEquipmentProducts = true)
+                                                    bool isfromequipmentrental, bool isfrompartialcredit = false, int clonedorder = 0, string selectedequipments = "",
+                                                    bool includeEquipmentProducts = true, bool isRestOrder = false)
         {
             var blacklistedCustomer = await checkCustomerBlackListed(obj.CustomerId);
             if (blacklistedCustomer)
@@ -2811,6 +2929,12 @@ namespace Avalia.Urdal.API.Services
             else
             {
                 obj.InvoiceCurrencyId = nokCurrency.Id;
+            }
+
+            Customer invoiceCustomerObj = null;
+            if (obj.InvoiceTo > 0)
+            {
+                invoiceCustomerObj = await _customersRepository.GetSingle(x => x.Id == obj.InvoiceTo);
             }
 
             //sync to sharepoint
@@ -3123,14 +3247,31 @@ namespace Avalia.Urdal.API.Services
                 }
                 else if (newObj.CustomerId > 0)
                 {
-                    if (customerObj != null)
+                    // Check if the Order is selected with Customer/InvoiceToCustomer!
+                    Customer customerToDecideOnPrices = null;
+                    if (invoiceCustomerObj != null)
                     {
-                        newObj.HasFixedPrice = customerObj.HasFixedPrice;
-                        newObj.IsHourlyBased = customerObj.IsHourlyBased;
+                        newObj.OrderEarningAndDiscountAndSaleTypeFrom = Constants.ORDER_EARNINGANDDISCOUNT_SALETYPE_FROM_INVOICETO_CUSTOMER;
+                    }
+                    if (newObj.OrderEarningAndDiscountAndSaleTypeFrom == Constants.ORDER_EARNINGANDDISCOUNT_SALETYPE_FROM_INVOICETO_CUSTOMER)
+                    {
+                        customerToDecideOnPrices = invoiceCustomerObj;
+                    }
+                    else
+                    {
+                        customerToDecideOnPrices = customerObj;
+                        newObj.OrderEarningAndDiscountAndSaleTypeFrom = Constants.ORDER_EARNINGANDDISCOUNT_SALETYPE_FROM_CUSTOMER;
+                    }
+
+                    if (customerToDecideOnPrices != null)
+                    {
+                        newObj.HasFixedPrice = customerToDecideOnPrices.HasFixedPrice;
+                        newObj.IsHourlyBased = customerToDecideOnPrices.IsHourlyBased;
+                        newObj.PriceFromByCustomerId = customerToDecideOnPrices.Id;
                         newObj = await _ordersRepository.Update(newObj);
                     }
-                    await CloneEarningAndDiscountsFromCustomer(newObj.Id, newObj.CustomerId);
-                    await CloneFixedPricingFromCustomerIntoOrder(newObj.Id, newObj.CustomerId);
+                    await CloneEarningAndDiscountsFromCustomer(newObj.Id, customerToDecideOnPrices.Id);
+                    await CloneFixedPricingFromCustomerIntoOrder(newObj.Id, customerToDecideOnPrices.Id);
                 }
             }
 
@@ -3144,7 +3285,7 @@ namespace Avalia.Urdal.API.Services
             }
 
             //do auto add products
-            if (!isfrompartialcredit && from_module != "servicecontracts" && clonedorder == 0)
+            if (!isfrompartialcredit && from_module != "servicecontracts" && clonedorder == 0 && !isRestOrder)
             {
                 if (buildingObj == null && building_id != 0)
                 {
@@ -3165,7 +3306,7 @@ namespace Avalia.Urdal.API.Services
                     orderEquipment.Equipment_Id = equipment_id;
                     orderEquipment = await _orderEquipmentsRepository.Add(orderEquipment);
 
-                    if(includeEquipmentProducts && !equipment.AvailableForRental)
+                    if (includeEquipmentProducts && !equipment.AvailableForRental)
                     {
                         //include the equipment products to orderoverview
                         var allProducts = await _productsRepository.GetAllWithProjection<DTO_ProductSimplifiedModelWithPriceAndSupplierId>();
@@ -3307,6 +3448,155 @@ namespace Avalia.Urdal.API.Services
             return newObj;
         }
 
+        public async Task CreateRestOrderFromUninvoicedItems(int originalOrderId)
+        {
+            try
+            {
+                var originalOrder = await _ordersRepository.GetById(originalOrderId);
+                if (originalOrder == null)
+                {
+                    throw new Exception($"Original order with ID {originalOrderId} not found.");
+                }
+
+                var uninvoicedItems = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == originalOrderId && (x.Invoice_Id == null || x.Invoice_Id == 0));
+
+                if (uninvoicedItems == null || !uninvoicedItems.Any())
+                {
+                    return;
+                }
+
+                var unInvoicedOrderOverviewIds = uninvoicedItems.Select(x => x.Id).ToList();
+
+                var warehouseOrderItems = await _warehouseOrderItemRepository.GetMultiple(x => x.SaleOrderId == originalOrderId && unInvoicedOrderOverviewIds.Contains(x.SaleOrderlineId ?? 0));
+
+                var allRecords = await _ordersRepository.GetAllWithProjection<DTO_OrderSimplifiedModel>();
+                int nextOrderNumber = OrderHelper.GetNextOrderNumber(allRecords, _authServices.GetDomain());
+
+                var restOrder = CommonHelper.Clone(originalOrder);
+                restOrder.Number = nextOrderNumber;
+                restOrder.SharePoint_Id = null;
+                restOrder.SharePoint_Link = null;
+                restOrder.CoBuilder_Folder_SharePoint_Id = string.Empty;
+                restOrder.CoBuilder_Folder_SharePoint_Link = string.Empty;
+                restOrder.Tripletex_Id = null;
+                restOrder.Tripletex_Url = null;
+                restOrder.Cordel_Id = null;
+                restOrder.ExpenseSharepoint_Id = null;
+                restOrder.ParentOfferId = null;
+                restOrder.PcKasse_Id = null;
+                restOrder.UniMicro_Id = 0;
+                restOrder.VismaBusiness_Id = null;
+                restOrder.ExpenseSharepoint_Link = null;
+                restOrder.ParentOfferId = null;
+                restOrder.ChildOfferId = null;
+                restOrder.Id = 0;
+                var userId = _authServices.GetUserId();
+                restOrder.Created_On = DateTime.Now;
+                restOrder.Created_By = userId;
+                restOrder.Updated_On = DateTime.Now;
+                restOrder.Updated_By = userId;
+                restOrder.ShopifyId = null;
+                restOrder.RestCreatedFrom = originalOrder.Id;
+
+                restOrder = await CreateOrder(restOrder, 0, 0, null, false, false, 0, string.Empty, false, true);
+
+                if (restOrder == null || restOrder.Id == 0)
+                {
+                    throw new Exception("Invoice has been created! Failed to create rest order!.");
+                }
+
+                var packingListItems = await _packingListItemRepository.GetMultiple(x => unInvoicedOrderOverviewIds.Contains(x.OrderOverviewId));
+
+                var orderOverviewMapping = new Dictionary<int, int>();
+                var itemsToUpdate = new List<OrderOverview>();
+                foreach (var item in uninvoicedItems)
+                {
+                    var oldOrderOverviewId = item.Id;
+                    item.Order_Id = restOrder.Id;
+                    var updatedItem = await _orderOverviewRepository.Update(item);
+                    orderOverviewMapping[oldOrderOverviewId] = updatedItem.Id;
+                    itemsToUpdate.Add(updatedItem);
+                }
+
+                if (packingListItems != null && packingListItems.Any())
+                {
+                    var originalPackingLists = await _packingListRepository.GetMultiple(x => x.OrderId == originalOrderId);
+                    var packingListItemsGrouped = packingListItems.GroupBy(x => x.PackingListId);
+                    var packingListMapping = new Dictionary<int, int>();
+
+                    foreach (var packingListGroup in packingListItemsGrouped)
+                    {
+                        var packingListId = packingListGroup.Key;
+                        var itemsInThisList = packingListGroup.ToList();
+
+                        var originalPackingList = originalPackingLists.FirstOrDefault(x => x.Id == packingListId);
+                        if (originalPackingList == null) continue;
+
+                        var remainingOriginalOrderOverviews = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == originalOrderId);
+                        var remainingOriginalOverviewIds = remainingOriginalOrderOverviews.Select(x => x.Id).ToList();
+                        var remainingPackingListItems = await _packingListItemRepository.GetMultiple(x => remainingOriginalOverviewIds.Contains(x.OrderOverviewId) && x.PackingListId == packingListId);
+
+                        PackingList restOrderPackingList;
+                        if (remainingPackingListItems == null || !remainingPackingListItems.Any())
+                        {
+                            originalPackingList.OrderId = restOrder.Id;
+                            restOrderPackingList = await _packingListRepository.Update(originalPackingList);
+                            packingListMapping[packingListId] = restOrderPackingList.Id;
+                        }
+                        else
+                        {
+                            // Items exist in both orders for this packing list, create a new packing list for rest order
+                            restOrderPackingList = CommonHelper.Clone(originalPackingList);
+                            restOrderPackingList.Id = 0;
+                            restOrderPackingList.OrderId = restOrder.Id;
+                            restOrderPackingList.Number = await _orderOverviewServices.GetNextPackingListNumber();
+                            restOrderPackingList = await _packingListRepository.Add(restOrderPackingList);
+                            packingListMapping[packingListId] = restOrderPackingList.Id;
+                        }
+
+                        foreach (var packingItem in itemsInThisList)
+                        {
+                            if (orderOverviewMapping.ContainsKey(packingItem.OrderOverviewId))
+                            {
+                                packingItem.OrderOverviewId = orderOverviewMapping[packingItem.OrderOverviewId];
+                                packingItem.PackingListId = packingListMapping[packingListId];
+
+                                await _packingListItemRepository.Update(packingItem);
+                            }
+                        }
+                    }
+                }
+
+                // Update WarehouseOrderItems to point to the new rest order
+                if (warehouseOrderItems != null && warehouseOrderItems.Any())
+                {
+                    var warehouseOrderItemsToUpdate = new List<WarehouseOrderItem>();
+                    foreach (var warehouseOrderItem in warehouseOrderItems)
+                    {
+                        // Update the SaleOrderId to point to the rest order
+                        warehouseOrderItem.SaleOrderId = restOrder.Id;
+                        // Update OrderOverviewId if it has changed (though it shouldn't in this case since we're updating the same record)
+                        if (warehouseOrderItem.SaleOrderlineId.HasValue && orderOverviewMapping.ContainsKey(warehouseOrderItem.SaleOrderlineId.Value))
+                        {
+                            warehouseOrderItem.SaleOrderlineId = orderOverviewMapping[warehouseOrderItem.SaleOrderlineId.Value];
+                        }
+                        warehouseOrderItemsToUpdate.Add(warehouseOrderItem);
+                    }
+
+                    // Bulk update the warehouse order items
+                    foreach (var item in warehouseOrderItemsToUpdate)
+                    {
+                        await _warehouseOrderItemRepository.Update(item);
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError($"Error creating rest order from uninvoiced items: {ex.ToString()}");
+                throw new Exception($"Invoice has been created! but Error creating rest order from uninvoiced items: {ex.Message}");
+            }
+        }
+
         public async Task<string> ReplacePlaceholdersInOrderName(Order order)
         {
             if (!string.IsNullOrEmpty(order.Name))
@@ -3319,7 +3609,7 @@ namespace Avalia.Urdal.API.Services
                     if (orderName.Contains(placeholder))
                     {
                         string value = string.Empty;
-                        switch(placeholder)
+                        switch (placeholder)
                         {
                             case "{Year}":
                                 {
@@ -3336,11 +3626,12 @@ namespace Avalia.Urdal.API.Services
                                             if (!string.IsNullOrEmpty(responsibleUserObj.Initial))
                                             {
                                                 value = responsibleUserObj.Initial;
-                                            } else
+                                            }
+                                            else
                                             {
                                                 value = CommonHelper.GetInitialFromName(responsibleUserObj.Name);
                                             }
-                                        } 
+                                        }
                                     }
                                 }
                                 break;
@@ -3404,7 +3695,7 @@ namespace Avalia.Urdal.API.Services
                 }
 
                 return orderName;
-            } 
+            }
             else
             {
                 return string.Empty;
@@ -3511,6 +3802,7 @@ namespace Avalia.Urdal.API.Services
                         {
                             order.HasFixedPrice = customerObj.HasFixedPrice;
                             order.IsHourlyBased = customerObj.IsHourlyBased;
+                            order.PriceFromByCustomerId = order.CustomerId;
                             await _ordersRepository.Update(order);
                         }
 
@@ -3524,6 +3816,7 @@ namespace Avalia.Urdal.API.Services
                         {
                             order.HasFixedPrice = invoiceToObj.HasFixedPrice;
                             order.IsHourlyBased = invoiceToObj.IsHourlyBased;
+                            order.PriceFromByCustomerId = order.InvoiceTo;
                             await _ordersRepository.Update(order);
                         }
 
@@ -4705,8 +4998,14 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        public async Task CloneEarningAndDiscountsFromCustomer(int orderId, int customerId)
+        public async Task CloneEarningAndDiscountsFromCustomer(int orderId, int customerId, bool canOverwrite = false)
         {
+            if (canOverwrite)
+            {
+                // Remove all entries from the customer.
+                await _orderEarningAndDiscountRepository.DeleteMultiple(x => x.OrderId == orderId);
+            }
+
             if (customerId > 0)
             {
                 var customerEarningAndDiscounts = await _customerEarningAndDiscountRepository.GetMultiple(x => x.CustomerId == customerId);
@@ -4766,8 +5065,14 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        public async Task CloneFixedPricingFromCustomerIntoOrder(int orderId, int? customerId)
+        public async Task CloneFixedPricingFromCustomerIntoOrder(int orderId, int? customerId, bool canOverwrite = false)
         {
+            if (canOverwrite)
+            {
+                // Remove all entries from the customer.
+                await _orderHourPricingRepository.DeleteMultiple(x => x.OrderId == orderId);
+            }
+
             if (customerId > 0)
             {
                 var customerFixedPricings = await _customerFixedPricingRepository.GetMultiple(x => x.CustomerId == customerId);
@@ -5188,6 +5493,7 @@ namespace Avalia.Urdal.API.Services
                             {
                                 newObj.HasFixedPrice = customerObj.HasFixedPrice;
                                 newObj.IsHourlyBased = customerObj.IsHourlyBased;
+                                newObj.PriceFromByCustomerId = newObj.CustomerId;
                                 newObj = await _ordersRepository.Update(newObj);
                             }
                             await CloneEarningAndDiscountsFromCustomer(newObj.Id, newObj.CustomerId);
@@ -5516,6 +5822,7 @@ namespace Avalia.Urdal.API.Services
                                 {
                                     newObj.HasFixedPrice = customerObj.HasFixedPrice;
                                     newObj.IsHourlyBased = customerObj.IsHourlyBased;
+                                    newObj.PriceFromByCustomerId = newObj.CustomerId;
                                     newObj = await _ordersRepository.Update(newObj);
                                 }
                                 await CloneEarningAndDiscountsFromCustomer(newObj.Id, newObj.CustomerId);
