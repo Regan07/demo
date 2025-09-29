@@ -236,8 +236,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<WarehouseLocation> locationsRepository,
             IMapper mapper,
             IDBRepository<EquipmentServiceContract> equipmentServiceContractRepository,
-            IDBRepository<CustomerSaleType> customerSaleTypesRepository,
-            IMailServices mailServices)
+            IMailServices mailServices,
+            IDBRepository<CustomerSaleType> customerSaleTypesRepository)
         {
             _checklistApiConfiguration = checklistApiConfiguration;
             _configuration = configuration;

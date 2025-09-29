@@ -51,8 +51,8 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<List<OrderOverviewWithPackedModel>> MaterialsForOrderIncludesPackedQty(int orderId);
         Task<Order> CreateStoreSaleOrder(Order order);
         Task<ProductsViewWithStock> GetProductView(string productCode);
-        Task<Order> CreateOrderFromServiceContract(ServiceContract obj, int orderTypeId);
         Task CreateRestOrderFromUninvoicedItems(int originalOrderId);
+        Task<Order> CreateOrderFromServiceContract(ServiceContract obj, int orderTypeId);
         Task<OrderComparisonResult> CheckOrderCustomerAndRelatedChanges(OrderComparisonRequestModel request);
     }
 }

@@ -89,7 +89,7 @@ BEGIN
 	From [Order] 
 	WHERE [Order].Id = @id) As OrderResult
 	LEFT JOIN [Customer] On Customer.Id = OrderResult.CustomerId
-	LEFT JOIN [Customer] PriceCustomer On PriceCustomer.Id = OrderResult.PriceFromByCustomerId
+	LEFT JOIN [Customer] PriceCustomer On PriceCustomer.Id = ISNULL(NULLIF(OrderResult.PriceFromByCustomerId, 0), OrderResult.CustomerId)
 	LEFT JOIN [Contact] on Contact.Id = OrderResult.Contact_Id
 	LEFT JOIN [CustomerAddress] AS CA on CA.Id =  OrderResult.DeliveryAddress
 	LEFT JOIN [CustomerAddress] AS PA on PA.Id =  OrderResult.ProjectAddressId

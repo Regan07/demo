@@ -607,10 +607,6 @@ namespace Avalia.Urdal.BLL.Models
         public const string OFFER_HISTORY_TYPE_MAIL = "Mail";
         public const string OFFER_HISTORY_TYPE_SMS = "Sms";
 
-        //Order earning and discount and saletypefrom!
-        public const string ORDER_EARNINGANDDISCOUNT_SALETYPE_FROM_CUSTOMER = "customer";
-        public const string ORDER_EARNINGANDDISCOUNT_SALETYPE_FROM_INVOICETO_CUSTOMER = "invoiceto_customer";
-
         //Auth types
         public const string GOOGLE_AUTH = "google";
         public const string MICROSOFT_AUTH = "microsoft";
@@ -621,19 +617,14 @@ namespace Avalia.Urdal.BLL.Models
         public const string EMAIL_MUST_BE_TO = "to";
 
         public static string NO_MESSAGE_ID_PREFIX = "no_mail_id";
-
-        // New pricing source type constants
-        public const string PRICING_SOURCE_ORDER_CUSTOMER = "OrderCustomer";
-        public const string PRICING_SOURCE_INVOICE_TO = "InvoiceTo";
+        // Equipment
+        public const int MAX_EQUIPMENT_EXPORT_LIMIT = 501;
 
         // Mail bounce handler
         public const string EMAIL_BOUNCED = "bounced";
         public const string NOTIFICATION_TYPE_WHEN_MAIL_BOUNCED_FOR_SENDER = "sender";
         public const string NOTIFICATION_TYPE_WHEN_MAIL_BOUNCED_CUSTOM_RECEIVER = "default_receivers";
         public const string NOTIFICATION_TYPE_WHEN_MAIL_BOUNCED_NOTIFY_NONE = "none";
-        // Equipment
-        public const int MAX_EQUIPMENT_EXPORT_LIMIT = 501;
-
         // Timer Status
         public const int TIMER_STATUS_ACTIVE = 1;
         public const int TIMER_STATUS_INACTIVE = 0;
@@ -647,5 +638,12 @@ namespace Avalia.Urdal.BLL.Models
         //DIGIQUIP
         public const string DIGIQUIP_DIGIQUIP_QR = "digiquip_qr";
         public const string DIGIQUIP_DIGIQUIP_HOST = "qr.digiquip.com";
+        //Order earning and discount and saletypefrom!
+        public const string ORDER_EARNINGANDDISCOUNT_SALETYPE_FROM_CUSTOMER = "customer";
+        public const string ORDER_EARNINGANDDISCOUNT_SALETYPE_FROM_INVOICETO_CUSTOMER = "invoiceto_customer";
+
+        // New pricing source type constants
+        public const string PRICING_SOURCE_ORDER_CUSTOMER = "OrderCustomer";
+        public const string PRICING_SOURCE_INVOICE_TO = "InvoiceTo";
     }
 }

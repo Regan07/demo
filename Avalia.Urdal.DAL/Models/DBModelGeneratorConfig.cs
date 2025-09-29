@@ -6557,11 +6557,11 @@ namespace Avalia.Urdal.DAL.Models
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Progress { get; set; }
         public virtual int? UnInvoicedRowsCount { get; set; }
-        public virtual int? TicketId { get; set; }
         public virtual int? RestCreatedFrom { get; set; }
-        public virtual int? PriceFromByCustomerId { get; set; }
+        public virtual int? TicketId { get; set; }
         public virtual bool? CustomerWantServiceContract { get; set; }
         public virtual int? ServiceContractMonth { get; set; }
+        public virtual int? PriceFromByCustomerId { get; set; }
     }
 
     /// <summary>
@@ -10245,6 +10245,18 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the BookingSettings table.
+    /// </summary>
+    [Table("BookingSettings", Schema = "dbo")]
+    public partial class BookingSetting
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string WebpageDescription { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the CalendarSettings table.
     /// </summary>
     [Table("CalendarSettings", Schema = "dbo")]
@@ -10255,17 +10267,5 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Id { get; set; }
         public virtual string MainWorkHourStart { get; set; }
         public virtual string MainWorkHourEnd { get; set; }
-    }
-
-    /// <summary>
-    /// A class which represents the BookingSettings table.
-    /// </summary>
-    [Table("BookingSettings", Schema = "dbo")]
-    public partial class BookingSetting
-    {
-        [Key]
-        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-        public virtual int Id { get; set; }
-        public virtual string WebpageDescription { get; set; }
     }
 }
