@@ -52,6 +52,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBBackgroundActionsManager _backgroundActionsManager;
         private readonly ILoggerManager _loggerManager;
         private readonly IBookingHangfireServices _bookingHangfireService;
+        private readonly IDBRepository<Appointment> _appointmentRepository;
 
         public BookingServices(
             IConfiguration configuration,
@@ -76,7 +77,8 @@ namespace Avalia.Urdal.API.Services
             IAuthServices authServices,
             IDBBackgroundActionsManager backgroundActionsManager,
             ILoggerManager loggerManager,
-            IBookingHangfireServices bookingHangfireService
+            IBookingHangfireServices bookingHangfireService,
+            IDBRepository<Appointment> appointmentRepository
         )
         {
             _configuration = configuration;
@@ -102,6 +104,7 @@ namespace Avalia.Urdal.API.Services
             _backgroundActionsManager = backgroundActionsManager;
             _loggerManager = loggerManager;
             _bookingHangfireService = bookingHangfireService;
+            _appointmentRepository = appointmentRepository;
         }
 
         public async Task<IEnumerable<BookingCustomerAndModuleModel>> GetCustomerByBooking(int id, BookingCustomerFilter filter)
@@ -550,26 +553,48 @@ namespace Avalia.Urdal.API.Services
                 DateTime windowStartDateTime = date.Add(windowStart);
                 DateTime windowEndDateTime = date.Add(windowEnd);
 
+                // Get orders for this day
                 var ordersForDay = await _orderRepository.GetMultiple(x =>
                     openStatusIds.Contains(x.Status ?? 0) &&
                     x.StartDate <= date &&
                     x.EndDate >= date);
 
-                var busyUserIds = ordersForDay
+                // Get appointments for this day
+                var appointmentsForDay = await _appointmentRepository.GetMultiple(x =>
+                    x.StartDate.HasValue &&
+                    x.StartDate.Value.Date == date);
+
+                // Get busy user IDs from orders
+                var busyUserIdsFromOrders = ordersForDay
                     .Where(x =>
                         x.Responsible_Id.HasValue &&
                         !string.IsNullOrEmpty(x.StartAt) &&
                         !string.IsNullOrEmpty(x.EndAt) &&
-                        // Only check overlap if both StartAt and EndAt are present
                         (
                             date.Add(TimeSpan.Parse(x.StartAt)) < windowEndDateTime &&
                             date.Add(TimeSpan.Parse(x.EndAt)) > windowStartDateTime
                         )
                     )
                     .Select(x => x.Responsible_Id.Value)
-                    .Distinct()
-                    .ToList();
+                    .Distinct();
 
+                // Get busy user IDs from appointments (parse Responsible JSON array)
+                var busyUserIdsFromAppointments = appointmentsForDay
+                    .Where(x =>
+                        !string.IsNullOrEmpty(x.StartAt) &&
+                        !string.IsNullOrEmpty(x.EndAt) &&
+                        (
+                            date.Add(TimeSpan.Parse(x.StartAt)) < windowEndDateTime &&
+                            date.Add(TimeSpan.Parse(x.EndAt)) > windowStartDateTime
+                        )
+                    )
+                    .SelectMany(x => ParseResponsibleJson(x.Responsible))
+                    .Distinct();
+
+                // Combine busy user IDs from both sources
+                var busyUserIds = busyUserIdsFromOrders.Concat(busyUserIdsFromAppointments).Distinct().ToList();
+
+                // Add users who are not busy to available set
                 foreach (var user in allUsers)
                 {
                     if (!busyUserIds.Contains(user.Id))
@@ -580,6 +605,22 @@ namespace Avalia.Urdal.API.Services
             }
 
             return allUsers.Where(u => availableUserIds.Contains(u.Id)).ToList();
+        }
+
+        // Helper to parse Responsible JSON array string to List<int>
+        private static IEnumerable<int> ParseResponsibleJson(string responsibleJson)
+        {
+            if (string.IsNullOrWhiteSpace(responsibleJson))
+                return Enumerable.Empty<int>();
+
+            try
+            {
+                return JsonConvert.DeserializeObject<List<int>>(responsibleJson) ?? Enumerable.Empty<int>();
+            }
+            catch
+            {
+                return Enumerable.Empty<int>();
+            }
         }
 
         public async Task<List<BookingAvailableSlotWithUser>> GetAvailableTimeSlots (Booking booking, IEnumerable<CustomerBooking> customerBookings, IDBRepository<User> userRepository, IDBRepository<Order> orderRepository, IDBRepository<OrderStatusList> orderStatusListRepository)
