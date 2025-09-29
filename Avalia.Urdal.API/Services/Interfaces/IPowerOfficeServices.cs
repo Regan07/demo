@@ -46,5 +46,9 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<string> PrepareHourReportEXCELFile(List<HourReportsByEmployee> hours);
 
         Task<Invoice> BulkSync_CreateOutgoingInvoiceAndReverse(Invoice invoiceObj);
+
+        // Hour synchronization methods
+        Task<List<int>> SyncHoursToPowerOffice(List<Hour> hours);
+        Task<List<int>> RemoveHoursFromPowerOffice(List<Hour> hours);
     }
 }
