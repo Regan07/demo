@@ -3180,7 +3180,16 @@ namespace Avalia.Urdal.API.Services
         {
             // Required fields
             timeTrackingEntry.EmployeeCode = CommonHelper.ParseStringToLong(userObj.Employee_Number);
-            timeTrackingEntry.Date = hour.Start_Date ?? DateTime.Now;
+
+            if (hour.Start_Date != null)
+            {
+                // Use only the date part for Date field
+                timeTrackingEntry.Date = hour.Start_Date.Value.Date;
+            }
+            else
+            {
+                timeTrackingEntry.Date = DateTime.Now.Date;
+            }
 
             // Activity Code - WorkType external salary code (similar to PrepareHourReportEXCELFile)
             if (workTypeObj != null && !string.IsNullOrEmpty(workTypeObj.Ext_Salary_Code))
