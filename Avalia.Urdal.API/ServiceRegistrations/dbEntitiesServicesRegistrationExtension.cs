@@ -1255,6 +1255,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IDBRepository<BookingSetting>, DBRepository<BookingSetting>>();
             services.AddScoped<IPDOData<BookingSetting>, PDOData<BookingSetting>>();
+
+            services.AddScoped<IDBRepository<CalendarSettings>, DBRepository<CalendarSettings>>();
+            services.AddScoped<IPDOData<CalendarSettings>, PDOData<CalendarSettings>>();
         }
     }
 }
