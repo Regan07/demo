@@ -106,6 +106,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IDBRepository<BoligmappaConfiguration>, DBRepository<BoligmappaConfiguration>>();
             services.AddScoped<IPDOData<BoligmappaConfiguration>, PDOData<BoligmappaConfiguration>>();
 
+            services.AddScoped<IDBRepository<CustomerBoligmappaProperty>, DBRepository<CustomerBoligmappaProperty>>();
+            services.AddScoped<IPDOData<CustomerBoligmappaProperty>, PDOData<CustomerBoligmappaProperty>>();
+
             services.AddScoped<IDBRepository<VismaBusinessApiConfiguration>, DBRepository<VismaBusinessApiConfiguration>>();
             services.AddScoped<IPDOData<VismaBusinessApiConfiguration>, PDOData<VismaBusinessApiConfiguration>>();
 
