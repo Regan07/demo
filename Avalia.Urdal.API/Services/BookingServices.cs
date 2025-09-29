@@ -541,19 +541,54 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        public async Task<List<User>> GetAvailableUsers(DateTime from, DateTime to)
+        public async Task<List<User>> GetAvailableUsers(DateTime from, DateTime to, string fromTime, string toTime)
         {
-            List<User> users = new List<User>();
+            HashSet<int> availableUserIds = new HashSet<int>();
 
+            TimeSpan windowStart = TimeSpan.Parse(fromTime);
+            TimeSpan windowEnd = TimeSpan.Parse(toTime);
+
+            var allUsers = await _userRepository.GetAll();
             var allOrderStatus = await _orderStatusListRepository.GetAll();
-            var openStatusIds = allOrderStatus.Where(x => x.IsClosed != true).Select(x => x.Status).ToList();
+            var openStatusIds = allOrderStatus.Where(x => x.IsClosed != true)
+                                              .Select(x => x.Status)
+                                              .ToList();
 
-            var orders = await _orderRepository.GetMultiple(x => openStatusIds.Contains(x.Status ?? 0) && x.StartDate <= to && x.EndDate >= from);
-            var notAvailableUsers = orders.Select(x => x.Responsible_Id).ToArray();
+            for (DateTime date = from.Date; date <= to.Date; date = date.AddDays(1))
+            {
+                DateTime windowStartDateTime = date.Add(windowStart);
+                DateTime windowEndDateTime = date.Add(windowEnd);
 
-            users = (List<User>) await _userRepository.GetMultiple(x => !notAvailableUsers.Contains(x.Id));
+                var ordersForDay = await _orderRepository.GetMultiple(x =>
+                    openStatusIds.Contains(x.Status ?? 0) &&
+                    x.StartDate <= date &&
+                    x.EndDate >= date);
 
-            return users;
+                var busyUserIds = ordersForDay
+                    .Where(x =>
+                        x.Responsible_Id.HasValue &&
+                        !string.IsNullOrEmpty(x.StartAt) &&
+                        !string.IsNullOrEmpty(x.EndAt) &&
+                        // Only check overlap if both StartAt and EndAt are present
+                        (
+                            date.Add(TimeSpan.Parse(x.StartAt)) < windowEndDateTime &&
+                            date.Add(TimeSpan.Parse(x.EndAt)) > windowStartDateTime
+                        )
+                    )
+                    .Select(x => x.Responsible_Id.Value)
+                    .Distinct()
+                    .ToList();
+
+                foreach (var user in allUsers)
+                {
+                    if (!busyUserIds.Contains(user.Id))
+                    {
+                        availableUserIds.Add(user.Id);
+                    }
+                }
+            }
+
+            return allUsers.Where(u => availableUserIds.Contains(u.Id)).ToList();
         }
 
         public async Task<List<BookingAvailableSlotWithUser>> GetAvailableTimeSlots (Booking booking, IEnumerable<CustomerBooking> customerBookings, IDBRepository<User> userRepository, IDBRepository<Order> orderRepository, IDBRepository<OrderStatusList> orderStatusListRepository)
@@ -1035,7 +1070,7 @@ namespace Avalia.Urdal.API.Services
                 var toDate = DateTime.ParseExact(obj.BookingEnd.Value.ToString("yyyy-MM-dd") + " " + obj.WorkHoursEnd, "yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
 
                 //response.AvailableUsers = await GetAvailableUsers(fromDate, toDate);
-                response.AvailableUsers = await GetAvailableUsers((DateTime)obj.BookingStart, (DateTime)obj.BookingEnd);
+                response.AvailableUsers = await GetAvailableUsers((DateTime)obj.BookingStart, (DateTime)obj.BookingEnd, obj.WorkHoursStart, obj.WorkHoursEnd);
             }
 
             response.TotalRecords = recordsCount;
