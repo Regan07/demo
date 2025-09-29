@@ -260,6 +260,8 @@ namespace Avalia.Urdal.BLL.Models
         public bool ShowOnlyUnInvoiced { get; set; }
         public bool SaveReport { get; set; }
         public string Locale { get; set; }
+        public int? ProjectLeadId { get; set; }
+        public int? AddedById { get; set; }
     }
 
     public class OrderProductReportResultView

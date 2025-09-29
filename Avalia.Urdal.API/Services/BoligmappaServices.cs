@@ -15,6 +15,7 @@ using System.Net.Http.Headers;
 using System.Text;
 using System.Threading.Tasks;
 using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
+using Avalia.Urdal.API.Helpers;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -214,6 +215,87 @@ namespace Avalia.Urdal.API.Services
             }
 
             return 0;
+        }
+
+        public async Task<List<BoligmappaFile>> GetFiles(string boligmappaNumber)
+        {
+            var result = new List<BoligmappaFile>();
+
+            if (!string.IsNullOrEmpty(boligmappaNumber))
+            {
+                var response = await MakeAPIRequest("GET", $"plants/{boligmappaNumber}/files?pageSize={_fetchRecordsCount}", null);
+                if (!string.IsNullOrEmpty(response))
+                {
+                    // Get the response content
+                    var boligmappaResponse = JsonConvert.DeserializeObject<BoligmappaResponse<List<BoligmappaFile>>>(response);
+                    if (boligmappaResponse != null && boligmappaResponse.response != null)
+                    {
+                        result = boligmappaResponse.response;
+                    }
+                }
+            }
+
+            return result;
+        }
+
+        public async Task<bool> DeleteFile(string boligmappaNumber, int fileId)
+        {
+            try
+            {
+                if (string.IsNullOrEmpty(boligmappaNumber) || fileId <= 0)
+                {
+                    return false;
+                }
+
+                var response = await MakeAPIRequest("DELETE", $"plants/{boligmappaNumber}/files/{fileId}", null);
+                
+                // If we get here without exception, the delete was successful
+                return true;
+            }
+            catch (Exception)
+            {
+                // If any exception occurs during deletion, return false
+                return false;
+            }
+        }
+
+        public async Task<string> DownloadFile(int fileId, string fileName)
+        {
+            try
+            {
+                // Get configuration for authentication
+                var boligmappaConfig = await getBoligmappaConfiguration();
+                if (string.IsNullOrEmpty(boligmappaConfig.AccessToken))
+                {
+                    throw new Exception("Boligmappa access token is missing...");
+                }
+
+                // Use the proper API endpoint to get document byte stream
+                using (var httpClient = new HttpClient())
+                {
+                    httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", boligmappaConfig.AccessToken);
+                    
+                    string baseUrl = _boligmappaAPIConfiguration.ApiUrl;
+                    string apiEndpoint = $"{baseUrl}documents/{fileId}/download";
+                    
+                    var response = await httpClient.GetAsync(apiEndpoint);
+                    response.EnsureSuccessStatusCode();
+
+                    var fileBytes = await response.Content.ReadAsByteArrayAsync();
+                    
+                    // Store file in temp storage like other reports
+                    string tempDir = CommonHelper.GetTempFolderPath();
+                    string filePath = Path.Combine(tempDir, $"{fileName}_{DateTime.Now.ToString("dd.MM.yyyy_HH.mm.ss")}");
+                    
+                    await File.WriteAllBytesAsync(filePath, fileBytes);
+                    
+                    return fileName;
+                }
+            }
+            catch (Exception ex)
+            {
+                throw new Exception($"Error downloading file {fileId} for boligmappa: {ex.Message}");
+            }
         }
 
         public async Task<List<BoligmappaStreet>> SearchStreetsByName(string streetName)

@@ -1833,6 +1833,23 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the CustomerBoligmappaProperty table.
+    /// </summary>
+    [Table("CustomerBoligmappaProperty", Schema = "dbo")]
+    public partial class CustomerBoligmappaProperty
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public int Id { get; set; }
+
+        public int CustomerId { get; set; }
+
+        public string BoligmappaNumber { get; set; }
+
+        public DateTime CreatedAt { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the CustomerCallHistory table.
     /// </summary>
     [Table("CustomerCallHistory", Schema = "dbo")]
@@ -10146,5 +10163,18 @@ namespace Avalia.Urdal.DAL.Models
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
         public virtual int Id { get; set; }
         public virtual string WebpageDescription { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the CalendarSettings table.
+    /// </summary>
+    [Table("CalendarSettings", Schema = "dbo")]
+    public partial class CalendarSettings
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string MainWorkHourStart { get; set; }
+        public virtual string MainWorkHourEnd { get; set; }
     }
 }

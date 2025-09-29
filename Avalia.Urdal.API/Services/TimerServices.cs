@@ -77,7 +77,7 @@ namespace Avalia.Urdal.API.Services
             return obj;
         }
 
-        public async Task<Timer> ToggleTimer(int moduleId, int recordId, int userId, bool stoppedBySystem)
+        public async Task<Timer> ToggleTimer(int moduleId, int recordId, int userId, bool stoppedBySystem, int? workTypeId = null)
         {
             var activeTimerObj = await HaveActiveTimer(userId);
 
@@ -96,18 +96,23 @@ namespace Avalia.Urdal.API.Services
                 activeTimerObj.DateTimeEnd = DateTime.Now;
                 activeTimerObj.Status = Constants.TIMER_STATUS_INACTIVE;
                 var obj = await _timerRepository.Update(activeTimerObj);
-                await LogHours(_timeRangeRepository, _hourRepository, obj, stoppedBySystem);
+                await LogHours(_timeRangeRepository, _hourRepository, obj, stoppedBySystem, workTypeId);
                 return obj;
             }
         }
 
-        public async Task<bool> LogHours(IDBRepository<TimeRange> timeRangeRepository, IDBRepository<Hour> hourRepository, Timer timer, bool stoppedBySystem)
+        public async Task<bool> LogHours(IDBRepository<TimeRange> timeRangeRepository, IDBRepository<Hour> hourRepository, Timer timer, bool stoppedBySystem, int? workTypeId = null)
         {
             if (timer == null || timer.DateTimeStart == null || timer.DateTimeEnd == null)
                 return false;
 
             var start = timer.DateTimeStart.Value;
             var end = timer.DateTimeEnd.Value;
+
+            double duration = 0;
+            DateTime? overlapStart = null;
+            DateTime? overlapEnd = null;
+            TimeRange timeRange = null;
 
             // Get all time ranges
             var allRanges = await timeRangeRepository.GetAll();
@@ -127,36 +132,39 @@ namespace Avalia.Urdal.API.Services
                     rangeEnd = rangeEnd.AddDays(1);
 
                 // Calculate overlap
-                var overlapStart = start > rangeStart ? start : rangeStart;
-                var overlapEnd = end < rangeEnd ? end : rangeEnd;
+                overlapStart = start > rangeStart ? start : rangeStart;
+                overlapEnd = end < rangeEnd ? end : rangeEnd;
 
-                if (overlapEnd > overlapStart)
+                if (overlapStart.HasValue && overlapEnd.HasValue && overlapEnd > overlapStart)
                 {
-                    var duration = (overlapEnd - overlapStart).TotalHours;
-
-                    if (timer.ModuleId == (int)ModuleIdConstants.ORDER) {
-                        var hour = new Hour
-                        {
-                            Order_Id = timer.RecordId,
-                            User_Id = timer.UserId,
-                            Work_Id = tr.WorkTypeId,
-                            Start_Date = overlapStart,
-                            End_Date = overlapEnd,
-                            Amount = (decimal?)duration,
-                            To_Invoice = (decimal?)duration,
-                            Created_At = DateTime.Now,
-                            Updated_At = DateTime.Now,
-                            CreatedBy = timer.UserId,
-                            Updated_By = timer.UserId,
-                            Break_Hr = 0,
-                            State = Constants.HOUR_STATE_NOT_DELIVERED,
-                            Type = Constants.HOUR_TYPE_WORKING,
-                            StoppedBySystem = stoppedBySystem
-                        };
-
-                        await hourRepository.Add(hour);
-                    }
+                    duration = (overlapEnd.Value - overlapStart.Value).TotalHours;
+                    timeRange = tr;
+                    break;
                 }
+            }
+
+            if (timer.ModuleId == (int)ModuleIdConstants.ORDER)
+            {
+                var hour = new Hour
+                {
+                    Order_Id = timer.RecordId,
+                    User_Id = timer.UserId,
+                    Work_Id = workTypeId ?? timeRange.WorkTypeId,
+                    Start_Date = overlapStart ?? start,
+                    End_Date = overlapEnd ?? end,
+                    Amount = (decimal?)duration,
+                    To_Invoice = (decimal?)duration,
+                    Created_At = DateTime.Now,
+                    Updated_At = DateTime.Now,
+                    CreatedBy = timer.UserId,
+                    Updated_By = timer.UserId,
+                    Break_Hr = 0,
+                    State = Constants.HOUR_STATE_NOT_DELIVERED,
+                    Type = Constants.HOUR_TYPE_WORKING,
+                    StoppedBySystem = stoppedBySystem
+                };
+
+                await hourRepository.Add(hour);
             }
 
             return true;

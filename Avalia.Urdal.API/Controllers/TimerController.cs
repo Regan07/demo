@@ -121,7 +121,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("toggle")]
         public async Task<ActionResult<TimerWithDateTimeNow>> Toggle([FromServices] IMapper mapper, TimerCheckRequest request)
         {
-            var obj = await _timerServices.ToggleTimer(request.ModuleId, request.RecordId, request.UserId, request.StoppedBySystem ?? false);
+            var obj = await _timerServices.ToggleTimer(request.ModuleId, request.RecordId, request.UserId, request.StoppedBySystem ?? false, request.WorkTypeId);
             var data = mapper.Map<TimerWithDateTimeNow>(obj);
             if (data != null)
             {
