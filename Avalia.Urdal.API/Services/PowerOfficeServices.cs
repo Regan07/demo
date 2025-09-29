@@ -3373,7 +3373,7 @@ namespace Avalia.Urdal.API.Services
                         }
 
                         // Get department code
-                        string userDepartmentCode = string.Empty;
+                        string userDepartmentCode = null;
                         if (userObj.PowerOfficeDepartmentCodeId != null)
                         {
                             var powerOfficeDepartmentObj = powerOfficeDepartments.FirstOrDefault(x => x.Id == userObj.PowerOfficeDepartmentCodeId);
@@ -3459,7 +3459,7 @@ namespace Avalia.Urdal.API.Services
                     catch (Exception ex)
                     {
                         var errorMsg = $"Failed to sync hour {hour.Id} to PowerOffice: {ex.Message}";
-                        _logger.LogError(errorMsg);
+                        _logger.LogError($"Failed to sync hour {hour.Id} to PowerOffice: {ex.ToString()}");
                         syncErrors.Add(errorMsg);
                     }
                 }
@@ -3467,7 +3467,7 @@ namespace Avalia.Urdal.API.Services
             catch (Exception ex)
             {
                 var errorMsg = $"Critical error during hours sync to PowerOffice: {ex.Message}";
-                _logger.LogError(errorMsg);
+                _logger.LogError($"Critical error during hours sync to PowerOffice: {ex.ToString()}");
                 syncErrors.Add(errorMsg);
             }
 
