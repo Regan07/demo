@@ -148,6 +148,8 @@ namespace Avalia.Urdal.BLL.Models
     {
         public DateTime? BookingStart { get; set; }
         public DateTime? BookingEnd { get; set; }
+        public virtual string WorkHoursStart { get; set; }
+        public virtual string WorkHoursEnd { get; set; }
         public DateTime? ValidStartDate { get; set; }
         public DateTime? ValidEndDate { get; set; }
         public int? ModuleId { get; set; }
@@ -172,6 +174,7 @@ namespace Avalia.Urdal.BLL.Models
         public int TotalSMS2 {  get; set; }
         public int TotalEmails { get; set; }
         public List<BookingStreets> Streets { get; set; }
+        public List<User> AvailableUsers { get; set; }
     }
 
     public class BookingStreets
