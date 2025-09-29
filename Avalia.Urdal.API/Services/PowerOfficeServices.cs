@@ -3431,7 +3431,7 @@ namespace Avalia.Urdal.API.Services
 
                             // Map Hour properties to new TimeTrackingEntry
                             MapHourToTimeTrackingEntry(hour, newEntry, userObj, userDepartmentCode, orderObj, workTypeObj, hourCostMatrices);
-
+                            _logger.LogInfo($"Creating new TimeTrackingEntry for hour {hour.Id}: {JsonConvert.SerializeObject(newEntry)}");
                             var savedEntry = api.TimeTracking.TimeTrackingEntry.Save(newEntry);
 
                             // Create or update integration reference
