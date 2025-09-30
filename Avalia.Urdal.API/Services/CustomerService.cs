@@ -410,29 +410,29 @@ namespace Avalia.Urdal.API.Services
                 // sync pagaintion view
                 var customerIds = importedRecords.Select(x => x.Customer.Id).ToList();
                 await Hangfire_InsertChangeLogAndRunProcedureToUpdateCustomerPaginationView(customerIds);
-
-                foreach (var record in importedRecords)
+                bool syncToSharepointAndErp = false;
+                if (syncToSharepointAndErp)
                 {
-                    // folder syncing
-                    try
+                    foreach (var record in importedRecords)
                     {
-                        await _sharePointFolderServices.SyncCustomerFolder(record.Customer);
-                    }
-                    catch { }
+                        try
+                        {
+                            await _sharePointFolderServices.SyncCustomerFolder(record.Customer);
+                        }
+                        catch { }
+                        try
+                        {
+                            await _syncForIntegrations.On_CustomerUpdate(record.Customer, dontTriggerBackgroundActions);
+                        }
+                        catch { }
 
-                    // erp syncing
-                    try
-                    {
-                        await _syncForIntegrations.On_CustomerUpdate(record.Customer, dontTriggerBackgroundActions);
-                    }
-                    catch { }
+                        try
+                        {
+                            await _syncForIntegrations.On_CustomerAddressUpdate(record.Customer, record.CustomerAddress, dontTriggerBackgroundActions);
+                        }
+                        catch { }
 
-                    try
-                    {
-                        await _syncForIntegrations.On_CustomerAddressUpdate(record.Customer, record.CustomerAddress, dontTriggerBackgroundActions);
                     }
-                    catch { }
-
                 }
 
             }
