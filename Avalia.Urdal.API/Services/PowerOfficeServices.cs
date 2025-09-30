@@ -383,9 +383,9 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        public async Task<string> DownloadSupplierInoiceImage(long voucherNo, string filePath)
+        public async Task<List<string>> DownloadSupplierInoiceImage(long voucherNo, string baseFolderPath)
         {
-            return await downloadSupplierInvoiceImage(voucherNo, filePath);
+            return await downloadSupplierInvoiceImage(voucherNo, baseFolderPath);
         }
 
         public async Task<string> PrepareHourReportHLTFile(List<HourReportsByEmployee> hours)
@@ -672,18 +672,26 @@ namespace Avalia.Urdal.API.Services
         }
 
 
-        private async Task<string> downloadSupplierInvoiceImage(long voucherNo, string filePath)
+        private async Task<List<string>> downloadSupplierInvoiceImage(long voucherNo, string baseFolderPath)
         {
             var api = await Authenticate();
-            var imgStream = api.Blob.GetVoucherImage(voucherNo, 1);
-            var imgFilePath = Path.Combine(filePath, $"{voucherNo}.jpeg");
-
-            using (var fileStream = File.Create(filePath))
+            var voucherDocumentations = api.Blob.GetVoucherDocumentationList(voucherNo);
+            var pageNumber = 1;
+            var filePaths = new List<string>();
+            foreach (var voucher in voucherDocumentations)
             {
-                imgStream.Seek(0, SeekOrigin.Begin);
-                imgStream.CopyTo(fileStream);
+                var imgStream = api.Blob.GetVoucherImage(voucherNo, pageNumber);
+                var imgFilePath = Path.Combine(baseFolderPath, voucher.FileName);
+                filePaths.Add(imgFilePath);
+
+                using (var fileStream = File.Create(imgFilePath))
+                {
+                    imgStream.Seek(0, SeekOrigin.Begin);
+                    imgStream.CopyTo(fileStream);
+                }
+                pageNumber++;
             }
-            return filePath;
+            return filePaths;
         }
 
         #region CustomerHandlers
