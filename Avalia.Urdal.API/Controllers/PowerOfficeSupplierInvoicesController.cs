@@ -107,7 +107,7 @@ namespace Avalia.Urdal.API.Controllers
             {
 
             }
-            filePath = Path.Combine(filePath, $"{voucherNo}.jpeg");
+            // filePath = Path.Combine(filePath, $"{voucherNo}.jpeg");
 
             var outputfiles = await powerOfficeServices.DownloadSupplierInoiceImage(voucherNo, filePath);
 
