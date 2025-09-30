@@ -238,6 +238,7 @@ namespace Avalia.Urdal.API.Services
 
             bool dontTriggerBackgroundActions = true;
             var customerIds = new List<int>();
+            var importedCustomers = new List<CustomerWithCustomerAddressImportedResult>();
 
             foreach (var item in customers)
             {
@@ -350,12 +351,17 @@ namespace Avalia.Urdal.API.Services
 
                         existingObj = await _customerRepository.Update(existingObj, dontTriggerBackgroundActions);
                     }
-                    //sync to integrations
-                    try
-                    {
-                        await _syncForIntegrations.On_CustomerUpdate(existingObj, dontTriggerBackgroundActions);
-                    }
-                    catch { }
+
+                    
+
+                    ////sync to integrations
+                    //try
+                    //{
+                    //    await _syncForIntegrations.On_CustomerUpdate(existingObj, dontTriggerBackgroundActions);
+                    //}
+                    //catch 
+                    //{
+                    //}
 
 
                     var _address = await _customerAddressRepository.GetSingle(x => x.Address1 == item.Address && x.PostCode == item.PostCode && x.Customer_Id == existingObj.Id);
@@ -378,6 +384,15 @@ namespace Avalia.Urdal.API.Services
                     {
                         await _customerAddressRepository.Update(_address, dontTriggerBackgroundActions);
                     }
+
+                    var importedRecord = new CustomerWithCustomerAddressImportedResult()
+                    {
+                        Customer = existingObj,
+                        CustomerAddress = _address
+                    };
+
+                    importedCustomers.Add(importedRecord);
+
                     //sync to integrations
                     try
                     {
@@ -388,6 +403,31 @@ namespace Avalia.Urdal.API.Services
                 catch (Exception ex)
                 {
                     throw new Exception(ex.Message);
+                }
+            }
+
+            //sync to integrations
+            if (importedCustomers != null && importedCustomers.Any())
+            {
+                foreach (var record in importedCustomers)
+                {
+                    try
+                    {
+                        await _syncForIntegrations.On_CustomerUpdate(record.Customer, dontTriggerBackgroundActions);
+                    }
+                    catch
+                    {
+                        //
+                    }
+
+                    try
+                    {
+                        await _syncForIntegrations.On_CustomerAddressUpdate(record.Customer, record.CustomerAddress, dontTriggerBackgroundActions);
+                    }
+                    catch 
+                    {
+                        //
+                    }
                 }
             }
 

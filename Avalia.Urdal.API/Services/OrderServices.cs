@@ -3241,6 +3241,7 @@ namespace Avalia.Urdal.API.Services
                     {
                         newObj.HasFixedPrice = projectObj.HasFixedPrice;
                         newObj.IsHourlyBased = projectObj.IsHourlyBased;
+                        newObj.PriceFromByCustomerId = newObj.CustomerId;
                         newObj = await _ordersRepository.Update(newObj);
                     }
                     // clone the earnings and discounts from project
@@ -5492,6 +5493,8 @@ namespace Avalia.Urdal.API.Services
                     var blacklistedCustomer = await checkCustomerBlackListed(obj.CustomerId);
                     if (!blacklistedCustomer)
                     {
+
+                        obj.PriceFromByCustomerId = obj.CustomerId;
                         var newObj = await _ordersRepository.Add(obj);
 
                         if (newObj.Project_Id > 0)
@@ -5501,6 +5504,7 @@ namespace Avalia.Urdal.API.Services
                             {
                                 newObj.HasFixedPrice = projectObj.HasFixedPrice;
                                 newObj.IsHourlyBased = projectObj.IsHourlyBased;
+                                newObj.PriceFromByCustomerId = newObj.CustomerId;
                                 newObj = await _ordersRepository.Update(newObj);
                             }
                             // clone the earnings and discounts from project
@@ -5831,6 +5835,7 @@ namespace Avalia.Urdal.API.Services
                                 {
                                     newObj.HasFixedPrice = projectObj.HasFixedPrice;
                                     newObj.IsHourlyBased = projectObj.IsHourlyBased;
+                                    newObj.PriceFromByCustomerId = newObj.CustomerId;
                                     newObj = await _ordersRepository.Update(newObj);
                                 }
                                 // clone the earnings and discounts from project

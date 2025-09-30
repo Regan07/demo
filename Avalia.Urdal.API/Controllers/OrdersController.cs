@@ -1244,6 +1244,7 @@ namespace Avalia.Urdal.API.Controllers
                         {
                             newObj.HasFixedPrice = projectObj.HasFixedPrice;
                             newObj.IsHourlyBased = projectObj.IsHourlyBased;
+                            newObj.PriceFromByCustomerId = newObj.CustomerId;
                             newObj = await _dBRepository.Update(newObj);
                         }
                         // clone the earnings and discounts from project

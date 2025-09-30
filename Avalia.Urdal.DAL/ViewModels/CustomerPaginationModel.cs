@@ -5,6 +5,12 @@ using System;
 
 namespace Avalia.Urdal.DAL.ViewModels
 {
+    public class CustomerWithCustomerAddressImportedResult 
+    {
+        public Customer Customer { get; set; }
+        public CustomerAddress CustomerAddress { get; set; }
+    }
+
     public class CustomerPaginationModel : Customer
     {
         public string ResponsibleName { get; set; }
