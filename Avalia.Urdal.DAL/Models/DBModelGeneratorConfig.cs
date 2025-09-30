@@ -3456,6 +3456,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string CurrencyCode { get; set; }
         public virtual int? FieldOfExpertiseId { get; set; }
         public virtual string VoucherType { get; set; }
+        public virtual string RelatedOrders { get; set; }
     }
 
     /// <summary>
@@ -6014,6 +6015,21 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the HourIntegrationReference table.
+    /// </summary>
+    [Table("HourIntegrationReference", Schema = "dbo")]
+    public partial class HourIntegrationReference
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int HourId { get; set; }
+        public virtual string PowerOfficeId { get; set; }
+        public virtual DateTime? CreatedOn { get; set; }
+        public virtual DateTime? UpdatedOn { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the InvoiceHistory table.
     /// </summary>
     [Table("InvoiceHistory", Schema = "dbo")]
@@ -6307,6 +6323,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? SyncEquipmentAsProject { get; set; }
         public virtual bool? SyncMultipleEquipments { get; set; }
         public virtual bool? SyncEQDimOnCreation { get; set; }
+        public virtual bool? SyncHours { get; set; }
     }
 
     /// <summary>
