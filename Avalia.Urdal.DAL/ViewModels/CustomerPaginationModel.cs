@@ -5,7 +5,8 @@ using System;
 
 namespace Avalia.Urdal.DAL.ViewModels
 {
-    public class CustomerWithCustomerAddressImportedResult 
+
+    public class ImportedCustomerWithAddress
     {
         public Customer Customer { get; set; }
         public CustomerAddress CustomerAddress { get; set; }

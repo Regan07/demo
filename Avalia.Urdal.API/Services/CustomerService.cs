@@ -98,19 +98,19 @@ namespace Avalia.Urdal.API.Services
 
             var newObj = await _customerRepository.Add(obj, dontTriggerBackgroundActions);
 
-            // sync to integrations
-            newObj = await _syncForIntegrations.On_CustomerCreate(newObj);
+            if (!isFromImport)
+            {
+                // sync to integrations
+                newObj = await _syncForIntegrations.On_CustomerCreate(newObj);
+                // sync to sharepoint
+                newObj = await _sharePointFolderServices.SyncCustomerFolder(newObj);
+            }
 
             // check if custoemr has type set then check and set earning and discounts
             if (newObj.Priority != null && newObj.Priority > 0)
             {
                 newObj.GlobalSettingForMarginAndDiscount = true;
                 await AddEarningAndDiscountsOfCustomerType(newObj.Id, newObj.Priority ?? 0);
-            }
-
-            if(!isFromImport)
-            {
-                newObj = await _sharePointFolderServices.SyncCustomerFolder(newObj);
             }
 
             newObj = await _customerRepository.Update(newObj, dontTriggerBackgroundActions);
@@ -236,9 +236,9 @@ namespace Avalia.Urdal.API.Services
             var allPriorites = await _customerPriortyRepository.GetAll();
             var allPrioritesList = allPriorites.ToList();
 
+            // 
             bool dontTriggerBackgroundActions = true;
-            var customerIds = new List<int>();
-            var importedCustomers = new List<CustomerWithCustomerAddressImportedResult>();
+            var importedRecords = new List<ImportedCustomerWithAddress>();
 
             foreach (var item in customers)
             {
@@ -271,9 +271,9 @@ namespace Avalia.Urdal.API.Services
                     existingObj.SecondaryResponsibleId = item.SecondaryResponsibleId;
 
                     existingObj.Agreement_Number = item.Agreement_Number;
-                    
+
                     existingObj.Industry = item.Industry;
-                    
+
                     existingObj.Phone_Dialcode = string.IsNullOrEmpty(item.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : item.Phone_Dialcode;
                     var phone = item.Phone;
                     if (string.IsNullOrEmpty(phone))
@@ -300,7 +300,7 @@ namespace Avalia.Urdal.API.Services
 
                     existingObj.Description = item.Description;
                     existingObj.Hours_Discount_Rate = item.Hours_Discount_Rate;
-                    
+
                     existingObj.IsCustomer = item.IsCustomer;
                     existingObj.IsSupplier = item.IsSupplier;
                     existingObj.IsPrivateCustomer = item.IsPrivateCustomer;
@@ -314,7 +314,7 @@ namespace Avalia.Urdal.API.Services
                     existingObj.PostCode = item.PostCode;
                     existingObj.City = item.City;
                     existingObj.Country = item.Country;
-                    
+
                     existingObj.LastServiceDate = item.LastServiceDate;
                     existingObj.NextServiceDate = item.NextServiceDate;
 
@@ -338,11 +338,11 @@ namespace Avalia.Urdal.API.Services
                     if (existingObj.IsPrivateCustomer != null && existingObj.IsPrivateCustomer == true)
                     {
                         existingObj.CustomerType = Constants.CUSTOMER_PRIVATE;
-                    } 
+                    }
 
                     if (existingObj.Id == 0)
                     {
-                        existingObj = await CreateAsync(existingObj, isFromImport: false, createBuiliding: true, dontTriggerBackgroundActions);
+                        existingObj = await CreateAsync(existingObj, isFromImport: true, createBuiliding: true, dontTriggerBackgroundActions);
                     }
                     else
                     {
@@ -351,9 +351,6 @@ namespace Avalia.Urdal.API.Services
 
                         existingObj = await _customerRepository.Update(existingObj, dontTriggerBackgroundActions);
                     }
-
-                    
-
                     ////sync to integrations
                     //try
                     //{
@@ -382,23 +379,23 @@ namespace Avalia.Urdal.API.Services
                     }
                     else
                     {
-                        await _customerAddressRepository.Update(_address, dontTriggerBackgroundActions);
+                        _address = await _customerAddressRepository.Update(_address, dontTriggerBackgroundActions);
                     }
 
-                    var importedRecord = new CustomerWithCustomerAddressImportedResult()
+                    var importedRecord = new ImportedCustomerWithAddress()
                     {
                         Customer = existingObj,
                         CustomerAddress = _address
                     };
 
-                    importedCustomers.Add(importedRecord);
-
-                    //sync to integrations
-                    try
-                    {
-                        await _syncForIntegrations.On_CustomerAddressUpdate(existingObj, _address, dontTriggerBackgroundActions);
-                    }
-                    catch { }
+                    importedRecords.Add(importedRecord);
+                    
+                    // //sync to integrations
+                    // try
+                    // {
+                    //     await _syncForIntegrations.On_CustomerAddressUpdate(existingObj, _address, dontTriggerBackgroundActions);
+                    // }
+                    // catch { }
                 }
                 catch (Exception ex)
                 {
@@ -406,33 +403,42 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
-            //sync to integrations
-            if (importedCustomers != null && importedCustomers.Any())
-            {
-                foreach (var record in importedCustomers)
-                {
-                    try
-                    {
-                        await _syncForIntegrations.On_CustomerUpdate(record.Customer, dontTriggerBackgroundActions);
-                    }
-                    catch
-                    {
-                        //
-                    }
+            await SyncCustomerFoldersAndErp(importedRecords, dontTriggerBackgroundActions);
+        }
 
-                    try
+        private async Task SyncCustomerFoldersAndErp (List<ImportedCustomerWithAddress> importedRecords, bool dontTriggerBackgroundActions)
+        {
+            if (importedRecords != null && importedRecords.Any())
+            {
+                // sync pagaintion view
+                var customerIds = importedRecords.Select(x => x.Customer.Id).ToList();
+                await Hangfire_InsertChangeLogAndRunProcedureToUpdateCustomerPaginationView(customerIds);
+                bool syncToSharepointAndErp = false;
+                if (syncToSharepointAndErp)
+                {
+                    foreach (var record in importedRecords)
                     {
-                        await _syncForIntegrations.On_CustomerAddressUpdate(record.Customer, record.CustomerAddress, dontTriggerBackgroundActions);
-                    }
-                    catch 
-                    {
-                        //
+                        try
+                        {
+                            await _sharePointFolderServices.SyncCustomerFolder(record.Customer);
+                        }
+                        catch { }
+                        try
+                        {
+                            await _syncForIntegrations.On_CustomerUpdate(record.Customer, dontTriggerBackgroundActions);
+                        }
+                        catch { }
+
+                        try
+                        {
+                            await _syncForIntegrations.On_CustomerAddressUpdate(record.Customer, record.CustomerAddress, dontTriggerBackgroundActions);
+                        }
+                        catch { }
+
                     }
                 }
+
             }
-
-
-            await Hangfire_InsertChangeLogAndRunProcedureToUpdateCustomerPaginationView(customerIds);
         }
 
         public async Task<int> GetNextCustomerNumber()
