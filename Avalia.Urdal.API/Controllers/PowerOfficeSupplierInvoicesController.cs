@@ -109,11 +109,11 @@ namespace Avalia.Urdal.API.Controllers
             }
             filePath = Path.Combine(filePath, $"{voucherNo}.jpeg");
 
-            var outputfile = await powerOfficeServices.DownloadSupplierInoiceImage(voucherNo, filePath);
+            var outputfiles = await powerOfficeServices.DownloadSupplierInoiceImage(voucherNo, filePath);
 
             InvoicePreviewModal invoicePreviewModal = new InvoicePreviewModal();
             invoicePreviewModal.Domain = domain;
-            invoicePreviewModal.FileName = !string.IsNullOrEmpty(outputfile) ? Path.GetFileName(filePath) : string.Empty;
+            invoicePreviewModal.FileNames = outputfiles.Select(f => Path.GetFileName(f)).ToList();
             return invoicePreviewModal;
         }
 
