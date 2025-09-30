@@ -218,11 +218,11 @@ namespace Avalia.Urdal.API.Controllers
         [HttpDelete("{id}")]
         public async Task<ActionResult<bool>> Delete(int id)
         {
-            var obj = await _commonManipulations.GetById(id);
-            if (obj != null)
+            var rate = await _commonManipulations.GetById(id);
+            if (rate != null)
             {
-                await checkIfCurrencyHaveBeenUsed(obj.Id);
-                return await _commonManipulations.Delete(obj);
+                await deleteExchangeRate(rate);
+                return true;
             }
             else
             {
@@ -234,13 +234,15 @@ namespace Avalia.Urdal.API.Controllers
         [Route("delete_multiple")]
         public async Task<ActionResult<bool>> DeleteMultiple(MultipleIntIds ids)
         {
-            if (ids != null && ids.ids != null)
+            if (ids != null && ids.ids != null && ids.ids.Any())
             {
-                foreach (var currencyId in ids.ids)
+                var exchageRates = await _commonManipulations.GetMultiple(x => ids.ids.Contains(x.Id));
+                foreach (var rate in exchageRates) 
                 {
-                    await checkIfCurrencyHaveBeenUsed(currencyId);
+                    await deleteExchangeRate(rate);
                 }
-                return await _commonManipulations.DeleteMultiple(x => ids.ids.Contains(x.Id));
+
+                return true;
             }
             else
             {
@@ -269,14 +271,32 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
-        private async Task<bool> checkIfCurrencyHaveBeenUsed(int currencyId)
+        private async Task<bool> deleteExchangeRate(Currency exchangeRate)
         {
-            var obj = await _productSupplierManipulations.GetMultiple(x => x.CurrencyId == currencyId);
-            if (obj.Count() > 0)
+            bool canDelete = false;
+            var exchangeRateExistsForSameCurrency = await _commonManipulations.GetSingle(x => x.CurrencyId == exchangeRate.CurrencyId && x.Id != exchangeRate.Id);
+            if (exchangeRateExistsForSameCurrency != null)
+            {
+                canDelete = true;
+            } 
+            else
+            {
+                var currencyUsedProduct = await _productSupplierManipulations.GetSingle(x => x.CurrencyId == exchangeRate.CurrencyId);
+                if (currencyUsedProduct == null)
+                {
+                    canDelete = true;
+                }
+            }
+
+            if (canDelete)
+            {
+                await _commonManipulations.Delete(exchangeRate);
+                return true;
+            } 
+            else
             {
                 throw new Exception("Currency has been used so it can't be deleted!");
             }
-            return false;
         }
 
     }
