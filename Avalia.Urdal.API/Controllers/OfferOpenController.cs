@@ -317,7 +317,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
 
                 var from = _smtpConfiguration.From;
-                var mailId = await _mailServices.SendMail(_smtpConfiguration, from, new List<string>() { userObj.Email }, null, null, subject, body, null, true);
+                var mailId = await _mailServices.SendMail(_smtpConfiguration, from, new List<string>() { userObj.Email }, null, null, subject, body, null, true, (int)ModuleIdConstants.OFFER, offer.Id);
             }
         }
 

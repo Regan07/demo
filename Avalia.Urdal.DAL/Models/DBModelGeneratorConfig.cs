@@ -1817,6 +1817,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? CurrencyDoNotRound { get; set; }
         public virtual bool? IncludeDiscountInStralfors { get; set; }
         public virtual bool? HideDescriptionInEHF { get; set; }
+        public virtual bool? SetWarehouseOrderStatusToDraftOnCreatingFromSaleOrder { get; set; }
     }
 
     /// <summary>
@@ -2945,6 +2946,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? CustomerContactId { get; set; }
         public virtual string OtherRef { get; set; }
         public virtual decimal? Vat { get; set; }
+        public virtual int? DeliveryTermId { get; set; }
     }
 
     /// <summary>
@@ -6339,6 +6341,20 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Month { get; set; }
         public virtual bool For_All { get; set; }
         public virtual int? User_Id { get; set; }
+        public virtual DateTime? UntilDate { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the MonthLock table.
+    /// </summary>
+    [Table("DayLock", Schema = "dbo")]
+    public partial class DayLock
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual DateTime? Date { get; set; }
+        public virtual bool? IsLock { get; set; }
     }
 
     /// <summary>
@@ -7815,6 +7831,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? MailStatusUpdatedAt { get; set; }
         public virtual bool? IsSentWith365 { get; set; }
         public virtual string OutlookConversationId { get; set; }
+        public virtual int? CustomerId { get; set; }
     }
 
     /// <summary>

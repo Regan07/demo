@@ -1653,6 +1653,9 @@ namespace Avalia.Urdal.API.Services
 
                     var groupedBySupplierList = allOverviews.GroupBy(x => new { x.SupplierId, x.WarehouseId });
 
+                    // Get system configuration to determine warehouse order status
+                    var systemConfig = await _systemConfigRepository.GetSingle(x => x.Id != 0);
+                    
                     foreach (var groupedBySupplier in groupedBySupplierList)
                     {
                         WarehouseOrder warehouseOrder = new WarehouseOrder();
@@ -1687,7 +1690,15 @@ namespace Avalia.Urdal.API.Services
 
                         var listOfSalesOrder = groupedBySupplier.Select(x => x.Order_Id);
 
-                        warehouseOrder.Status = Constants.ORDER_STATE_ORDERED;
+                        // Set warehouse order status based on system configuration
+                        if (systemConfig != null && systemConfig.SetWarehouseOrderStatusToDraftOnCreatingFromSaleOrder == true)
+                        {
+                            warehouseOrder.Status = Constants.ORDER_STATE_DRAFT;
+                        }
+                        else
+                        {
+                            warehouseOrder.Status = Constants.ORDER_STATE_ORDERED;
+                        }
 
                         if (listOfSalesOrder != null)
                         {
@@ -1704,7 +1715,6 @@ namespace Avalia.Urdal.API.Services
                                 warehouseOrder.SalesReference = string.Join(",", allSaleNumbers);
                             }
 
-                            var systemConfig = await _systemConfigRepository.GetSingle(x => x.Id != 0);
                             if (systemConfig != null && systemConfig.SetCustomerContactOnSupplierOrder == true)
                             {
                                 var saleOrderObj = allSalesOrders.FirstOrDefault(x => x.Id != 0);
@@ -1731,7 +1741,7 @@ namespace Avalia.Urdal.API.Services
                                 var suggestedObj = orderlines.FirstOrDefault(x => x.OrderItemId == item.Id);
                                 if (suggestedObj != null)
                                 {
-                                    qty = suggestedObj.OrderedQty?? 0;
+                                    qty = suggestedObj.OrderedQty ?? 0;
                                 }
                             }
                             warehouseOrderItem.Qty = qty;

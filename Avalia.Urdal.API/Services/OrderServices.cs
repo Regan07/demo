@@ -3239,6 +3239,7 @@ namespace Avalia.Urdal.API.Services
                     {
                         newObj.HasFixedPrice = projectObj.HasFixedPrice;
                         newObj.IsHourlyBased = projectObj.IsHourlyBased;
+                        newObj.PriceFromByCustomerId = newObj.CustomerId;
                         newObj = await _ordersRepository.Update(newObj);
                     }
                     // clone the earnings and discounts from project
@@ -5472,6 +5473,7 @@ namespace Avalia.Urdal.API.Services
                             obj.Responsible_Status = JsonConvert.SerializeObject(orderStateModel);
                         }
 
+                        obj.PriceFromByCustomerId = obj.CustomerId;
                         var newObj = await _ordersRepository.Add(obj);
 
                         if (newObj.Project_Id > 0)
@@ -5481,6 +5483,7 @@ namespace Avalia.Urdal.API.Services
                             {
                                 newObj.HasFixedPrice = projectObj.HasFixedPrice;
                                 newObj.IsHourlyBased = projectObj.IsHourlyBased;
+                                newObj.PriceFromByCustomerId = newObj.CustomerId;
                                 newObj = await _ordersRepository.Update(newObj);
                             }
                             // clone the earnings and discounts from project
@@ -5810,6 +5813,7 @@ namespace Avalia.Urdal.API.Services
                                 {
                                     newObj.HasFixedPrice = projectObj.HasFixedPrice;
                                     newObj.IsHourlyBased = projectObj.IsHourlyBased;
+                                    newObj.PriceFromByCustomerId = newObj.CustomerId;
                                     newObj = await _ordersRepository.Update(newObj);
                                 }
                                 // clone the earnings and discounts from project
@@ -6173,7 +6177,7 @@ namespace Avalia.Urdal.API.Services
 
                             body = constructOrderUpdateNotificationContent(body, newOrderObj.Id);
 
-                            var mailId = await _mailServices.SendMail(_smtpConfiguration, _smtpConfiguration.From, new List<string>() { projectLeader.Email }, null, null, subject, body, null, true);
+                            var mailId = await _mailServices.SendMail(_smtpConfiguration, _smtpConfiguration.From, new List<string>() { projectLeader.Email }, null, null, subject, body, null, true, (int)ModuleIdConstants.ORDER, newOrderObj.Id);
                         }
                     }
                 }
