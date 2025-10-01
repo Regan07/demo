@@ -41,7 +41,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
 
         Task<int> GetLastInvoiceNumber(int lastInvoiceNumberInDigitool);
 
-        Task<string> DownloadSupplierInoiceImage(long voucherNo, string filePath);
+        Task<List<string>> DownloadSupplierInoiceImage(long voucherNo, string baseFolderPath);
         Task<string> PrepareHourReportHLTFile(List<HourReportsByEmployee> hours);
         Task<string> PrepareHourReportEXCELFile(List<HourReportsByEmployee> hours);
 
