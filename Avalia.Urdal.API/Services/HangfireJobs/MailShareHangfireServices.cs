@@ -81,7 +81,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             IAdminDBRepository<SharePointCredential> sharePointCredentialRepository = new AdminDBRepository<SharePointCredential>(_configuration);
             MailServices mailServices = new MailServices(tenant, _configuration, _loggerManager, _connectionStringProvider, _backgroundActionsManager, _graphAPIConfiguration, systemUserRepository, sharePointCredentialRepository);
 
-            var mailId = await mailServices.SendMail(smtpConfiguration, fromAddress, toAddress, ccAddress, bccAddress, subject, body, attachments, true);
+            var mailId = await mailServices.SendMail(smtpConfiguration, fromAddress, toAddress, ccAddress, bccAddress, subject, body, attachments, true, ModuleId, RecordId);
 
             //log the mail sent history
             await mailHistoryTrackingServices.LogTracking(ModuleId, RecordId, fromAddress, toAddress, ccAddress, bccAddress, subject, body, mailId, mailTemplateId, null, mailSentHistoryId);
@@ -766,7 +766,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             IAdminDBRepository<SharePointCredential> sharePointCredentialRepository = new AdminDBRepository<SharePointCredential>(_configuration);
             MailServices mailServices = new MailServices(tenant, _configuration, _loggerManager, _connectionStringProvider, _backgroundActionsManager, _graphAPIConfiguration, systemUserRepository, sharePointCredentialRepository);
 
-            var mailId = await mailServices.SendMail(_smtpConfiguration, fromUser, share.To, share.Cc, share.Bcc, share.Subject, body, attachments, true);
+            var mailId = await mailServices.SendMail(_smtpConfiguration, fromUser, share.To, share.Cc, share.Bcc, share.Subject, body, attachments, true, (int)ModuleIdConstants.ORDER, getOrder.Id);
             // await addWarehouseOrderTrackingActivity(order_id, "Sent", share.To);
 
             //add history

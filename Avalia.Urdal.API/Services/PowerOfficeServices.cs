@@ -3019,6 +3019,12 @@ namespace Avalia.Urdal.API.Services
                             _logger.LogInfo($"Successfully created hour {hour.Id} in PowerOffice with ID {savedEntry.Id}");
                         }
                     }
+                    catch(GoApi.Core.ApiValidationException goEx)
+                    {
+                        var errorMsg = $"PowerOffice API error while syncing hour {hour.Id}: {goEx.Message}";
+                        _logger.LogError($"{errorMsg}, fullstack: {goEx.ToString()}");
+                        syncErrors.Add(errorMsg);
+                    }
                     catch (Exception ex)
                     {
                         var errorMsg = $"Failed to sync hour {hour.Id} to PowerOffice: {ex.Message}";

@@ -110,15 +110,17 @@ namespace Avalia.Urdal.API.Controllers
                     if (emailCandidates.Count == 0)
                     {
                         // Fallback to strict module/record filter
-                        allMailHistory = await _mailSentHistoryRepository.GetMultiple(x => x.IsSentWith365 != null && (bool)x.IsSentWith365 && x.ModuleId == moduleId && x.RecordId == recordId);
+                        allMailHistory = await _mailSentHistoryRepository.GetMultiple(x => x.IsSentWith365 != null && (bool)x.IsSentWith365
+                                        && ((x.ModuleId == moduleId && x.RecordId == recordId) || x.CustomerId == recordId));
                     }
                     else if (emailCandidates.Count == 1)
                     {
                         var e1 = emailCandidates[0];
                         var e1Quoted = "\"" + e1 + "\""; // match JSON array element: ["e1",...]
                         allMailHistory = await _mailSentHistoryRepository.GetMultiple(x => x.IsSentWith365 != null && (bool)x.IsSentWith365 &&
-                            (x.ModuleId == moduleId && x.RecordId == recordId) ||
+                            ((x.ModuleId == moduleId && x.RecordId == recordId) || x.CustomerId == recordId ||
                             (x.To != null && (x.To == e1 || x.To.Contains(e1Quoted)))
+                            )
                         );
                     }
                     else
@@ -128,7 +130,7 @@ namespace Avalia.Urdal.API.Controllers
                         var e1Quoted = "\"" + e1 + "\"";
                         var e2Quoted = "\"" + e2 + "\"";
                         allMailHistory = await _mailSentHistoryRepository.GetMultiple(x => x.IsSentWith365 != null && (bool)x.IsSentWith365 &&
-                           ( (x.ModuleId == moduleId && x.RecordId == recordId) ||
+                           ( (x.ModuleId == moduleId && x.RecordId == recordId) || x.CustomerId == recordId ||
                             (x.To != null && (x.To == e1 || x.To.Contains(e1Quoted) || x.To == e2 || x.To.Contains(e2Quoted))))
                         );
                     }
@@ -136,7 +138,8 @@ namespace Avalia.Urdal.API.Controllers
                 else
                 {
                     // Default behavior for non-customer modules
-                    allMailHistory = await _mailSentHistoryRepository.GetMultiple(x => x.IsSentWith365 != null && (bool)x.IsSentWith365 && x.ModuleId == moduleId && x.RecordId == recordId);
+                    allMailHistory = await _mailSentHistoryRepository.GetMultiple(x => x.IsSentWith365 != null && (bool)x.IsSentWith365
+                                                            && x.ModuleId == moduleId && x.RecordId == recordId);
                 }
 
                 // Apply sorting
@@ -429,9 +432,9 @@ namespace Avalia.Urdal.API.Controllers
                     body,
                     attachments,
                     request.SendWithSmtpApi,
-                    request.SendWithSmtp,
                     moduleId,
                     recordId,
+                    request.SendWithSmtp,
                     request.SentBy
                 );
 
