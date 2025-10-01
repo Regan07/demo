@@ -423,7 +423,7 @@ namespace Avalia.Urdal.API.Services
                 StralforsPostalAddress asppa = new StralforsPostalAddress();
                 asppa.StreetName = !string.IsNullOrEmpty(commonSetting.StreetName) ? commonSetting.StreetName.Trim() : "NA";
                 asppa.CityName = !string.IsNullOrEmpty(commonSetting.CityName) ? commonSetting.CityName.Trim() : "NA";
-                asppa.PostalZone = !string.IsNullOrEmpty(commonSetting.PostalZone) ? commonSetting.PostalZone.Trim() : null;
+                asppa.PostalZone = !string.IsNullOrEmpty(commonSetting.PostalZone) ? commonSetting.PostalZone.Trim() : "0";
                 asppa.Country = new StralforsCountry() { IdentificationCode = "NO" };
 
                 StralforsPartyTaxScheme asppts = new StralforsPartyTaxScheme();
@@ -479,7 +479,7 @@ namespace Avalia.Urdal.API.Services
                     StralforsPostalAddress acppa = new StralforsPostalAddress();
                     acppa.StreetName = !string.IsNullOrEmpty(customerAddress.Address1) ? customerAddress.Address1.Trim() : "NA";
                     acppa.CityName = !string.IsNullOrEmpty(customerAddress.City) ? customerAddress.City.Trim() : "NA";
-                    acppa.PostalZone = !string.IsNullOrEmpty(customerAddress.PostCode) ? customerAddress.PostCode.Trim() : null;
+                    acppa.PostalZone = !string.IsNullOrEmpty(customerAddress.PostCode) ? customerAddress.PostCode.Trim() : "0";
                     acppa.Country = new StralforsCountry() { IdentificationCode = "NO" };
 
                     StralforsContact acppc = new StralforsContact();
@@ -512,7 +512,7 @@ namespace Avalia.Urdal.API.Services
                     StralforsPostalAddress acppa = new StralforsPostalAddress();
                     acppa.StreetName = !string.IsNullOrEmpty(customer.Address) ? customer.Address.Trim() : "NA";
                     acppa.CityName = !string.IsNullOrEmpty(customer.City) ? customer.City.Trim() : "NA";
-                    acppa.PostalZone = !string.IsNullOrEmpty(customer.PostCode) ? customer.PostCode.Trim() : null;
+                    acppa.PostalZone = !string.IsNullOrEmpty(customer.PostCode) ? customer.PostCode.Trim() : "0";
                     acppa.Country = new StralforsCountry() { IdentificationCode = "NO" };
 
                     StralforsPartyTaxScheme acppts = new StralforsPartyTaxScheme();
@@ -766,7 +766,7 @@ namespace Avalia.Urdal.API.Services
                     line.Item = new StralforsItem()
                     {
                         Description = (!string.IsNullOrEmpty(invoiceItem.Comments) && !string.IsNullOrWhiteSpace(invoiceItem.Comments)) ? invoiceItem.Comments.Trim() : null,
-                        Name = invoiceItem.ProductDescription.Trim(),
+                        Name = (!string.IsNullOrEmpty(invoiceItem.ProductDescription) && !string.IsNullOrWhiteSpace(invoiceItem.ProductDescription)) ? invoiceItem.ProductDescription.Trim() : "NA",
                         SellersItemIdentification = new StralforsSellersItemIdentification() { id = !string.IsNullOrEmpty(invoiceItem.Number) ? invoiceItem.Number.Trim() : "NA" },
                         ClassifiedTaxCategory = new StralforsClassifiedTaxCategory()
                         {

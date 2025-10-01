@@ -1829,6 +1829,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IncludeDiscountInStralfors { get; set; }
         public virtual bool? HideDescriptionInEHF { get; set; }
         public virtual bool? ShowSendSMSToAllPhoneField { get; set; }
+        public virtual bool? SetWarehouseOrderStatusToDraftOnCreatingFromSaleOrder { get; set; }
     }
 
     /// <summary>
@@ -2957,6 +2958,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? CustomerContactId { get; set; }
         public virtual string OtherRef { get; set; }
         public virtual decimal? Vat { get; set; }
+        public virtual int? DeliveryTermId { get; set; }
     }
 
     /// <summary>
@@ -7848,6 +7850,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? MailStatusUpdatedAt { get; set; }
         public virtual bool? IsSentWith365 { get; set; }
         public virtual string OutlookConversationId { get; set; }
+        public virtual int? CustomerId { get; set; }
     }
 
     /// <summary>

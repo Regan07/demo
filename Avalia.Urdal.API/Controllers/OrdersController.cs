@@ -2403,7 +2403,8 @@ namespace Avalia.Urdal.API.Controllers
 
             string body = string.Empty;
             string subject = $"{_configuration["SystemName"]} Ordrerapport";
-            var mailId = _mailServices.SendMail(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, subject, body, attachments, true);
+            var mailId = _mailServices.SendMail(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, subject, body, 
+                                                    attachments, true, (int)ModuleIdConstants.ORDER, shareReportModel.Order_Id ?? 0);
 
             ////add history
             //string receipents = shareReportModel.To != null ? JsonConvert.SerializeObject(shareReportModel.To) : null;
@@ -2836,7 +2837,7 @@ namespace Avalia.Urdal.API.Controllers
                     fromUser = smtpConfiguration.From;
                 }
 
-                string mailId = await _mailServices.SendMail(smtpConfiguration, fromUser, model.To, null, null, subject, bodyContent, attachments, true);
+                string mailId = await _mailServices.SendMail(smtpConfiguration, fromUser, model.To, null, null, subject, bodyContent, attachments, true, (int)ModuleIdConstants.ORDER, obj.Id);
 
                 // obj.Status = Constants.CUSTOMER_OFFER_STATUS_SENT;
 
@@ -3172,7 +3173,7 @@ namespace Avalia.Urdal.API.Controllers
                             currentAttachments.AddRange(attachments);
                         }
 
-                        await mailServices.SendMail(_smtpConfiguration, fromUser, share.To, share.Cc, share.Bcc, share.Subject, body, currentAttachments);
+                        await mailServices.SendMail(_smtpConfiguration, fromUser, share.To, share.Cc, share.Bcc, share.Subject, body, currentAttachments, false, (int)ModuleIdConstants.ORDER, order_id);
                     }
                 }
             }

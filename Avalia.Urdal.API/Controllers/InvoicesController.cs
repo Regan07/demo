@@ -1447,7 +1447,7 @@ namespace Avalia.Urdal.API.Controllers
                     bodyContent = bodyContent.Replace("{{system_email}}", systemEmail);
                     bodyContent = bodyContent.Replace("{{system_name}}", systemName);
 
-                    var mailId = await mailServices.SendMail(_smtpConfiguration, fromAddress, share.To, share.Cc, share.Bcc, share.Subject, bodyContent, new List<AttachmentModel>() { }, true);
+                    var mailId = await mailServices.SendMail(_smtpConfiguration, fromAddress, share.To, share.Cc, share.Bcc, share.Subject, bodyContent, new List<AttachmentModel>() { }, true, (int)ModuleIdConstants.INVOICE, invoiceObj.Id);
 
                     //log the mail sent history
                     await mailHistoryTrackingServices.LogTracking((int)ModuleIdConstants.INVOICE, invoiceObj.Id, fromAddress, share.To, share.Cc, share.Bcc, share.Subject, getBody, mailId, 0);
@@ -1457,7 +1457,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
                 else
                 {
-                    var mailId = await mailServices.SendMail(_smtpConfiguration, fromAddress, share.To, share.Cc, share.Bcc, share.Subject, getBody, attachments, true);
+                    var mailId = await mailServices.SendMail(_smtpConfiguration, fromAddress, share.To, share.Cc, share.Bcc, share.Subject, getBody, attachments, true, (int)ModuleIdConstants.INVOICE, invoiceObj.Id);
 
                     await _invoiceServices.AddInvoiceSendActivity(invoiceObj, actionType, share.Subject, share.To, Path.GetFileName(filePath), mailId);
 

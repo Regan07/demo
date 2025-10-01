@@ -21,16 +21,37 @@ namespace Avalia.Urdal.API.Services
         private readonly IAdminDBRepository<SystemUser> _systemUsersRepository;
         private readonly IMailGraphServices _mailGraphServices;
         private readonly IDBRepository<MailSentHistory> _mailSentHistoryRepository;
-        
+        private readonly IDBRepository<Order> _orderRepository;
+        private readonly IDBRepository<Invoice> _invoiceRepository;
+        private readonly IDBRepository<Equipment> _equipmentRepository;
+        private readonly IDBRepository<Project> _projectRepository;
+        private readonly IDBRepository<DAL.Models.Contact> _contactRepository;
+        private readonly IDBRepository<Offer> _offerRepository;
+        private readonly IDBRepository<ServiceContract> _serviceContractRepository;
+
         public MailServices(IAdminDBRepository<SystemUser> systemUsersRepository,
             IMailGraphServices mailGraphServices,
-            IDBRepository<MailSentHistory> mailSentHistoryRepository) 
+            IDBRepository<MailSentHistory> mailSentHistoryRepository,
+            IDBRepository<Order> orderRepository,
+            IDBRepository<Invoice> invoiceRepository,
+            IDBRepository<Equipment> equipmentRepository,
+            IDBRepository<Project> projectRepository,
+            IDBRepository<DAL.Models.Contact> contactRepository,
+            IDBRepository<Offer> offerRepository,
+            IDBRepository<ServiceContract> serviceContractRepository)
         {
             _systemUsersRepository = systemUsersRepository;
             _mailGraphServices = mailGraphServices;
             _mailSentHistoryRepository = mailSentHistoryRepository;
+            _orderRepository = orderRepository;
+            _invoiceRepository = invoiceRepository;
+            _equipmentRepository = equipmentRepository;
+            _projectRepository = projectRepository;
+            _contactRepository = contactRepository;
+            _offerRepository = offerRepository;
+            _serviceContractRepository = serviceContractRepository;
         }
-        
+
         public MailServices(Tenant tenantObj, IConfiguration configuration, ILoggerManager loggerManager,
             IConnectionStringProvider connectionStringProvider,
             IDBBackgroundActionsManager backgroundActionsManager,
@@ -41,10 +62,17 @@ namespace Avalia.Urdal.API.Services
             _systemUsersRepository = systemUsersRepository;
             _mailGraphServices = new MailGraphServices(tenantObj, configuration, loggerManager, connectionStringProvider, backgroundActionsManager, graphAPIConfiguration, sharePointCredentialsRepository);
             _mailSentHistoryRepository = new DBRepository<MailSentHistory>(configuration, backgroundActionsManager, connectionStringProvider, tenantObj);
+            _orderRepository = new DBRepository<Order>(configuration, backgroundActionsManager, connectionStringProvider, tenantObj);
+            _invoiceRepository = new DBRepository<Invoice>(configuration, backgroundActionsManager, connectionStringProvider, tenantObj);
+            _equipmentRepository = new DBRepository<Equipment>(configuration, backgroundActionsManager, connectionStringProvider, tenantObj);
+            _projectRepository = new DBRepository<Project>(configuration, backgroundActionsManager, connectionStringProvider, tenantObj);
+            _contactRepository = new DBRepository<DAL.Models.Contact>(configuration, backgroundActionsManager, connectionStringProvider, tenantObj);
+            _offerRepository = new DBRepository<Offer>(configuration, backgroundActionsManager, connectionStringProvider, tenantObj);
+            _serviceContractRepository = new DBRepository<ServiceContract>(configuration, backgroundActionsManager, connectionStringProvider, tenantObj);
         }
 
         public async Task<string> SendMail(ISmtpConfiguration smtpConfig, string From, List<string> To, List<string> Cc, List<string> Bcc, string subject, string body,
-                List<AttachmentModel> attachments, bool sendWithSmtpApi = false, bool sendWithSmtp = false, int moduleId = 0, int recordId = 0, int sentBy = 0)
+                List<AttachmentModel> attachments, bool sendWithSmtpApi = false, int moduleId = 0, int recordId = 0, bool sendWithSmtp = false, int sentBy = 0)
         {
             if (string.IsNullOrEmpty(From))
             {
@@ -107,7 +135,8 @@ namespace Avalia.Urdal.API.Services
                     Smtp2GoMessage = null,
                     MailStatusUpdatedAt = DateTime.Now,
                     IsSentWith365 = true, // Mark as sent via Office 365
-                    OutlookConversationId = sentMessage.ConversationId // Store Outlook conversation ID for tracking
+                    OutlookConversationId = sentMessage.ConversationId, // Store Outlook conversation ID for tracking
+                    CustomerId = await GetCustomerIdFromModuleRecord(moduleId, recordId) // Store Customer ID for tracking
                 };
 
                 await _mailSentHistoryRepository.Add(mailHistoryRecord);
@@ -126,5 +155,54 @@ namespace Avalia.Urdal.API.Services
                 return null;
             }
         }
+        
+        private async Task<int?> GetCustomerIdFromModuleRecord(int moduleId, int recordId)
+        {
+            try
+            {
+                switch (moduleId)
+                {
+                    case (int)ModuleIdConstants.CUSTOMER:
+                        return recordId; // Record ID is the customer ID
+                        
+                    case (int)ModuleIdConstants.CONTACT:
+                        var contact = await _contactRepository.GetById(recordId);
+                        return contact?.Customer_Id;
+                        
+                    case (int)ModuleIdConstants.ORDER:
+                        var order = await _orderRepository.GetById(recordId);
+                        return order?.CustomerId;
+                        
+                    case (int)ModuleIdConstants.OFFER:
+                        var offer = await _offerRepository.GetById(recordId);
+                        return offer?.Customer_Id;
+                        
+                    case (int)ModuleIdConstants.INVOICE:
+                        var invoice = await _invoiceRepository.GetById(recordId);
+                        return invoice?.Customer_Id;
+                        
+                    case (int)ModuleIdConstants.EQUIPMENT:
+                        var equipment = await _equipmentRepository.GetById(recordId);
+                        return equipment?.Customer_Id;
+                        
+                    case (int)ModuleIdConstants.PROJECT:
+                        var project = await _projectRepository.GetById(recordId);
+                        return project?.Customer_Id;
+                        
+                    case (int)ModuleIdConstants.SERVICECONTRACT:
+                        var serviceContract = await _serviceContractRepository.GetById(recordId);
+                        return serviceContract?.CustomerId;
+                        
+                    default:
+                        return null; // No customer association for this module type
+                }
+            }
+            catch (Exception)
+            {
+                // Log the exception if needed, but don't fail the mail sending process
+                return null;
+            }
+        }
+
     }
 }
