@@ -19,6 +19,7 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Avalia.Urdal.DTO;
+using AutoMapper;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -32,13 +33,16 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<TripletexSupplierInvoice> _commonManipulations;
         private readonly IDBRepository<OrderOverview> _orderOverviewRepository;
         private readonly IConfiguration _configuration;
+        private readonly IMapper _mapper;
         public TripletexSupplierInvoiceController(IDBRepository<TripletexSupplierInvoice> commonManipulations,
             IDBRepository<OrderOverview> orderOverviewRepository,
-            IConfiguration configuration)
+            IConfiguration configuration,
+            IMapper mapper)
         {
             _configuration = configuration;
             _commonManipulations = commonManipulations;
             _orderOverviewRepository = orderOverviewRepository;
+            _mapper = mapper;
         }
 
         [HttpGet]
@@ -239,7 +243,7 @@ namespace Avalia.Urdal.API.Controllers
                         {
                             invoice.ProjectName = projectObj.Name;
                             invoice.ProjectNumber = string.IsNullOrEmpty(invoice.ProjectNumber) ? projectObj.Number.ToString() : invoice.ProjectNumber;
-                            invoice.Orders = allProjectOrders;
+                            invoice.Orders = _mapper.Map<List<DTO_OrderSimplifiedModelWithName>>(allProjectOrders);
                             invoice.SupplierName = allCustomers.FirstOrDefault(x => x.Id == invoice.SupplierId)?.Name;
                         }
                     }
@@ -273,7 +277,7 @@ namespace Avalia.Urdal.API.Controllers
                         {
                             invoice.ProjectName = projectObj.Name;
                             invoice.ProjectNumber = string.IsNullOrEmpty(invoice.ProjectNumber) ? projectObj.Number.ToString() : invoice.ProjectNumber;
-                            invoice.Orders = allProjectOrders.ToList();
+                            invoice.Orders = _mapper.Map<List<DTO_OrderSimplifiedModelWithName>>(allProjectOrders);
                             invoice.SupplierName = allCustomers.FirstOrDefault(x => x.Id == invoice.SupplierId)?.Name;
                         }
                     }
@@ -309,7 +313,7 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         invoice.ProjectName = projectObj.Name;
                         invoice.ProjectNumber = string.IsNullOrEmpty(invoice.ProjectNumber) ? projectObj.Number.ToString() : invoice.ProjectNumber;
-                        invoice.Orders = new List<Order> { orderObj };
+                        invoice.Orders = _mapper.Map<List<DTO_OrderSimplifiedModelWithName>>(new List<Order> { orderObj });
                         invoice.SupplierName = allCustomers.FirstOrDefault(x => x.Id == invoice.SupplierId)?.Name;
                     }
                 }
