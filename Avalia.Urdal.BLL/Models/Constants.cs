@@ -524,6 +524,7 @@ namespace Avalia.Urdal.BLL.Models
         public const int BOOKING_STATUS_CLOSED = 2;
 
         // offer constants
+        public const string ORDER_ORDER_NOTIFICATION = "order_order_notification";
         public const string OFFER_OFFER_NOTIFICATION = "offer_offer_notification";
 
         // expense constants
