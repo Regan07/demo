@@ -2717,7 +2717,7 @@ namespace Avalia.Urdal.API.Services
                         await _mailServices.SendMail(_smtpConfiguration, _smtpConfiguration.From, mailAddress,
                             null, null,
                             "Hi Hei. Nytt produkt forespørsel er blitt sendt til lager.",
-                            "Hi Hei. Nytt produkt forespørsel er blitt sendt til lager.", null);
+                            "Hi Hei. Nytt produkt forespørsel er blitt sendt til lager.", null, false, (int)ModuleIdConstants.WAREHOUSE_ORDER, order.Id);
                         order.RequestSent = true;
                         await _orderManipulations.Update(order, new Dictionary<string, object>());
                     }

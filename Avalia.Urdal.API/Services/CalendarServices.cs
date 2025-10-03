@@ -233,7 +233,7 @@ namespace Avalia.Urdal.API.Services
         private async Task SendMail(AppointmentNotificationView notificationView)
         {
             var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
-            await _mailServices.SendMail(_smtpConfiguration, _smtpConfiguration.From, notificationView.Attendees, null, null, notificationView.Subject, notificationView.Body, null);
+            await _mailServices.SendMail(_smtpConfiguration, _smtpConfiguration.From, notificationView.Attendees, null, null, notificationView.Subject, notificationView.Body, null, false, (int)ModuleIdConstants.APPOINTMENT, notificationView.Appointment.Id);
         }
 
         private async Task<AppointmentNotificationView> SmsForAppointment(Appointment appointment, string action)
