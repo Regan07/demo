@@ -2504,6 +2504,19 @@ namespace Avalia.Urdal.API.Services
                     existingObj.Created_On = DateTime.Now;
                     existingObj.Updated_By = userId;
                     existingObj.Updated_On = DateTime.Now;
+
+                    // Set PriceFromByCustomerId based on customer hierarchy
+                    // If InvoiceTo is set and different from customer, use InvoiceTo for pricing
+                    // Otherwise use the main customer
+                    if (existingObj.InvoiceTo > 0 && existingObj.InvoiceTo != existingObj.CustomerId)
+                    {
+                        existingObj.PriceFromByCustomerId = existingObj.InvoiceTo;
+                    }
+                    else if (existingObj.CustomerId > 0)
+                    {
+                        existingObj.PriceFromByCustomerId = existingObj.CustomerId;
+                    }
+
                     var newOrder = await _ordersRepository.Add(existingObj, dontTriggerBackgroundActions);
                     orderIds.Add(newOrder.Id);
 
@@ -4576,6 +4589,19 @@ namespace Avalia.Urdal.API.Services
                 Order newOrder = null;
                 if (destOrder == null)
                 {
+                    // Ensure PriceFromByCustomerId is set correctly when copying
+                    if (item.PriceFromByCustomerId == null || item.PriceFromByCustomerId == 0)
+                    {
+                        if (item.InvoiceTo > 0 && item.InvoiceTo != item.CustomerId)
+                        {
+                            item.PriceFromByCustomerId = item.InvoiceTo;
+                        }
+                        else if (item.CustomerId > 0)
+                        {
+                            item.PriceFromByCustomerId = item.CustomerId;
+                        }
+                    }
+
                     newOrder = await _ordersRepository.Add(item);
 
                     await AddHistory(newOrder, $"Copied from order {currentOrder.Number}");
