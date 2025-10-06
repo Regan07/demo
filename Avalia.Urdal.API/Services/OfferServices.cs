@@ -698,6 +698,11 @@ namespace Avalia.Urdal.API.Services
             {
                 order.InvoiceCurrencyId = nokCurrency.Id;
             }
+            if (order.CustomerId > 0)
+            {
+                order.PriceFromByCustomerId = order.CustomerId;
+            }
+
             var blacklistedCustomer = await checkCustomerBlackListed(order.CustomerId);
             if (blacklistedCustomer)
             {
