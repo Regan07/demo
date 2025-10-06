@@ -360,7 +360,7 @@ namespace Avalia.Urdal.API.Services
                     //{
                     //}
 
-                    customerIds.Add(existingObj.Id);
+                    // customerIds.Add(existingObj.Id);
                     var _address = await _customerAddressRepository.GetSingle(x => x.Address1 == item.Address && x.PostCode == item.PostCode && x.Customer_Id == existingObj.Id);
 
                     _address ??= new CustomerAddress();
