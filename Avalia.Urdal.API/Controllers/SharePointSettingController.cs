@@ -81,10 +81,8 @@ namespace Avalia.Urdal.API.Controllers
             SharePointSetting sharePointSetting)
         {
             var obj = await _dBRepository.GetSingle(x => x.Id != 0);
-            if (obj == null)
-            {
-                obj = new SharePointSetting();
-            }
+            
+            if (obj == null) obj = new SharePointSetting();
 
             obj.UpdatedBy = authServices.GetUserId();
             obj.UpdatedOn = DateTime.Now;

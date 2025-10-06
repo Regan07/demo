@@ -229,6 +229,8 @@ namespace Avalia.Urdal.API
             services.AddAutoMapper(typeof(AutoMapping));
 
             services.AddSingleton<ILoggerManager, LoggerManager>();
+            services.AddSingleton<Avalia.Urdal.API.Services.Interfaces.ITraceStore, Avalia.Urdal.API.Services.FileTraceStore>();
+            services.AddSingleton<Avalia.Urdal.API.Services.Interfaces.IProjectDocsStore, Avalia.Urdal.API.Services.ProjectDocsStore>();
             services.AddSingleton<IAuthServices, AuthServices>();
             services.AddSingleton<ITenantProvider, TenantProvider>();
 
@@ -257,6 +259,7 @@ namespace Avalia.Urdal.API
             services.AddSingleton<ICookieConfiguration>(Configuration.GetSection("CookieConfiguration").Get<CookieConfiguration>());
             services.AddSingleton<IMicrosoftIMAPConfig>(Configuration.GetSection("MicrosoftIMAPConfig").Get<MicrosoftIMAPConfig>());
             services.Configure<ApiAuthenticationConfig>(Configuration.GetSection("ApiAuthentication"));
+            services.AddScoped<StaticTokenAuthFilter>();
 
 
             services.AddScoped<IConnectionStringProvider, ConnectionStringProvider>();
@@ -402,7 +405,7 @@ namespace Avalia.Urdal.API
 
             // Register the recurring jobs (defaulted to 'low' queue)
             var lowQueueOptions = new RecurringJobOptions { QueueName = "low" };
-            RecurringJob.AddOrUpdate<RecurringJobServices>("Renew_AllTenants_BoligmappaToken", x => x.RenewAllTenantBoligmappaTokensUsingHangfire(), "0 */6 * * *", lowQueueOptions); // every 6 hours
+            // RecurringJob.AddOrUpdate<RecurringJobServices>("Renew_AllTenants_BoligmappaToken", x => x.RenewAllTenantBoligmappaTokensUsingHangfire(), "0 */6 * * *", lowQueueOptions); // every 6 hours
             RecurringJob.AddOrUpdate<RecurringJobServices>("Renew_AllTenants_UniMicroToken", x => x.RenewAllTenantUniMicroTokensUsingHangfire(), "0 */6 * * *", lowQueueOptions); // every 6 hours
             RecurringJob.AddOrUpdate<RecurringJobServices>("Renew_AllTenants_SharepointSystemToken", x => x.RenewAllTenantSystemSharepointTokensUsingHangfire(), "*/45 * * * *", lowQueueOptions); // every 45 minutes
             
@@ -419,9 +422,9 @@ namespace Avalia.Urdal.API
 
             RecurringJob.AddOrUpdate<RecurringJobServices>("Upload_Visma_signed_pdf_to_dms", x => x.UploadVismaSignedDocumentsToDms(), "0 3 * * *", lowQueueOptions); // daily at 3:00 AM
 
-            RecurringJob.AddOrUpdate<RecurringJobServices>("UpdateUnInvoicedRowsCountOnAllOrders", x => x.UpdateUnInvoicedRowsCountOnAllOrders(), "0 0 * * *", lowQueueOptions); // daily at 12:00 AM
             RecurringJob.AddOrUpdate<RecurringJobServices>("UpdateWrepOrderTotals", x => x.UpdateWrepOrderTotals(1), "30 0 * * *", lowQueueOptions); // daily at 12:30 AM
             RecurringJob.AddOrUpdate<RecurringJobServices>("CloseAllOpenTimerForAllTenants", x => x.CloseAllOpenTimerForAllTenants(), "0 0 * * *", lowQueueOptions); // daily at 12:00 AM
+            RecurringJob.AddOrUpdate<RecurringJobServices>("AutoUpdateCurrencies", x => x.AutoUpdateCurrencies(), "0 0 * * *", lowQueueOptions); // run a job at midnight (12:00 AM) every day // using serviceworker
 
             app.UseEndpoints(endpoints =>
             {

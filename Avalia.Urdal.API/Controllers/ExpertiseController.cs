@@ -39,6 +39,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<ExpertiseType> _expertiseTypeRepository;
         private readonly IDBRepository<ExpertiseSubtype> _expertiseSubtypeRepository;
         private readonly IDBRepository<User> _userRepository;
+        private readonly IDBRepository<Department> _departmentRepository;
         private readonly IDBRepository<Translation> _translationRepository;
         private readonly IModuleFolderServices _sharePointFolderServices;
         private readonly IDocumentManagementServices _documentManagementServices;
@@ -51,6 +52,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<ExpertiseType> expertiseTypeRepository,
             IDBRepository<ExpertiseSubtype> expertiseSubtypeRepository,
             IDBRepository<User> userRepository,
+            IDBRepository<Department> departmentRepository,
             IDBRepository<Translation> translationRepository,
             IDBProcedureRepository dBProcedureRepository,
             IModuleFolderServices sharePointFolderServices,
@@ -68,6 +70,7 @@ namespace Avalia.Urdal.API.Controllers
             _expertiseTypeRepository = expertiseTypeRepository;
             _expertiseSubtypeRepository = expertiseSubtypeRepository;
             _userRepository = userRepository;
+            _departmentRepository = departmentRepository;
             _authServices = authServices;
             _configuration = configuration;
             _hostingEnvironment = hostingEnvironment;
@@ -417,6 +420,7 @@ namespace Avalia.Urdal.API.Controllers
         private async Task<string> GeneratePdfReportAsync(int id)
         {
             var user = await _userRepository.GetById(id);
+            var department = await _departmentRepository.GetById(user.Employee_DepartmentId ?? 0);
 
             var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
             if (systemConfig == null)
@@ -480,10 +484,10 @@ namespace Avalia.Urdal.API.Controllers
                         }
 
                         expertiseString += "<tr>";
-                        expertiseString += "<td>- " + title + "</td>";
-                        expertiseString += "<td>" + (item.Achieved != null ? item.Achieved.Value.ToString("dd.MM.yyyy") : "") + "</td>";
-                        expertiseString += "<td>" + item.IssuedBy + "</td>";
-                        expertiseString += "<td>" + (item.Expires != null ? item.Expires.Value.ToString("dd.MM.yyyy") : "") + "</td>";
+                        expertiseString += "<td width='40%' class='expertise-td'>- " + title + "</td>";
+                        expertiseString += "<td width='15%' class='expertise-td'>" + (item.Achieved != null ? item.Achieved.Value.ToString("dd.MM.yyyy") : "") + "</td>";
+                        expertiseString += "<td width='30%' class='expertise-td'>" + item.IssuedBy + "</td>";
+                        expertiseString += "<td width='15%' class='expertise-td'>" + (item.Expires != null ? item.Expires.Value.ToString("dd.MM.yyyy") : "") + "</td>";
                         expertiseString += "</tr>";
                     }
 
@@ -495,6 +499,13 @@ namespace Avalia.Urdal.API.Controllers
 
                 contentString = contentString.Replace("{{user_name}}", user.Name);
                 contentString = contentString.Replace("{{user_birthdate}}", user.Date_Of_Birth != null ? user.Date_Of_Birth.Value.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture) : "");
+
+                string departmentName = string.Empty;
+                if (department != null)
+                {
+                    departmentName = department.Name;
+                }
+                contentString = contentString.Replace("{{user_department}}", departmentName);
 
                 string userImage = string.Empty;
                 if (!string.IsNullOrEmpty(user.ImageUrl))

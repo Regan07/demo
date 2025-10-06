@@ -218,17 +218,13 @@ namespace Avalia.Urdal.BLL.Models
         public static List<string> SuperAdmins = new List<string>() {
                                                             "ruban@processdrive.com",
                                                             "subash@processdrive.com",
-                                                            "sumaiya@processdrive.com",
                                                             "moses@processdrive.com",
                                                             "kent@avalia.no",
                                                             "ruban@avalia.no",
                                                             "vitali@avalia.no",
                                                             "timothy@avalia.no",
-                                                            "komathi@processdrive.com",
-                                                            "pavithra@processdrive.com",
                                                             "aevin.rabago@gmail.com",
-                                                            "gopinath@processdrive.com",
-                                                            "pavankalyan.m@processdrive.com"
+                                                            "systemuser@avalia.no"
                                                 };
 
         public const int INVALID_TOKEN_STATUS_CODE = 410;
@@ -264,10 +260,13 @@ namespace Avalia.Urdal.BLL.Models
         public const string CCSHEET_TYPE_PER_PRODUCT_GROUP = "per_product_group";
 
         // public const string CURRENCY_NOK = "NOK";
+        public const string PRODUCT_UPDATE_BY_IMPORT = "by_import";
+        public const string PRODUCT_UPDATE_BY_DIRECT_UPDATE = "by_direct_update";
 
-        public const string PRODUCT_PRICE_IMPORT_BY_MASS_ADJUSTMENT = "by_mass_adjust";
+        //
         public const string PRODUCT_PRICE_IMPORT_BY_IMPORT = "by_import";
         public const string PRODUCT_PRICE_IMPORT_BY_DIRECT_UPDATE = "by_direct_update";
+        public const string PRODUCT_PRICE_IMPORT_BY_MASS_ADJUSTMENT = "by_mass_adjust";
         public const string PRODUCT_PRICE_IMPORT_BY_GROSSMARGIN_UPDATE = "by_gross_margin";
 
         public const string ORDER_STATE_DRAFT = "draft";
@@ -376,6 +375,12 @@ namespace Avalia.Urdal.BLL.Models
         public const string RENTAL_PRICE_PERIOD_DAY = "day";
         public const string RENTAL_PRICE_PERIOD_WEEK = "week";
         public const string RENTAL_PRICE_PERIOD_MONTH = "month";
+
+        // Skip Weekends dropdown options
+        public const int SKIP_WEEKENDS_NONE = 0;
+        public const int SKIP_WEEKENDS_WEEKENDS = 1;
+        public const int SKIP_WEEKENDS_SATURDAY = 2;
+        public const int SKIP_WEEKENDS_SUNDAY = 3;
 
         public static List<string> DEFAULT_LANGUAGES = new List<string> { "en", "no" };
         public const string STANDARD_FOOTER = "standard_footer";
@@ -488,6 +493,12 @@ namespace Avalia.Urdal.BLL.Models
         public const string CUSTOMER_CREATED = "customer_created";
         public const string CUSTOMER_UPDATED = "customer_updated";
 
+        // Customer history types
+        public const string PRODUCT_CREATED = "product_created";
+        public const string PRODUCT_UPDATED = "product_updated";
+        public const string PRODUCT_CREATED_FROM_EXCEL_IMPORT = "product_created_from_excel_import";
+        public const string PRODUCT_UPDATED_FROM_EXCEL_IMPORT = "product_updated_from_excel_import";
+
         // Appointment Recurrent type
         public const string THIS_EVENT_ONLY = "this_event_only";
         public const string UPCOMING_EVENTS = "upcoming_events";
@@ -508,6 +519,9 @@ namespace Avalia.Urdal.BLL.Models
         public const int BOOKING_STATUS_OPEN = 1;
         public const int BOOKING_STATUS_CANCELLED = 3;
         public const int BOOKING_STATUS_CLOSED = 2;
+
+        // offer constants
+        public const string OFFER_OFFER_NOTIFICATION = "offer_offer_notification";
 
         // expense constants
         public const string EXPENSE_SENDPDF_NOTIFICATION = "expense_sendpdf_email";
@@ -546,6 +560,10 @@ namespace Avalia.Urdal.BLL.Models
         public const int CUSTOMER_STATE_BUYING_CUSTOMER = 1;
         public const int CUSTOMER_STATE_POTENTIAL_CUSTOMER = 2;
         public const int CUSTOMER_STATE_SUPPLIER = 3;
+
+        public const string CUSTOMER_STATE_BUYING_CUSTOMER_TEXT_ID = "buying";
+        public const string CUSTOMER_STATE_POTENTIAL_CUSTOMER_TEXT_ID = "potential";
+        public const string CUSTOMER_STATE_SUPPLIER_TEXT_ID = "supplier";
 
         public const string LANGUAGE_EN = "en";
         public const string LANGUAGE_NO = "no";
@@ -598,5 +616,22 @@ namespace Avalia.Urdal.BLL.Models
         public const string NOTIFICATION_TYPE_WHEN_MAIL_BOUNCED_FOR_SENDER = "sender";
         public const string NOTIFICATION_TYPE_WHEN_MAIL_BOUNCED_CUSTOM_RECEIVER = "default_receivers";
         public const string NOTIFICATION_TYPE_WHEN_MAIL_BOUNCED_NOTIFY_NONE = "none";
+
+        // POWERMEC VAT display SALE TYPE Id
+        public const int POWERMEC_SALE_TYPE_FOR_SEK = 2;
+        public const int POWERMEC_SALE_TYPE_FOR_NOK = 6;
+
+        public const string SEABROKERS_DOMAIN = "seabrokers_no";
+
+        //DIGIQUIP
+        public const string DIGIQUIP_DIGIQUIP_QR = "digiquip_qr";
+        public const string DIGIQUIP_DIGIQUIP_HOST = "qr.digiquip.com";
+        //Order earning and discount and saletypefrom!
+        public const string ORDER_EARNINGANDDISCOUNT_SALETYPE_FROM_CUSTOMER = "customer";
+        public const string ORDER_EARNINGANDDISCOUNT_SALETYPE_FROM_INVOICETO_CUSTOMER = "invoiceto_customer";
+
+        // New pricing source type constants
+        public const string PRICING_SOURCE_ORDER_CUSTOMER = "OrderCustomer";
+        public const string PRICING_SOURCE_INVOICE_TO = "InvoiceTo";
     }
 }

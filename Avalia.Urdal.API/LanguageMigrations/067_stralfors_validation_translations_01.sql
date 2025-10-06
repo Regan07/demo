@@ -17,3 +17,13 @@ BEGIN
         N'Email is not registered. We will try to send the eFaktura and use postal service as backup.'
     )
 END
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'stralfors' AND [Key] = 'errInvalidEmailFormat')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'stralfors', N'errInvalidEmailFormat',
+        N'Invalid email format',
+        N'Invalid email format',
+        N'Invalid email format',
+        N'Invalid email format'
+    )
+END

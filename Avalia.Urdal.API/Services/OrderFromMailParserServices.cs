@@ -491,7 +491,8 @@ namespace Avalia.Urdal.API.Services
                     {
                         var newOrder = new Order();
                         // add new order!
-                        newOrder.Number = OrderHelper.GetNextOrderNumber(allOrdersNumbers, _tenantDomain);
+                        var systemConfiguration = (await _systemConfigRepository.GetAll()).FirstOrDefault();
+                        newOrder.Number = OrderHelper.GetNextOrderNumber(allOrdersNumbers, _tenantDomain, systemConfiguration);
                         newOrder.CustomerId = pcKasseOrder.Order.CustomerId;
                         newOrder.StartDate = pcKasseOrder.Order.StartDate;
                         newOrder.EndDate = pcKasseOrder.Order.EndDate;
@@ -658,7 +659,8 @@ namespace Avalia.Urdal.API.Services
 
             var orders = await _orderRepository.GetAllWithProjection<DTO_OrderSimplifiedModel>();
             var allCustomers = await _customerRepository.GetAllWithProjection<DTO_CustomerSimplifiedModelWithCurrencyId>();
-            obj.Number = OrderHelper.GetNextOrderNumber(orders, _tenantDomain);
+            var systemConfiguration = (await _systemConfigRepository.GetAll()).FirstOrDefault();
+            obj.Number = OrderHelper.GetNextOrderNumber(orders, _tenantDomain, systemConfiguration);
 
             var customerObj = allCustomers.FirstOrDefault(x => x.Id == obj.CustomerId);
             if (customerObj != null && customerObj.CurrencyId != null && customerObj.CurrencyId > 0)

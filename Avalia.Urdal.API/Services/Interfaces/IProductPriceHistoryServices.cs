@@ -6,7 +6,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
 {
     public interface IProductPriceHistoryServices
     {
-        Task<Product> HandlePriceHistoryUpdateOnProductOrSupplierUpdate(Tenant tenant, Product oldObject, Product newObject, string wayOfUpdate, int userId);
+        Task<bool> HandlePriceHistoryUpdateOnProductOrSupplierUpdate(Tenant tenant, Product oldObject, Product newObject, string wayOfUpdate, int userId);
         Task<bool> UpdatePackagePrices(Product product);
     }
 }

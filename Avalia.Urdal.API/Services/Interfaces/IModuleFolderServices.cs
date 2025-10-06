@@ -40,5 +40,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         List<SharePointField> GetModuleFieldsByModule(int module);
         Task<ProductionOrder> SyncProductionOrder(ProductionOrder obj);
         Task<string> ReplacePlaceholdersByCustomScript(string customScriptRef, int module, int recordId, string content);
+
+        Task<bool> SyncEquipmentRelatedInspectionAndDocumentsPaths(int equipmentId);
     }
 }

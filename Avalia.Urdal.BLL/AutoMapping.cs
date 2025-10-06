@@ -119,6 +119,9 @@ namespace Avalia.Urdal.BLL
             CreateMap<TripletexCustomer, TripletexSupplier>();
 
             CreateMap<DAL.Models.Timer, TimerWithDateTimeNow>();
+
+            CreateMap<Order, DTO_OrderSimplifiedModelWithName>();
+            CreateMap<DTO_TripletexSupplierInvoiceOrderLines, DTO_TripletexSupplierInvoiceOrderLinesViewModel>();
         }
     }
 }

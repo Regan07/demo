@@ -63,6 +63,9 @@ namespace Avalia.Urdal.DAL.Interfaces
         Task<IEnumerable<SmsSentTrackPaginationModel>> PaginateSmsSentTrack(DynamicParameters parameters);
         Task<IEnumerable<EquipmentPaginationModel>> PaginateEquipments(DynamicParameters parameters);
         Task UpdateEquipmentPaginationView();
+        Task UpdateProductPaginationView();
+        Task UpdateOrderPaginationView();
+        Task UpdateCustomerPaginationView();
         Task<int> GetPaginateEquipmentsCount(DynamicParameters parameters);
         // Task<IEnumerable<EquipmentPaginationModel>> PaginateCustomerEquipments(DynamicParameters parameters);
         Task<IEnumerable<InternalEquipmentViewModel>> PaginateInternalEquipments(DynamicParameters parameters);
@@ -213,5 +216,6 @@ namespace Avalia.Urdal.DAL.Interfaces
         Task<int> UpsertCustomerForShopify(long shopifyId);
         Task<IEnumerable<EquipmentWithLastInspectionReportResult>> GetEquipmentWithLastInspectionReport(DynamicParameters parameters);
         Task<IEnumerable<InspectionReportResult>> GetInspectionReport(DynamicParameters parameters);
+        Task<List<RestOrderModel>> GetRestOrderDetails(int orderId);
     }
 }
