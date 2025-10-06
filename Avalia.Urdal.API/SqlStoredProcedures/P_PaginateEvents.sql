@@ -61,13 +61,15 @@ BEGIN
 				  EventLocation.Name as Location_Name,
 				  EventCategory.Name as Category_Name,
 				  EventType.Name as Type_Name,
-				  EventStatusList.Name as Status_Name
+				  EventStatusList.Name as Status_Name,
+				  Responsible.Name as ResponsibleName
 				  FROM [Event]
 				  LEFT JOIN [Order] ON [Order].Id = [Event].ProjectId
 				  LEFT JOIN EventLocation ON EventLocation.Id = [Event].LocationId
 				  LEFT JOIN EventCategory ON EventCategory.Id = [Event].CategoryId
 				  LEFT JOIN EventType ON EventType.Id = [Event].Type
 				  LEFT JOIN EventStatusList ON EventStatusList.Id = [Event].Status
+				  LEFT JOIN [User] Responsible ON Responsible.Id = [Event].Responsible
 			' + @CommonSearchQuery + '
 			   -- Add additional fields as needed
 		) AS RecordsWithRowNumbers) AS RecordsWithRowNumbers_2
