@@ -73,6 +73,9 @@ BEGIN
 		[Equipment].Serial_Number as EquipmentSerialNumber,
 		[Equipment].Pnr as EquipmentPnr,
 		EquipmentList.EquipmentSerialNumbers as EquipmentSerialNumber,
+		-- RestCreatedFrom references
+		RestCreatedFromOrder.Id as RestCreatedFrom_Id,
+		RestCreatedFromOrder.Number as RestCreatedFrom_Number,
 		IIF((SELECT TOP(1) Id From FirstPageTemplate WHERE FirstPageTemplate.Can_Download_As_Order_Detail_Report = 1) is not null, 1, 0) As OrderDetailReportExists
 		from 
 	( Select
@@ -86,11 +89,12 @@ BEGIN
 	From [Order] 
 	WHERE [Order].Id = @id) As OrderResult
 	LEFT JOIN [Customer] On Customer.Id = OrderResult.CustomerId
+	LEFT JOIN [Customer] PriceCustomer On PriceCustomer.Id = ISNULL(NULLIF(OrderResult.PriceFromByCustomerId, 0), OrderResult.CustomerId)
 	LEFT JOIN [Contact] on Contact.Id = OrderResult.Contact_Id
 	LEFT JOIN [CustomerAddress] AS CA on CA.Id =  OrderResult.DeliveryAddress
 	LEFT JOIN [CustomerAddress] AS PA on PA.Id =  OrderResult.ProjectAddressId
 	LEFT JOIN [Customer] InvCus On InvCus.Id = OrderResult.InvoiceTo
-	LEFT JOIN [CustomerSaleType] CustomerSaleType On CustomerSaleType.Id = [Customer].SaleTypeId
+	LEFT JOIN [CustomerSaleType] CustomerSaleType On CustomerSaleType.Id = PriceCustomer.SaleTypeId
 	LEFT JOIN OrderCategory ON OrderCategory.Id = OrderResult.Category_Id
 	LEFT JOIN OrderType ON OrderType.Id = OrderResult.Type_Id
 	LEFT JOIN OrderStatusList ON OrderStatusList.Status = OrderResult.Status
@@ -102,6 +106,7 @@ BEGIN
 	LEFT JOIN [User] CompletedBy on CompletedBy.Id = OrderResult.CompletedBy
 	LEFT JOIN Offer AS ChildOffer ON ChildOffer.Id = OrderResult.ChildOfferId
 	LEFT JOIN Offer AS ParentOffer ON ParentOffer.Id = OrderResult.ParentOfferId
+	LEFT JOIN [Order] AS RestCreatedFromOrder ON RestCreatedFromOrder.Id = OrderResult.RestCreatedFrom
 	LEFT JOIN [Equipment] ON (SELECT TOP(1) Equipment_Id From OrderEquipment WHERE OrderEquipment.Order_Id = OrderResult.Id) = [Equipment].Id
 	LEFT JOIN (
 		SELECT 

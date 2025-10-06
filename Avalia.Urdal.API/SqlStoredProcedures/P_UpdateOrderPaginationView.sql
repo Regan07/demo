@@ -114,7 +114,6 @@ BEGIN
             [Order].EndDate,
             [Order].ProjectAddressId,
             [Order].ServiceContractId,
-            [Order].UnInvoicedRowsCount,
             [Order].StartAt,
             [Order].EndAt,
             [Order].Type_Id,
@@ -177,10 +176,12 @@ BEGIN
             -- Calculate financial totals
             (SELECT COUNT(*) FROM [OrderOverview] 
                 WHERE Order_Id = [Order].Id 
-                    AND ([OrderOverview].Invoice_Id is null OR [OrderOverview].Invoice_Id = 0)
-                    AND (([OrderOverview].Is_Excluded is null OR [OrderOverview].Is_Excluded = 0) 
-                    AND ([OrderOverview].Is_Excluded_From_Invoice is null OR [OrderOverview].Is_Excluded_From_Invoice = 0))
-                ) AS Total_UninvoicedRows_Count,
+                AND ([OrderOverview].Invoice_Id is null OR [OrderOverview].Invoice_Id = 0)
+                AND (([OrderOverview].Is_Excluded is null OR [OrderOverview].Is_Excluded = 0) 
+                AND ([OrderOverview].Is_Excluded_From_Invoice is null OR [OrderOverview].Is_Excluded_From_Invoice = 0))
+                AND ([OrderOverview].Parent_Row is null OR [OrderOverview].Parent_Row = 0) 
+                AND ([OrderOverview].PackageId is null OR [OrderOverview].PackageId = 0) 
+                AND ([OrderOverview].MainPackageId is null OR [OrderOverview].MainPackageId = 0)) AS Total_UninvoicedRows_Count,
 
             (SELECT SUM(ISNULL(Sum_Ex_Vat, 0)) FROM [OrderOverview] 
                 WHERE Order_Id = [Order].Id 
@@ -238,7 +239,7 @@ BEGIN
                 AND ([OrderOverview].MainPackageId is null OR [OrderOverview].MainPackageId = 0)) AS Total_DG,
             
             -- Buildings information
-            (SELECT Building.Address, Building.Short_Name 
+            (SELECT Building.Address, Building.Short_Name, Building.Zip, Building.City 
             FROM Building 
             WHERE Building.Id IN (
                 SELECT OrderBuilding.Building_Id 
@@ -342,7 +343,6 @@ BEGIN
             Target.EndDate = Source.EndDate,
             Target.ProjectAddressId = Source.ProjectAddressId,
             Target.ServiceContractId = Source.ServiceContractId,
-            Target.UnInvoicedRowsCount = Source.UnInvoicedRowsCount,
             Target.StartAt = Source.StartAt,
             Target.EndAt = Source.EndAt,
             Target.Type_Id = Source.Type_Id,
@@ -409,7 +409,7 @@ BEGIN
             OrderId, Number, Name, CustomerId, CustomerName, Contact_FirstName, Contact_LastName,
             ProjectLead_Id, ProjectLead_Name, OurReference_Name, DepartmentId, Responsible_Id,
             ResponsibleName, SharePoint_Id, Heading, Progress, StartDate, EndDate, ProjectAddressId,
-            ServiceContractId, UnInvoicedRowsCount, StartAt, EndAt, Type_Id, OrderDate, DeliveryDate,
+            ServiceContractId, StartAt, EndAt, Type_Id, OrderDate, DeliveryDate,
             DeliveryTime, DeliveryTerm, VismaBusiness_Id, InvoiceCurrencyId, Type, Standard,
             DepartmentName, Description, Tasks_Performed, Internal_Comments, Participant,
             NewSupplierInvoicesCount, Participant_Name, Status, Status_Name, Status_Color, 
@@ -428,7 +428,7 @@ BEGIN
             Source.Contact_FirstName, Source.Contact_LastName, Source.ProjectLead_Id, Source.ProjectLead_Name,
             Source.OurReference_Name, Source.DepartmentId, Source.Responsible_Id, Source.ResponsibleName,
             Source.SharePoint_Id, Source.Heading, Source.Progress, Source.StartDate, Source.EndDate,
-            Source.ProjectAddressId, Source.ServiceContractId, Source.UnInvoicedRowsCount, Source.StartAt,
+            Source.ProjectAddressId, Source.ServiceContractId, Source.StartAt,
             Source.EndAt, Source.Type_Id, Source.OrderDate, Source.DeliveryDate, Source.DeliveryTime,
             Source.DeliveryTerm, Source.VismaBusiness_Id, Source.InvoiceCurrencyId, Source.Type,
             Source.Standard, Source.DepartmentName, Source.Description, Source.Tasks_Performed,
@@ -615,81 +615,81 @@ BEGIN
         WHERE cl.TableName = 'Project'
     ) AS source ON target.Project_Id = source.ProjectId;
 
-    -- Update materialized view based on changes in Equipment
-    UPDATE target
-    SET target.Equipment_Serial_Number = CASE 
-                                           WHEN source.OperationType IN ('U', 'I') THEN source.EquipmentSerialNumber 
-                                           ELSE ''
+     -- Update materialized view based on changes in Equipment
+     UPDATE target
+     SET target.Equipment_Serial_Number = CASE 
+                                            WHEN source.OperationType IN ('U', 'I') THEN source.EquipmentSerialNumber 
+                                            ELSE ''
+                                          END,
+         target.Equipment_Fabricate_Id = CASE 
+                                           WHEN source.OperationType IN ('U', 'I') THEN source.EquipmentFabricateId 
+                                           ELSE NULL
                                          END,
-        target.Equipment_Fabricate_Id = CASE 
-                                          WHEN source.OperationType IN ('U', 'I') THEN source.EquipmentFabricateId 
-                                          ELSE NULL
-                                        END,
-        target.Equipment_Model_Id = CASE 
-                                      WHEN source.OperationType IN ('U', 'I') THEN source.EquipmentModelId 
-                                      ELSE NULL
-                                    END,
-        target.Equipment_Fabricate_Name = CASE 
-                                            WHEN source.OperationType IN ('U', 'I') THEN source.EquipmentFabricateName 
-                                            ELSE ''
-                                          END,
-        target.Equipment_Model_Name = CASE 
-                                        WHEN source.OperationType IN ('U', 'I') THEN source.EquipmentModelName 
-                                        ELSE ''
-                                      END,
-        target.UpdatedAt = GETDATE()
-    FROM OrderPaginationView AS target
-    JOIN (
-        SELECT 
-            cl.PrimaryKeyValue AS EquipmentId,
-            Equipment.Serial_Number AS EquipmentSerialNumber,
-            Equipment.Fabricate_Id AS EquipmentFabricateId,
-            Equipment.Model_Id AS EquipmentModelId,
-            EF.Name AS EquipmentFabricateName,
-            EM.Name AS EquipmentModelName,
-            cl.OperationType
-        FROM @UpdateChanges cl
-        JOIN Equipment ON Equipment.Id = cl.PrimaryKeyValue
-        LEFT JOIN EquipmentFabricate EF ON EF.Id = Equipment.Fabricate_Id
-        LEFT JOIN EquipmentModel EM ON EM.Id = Equipment.Model_Id
-        WHERE cl.TableName = 'Equipment'
-    ) AS source ON target.Equipment_Id = source.EquipmentId;
+         target.Equipment_Model_Id = CASE 
+                                       WHEN source.OperationType IN ('U', 'I') THEN source.EquipmentModelId 
+                                       ELSE NULL
+                                     END,
+         target.Equipment_Fabricate_Name = CASE 
+                                             WHEN source.OperationType IN ('U', 'I') THEN source.EquipmentFabricateName 
+                                             ELSE ''
+                                           END,
+         target.Equipment_Model_Name = CASE 
+                                         WHEN source.OperationType IN ('U', 'I') THEN source.EquipmentModelName 
+                                         ELSE ''
+                                       END,
+         target.UpdatedAt = GETDATE()
+     FROM OrderPaginationView AS target
+     JOIN (
+         SELECT 
+             cl.PrimaryKeyValue AS EquipmentId,
+             Equipment.Serial_Number AS EquipmentSerialNumber,
+             Equipment.Fabricate_Id AS EquipmentFabricateId,
+             Equipment.Model_Id AS EquipmentModelId,
+             EF.Name AS EquipmentFabricateName,
+             EM.Name AS EquipmentModelName,
+             cl.OperationType
+         FROM @UpdateChanges cl
+         JOIN Equipment ON Equipment.Id = cl.PrimaryKeyValue
+         LEFT JOIN EquipmentFabricate EF ON EF.Id = Equipment.Fabricate_Id
+         LEFT JOIN EquipmentModel EM ON EM.Id = Equipment.Model_Id
+         WHERE cl.TableName = 'Equipment'
+     ) AS source ON target.Equipment_Id = source.EquipmentId;
 
-    -- Update materialized view based on changes in EquipmentFabricate
-    UPDATE target
-    SET target.Equipment_Fabricate_Name = CASE 
-                                            WHEN source.OperationType IN ('U', 'I') THEN source.FabricateName 
-                                            ELSE ''
-                                          END,
-        target.UpdatedAt = GETDATE()
-    FROM OrderPaginationView AS target
-    JOIN (
-        SELECT 
-            cl.PrimaryKeyValue AS FabricateId,
-            EquipmentFabricate.Name AS FabricateName,
-            cl.OperationType
-        FROM @UpdateChanges cl
-        JOIN EquipmentFabricate ON EquipmentFabricate.Id = cl.PrimaryKeyValue
-        WHERE cl.TableName = 'EquipmentFabricate'
-    ) AS source ON target.Equipment_Fabricate_Id = source.FabricateId;
+     -- Update materialized view based on changes in EquipmentFabricate
+     UPDATE target
+     SET target.Equipment_Fabricate_Name = CASE 
+                                             WHEN source.OperationType IN ('U', 'I') THEN source.FabricateName 
+                                             ELSE ''
+                                           END,
+         target.UpdatedAt = GETDATE()
+     FROM OrderPaginationView AS target
+     JOIN (
+         SELECT 
+             cl.PrimaryKeyValue AS FabricateId,
+             EquipmentFabricate.Name AS FabricateName,
+             cl.OperationType
+         FROM @UpdateChanges cl
+         JOIN EquipmentFabricate ON EquipmentFabricate.Id = cl.PrimaryKeyValue
+         WHERE cl.TableName = 'EquipmentFabricate'
+     ) AS source ON target.Equipment_Fabricate_Id = source.FabricateId;
 
-    -- Update materialized view based on changes in EquipmentModel
-    UPDATE target
-    SET target.Equipment_Model_Name = CASE 
-                                        WHEN source.OperationType IN ('U', 'I') THEN source.ModelName 
-                                        ELSE ''
-                                      END,
-        target.UpdatedAt = GETDATE()
-    FROM OrderPaginationView AS target
-    JOIN (
-        SELECT 
-            cl.PrimaryKeyValue AS ModelId,
-            EquipmentModel.Name AS ModelName,
-            cl.OperationType
-        FROM @UpdateChanges cl
-        JOIN EquipmentModel ON EquipmentModel.Id = cl.PrimaryKeyValue
-        WHERE cl.TableName = 'EquipmentModel'
-    ) AS source ON target.Equipment_Model_Id = source.ModelId;
+     -- Update materialized view based on changes in EquipmentModel
+     UPDATE target
+     SET target.Equipment_Model_Name = CASE 
+                                         WHEN source.OperationType IN ('U', 'I') THEN source.ModelName 
+                                         ELSE ''
+                                       END,
+         target.UpdatedAt = GETDATE()
+     FROM OrderPaginationView AS target
+     JOIN (
+         SELECT 
+             cl.PrimaryKeyValue AS ModelId,
+             EquipmentModel.Name AS ModelName,
+             cl.OperationType
+         FROM @UpdateChanges cl
+         JOIN EquipmentModel ON EquipmentModel.Id = cl.PrimaryKeyValue
+         WHERE cl.TableName = 'EquipmentModel'
+     ) AS source ON target.Equipment_Model_Id = source.ModelId;
 
     -- Update materialized view based on changes in OrderStandard
     UPDATE target
@@ -770,6 +770,9 @@ BEGIN
                 AND ([OrderOverview].Invoice_Id is null OR [OrderOverview].Invoice_Id = 0)
                 AND (([OrderOverview].Is_Excluded is null OR [OrderOverview].Is_Excluded = 0) 
                 AND ([OrderOverview].Is_Excluded_From_Invoice is null OR [OrderOverview].Is_Excluded_From_Invoice = 0))
+                AND ([OrderOverview].Parent_Row is null OR [OrderOverview].Parent_Row = 0) 
+                AND ([OrderOverview].PackageId is null OR [OrderOverview].PackageId = 0) 
+                AND ([OrderOverview].MainPackageId is null OR [OrderOverview].MainPackageId = 0)
         ),
         target.Total_Ex_Vat = (
             SELECT SUM(ISNULL(Sum_Ex_Vat, 0)) 
@@ -844,7 +847,7 @@ BEGIN
     -- Update Buildings information when OrderBuilding or Building changes
     UPDATE target
     SET target.Buildings = (
-            SELECT Building.Address, Building.Short_Name 
+            SELECT Building.Address, Building.Short_Name, Building.Zip, Building.City 
             FROM Building 
             WHERE Building.Id IN (
                 SELECT OrderBuilding.Building_Id 
@@ -1004,38 +1007,41 @@ BEGIN
     );
 
     -- Update Equipment fields when OrderEquipment changes
-    UPDATE opv
-    SET 
-        Equipment_Id = eq_data.Equipment_Id,
-        Equipment_Fabricate_Id = eq_data.Equipment_Fabricate_Id,
-        Equipment_Model_Id = eq_data.Equipment_Model_Id,
-        Equipment_Serial_Number = eq_data.Equipment_Serial_Number,
-        Equipment_Fabricate_Name = eq_data.Equipment_Fabricate_Name,
-        Equipment_Model_Name = eq_data.Equipment_Model_Name,
-        UpdatedAt = GETDATE()
-    FROM OrderPaginationView opv
-    LEFT JOIN (
-        SELECT 
-            oe.Order_Id,
-            Equipment.Id As Equipment_Id,
-            Equipment.Fabricate_Id AS Equipment_Fabricate_Id,
-            Equipment.Model_Id AS Equipment_Model_Id,
-            Equipment.Serial_Number AS Equipment_Serial_Number,
-            EF.Name As Equipment_Fabricate_Name,
-            EM.Name As Equipment_Model_Name,
-            ROW_NUMBER() OVER (PARTITION BY oe.Order_Id ORDER BY oe.Id) as rn
-        FROM OrderEquipment oe
-        LEFT JOIN Equipment ON Equipment.Id = oe.Equipment_Id
-        LEFT JOIN EquipmentFabricate EF ON EF.Id = Equipment.Fabricate_Id
-        LEFT JOIN EquipmentModel EM ON EM.Id = Equipment.Model_Id
-    ) eq_data ON opv.OrderId = eq_data.Order_Id AND eq_data.rn = 1
-    WHERE EXISTS (
-        SELECT 1 FROM @UpdateChanges uc 
-        WHERE uc.TableName = 'OrderEquipment' 
-          AND uc.PrimaryKeyValue IN (
-              SELECT oe2.Id FROM OrderEquipment oe2 WHERE oe2.Order_Id = opv.OrderId
-          )
-    );
+    -- we can't use this columns, because one order can have multiple equipments
+    -- equipment's order list we always show the respective equipment on the order details page
+    -- so commenting out this part of the code
+     UPDATE opv
+     SET 
+         Equipment_Id = eq_data.Equipment_Id,
+         Equipment_Fabricate_Id = eq_data.Equipment_Fabricate_Id,
+         Equipment_Model_Id = eq_data.Equipment_Model_Id,
+         Equipment_Serial_Number = eq_data.Equipment_Serial_Number,
+         Equipment_Fabricate_Name = eq_data.Equipment_Fabricate_Name,
+         Equipment_Model_Name = eq_data.Equipment_Model_Name,
+         UpdatedAt = GETDATE()
+     FROM OrderPaginationView opv
+     LEFT JOIN (
+         SELECT 
+             oe.Order_Id,
+             Equipment.Id As Equipment_Id,
+             Equipment.Fabricate_Id AS Equipment_Fabricate_Id,
+             Equipment.Model_Id AS Equipment_Model_Id,
+             Equipment.Serial_Number AS Equipment_Serial_Number,
+             EF.Name As Equipment_Fabricate_Name,
+             EM.Name As Equipment_Model_Name,
+             ROW_NUMBER() OVER (PARTITION BY oe.Order_Id ORDER BY oe.Id) as rn
+         FROM OrderEquipment oe
+         LEFT JOIN Equipment ON Equipment.Id = oe.Equipment_Id
+         LEFT JOIN EquipmentFabricate EF ON EF.Id = Equipment.Fabricate_Id
+         LEFT JOIN EquipmentModel EM ON EM.Id = Equipment.Model_Id
+     ) eq_data ON opv.OrderId = eq_data.Order_Id AND eq_data.rn = 1
+     WHERE EXISTS (
+         SELECT 1 FROM @UpdateChanges uc 
+         WHERE uc.TableName = 'OrderEquipment' 
+           AND uc.PrimaryKeyValue IN (
+               SELECT oe2.Id FROM OrderEquipment oe2 WHERE oe2.Order_Id = opv.OrderId
+           )
+     );
 
     -- Clean up processed changes older than 5 minutes
     DELETE FROM ChangeLog WHERE ChangeTimestamp < DATEADD(MINUTE, -5, GETDATE()) AND Processed = 1;

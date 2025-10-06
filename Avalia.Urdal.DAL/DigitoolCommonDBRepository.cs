@@ -10,6 +10,7 @@ using Microsoft.Extensions.Configuration;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DTO;
 using System.Threading.Tasks;
+using Avalia.Urdal.DAL.Infrastructure;
 
 namespace Avalia.Urdal.DAL
 {
@@ -151,7 +152,9 @@ namespace Avalia.Urdal.DAL
                     if (variableObj != null)
                     {
                         string variableName = variableObj.OriginalName;
-                        PropertyInfo propertyInfo = type.GetProperty(variableName);
+                        PropertyInfo propertyInfo = TypeMetadataCache.TryGetPropertyInsensitive(type, variableName, out var pInfo)
+                            ? pInfo
+                            : type.GetProperty(variableName);
                         if (propertyInfo != null)
                         {
                             Type propertyType = propertyInfo.PropertyType;
@@ -197,7 +200,9 @@ namespace Avalia.Urdal.DAL
                         if (variableObj != null)
                         {
                             string variableName = variableObj.OriginalName;
-                            PropertyInfo propertyInfo = type.GetProperty(variableName);
+                            PropertyInfo propertyInfo = TypeMetadataCache.TryGetPropertyInsensitive(type, variableName, out var pInfo)
+                                ? pInfo
+                                : type.GetProperty(variableName);
                             if (propertyInfo != null)
                             {
                                 Type propertyType = propertyInfo.PropertyType;
@@ -230,7 +235,7 @@ namespace Avalia.Urdal.DAL
 
         private static Variable[] GetVariables(Type type)
         {
-            var propertyValues = type.GetProperties();
+            var propertyValues = TypeMetadataCache.GetProperties(type);
             var result = new Variable[propertyValues.Length];
             for (int i = 0; i < propertyValues.Length; i++)
             {

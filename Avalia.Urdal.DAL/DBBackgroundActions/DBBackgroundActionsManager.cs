@@ -56,6 +56,9 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
 
             // report table update
             await DoWrepOrderTotalsUpdate(dbName, connectionStringId, obj, dbOperationType);
+
+            // turnover summary handling
+            await DoTurnoverSummaryUpdate(dbName, connectionStringId, obj, dbOperationType);
         }
 
         public void DoDBAuditLogs<T>(string dbName, string connectionStringId, int userId, T oldObject, T newObject)
@@ -117,17 +120,16 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
                         {
 
                             IDatabase cache = _redisConnectionManager.GetDatabase();
-                            {
-                                string keyName = $"UpdateEquipmentNextServiceDate_OnOrderUpdate_{orderId}";
-                                keyName = constructKeyName(dbName, keyName);
-                                var keyExists = await cache.KeyExistsAsync(keyName);
-                                if (!keyExists)
-                                {
-                                    Hangfire.BackgroundJob.Schedule(() => equipmentDBActionsServices.UpdateEquipmentNextServiceDate_OnOrderUpdate(dbName, connectionStringId, orderId), TimeSpan.FromSeconds(7));
-                                    await cache.StringSetAsync(keyName, true, TimeSpan.FromSeconds(7));
-                                }
-                            }
-
+                            //{
+                            //    string keyName = $"UpdateEquipmentNextServiceDate_OnOrderUpdate_{orderId}";
+                            //    keyName = constructKeyName(dbName, keyName);
+                            //    var keyExists = await cache.KeyExistsAsync(keyName);
+                            //    if (!keyExists)
+                            //    {
+                            //        Hangfire.BackgroundJob.Schedule(() => equipmentDBActionsServices.UpdateEquipmentNextServiceDate_OnOrderUpdate(dbName, connectionStringId, orderId), TimeSpan.FromSeconds(7));
+                            //        await cache.StringSetAsync(keyName, true, TimeSpan.FromSeconds(7));
+                            //    }
+                            //}
                             {
                                 string keyName = $"UpdateEquipmentLastVisitDate_OnOrderUpdate_{orderId}";
                                 keyName = constructKeyName(dbName, keyName);
@@ -147,15 +149,15 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
                                 );
                             }
 
-                            int orderStatus = GetIntPropertyValue(obj, nameof(DAL.Models.Order.Status));
-                            if (orderStatus == 5) // invoiced
-                            {
-                                // update invoiced
-                                new Hangfire.BackgroundJobClient().Create(
-                                    Hangfire.Common.Job.FromExpression(() => orderDBActionsServices.UpdateUnInvoicedRowsCountWhenOrderOverviewModified(dbName, connectionStringId, orderId)),
-                                    new Hangfire.States.EnqueuedState("critical")
-                                );
-                            }
+                            //int orderStatus = GetIntPropertyValue(obj, nameof(DAL.Models.Order.Status));
+                            //if (orderStatus == 5) // invoiced
+                            //{
+                            //    // update invoiced
+                            //    new Hangfire.BackgroundJobClient().Create(
+                            //        Hangfire.Common.Job.FromExpression(() => orderDBActionsServices.UpdateUnInvoicedRowsCountWhenOrderOverviewModified(dbName, connectionStringId, orderId)),
+                            //        new Hangfire.States.EnqueuedState("critical")
+                            //    );
+                            //}
                         }
                     }
                     break;
@@ -165,17 +167,16 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
                         if (orderId > 0)
                         {
                             IDatabase cache = _redisConnectionManager.GetDatabase();
-                            {
-                                string keyName = $"UpdateEquipmentNextServiceDate_OnOrderUpdate_{orderId}";
-                                keyName = constructKeyName(dbName, keyName);
-                                var keyExists = await cache.KeyExistsAsync(keyName);
-                                if (!keyExists)
-                                {
-                                    Hangfire.BackgroundJob.Schedule(() => equipmentDBActionsServices.UpdateEquipmentNextServiceDate_OnOrderUpdate(dbName, connectionStringId, orderId), TimeSpan.FromSeconds(7));
-                                    await cache.StringSetAsync(keyName, true, TimeSpan.FromSeconds(7));
-                                }
-                            }
-
+                            //{
+                            //    string keyName = $"UpdateEquipmentNextServiceDate_OnOrderUpdate_{orderId}";
+                            //    keyName = constructKeyName(dbName, keyName);
+                            //    var keyExists = await cache.KeyExistsAsync(keyName);
+                            //    if (!keyExists)
+                            //    {
+                            //        Hangfire.BackgroundJob.Schedule(() => equipmentDBActionsServices.UpdateEquipmentNextServiceDate_OnOrderUpdate(dbName, connectionStringId, orderId), TimeSpan.FromSeconds(7));
+                            //        await cache.StringSetAsync(keyName, true, TimeSpan.FromSeconds(7));
+                            //    }
+                            //}
                             {
                                 string keyName = $"UpdateEquipmentLastVisitDate_OnOrderUpdate_{orderId}";
                                 keyName = constructKeyName(dbName, keyName);
@@ -444,6 +445,71 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
             }
 
             return DateTime.MinValue;
+        }
+
+        private async Task DoTurnoverSummaryUpdate<T>(string dbName, string connectionStringId, T obj, char dbOperationType)
+        {
+            // Handle Invoice and InvoiceItem changes to maintain InvoiceTurnoverSummary table
+            switch (typeof(T).Name)
+            {
+                case nameof(Invoice):
+                    {
+                        int invoiceId = GetIntPropertyValue(obj, nameof(Invoice.Id));
+                        if (invoiceId > 0)
+                        {
+                            // For direct Invoice changes (like status updates), always process immediately
+                            // This ensures credit notes changing from draft->completed are captured
+                            HandleInvoiceTurnoverSummary(dbName, connectionStringId, invoiceId, dbOperationType);
+                        }
+                    }
+                    break;
+                case nameof(InvoiceItem):
+                    {
+                        int invoiceId = GetIntPropertyValue(obj, nameof(InvoiceItem.Invoice_Id));
+                        if (invoiceId > 0)
+                        {
+                            // For InvoiceItem changes, use caching to prevent redundant jobs
+                            // Multiple items on same invoice within 3 seconds = only one update
+                            await HandleInvoiceTurnoverSummaryWithCache(dbName, connectionStringId, invoiceId, DBOperationTypeEnum.UPDATE);
+                        }
+                    }
+                    break;
+                default:
+                    break;
+            }
+        }
+
+        private void HandleInvoiceTurnoverSummary(string dbName, string connectionStringId, int invoiceId, char dbOperationType)
+        {
+            // Direct processing without caching - used for Invoice status changes
+            ITurnoverSummaryDBActionsServices turnoverSummaryService = new TurnoverSummaryDBActionsServices(_connectionStringProvider);
+            
+            new Hangfire.BackgroundJobClient().Create(
+                Hangfire.Common.Job.FromExpression(() => turnoverSummaryService.CreateOrUpdateTurnoverSummary(dbName, connectionStringId, invoiceId)),
+                new Hangfire.States.EnqueuedState("critical")
+            );
+        }
+
+        private async Task HandleInvoiceTurnoverSummaryWithCache(string dbName, string connectionStringId, int invoiceId, char dbOperationType)
+        {
+            // Use Redis caching to prevent duplicate background jobs for InvoiceItem changes
+            IDatabase cache = _redisConnectionManager.GetDatabase();
+            string keyName = $"HandleInvoiceTurnoverSummary_InvoiceItem_{invoiceId}";
+            keyName = constructKeyName(dbName, keyName);
+            var keyExists = await cache.KeyExistsAsync(keyName);
+            
+            if (!keyExists)
+            {
+                ITurnoverSummaryDBActionsServices turnoverSummaryService = new TurnoverSummaryDBActionsServices(_connectionStringProvider);
+                
+                new Hangfire.BackgroundJobClient().Create(
+                    Hangfire.Common.Job.FromExpression(() => turnoverSummaryService.CreateOrUpdateTurnoverSummary(dbName, connectionStringId, invoiceId)),
+                    new Hangfire.States.EnqueuedState("critical")
+                );
+                
+                // Set cache key with 3 second expiration to prevent duplicate InvoiceItem jobs
+                await cache.StringSetAsync(keyName, true, TimeSpan.FromSeconds(3));
+            }
         }
 
         private void DoOfferPaginationView<T>(string dbName, string connectionStringId, T obj, char dbOperationType)

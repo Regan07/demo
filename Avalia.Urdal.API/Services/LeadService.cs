@@ -435,7 +435,7 @@ namespace Avalia.Urdal.API.Services
         private bool isStatusChanged<T>(T model1, T model2)
         {
             Type type = typeof(T);
-            PropertyInfo[] properties = type.GetProperties();
+            PropertyInfo[] properties = Avalia.Urdal.DAL.Infrastructure.TypeMetadataCache.GetProperties(type);
 
             foreach (PropertyInfo property in properties)
             {

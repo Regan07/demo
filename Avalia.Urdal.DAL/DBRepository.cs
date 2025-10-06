@@ -21,6 +21,7 @@ using System.Linq.Expressions;
 using System.Reflection;
 using System.Reflection.PortableExecutable;
 using System.Threading.Tasks;
+using Avalia.Urdal.DAL.Infrastructure;
 
 namespace Avalia.Urdal.DAL
 {
@@ -38,7 +39,7 @@ namespace Avalia.Urdal.DAL
                     return (Expression<Func<TEntity, TDest>>)existing;
 
                 var param = Expression.Parameter(typeof(TEntity), "e");
-                var bindings = typeof(TDest).GetProperties()
+                var bindings = TypeMetadataCache.GetProperties(typeof(TDest))
                     .Select(p => Expression.Bind(p, Expression.Property(param, p.Name)));
                 var body = Expression.MemberInit(Expression.New(typeof(TDest)), bindings);
                 var lambda = Expression.Lambda<Func<TEntity, TDest>>(body, param);
@@ -371,7 +372,9 @@ namespace Avalia.Urdal.DAL
                             if (variableObj != null)
                             {
                                 string variableName = variableObj.OriginalName;
-                                PropertyInfo propertyInfo = type.GetProperty(variableName);
+                                PropertyInfo propertyInfo = TypeMetadataCache.TryGetPropertyInsensitive(type, variableName, out var pInfo)
+                                    ? pInfo
+                                    : type.GetProperty(variableName);
                                 if (propertyInfo != null)
                                 {
                                     Type propertyType = propertyInfo.PropertyType;
@@ -447,7 +450,9 @@ namespace Avalia.Urdal.DAL
                             if (variableObj != null)
                             {
                                 string variableName = variableObj.OriginalName;
-                                PropertyInfo propertyInfo = type.GetProperty(variableName);
+                                PropertyInfo propertyInfo = TypeMetadataCache.TryGetPropertyInsensitive(type, variableName, out var pInfo)
+                                    ? pInfo
+                                    : type.GetProperty(variableName);
                                 if (propertyInfo != null)
                                 {
                                     Type propertyType = propertyInfo.PropertyType;
@@ -534,7 +539,7 @@ namespace Avalia.Urdal.DAL
 
         private static Variable[] GetVariables(Type type)
         {
-            var propertyValues = type.GetProperties();
+            var propertyValues = TypeMetadataCache.GetProperties(type);
             var result = new Variable[propertyValues.Length];
             for (int i = 0; i < propertyValues.Length; i++)
             {

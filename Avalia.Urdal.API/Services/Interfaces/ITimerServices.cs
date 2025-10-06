@@ -11,8 +11,8 @@ namespace Avalia.Urdal.API.Services.Interfaces
 {
     public interface ITimerServices
     {
-        Task<Timer> ToggleTimer(int moduleId, int recordId, int userId, bool stoppedBySystem);
+        Task<Timer> ToggleTimer(int moduleId, int recordId, int userId, bool stoppedBySystem, int? workTypeId = null);
         Task<Timer> HaveActiveTimer(int userId);
-        Task<bool> LogHours(IDBRepository<TimeRange> timeRangeRepository, IDBRepository<Hour> hourRepository, Timer timer, bool stoppedBySystem);
+        Task<bool> LogHours(IDBRepository<TimeRange> timeRangeRepository, IDBRepository<Hour> hourRepository, Timer timer, bool stoppedBySystem, int? workTypeId = null);
     }
 }   

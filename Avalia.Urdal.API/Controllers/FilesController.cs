@@ -62,7 +62,8 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             // Prevent path traversal / ensure only file name part is used
-            fileName = Path.GetFileName(fileName);
+            // Commented out to solve this issue: #26875
+            // fileName = Path.GetFileName(fileName);
 
             string basePath = CommonHelper.GetTempFolderPath();
             if (!string.IsNullOrEmpty(folder) && !string.IsNullOrEmpty(domain))
