@@ -2409,7 +2409,7 @@ namespace Avalia.Urdal.API.Services
             }
             if(_enabledIntegrations.Contains(Integrations.DUETT))
             {
-               // await _duettServices.SyncOrder(order);
+                await _duettServices.SyncOrder(order);
             }
 
             return order;
@@ -2469,7 +2469,7 @@ namespace Avalia.Urdal.API.Services
             
             if(_enabledIntegrations.Contains(Integrations.DUETT))
             {
-               // await _duettServices.SyncOrder(order);
+                await _duettServices.SyncOrder(order);
             }
 
             return order;
@@ -2549,6 +2549,11 @@ namespace Avalia.Urdal.API.Services
                     // sync order lines
                     await _vismaLakksServices.SyncOrderLines(order);
                 }
+            }
+
+            if(_enabledIntegrations.Contains(Integrations.DUETT))
+            {
+                await _duettServices.SyncOrder(order);
             }
         }
 
