@@ -762,12 +762,12 @@ namespace Avalia.Urdal.API.Services
                             // Handle nested packages and their contents
                             globalOrderIndex = await processPackageContents(allOrderOverviews, childItem, globalOrderIndex, processedIds);
                             
-                            await _orderOverviewRepository.Update(childItem);
+                            await _orderOverviewRepository.Update(childItem, dontTriggerBackgroundActions);
                             processedIds.Add(childItem.Id);
                         }
                     }
 
-                    await _orderOverviewRepository.Update(fixedPriceRow);
+                    await _orderOverviewRepository.Update(fixedPriceRow, dontTriggerBackgroundActions);
                     processedIds.Add(fixedPriceRow.Id);
                 }
             }
