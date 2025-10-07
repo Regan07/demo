@@ -186,7 +186,7 @@ namespace Avalia.Urdal.API.Services
             try
             {
                 var tenantDomain = _authServices.GetDomain();
-                if ((tenantDomain == "scanlift" || tenantDomain == "scanliftmaskin_no" || tenantDomain == "alphamaskin_no") && customer.IsSupplier == true)
+                if ((tenantDomain == "scanlift" || tenantDomain == "scanliftmaskin_no" || tenantDomain == "alphamaskin_no" || tenantDomain == "fossmoas_no") && customer.IsSupplier == true)
                 {
                     return null;
                 }
@@ -214,7 +214,7 @@ namespace Avalia.Urdal.API.Services
             try
             {
                 var tenantDomain = _authServices.GetDomain();
-                if ((tenantDomain == "scanlift" || tenantDomain == "scanliftmaskin_no" || tenantDomain == "alphamaskin_no") && customer.IsSupplier == true)
+                if ((tenantDomain == "scanlift" || tenantDomain == "scanliftmaskin_no" || tenantDomain == "alphamaskin_no" || tenantDomain == "fossmoas_no") && customer.IsSupplier == true)
                 {
                     return null;
                 }
@@ -242,7 +242,7 @@ namespace Avalia.Urdal.API.Services
             try
             {
                 var tenantDomain = _authServices.GetDomain();
-                if ((tenantDomain == "scanlift" || tenantDomain == "scanliftmaskin_no" || tenantDomain == "alphamaskin_no") && customer.IsSupplier == true)
+                if ((tenantDomain == "scanlift" || tenantDomain == "scanliftmaskin_no" || tenantDomain == "alphamaskin_no" || tenantDomain == "fossmoas_no") && customer.IsSupplier == true)
                 {
                     return true;
                 }
@@ -270,7 +270,7 @@ namespace Avalia.Urdal.API.Services
             var tenantDomain = _authServices.GetDomain();
 
             List<DAL.Models.Customer> recordsTobeDeleted = customers;
-            if (tenantDomain == "scanlift" || tenantDomain == "scanliftmaskin_no" || tenantDomain == "alphamaskin_no")
+            if (tenantDomain == "scanlift" || tenantDomain == "scanliftmaskin_no" || tenantDomain == "alphamaskin_no" || tenantDomain == "fossmoas_no")
             {
                 recordsTobeDeleted = customers.Where(x => x.IsSupplier != true).ToList();
             }
@@ -2617,8 +2617,31 @@ namespace Avalia.Urdal.API.Services
             if (fileWithContent != null) pdfPath = fileWithContent.FilePath;
             voucherDoc.Base64EncodedData = await CommonHelper.ConvertFileToBase64(pdfPath);
 
-            api.VoucherDocumentation.Save(voucherDoc);
-            return true;
+            try
+            {
+                api.VoucherDocumentation.Save(voucherDoc);
+                return true;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogInfo($"First attempt to upload invoice PDF failed for invoice {invoice.Number}. Error: {ex.Message}. Retrying in 5 seconds...");
+                
+                // Wait for 5 seconds before retrying
+                await Task.Delay(5000);
+                
+                try
+                {
+                    // Re-authenticate and retry
+                    api = await Authenticate();
+                    api.VoucherDocumentation.Save(voucherDoc);
+                    _logger.LogInfo($"Second attempt to upload invoice PDF succeeded for invoice {invoice.Number}");
+                    return true;
+                }
+                catch (Exception retryEx)
+                {
+                    _logger.LogError($"Second attempt to upload invoice PDF failed for invoice {invoice.Number}. Error: {retryEx.Message}");
+                }
+            }
         }
 
         public async Task<int> GetLastInvoiceNumber(int lastInvoiceNumberInDigitool)
