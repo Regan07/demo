@@ -88,7 +88,8 @@ namespace Avalia.Urdal.API.Controllers
            [FromServices] IDBRepository<Equipment> equipmentRepo,
            [FromServices] IDBRepository<Invoice> invoiceRepo,
            [FromServices] IDBRepository<Customer> customerRepo,
-           [FromServices] IDBRepository<Lead> leadRepo
+           [FromServices] IDBRepository<Lead> leadRepo,
+           [FromServices] IDBRepository<User> userRepo
             )
         {
             var phoneNumbers = new List<CustomerPhoneNumber>();
@@ -371,6 +372,35 @@ namespace Avalia.Urdal.API.Controllers
                             else
                             {
                                 return NotFound();
+                            }
+                        }
+                        break;
+                    case (int)ModuleIdConstants.EMPLOYEE:
+                        {
+                            var obj = await userRepo.GetById(record_id);
+                            if (obj != null)
+                            {
+                                if (!string.IsNullOrEmpty(obj.Mobile))
+                                {
+                                    phoneNumbers.Add(new CustomerPhoneNumber()
+                                    {
+                                        Name = obj.Name,
+                                        PhoneNumber = obj.Mobile,
+                                        DialCode = string.IsNullOrEmpty(obj.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : obj.Phone_Dialcode,
+                                        IsCustomer = true
+                                    });
+                                }
+
+                                if (!string.IsNullOrEmpty(obj.WorkPhone))
+                                {
+                                    phoneNumbers.Add(new CustomerPhoneNumber()
+                                    {
+                                        Name = obj.Name,
+                                        PhoneNumber = obj.WorkPhone,
+                                        DialCode = string.IsNullOrEmpty(obj.WorkPhone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : obj.WorkPhone_Dialcode,
+                                        IsCustomer = true
+                                    });
+                                }
                             }
                         }
                         break;
