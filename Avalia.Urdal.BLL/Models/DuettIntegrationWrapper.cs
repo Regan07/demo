@@ -159,7 +159,7 @@ namespace Avalia.Urdal.BLL.Models
       //  public List<DuettCarrier> carriers { get; set; }
         public DuettOrderConfig config { get; set; }
         public string contractReference { get; set; }
-        public string currencyCodeReference { get; set; }
+        public int? currencyCodeReference { get; set; }
         public decimal currencyConversionRate { get; set; } = 1;
         public int customerId { get; set; }
         public string deliveryAddress { get; set; }

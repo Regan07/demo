@@ -367,12 +367,31 @@ namespace Avalia.Urdal.API.Services
             }
 
             // Currency handling
-            if (customer?.CurrencyId != null)
+            if (order?.InvoiceCurrencyId != null)
             {
-                var currency = await _currencyListRepository.GetById(customer.CurrencyId.Value);
+                var currency = await _currencyListRepository.GetById(order.InvoiceCurrencyId.Value);
                 if (currency != null && !string.IsNullOrEmpty(currency.Name))
                 {
-                    duettOrder.currencyCodeReference = currency.Name;
+                    switch (currency.Name)
+                    {
+                        case "NOK":
+                            duettOrder.currencyCodeReference = null; // from Duett
+                            break;
+                        case "SEK":
+                            duettOrder.currencyCodeReference = 4; // from Duett
+                            break;
+                        case "DKK":
+                            duettOrder.currencyCodeReference = 3; // from Duett
+                            break;
+                        case "EUR":
+                            duettOrder.currencyCodeReference = 1; // from Duett
+                            break;
+                        case "USD":
+                            duettOrder.currencyCodeReference = 2; // from Duett
+                            break;
+                        default:
+                            throw new Exception("Unsupported currency for Duett integration");
+                    }
                     // You might need to get actual conversion rate from your system
                     duettOrder.currencyConversionRate = await _currencyServices.GetCurrencyConversionRate(currency.Name);
                 }
