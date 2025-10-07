@@ -36,6 +36,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<SmsSentTrack> _smsSentTrackRepository;
         private readonly IDBRepository<Invoice> _invoiceRepository;
         private readonly IDBRepository<Offer> _offerRepository;
+        private readonly IDBRepository<User> _userRepository;
         public SmsController(ISmsServices smsServices,
             IDBRepository<Lead> leadRepo,
             IDBRepository<Customer> customerRepository,
@@ -44,7 +45,8 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<Equipment> equipmentRepository,
             IDBRepository<SmsSentTrack> smsSentTrackRepository,
             IDBRepository<Invoice> invoiceRepository,
-            IDBRepository<Offer> offerRepository)
+            IDBRepository<Offer> offerRepository,
+            IDBRepository<User> userRepository)
         {
             _smsServices = smsServices;
             _leadRepo = leadRepo;
@@ -55,6 +57,7 @@ namespace Avalia.Urdal.API.Controllers
             _smsSentTrackRepository = smsSentTrackRepository;
             _invoiceRepository = invoiceRepository;
             _offerRepository = offerRepository;
+            _userRepository = userRepository;
         }
 
         [HttpGet]
@@ -625,6 +628,28 @@ namespace Avalia.Urdal.API.Controllers
                         }
                         recepients.Add(recpient);
                     }
+                }
+            }
+            if (moduleId == (int)ModuleIdConstants.EMPLOYEE)
+            {
+                var records = await _userRepository.GetMultiple(x => recordIds.Contains(x.Id));
+                foreach (var record in records)
+                {
+                    var recpient = new ModuleReceordAndRecepients()
+                    {
+                        RecordId = record.Id,
+                        PhoneNumbers = new List<GlobalPhoneNumberModel>()
+                    };
+                    if (!string.IsNullOrEmpty(record.Mobile))
+                    {
+                        recpient.PhoneNumbers.Add(new GlobalPhoneNumberModel()
+                        {
+                            DialCode = string.IsNullOrEmpty(record.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : record.Phone_Dialcode,
+                            PhoneNumber = record.Mobile,
+                        });
+                    }
+
+                    recepients.Add(recpient);
                 }
             }
             return recepients;
