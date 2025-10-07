@@ -7534,6 +7534,8 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
+            await Hangfire_InsertChangeLogAndRunProcedureToUpdateOrderPaginationView(new List<int>() { order_id });
+
             var updatedItems = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == order_id);
             result = updatedItems.ToList();
 
