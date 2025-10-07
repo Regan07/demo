@@ -760,7 +760,7 @@ namespace Avalia.Urdal.API.Services
                             globalOrderIndex++;
                             
                             // Handle nested packages and their contents
-                            globalOrderIndex = await processPackageContents(allOrderOverviews, childItem, globalOrderIndex, processedIds);
+                            globalOrderIndex = await processPackageContents(allOrderOverviews, childItem, globalOrderIndex, processedIds, dontTriggerBackgroundActions);
                             
                             await _orderOverviewRepository.Update(childItem, dontTriggerBackgroundActions);
                             processedIds.Add(childItem.Id);
@@ -789,9 +789,9 @@ namespace Avalia.Urdal.API.Services
                     item.Order_Index = globalOrderIndex;
                     globalOrderIndex++;
                     
-                    globalOrderIndex = await processPackageContents(allOrderOverviews, item, globalOrderIndex, processedIds);
+                    globalOrderIndex = await processPackageContents(allOrderOverviews, item, globalOrderIndex, processedIds, dontTriggerBackgroundActions);
                     
-                    await _orderOverviewRepository.Update(item);
+                    await _orderOverviewRepository.Update(item, dontTriggerBackgroundActions);
                     processedIds.Add(item.Id);
                 }
             }
@@ -804,7 +804,8 @@ namespace Avalia.Urdal.API.Services
                 .ToList();
         }
 
-        private async Task<int> processPackageContents(List<OrderOverview> allOrderOverviews, OrderOverview item, int globalOrderIndex, HashSet<int> processedIds)
+        private async Task<int> processPackageContents(List<OrderOverview> allOrderOverviews, OrderOverview item, int globalOrderIndex,
+            HashSet<int> processedIds, bool dontTriggerBackgroundActions = false)
         {
             if (item.IsPackage == true)
             {
@@ -828,9 +829,9 @@ namespace Avalia.Urdal.API.Services
                         globalOrderIndex++;
                         
                         // Recursively process nested packages
-                        globalOrderIndex = await processPackageContents(allOrderOverviews, content, globalOrderIndex, processedIds);
+                        globalOrderIndex = await processPackageContents(allOrderOverviews, content, globalOrderIndex, processedIds, dontTriggerBackgroundActions);
                         
-                        await _orderOverviewRepository.Update(content);
+                        await _orderOverviewRepository.Update(content, dontTriggerBackgroundActions);
                         processedIds.Add(content.Id);
                     }
                 }
