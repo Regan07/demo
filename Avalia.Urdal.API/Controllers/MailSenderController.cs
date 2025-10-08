@@ -452,7 +452,14 @@ namespace Avalia.Urdal.API.Controllers
             }
             else
             {
-                var attachments = await _documentManagementServices.GetModuleAttachmentFiles(share.ModuleId, share.RecordId);
+                var attachments = new List<AttachmentModel>();
+                if (!string.IsNullOrEmpty(share.Document))
+                {
+                    attachments = await _documentManagementServices.GetDocumentAttachment(share.Document);
+                } else
+                {
+                    attachments = await _documentManagementServices.GetModuleAttachmentFiles(share.ModuleId, share.RecordId);
+                }
 
                 if (share.SendSeparateMailEachRecipient)
                 {
@@ -469,7 +476,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
                 else
                 {
-                    var mailId = await _mailServices.SendMail(_smtpConfiguration, fromAddress, toAddress, cc, bcc, share.Subject, getBody, null, true);
+                    var mailId = await _mailServices.SendMail(_smtpConfiguration, fromAddress, toAddress, cc, bcc, share.Subject, getBody, attachments, true);
 
                     if (share.ModuleId > 0 && share.RecordId > 0)
                     {

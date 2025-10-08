@@ -11,6 +11,7 @@ namespace Avalia.Urdal.BLL.Models
         public string ScheduleType { get; set; } // specific_time, after_hours
         public DateTime? SendAtSpecificTime { get; set; }
         public decimal? SendAfterHours { get; set; }
+        public string Document { get; set; }
     }
 
     public class ModuleReceordAndRecepients
