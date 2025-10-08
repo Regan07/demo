@@ -3,6 +3,7 @@ using Avalia.Urdal.API.Interfaces;
 using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.BLL.Models;
+using Avalia.Urdal.BLL.Models.Ticketing;
 using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
@@ -11,7 +12,9 @@ using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO.Enum;
 using Avalia.Urdal.DTO.Projections;
 using Hangfire;
+using Humanizer;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging.Abstractions;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
@@ -20,7 +23,7 @@ using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Services.HangfireJobs
 {
-    public class InspectionRecurringHangfireServices : IInspectionRecurringHangfireServices
+    public class DailyNotificationRecurringHangfireServices : IDailyNotificationRecurringHangfireServices
     {
         private readonly IConfiguration _configuration;
         private readonly IDBBackgroundActionsManager _backgroundActionsManager;
@@ -28,7 +31,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
         private readonly ISmtpConfiguration _smtpConfiguration;
         private readonly ILoggerManager _loggerManager;
 
-        public InspectionRecurringHangfireServices(IConfiguration configuration,
+        public DailyNotificationRecurringHangfireServices(IConfiguration configuration,
                                             IDBBackgroundActionsManager backgroundActionsManager,
                                             IConnectionStringProvider connectionStringProvider,
                                             ISmtpConfiguration smtpConfiguration,
@@ -42,7 +45,6 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
         }
 
         [AutomaticRetry(Attempts = 0)]
-
         public async Task SendInspecitonSummary()
         {
             try
@@ -166,8 +168,8 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             
         }
 
+        // 
         [AutomaticRetry(Attempts = 0)]
-
         public async Task SendInspecitonDueDateNotificationToCustomer()
         {
             try
@@ -175,7 +177,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 var todaysDate = DateTime.Now.Date;
 
                 IAdminDBRepository <Tenant> adminDBRepository = new AdminDBRepository<Tenant>(_configuration);
-                var allTenants = await adminDBRepository.GetAll();
+                var allTenants = await adminDBRepository.GetMultiple(x => x.IsActive == true);
 
                 if (allTenants.Any())
                 {
@@ -298,6 +300,146 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 _loggerManager.LogError($"InspectionRecurringHangfireServices: SendInspecitonDueDateNotificationToCustomer() -> Error: {ex.Message}, {ex.ToString()}");
             }
 
+        }
+
+        // 
+        [AutomaticRetry(Attempts = 0)]
+        public async Task SendTodoDueDateReminderToCustomer()
+        {
+            IAdminDBRepository<Tenant> adminDBRepository = new AdminDBRepository<Tenant>(_configuration);
+            var allTenants = await adminDBRepository.GetMultiple(x => x.IsActive == true);
+
+            if (allTenants.Any())
+            {
+                string webUrl = _configuration["WebUrl"];
+                var todaysDate = DateTime.Now.Date;
+                
+                foreach (var tenant in allTenants)
+                {
+                    IDBRepository<NotificationTemplate> notificationTemplateRepo = new DBRepository<NotificationTemplate>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                    var templateObj = await notificationTemplateRepo.GetSingle(x => x.TypeCode == Enum_NotificationCode.Due_Task_Reminder.ToString());
+
+                    if (templateObj != null && templateObj.IsActive == true && !string.IsNullOrEmpty(templateObj.EmailTemplate))
+                    {
+                        IDBRepository<ToDoStatusType> toDoStatusRepo = new DBRepository<ToDoStatusType>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                        IDBRepository<ToDo> toDoRepo = new DBRepository<ToDo>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+
+
+
+                        var allOpenToDoStatus = await toDoStatusRepo.GetMultiple(x => x.IsIncludeDueNotification == true && x.IsOpen == true);
+                        var openStatusIds = allOpenToDoStatus.Select(x => x.Id).ToList();
+                        
+                        var todayDueDateTodos = await toDoRepo.GetMultiple(x => x.DueDate != null && x.DueDate.Value.Date == todaysDate.Date 
+                                                                                    && x.TaskStatusId != null && x.TaskStatusId > 0 && openStatusIds.Contains(x.TaskStatusId ?? 0));
+                        if (todayDueDateTodos != null && todayDueDateTodos.Any())
+                        {
+                            IDBRepository<User> userRepo = new DBRepository<User>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                            IDBRepository<TaskAssignee> taskAssingee = new DBRepository<TaskAssignee>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                            IDBRepository<DAL.Models.Translation> translationRepo = new DBRepository<DAL.Models.Translation>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+
+                            ISmtpMailboxServices smtpMailboxServices = new SmtpMailboxServices(_smtpConfiguration, _configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                            var smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
+                            
+                            string lang = "en";
+
+                            var todoIds = todayDueDateTodos.Select(x=> x.Id).ToList();
+                            var allUsers = await userRepo.GetAll();
+                            var allToDoAssingees = await taskAssingee.GetMultiple(x => todoIds.Contains(x.TaskId));
+                            var allTranslations = await translationRepo.GetAll();
+
+
+                            if (allToDoAssingees != null && allToDoAssingees.Any())
+                            {
+                                var groupedByUserId = allToDoAssingees.GroupBy(x => x.UserId).ToList();
+                                foreach (var group in groupedByUserId)
+                                {
+                                    var userId = group.Key;
+                                    var userObj = allUsers.FirstOrDefault(x => x.Id == userId);
+                                    if (userObj != null && !string.IsNullOrEmpty(userObj.Email)) 
+                                    {
+                                        var userName = userObj.Name ?? string.Empty;
+                                        var taskIds = group.ToList().Select(x => x.TaskId);
+                                        var assigneeTasks = todayDueDateTodos.Where(x => taskIds.Contains(x.Id));
+                                        if (assigneeTasks != null && assigneeTasks.Any())
+                                        {
+                                            var to = new List<string>() { userObj.Email };
+
+                                            var body = templateObj.EmailTemplate.Replace("{Name}", userName);
+
+                                            var subject = (templateObj.Subject ?? string.Empty).Replace("{Name}", userName);
+
+                                            var todosListContent = @"<table>
+                                                                        <thead>
+                                                                        <tr>"
+                                                                            + $"<th width='25%'> {TranslationHelper.GetTextByTranslationKey("message.task.name", lang, allTranslations)} </th>"
+                                                                            + $"<th width='25%'> {TranslationHelper.GetTextByTranslationKey("message.task.moduletype", lang, allTranslations)} </th>"
+                                                                            + $"<th width='50%'> {TranslationHelper.GetTextByTranslationKey("message.task.comments", lang, allTranslations)}</th>"
+                                                                        + @"</tr>
+                                                                        </thead>
+                                                                        <tbody>";
+
+                                            foreach (var todo in assigneeTasks) 
+                                            {
+
+                                                
+
+                                                var moduleNames = new List<string>();
+                                                if (todo.ProjectId != null && todo.ProjectId > 0)
+                                                {
+                                                    moduleNames.Add(TranslationHelper.GetTextByTranslationKey("message.task.forOrder", lang, allTranslations));
+                                                }
+
+                                                if (todo.CustomerId != null && todo.CustomerId > 0)
+                                                {
+                                                    moduleNames.Add(TranslationHelper.GetTextByTranslationKey("message.task.forCustomer", lang, allTranslations));
+                                                }
+
+                                                if (todo.EquipmentId != null && todo.EquipmentId > 0)
+                                                {
+                                                    moduleNames.Add(TranslationHelper.GetTextByTranslationKey("message.task.forEquipment", lang, allTranslations));
+                                                }
+
+                                                if (todo.InternalEquipment_Id != null && todo.InternalEquipment_Id > 0)
+                                                {
+                                                    moduleNames.Add(TranslationHelper.GetTextByTranslationKey("message.task.forInternalEquipment", lang, allTranslations));
+                                                }
+
+                                                if (!moduleNames.Any())
+                                                {
+                                                    moduleNames.Add(TranslationHelper.GetTextByTranslationKey("message.task.forEmployee", lang, allTranslations));
+                                                }
+
+                                                var taskTitle = todo.Title ?? "N/A";
+                                                var taskComments = todo.Comments ?? string.Empty;
+
+                                                string taskUrl = $"{webUrl}tasks/actions/{todo.Id}";
+                                                string taskLink = $"<a href='{taskUrl}'>{taskTitle}</a>";
+
+                                                var moduleName = string.Join(", ", moduleNames);
+
+
+                                                todosListContent += @"<tr>"
+                                                                        + $"<td width='25%'> {taskLink} </td>"
+                                                                        + $"<td width='25%'> {moduleName} </td>"
+                                                                        + $"<td width='50%'> {taskComments}</td>"
+                                                                    + @"</tr>";
+                                            }
+
+                                            todosListContent += @"</tbody>
+                                                                </table>";
+
+
+                                            body = body.Replace("{task_list}",  todosListContent);
+
+                                            var mailId = await MailSender.SendMailByApiKey(smtpConfiguration, smtpConfiguration.From, to, null, null, subject, body, null);
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         }
 
         private bool sendSummaryMail(InspectionControlType controlType,
