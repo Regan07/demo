@@ -117,6 +117,7 @@ BEGIN
 		[SystemCertificate].CertificateLogo,
 		[CheckList].IsPdfLandscape,
 		[Equipment].Machine as Equipment_Name,
+		[Equipment].Info as Equipment_Info,
 		[Equipment].Pnr as Equipment_Pnr,
 		[Equipment].Number as Equipment_Number,
 		[Equipment].Serial_Number as Equipment_Serial_Number,
