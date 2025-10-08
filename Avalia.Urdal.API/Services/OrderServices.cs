@@ -2535,38 +2535,9 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
-            await Hangfire_InsertChangeLogAndRunProcedureToUpdateOrderPaginationView(orderIds);
+            await _orderOverviewServices.Hangfire_InsertChangeLogAndRunProcedureToUpdateOrderPaginationView(orderIds);
         }
 
-
-        public async Task Hangfire_InsertChangeLogAndRunProcedureToUpdateOrderPaginationView(List<int> orderIds)
-        {
-            if (orderIds == null || orderIds.Count == 0)
-            {
-                var allEqs = await _ordersRepository.GetAllWithProjection<DTO_OrderSimplifiedModel>();
-                if (allEqs != null)
-                {
-                    orderIds = allEqs.Select(x => x.Id).ToList();
-                }
-            }
-
-            if (orderIds != null && orderIds.Any())
-            {
-                foreach (var orderId in orderIds)
-                {
-                    ChangeLog changeLog = new ChangeLog();
-                    changeLog.PrimaryKeyValue = orderId;
-                    changeLog.TableName = "Order";
-                    changeLog.OperationType = 'U';
-                    changeLog.ChangeTimestamp = DateTime.Now;
-                    changeLog.Processed = false;
-                    changeLog.Purpose = "order_pagination";
-                    await _changeLogRepository.Add(changeLog);
-                }
-
-                await _dBProcedureRepository.UpdateOrderPaginationView();
-            }
-        }
 
         public async Task<List<Order>> extractValuesFromXlsx(string filePath)
         {
