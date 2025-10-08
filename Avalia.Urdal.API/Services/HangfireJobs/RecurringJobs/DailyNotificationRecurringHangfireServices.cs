@@ -319,7 +319,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     IDBRepository<NotificationTemplate> notificationTemplateRepo = new DBRepository<NotificationTemplate>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                     var templateObj = await notificationTemplateRepo.GetSingle(x => x.TypeCode == Enum_NotificationCode.Due_Task_Reminder.ToString());
 
-                    if (templateObj != null && templateObj.IsActive == true && !string.IsNullOrEmpty(templateObj.EmailTemplate))
+                    if (templateObj != null && templateObj.IsActive == true)
                     {
                         IDBRepository<ToDoStatusType> toDoStatusRepo = new DBRepository<ToDoStatusType>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                         IDBRepository<ToDo> toDoRepo = new DBRepository<ToDo>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
@@ -339,6 +339,13 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
                             ISmtpMailboxServices smtpMailboxServices = new SmtpMailboxServices(_smtpConfiguration, _configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                             var smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
+
+                            // SMS sending logic
+                            ISmsServices _smsServices = new SmsServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _loggerManager, tenant);
+                            
+                            DBRepository<ClickSendConfiguration> clickSendConfigurationRepository = new DBRepository<ClickSendConfiguration>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                            var clickSendConfiguration = await clickSendConfigurationRepository.GetSingle(x => x.Id != 0);
+                            bool hasClickSendConfig = clickSendConfiguration != null && !string.IsNullOrEmpty(clickSendConfiguration.UserName) && !string.IsNullOrEmpty(clickSendConfiguration.Password);
                             
                             string lang = "en";
 
@@ -355,19 +362,14 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                 {
                                     var userId = group.Key;
                                     var userObj = allUsers.FirstOrDefault(x => x.Id == userId);
-                                    if (userObj != null && !string.IsNullOrEmpty(userObj.Email)) 
+                                    if (userObj != null) 
                                     {
                                         var userName = userObj.Name ?? string.Empty;
                                         var taskIds = group.ToList().Select(x => x.TaskId);
                                         var assigneeTasks = todayDueDateTodos.Where(x => taskIds.Contains(x.Id));
                                         if (assigneeTasks != null && assigneeTasks.Any())
                                         {
-                                            var to = new List<string>() { userObj.Email };
-
-                                            var body = templateObj.EmailTemplate.Replace("{Name}", userName);
-
-                                            var subject = (templateObj.Subject ?? string.Empty).Replace("{Name}", userName);
-
+                                            // prepare task list content for email and sms
                                             var todosListContent = @"<table>
                                                                         <thead>
                                                                         <tr>"
@@ -378,11 +380,11 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                                                         </thead>
                                                                         <tbody>";
 
+                                            // SMS task list (simple text format)
+                                            var smsTaskList = new List<string>();
+
                                             foreach (var todo in assigneeTasks) 
                                             {
-
-                                                
-
                                                 var moduleNames = new List<string>();
                                                 if (todo.ProjectId != null && todo.ProjectId > 0)
                                                 {
@@ -417,21 +419,53 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
                                                 var moduleName = string.Join(", ", moduleNames);
 
-
+                                                // Add to HTML table for email
                                                 todosListContent += @"<tr>"
                                                                         + $"<td width='25%'> {taskLink} </td>"
                                                                         + $"<td width='25%'> {moduleName} </td>"
                                                                         + $"<td width='50%'> {taskComments}</td>"
                                                                     + @"</tr>";
+
+                                                // Add to SMS list (simple text format)
+                                                smsTaskList.Add($"• {taskTitle}");
                                             }
 
                                             todosListContent += @"</tbody>
                                                                 </table>";
 
+                                            // email sending logic
+                                            if (!string.IsNullOrEmpty(templateObj.EmailTemplate) && !string.IsNullOrEmpty(userObj.Email))
+                                            {
+                                                var to = new List<string>() { userObj.Email };
+                                                var body = templateObj.EmailTemplate.Replace("{Name}", userName);
+                                                var subject = (templateObj.Subject ?? string.Empty).Replace("{Name}", userName);
+                                                body = body.Replace("{task_list}", todosListContent);
+                                                
+                                                var mailId = await MailSender.SendMailByApiKey(smtpConfiguration, smtpConfiguration.From, to, null, null, subject, body, null);
+                                            }
+                                            
+                                            // SMS sending logic
+                                            if (!string.IsNullOrEmpty(templateObj.SMSTemplate) && hasClickSendConfig && !string.IsNullOrEmpty(userObj.Mobile))
+                                            {
+                                                // SMS content preparation
+                                                var smsContent = templateObj.SMSTemplate.Replace("{Name}", userName);
+                                                // Replace task list in SMS content (simple text format)
+                                                var smsTaskListText = string.Join("\n", smsTaskList);
+                                                smsContent = smsContent.Replace("{task_list}", smsTaskListText);
 
-                                            body = body.Replace("{task_list}",  todosListContent);
+                                                var dialCode = string.IsNullOrEmpty(userObj.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : userObj.Phone_Dialcode;
+                                                var phoneWithDialCode = $"{dialCode}{userObj.Mobile}";
 
-                                            var mailId = await MailSender.SendMailByApiKey(smtpConfiguration, smtpConfiguration.From, to, null, null, subject, body, null);
+                                                SmsSendModel smsSendModel = new SmsSendModel()
+                                                {
+                                                    PhoneNumbers = new List<string>() { phoneWithDialCode },
+                                                    SmsContent = smsContent,
+                                                    ModuleId = (int)ModuleIdConstants.EMPLOYEE,
+                                                    RecordId = userObj.Id
+                                                };
+
+                                                await _smsServices.SendMessage(new List<SmsSendModel>() { smsSendModel });
+                                            }
                                         }
                                     }
                                 }
