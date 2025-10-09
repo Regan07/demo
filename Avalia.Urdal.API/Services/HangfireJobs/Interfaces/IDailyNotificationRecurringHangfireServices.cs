@@ -10,6 +10,6 @@ namespace Avalia.Urdal.API.Services.HangfireJobs.Interfaces
         Task SendInspecitonSummary();
 
         Task SendInspecitonDueDateNotificationToCustomer();
-        Task SendTodoDueDateReminderToCustomer();
+        Task SendDailyNotificationReminder();
     }
 }

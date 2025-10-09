@@ -95,9 +95,9 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             _dailyNotificationRecurringJobServices.SendInspecitonDueDateNotificationToCustomer();
         }
 
-        public void SendTodoDueDateReminderToCustomer()
+        public void SendDailyNotificationReminder()
         {
-            _dailyNotificationRecurringJobServices.SendTodoDueDateReminderToCustomer();
+            _dailyNotificationRecurringJobServices.SendDailyNotificationReminder();
         }
 
         public void SendProductsToBePicked()

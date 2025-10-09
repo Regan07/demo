@@ -9,6 +9,7 @@ using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO;
 using Avalia.Urdal.DTO.Enum;
 using Avalia.Urdal.DTO.Projections;
 using Hangfire;
@@ -304,7 +305,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
         // 
         [AutomaticRetry(Attempts = 0)]
-        public async Task SendTodoDueDateReminderToCustomer()
+        public async Task SendDailyNotificationReminder()
         {
             IAdminDBRepository<Tenant> adminDBRepository = new AdminDBRepository<Tenant>(_configuration);
             var allTenants = await adminDBRepository.GetMultiple(x => x.IsActive == true);
@@ -317,164 +318,404 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 foreach (var tenant in allTenants)
                 {
                     IDBRepository<NotificationTemplate> notificationTemplateRepo = new DBRepository<NotificationTemplate>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-                    var templateObj = await notificationTemplateRepo.GetSingle(x => x.TypeCode == Enum_NotificationCode.Due_Task_Reminder.ToString());
-
-                    if (templateObj != null && templateObj.IsActive == true)
+                    var allTemplates = await notificationTemplateRepo.GetAll();
+                    foreach (var templateObj in allTemplates)
                     {
-                        IDBRepository<ToDoStatusType> toDoStatusRepo = new DBRepository<ToDoStatusType>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-                        IDBRepository<ToDo> toDoRepo = new DBRepository<ToDo>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-
-
-
-                        var allOpenToDoStatus = await toDoStatusRepo.GetMultiple(x => x.IsIncludeDueNotification == true && x.IsOpen == true);
-                        var openStatusIds = allOpenToDoStatus.Select(x => x.Id).ToList();
-                        
-                        var todayDueDateTodos = await toDoRepo.GetMultiple(x => x.DueDate != null && x.DueDate.Value.Date == todaysDate.Date 
-                                                                                    && x.TaskStatusId != null && x.TaskStatusId > 0 && openStatusIds.Contains(x.TaskStatusId ?? 0));
-                        if (todayDueDateTodos != null && todayDueDateTodos.Any())
+                        if (templateObj != null && templateObj.IsActive == true)
                         {
-                            IDBRepository<User> userRepo = new DBRepository<User>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-                            IDBRepository<TaskAssignee> taskAssingee = new DBRepository<TaskAssignee>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-                            IDBRepository<DAL.Models.Translation> translationRepo = new DBRepository<DAL.Models.Translation>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-
-                            ISmtpMailboxServices smtpMailboxServices = new SmtpMailboxServices(_smtpConfiguration, _configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-                            var smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
-
-                            // SMS sending logic
-                            ISmsServices _smsServices = new SmsServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _loggerManager, tenant);
-                            
-                            DBRepository<ClickSendConfiguration> clickSendConfigurationRepository = new DBRepository<ClickSendConfiguration>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-                            var clickSendConfiguration = await clickSendConfigurationRepository.GetSingle(x => x.Id != 0);
-                            bool hasClickSendConfig = clickSendConfiguration != null && !string.IsNullOrEmpty(clickSendConfiguration.UserName) && !string.IsNullOrEmpty(clickSendConfiguration.Password);
-                            
-                            string lang = "en";
-
-                            var todoIds = todayDueDateTodos.Select(x=> x.Id).ToList();
-                            var allUsers = await userRepo.GetAll();
-                            var allToDoAssingees = await taskAssingee.GetMultiple(x => todoIds.Contains(x.TaskId));
-                            var allTranslations = await translationRepo.GetAll();
-
-
-                            if (allToDoAssingees != null && allToDoAssingees.Any())
+                            if (templateObj.TypeCode == Enum_NotificationCode.Due_Task_Reminder.ToString())
                             {
-                                var groupedByUserId = allToDoAssingees.GroupBy(x => x.UserId).ToList();
-                                foreach (var group in groupedByUserId)
+                                await sendTaskDueDateReminder(tenant, templateObj);
+                            }
+
+                            if (templateObj.TypeCode == Enum_NotificationCode.Expertise_Expires_Reminder.ToString())
+                            {
+                                await sendExpertiseExpiresReminder(tenant, templateObj);
+                            }
+
+                            bool bankGuaranteeEnabled = false; // It was disabled from the beginning
+                            if (templateObj.TypeCode == Enum_NotificationCode.Bank_Guarantee.ToString() && bankGuaranteeEnabled)
+                            {
+                                await sendBankGuaranteeReminder(tenant, templateObj);
+                            }
+                        }
+
+                    }
+                }
+            }
+        }
+
+
+        private async Task sendTaskDueDateReminder(Tenant tenant, NotificationTemplate templateObj)
+        {
+            string webUrl = _configuration["WebUrl"];
+            var todaysDate = DateTime.Now.Date;
+            IDBRepository<ToDoStatusType> toDoStatusRepo = new DBRepository<ToDoStatusType>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            IDBRepository<ToDo> toDoRepo = new DBRepository<ToDo>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+
+
+
+            var allOpenToDoStatus = await toDoStatusRepo.GetMultiple(x => x.IsIncludeDueNotification == true && x.IsOpen == true);
+            var openStatusIds = allOpenToDoStatus.Select(x => x.Id).ToList();
+
+            var todayDueDateTodos = await toDoRepo.GetMultiple(x => x.DueDate != null && x.DueDate.Value.Date == todaysDate.Date
+                                                                        && x.TaskStatusId != null && x.TaskStatusId > 0 && openStatusIds.Contains(x.TaskStatusId ?? 0));
+            if (todayDueDateTodos != null && todayDueDateTodos.Any())
+            {
+                IDBRepository<User> userRepo = new DBRepository<User>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                IDBRepository<TaskAssignee> taskAssingee = new DBRepository<TaskAssignee>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                IDBRepository<DAL.Models.Translation> translationRepo = new DBRepository<DAL.Models.Translation>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+
+                ISmtpMailboxServices smtpMailboxServices = new SmtpMailboxServices(_smtpConfiguration, _configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                var smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
+
+                // SMS sending logic
+                ISmsServices _smsServices = new SmsServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _loggerManager, tenant);
+
+                DBRepository<ClickSendConfiguration> clickSendConfigurationRepository = new DBRepository<ClickSendConfiguration>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                var clickSendConfiguration = await clickSendConfigurationRepository.GetSingle(x => x.Id != 0);
+                bool hasClickSendConfig = clickSendConfiguration != null && !string.IsNullOrEmpty(clickSendConfiguration.UserName) && !string.IsNullOrEmpty(clickSendConfiguration.Password);
+
+                string lang = "en";
+
+                var todoIds = todayDueDateTodos.Select(x => x.Id).ToList();
+                var allUsers = await userRepo.GetAll();
+                var allToDoAssingees = await taskAssingee.GetMultiple(x => todoIds.Contains(x.TaskId));
+                var allTranslations = await translationRepo.GetAll();
+
+
+                if (allToDoAssingees != null && allToDoAssingees.Any())
+                {
+                    var groupedByUserId = allToDoAssingees.GroupBy(x => x.UserId).ToList();
+                    foreach (var group in groupedByUserId)
+                    {
+                        var userId = group.Key;
+                        var userObj = allUsers.FirstOrDefault(x => x.Id == userId);
+                        if (userObj != null)
+                        {
+                            var userName = userObj.Name ?? string.Empty;
+                            var taskIds = group.ToList().Select(x => x.TaskId);
+                            var assigneeTasks = todayDueDateTodos.Where(x => taskIds.Contains(x.Id));
+                            if (assigneeTasks != null && assigneeTasks.Any())
+                            {
+
+                                // email sending logic
+                                if (!string.IsNullOrEmpty(templateObj.EmailTemplate) && !string.IsNullOrEmpty(userObj.Email))
                                 {
-                                    var userId = group.Key;
-                                    var userObj = allUsers.FirstOrDefault(x => x.Id == userId);
-                                    if (userObj != null) 
-                                    {
-                                        var userName = userObj.Name ?? string.Empty;
-                                        var taskIds = group.ToList().Select(x => x.TaskId);
-                                        var assigneeTasks = todayDueDateTodos.Where(x => taskIds.Contains(x.Id));
-                                        if (assigneeTasks != null && assigneeTasks.Any())
-                                        {
-                                            // prepare task list content for email and sms
-                                            var todosListContent = @"<table>
-                                                                        <thead>
-                                                                        <tr>"
-                                                                            + $"<th width='25%'> {TranslationHelper.GetTextByTranslationKey("message.task.name", lang, allTranslations)} </th>"
-                                                                            + $"<th width='25%'> {TranslationHelper.GetTextByTranslationKey("message.task.moduletype", lang, allTranslations)} </th>"
-                                                                            + $"<th width='50%'> {TranslationHelper.GetTextByTranslationKey("message.task.comments", lang, allTranslations)}</th>"
-                                                                        + @"</tr>
-                                                                        </thead>
-                                                                        <tbody>";
+                                    var todosListContent = constructDueDateTodoListContent(lang, assigneeTasks, allTranslations);
+                                    var to = new List<string>() { userObj.Email };
+                                    var body = templateObj.EmailTemplate.Replace("{Name}", userName);
+                                    var subject = (templateObj.Subject ?? string.Empty).Replace("{Name}", userName);
+                                    body = body.Replace("{task_list}", todosListContent);
 
-                                            // SMS task list (simple text format)
-                                            var smsTaskList = new List<string>();
-
-                                            foreach (var todo in assigneeTasks) 
-                                            {
-                                                var moduleNames = new List<string>();
-                                                if (todo.ProjectId != null && todo.ProjectId > 0)
-                                                {
-                                                    moduleNames.Add(TranslationHelper.GetTextByTranslationKey("message.task.forOrder", lang, allTranslations));
-                                                }
-
-                                                if (todo.CustomerId != null && todo.CustomerId > 0)
-                                                {
-                                                    moduleNames.Add(TranslationHelper.GetTextByTranslationKey("message.task.forCustomer", lang, allTranslations));
-                                                }
-
-                                                if (todo.EquipmentId != null && todo.EquipmentId > 0)
-                                                {
-                                                    moduleNames.Add(TranslationHelper.GetTextByTranslationKey("message.task.forEquipment", lang, allTranslations));
-                                                }
-
-                                                if (todo.InternalEquipment_Id != null && todo.InternalEquipment_Id > 0)
-                                                {
-                                                    moduleNames.Add(TranslationHelper.GetTextByTranslationKey("message.task.forInternalEquipment", lang, allTranslations));
-                                                }
-
-                                                if (!moduleNames.Any())
-                                                {
-                                                    moduleNames.Add(TranslationHelper.GetTextByTranslationKey("message.task.forEmployee", lang, allTranslations));
-                                                }
-
-                                                var taskTitle = todo.Title ?? "N/A";
-                                                var taskComments = todo.Comments ?? string.Empty;
-
-                                                string taskUrl = $"{webUrl}tasks/actions/{todo.Id}";
-                                                string taskLink = $"<a href='{taskUrl}'>{taskTitle}</a>";
-
-                                                var moduleName = string.Join(", ", moduleNames);
-
-                                                // Add to HTML table for email
-                                                todosListContent += @"<tr>"
-                                                                        + $"<td width='25%'> {taskLink} </td>"
-                                                                        + $"<td width='25%'> {moduleName} </td>"
-                                                                        + $"<td width='50%'> {taskComments}</td>"
-                                                                    + @"</tr>";
-
-                                                // Add to SMS list (simple text format)
-                                                smsTaskList.Add($"• {taskTitle}");
-                                            }
-
-                                            todosListContent += @"</tbody>
-                                                                </table>";
-
-                                            // email sending logic
-                                            if (!string.IsNullOrEmpty(templateObj.EmailTemplate) && !string.IsNullOrEmpty(userObj.Email))
-                                            {
-                                                var to = new List<string>() { userObj.Email };
-                                                var body = templateObj.EmailTemplate.Replace("{Name}", userName);
-                                                var subject = (templateObj.Subject ?? string.Empty).Replace("{Name}", userName);
-                                                body = body.Replace("{task_list}", todosListContent);
-                                                
-                                                var mailId = await MailSender.SendMailByApiKey(smtpConfiguration, smtpConfiguration.From, to, null, null, subject, body, null);
-                                            }
-                                            
-                                            // SMS sending logic
-                                            if (!string.IsNullOrEmpty(templateObj.SMSTemplate) && hasClickSendConfig && !string.IsNullOrEmpty(userObj.Mobile))
-                                            {
-                                                // SMS content preparation
-                                                var smsContent = templateObj.SMSTemplate.Replace("{Name}", userName);
-                                                // Replace task list in SMS content (simple text format)
-                                                var smsTaskListText = string.Join("\n", smsTaskList);
-                                                smsContent = smsContent.Replace("{task_list}", smsTaskListText);
-
-                                                var dialCode = string.IsNullOrEmpty(userObj.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : userObj.Phone_Dialcode;
-                                                var phoneWithDialCode = $"{dialCode}{userObj.Mobile}";
-
-                                                SmsSendModel smsSendModel = new SmsSendModel()
-                                                {
-                                                    PhoneNumbers = new List<string>() { phoneWithDialCode },
-                                                    SmsContent = smsContent,
-                                                    ModuleId = (int)ModuleIdConstants.EMPLOYEE,
-                                                    RecordId = userObj.Id
-                                                };
-
-                                                await _smsServices.SendMessage(new List<SmsSendModel>() { smsSendModel });
-                                            }
-                                        }
-                                    }
+                                    var mailId = await MailSender.SendMailByApiKey(smtpConfiguration, smtpConfiguration.From, to, null, null, subject, body, null);
                                 }
+
+                                // SMS sending logic
+                                //if (!string.IsNullOrEmpty(templateObj.SMSTemplate) && hasClickSendConfig && !string.IsNullOrEmpty(userObj.Mobile))
+                                //{
+                                //    // SMS content preparation
+                                //    var smsContent = templateObj.SMSTemplate.Replace("{Name}", userName);
+                                    
+                                //    var dialCode = string.IsNullOrEmpty(userObj.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : userObj.Phone_Dialcode;
+                                //    var phoneWithDialCode = $"{dialCode}{userObj.Mobile}";
+
+                                //    SmsSendModel smsSendModel = new SmsSendModel()
+                                //    {
+                                //        PhoneNumbers = new List<string>() { phoneWithDialCode },
+                                //        SmsContent = smsContent,
+                                //        ModuleId = (int)ModuleIdConstants.EMPLOYEE,
+                                //        RecordId = userObj.Id
+                                //    };
+
+                                //    await _smsServices.SendMessage(new List<SmsSendModel>() { smsSendModel });
+                                //}
                             }
                         }
                     }
                 }
             }
         }
+
+        private async Task sendExpertiseExpiresReminder(Tenant tenant, NotificationTemplate templateObj)
+        {
+            string webUrl = _configuration["WebUrl"];
+            var todaysDate = DateTime.Now.Date;
+            string lang = "en";
+
+            ISmtpMailboxServices smtpMailboxServices = new SmtpMailboxServices(_smtpConfiguration, _configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            var smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
+
+            IDBRepository<Expertise> expertiseRepo = new DBRepository<Expertise>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            var expertiseToNotify = await expertiseRepo.GetMultiple(x => x.Notification != null && x.Notification.Value.Date == todaysDate);
+
+            if (expertiseToNotify != null && expertiseToNotify.Any())
+            {
+                IDBRepository<DAL.Models.Translation> translationRepo = new DBRepository<DAL.Models.Translation>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                IDBRepository<User> userRepo = new DBRepository<User>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                
+                var allTranslations = await translationRepo.GetAll();
+                var allUsers = await userRepo.GetAll();
+                var expertiseAndItsNotifyUsers = new Dictionary<int, List<int>>();
+
+                foreach (var expertiseObj in expertiseToNotify)
+                {
+                    var notifyUsers = new List<int>();
+                    if (expertiseObj.UserId > 0)
+                    {
+                        notifyUsers.Add(expertiseObj.UserId);
+                    }
+
+                    if (!string.IsNullOrEmpty(expertiseObj.NotifyTo))
+                    {
+                        var notifyTo = new List<int>();
+                        try
+                        {
+                            notifyTo = JsonConvert.DeserializeObject<List<int>>(expertiseObj.NotifyTo);
+                                
+                        }
+                        catch
+                        {
+                            notifyTo = new List<int>();
+                        }
+
+                        if (notifyTo != null && notifyTo.Any())
+                        {
+                            notifyUsers.AddRange(notifyTo);
+                        }
+                    }
+
+                    if (notifyUsers.Any())
+                    {
+                        expertiseAndItsNotifyUsers.Add(expertiseObj.Id, notifyUsers);
+                    }
+                }
+
+
+                foreach (var user in allUsers)
+                {
+                    var usersExpertiseIdsToBeNotified = expertiseAndItsNotifyUsers.Where(x => x.Value.Contains(user.Id)).Select(x => x.Key);
+
+                    if (usersExpertiseIdsToBeNotified != null && usersExpertiseIdsToBeNotified.Any())
+                    {
+                        var usersExpertiseNotificationList = expertiseToNotify.Where(x => usersExpertiseIdsToBeNotified.Contains(x.Id));
+
+                        if (usersExpertiseNotificationList != null && usersExpertiseNotificationList.Any())
+                        {
+                            if (!string.IsNullOrEmpty(templateObj.EmailTemplate) && !string.IsNullOrEmpty(user.Email))
+                            {
+                                string userName = user.Name ?? string.Empty;
+                                var to = new List<string>() { user.Email };
+                                
+                                var body = templateObj.EmailTemplate.Replace("{Name}", userName);
+                                var subject = (templateObj.Subject ?? string.Empty).Replace("{Name}", userName);
+                                
+                                var todosListContent = constructExpertiseListContent(lang, usersExpertiseNotificationList, allTranslations, allUsers);
+                                body = body.Replace("{expertise_list}", todosListContent);
+
+                                var mailId = await MailSender.SendMailByApiKey(smtpConfiguration, smtpConfiguration.From, to, null, null, subject, body, null);
+                            }
+                        }
+                    }
+                }
+            }
+
+        }
+
+        private async Task sendBankGuaranteeReminder(Tenant tenant, NotificationTemplate templateObj)
+        {
+            IDBRepository<Order> orderRepo = new DBRepository<Order>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+
+            // 10 Days before should be notified
+            var bankGuranteeRemindForDate = DateTime.Now.Date.AddDays(10);
+            var bankGuranteeReminderOrders = await orderRepo.GetMultiple(x => x.Bank_Guarantee_Date != null && x.Bank_Guarantee_Date.Value.Date == bankGuranteeRemindForDate);
+            if (bankGuranteeReminderOrders != null && bankGuranteeReminderOrders.Any())
+            {
+                IDBRepository<User> userRepo = new DBRepository<User>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                ISmtpMailboxServices smtpMailboxServices = new SmtpMailboxServices(_smtpConfiguration, _configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                
+                var smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
+                var allUsers = await userRepo.GetAll();
+
+                foreach (var orderObj in bankGuranteeReminderOrders)
+                {
+                    var participantIds = new List<int>();
+                    
+                    if (orderObj.ProjectLead_Id != null && orderObj.ProjectLead_Id > 0)
+                    {
+                        participantIds.Add(orderObj.ProjectLead_Id ?? 0);
+                    }
+
+                    if (orderObj.Responsible_Id != null && orderObj.Responsible_Id > 0)
+                    {
+                        participantIds.Add(orderObj.Responsible_Id ?? 0);
+                    }
+
+
+                    if (!string.IsNullOrEmpty(orderObj.Participant))
+                    {
+                        var orderParticipants = new List<int>();
+                        try
+                        {
+                            orderParticipants = JsonConvert.DeserializeObject<List<int>>(orderObj.Participant);
+                        }
+                        catch
+                        {
+                            orderParticipants = new List<int>();
+                        }
+
+                        if (orderParticipants.Any())
+                        {
+                            participantIds.AddRange(orderParticipants);
+                        }
+                    }
+
+                    if (participantIds != null && participantIds.Any())
+                    {
+                        var participantUsers = allUsers.Where(x => participantIds.Contains(x.Id) && x.BankGuaranteeNotify == true);
+                        List<string> to = new List<string>();
+
+                        if (participantUsers != null && participantUsers.Any())
+                        {
+                            var participantMails = participantUsers.Select(x => x.Email).Where(x => !string.IsNullOrEmpty(x));
+                            to.AddRange(participantMails);
+                        }
+
+
+                        if (to.Any())
+                        {
+                            
+                            string orderNumber = orderObj.Number != null ? orderObj.Number.ToString() : string.Empty;
+
+                            string subject = (templateObj.Subject ?? string.Empty)
+                                                    .Replace("{ProjectCode}", orderNumber);
+
+                            string _emailBody = templateObj.EmailTemplate.
+                                                    Replace("{ProjectCode}", orderNumber);
+
+                            var mailId = await MailSender.SendMailByApiKey(_smtpConfiguration, _smtpConfiguration.From, to, null, null, subject, _emailBody, null);
+                        }
+                    }
+
+                }
+            }
+        }
+
+
+        private string constructDueDateTodoListContent (string lang, IEnumerable<ToDo> assigneeTasks, IEnumerable<DAL.Models.Translation> allTranslations)
+        {
+            string webUrl = _configuration["WebUrl"];
+            // prepare task list content for email and sms
+            var todosListContent = @"<table>
+                                    <thead>
+                                        <tr>"
+                                            + $"<th width='25%'> {TranslationHelper.GetTextByTranslationKey("message.task.name", lang, allTranslations)} </th>"
+                                            + $"<th width='25%'> {TranslationHelper.GetTextByTranslationKey("message.task.moduletype", lang, allTranslations)} </th>"
+                                            + $"<th width='50%'> {TranslationHelper.GetTextByTranslationKey("message.task.comments", lang, allTranslations)}</th>"
+                                        + @"</tr>
+                                        </thead>
+                                    <tbody>";
+
+            foreach (var todo in assigneeTasks)
+            {
+                var moduleNames = new List<string>();
+                if (todo.ProjectId != null && todo.ProjectId > 0)
+                {
+                    moduleNames.Add(TranslationHelper.GetTextByTranslationKey("message.task.forOrder", lang, allTranslations));
+                }
+
+                if (todo.CustomerId != null && todo.CustomerId > 0)
+                {
+                    moduleNames.Add(TranslationHelper.GetTextByTranslationKey("message.task.forCustomer", lang, allTranslations));
+                }
+
+                if (todo.EquipmentId != null && todo.EquipmentId > 0)
+                {
+                    moduleNames.Add(TranslationHelper.GetTextByTranslationKey("message.task.forEquipment", lang, allTranslations));
+                }
+
+                if (todo.InternalEquipment_Id != null && todo.InternalEquipment_Id > 0)
+                {
+                    moduleNames.Add(TranslationHelper.GetTextByTranslationKey("message.task.forInternalEquipment", lang, allTranslations));
+                }
+
+                if (!moduleNames.Any())
+                {
+                    moduleNames.Add(TranslationHelper.GetTextByTranslationKey("message.task.forEmployee", lang, allTranslations));
+                }
+
+                var taskTitle = todo.Title ?? "N/A";
+                var taskComments = todo.Comments ?? string.Empty;
+
+                string taskUrl = $"{webUrl}tasks/actions/{todo.Id}";
+                string taskLink = $"<a href='{taskUrl}'>{taskTitle}</a>";
+
+                var moduleName = string.Join(", ", moduleNames);
+
+                // Add to HTML table for email
+                todosListContent += @"<tr>"
+                                        + $"<td width='25%'> {taskLink} </td>"
+                                        + $"<td width='25%'> {moduleName} </td>"
+                                        + $"<td width='50%'> {taskComments}</td>"
+                                    + @"</tr>";
+
+            }
+
+            todosListContent += @"</tbody>
+                                </table>";
+
+            return todosListContent;
+        }
+
+
+
+        private string constructExpertiseListContent(string lang, IEnumerable<Expertise> expertises, IEnumerable<DAL.Models.Translation> allTranslations, IEnumerable<User> allUsers)
+        {
+            string webUrl = _configuration["WebUrl"];
+            // prepare task list content for email and sms
+            var todosListContent = @"<table>
+                                        <thead>
+                                            <tr>"
+                                            + $"<th width='25%'> {TranslationHelper.GetTextByTranslationKey("message.documents.title", lang, allTranslations)} </th>"
+                                            + $"<th width='25%'> {TranslationHelper.GetTextByTranslationKey("message.employee.certificateNumber", lang, allTranslations)} </th>"
+                                            + $"<th width='50%'> {TranslationHelper.GetTextByTranslationKey("message.timer.employee", lang, allTranslations)}</th>"
+                                            + $"<th width='50%'> {TranslationHelper.GetTextByTranslationKey("message.hse.expires", lang, allTranslations)}</th>"
+                                        + @"</tr>
+                                        </thead>
+                                        <tbody>";
+
+            // SMS task list (simple text format)
+            var smsTaskList = new List<string>();
+
+            expertises = expertises.OrderBy(x => x.UserId);
+
+            foreach (var expertise in expertises)
+            {
+                var expertiseTitle = expertise.Title ?? "N/A";
+                var certificateNumber = expertise.CertificateNumber ?? string.Empty;
+                var expiredDate = expertise.Expires != null ? expertise.Expires.Value.ToString("dd.MM.yyyy") : string.Empty;
+                var employeeObj = allUsers.FirstOrDefault(x => x.Id == expertise.UserId);
+                string employeeName = employeeObj?.Name ?? string.Empty;
+
+                string expertiseUrl = $"{webUrl}expertise/actions/{expertise.Id}";
+                string expertiseLink = $"<a href='{expertiseUrl}'>{expertiseTitle}</a>";
+
+                // Add to HTML table for email
+                todosListContent += @"<tr>"
+                                        + $"<td width='25%'> {expertiseLink} </td>"
+                                        + $"<td width='25%'> {certificateNumber} </td>"
+                                        + $"<td width='25%'> {employeeName} </td>"
+                                        + $"<td width='25%'> {expiredDate}</td>"
+                                    + @"</tr>";
+
+            }
+
+            todosListContent += @"</tbody>
+                                                    </table>";
+
+            return todosListContent;
+        }
+
 
         private bool sendSummaryMail(InspectionControlType controlType,
                                     IEnumerable<EquipmentInspectionDetail> inspectionDetails, 
