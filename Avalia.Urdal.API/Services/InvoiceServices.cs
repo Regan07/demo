@@ -4322,9 +4322,16 @@ namespace Avalia.Urdal.API.Services
                     if (orderStatus > 0)
                     {
                         var statusObj = allStatus.FirstOrDefault(x => x.Status == orderStatus);
-                        if (statusObj != null)
+                        if (statusObj != null && !string.IsNullOrEmpty(statusObj.Name))
                         {
-                            orderStatusName = statusObj.Name ?? string.Empty;
+                            if (statusObj.IsInternal == true)
+                            {
+                                orderStatusName = TranslationHelper.GetTextByTranslationKey($"message.orderStatus.{statusObj.Name}", lang, translations);
+                            } 
+                            else
+                            {
+                                orderStatusName = statusObj.Name ?? string.Empty;
+                            }
                         }
                     }
 
@@ -4336,9 +4343,16 @@ namespace Avalia.Urdal.API.Services
                     if (currentStatus > 0)
                     {
                         var statusObj = allStatus.FirstOrDefault(x => x.Status == currentStatus);
-                        if (statusObj != null)
+                        if (statusObj != null && !string.IsNullOrEmpty(statusObj.Name))
                         {
-                            currentStatusName = statusObj.Name;
+                            if (statusObj.IsInternal == true)
+                            {
+                                currentStatusName = TranslationHelper.GetTextByTranslationKey($"message.orderStatus.{statusObj.Name}", lang, translations);
+                            }
+                            else
+                            {
+                                currentStatusName = statusObj.Name ?? string.Empty;
+                            }
                         }
                     }
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = currentStatusName;
