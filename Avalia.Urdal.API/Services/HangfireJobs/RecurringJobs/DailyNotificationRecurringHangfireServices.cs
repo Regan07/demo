@@ -487,10 +487,18 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             {
                 IDBRepository<DAL.Models.Translation> translationRepo = new DBRepository<DAL.Models.Translation>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                 IDBRepository<User> userRepo = new DBRepository<User>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-                
+                DBRepository<DefaultMailContent> defaultMailContentRepository = new DBRepository<DefaultMailContent>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+
                 var allTranslations = await translationRepo.GetAll();
                 var allUsers = await userRepo.GetAll();
                 var expertiseAndItsNotifyUsers = new Dictionary<int, List<int>>();
+
+                var standardFooterObj = await defaultMailContentRepository.GetSingle(x => x.Action == "standard_footer");
+                var standardFooter = "";
+                if (standardFooterObj != null)
+                {
+                    standardFooter = standardFooterObj.Content;
+                }
 
                 foreach (var expertiseObj in expertiseToNotify)
                 {
@@ -541,11 +549,32 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                 string userName = user.Name ?? string.Empty;
                                 var to = new List<string>() { user.Email };
                                 
-                                var body = templateObj.EmailTemplate.Replace("{Name}", userName);
-                                var subject = (templateObj.Subject ?? string.Empty).Replace("{Name}", userName);
-                                
-                                var todosListContent = constructExpertiseListContent(lang, usersExpertiseNotificationList, allTranslations, allUsers);
-                                body = body.Replace("{expertise_list}", todosListContent);
+                                var subject = (templateObj.Subject ?? string.Empty)
+                                                    .Replace("{EmployeeName}", userName);
+
+                                var expertistListContent = constructExpertiseListContent(lang, usersExpertiseNotificationList, allTranslations, allUsers);
+
+                                var mailContent = templateObj.EmailTemplate
+                                                    .Replace("{EmployeeName}", userName)
+                                                    .Replace("{Expertise_List}", expertistListContent)
+                                                    .Replace("{standard_footer}", standardFooter);
+
+                                string body = @"<!DOCTYPE html>
+                                                        <html>
+                                                            <head>
+                                                                <style>
+                                                                    td, th {
+                                                                      border: 1px solid #dddddd;
+                                                                      padding: 8px;
+                                                                    }
+                                                                    table {
+                                                                      width: 100%;
+                                                                    }
+                                                                </style>
+                                                            </head>
+                                                        <body>" + mailContent + @"
+                                            </body>
+                                        </html>";
 
                                 var mailId = await MailSender.SendMailByApiKey(smtpConfiguration, smtpConfiguration.From, to, null, null, subject, body, null);
                             }
