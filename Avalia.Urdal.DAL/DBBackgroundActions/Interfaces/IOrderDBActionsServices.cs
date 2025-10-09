@@ -15,5 +15,7 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions.Interfaces
         Task UpdateWRepOrderTotals(string dbName, string connectionStringId, int orderId);
 
         Task OrderPaginate_InsertChangeLogAndTriggerUpdateProcedure(int recordId, string tableName, char dbOperationType, string connectionStringId, string dbName);
+
+        Task OrderPaginate_BatchInsertAndUpdate(List<(int recordId, string tableName, char operationType)> changes, string connectionStringId, string dbName);
     }
 }

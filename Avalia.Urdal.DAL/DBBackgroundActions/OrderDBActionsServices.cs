@@ -150,6 +150,50 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
             }
         }
 
+        [AutomaticRetry(Attempts = 2)]
+        public async Task OrderPaginate_BatchInsertAndUpdate(System.Collections.Generic.List<(int recordId, string tableName, char operationType)> changes, string connectionStringId, string dbName)
+        {
+            string connString = _connectionStringProvider.GetConnectionString(connectionStringId);
+            connString = string.Format(connString, dbName);
+
+            using (var _con = new SqlConnection(connString))
+            {
+                await _con.OpenAsync();
+                
+                // NO TRANSACTION - to avoid deadlocks
+                // Insert all changelog entries individually (same as original single-insert behavior)
+                foreach (var change in changes)
+                {
+                    var dbOperationType = change.operationType;
+                    
+                    // If it is insert, set it to update, since that is what is handled in the procedure
+                    if (dbOperationType == DBOperationTypeEnum.INSERT)
+                    {
+                        dbOperationType = DBOperationTypeEnum.UPDATE;
+                    }
+                    
+                    ChangeLog changeLog = new ChangeLog();
+                    changeLog.PrimaryKeyValue = change.recordId;
+                    changeLog.TableName = change.tableName;
+                    changeLog.OperationType = dbOperationType;
+                    changeLog.ChangeTimestamp = DateTime.Now;
+                    changeLog.Processed = false;
+                    changeLog.Purpose = DBChangeLogPurpose.ORDER_PAGINATION;
+                    
+                    string insertQuery = @"
+                        INSERT INTO ChangeLog (TableName, OperationType, PrimaryKeyValue, ChangeTimestamp, Processed, Purpose)
+                        VALUES (@TableName, @OperationType, @PrimaryKeyValue, @ChangeTimestamp, @Processed, @Purpose);";
+                    
+                    // Execute without transaction to avoid deadlocks
+                    await _con.ExecuteAsync(insertQuery, changeLog);
+                }
+                
+                // Execute the update procedure ONCE for all changes
+                // No transaction - matches original behavior
+                await _con.QueryAsync($"P_UpdateOrderPaginationView", commandType: CommandType.StoredProcedure, commandTimeout: 300);
+            }
+        }
+
         public class OrderMetaModel
         {
             public int Project_Id { get; set; }

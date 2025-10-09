@@ -1,4 +1,6 @@
 ﻿Delete from ChecklistApiSetting;
+Delete from Appointment;
+Delete from AppointmentOccurrence;
 Delete from [AzureStorageSetting];
 Delete from SharePointSetting;
 Delete from Checklist;
@@ -54,3 +56,29 @@ Delete from [Event];
 Delete from ToDo;
 Delete from RelatedEquipmentParts;
 Delete from OpenDocument;
+
+Delete from OrderPaginationView;
+Delete from OfferPaginationView;
+Delete from ProductPaginationView;
+Delete from CustomerPaginationView;
+
+Delete from Warehouse;
+Delete from WarehouseLocation;
+
+Delete from Stock;
+Delete from StockSnapshot
+Delete from Product
+Delete from ProductSupplier
+Delete from ProductHistory
+Delete from UnitMatrix
+Delete from ProductWarehouseLocation
+ 
+Delete from WarehouseOrder
+Delete from WarehouseOrderItem
+ 
+Delete from CCSheet
+Delete from WarehouseReceivedOrder
+Delete from WarehouseAdjustOrder
+ 
+Delete from MailSentHistory
+Delete from SmsSentTrack
