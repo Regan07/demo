@@ -373,6 +373,9 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 ISmsServices _smsServices = new SmsServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _loggerManager, tenant);
 
                 DBRepository<ClickSendConfiguration> clickSendConfigurationRepository = new DBRepository<ClickSendConfiguration>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+
+                DBRepository<DefaultMailContent> defaultMailContentRepository = new DBRepository<DefaultMailContent>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+
                 var clickSendConfiguration = await clickSendConfigurationRepository.GetSingle(x => x.Id != 0);
                 bool hasClickSendConfig = clickSendConfiguration != null && !string.IsNullOrEmpty(clickSendConfiguration.UserName) && !string.IsNullOrEmpty(clickSendConfiguration.Password);
 
@@ -382,6 +385,13 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 var allUsers = await userRepo.GetAll();
                 var allToDoAssingees = await taskAssingee.GetMultiple(x => todoIds.Contains(x.TaskId));
                 var allTranslations = await translationRepo.GetAll();
+
+                var standardFooterObj = await defaultMailContentRepository.GetSingle(x => x.Action == "standard_footer");
+                var standardFooter = "";
+                if (standardFooterObj != null)
+                {
+                    standardFooter = standardFooterObj.Content;
+                }
 
 
                 if (allToDoAssingees != null && allToDoAssingees.Any())
@@ -404,9 +414,33 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                 {
                                     var todosListContent = constructDueDateTodoListContent(lang, assigneeTasks, allTranslations);
                                     var to = new List<string>() { userObj.Email };
-                                    var body = templateObj.EmailTemplate.Replace("{Name}", userName);
-                                    var subject = (templateObj.Subject ?? string.Empty).Replace("{Name}", userName);
-                                    body = body.Replace("{task_list}", todosListContent);
+
+                                    var subject = (templateObj.Subject ?? string.Empty)
+                                                            .Replace("{EmployeeName}", userName)
+                                                            .Replace("DueDate", todaysDate.ToString("dd.MM.yyyy"));
+
+                                    var mailContent = templateObj.EmailTemplate
+                                                            .Replace("{EmployeeName}", userName)
+                                                            .Replace("DueDate", todaysDate.ToString("dd.MM.yyyy"))
+                                                            .Replace("{Task_List}", todosListContent)
+                                                            .Replace("{standard_footer}", standardFooter);
+
+                                    string body = @"<!DOCTYPE html>
+                                                        <html>
+                                                            <head>
+                                                                <style>
+                                                                    td, th {
+                                                                      border: 1px solid #dddddd;
+                                                                      padding: 8px;
+                                                                    }
+                                                                    table {
+                                                                      width: 100%;
+                                                                    }
+                                                                </style>
+                                                            </head>
+                                                        <body>" + mailContent + @"
+                                            </body>
+                                        </html>";
 
                                     var mailId = await MailSender.SendMailByApiKey(smtpConfiguration, smtpConfiguration.From, to, null, null, subject, body, null);
                                 }
@@ -415,7 +449,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                 //if (!string.IsNullOrEmpty(templateObj.SMSTemplate) && hasClickSendConfig && !string.IsNullOrEmpty(userObj.Mobile))
                                 //{
                                 //    // SMS content preparation
-                                //    var smsContent = templateObj.SMSTemplate.Replace("{Name}", userName);
+                                //    var smsContent = templateObj.SMSTemplate.Replace("{ Name}", userName);
                                     
                                 //    var dialCode = string.IsNullOrEmpty(userObj.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : userObj.Phone_Dialcode;
                                 //    var phoneWithDialCode = $"{dialCode}{userObj.Mobile}";
