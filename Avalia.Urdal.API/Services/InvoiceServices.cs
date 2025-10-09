@@ -47,6 +47,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<OrderProduct> _orderProductRepository;
         private readonly IDBRepository<Order> _orderRepository;
         private readonly IDBRepository<OrderStatusList> _orderStatusListRepository;
+        private readonly IDBRepository<OrderType> _orderTypeListRepository;
         private readonly IDBRepository<ProductTax> _productTaxRepository;
         private readonly IDBRepository<CustomerAddress> _customerAddressRepository;
         private readonly IDBRepository<User> _usersRepository;
@@ -111,6 +112,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<OrderOverview> orderOverviewRepository,
             IDBRepository<CommonSetting> commonSettingsRepository,
             IDBRepository<OrderStatusList> orderStatusListRepository,
+            IDBRepository<OrderType> orderTypeListRepository,
             IDBRepository<Project> projectsRepository,
             IDBRepository<SystemConfiguration> systemConfigurationRepository,
             IDBRepository<OrderHistory> orderHistoryRepository,
@@ -170,6 +172,7 @@ namespace Avalia.Urdal.API.Services
             _orderHistoryRepository = orderHistoryRepository;
             _orderStatusListRepository = orderStatusListRepository;
             _invoiceActivitiesRepository = invoiceActivitiesRepository;
+            _orderTypeListRepository = orderTypeListRepository;
             _equipmentRepository = equipmentRepository;
             _orderEquipmentRepository = orderEquipmentRepository;
             _orderRentalEquipmentRepository = orderRentalEquipmentRepository;
@@ -1773,6 +1776,16 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
 
+                    var orderTypeId = orderObj.Type_Id ?? 0;
+                    if (orderTypeId > 0) // #27165
+                    {
+                        var orderTypeObj = await _orderTypeListRepository.GetById(orderTypeId);
+                        if (orderTypeObj != null && orderTypeObj.IsRental == true)
+                        {
+                            shouldSetOrderToInvoiced = false;
+                        }
+                    }
+
                     if (shouldSetOrderToInvoiced || (restOrderStatusId != null && restOrderStatusId != 0))
                     {
                         orderObj.Status = Constants.CUSTOMER_ORDER_STATUS_INVOICED;
@@ -1929,6 +1942,7 @@ namespace Avalia.Urdal.API.Services
                 {
                     // When IsOrderInvoicedOnce is checked on tenant setting, which means if the invoice is completed then, just change the status of the Order to Invoiced or else, just check for CONTROLLED as today!
                     var isOrderInvoicedOnceFlagEnabled = systemConfig != null && systemConfig.IsOrderInvoicedOnce;
+                    orderObj.Status = Constants.CUSTOMER_ORDER_STATUS_CONTROLLED;
                     bool shouldSetOrderToInvoiced = (isOrderInvoicedOnceFlagEnabled || (orderObj.Status == Constants.CUSTOMER_ORDER_STATUS_CONTROLLED))
                                                     && (newObj.Is_Akonto == null || newObj.Is_Akonto == false);
                     bool canStillCreateInvoice = false;
@@ -1967,6 +1981,16 @@ namespace Avalia.Urdal.API.Services
                         if (restOrderStatusObj != null)
                         {
                             restOrderStatusId = restOrderStatusObj.Id;
+                        }
+                    }
+
+                    var orderTypeId = orderObj.Type_Id ?? 0; 
+                    if (orderTypeId > 0) // #27165
+                    {
+                        var orderTypeObj = await _orderTypeListRepository.GetById(orderTypeId);
+                        if (orderTypeObj != null && orderTypeObj.IsRental == true)
+                        {
+                            shouldSetOrderToInvoiced = false;
                         }
                     }
 
