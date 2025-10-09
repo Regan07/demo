@@ -376,17 +376,25 @@ namespace Avalia.Urdal.API.Services
                     {
                         string attachmentContent = String.Empty;
 
-                        if (item.StorageType == 3) // 3 = Image
+                        try
                         {
-                            attachmentContent = await CommonHelper.ConvertFileToBase64FromUrl(item.FileId);
-                        } else
-                        {
-                            var _docPDF = await _documentManagementServices.GetFilePath(item.FileId);
-                            if (_docPDF != null)
+                            if (item.StorageType == 3) // 3 = Image
                             {
-                                var filePath = await _documentManagementServices.DownloadFile(item.FileId, item.FileId);
-                                attachmentContent = await CommonHelper.ConvertFileToBase64(filePath);
+                                attachmentContent = await CommonHelper.ConvertFileToBase64FromUrl(item.FileId);
                             }
+                            else
+                            {
+                                var _docPDF = await _documentManagementServices.GetFilePath(item.FileId);
+                                if (_docPDF != null)
+                                {
+                                    var filePath = await _documentManagementServices.DownloadFile(item.FileId, item.FileId);
+                                    attachmentContent = await CommonHelper.ConvertFileToBase64(filePath);
+                                }
+                            }
+                        }
+                        catch
+                        {
+
                         }
 
                         StralforsAdditionalDocumentReference attadr = new StralforsAdditionalDocumentReference();
