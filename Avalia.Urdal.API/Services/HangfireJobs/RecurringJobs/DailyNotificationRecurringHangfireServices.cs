@@ -417,11 +417,11 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
                                     var subject = (templateObj.Subject ?? string.Empty)
                                                             .Replace("{EmployeeName}", userName)
-                                                            .Replace("DueDate", todaysDate.ToString("dd.MM.yyyy"));
+                                                            .Replace("{DueDate}", todaysDate.ToString("dd.MM.yyyy"));
 
                                     var mailContent = templateObj.EmailTemplate
                                                             .Replace("{EmployeeName}", userName)
-                                                            .Replace("DueDate", todaysDate.ToString("dd.MM.yyyy"))
+                                                            .Replace("{DueDate}", todaysDate.ToString("dd.MM.yyyy"))
                                                             .Replace("{Task_List}", todosListContent)
                                                             .Replace("{standard_footer}", standardFooter);
 
