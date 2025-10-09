@@ -2504,6 +2504,19 @@ namespace Avalia.Urdal.API.Services
                     existingObj.Created_On = DateTime.Now;
                     existingObj.Updated_By = userId;
                     existingObj.Updated_On = DateTime.Now;
+
+                    // Set PriceFromByCustomerId based on customer hierarchy
+                    // If InvoiceTo is set and different from customer, use InvoiceTo for pricing
+                    // Otherwise use the main customer
+                    if (existingObj.InvoiceTo > 0 && existingObj.InvoiceTo != existingObj.CustomerId)
+                    {
+                        existingObj.PriceFromByCustomerId = existingObj.InvoiceTo;
+                    }
+                    else if (existingObj.CustomerId > 0)
+                    {
+                        existingObj.PriceFromByCustomerId = existingObj.CustomerId;
+                    }
+
                     var newOrder = await _ordersRepository.Add(existingObj, dontTriggerBackgroundActions);
                     orderIds.Add(newOrder.Id);
 
@@ -2522,38 +2535,9 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
-            await Hangfire_InsertChangeLogAndRunProcedureToUpdateOrderPaginationView(orderIds);
+            await _orderOverviewServices.Hangfire_InsertChangeLogAndRunProcedureToUpdateOrderPaginationView(orderIds);
         }
 
-
-        public async Task Hangfire_InsertChangeLogAndRunProcedureToUpdateOrderPaginationView(List<int> orderIds)
-        {
-            if (orderIds == null || orderIds.Count == 0)
-            {
-                var allEqs = await _ordersRepository.GetAllWithProjection<DTO_OrderSimplifiedModel>();
-                if (allEqs != null)
-                {
-                    orderIds = allEqs.Select(x => x.Id).ToList();
-                }
-            }
-
-            if (orderIds != null && orderIds.Any())
-            {
-                foreach (var orderId in orderIds)
-                {
-                    ChangeLog changeLog = new ChangeLog();
-                    changeLog.PrimaryKeyValue = orderId;
-                    changeLog.TableName = "Order";
-                    changeLog.OperationType = 'U';
-                    changeLog.ChangeTimestamp = DateTime.Now;
-                    changeLog.Processed = false;
-                    changeLog.Purpose = "order_pagination";
-                    await _changeLogRepository.Add(changeLog);
-                }
-
-                await _dBProcedureRepository.UpdateOrderPaginationView();
-            }
-        }
 
         public async Task<List<Order>> extractValuesFromXlsx(string filePath)
         {
@@ -3239,6 +3223,7 @@ namespace Avalia.Urdal.API.Services
                     {
                         newObj.HasFixedPrice = projectObj.HasFixedPrice;
                         newObj.IsHourlyBased = projectObj.IsHourlyBased;
+                        newObj.PriceFromByCustomerId = newObj.CustomerId;
                         newObj = await _ordersRepository.Update(newObj);
                     }
                     // clone the earnings and discounts from project
@@ -4556,6 +4541,19 @@ namespace Avalia.Urdal.API.Services
                 Order newOrder = null;
                 if (destOrder == null)
                 {
+                    // Ensure PriceFromByCustomerId is set correctly when copying
+                    if (item.PriceFromByCustomerId == null || item.PriceFromByCustomerId == 0)
+                    {
+                        if (item.InvoiceTo > 0 && item.InvoiceTo != item.CustomerId)
+                        {
+                            item.PriceFromByCustomerId = item.InvoiceTo;
+                        }
+                        else if (item.CustomerId > 0)
+                        {
+                            item.PriceFromByCustomerId = item.CustomerId;
+                        }
+                    }
+
                     newOrder = await _ordersRepository.Add(item);
 
                     await AddHistory(newOrder, $"Copied from order {currentOrder.Number}");
@@ -5472,6 +5470,7 @@ namespace Avalia.Urdal.API.Services
                             obj.Responsible_Status = JsonConvert.SerializeObject(orderStateModel);
                         }
 
+                        obj.PriceFromByCustomerId = obj.CustomerId;
                         var newObj = await _ordersRepository.Add(obj);
 
                         if (newObj.Project_Id > 0)
@@ -5481,6 +5480,7 @@ namespace Avalia.Urdal.API.Services
                             {
                                 newObj.HasFixedPrice = projectObj.HasFixedPrice;
                                 newObj.IsHourlyBased = projectObj.IsHourlyBased;
+                                newObj.PriceFromByCustomerId = newObj.CustomerId;
                                 newObj = await _ordersRepository.Update(newObj);
                             }
                             // clone the earnings and discounts from project
@@ -5810,6 +5810,7 @@ namespace Avalia.Urdal.API.Services
                                 {
                                     newObj.HasFixedPrice = projectObj.HasFixedPrice;
                                     newObj.IsHourlyBased = projectObj.IsHourlyBased;
+                                    newObj.PriceFromByCustomerId = newObj.CustomerId;
                                     newObj = await _ordersRepository.Update(newObj);
                                 }
                                 // clone the earnings and discounts from project
@@ -6173,7 +6174,7 @@ namespace Avalia.Urdal.API.Services
 
                             body = constructOrderUpdateNotificationContent(body, newOrderObj.Id);
 
-                            var mailId = await _mailServices.SendMail(_smtpConfiguration, _smtpConfiguration.From, new List<string>() { projectLeader.Email }, null, null, subject, body, null, true);
+                            var mailId = await _mailServices.SendMail(_smtpConfiguration, _smtpConfiguration.From, new List<string>() { projectLeader.Email }, null, null, subject, body, null, true, (int)ModuleIdConstants.ORDER, newOrderObj.Id);
                         }
                     }
                 }

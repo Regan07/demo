@@ -59,7 +59,7 @@
       </div>
       <div class="row">
         <div class="col-xs-6">
-          <h4><b>OC {{payload_order_number}} - PO {{payload_order_your_reference}}</b></h4>
+          <h4><b>OC {{payload_order_number}} - PO {{payload_order_invoicereference}}</b></h4>
           <hr style="margin-top: 0px;"/>
           <span style="white-space: pre-wrap;">{{payload_comments}}</span>
         </div>
@@ -99,13 +99,6 @@
               <tr>
                 <th width="40%" class="dashed-border">
                   <span style="float: right">:</span>
-                  {{lang_theirRef}}
-                </th>
-                <td width="60%" class="text-left pl-3">{{payload_customer_contactname}}</td>
-              </tr>
-              <tr>
-                <th width="40%" class="dashed-border">
-                  <span style="float: right">:</span>
                   {{lang_ourReference}}
                 </th>
                 <td width="60%" class="text-left pl-3">{{payload_projectleader_name}}</td>
@@ -113,16 +106,23 @@
               <tr>
                 <th width="40%" class="dashed-border">
                   <span style="float: right">:</span>
-                  {{lang_norflo_otherRef}}
+                  {{lang_norflo_customerRef}}
                 </th>
-                <td width="60%" class="text-left pl-3">{{payload_order_your_reference}}</td>
+                <td width="60%" class="text-left pl-3">{{payload_customer_contactname}}</td>
               </tr>
               <tr>
                 <th width="40%" class="dashed-border">
                   <span style="float: right">:</span>
-                  {{lang_norflo_attention}}
+                  {{lang_norflo_otherRef}}
                 </th>
                 <td width="60%" class="text-left pl-3">{{payload_order_invoicereference}}</td>
+              </tr>
+              <tr>
+                <th width="40%" class="dashed-border">
+                  <span style="float: right">:</span>
+                  {{lang_norflo_requestId}}
+                </th>
+                <td width="60%" class="text-left pl-3">{{payload_order_your_reference}}</td>
               </tr>
               <tr>
                 <th width="40%" class="dashed-border">

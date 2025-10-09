@@ -36,6 +36,8 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<SmsSentTrack> _smsSentTrackRepository;
         private readonly IDBRepository<Invoice> _invoiceRepository;
         private readonly IDBRepository<Offer> _offerRepository;
+        private readonly IDBRepository<User> _userRepository;
+        private readonly IDBRepository<ProductionOrder> _productionOrderRepository;
         public SmsController(ISmsServices smsServices,
             IDBRepository<Lead> leadRepo,
             IDBRepository<Customer> customerRepository,
@@ -44,7 +46,9 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<Equipment> equipmentRepository,
             IDBRepository<SmsSentTrack> smsSentTrackRepository,
             IDBRepository<Invoice> invoiceRepository,
-            IDBRepository<Offer> offerRepository)
+            IDBRepository<Offer> offerRepository,
+            IDBRepository<User> userRepository,
+            IDBRepository<ProductionOrder> productionOrderRepository)
         {
             _smsServices = smsServices;
             _leadRepo = leadRepo;
@@ -55,6 +59,8 @@ namespace Avalia.Urdal.API.Controllers
             _smsSentTrackRepository = smsSentTrackRepository;
             _invoiceRepository = invoiceRepository;
             _offerRepository = offerRepository;
+            _userRepository = userRepository;
+            _productionOrderRepository = productionOrderRepository;
         }
 
         [HttpGet]
@@ -80,13 +86,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<List<CustomerPhoneNumber>>> GetPhoneNumbers(int record_id, int moduleId,
            [FromServices] IDBRepository<Contact> contactRepo,
            [FromServices] IDBRepository<LeadContact> leadContactRepo,
-           [FromServices] IDBRepository<Order> orderRepo,
-           [FromServices] IDBRepository<Offer> offerRepo,
-           [FromServices] IDBRepository<Equipment> equipmentRepo,
-           [FromServices] IDBRepository<Invoice> invoiceRepo,
-           [FromServices] IDBRepository<Customer> customerRepo,
-           [FromServices] IDBRepository<Lead> leadRepo
-            )
+           [FromServices] IDBRepository<Invoice> invoiceRepo)
         {
             var phoneNumbers = new List<CustomerPhoneNumber>();
             if (record_id > 0)
@@ -95,7 +95,7 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     case (int)ModuleIdConstants.CUSTOMER:
                         {
-                            var obj = await customerRepo.GetById(record_id);
+                            var obj = await _customerRepository.GetById(record_id);
                             if (obj != null)
                             {
                                 if (!string.IsNullOrEmpty(obj.Phone))
@@ -131,7 +131,7 @@ namespace Avalia.Urdal.API.Controllers
                         break;
                     case (int)ModuleIdConstants.CONTACT:
                         {
-                            var obj = await contactRepo.GetById(record_id);
+                            var obj = await _contactRepository.GetById(record_id);
                             if (obj != null)
                             {
                                 if (!string.IsNullOrEmpty(obj.MobilePhone))
@@ -149,7 +149,7 @@ namespace Avalia.Urdal.API.Controllers
                         break;
                     case (int)ModuleIdConstants.LEAD:
                         {
-                            var obj = await leadRepo.GetById(record_id);
+                            var obj = await _leadRepo.GetById(record_id);
                             if (obj != null)
                             {
                                 if (!string.IsNullOrEmpty(obj.Phone))
@@ -185,7 +185,7 @@ namespace Avalia.Urdal.API.Controllers
                         break;
                     case (int)ModuleIdConstants.ORDER:
                         {
-                            var orderObj = await orderRepo.GetById(record_id);
+                            var orderObj = await _orderRepository.GetById(record_id);
                             if (orderObj != null)
                             {
                                 if (!string.IsNullOrEmpty(orderObj.CustomerPhone))
@@ -203,7 +203,7 @@ namespace Avalia.Urdal.API.Controllers
                                 {
                                     if (!phoneNumbers.Any())
                                     {
-                                        var obj = await customerRepo.GetById(orderObj.CustomerId);
+                                        var obj = await _customerRepository.GetById(orderObj.CustomerId);
                                         if (obj != null)
                                         {
                                             if (!string.IsNullOrEmpty(obj.Phone))
@@ -243,10 +243,10 @@ namespace Avalia.Urdal.API.Controllers
                         break;
                     case (int)ModuleIdConstants.OFFER:
                         {
-                            var offerObj = await offerRepo.GetById(record_id);
+                            var offerObj = await _offerRepository.GetById(record_id);
                             if (offerObj != null && offerObj.Customer_Id > 0)
                             {
-                                var obj = await customerRepo.GetById(offerObj.Customer_Id ?? 0);
+                                var obj = await _customerRepository.GetById(offerObj.Customer_Id ?? 0);
                                 if (obj != null)
                                 {
                                     if (!string.IsNullOrEmpty(obj.Phone))
@@ -283,10 +283,10 @@ namespace Avalia.Urdal.API.Controllers
                         break;
                     case (int)ModuleIdConstants.EQUIPMENT:
                         {
-                            var equipmentObj = await equipmentRepo.GetById(record_id);
+                            var equipmentObj = await _equipmentRepository.GetById(record_id);
                             if (equipmentObj != null && equipmentObj.Customer_Id > 0)
                             {
-                                var obj = await customerRepo.GetById(equipmentObj.Customer_Id ?? 0);
+                                var obj = await _customerRepository.GetById(equipmentObj.Customer_Id ?? 0);
                                 if (obj != null)
                                 {
                                     if (!string.IsNullOrEmpty(obj.Phone))
@@ -300,7 +300,7 @@ namespace Avalia.Urdal.API.Controllers
                                         });
                                     }
 
-                                    var contacts = await contactRepo.GetMultiple(x => x.Customer_Id == equipmentObj.Customer_Id);
+                                    var contacts = await _contactRepository.GetMultiple(x => x.Customer_Id == equipmentObj.Customer_Id);
                                     if (contacts != null && contacts.Any())
                                     {
                                         foreach (var contact in contacts)
@@ -331,7 +331,7 @@ namespace Avalia.Urdal.API.Controllers
                             var invoiceObj = await invoiceRepo.GetById(record_id);
                             if (invoiceObj != null && invoiceObj.Customer_Id > 0)
                             {
-                                var obj = await customerRepo.GetById(invoiceObj.Customer_Id ?? 0);
+                                var obj = await _customerRepository.GetById(invoiceObj.Customer_Id ?? 0);
                                 if (obj != null)
                                 {
                                     if (!string.IsNullOrEmpty(obj.Phone))
@@ -368,6 +368,97 @@ namespace Avalia.Urdal.API.Controllers
                             else
                             {
                                 return NotFound();
+                            }
+                        }
+                        break;
+                    case (int)ModuleIdConstants.EMPLOYEE:
+                        {
+                            var obj = await _userRepository.GetById(record_id);
+                            if (obj != null)
+                            {
+                                if (!string.IsNullOrEmpty(obj.Mobile))
+                                {
+                                    phoneNumbers.Add(new CustomerPhoneNumber()
+                                    {
+                                        Name = obj.Name,
+                                        PhoneNumber = obj.Mobile,
+                                        DialCode = string.IsNullOrEmpty(obj.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : obj.Phone_Dialcode,
+                                        IsCustomer = true
+                                    });
+                                }
+
+                                if (!string.IsNullOrEmpty(obj.WorkPhone))
+                                {
+                                    phoneNumbers.Add(new CustomerPhoneNumber()
+                                    {
+                                        Name = obj.Name,
+                                        PhoneNumber = obj.WorkPhone,
+                                        DialCode = string.IsNullOrEmpty(obj.WorkPhone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : obj.WorkPhone_Dialcode,
+                                        IsCustomer = true
+                                    });
+                                }
+                            }
+                        }
+                        break;
+                    case (int)ModuleIdConstants.PRODUCTION_ORDER:
+                        {
+                            var obj = await _productionOrderRepository.GetById(record_id);
+                            if (obj != null && obj.SaleOrderId != null && obj.SaleOrderId > 0)
+                            {
+                                var saleOrderObj = await _orderRepository.GetById(obj.SaleOrderId ?? 0);
+                                if (saleOrderObj != null)
+                                {
+                                    if (!string.IsNullOrEmpty(saleOrderObj.CustomerPhone))
+                                    {
+                                        phoneNumbers.Add(new CustomerPhoneNumber()
+                                        {
+                                            Name = saleOrderObj.Name ?? string.Empty,
+                                            PhoneNumber = saleOrderObj.CustomerPhone,
+                                            DialCode = string.IsNullOrEmpty(saleOrderObj.CustomerPhone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : saleOrderObj.CustomerPhone_Dialcode,
+                                            IsCustomer = true
+                                        });
+                                    }
+
+                                    if (saleOrderObj.CustomerId > 0)
+                                    {
+                                        if (!phoneNumbers.Any())
+                                        {
+                                            var customerObj = await _customerRepository.GetById(saleOrderObj.CustomerId);
+                                            if (customerObj != null)
+                                            {
+                                                if (!string.IsNullOrEmpty(customerObj.Phone))
+                                                {
+                                                    phoneNumbers.Add(new CustomerPhoneNumber()
+                                                    {
+                                                        Name = customerObj.Name ?? string.Empty,
+                                                        PhoneNumber = customerObj.Phone,
+                                                        DialCode = string.IsNullOrEmpty(customerObj.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : customerObj.Phone_Dialcode,
+                                                        IsCustomer = true
+                                                    });
+                                                }
+
+                                            }
+                                        }
+
+                                        var contacts = await contactRepo.GetMultiple(x => x.Customer_Id == saleOrderObj.CustomerId);
+                                        if (contacts != null && contacts.Any())
+                                        {
+                                            foreach (var contact in contacts)
+                                            {
+                                                if (!string.IsNullOrEmpty(contact.MobilePhone))
+                                                {
+                                                    phoneNumbers.Add(new CustomerPhoneNumber()
+                                                    {
+                                                        Name = contact.FirstName + " " + contact.LastName,
+                                                        PhoneNumber = contact.MobilePhone,
+                                                        DialCode = string.IsNullOrEmpty(contact.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : contact.Phone_Dialcode,
+                                                        IsCustomer = false
+                                                    });
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
                             }
                         }
                         break;
@@ -627,31 +718,31 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
             }
+            if (moduleId == (int)ModuleIdConstants.EMPLOYEE)
+            {
+                var records = await _userRepository.GetMultiple(x => recordIds.Contains(x.Id));
+                foreach (var record in records)
+                {
+                    var recpient = new ModuleReceordAndRecepients()
+                    {
+                        RecordId = record.Id,
+                        PhoneNumbers = new List<GlobalPhoneNumberModel>()
+                    };
+                    if (!string.IsNullOrEmpty(record.Mobile))
+                    {
+                        recpient.PhoneNumbers.Add(new GlobalPhoneNumberModel()
+                        {
+                            DialCode = string.IsNullOrEmpty(record.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : record.Phone_Dialcode,
+                            PhoneNumber = record.Mobile,
+                        });
+                    }
+
+                    recepients.Add(recpient);
+                }
+            }
             return recepients;
         }
 
-
-        //[HttpPost]
-        //[Route("get_messages")]
-        //public async Task<List<SmsViewModel>> GetMessage(SmsRequestModel obj)
-        //{
-        //    // Return all messages
-        //    var result = new List<SmsViewModel>();
-        //    var smsSentTracks = await _smsSentTrackRepository.GetMultiple(x => !string.IsNullOrEmpty(x.To) && x.To == obj.Phone);
-        //    if (smsSentTracks != null && smsSentTracks.Count() > 0)
-        //    {
-        //        smsSentTracks = smsSentTracks.OrderByDescending(x => x.DateOn);
-        //        foreach (var smsTrack in smsSentTracks)
-        //        {
-        //            if (!string.IsNullOrEmpty(smsTrack.SmsModel))
-        //            {
-        //                var model = JsonConvert.DeserializeObject<SmsViewModel>(smsTrack.SmsModel);
-        //                result.Add(model);
-        //            }
-        //        }
-        //    }
-        //    return result;
-        //}
 
         [HttpPost]
         [Route("bulk_sms_send")]
@@ -725,7 +816,7 @@ namespace Avalia.Urdal.API.Controllers
                     if (objs != null && objs.Any())
                     {
                         var customerIds = objs.Select(x => x.Customer_Id);
-                        var allCustomers = await customerRepo.GetMultiple(x => customerIds.Contains(x.Id));
+                        var allCustomers = await _customerRepository.GetMultiple(x => customerIds.Contains(x.Id));
                         foreach (var obj in objs)
                         {
                             var customerObj = allCustomers.FirstOrDefault(x => x.Id == obj.Customer_Id);
@@ -749,11 +840,11 @@ namespace Avalia.Urdal.API.Controllers
                 }
                 else if (model.ModuleId == (int)ModuleIdConstants.ORDER)
                 {
-                    var objs = await orderRepo.GetMultiple(x => model.ids.Contains(x.Id));
-                    if (objs != null && objs.Count() > 0)
+                    var objs = await _orderRepository.GetMultiple(x => model.ids.Contains(x.Id));
+                    if (objs != null && objs.Any())
                     {
                         var customerIds = objs.Select(x => x.CustomerId);
-                        var allCustomers = await customerRepo.GetMultiple(x => customerIds.Contains(x.Id));
+                        var allCustomers = await _customerRepository.GetMultiple(x => customerIds.Contains(x.Id));
                         foreach (var obj in objs)
                         {
                             var customerObj = allCustomers.FirstOrDefault(x => x.Id == obj.CustomerId);
@@ -780,7 +871,7 @@ namespace Avalia.Urdal.API.Controllers
                     if (objs != null && objs.Any())
                     {
                         var customerIds = objs.Select(x => x.Customer_Id).ToList();
-                        var allCustomers = await customerRepo.GetMultipleWithProjection<DTO_CustomerSimplifiedModelWithPhone>(x => customerIds.Contains(x.Id));
+                        var allCustomers = await _customerRepository.GetMultipleWithProjection<DTO_CustomerSimplifiedModelWithPhone>(x => customerIds.Contains(x.Id));
                         foreach (var obj in objs)
                         {
                             if (obj.Customer_Id != null)
@@ -809,7 +900,7 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     if (model.ids != null && model.ids.Any()) // This is the old code block
                     {
-                        var objs = await leadRepo.GetMultipleWithProjection<DTO_LeadSimplifiedModelWithPhone>(x => model.ids.Contains(x.Id));
+                        var objs = await _leadRepo.GetMultipleWithProjection<DTO_LeadSimplifiedModelWithPhone>(x => model.ids.Contains(x.Id));
                         if (objs != null && objs.Any())
                         {
                             foreach (var obj in objs)
@@ -838,7 +929,7 @@ namespace Avalia.Urdal.API.Controllers
                     if (objs != null && objs.Count() > 0)
                     {
                         var customerIds = objs.Select(x => x.Customer_Id);
-                        var allCustomers = await customerRepo.GetMultiple(x => customerIds.Contains(x.Id));
+                        var allCustomers = await _customerRepository.GetMultiple(x => customerIds.Contains(x.Id));
                         foreach (var obj in objs)
                         {
                             var customerObj = allCustomers.FirstOrDefault(x => x.Id == obj.Customer_Id);
@@ -855,6 +946,69 @@ namespace Avalia.Urdal.API.Controllers
                                 smsModel.SendFromOwnNumber = model.SendFromOwnNumber;
                                 smsModel.SmsContent = await defaultMailContentServices.ReplacePlaceHoldersValues(model.Body, (int)ModuleIdConstants.INVOICE, obj.Id);
                                 smsList.Add(smsModel);
+                            }
+                        }
+                    }
+                }
+                else if (model.ModuleId == (int)ModuleIdConstants.EMPLOYEE)
+                {
+                    var objs = await _userRepository.GetMultiple(x => model.ids.Contains(x.Id));
+                    if (objs != null && objs.Any())
+                    {
+                        foreach (var obj in objs)
+                        {
+                            if (!string.IsNullOrEmpty(obj.Mobile))
+                            {
+                                var dialCode = string.IsNullOrEmpty(obj.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : obj.Phone_Dialcode;
+                                var smsModel = new SmsSendModel();
+                                smsModel.PhoneNumbers = new List<string>() { $"{dialCode}{obj.Mobile}" };
+                                smsModel.SmsContent = await defaultMailContentServices.ReplacePlaceHoldersValues(model.Body, (int)ModuleIdConstants.EMPLOYEE, obj.Id);
+                                smsModel.ModuleId = (int)ModuleIdConstants.EMPLOYEE;
+                                smsModel.RecordId = obj.Id;
+                                smsModel.ScheduleType = model.ScheduleType;
+                                smsModel.SendAfterHours = model.SendAfterHours;
+                                smsModel.SendAtSpecificTime = model.SendAtSpecificTime;
+                                smsModel.SendFromOwnNumber = model.SendFromOwnNumber;
+                                smsList.Add(smsModel);
+                            }
+                        }
+                    }
+                }
+                else if (model.ModuleId == (int)ModuleIdConstants.PRODUCTION_ORDER)
+                {
+                    var objs = await _productionOrderRepository.GetMultiple(x => model.ids.Contains(x.Id));
+                    if (objs != null && objs.Any())
+                    {
+                        var allSaleOrderIds = objs.Where(x => x.SaleOrderId != null && x.SaleOrderId > 0).Select(x => x.SaleOrderId ?? 0);
+                        if (allSaleOrderIds != null && allSaleOrderIds.Any())
+                        {
+                            var saleOrders = await _orderRepository.GetMultiple(x => allSaleOrderIds.Contains(x.Id));
+                            if (saleOrders != null && saleOrders.Any())
+                            {
+                                var customerIds = saleOrders.Select(x => x.CustomerId);
+                                var allCustomers = await _customerRepository.GetMultiple(x => customerIds.Contains(x.Id));
+                                foreach (var obj in objs)
+                                {
+                                    var orderObj = saleOrders.FirstOrDefault(x => x.Id == (obj.SaleOrderId ?? 0));
+                                    if (orderObj != null)
+                                    {
+                                        var customerObj = allCustomers.FirstOrDefault(x => x.Id == orderObj.CustomerId);
+                                        if (customerObj != null && !string.IsNullOrEmpty(customerObj.Phone))
+                                        {
+                                            var dialCode = string.IsNullOrEmpty(customerObj.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : customerObj.Phone_Dialcode;
+                                            var smsModel = new SmsSendModel();
+                                            smsModel.PhoneNumbers = new List<string>() { $"{dialCode}{customerObj.Phone}" };
+                                            smsModel.ModuleId = (int)ModuleIdConstants.PRODUCTION_ORDER;
+                                            smsModel.RecordId = customerObj.Id;
+                                            smsModel.ScheduleType = model.ScheduleType;
+                                            smsModel.SendAfterHours = model.SendAfterHours;
+                                            smsModel.SendAtSpecificTime = model.SendAtSpecificTime;
+                                            smsModel.SendFromOwnNumber = model.SendFromOwnNumber;
+                                            smsModel.SmsContent = await defaultMailContentServices.ReplacePlaceHoldersValues(model.Body, (int)ModuleIdConstants.PRODUCTION_ORDER, obj.Id);
+                                            smsList.Add(smsModel);
+                                        }
+                                    }
+                                }
                             }
                         }
                     }

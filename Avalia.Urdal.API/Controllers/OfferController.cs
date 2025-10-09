@@ -400,7 +400,10 @@ namespace Avalia.Urdal.API.Controllers
                     // mark all the products to be included in the package!
                     var allOrderOverview = await _offerOverviewRepository.GetMultiple(x => x.Offer_Id == id && x.IsFixedPriceRow != true && !(x.IsFixedPriceRow == true) && (x.Invoice_Id == null || x.Invoice_Id == 0));
                     allOrderOverview = allOrderOverview.Where(x => x.IsFixedPriceRow != true && (x.PackageId == null || x.PackageId == 0) && (x.MainPackageId == null || x.MainPackageId == 0));
-                    if (allOrderOverview.Any())
+                    var fixedPriceRows = await _offerOverviewRepository.GetMultiple(x => x.Offer_Id == id);
+                    fixedPriceRows = fixedPriceRows.Where(x => x.IsFixedPriceRow == true).ToList();
+
+                    if (allOrderOverview.Any() && fixedPriceRows.Count() == 0)
                     {
                         foreach (var item in allOrderOverview)
                         {
@@ -1126,7 +1129,7 @@ namespace Avalia.Urdal.API.Controllers
                     fromUser = smtpConfiguration.From;
                 }
 
-                string mailId = await _mailServices.SendMail(smtpConfiguration, fromUser, model.To, null, null, subject, bodyContent, attachments, true);
+                string mailId = await _mailServices.SendMail(smtpConfiguration, fromUser, model.To, null, null, subject, bodyContent, attachments, true, (int)ModuleIdConstants.OFFER, obj.Id);
 
                 obj.Status = Constants.OFFER_STATE_SENT;
 
@@ -1394,7 +1397,7 @@ namespace Avalia.Urdal.API.Controllers
 
             string body = string.Empty;
             string subject = $"{_configuration["SystemName"]} Tilbud rapport";
-            var mailId = await _mailServices.SendMail(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, subject, body, attachments, true);
+            var mailId = await _mailServices.SendMail(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, subject, body, attachments, true, (int)ModuleIdConstants.OFFER, offerObj.Id);
 
 
             //add history

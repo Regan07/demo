@@ -218,17 +218,13 @@ namespace Avalia.Urdal.BLL.Models
         public static List<string> SuperAdmins = new List<string>() {
                                                             "ruban@processdrive.com",
                                                             "subash@processdrive.com",
-                                                            "sumaiya@processdrive.com",
                                                             "moses@processdrive.com",
                                                             "kent@avalia.no",
                                                             "ruban@avalia.no",
                                                             "vitali@avalia.no",
                                                             "timothy@avalia.no",
-                                                            "komathi@processdrive.com",
-                                                            "pavithra@processdrive.com",
                                                             "aevin.rabago@gmail.com",
-                                                            "gopinath@processdrive.com",
-                                                            "pavankalyan.m@processdrive.com"
+                                                            "systemuser@avalia.no"
                                                 };
 
         public const int INVALID_TOKEN_STATUS_CODE = 410;

@@ -83,6 +83,26 @@ namespace Avalia.Urdal.API.Controllers
             return Ok();
         }
 
+        [HttpGet("tenant_translations")]
+        public async Task<ActionResult<List<DAL.Models.Translation>>> GetTranslations(string authToken)
+        {
+            var tenant = await getTenant(new OfferOpenApiModel()
+            {
+                AuthToken = authToken
+            });
+            
+            if (tenant == null)
+            {
+                return StatusCode(Constants.INVALID_TOKEN_STATUS_CODE);//invalid token
+            }
+
+            var tenantObj = await getTenantByDbName(tenant.DbName);
+            IDBRepository<DAL.Models.Translation> translationsRepo = new DBRepository<DAL.Models.Translation>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
+
+            var result = await translationsRepo.GetAll();
+            return result.OrderBy(x => x.SectionKey).ToList();
+        }
+
         [HttpPost]
         [Route("verify_order_token")]
         public async Task<ActionResult> VerifyOrderToken(OfferOpenApiModel model)
@@ -317,7 +337,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
 
                 var from = _smtpConfiguration.From;
-                var mailId = await _mailServices.SendMail(_smtpConfiguration, from, new List<string>() { userObj.Email }, null, null, subject, body, null, true);
+                var mailId = await _mailServices.SendMail(_smtpConfiguration, from, new List<string>() { userObj.Email }, null, null, subject, body, null, true, (int)ModuleIdConstants.OFFER, offer.Id);
             }
         }
 

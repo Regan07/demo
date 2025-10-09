@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using Newtonsoft.Json;
 using Avalia.Urdal.Extensions;
+using Avalia.Urdal.DTO.Projections;
 
 namespace Avalia.Urdal.BLL.Models
 {
@@ -469,10 +470,16 @@ namespace Avalia.Urdal.BLL.Models
     public class TripletexSupplierInvoiceViewModel : TripletexSupplierInvoice
     {
         public string ProjectName { get; set; }
-        public List<Order> Orders { get; set; }
+        public List<DTO_OrderSimplifiedModelWithName> Orders { get; set; }
         public int OrderNumber { get; set; }
         public string OrderName { get; set; }
     }
+
+    public class DTO_TripletexSupplierInvoiceOrderLinesViewModel : DTO_TripletexSupplierInvoiceOrderLines
+    {
+        public List<DTO_OrderSimplifiedModelWithName> Orders { get; set; }
+    }
+
     public class OrdersSupplierInvoicesCount
     {
         public int Id { get; set; } // OrderId

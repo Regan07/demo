@@ -73,7 +73,7 @@
       </div>
       <div class="row">
         <div class="col-xs-6">
-          <h4><b>OC {{payload_order_number}} - PO {{payload_order_contact_name}}</b></h4>
+          <h4><b>OC {{payload_order_number}} - PO {{payload_order_invoicereference}}</b></h4>
           <hr style="margin-top: 0px;"/>
           <span>{{payload_comments}}</span>
         </div>
@@ -132,16 +132,23 @@
               <tr>
                 <th width="40%" class="dashed-border">
                   <span style="float: right">:</span>
-                  {{lang_norflo_otherRef}}
+                  {{lang_norflo_customerRef}}
                 </th>
                 <td width="60%" class="text-left pl-3">{{payload_order_contact_name}}</td>
               </tr>
               <tr>
                 <th width="40%" class="dashed-border">
                   <span style="float: right">:</span>
-                  {{lang_norflo_attention}}
+                  {{lang_norflo_otherRef}}
                 </th>
                 <td width="60%" class="text-left pl-3">{{payload_order_invoicereference}}</td>
+              </tr>
+              <tr>
+                <th width="40%" class="dashed-border">
+                  <span style="float: right">:</span>
+                  {{lang_norflo_requestId}}
+                </th>
+                <td width="60%" class="text-left pl-3">{{payload_order_your_reference}}</td>
               </tr>
               <tr>
                 <th width="40%" class="dashed-border">

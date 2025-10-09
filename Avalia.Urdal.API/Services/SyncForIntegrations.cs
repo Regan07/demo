@@ -2345,7 +2345,7 @@ namespace Avalia.Urdal.API.Services
             }
             if(_enabledIntegrations.Contains(Integrations.DUETT))
             {
-               // await _duettServices.SyncOrder(order);
+                await _duettServices.SyncOrder(order);
             }
 
             return order;
@@ -2405,7 +2405,7 @@ namespace Avalia.Urdal.API.Services
             
             if(_enabledIntegrations.Contains(Integrations.DUETT))
             {
-               // await _duettServices.SyncOrder(order);
+                await _duettServices.SyncOrder(order);
             }
 
             return order;
@@ -2485,6 +2485,11 @@ namespace Avalia.Urdal.API.Services
                     // sync order lines
                     await _vismaLakksServices.SyncOrderLines(order);
                 }
+            }
+
+            if(_enabledIntegrations.Contains(Integrations.DUETT))
+            {
+                await _duettServices.SyncOrder(order);
             }
         }
 
@@ -2861,37 +2866,41 @@ namespace Avalia.Urdal.API.Services
 
         public async Task SyncTheApprovedHour(List<Hour> hours)
         {
-            //if (hours != null && hours.Any())
-            //{
-            //    var _enabledIntegrations = await GetEnabledIntegrations();
-            //    if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
-            //    {
-            //        var tripletexConfiguration = await _tripletexServices.getTripletexConfiguration();
-            //        if (tripletexConfiguration != null && tripletexConfiguration.SyncApprovedHoursToTripletex == true)
-            //        {
-            //            foreach(var hour in hours)
-            //            {
-            //                if (string.IsNullOrEmpty(hour.Tripletex_Id))
-            //                {
-            //                    var hoursResult = await _tripletexServices.SyncTimeEntry(hour);
-            //                    if (hoursResult != null)
-            //                    {
-            //                        hour.Tripletex_Id = hoursResult.id.ToString();
-            //                        hour.Tripletex_Url = hoursResult.url;
-            //                        await _hoursRepository.Update(hour);
-            //                    }
-            //                }
-            //            }
-            //        }
-            //    }
-            //}
+            if (hours != null && hours.Any())
+            {
+                var _enabledIntegrations = await GetEnabledIntegrations();
+                //    if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
+                //    {
+                //        var tripletexConfiguration = await _tripletexServices.getTripletexConfiguration();
+                //        if (tripletexConfiguration != null && tripletexConfiguration.SyncApprovedHoursToTripletex == true)
+                //        {
+                //            foreach(var hour in hours)
+                //            {
+                //                if (string.IsNullOrEmpty(hour.Tripletex_Id))
+                //                {
+                //                    var hoursResult = await _tripletexServices.SyncTimeEntry(hour);
+                //                    if (hoursResult != null)
+                //                    {
+                //                        hour.Tripletex_Id = hoursResult.id.ToString();
+                //                        hour.Tripletex_Url = hoursResult.url;
+                //                        await _hoursRepository.Update(hour);
+                //                    }
+                //                }
+                //            }
+                //        }
+                //    }
+                if (await checkPowerofficeSyncEnabled(_enabledIntegrations))
+                {
+                    await _powerOfficeServices.SyncHoursToPowerOffice(hours);
+                }
+            }
         }
 
         public async Task RemoveTheHourEntry(List<Hour> hours)
         {
-            //var _enabledIntegrations = await GetEnabledIntegrations();
-            //if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
-            //{
+            var _enabledIntegrations = await GetEnabledIntegrations();
+            // if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
+            // {
             //    foreach (var hour in hours)
             //    {
             //        if (!string.IsNullOrEmpty(hour.Tripletex_Id))
@@ -2902,7 +2911,11 @@ namespace Avalia.Urdal.API.Services
             //            await _hoursRepository.Update(hour);
             //        }
             //    }
-            //}
+            // }
+            if (await checkPowerofficeSyncEnabled(_enabledIntegrations))
+            {
+                await _powerOfficeServices.RemoveHoursFromPowerOffice(hours);
+            }
         }
 
         #endregion
