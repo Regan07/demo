@@ -1689,8 +1689,11 @@ namespace Avalia.Urdal.API.Services
 
                 if (orderProduct.OrderIndex == null || orderProduct.OrderIndex == 0)
                 {
-                    //set order
-                    await SetOrderIndexForNewRows(orderOverview);
+                    if (_domain != "urdal")//skip this for Urdal tenant temporarily
+                    {
+                        //set order
+                        await SetOrderIndexForNewRows(orderOverview);
+                    }
                 }
 
                 orderOverviews.Add(orderOverview);

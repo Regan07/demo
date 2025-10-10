@@ -681,7 +681,7 @@ namespace Avalia.Urdal.API.Services
             foreach (var voucher in voucherDocumentations)
             {
                 var imgStream = api.Blob.GetVoucherImage(voucherNo, pageNumber);
-                var imgFilePath = Path.Combine(baseFolderPath, voucher.FileName);
+                var imgFilePath = Path.Combine(baseFolderPath, $"{voucher.VoucherNo}_{voucher.FileName}");
                 filePaths.Add(imgFilePath);
 
                 using (var fileStream = File.Create(imgFilePath))
