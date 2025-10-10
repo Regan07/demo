@@ -425,50 +425,51 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                                             .Replace("{Task_List}", todosListContent)
                                                             .Replace("{standard_footer}", standardFooter);
 
-                                    string body = @"<!DOCTYPE html>
-                                                        <html>
-                                                            <head>
-                                                                <style>
-                                                                    td, th {
-                                                                      border: 1px solid #dddddd;
-                                                                      padding: 8px;
-                                                                    }
-                                                                    table {
-                                                                      width: 100%;
-                                                                    }
-                                                                </style>
-                                                            </head>
-                                                        <body>" + mailContent + @"
-                                            </body>
-                                        </html>";
+                                    string body = fitMailContentAsHtml(mailContent);
 
                                     var mailId = await MailSender.SendMailByApiKey(smtpConfiguration, smtpConfiguration.From, to, null, null, subject, body, null);
                                 }
-
-                                // SMS sending logic
-                                //if (!string.IsNullOrEmpty(templateObj.SMSTemplate) && hasClickSendConfig && !string.IsNullOrEmpty(userObj.Mobile))
-                                //{
-                                //    // SMS content preparation
-                                //    var smsContent = templateObj.SMSTemplate.Replace("{ Name}", userName);
-                                    
-                                //    var dialCode = string.IsNullOrEmpty(userObj.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : userObj.Phone_Dialcode;
-                                //    var phoneWithDialCode = $"{dialCode}{userObj.Mobile}";
-
-                                //    SmsSendModel smsSendModel = new SmsSendModel()
-                                //    {
-                                //        PhoneNumbers = new List<string>() { phoneWithDialCode },
-                                //        SmsContent = smsContent,
-                                //        ModuleId = (int)ModuleIdConstants.EMPLOYEE,
-                                //        RecordId = userObj.Id
-                                //    };
-
-                                //    await _smsServices.SendMessage(new List<SmsSendModel>() { smsSendModel });
-                                //}
                             }
                         }
                     }
                 }
             }
+        }
+
+        private string fitMailContentAsHtml(string mailTemplateContent)
+        {
+            string body = @"<!DOCTYPE html>
+                            <html>
+                                <head>
+                                    <style>
+                                        body {
+                                            font-family: Arial, sans-serif;
+                                            color: #333;
+                                        }
+                                        table {
+                                            width: 100%;
+                                            border-collapse: collapse;
+                                            border: 1px solid #333;
+                                        }
+                                        th {
+                                            border: 1px solid #333;
+                                            padding: 10px;
+                                            font-weight: bold;
+                                            background-color: #f5f5f5;
+                                            text-align: left;
+                                        }
+                                        td {
+                                            border: 1px solid #333;
+                                            padding: 10px;
+                                        }
+                                    </style>
+                                </head>
+                            <body>" 
+                                + mailTemplateContent + 
+                            @"</body>
+                        </html>";
+
+            return body;
         }
 
         private async Task sendExpertiseExpiresReminder(Tenant tenant, NotificationTemplate templateObj)
@@ -559,22 +560,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                                     .Replace("{Expertise_List}", expertistListContent)
                                                     .Replace("{standard_footer}", standardFooter);
 
-                                string body = @"<!DOCTYPE html>
-                                                        <html>
-                                                            <head>
-                                                                <style>
-                                                                    td, th {
-                                                                      border: 1px solid #dddddd;
-                                                                      padding: 8px;
-                                                                    }
-                                                                    table {
-                                                                      width: 100%;
-                                                                    }
-                                                                </style>
-                                                            </head>
-                                                        <body>" + mailContent + @"
-                                            </body>
-                                        </html>";
+                                string body = fitMailContentAsHtml(mailContent);
 
                                 var mailId = await MailSender.SendMailByApiKey(smtpConfiguration, smtpConfiguration.From, to, null, null, subject, body, null);
                             }
