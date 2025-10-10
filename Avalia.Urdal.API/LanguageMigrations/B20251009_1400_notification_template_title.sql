@@ -16,5 +16,5 @@ END;
 
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'notification' AND [Key] = 'equipmentDueDateReminderToCustomer')
 BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'notification', N'equipmentDueDateReminderToCustomer', N'Equipment due date notification to Customer', N'Equipment due date notification to Customer', N'Equipment due date notification to Customer', N'Equipment due date notification to Customer')
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'notification', N'equipmentDueDateReminderToCustomer', N'Equipment due date notification to customer', N'Equipment due date notification to customer', N'Equipment due date notification to customer', N'Equipment due date notification to customer')
 END;
