@@ -1309,7 +1309,7 @@ namespace Avalia.Urdal.API.Controllers
                     }
 
                     var dbName = _authServices.GetDbName();
-                    await _notificationHangfireServices.CreateJobForBankGuaranteeReminder(dbName, newObj.Id);
+                    // await _notificationHangfireServices.CreateJobForBankGuaranteeReminder(dbName, newObj.Id);
                 }
             }
             if (createdOrderIds != null && createdOrderIds.Any())
@@ -1602,11 +1602,11 @@ namespace Avalia.Urdal.API.Controllers
                     newObj = await updatePriceSettingForSelectedCustomer(newObj, customerOrInvoiceToId);
                 }
 
-                if (oldOrder.Bank_Guarantee_Date != newObjClone.Bank_Guarantee_Date)
-                {
-                    var dbName = _authServices.GetDbName();
-                    await _notificationHangfireServices.CreateJobForBankGuaranteeReminder(dbName, newObjClone.Id);
-                }
+                //if (oldOrder.Bank_Guarantee_Date != newObjClone.Bank_Guarantee_Date)
+                //{
+                //    var dbName = _authServices.GetDbName();
+                //    await _notificationHangfireServices.CreateJobForBankGuaranteeReminder(dbName, newObjClone.Id);
+                //}
 
                 await _orderServices.SendOrderNotificationFromSmsSetting(newObj, Constants.SMS_SETTING_NOTIFY_AT_ORDER_DATE_TIME_CHANGE, oldOrder);
 
@@ -2023,7 +2023,7 @@ namespace Avalia.Urdal.API.Controllers
             await Task.Run(() => _outlookServices.SyncOrderAsOutlookEvent(newObj));
 
             var dbName = _authServices.GetDbName();
-            await _notificationHangfireServices.CreateJobForBankGuaranteeReminder(dbName, newObj.Id);
+            // await _notificationHangfireServices.CreateJobForBankGuaranteeReminder(dbName, newObj.Id);
 
             return newObj;
         }
