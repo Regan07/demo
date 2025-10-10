@@ -393,6 +393,9 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     standardFooter = standardFooterObj.Content;
                 }
 
+                IModuleServices moduleServices = new ModuleServices(tenant.DBName, _configuration, _backgroundActionsManager, _connectionStringProvider, _loggerManager);
+                var moduleFieldValues = await moduleServices.GetModuleRecordPlaceholderValues((int)ModuleIdConstants.FOOTER, 0, -1, new Dictionary<string, string>());
+
 
                 if (allToDoAssingees != null && allToDoAssingees.Any())
                 {
@@ -424,6 +427,12 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                                             .Replace("{DueDate}", todaysDate.ToString("dd.MM.yyyy"))
                                                             .Replace("{Task_List}", todosListContent)
                                                             .Replace("{standard_footer}", standardFooter);
+
+                                    foreach (var item in moduleFieldValues)
+                                    {
+                                        subject = subject.Replace("{" + item.Key + "}", item.Value != null ? item.Value.ToString() : string.Empty);
+                                        mailContent = mailContent.Replace("{" + item.Key + "}", item.Value != null ? item.Value.ToString() : string.Empty);
+                                    }
 
                                     string body = fitMailContentAsHtml(mailContent);
 
@@ -489,6 +498,10 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 IDBRepository<DAL.Models.Translation> translationRepo = new DBRepository<DAL.Models.Translation>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                 IDBRepository<User> userRepo = new DBRepository<User>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                 DBRepository<DefaultMailContent> defaultMailContentRepository = new DBRepository<DefaultMailContent>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+
+                IModuleServices moduleServices = new ModuleServices(tenant.DBName, _configuration, _backgroundActionsManager, _connectionStringProvider, _loggerManager);
+                var moduleFieldValues = await moduleServices.GetModuleRecordPlaceholderValues((int)ModuleIdConstants.FOOTER, 0, -1, new Dictionary<string, string>());
+
 
                 var allTranslations = await translationRepo.GetAll();
                 var allUsers = await userRepo.GetAll();
@@ -559,6 +572,13 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                                     .Replace("{EmployeeName}", userName)
                                                     .Replace("{Expertise_List}", expertistListContent)
                                                     .Replace("{standard_footer}", standardFooter);
+
+
+                                foreach (var item in moduleFieldValues)
+                                {
+                                    subject = subject.Replace("{" + item.Key + "}", item.Value != null ? item.Value.ToString() : string.Empty);
+                                    mailContent = mailContent.Replace("{" + item.Key + "}", item.Value != null ? item.Value.ToString() : string.Empty);
+                                }
 
                                 string body = fitMailContentAsHtml(mailContent);
 
