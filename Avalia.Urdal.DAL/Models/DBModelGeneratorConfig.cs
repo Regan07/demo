@@ -1818,6 +1818,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IncludeDiscountInStralfors { get; set; }
         public virtual bool? HideDescriptionInEHF { get; set; }
         public virtual bool? SetWarehouseOrderStatusToDraftOnCreatingFromSaleOrder { get; set; }
+        public virtual bool? ShowSendSMSToAllPhoneField { get; set; }
     }
 
     /// <summary>
