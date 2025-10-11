@@ -207,7 +207,7 @@ namespace Avalia.Urdal.API.Controllers
                 attachments.AddRange(await documentManagementServices.GetModuleAttachmentFiles(share.ModuleId ?? 0, share.RecordId ?? 0));
             }
 
-            var mailId = await mailServices.SendMail(_smtpConfiguration, fromUser, share.To, share.Cc, share.Bcc, share.Subject, body, attachments, true);
+            var mailId = await mailServices.SendMail(_smtpConfiguration, fromUser, share.To, share.Cc, share.Bcc, share.Subject, body, attachments, true, (int)share.ModuleId, (int)share.RecordId);
 
             if (share.ModuleId != null && share.ModuleId > 0 && share.RecordId != null && share.RecordId > 0)
             {
