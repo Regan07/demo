@@ -465,7 +465,7 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     foreach (string address in toAddress)
                     {
-                        var mailId = await _mailServices.SendMail(_smtpConfiguration, fromAddress, new List<string>() { address }, cc, bcc, share.Subject, getBody, attachments, true);
+                        var mailId = await _mailServices.SendMail(_smtpConfiguration, fromAddress, new List<string>() { address }, cc, bcc, share.Subject, getBody, attachments, true, share.ModuleId, share.RecordId);
 
                         if (share.ModuleId > 0 && share.RecordId > 0)
                         {
@@ -476,7 +476,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
                 else
                 {
-                    var mailId = await _mailServices.SendMail(_smtpConfiguration, fromAddress, toAddress, cc, bcc, share.Subject, getBody, attachments, true);
+                    var mailId = await _mailServices.SendMail(_smtpConfiguration, fromAddress, toAddress, cc, bcc, share.Subject, getBody, attachments, true, share.ModuleId, share.RecordId);
 
                     if (share.ModuleId > 0 && share.RecordId > 0)
                     {

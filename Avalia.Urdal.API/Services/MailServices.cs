@@ -28,6 +28,10 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<DAL.Models.Contact> _contactRepository;
         private readonly IDBRepository<Offer> _offerRepository;
         private readonly IDBRepository<ServiceContract> _serviceContractRepository;
+        private readonly IDBRepository<ToDo> _taskRepository;
+        private readonly IDBRepository<CustomerBooking> _customerBookingRepository;
+        private readonly IDBRepository<Appointment> _appointmentRepository;
+        private readonly IDBRepository<WarehouseOrder> _warehouseOrderRepository;
 
         public MailServices(IAdminDBRepository<SystemUser> systemUsersRepository,
             IMailGraphServices mailGraphServices,
@@ -38,7 +42,11 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Project> projectRepository,
             IDBRepository<DAL.Models.Contact> contactRepository,
             IDBRepository<Offer> offerRepository,
-            IDBRepository<ServiceContract> serviceContractRepository)
+            IDBRepository<ServiceContract> serviceContractRepository,
+            IDBRepository<ToDo> taskRepository,
+            IDBRepository<CustomerBooking> customerBookingRepository,
+            IDBRepository<Appointment> appointmentRepository,
+            IDBRepository<WarehouseOrder> warehouseOrderRepository)
         {
             _systemUsersRepository = systemUsersRepository;
             _mailGraphServices = mailGraphServices;
@@ -50,6 +58,10 @@ namespace Avalia.Urdal.API.Services
             _contactRepository = contactRepository;
             _offerRepository = offerRepository;
             _serviceContractRepository = serviceContractRepository;
+            _taskRepository = taskRepository;
+            _customerBookingRepository = customerBookingRepository;
+            _appointmentRepository = appointmentRepository;
+            _warehouseOrderRepository = warehouseOrderRepository;
         }
 
         public MailServices(Tenant tenantObj, IConfiguration configuration, ILoggerManager loggerManager,
@@ -192,7 +204,23 @@ namespace Avalia.Urdal.API.Services
                     case (int)ModuleIdConstants.SERVICECONTRACT:
                         var serviceContract = await _serviceContractRepository.GetById(recordId);
                         return serviceContract?.CustomerId;
-                        
+
+                    case (int)ModuleIdConstants.TASK:
+                       var task = await _taskRepository.GetById(recordId);
+                        return task?.CustomerId;
+
+                    case (int)ModuleIdConstants.BOOKING:
+                        var customerBooking = await _customerBookingRepository.GetById(recordId);
+                        return customerBooking?.CustomerId;
+
+                    case (int)ModuleIdConstants.APPOINTMENT:
+                        var appointment = await _appointmentRepository.GetById(recordId);
+                        return appointment?.CustomerId;
+
+                    case (int)ModuleIdConstants.WAREHOUSE_ORDER:
+                        var warehouseOrder = await _warehouseOrderRepository.GetById(recordId);
+                        return warehouseOrder?.SupplierId;
+
                     default:
                         return null; // No customer association for this module type
                 }

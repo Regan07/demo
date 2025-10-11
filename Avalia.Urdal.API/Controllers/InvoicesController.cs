@@ -709,7 +709,8 @@ namespace Avalia.Urdal.API.Controllers
             ReportInvoiceReverse filter)
         {
             var results = await FilterInvoiceReserveForReport(filter);
-            return Path.GetFileName(await _invoiceServices.GenerateExcelReserveReport(results));
+            var filePath = await _invoiceServices.GenerateExcelReserveReport(results);
+            return Path.GetFileName(filePath);
         }
 
         private async Task<IEnumerable<InvoiceReserveModel>> FilterInvoiceReserveForReport(ReportInvoiceReverse request)
