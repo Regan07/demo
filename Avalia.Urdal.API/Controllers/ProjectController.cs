@@ -542,7 +542,7 @@ namespace Avalia.Urdal.API.Controllers
                 attachments.Add(attachment2);
             }
             var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
-            await mailServices.SendMail(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, $"{_configuration["SystemName"]} Prosjektoversikt", string.Empty, attachments);
+            await mailServices.SendMail(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, $"{_configuration["SystemName"]} Prosjektoversikt", string.Empty, attachments, false, (int)ModuleIdConstants.PROJECT, (int)shareReportModel.Project_Id);
             return true;
         }
 

@@ -338,7 +338,7 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
-            await _mailServices.SendMail(_smtpConfiguration, _smtpConfiguration.From, share.To, share.Cc, share.Bcc, share.Subject, body, attachments);
+            await _mailServices.SendMail(_smtpConfiguration, _smtpConfiguration.From, share.To, share.Cc, share.Bcc, share.Subject, body, attachments, false, (int)ModuleIdConstants.ORDER, order_id);
             return true;
         }
 
