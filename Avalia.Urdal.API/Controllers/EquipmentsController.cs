@@ -1328,14 +1328,14 @@ namespace Avalia.Urdal.API.Controllers
                         equipments = equipments.Where(x => !equipmentIdsRentedOnDate.Contains(x.Id));
                     }
                 }
-                else
-                {
-                    var equipmentIds = orders.Select(x => x.EquipmentId).ToList();
-                    if (equipmentIds.Any())
-                    {
-                        equipments = equipments.Where(x => !equipmentIds.Contains(x.Id));
-                    }
-                }
+                //else
+                //{
+                //    var equipmentIds = orders.Select(x => x.EquipmentId).ToList();
+                //    if (equipmentIds.Any())
+                //    {
+                //        equipments = equipments.Where(x => !equipmentIds.Contains(x.Id));
+                //    }
+                //}
             }
 
             var rentalSetting = await rentalSettingRepo.GetSingle(x => x.Id != 0);
