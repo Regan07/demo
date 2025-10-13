@@ -922,11 +922,21 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IOrderProductServices _orderProductServices,
             [FromServices] ICurrencyServices _currencyServices,
             [FromServices] IDBRepository<CurrencyList> _currencyListRepository,
+            [FromServices] IDBRepository<RentalSetting> _rentalSettingsRepository,
+            [FromServices] IDBRepository<ProductUnit> _productUnitRepository,
+            [FromServices] IDBRepository<OrderRentalEquipmentProduct> _orderRentalProductRepository,
             RentalEquipmentModelView model)
-        {
+        {   
             var allProducts = await productsRepository.GetAllWithProjection<DTO_ProductSimplifiedModelWithNameAndGroupId>();
             var allWarehouses = await warehouseRepository.GetAll();
             var allWarehouseLocations = await warehouseLocationRepository.GetAll();
+
+            bool AddQtyToDescription = false;
+            var rentalSettings = await _rentalSettingsRepository.GetSingle(x => x.Id > 0);
+            if (rentalSettings != null)
+            {
+                AddQtyToDescription = rentalSettings.AddQtyToDescription ?? false;
+            }
 
             List<OrderProduct> orderProducts = new List<OrderProduct>();
             foreach (var rentalObj in model.RentalAndProducts)
@@ -938,42 +948,63 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     throw new Exception("Order not found for the rental equipment!");
                 }
+                var rentalProductIds = rentalEquipmentProducts.Select(x => x.Id).ToList();
+                var existingOrderRentalProducts = await _orderRentalEquipmentProductRepository.GetMultiple(x => rentalProductIds.Contains(x.Id));
                 // Loop throgh the rental products
-                foreach (var rentalProduct in rentalEquipmentProducts)
-                {
-                    OrderProduct orderProduct = new OrderProduct();
-                    var productObj = allProducts.ToList().Find(x => x.Id == rentalProduct.ProductId);
-                    if (productObj != null)
+                    foreach (var rentalProduct in rentalEquipmentProducts)
                     {
-                        orderProduct.ProductGroupId = productObj.Group_Id;
+                        OrderProduct orderProduct = new OrderProduct();
+                        var productObj = allProducts.ToList().Find(x => x.Id == rentalProduct.ProductId);
+                        if (productObj != null)
+                        {
+                            orderProduct.ProductGroupId = productObj.Group_Id;
+                        }
+                        orderProduct.OrderId = rentalEquipment.OrderId;
+                        orderProduct.ProductId = rentalProduct.ProductId;
+
+                        orderProduct.Cost = rentalProduct.PriceExVat ?? 0;
+                        orderProduct.Price = rentalProduct.PriceExVat ?? 0;
+
+                        orderProduct.ProductNumber = rentalProduct.ProductNumber;
+                        orderProduct.Product_Text = rentalProduct.ProductName;
+
+                        if (AddQtyToDescription)
+                        {
+                            string unitName = "stk";
+                            if (productObj != null && productObj.UnitId != null && productObj.UnitId != 0)
+                            {
+                                var unitObj = await _productUnitRepository.GetById(productObj.UnitId ?? 0);
+                                if (unitObj != null)
+                                {
+                                    unitName = unitObj.Name;
+                                }
+                            }
+                            var existingRentalProduct = existingOrderRentalProducts.FirstOrDefault(x => x.Id == rentalProduct.Id);
+                            if (existingRentalProduct != null)
+                            {
+                                orderProduct.Product_Text = $"{orderProduct.Product_Text}, {existingRentalProduct.Qty ?? 0} {unitName}";
+                            }
+                        }
+
+                        orderProduct.EquipmentRentalId = rentalEquipment.Id;
+                        orderProduct.EquipmentRentalProductId = rentalProduct.Id;
+                        orderProduct.Comments = rentalProduct.Comments;
+
+                        orderProduct.Qty = rentalProduct.Qty ?? 0;
+
+                        orderProduct.DateUsed = DateTime.Now;
+
+                        //Calculate the currency once as per #26385
+                        var allCurrencies = await _currencyRepository.GetAll();
+                        var defaultCurrency = await _currencyServices.GetDefaultCurrency();
+                        var defaultCurrencyObj = await _currencyListRepository.GetSingle(x => x.Name == defaultCurrency);
+                        orderProduct = _orderProductServices.CurrencyCalculationBeforeAdd(orderObj, orderProduct, allCurrencies, defaultCurrencyObj);
+
+                        orderProduct = await _orderOverviewServices.AddOrderProductWithWWarehouseDetails(orderProduct, allWarehouses.ToList(), allWarehouseLocations.ToList());
+
+                        orderProduct = await _orderProductsRepository.Add(orderProduct);
+                        orderProducts.Add(orderProduct);
                     }
-                    orderProduct.OrderId = rentalEquipment.OrderId;
-                    orderProduct.ProductId = rentalProduct.ProductId;
-
-                    orderProduct.Cost = rentalProduct.PriceExVat ?? 0;
-                    orderProduct.Price = rentalProduct.PriceExVat ?? 0;
-
-                    orderProduct.ProductNumber = rentalProduct.ProductNumber;
-                    orderProduct.Product_Text = rentalProduct.ProductName;
-                    orderProduct.EquipmentRentalId = rentalEquipment.Id;
-                    orderProduct.EquipmentRentalProductId = rentalProduct.Id;
-                    orderProduct.Comments = rentalProduct.Comments;
-
-                    orderProduct.Qty = rentalProduct.Qty ?? 0;
-
-                    orderProduct.DateUsed = DateTime.Now;
-
-                    //Calculate the currency once as per #26385
-                    var allCurrencies = await _currencyRepository.GetAll();
-                    var defaultCurrency = await _currencyServices.GetDefaultCurrency();
-                    var defaultCurrencyObj = await _currencyListRepository.GetSingle(x => x.Name == defaultCurrency);
-                    orderProduct = _orderProductServices.CurrencyCalculationBeforeAdd(orderObj, orderProduct, allCurrencies, defaultCurrencyObj);
-
-                    orderProduct = await _orderOverviewServices.AddOrderProductWithWWarehouseDetails(orderProduct, allWarehouses.ToList(), allWarehouseLocations.ToList());
-
-                    orderProduct = await _orderProductsRepository.Add(orderProduct);
-                    orderProducts.Add(orderProduct);
-                }
             }
             await _orderOverviewServices.AddOrUpdateFromProduct(orderProducts, null);
             return true;

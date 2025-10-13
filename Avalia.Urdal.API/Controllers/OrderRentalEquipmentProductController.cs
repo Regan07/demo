@@ -217,6 +217,8 @@ namespace Avalia.Urdal.API.Controllers
           [FromServices] IOrderProductServices _orderProductServices,
           [FromServices] ICurrencyServices _currencyServices,
           [FromServices] IDBRepository<Order> orderRepository,
+            [FromServices] IDBRepository<RentalSetting> _rentalSettingsRepository,
+            [FromServices] IDBRepository<ProductUnit> _productUnitRepository,
           OrderRentalEquipmentProductWithInsurance obj)
         {
             var newObj = await createOrderRentalEquipmentProduct(obj);
@@ -228,6 +230,13 @@ namespace Avalia.Urdal.API.Controllers
             if (insuranceRowObj != null)
             {
                 newRentalProducts.Add(insuranceRowObj);
+            }
+
+            bool AddQtyToDescription = false;
+            var rentalSettings = await _rentalSettingsRepository.GetSingle(x => x.Id > 0);
+            if (rentalSettings != null)
+            {
+                AddQtyToDescription = rentalSettings.AddQtyToDescription ?? false;
             }
 
             await _orderRentalEquipmentServices.ReCalculateOrderRentalEquipmentPrice(newObj.RentalId);
@@ -269,6 +278,21 @@ namespace Avalia.Urdal.API.Controllers
 
                         orderProduct.ProductNumber = item.ProductNumber ?? productObj.Number;
                         orderProduct.Product_Text = item.ProductName ?? productObj.Name;
+
+                        if (AddQtyToDescription)
+                        {
+                            string unitName = "stk";
+                            if(productObj != null && productObj.UnitId != null && productObj.UnitId != 0)
+                            {
+                                var unitObj = await _productUnitRepository.GetById(productObj.UnitId ?? 0);
+                                if(unitObj != null)
+                                {
+                                    unitName = unitObj.Name;
+                                }
+                            }
+                            orderProduct.Product_Text = $"{orderProduct.Product_Text}, {item.Qty ?? 0} {unitName}";
+                        }
+
                         orderProduct.ProductGroupId = productObj.Group_Id;
                         orderProduct.EquipmentRentalId = rentalEquipment.Id;
                         orderProduct.EquipmentRentalProductId = item.Id;
