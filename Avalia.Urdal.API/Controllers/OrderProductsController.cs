@@ -848,6 +848,17 @@ namespace Avalia.Urdal.API.Controllers
             if (request != null)
             {
                 if (request.ShowOnlyUnInvoiced) orderOverviewItems = orderOverviewItems.Where(x => x.Invoice_Id == null || x.Invoice_Id == 0).ToList();
+                if (request.InvoicedFilter != null && request.InvoicedFilter > 0)
+                {
+                    if (request.InvoicedFilter == 1) // invoiced only
+                    {
+                        orderOverviewItems = orderOverviewItems.Where(x => x.Invoice_Id != null && x.Invoice_Id > 0).ToList();
+                    } 
+                    else if (request.InvoicedFilter == 2)  // uninvoiced only
+                    {
+                        orderOverviewItems = orderOverviewItems.Where(x => x.Invoice_Id == null || x.Invoice_Id == 0).ToList();
+                    }
+                }
                 if (request.Products != null && request.Products.Count > 0)
                 {
                     orderOverviewItems = orderOverviewItems.Where(x => x.Product_Id != null && request.Products.Contains((int)x.Product_Id)).ToList();
