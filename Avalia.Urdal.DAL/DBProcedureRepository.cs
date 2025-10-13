@@ -2286,5 +2286,14 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
                 return results.ToList();
             }
         }
+
+        public async Task<IEnumerable<SupplierInvoicePaginationModel>> PaginateSupplierInvoice(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                await _con.OpenAsync();
+                return await _con.QueryAsync<SupplierInvoicePaginationModel>("P_PaginateSupplierInvoice", parameters, commandType: CommandType.StoredProcedure);
+            }
+        }
     }
 }
