@@ -4189,6 +4189,8 @@ namespace Avalia.Urdal.API.Services
             var systemConfigObj = await _systemConfigurationRepository.GetSingle(x => x.Id > 0);
             var havingProjectModule = systemConfigObj != null && systemConfigObj.HasProjectModule != null && (bool)systemConfigObj.HasProjectModule ? true : false;
 
+            var allStatus = await _orderStatusListRepository.GetAll();
+
             using (ExcelPackage package = new ExcelPackage(file))
             {
                 ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("Rapport");
@@ -4296,38 +4298,66 @@ namespace Avalia.Urdal.API.Services
                 {
                     row++;
                     columnIndex = 0;
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Number != null && item.Number > 0 ? item.Number.ToString() : "";
-
+                    
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Number > 0 ? item.Number.ToString() : string.Empty;
                     columnIndex += 1;
+                    
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.OrderDepartment;
-
                     columnIndex += 1;
+                    
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.ProjectLeader;
-
                     columnIndex += 1;
+                    
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Customer;
-
                     columnIndex += 1;
+                    
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Order_Name;
-
                     columnIndex += 1;
+                    
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Order_Type;
-
                     columnIndex += 1;
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Order_Status;
-
-                    columnIndex += 1;
-                    if (!string.IsNullOrEmpty(item.CurrentStatus))
+                    
+                    var orderStatus = item.OrderStatus ?? 0;
+                    var orderStatusName = string.Empty;
+                    if (orderStatus > 0)
                     {
-                        var statusObj = await _orderStatusListRepository.GetById(Convert.ToInt32(item.CurrentStatus));
-                        if (statusObj != null)
+                        var statusObj = allStatus.FirstOrDefault(x => x.Status == orderStatus);
+                        if (statusObj != null && !string.IsNullOrEmpty(statusObj.Name))
                         {
-                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = statusObj.Name ?? "";
+                            if (statusObj.IsInternal == true)
+                            {
+                                orderStatusName = TranslationHelper.GetTextByTranslationKey($"message.orderStatus.{statusObj.Name}", lang, translations);
+                            } 
+                            else
+                            {
+                                orderStatusName = statusObj.Name ?? string.Empty;
+                            }
                         }
                     }
 
-
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = orderStatusName;
                     columnIndex += 1;
+                    
+                    var currentStatus = Convert.ToInt32(item.CurrentStatus);
+                    var currentStatusName = string.Empty;
+                    if (currentStatus > 0)
+                    {
+                        var statusObj = allStatus.FirstOrDefault(x => x.Status == currentStatus);
+                        if (statusObj != null && !string.IsNullOrEmpty(statusObj.Name))
+                        {
+                            if (statusObj.IsInternal == true)
+                            {
+                                currentStatusName = TranslationHelper.GetTextByTranslationKey($"message.orderStatus.{statusObj.Name}", lang, translations);
+                            }
+                            else
+                            {
+                                currentStatusName = statusObj.Name ?? string.Empty;
+                            }
+                        }
+                    }
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = currentStatusName;
+                    columnIndex += 1;
+                    
                     {
                         var value = Math.Round(item.Cost_Hours ?? 0, 2, MidpointRounding.AwayFromZero);
                         if (value != 0)

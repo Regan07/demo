@@ -459,7 +459,7 @@ namespace Avalia.Urdal.API.Services
             var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
             List<string> emails = new List<string>();
             emails.Add(notificationView.CustomerEmail);
-            await _mailServices.SendMail(_smtpConfiguration, _smtpConfiguration.From, emails, null, null, notificationView.Subject, notificationView.Body, null);
+            await _mailServices.SendMail(_smtpConfiguration, _smtpConfiguration.From, emails, null, null, notificationView.Subject, notificationView.Body, null, false, (int)ModuleIdConstants.BOOKING, notificationView.CustomerBookingId);
         }
 
         public async Task<BookingNotificationView> SmsForBooking(Booking booking, CustomerBooking customerBooking, Customer customer, string action, int templateId)
