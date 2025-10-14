@@ -5,6 +5,8 @@ using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
+using Microsoft.IdentityModel.Tokens;
+using Spire.Doc;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -120,6 +122,38 @@ namespace Avalia.Urdal.API.Services
             return attachments;
         }
 
+        public async Task<List<AttachmentModel>> GetDocumentAttachment(string document)
+        {
+            var attachments = new List<AttachmentModel>();
+
+            var filePath = string.Empty;
+            var tempPath = CommonHelper.GetTempFolderPath();
+
+            if (!string.IsNullOrEmpty(document))
+            {
+                try
+                {
+                    var downloadDir = Path.Combine(tempPath, Guid.NewGuid().ToString());
+                    filePath = await DownloadFile(document, document, downloadDir);
+                }
+                catch (Exception ex)
+                {
+                    // file might be deleted
+                }
+            }
+
+            if (!string.IsNullOrEmpty(filePath) && File.Exists(filePath))
+            {
+                var attachment = new AttachmentModel()
+                {
+                    OriginalFileName = Path.GetFileName(filePath),
+                    PhysicalPath = filePath
+                };
+                attachments.Add(attachment);
+            }
+
+            return attachments;
+        }
 
         public async Task<int> getDMSType()
         {

@@ -7209,20 +7209,24 @@ namespace Avalia.Urdal.API.Services
                               <hr style='margin: 4px' />
                             </div>
                           </div>
-                          <div class='row keep-content-together'>
-                            <div class='col-xs-8'>
+                          <div class='row keep-content-together' style='margin-top: 15px;'>
+                            <div class='col-xs-7'>
                               ("+ translation.norfloVATExclusive +": <b>"+ CommonHelper.FormatNumberToNorwegianFormat(sumExVat, true) + @"</b>  - "+ translation.norfloVATInclusive +": <b>" + CommonHelper.FormatNumberToNorwegianFormat(totalSumRoundedValue, true) +@"</b>)
                             </div>
-                            <div class='col-xs-4' style='padding: 0px;'>
+                            <div class='col-xs-5' style='padding: 0px;'>
                               <table class='table table-borderless pull-right table-sm'>
                                 <tbody>
                                   <tr>
                                     <td class='text-right'>" + translation.norfloSubTotal + @"</td>
-                                    <td style='padding: 5px;' class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(totalSumRoundedValue, true) + @"</td>
+                                    <td style='padding-left: 5px;padding-right: 5px;' class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(sumExVat, true) + @"</td>
+                                  </tr>
+                                  <tr>
+                                    <td class='text-right'>VAT</td>
+                                    <td style='padding-left: 5px;padding-right: 5px;' class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(sumMva, true) + @"</td>
                                   </tr>
                                   <tr>
                                     <td class='text-right'><strong>" + translation.norfloTotal + " " + payload.CurrencyName + @"</strong></td>
-                                    <td style='padding: 5px;' class='text-right'><strong>" + CommonHelper.FormatNumberToNorwegianFormat(totalSumRoundedValue, true) + @"</strong></td>
+                                    <td style='padding-left: 5px;padding-right: 5px;' class='text-right'><strong>" + CommonHelper.FormatNumberToNorwegianFormat(totalSumRoundedValue, true) + @"</strong></td>
                                   </tr>
                                   <tr>
                                   <td colspan='2'>
@@ -9981,10 +9985,12 @@ namespace Avalia.Urdal.API.Services
                 headerString = headerString.Replace("{{lang_whOrder_deliveryDate}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.deliveryDate", locale, allTranslations));
                 headerString = headerString.Replace("{{lang_unimicro_customerNumber}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.customerNo", locale, allTranslations));
                 headerString = headerString.Replace("{{lang_ourReference}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.ourRef", locale, allTranslations));
-                headerString = headerString.Replace("{{lang_norflo_otherRef}}", TranslationHelper.GetTextByTranslationKey("message.norflo.otherRef", locale, allTranslations));
+                headerString = headerString.Replace("{{lang_norflo_otherRef}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.customerPO", locale, allTranslations));
                 headerString = headerString.Replace("{{lang_norflo_attention}}", TranslationHelper.GetTextByTranslationKey("message.norflo.attention", locale, allTranslations));
                 headerString = headerString.Replace("{{lang_confirmationReport_deliveryTerms}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.deliveryTerms", locale, allTranslations));
                 headerString = headerString.Replace("{{lang_confirmationReport_offerNumber}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.offerNo", locale, allTranslations));
+                headerString = headerString.Replace("{{lang_norflo_customerRef}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.customerRef", locale, allTranslations));
+                headerString = headerString.Replace("{{lang_norflo_requestId}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.requestId", locale, allTranslations));
 
                 // Replace company/settings data
                 headerString = headerString.Replace("{{Report_Logo}}", commonSettingForInvoiceRendering?.Report_Logo ?? "");

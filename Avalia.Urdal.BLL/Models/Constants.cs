@@ -218,17 +218,13 @@ namespace Avalia.Urdal.BLL.Models
         public static List<string> SuperAdmins = new List<string>() {
                                                             "ruban@processdrive.com",
                                                             "subash@processdrive.com",
-                                                            "sumaiya@processdrive.com",
                                                             "moses@processdrive.com",
                                                             "kent@avalia.no",
                                                             "ruban@avalia.no",
                                                             "vitali@avalia.no",
                                                             "timothy@avalia.no",
-                                                            "komathi@processdrive.com",
-                                                            "pavithra@processdrive.com",
                                                             "aevin.rabago@gmail.com",
-                                                            "gopinath@processdrive.com",
-                                                            "pavankalyan.m@processdrive.com"
+                                                            "systemuser@avalia.no"
                                                 };
 
         public const int INVALID_TOKEN_STATUS_CODE = 410;
@@ -380,6 +376,12 @@ namespace Avalia.Urdal.BLL.Models
         public const string RENTAL_PRICE_PERIOD_WEEK = "week";
         public const string RENTAL_PRICE_PERIOD_MONTH = "month";
 
+        // Skip Weekends dropdown options
+        public const int SKIP_WEEKENDS_NONE = 0;
+        public const int SKIP_WEEKENDS_WEEKENDS = 1;
+        public const int SKIP_WEEKENDS_SATURDAY = 2;
+        public const int SKIP_WEEKENDS_SUNDAY = 3;
+
         public static List<string> DEFAULT_LANGUAGES = new List<string> { "en", "no" };
         public const string STANDARD_FOOTER = "standard_footer";
         public static List<string> EXCEL_COLUMNS = new List<string>() { "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z",
@@ -518,6 +520,9 @@ namespace Avalia.Urdal.BLL.Models
         public const int BOOKING_STATUS_CANCELLED = 3;
         public const int BOOKING_STATUS_CLOSED = 2;
 
+        // offer constants
+        public const string OFFER_OFFER_NOTIFICATION = "offer_offer_notification";
+
         // expense constants
         public const string EXPENSE_SENDPDF_NOTIFICATION = "expense_sendpdf_email";
 
@@ -621,5 +626,12 @@ namespace Avalia.Urdal.BLL.Models
         //DIGIQUIP
         public const string DIGIQUIP_DIGIQUIP_QR = "digiquip_qr";
         public const string DIGIQUIP_DIGIQUIP_HOST = "qr.digiquip.com";
+        //Order earning and discount and saletypefrom!
+        public const string ORDER_EARNINGANDDISCOUNT_SALETYPE_FROM_CUSTOMER = "customer";
+        public const string ORDER_EARNINGANDDISCOUNT_SALETYPE_FROM_INVOICETO_CUSTOMER = "invoiceto_customer";
+
+        // New pricing source type constants
+        public const string PRICING_SOURCE_ORDER_CUSTOMER = "OrderCustomer";
+        public const string PRICING_SOURCE_INVOICE_TO = "InvoiceTo";
     }
 }

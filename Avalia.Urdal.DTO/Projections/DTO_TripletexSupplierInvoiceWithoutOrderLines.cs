@@ -38,5 +38,6 @@ namespace Avalia.Urdal.DTO.Projections
     public virtual string CurrencyCode { get; set; }
     public virtual int? FieldOfExpertiseId { get; set; }
     public virtual string VoucherType { get; set; }
+    public virtual string RelatedOrders { get; set; }
   }
 }

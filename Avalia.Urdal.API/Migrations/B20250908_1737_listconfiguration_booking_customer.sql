@@ -1,0 +1,1 @@
+INSERT [dbo].[ListConfiguration] ([VisibleColumns], [Module]) VALUES ('["customername", "customeremail", "customerphone", "recordname", "accepted", "generatedordernumber", "generatedorderassigneename", "acceptedstarttime", "bookinglink", "actions"]', 'bookingcustomer_list')

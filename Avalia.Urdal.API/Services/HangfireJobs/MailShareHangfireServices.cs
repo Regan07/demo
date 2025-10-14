@@ -81,7 +81,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             IAdminDBRepository<SharePointCredential> sharePointCredentialRepository = new AdminDBRepository<SharePointCredential>(_configuration);
             MailServices mailServices = new MailServices(tenant, _configuration, _loggerManager, _connectionStringProvider, _backgroundActionsManager, _graphAPIConfiguration, systemUserRepository, sharePointCredentialRepository);
 
-            var mailId = await mailServices.SendMail(smtpConfiguration, fromAddress, toAddress, ccAddress, bccAddress, subject, body, attachments, true);
+            var mailId = await mailServices.SendMail(smtpConfiguration, fromAddress, toAddress, ccAddress, bccAddress, subject, body, attachments, true, ModuleId, RecordId);
 
             //log the mail sent history
             await mailHistoryTrackingServices.LogTracking(ModuleId, RecordId, fromAddress, toAddress, ccAddress, bccAddress, subject, body, mailId, mailTemplateId, null, mailSentHistoryId);
@@ -260,6 +260,10 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 {
                     orderConfirmationHeaderFileName = "offerHeader_Norflo.txt";
                 }
+                else if (systemConfigurationObj.Offer_Report_Pdf_Template_File_Id == 15) // mamre
+                {
+                    orderConfirmationHeaderFileName = "offerHeader_Mamre.txt";
+                }
             }
             else if (model.ReportType == 9) // Proforma invoice
             {
@@ -299,6 +303,10 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 {
                     headerString = await replaceHeaderDataForNorflo(headerString, lang, translations, orderObj, model.PackingListId, generalSetting, tenant);
                 }
+                
+                var commonSettingForInvoiceRendering = _mapper.Map<CommonSettingForInvoiceRendering>(generalSetting);
+                headerString = headerString.Replace("{{ReturnAddress}}", commonSettingForInvoiceRendering.Post_Address);
+                headerString = headerString.Replace("{{lang_offer}}", TranslationHelper.GetTextByTranslationKey("message.file.offer", lang, translations));
 
                 headerString = headerString.Replace("{{order_offer_number}}", orderOfferNumber);
                 headerString = headerString.Replace("{{number_label}}", TranslationHelper.GetTextByTranslationKey("message.order.orderNumber", lang, translations));
@@ -505,7 +513,8 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             headerString = headerString.Replace("{{lang_confirmationReport_orderConfirmation}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.order", lang, translations));
             headerString = headerString.Replace("{{lang_order_orderNumber}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.orderNo", lang, translations));
             headerString = headerString.Replace("{{lang_whOrder_orderDate}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.date", lang, translations));
-            headerString = headerString.Replace("{{lang_norflo_otherRef}}", TranslationHelper.GetTextByTranslationKey("message.norflo.otherRef", lang, translations));
+            headerString = headerString.Replace("{{lang_norflo_otherRef}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.customerPO", lang, translations));
+            headerString = headerString.Replace("{{lang_norflo_requestId}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.requestId", lang, translations));
 
             // Additional translations for packing header template
             headerString = headerString.Replace("{{lang_norflo_packingDetails}}", TranslationHelper.GetTextByTranslationKey("message.norflo.packingDetails", lang, translations));
@@ -514,6 +523,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             headerString = headerString.Replace("{{lang_invoice_shipDate}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.shippingDate", lang, translations));
             headerString = headerString.Replace("{{lang_invoice_yourReference}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.yourRef", lang, translations));
             headerString = headerString.Replace("{{lang_norflo_attention}}", TranslationHelper.GetTextByTranslationKey("message.norflo.attention", lang, translations));
+            headerString = headerString.Replace("{{lang_norflo_customerRef}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.customerRef", lang, translations));
 
             // Replace company/settings data - fix the logo placeholder name
             headerString = headerString.Replace("{{Report_Logo}}", commonSetting?.Report_Logo ?? "");
@@ -758,7 +768,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             IAdminDBRepository<SharePointCredential> sharePointCredentialRepository = new AdminDBRepository<SharePointCredential>(_configuration);
             MailServices mailServices = new MailServices(tenant, _configuration, _loggerManager, _connectionStringProvider, _backgroundActionsManager, _graphAPIConfiguration, systemUserRepository, sharePointCredentialRepository);
 
-            var mailId = await mailServices.SendMail(_smtpConfiguration, fromUser, share.To, share.Cc, share.Bcc, share.Subject, body, attachments, true);
+            var mailId = await mailServices.SendMail(_smtpConfiguration, fromUser, share.To, share.Cc, share.Bcc, share.Subject, body, attachments, true, (int)ModuleIdConstants.ORDER, getOrder.Id);
             // await addWarehouseOrderTrackingActivity(order_id, "Sent", share.To);
 
             //add history
@@ -1090,7 +1100,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                         IAdminDBRepository<SharePointCredential> sharePointCredentialRepository = new AdminDBRepository<SharePointCredential>(_configuration);
                         MailServices mailServices = new MailServices(tenant, _configuration, _loggerManager, _connectionStringProvider, _backgroundActionsManager, _graphAPIConfiguration, systemUserRepository, sharePointCredentialRepository);
 
-                        await mailServices.SendMail(_smtpConfiguration, _smtpConfiguration.From, new List<string> { userObj.Email }, null, null, "Order confirmation", body, null);
+                        await mailServices.SendMail(_smtpConfiguration, _smtpConfiguration.From, new List<string> { userObj.Email }, null, null, "Order confirmation", body, null, false, (int)ModuleIdConstants.ORDER, orderId);
                     }
 
                     // notification should send only for download

@@ -50,6 +50,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<User> _userRepository;
         private readonly IDBRepository<CommonSetting> _settingsRepository;
         private readonly IDBRepository<Translation> _translationRepository;
+        private readonly IDBRepository<DeliveryTerm> _deliveryTermRepository;
         private readonly IDBProcedureRepository _dBProcedureRepository;
         private readonly IConfiguration _configuration;
         private readonly IAuthServices _authServices;
@@ -71,6 +72,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<Translation> translationRepository,
             IDBRepository<CommonSetting> settingsRepository,
             IDBRepository<User> userRepository,
+            IDBRepository<DeliveryTerm> deliveryTermRepository,
             IDBProcedureRepository dBProcedureRepository,
             IConfiguration configuration, 
             IAuthServices authServices,
@@ -98,6 +100,7 @@ namespace Avalia.Urdal.API.Controllers
             _documentManagementServices = documentManagementServices;
             _warehouseRepository = warehouseRepository;
             _warehouseLocationRepository = warehouseLocationRepository;
+            _deliveryTermRepository = deliveryTermRepository;
             _stockServices = stockServices;
             _mapper = mapper;
         }
@@ -1119,6 +1122,7 @@ namespace Avalia.Urdal.API.Controllers
             headerString = headerString.Replace("{{lang_ourReference}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.ourRef", lang, translations));
             headerString = headerString.Replace("{{lang_otherRef}}", TranslationHelper.GetTextByTranslationKey("message.norflo.otherRef", lang, translations));
             headerString = headerString.Replace("{{lang_deliveryTerms}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.deliveryTerms", lang, translations));
+            headerString = headerString.Replace("{{lang_norflo_customerRef}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.customerRef", lang, translations));
 
             // Replace company/settings data
             headerString = headerString.Replace("{{companydetail_report_logo}}", commonSetting?.Report_Logo ?? "");
@@ -1170,6 +1174,12 @@ namespace Avalia.Urdal.API.Controllers
                 }
             }
 
+            DeliveryTerm deliveryTerm = null;
+            if (warehouseOrder?.DeliveryTermId != null && warehouseOrder.DeliveryTermId > 0)
+            {
+                deliveryTerm = await _deliveryTermRepository.GetById(warehouseOrder.DeliveryTermId ?? 0);
+            }
+
             // Replace payload data
             headerString = headerString.Replace("{{payload_supplier_name}}", supplier?.Name ?? "");
             headerString = headerString.Replace("{{payload_supplier_address_address1}}", supplierAddress?.Address1 ?? ""); // These would need customer address data
@@ -1185,7 +1195,7 @@ namespace Avalia.Urdal.API.Controllers
             headerString = headerString.Replace("{{payload_suppliercontactname}}", supplierName);
             headerString = headerString.Replace("{{payload_responsible_name}}", responsibleUser?.Name ?? ""); // This would need user data
             headerString = headerString.Replace("{{payload_otherref}}", warehouseOrder?.OtherRef ?? "");
-            headerString = headerString.Replace("{{payload_deliveryterm}}", warehouseOrder?.DeliveryTerm ?? "");
+            headerString = headerString.Replace("{{payload_deliveryterm}}", deliveryTerm?.Name ?? "");
             string saleReference = string.Empty;
             if (!string.IsNullOrEmpty(warehouseOrder?.SalesReference))
             {
@@ -1411,7 +1421,7 @@ namespace Avalia.Urdal.API.Controllers
                 fromUser = _smtpConfiguration.From;
             }
 
-            var mailId = await mailServices.SendMail(_smtpConfiguration, fromUser, share.To, share.Cc, share.Bcc, share.Subject, body, attachments, true);
+            var mailId = await mailServices.SendMail(_smtpConfiguration, fromUser, share.To, share.Cc, share.Bcc, share.Subject, body, attachments, true, (int)share.ModuleId, (int)share.RecordId);
             if (share.ModuleId != null && share.ModuleId > 0 && share.RecordId != null && share.RecordId > 0)
             {
                 //log the mail sent history

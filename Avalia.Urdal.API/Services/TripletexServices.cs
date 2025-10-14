@@ -481,7 +481,9 @@ namespace Avalia.Urdal.API.Services
         {
             string _sessionToken = await returnSessionToken();
             var tripletexConfiguration = await getTripletexConfiguration();
-            var tripletexCustomer = await mapCustomerToTripletexCustomer(customer, _sessionToken, tripletexConfiguration);
+            var tripletexCustomerPayload = await mapCustomerToTripletexCustomer(customer, _sessionToken, tripletexConfiguration);
+
+            var tripletexCustomer =  tripletexCustomerPayload.TripletexCustomer;
             string response = string.Empty;
             string url = tripletexConfiguration.Api_Url + "/customer";
 
@@ -536,6 +538,28 @@ namespace Avalia.Urdal.API.Services
             var tripleTexResponseObj = JsonConvert.DeserializeObject<TripletexResponse<TripletexCustomer>>(response);
             if (tripleTexResponseObj != null && tripleTexResponseObj.value != null)
             {
+                // update the postal address id in digitool
+                if (tripletexCustomerPayload.PostalAddressDigitoolId != null && tripletexCustomerPayload.PostalAddressDigitoolId > 0)
+                {
+                    var customerAddress = await _customerAddressRepository.GetById((int)tripletexCustomerPayload.PostalAddressDigitoolId);
+                    if (customerAddress != null && tripleTexResponseObj.value != null && tripleTexResponseObj.value.postalAddress != null)
+                    {
+                        customerAddress.Tripletex_Id = tripleTexResponseObj.value.postalAddress.id.ToString();
+                        await _customerAddressRepository.Update(customerAddress);
+                    }
+                }
+
+                // update the physical address id in digitool
+                if (tripletexCustomerPayload.PhysicalAddressDigitoolId != null && tripletexCustomerPayload.PhysicalAddressDigitoolId > 0)
+                {
+                    var customerAddress = await _customerAddressRepository.GetById((int)tripletexCustomerPayload.PhysicalAddressDigitoolId);
+                    if (customerAddress != null && tripleTexResponseObj.value != null && tripleTexResponseObj.value.physicalAddress != null)
+                    {
+                        customerAddress.Tripletex_Id = tripleTexResponseObj.value.physicalAddress.id.ToString();
+                        await _customerAddressRepository.Update(customerAddress);
+                    }
+                }
+
                 return tripleTexResponseObj.value;
             }
             else
@@ -582,8 +606,9 @@ namespace Avalia.Urdal.API.Services
         }
 
 
-        private async Task<TripletexCustomer> mapCustomerToTripletexCustomer(Customer customer, string token, TripletexSetting tripletexConfiguration)
+        private async Task<TripletexCustomerWithDigitoolAddressRef> mapCustomerToTripletexCustomer(Customer customer, string token, TripletexSetting tripletexConfiguration)
         {
+            TripletexCustomerWithDigitoolAddressRef tripletexCustomerWithDigitoolAddressRef = new TripletexCustomerWithDigitoolAddressRef();
             TripletexCustomer tripletexCustomer = new TripletexCustomer();
             if (!string.IsNullOrEmpty(customer.Tripletex_Id))
             {
@@ -708,13 +733,15 @@ namespace Avalia.Urdal.API.Services
             tripletexCustomer.phoneNumberMobile = customer.Phone;
 
             string physicalAddressCountryName = string.Empty;
-            var contactAddresses = await _customerAddressRepository.GetMultiple(x => x.Customer_Id == customer.Id);
-            if (contactAddresses != null && contactAddresses.Any())
+            var customerAddresses = await _customerAddressRepository.GetMultiple(x => x.Customer_Id == customer.Id);
+            if (customerAddresses != null && customerAddresses.Any())
             {
                 {
-                    var addressObj = contactAddresses.FirstOrDefault(x => x.Type == Constants.CUSTOMER_VISITING_ADDRESS);
+                    var addressObj = customerAddresses.FirstOrDefault(x => x.Type == Constants.CUSTOMER_VISITING_ADDRESS);
                     if (addressObj != null)
                     {
+                        tripletexCustomerWithDigitoolAddressRef.PhysicalAddressDigitoolId = addressObj.Id;
+
                         var physicalAddress = tripletexCustomer.physicalAddress;
                         if (physicalAddress == null) physicalAddress = new TripletexCustomerAddress();
                         physicalAddress.addressLine1 = addressObj.Address1;
@@ -728,9 +755,11 @@ namespace Avalia.Urdal.API.Services
                 }
 
                 {
-                    var addressObj = contactAddresses.FirstOrDefault(x => x.Type == Constants.CUSTOMER_POSTAL_ADDRESS);
+                    var addressObj = customerAddresses.FirstOrDefault(x => x.Type == Constants.CUSTOMER_POSTAL_ADDRESS);
                     if (addressObj != null)
                     {
+                        tripletexCustomerWithDigitoolAddressRef.PostalAddressDigitoolId = addressObj.Id;
+
                         var postalAddress = tripletexCustomer.postalAddress;
                         if (postalAddress == null) postalAddress = new TripletexCustomerAddress();
                         postalAddress.addressLine1 = addressObj.Address1;
@@ -757,7 +786,9 @@ namespace Avalia.Urdal.API.Services
                 tripletexCustomer.invoiceSendMethod = "EMAIL";
             }
 
-            return tripletexCustomer;
+            tripletexCustomerWithDigitoolAddressRef.TripletexCustomer = tripletexCustomer;
+
+            return tripletexCustomerWithDigitoolAddressRef;
         }
 
         private async Task<TripletexEntity> getCountry(string countryName, string token, TripletexSetting tripletexConfiguration)
@@ -3712,6 +3743,7 @@ namespace Avalia.Urdal.API.Services
             {
                 var client = _httpClientFactory?.CreateClient("Tripletex") ?? _sharedHttpClient;
                 string body = JsonConvert.SerializeObject(formData);
+                _logger.LogInfo($"Tripletex Request Url: {url}, Body: " + body);
                 using var request = new HttpRequestMessage(isPut ? HttpMethod.Put : HttpMethod.Post, url)
                 {
                     Content = new StringContent(body, Encoding.UTF8, "application/json")
@@ -3786,37 +3818,41 @@ namespace Avalia.Urdal.API.Services
             }
             catch (WebException ex)
             {
-                var resp = new StreamReader(ex.Response.GetResponseStream()).ReadToEnd();
-
                 string errorMsg = ex.Message;
-                if (!string.IsNullOrEmpty(resp))
+                if (ex.Response != null)
                 {
-                    _logger.LogError(resp);
-                    var errorResp = JsonConvert.DeserializeObject<TripletexErrorResponse>(resp);
-                    if (errorResp != null && !string.IsNullOrEmpty(errorResp.message))
+                    var resp = new StreamReader(ex.Response.GetResponseStream()).ReadToEnd();
+
+                    if (!string.IsNullOrEmpty(resp))
                     {
-                        errorMsg = errorResp.message;
-                    }
-                    if (errorResp.validationMessages != null && errorResp.validationMessages.Count > 0)
-                    {
-                        foreach (var msg in errorResp.validationMessages)
+                        _logger.LogError(resp);
+                        var errorResp = JsonConvert.DeserializeObject<TripletexErrorResponse>(resp);
+                        if (errorResp != null && !string.IsNullOrEmpty(errorResp.message))
                         {
-                            if (msg.message == "Exception")
+                            errorMsg = errorResp.message;
+                        }
+                        if (errorResp.validationMessages != null && errorResp.validationMessages.Count > 0)
+                        {
+                            foreach (var msg in errorResp.validationMessages)
                             {
-                                errorMsg = "Vennligst prøv igjen om noen minutter. Kontakt support hvis fortsatt feil.";
-                                break;
-                            }
-                            else
-                            {
-                                errorMsg = errorMsg + $" {msg.message}";
-                                if (!string.IsNullOrEmpty(msg.field))
+                                if (msg.message == "Exception")
                                 {
-                                    errorMsg = errorMsg + $" Field: '{msg.field}'.";
+                                    errorMsg = "Vennligst prøv igjen om noen minutter. Kontakt support hvis fortsatt feil.";
+                                    break;
+                                }
+                                else
+                                {
+                                    errorMsg = errorMsg + $" {msg.message}";
+                                    if (!string.IsNullOrEmpty(msg.field))
+                                    {
+                                        errorMsg = errorMsg + $" Field: '{msg.field}'.";
+                                    }
                                 }
                             }
                         }
                     }
                 }
+
                 throw new Exception("Tripletex error: " + errorMsg);
             }
         }

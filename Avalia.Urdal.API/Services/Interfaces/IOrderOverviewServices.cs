@@ -12,6 +12,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
 {
     public interface IOrderOverviewServices
     {
+        Task Hangfire_InsertChangeLogAndRunProcedureToUpdateOrderPaginationView(List<int> orderIds);
         Task<IEnumerable<OrderOverview>> GetOverView(int order_id);
 
         Task<ProductWarehouseLocation> GetProductDefaultWarehouseAndLocation(IEnumerable<ProductWarehouseLocation> allProductWarehouseLocations, IEnumerable<Warehouse> allWarehouses, IEnumerable<WarehouseLocation> allWarehouseLocations, int productId);
@@ -43,7 +44,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         OrderOverview DoAllSummingForOrderOverview(OrderOverview orderOverview, decimal previousCurrencyExchangeRate = 0, decimal activeCurrencyExchangeRate = 0);
 
         Task MakeSureTheProductExistsInStock(List<OrderOverview> orderOverviews);
-        Task AddAllRowsToFixedPriceRow(List<OrderOverview> allOrderOverviews);
+        Task AddAllRowsToFixedPriceRow(List<OrderOverview> allOrderOverviews, bool dontTriggerBackgroundActions = false);
 
         Task<bool> DoBulkCostPriceToSalePriceUpdate(int orderId, List<int> ids);
         Task<bool> DoBulkEarningAndDiscountCalculation(int orderId, List<int> ids);
@@ -64,10 +65,10 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task ReversePackingList(int orderId, List<PackingListSaveModel> models, bool putBackStock, bool fromCreditNote = false);
         Task<decimal> CalculateFIFOPriceForProduct(CalculateFIFOPriceModel priceModel);
         Task UpdateOrderIndexWhenContentAdded(int orderId, OrderOverview parentRow, List<OrderOverview> orderOverviews);
-        Task UpdateCalculationOnRelatedParentData(Order orderObj, OrderOverview orderOverview);
-        Task UpdateDataOnChildrenAndNestedChildren(Order orderObj, OrderOverview orderOverview);
+        Task UpdateCalculationOnRelatedParentData(Order orderObj, OrderOverview orderOverview, bool dontTriggerBackgroundActions = false);
+        Task UpdateDataOnChildrenAndNestedChildren(Order orderObj, OrderOverview orderOverview, bool dontTriggerBackgroundActions = false);
         Task CalculateTotalSalePriceForFixedPriceRow(List<OrderOverview> allOrderOverviews, int fixedRowId);
-       // Task<List<InvoiceItem>> calculateInvoiceMVANOK(List<InvoiceItem> invoiceItems, int invoiceCurrencyId);
+        // Task<List<InvoiceItem>> calculateInvoiceMVANOK(List<InvoiceItem> invoiceItems, int invoiceCurrencyId);
 
         //Task<bool> BulkAddProductsToOrderOverview(int id, List<OrderProduct> list, bool adjustStockFromSupplierInvoice, bool fromVismaLakksSync);
         //OrderProduct CurrencyCalculationBeforeAdd(Order orderObj, OrderProduct item, IEnumerable<Currency> listOfCurrencies, CurrencyList nokCurrency);
@@ -83,5 +84,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task SyncHourEntries(List<OrderOverview> items);
         Task SyncDeviationEntries(List<OrderOverview> items);
         Task<List<OrderOverview>> BulkAddOrUpdateOrderOverview(int order_id, List<OrderOverview> items, bool singleRecordUpdate);
+        Task<bool> DoCurrencyRecalculation(int orderId, Dictionary<string, object> parameters);
+        Task<int> GetNextPackingListNumber();
     }
 }

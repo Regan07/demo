@@ -140,6 +140,29 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
+        [PublicEndpoint]
+        [HttpGet("check_unpaid_dued_invoice_exists/{customer_id}")]
+        public async Task<ActionResult<bool>> CheckUnPaidInvoicesExists(
+            [FromServices] IDBRepository<Invoice> invoiceRepo,
+            int customer_id)
+        {
+            var obj = await _dBRepository.GetById(customer_id);
+            if (obj != null)
+            {
+                var todaysDate = DateTime.Now.Date;
+                var unpaidInvoice = await invoiceRepo.GetSingle(x => x.Customer_Id == obj.Id 
+                                                                        && x.IsPaid == false 
+                                                                        && x.Due_Date != null && x.Due_Date.Value.Date < todaysDate);
+                var havingPendindDue = unpaidInvoice != null;
+
+                return havingPendindDue;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
         [HttpPost]
         [Route("query")]
         public async Task<ActionResult<dynamic>> Query(

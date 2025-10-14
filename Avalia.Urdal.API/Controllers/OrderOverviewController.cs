@@ -514,11 +514,11 @@ namespace Avalia.Urdal.API.Controllers
             int order_id, int product_id)
         {
             decimal vat = 0;
-            var defaultVat = await productTaxRepository.GetSingle(x =>x.IsDefault != null && (bool)x.IsDefault);
+            var defaultVat = await productTaxRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
             var productObj = await productRepository.GetById(product_id);
-            if(productObj != null)
+            if (productObj != null)
             {
-                if(productObj.VATId != null)
+                if (productObj.VATId != null)
                 {
                     vat = (decimal)productObj.VATId;
                 }
@@ -544,9 +544,26 @@ namespace Avalia.Urdal.API.Controllers
             if (orderObj != null && orderObj.CustomerId != 0)
             {
                 var customerObj = await _customersRepository.GetById(orderObj.CustomerId);
+                int customerSaleTypeId = 0;
                 if (customerObj != null && customerObj.SaleTypeId != null)
                 {
-                    customerSaleTypeObj = await _customerSaleTypesRepository.GetById((int)customerObj.SaleTypeId);
+                    customerSaleTypeId = customerObj.SaleTypeId ?? 0;
+                }
+                if (orderObj.InvoiceTo != 0)
+                {
+                    if (orderObj.OrderEarningAndDiscountAndSaleTypeFrom == Constants.ORDER_EARNINGANDDISCOUNT_SALETYPE_FROM_INVOICETO_CUSTOMER)
+                    {
+                        var invoiceCustomerObj = await _customersRepository.GetById(orderObj.InvoiceTo);
+                        if (invoiceCustomerObj != null && invoiceCustomerObj.SaleTypeId != null)
+                        {
+                            customerSaleTypeId = invoiceCustomerObj.SaleTypeId ?? 0;
+                        }
+                    }
+                }
+
+                if (customerSaleTypeId != 0)
+                {
+                    customerSaleTypeObj = await _customerSaleTypesRepository.GetById(customerSaleTypeId);
                 }
             }
             if (customerSaleTypeObj != null)
@@ -902,6 +919,9 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<Product> productsRepository,
             [FromServices] IDBRepository<Warehouse> warehouseRepository,
             [FromServices] IDBRepository<WarehouseLocation> warehouseLocationRepository,
+            [FromServices] IOrderProductServices _orderProductServices,
+            [FromServices] ICurrencyServices _currencyServices,
+            [FromServices] IDBRepository<CurrencyList> _currencyListRepository,
             RentalEquipmentModelView model)
         {
             var allProducts = await productsRepository.GetAllWithProjection<DTO_ProductSimplifiedModelWithNameAndGroupId>();
@@ -909,12 +929,15 @@ namespace Avalia.Urdal.API.Controllers
             var allWarehouseLocations = await warehouseLocationRepository.GetAll();
 
             List<OrderProduct> orderProducts = new List<OrderProduct>();
-
             foreach (var rentalObj in model.RentalAndProducts)
             {
                 var rentalEquipment = rentalObj.OrderRentalEquipment;
                 var rentalEquipmentProducts = rentalObj.OrderRentalEquipmentProducts;
-
+                var orderObj = await _ordersRepository.GetById(rentalEquipment.OrderId);
+                if(orderObj == null)
+                {
+                    throw new Exception("Order not found for the rental equipment!");
+                }
                 // Loop throgh the rental products
                 foreach (var rentalProduct in rentalEquipmentProducts)
                 {
@@ -939,6 +962,12 @@ namespace Avalia.Urdal.API.Controllers
                     orderProduct.Qty = rentalProduct.Qty ?? 0;
 
                     orderProduct.DateUsed = DateTime.Now;
+
+                    //Calculate the currency once as per #26385
+                    var allCurrencies = await _currencyRepository.GetAll();
+                    var defaultCurrency = await _currencyServices.GetDefaultCurrency();
+                    var defaultCurrencyObj = await _currencyListRepository.GetSingle(x => x.Name == defaultCurrency);
+                    orderProduct = _orderProductServices.CurrencyCalculationBeforeAdd(orderObj, orderProduct, allCurrencies, defaultCurrencyObj);
 
                     orderProduct = await _orderOverviewServices.AddOrderProductWithWWarehouseDetails(orderProduct, allWarehouses.ToList(), allWarehouseLocations.ToList());
 
@@ -1427,57 +1456,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<bool>> UpdateOrderCurrencyAndRecalculatePrices(
             int id, [FromBody] Dictionary<string, object> parameters)
         {
-            var obj = await _ordersRepository.GetSingle(x => x.Id == id);
-            int currencyId = obj.InvoiceCurrencyId ?? 0;
-            if (obj != null)
-            {
-                var order = await _ordersRepository.Update(obj, parameters);
-                decimal previousRate = 0;
-                if (currencyId != 0)
-                {
-                    var previousRates = await _currencyRepository.GetMultiple(x => x.CurrencyId == currencyId);
-                    var previousCurrencyList = previousRates.OrderByDescending(x => x.ValidFrom).ToList();
-                    var prevExchangeRateObj = previousCurrencyList.Find(x => x.ValidFrom <= DateTime.Today);
-                    if (prevExchangeRateObj != null)
-                    {
-                        previousRate = prevExchangeRateObj.ExchangeRate;
-                    }
-                }
-
-                // Get currency exchange rate & do the calculation!
-                var currencies = await _currencyRepository.GetMultiple(x => x.CurrencyId == order.InvoiceCurrencyId);
-                var currencyList = currencies.OrderByDescending(x => x.ValidFrom).ToList();
-                var currencyExchangeRate = currencyList.Find(x => x.ValidFrom <= DateTime.Today);
-                if (currencyExchangeRate != null)
-                {
-                    await recalculateProductPrices(id, previousRate, currencyExchangeRate.ExchangeRate);
-                }
-                return true;
-            }
-            else
-            {
-                return false;
-            }
-        }
-
-        private async Task recalculateProductPrices(int orderId, decimal previousRate, decimal activeExchangeRate)
-        {
-            var allOverview = await _dBRepository.GetMultiple(x => x.Order_Id == orderId);
-            if (allOverview != null)
-            {
-                foreach (var overview in allOverview)
-                {
-                    var orderOverview = CommonHelper.Clone(overview);
-                    orderOverview = _orderOverviewServices.DoAllSummingForOrderOverview(orderOverview, (decimal)previousRate, (decimal)activeExchangeRate);
-
-                    //calculate the cost earning 
-                    orderOverview.CostEarning_Percentage = _orderOverviewServices.GetCostMarginFromCostAndSalePrice(orderOverview);
-
-                    orderOverview.Modified_By = _authServices.GetUserId();
-                    orderOverview.Modified_On = DateTime.Now;
-                    await _dBRepository.Update(orderOverview);
-                }
-            }
+            return await _orderOverviewServices.DoCurrencyRecalculation(id, parameters);
         }
 
         [HttpPost]
