@@ -660,7 +660,7 @@ namespace Avalia.Urdal.API.Controllers
             if (!string.IsNullOrEmpty(nameAppendDateString)) fileName += nameAppendDateString;
             else fileName += DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss");
             fileName += ".xlsx";
-            return Path.GetFileName(GenerateExcelForProductUsage(results, fileName, filter.SelectedColumns));
+            return Path.GetFileName(GenerateExcelForProductUsageReportPerEmployee(results, fileName, filter.SelectedColumns));
         }
 
         [HttpPost]
@@ -739,7 +739,7 @@ namespace Avalia.Urdal.API.Controllers
             if (shareReportModel.FileSendType == 2 || shareReportModel.FileSendType == 3)//only xlsx
             {
                 var results = await GetProductUsagePerEmployeeReportResult(shareReportModel.Request);
-                string xlsxFile = GenerateExcelForProductUsage(results, fileNameExcel, shareReportModel.Request.SelectedColumns);
+                string xlsxFile = GenerateExcelForProductUsageReportPerEmployee(results, fileNameExcel, shareReportModel.Request.SelectedColumns);
                 AttachmentModel attachment = new AttachmentModel();
                 attachment.OriginalFileName = Path.GetFileName(xlsxFile);
                 attachment.PhysicalPath = xlsxFile;
@@ -992,15 +992,15 @@ namespace Avalia.Urdal.API.Controllers
 
             if (request != null)
             {
-                if (request.Employees != null && request.Employees.Count > 0)
+                if (request.Employees != null && request.Employees.Any())
                 {
                     orderOverviewItems = orderOverviewItems.Where(x => x.Created_By != null && request.Employees.Contains(x.Created_By ?? 0)).ToList();
                 }
-                if (request.Products != null && request.Products.Count > 0)
+                if (request.Products != null && request.Products.Any())
                 {
                     orderOverviewItems = orderOverviewItems.Where(x => x.Product_Id != null && request.Products.Contains((int)x.Product_Id)).ToList();
                 }
-                if (request.ProductTypes != null && request.ProductTypes.Count > 0)
+                if (request.ProductTypes != null && request.ProductTypes.Any())
                 {
                     var productTypesProductsEnumList = await _productRepository.GetMultiple(x => x.Type != null && request.ProductTypes.Contains(x.Type));
                     var productTypesProducts = productTypesProductsEnumList.Select(x => x.Id).ToList();
@@ -1015,6 +1015,18 @@ namespace Avalia.Urdal.API.Controllers
                 if (request.End != null)
                 {
                     orderOverviewItems = orderOverviewItems.Where(x => x.Created_On != null && x.Created_On <= request.End).ToList();
+                }
+
+                if (request.InvoicedFilter != null && request.InvoicedFilter > 0)
+                {
+                    if (request.InvoicedFilter == 1) // invoiced only
+                    {
+                        orderOverviewItems = orderOverviewItems.Where(x => x.Invoice_Id != null && x.Invoice_Id > 0).ToList();
+                    }
+                    else if (request.InvoicedFilter == 2)  // uninvoiced only
+                    {
+                        orderOverviewItems = orderOverviewItems.Where(x => x.Invoice_Id == null || x.Invoice_Id == 0).ToList();
+                    }
                 }
             }
 
@@ -1074,19 +1086,26 @@ namespace Avalia.Urdal.API.Controllers
                         decimal costPrice = 0;
                         decimal salePrice = 0;
                         decimal db = 0;
+
                         foreach (var orderProduct in groupedByProduct)
                         {
                             var qtyVal = orderProduct.Qty ?? 0;
+                            // sum of all the rows cost
                             var cost = orderProduct.Net_Price ?? 0;
                             costPrice = costPrice + (qtyVal * cost);
+                            // sum of all the rows sales
                             var price = orderProduct.Base_Price ?? 0;
                             salePrice = salePrice + (qtyVal * price);
+                            // sum of all the rows db
                             var dbVal = orderProduct.DB ?? 0;
                             db = db + dbVal;
+                            //
                             qty = qty + qtyVal;
                         }
+
                         reportPerProduct.UsedQty = qty;
                         reportPerProduct.Cost = costPrice;
+                        reportPerProduct.Sale_Price = salePrice;
                         reportPerProduct.Sale_Price = salePrice;
                         reportPerProduct.Db = db;
 
@@ -1461,7 +1480,7 @@ namespace Avalia.Urdal.API.Controllers
             return filePath;
         }
 
-        private string GenerateExcelForProductUsage(List<ProductUsagePerEmployeeReportResult> records, string fileName, List<string> selectedColumns)
+        private string GenerateExcelForProductUsageReportPerEmployee(List<ProductUsagePerEmployeeReportResult> records, string fileName, List<string> selectedColumns)
         {
             string tempDir = CommonHelper.GetTempFolderPath();
             string filePath = tempDir + fileName;
