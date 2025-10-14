@@ -34,32 +34,6 @@ namespace Avalia.Urdal.API.Controllers
         [Route("read_from_live")]
         public async Task<ActionResult<List<NorgesBankResponseModel>>> ReadCurrencyRates()
         {
-            List<int> categoryGroupIds = new List<int>() { 1, 2, 3 };
-            List<int> categoryIds = new List<int>() { 1, 2, 3 };
-
-            var machineData = new ReginnMachineCreate_MachineData();
-            machineData.srRegistrationTag = "DEM411";
-            machineData.serialNumber = "82460011";
-            machineData.resellerOrgNr = "926918281";
-            machineData.emissionStage = "EL";
-            machineData.manufactoryData = new ReginnMachineCreate_ManufactoryData()
-            {
-                model_data = new ReginnMachineCreate_ModelData()
-                {
-                    id = 15
-                }
-            };
-            var machineCreateObj = await _reginnServices.CreateMachine(machineData);
-            //var machineGetObj = await _reginnServices.GetMachine(machineCreateObj.Machine_Id);
-            var machineGetObj = await _reginnServices.GetMachine(126658);
-
-            var ownershipData = new ReginnOwnershipUpdate_MachineData();
-            ownershipData.machineId = 126658;
-            ownershipData.machineOwnershipVatId = "926918281";
-            var ownershipObj = await _reginnServices.UpdateOwnership(ownershipData);
-
-            var list = await _reginnServices.GetMachines();
-
             return await _norgesBankCurrencyServices.ReadCurrencyRates();
         }
     }

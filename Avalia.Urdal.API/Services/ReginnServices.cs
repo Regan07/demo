@@ -256,6 +256,34 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
+        public async Task<ReginnMachine_Machine_Result> FindMachine(string registrationTag, string serialNumber)
+        {
+            ReginnMachineFindModel model = new ReginnMachineFindModel();
+            model.srRegistrationTag = registrationTag;
+            model.serialNumber = serialNumber;
+
+            string url = $"mreg/machines/get";
+            var response = await MakeAPIRequest("POST", $"{url}", model);
+
+            if (response.IsSuccess)
+            {
+                var data = new ReginnMachine_Response();
+                data = JsonConvert.DeserializeObject<ReginnMachine_Response>(response.Data);
+
+                if (data != null && data.Result != null && data.Result.Result_Data != null)
+                {
+                    var records = data.Result.Result_Data.Machine_Results;
+                    if (records.Any() && records.Count > 0) return records.First();
+                }
+                return null;
+            }
+            else
+            {
+                // throw new Exception(response.Data);
+                return null;
+            }
+        }
+
         public async Task<ReginnMachine_Machine_Result> CreateMachine(ReginnMachineCreate_MachineData machineData)
         {
             object formData = new
@@ -263,6 +291,35 @@ namespace Avalia.Urdal.API.Services
                 machineData = machineData
             };
             string url = $"mreg/machines/create";
+            var response = await MakeAPIRequest("POST", $"{url}", formData);
+
+            if (response.IsSuccess)
+            {
+                var data = new ReginnMachine_Response();
+                data = JsonConvert.DeserializeObject<ReginnMachine_Response>(response.Data);
+
+                if (data != null && data.Result != null && data.Result.Result_Data != null)
+                {
+                    var records = data.Result.Result_Data.Machine_Results;
+                    if (records.Any() && records.Count > 0) return records.First();
+                }
+
+                return null;
+            }
+            else
+            {
+                throw new Exception(response.Data);
+            }
+        }
+
+        public async Task<ReginnMachine_Machine_Result> UpdateMachine(int machineId, ReginnMachineCreate_MachineData machineData)
+        {
+            object formData = new
+            {
+                machineId = machineId,
+                machineData = machineData
+            };
+            string url = $"mreg/machines/update";
             var response = await MakeAPIRequest("POST", $"{url}", formData);
 
             if (response.IsSuccess)
@@ -295,6 +352,117 @@ namespace Avalia.Urdal.API.Services
                 data = JsonConvert.DeserializeObject<ReginnOwnership_Ownership_Result>(response.Data);
 
                 return data;
+            }
+            else
+            {
+                throw new Exception(response.Data);
+            }
+        }
+
+        public async Task<List<ReginnInspection_Inspection_Result>> GetInspections(int machineId)
+        {
+            object formData = new
+            {
+                machineId = machineId
+            };
+            var records = new List<ReginnInspection_Inspection_Result>();
+            string url = $"mreg/inspections/list";
+            var response = await MakeAPIRequest("POST", $"{url}", formData);
+
+            if (response.IsSuccess)
+            {
+                var data = new ReginnInspection_Response();
+                data = JsonConvert.DeserializeObject<ReginnInspection_Response>(response.Data);
+
+                if (data != null && data.result != null && data.result.result_data != null)
+                {
+                    records = data.result.result_data.inspection_result;
+                }
+                return records;
+            }
+            else
+            {
+                throw new Exception(response.Data);
+            }
+        }
+
+        public async Task<ReginnInspection_Inspection_Result> GetInspection(string uuid)
+        {
+            object formData = new
+            {
+                inspectionUuid = uuid
+            };
+            string url = $"mreg/inspections/get";
+            var response = await MakeAPIRequest("POST", $"{url}", formData);
+
+            if (response.IsSuccess)
+            {
+                var data = new ReginnInspection_Response();
+                data = JsonConvert.DeserializeObject<ReginnInspection_Response>(response.Data);
+
+                if (data != null && data.result != null && data.result.result_data != null)
+                {
+                    var records = data.result.result_data.inspection_result;
+                    if (records.Any() && records.Count > 0) return records.First();
+                }
+                return null;
+            }
+            else
+            {
+                throw new Exception(response.Data);
+            }
+        }
+
+        public async Task<ReginnInspection_Inspection_Result> CreateInspection(ReginnInspection_Create_Data inspectionData)
+        {
+            object formData = new
+            {
+                inspectionData = inspectionData
+            };
+            string url = $"mreg/inspections/create";
+            var response = await MakeAPIRequest("POST", $"{url}", formData);
+
+            if (response.IsSuccess)
+            {
+                var data = new ReginnInspection_Response();
+                data = JsonConvert.DeserializeObject<ReginnInspection_Response>(response.Data);
+
+                if (data != null && data.result != null && data.result.result_data != null)
+                {
+                    var records = data.result.result_data.inspection_result;
+                    if (records.Any() && records.Count > 0) return records.First();
+                }
+
+                return null;
+            }
+            else
+            {
+                throw new Exception(response.Data);
+            }
+        }
+
+        public async Task<ReginnInspection_Inspection_Result> UpdateInspection(int inspectionUuid, ReginnInspection_Update_Data inspectionData)
+        {
+            object formData = new
+            {
+                inspectionUuid = inspectionUuid,
+                inspectionData = inspectionData
+            };
+            string url = $"mreg/inspections/update";
+            var response = await MakeAPIRequest("POST", $"{url}", formData);
+
+            if (response.IsSuccess)
+            {
+                var data = new ReginnInspection_Response();
+                data = JsonConvert.DeserializeObject<ReginnInspection_Response>(response.Data);
+
+                if (data != null && data.result != null && data.result.result_data != null)
+                {
+                    var records = data.result.result_data.inspection_result;
+                    if (records.Any() && records.Count > 0) return records.First();
+                }
+
+                return null;
             }
             else
             {

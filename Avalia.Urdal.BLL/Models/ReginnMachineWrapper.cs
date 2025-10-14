@@ -98,6 +98,15 @@ namespace Avalia.Urdal.BLL.Models
         public string commentaryNote { get; set; }
     }
 
+    // UPDATE
+    public class ReginnMachineUpdate_MachineData
+    {
+        public int machineId { get; set; }
+        public string srRegistrationTag { get; set; }
+        public string serialNumber { get; set; }
+        public ReginnMachineCreate_MachineData machineData { get; set; }
+    }
+
     public class ReginnMachineCreate_ManufactoryData
     {
         public string year { get; set; }
@@ -108,5 +117,11 @@ namespace Avalia.Urdal.BLL.Models
     public class ReginnMachineCreate_ModelData
     {
         public int id { get; set; }
+    }
+
+    public class ReginnMachineFindModel
+    {
+        public string srRegistrationTag { get; set; }
+        public string serialNumber { get; set; }
     }
 }
