@@ -58,6 +58,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<UserIntegrationReference> _userIntegrationReferenceRepository;
         private readonly IDBRepository<HourCostMatrix> _hourCostMatrixRepository;
         private readonly IDBRepository<HourIntegrationReference> _hourIntegrationReferenceRepository;
+        private readonly IDBRepository<OrderOverviewIntegrationReference> _orderOverviewIntegrationReferenceRepository;
         private readonly IPricesCalculationServices _pricesCalculationServices;
 
         private readonly string _domain;
@@ -91,6 +92,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<UserIntegrationReference> userIntegrationReferenceRepository,
             IDBRepository<HourCostMatrix> hourCostMatrixRepository,
             IDBRepository<HourIntegrationReference> hourIntegrationReferenceRepository,
+            IDBRepository<OrderOverviewIntegrationReference> orderOverviewIntegrationReferenceRepository,
             IPricesCalculationServices pricesCalculationServices
             )
         {
@@ -120,6 +122,7 @@ namespace Avalia.Urdal.API.Services
             _userIntegrationReferenceRepository = userIntegrationReferenceRepository;
             _hourCostMatrixRepository = hourCostMatrixRepository;
             _hourIntegrationReferenceRepository = hourIntegrationReferenceRepository;
+            _orderOverviewIntegrationReferenceRepository = orderOverviewIntegrationReferenceRepository;
             _pricesCalculationServices = pricesCalculationServices;
 
             _domain = _authServices.GetDomain();
@@ -158,6 +161,7 @@ namespace Avalia.Urdal.API.Services
             _userIntegrationReferenceRepository = new DBRepository<UserIntegrationReference>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
             _hourCostMatrixRepository = new DBRepository<HourCostMatrix>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
             _hourIntegrationReferenceRepository = new DBRepository<HourIntegrationReference>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
+            _orderOverviewIntegrationReferenceRepository = new DBRepository<OrderOverviewIntegrationReference>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
             _pricesCalculationServices = new PricesCalculationServices(configuration, connectionStringProvider, backgroundActionsManager, logger, tenant);
         }
         //public bool IsPowerOffice_Active()//TODO we need to make this from DB or with best way
@@ -2780,6 +2784,316 @@ namespace Avalia.Urdal.API.Services
         //}
         #endregion JournalHandlers
 
+
+        #region  ManualJournal
+
+        public async Task<bool> CreateManualJournalEntry(Order orderObj, List<int> orderLinesIds)
+        {
+            if(orderLinesIds == null || !orderLinesIds.Any())
+            {
+                return false;
+            }
+
+            ManualJournalVoucher manualJournal = new ManualJournalVoucher();
+            try
+            {
+                //call the newly created sp to get the order lines for manual journal
+                var parameters = new DynamicParameters();
+                parameters.Add("@order_id", orderObj.Id);
+                var orderLines = await _dBProcedureRepository.GetOrderOverviewForERPSync(parameters);
+
+                // Filter orderLines by the provided orderLinesIds
+                if (orderLinesIds != null && orderLinesIds.Any())
+                {
+                    orderLines = orderLines.Where(x => orderLinesIds.Contains(x.Id)).ToList();
+                }
+
+                // Check if we have any order lines to process
+                if (orderLines == null || !orderLines.Any())
+                {
+                    return false;
+                }
+
+                var _powerOfficeConfiguration = await getPowerOfficeConfiguration();
+                var api = await Authenticate();
+
+                var allCostAccounts = await _costAccountsRepository.GetAll();
+
+                var allProductTaxes = await _productTaxRepository.GetAll();
+
+                //Get the rounding value
+
+                decimal sumIncVat = orderLines.Sum(x => x.Price ?? 0);
+                sumIncVat = Math.Round(sumIncVat, 2, MidpointRounding.AwayFromZero);
+
+                //set equipment references
+                if (_powerOfficeConfiguration.DoSyncDimension != null && (bool)_powerOfficeConfiguration.DoSyncDimension)
+                {
+                    if (_powerOfficeConfiguration.SyncMultipleEquipments != null && _powerOfficeConfiguration.SyncMultipleEquipments == true)
+                    {
+                        //sync equipments in all 3 Dims as mentioned in #25743
+
+                        // Sync up to the first 3 equipments
+                        var orderEquipments = await _orderEquipmentsRepository.GetMultiple(x => x.Order_Id == orderObj.Id);
+                        if (orderEquipments != null && orderEquipments.Any())
+                        {
+                            var equipmentIds = orderEquipments
+                                .Select(x => x.Equipment_Id)
+                                .ToList();
+
+                            int index = 1;
+
+                            var equipments = await _equipmentRepository.GetMultiple(x => equipmentIds.Contains(x.Id));
+
+                            foreach (var equipment in equipments)
+                            {
+                                if (index > 3) break; // Only assign up to 3 dimension codes
+
+                                var dimensionCode = await MakSureCustomDimensionExists(equipment, index, true);
+                                if (string.IsNullOrEmpty(dimensionCode)) continue;
+
+                                if (index == 1)
+                                {
+                                    manualJournal.Dim1Code = dimensionCode;
+                                }
+                                else if (index == 2)
+                                {
+                                    manualJournal.Dim2Code = dimensionCode;
+                                }
+                                else if (index == 3)
+                                {
+                                    manualJournal.Dim3Code = dimensionCode;
+                                }
+
+                                index++;
+                            }
+                        }
+                    }
+                    else
+                    {
+                        //sync only the first equipment
+                        var orderEquipmentObj = await _orderEquipmentsRepository.GetSingle(x => x.Order_Id == orderObj.Id);
+                        if (orderEquipmentObj != null)
+                        {
+                            var equipment = await _equipmentRepository.GetSingle(x => x.Id == orderEquipmentObj.Equipment_Id);
+                            if (equipment != null)
+                            {
+                                var dimensionCode = await MakSureCustomDimensionExists(equipment, _powerOfficeConfiguration.DimensionOrdinal);
+                                if (!string.IsNullOrEmpty(dimensionCode))
+                                {
+                                    var dimensionOrdinal = _powerOfficeConfiguration.DimensionOrdinal ?? 1;
+                                    if (dimensionOrdinal == 1)
+                                    {
+                                        manualJournal.Dim1Code = dimensionCode;
+                                    }
+                                    else if (dimensionOrdinal == 2)
+                                    {
+                                        manualJournal.Dim2Code = dimensionCode;
+                                    }
+                                    else if (dimensionOrdinal == 3)
+                                    {
+                                        manualJournal.Dim3Code = dimensionCode;
+                                    }
+
+                                }
+                            }
+                        }
+                    }
+                }
+
+                string currencyCode = _powerOfficeConfiguration.CurrencyCode;
+
+                double currencyExchangeRate = 1;
+
+                if (orderObj.InvoiceCurrencyId != null && orderObj.InvoiceCurrencyId != 0)
+                {
+                    var currencyListObj = await _currencyListRepository.GetById((int)orderObj.InvoiceCurrencyId);
+                    if (currencyListObj != null)
+                    {
+                        currencyCode = currencyListObj.Name ?? currencyCode;
+
+                        //get currency exchange rate
+                        var currencies = await _currencyRepository.GetMultiple(x => x.CurrencyId == orderObj.InvoiceCurrencyId);
+                        var currencyList = currencies.OrderByDescending(x => x.ValidFrom).ToList();
+                        var currencyExchangeRateObj = currencyList.Find(x => x.ValidFrom <= DateTime.Today);
+                        if (currencyExchangeRateObj != null)
+                        {
+                            currencyExchangeRate = (double)currencyExchangeRateObj.ExchangeRate;
+                        }
+                    }
+                }
+
+                manualJournal.CurrencyCode = currencyCode;
+
+                string departmentCode = _powerOfficeConfiguration.DepartmentCode;
+                if (orderObj != null && orderObj.PowerOfficeDepartmentCodeId != null && orderObj.PowerOfficeDepartmentCodeId != 0)
+                {
+                    var powerOfficeDepartmentCodeObj = await _powerOfficeDepartmentCodeRepository.GetById((int)orderObj.PowerOfficeDepartmentCodeId);
+                    if (powerOfficeDepartmentCodeObj != null && !string.IsNullOrEmpty(powerOfficeDepartmentCodeObj.Code))
+                    {
+                        departmentCode = powerOfficeDepartmentCodeObj.Code;
+                    }
+                }
+                manualJournal.DepartmentCode = departmentCode;
+
+                manualJournal.VoucherDate = DateTime.Today;
+
+                if (orderObj != null && !string.IsNullOrEmpty(orderObj.PowerOfficeId))
+                {
+                    var poId = CommonHelper.ParseStringToLong(orderObj.PowerOfficeId);
+                    if (poId != 0)
+                    {
+                        try
+                        {
+                            var poProject = api.Project.Get(poId);
+                            if (poProject != null)
+                            {
+                                manualJournal.ProjectCode = poProject.Code;
+                            }
+                        }
+                        catch { }
+                    }
+                }
+                manualJournal.Lines = new List<ManualJournalVoucherLine>();
+                var lines = new List<ManualJournalVoucherLine>();
+                if (orderLines != null && orderLines.Count() > 0 && manualJournal != null)
+                {
+                    // var products = _productManipulations.GetAll();
+                    var powerOfficeProducts = api.Product.Get();
+
+                    foreach (var item in orderLines)
+                    {
+                        Equipment equipmentObjForInvoiceItem = null;
+                        PowerOfficeDepartmentCode powerOfficeDepartmentCodeObj = null;
+                        string dimensionCode = string.Empty;
+                        if (item.DepartmentIdForPO != null && item.DepartmentIdForPO != 0)
+                        {
+                            powerOfficeDepartmentCodeObj = await _powerOfficeDepartmentCodeRepository.GetById((int)item.DepartmentIdForPO);
+                        }
+                        if (_powerOfficeConfiguration.DoSyncDimension != null && (bool)_powerOfficeConfiguration.DoSyncDimension)
+                        {
+                            if (item.EquipmentIdForPO != null && item.EquipmentIdForPO != 0)
+                            {
+                                equipmentObjForInvoiceItem = await _equipmentRepository.GetById((int)item.EquipmentIdForPO);
+                                dimensionCode = await MakSureCustomDimensionExists(equipmentObjForInvoiceItem, _powerOfficeConfiguration.DimensionOrdinal);
+                            }
+                        }
+                        ManualJournalVoucherLine saleAccountLineInvoiceItem = new ManualJournalVoucherLine();
+
+                        if (_powerOfficeConfiguration.SyncCostAccountOnInvoice != null && (bool)_powerOfficeConfiguration.SyncCostAccountOnInvoice)
+                        {
+                            if (item.CostAccountId != null && item.CostAccountId != 0 && item.WarehouseCostAccountNumber != null && item.WarehouseCostAccountNumber != 0)
+                            {
+                                //set cost account line 1
+                                {
+                                    ManualJournalVoucherLine invoiceItem = new ManualJournalVoucherLine();
+
+                                    invoiceItem.ProductCode = saleAccountLineInvoiceItem.ProductCode;
+                                    invoiceItem.Description = saleAccountLineInvoiceItem.Description;
+
+                                    invoiceItem.Amount = (item.Cost ?? 0) * -1;// set the value in negative for costaccount
+                                    invoiceItem.Quantity = item.Qty != null ? (decimal)item.Qty : 0;
+                                    long accountCode = item.CostAccountNumber ?? 0;
+                                    invoiceItem.AccountCode = accountCode;//
+                                    invoiceItem.VatCode = "0";
+
+                                    // Set dimensions for invoice items based on equipment
+                                    if (!string.IsNullOrEmpty(dimensionCode))
+                                    {
+                                        var dimensionOrdinal = _powerOfficeConfiguration.DimensionOrdinal ?? 1;
+                                        if (dimensionOrdinal == 1)
+                                        {
+                                            invoiceItem.Dim1Code = dimensionCode;
+                                        }
+                                        else if (dimensionOrdinal == 2)
+                                        {
+                                            invoiceItem.Dim2Code = dimensionCode;
+                                        }
+                                        else if (dimensionOrdinal == 3)
+                                        {
+                                            invoiceItem.Dim3Code = dimensionCode;
+                                        }
+                                    }
+
+                                    // Set department code for invoice items based on order line department
+                                    if (powerOfficeDepartmentCodeObj != null && !string.IsNullOrEmpty(powerOfficeDepartmentCodeObj.Code))
+                                    {
+                                        invoiceItem.DepartmentCode = powerOfficeDepartmentCodeObj.Code;
+                                    }
+
+                                    lines.Add(invoiceItem);
+                                }
+
+                                //set cost account line 2
+                                {
+                                    ManualJournalVoucherLine invoiceItem = new ManualJournalVoucherLine();
+
+                                    invoiceItem.ProductCode = saleAccountLineInvoiceItem.ProductCode;
+                                    invoiceItem.Description = saleAccountLineInvoiceItem.Description;
+
+                                    invoiceItem.Amount = item.Cost ?? 0;// set the value in positive for costaccount 2
+                                    invoiceItem.Quantity = item.Qty != null ? (decimal)item.Qty : 0;
+                                    long accountCode = item.WarehouseCostAccountNumber ?? 0;
+                                    invoiceItem.AccountCode = accountCode;//
+                                    invoiceItem.VatCode = "0";
+
+                                    // Set dimensions for invoice items based on equipment
+                                    if (!string.IsNullOrEmpty(dimensionCode))
+                                    {
+                                        var dimensionOrdinal = _powerOfficeConfiguration.DimensionOrdinal ?? 1;
+                                        if (dimensionOrdinal == 1)
+                                        {
+                                            invoiceItem.Dim1Code = dimensionCode;
+                                        }
+                                        else if (dimensionOrdinal == 2)
+                                        {
+                                            invoiceItem.Dim2Code = dimensionCode;
+                                        }
+                                        else if (dimensionOrdinal == 3)
+                                        {
+                                            invoiceItem.Dim3Code = dimensionCode;
+                                        }
+                                    }
+
+                                    // Set department code for invoice items based on order line department
+                                    if (powerOfficeDepartmentCodeObj != null && !string.IsNullOrEmpty(powerOfficeDepartmentCodeObj.Code))
+                                    {
+                                        invoiceItem.DepartmentCode = powerOfficeDepartmentCodeObj.Code;
+                                    }
+
+                                    lines.Add(invoiceItem);
+                                }
+                            }
+                        }
+                    }
+                }
+                manualJournal.Lines = lines;//outgoingInvoice.ExternalImportReference = 
+                manualJournal = api.Voucher.ManualJournal.Save(manualJournal);
+                
+                // Insert OrderOverviewIntegrationReference records for all synced order lines
+                if (manualJournal?.Id != null && orderLines != null && orderLines.Any())
+                {
+                    var integrationRecords = orderLines.Select(ol => new OrderOverviewIntegrationReference
+                    {
+                        OrderOverviewId = ol.Id,
+                        PowerOfficeId = manualJournal.Id.ToString()
+                    }).ToList();
+
+                    await _orderOverviewIntegrationReferenceRepository.AddMultiple(integrationRecords);
+                }
+
+            }
+            catch
+            {
+                _logger.LogInfo($"order id: {orderObj.Id} , Model posted : {JsonConvert.SerializeObject(manualJournal)}");
+
+                throw;
+            }
+
+            return true;
+        }
+
+        #endregion ManualJournal
 
 
         #region ProductHandlers

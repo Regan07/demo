@@ -1460,6 +1460,23 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
+        [Route("create_manual_journal_entry/{orderId}")]
+        public async Task<ActionResult<bool>> CreateManualJournalEntry(
+            [FromServices] IPowerOfficeServices powerOfficeServices,
+            int orderId,
+            [FromBody] List<int> orderLinesIds)
+        {
+            var orderObj = await _ordersRepository.GetById(orderId);
+            if (orderObj == null)
+            {
+                return NotFound("Order not found");
+            }
+
+            var result = await powerOfficeServices.CreateManualJournalEntry(orderObj, orderLinesIds);
+            return Ok(result);
+        }
+
+        [HttpPost]
         [Route("generate_sale_report")]
         public async Task<IEnumerable<OrderOverviewSaleReportResult>> GetReports(OrderOverviewSaleReportShareModel request,
            [FromServices] IDBProcedureRepository dBProcedureRepository)
