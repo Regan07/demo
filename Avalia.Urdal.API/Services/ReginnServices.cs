@@ -1,10 +1,15 @@
-﻿using Avalia.Urdal.API.Services.Interfaces;
+﻿using AutoMapper;
+using Avalia.Urdal.API.Helpers;
+using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.BLL.Models;
+using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.AdminModels;
+using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
+using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Azure.Core;
 using Humanizer;
-using Microsoft.Graph;
+using Microsoft.Extensions.Configuration;
 using Microsoft.SharePoint.Client.RecordsRepository;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
@@ -13,11 +18,13 @@ using System;
 using System.Collections.Generic;
 using System.Dynamic;
 using System.IdentityModel.Tokens.Jwt;
+using System.IO;
 using System.Linq;
 using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Reflection;
+using System.Reflection.PortableExecutable;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -28,24 +35,108 @@ namespace Avalia.Urdal.API.Services
 {
     public class ReginnServices : IReginnServices
     {
-        private readonly IReginnAPIConfiguration _configuration;
+        private readonly IReginnAPIConfiguration _reginnConfiguration;
+        private readonly IAdminDBRepository<Tenant> _tenantsRepository;
+        private readonly IDBRepository<Equipment> _equipmentRepository;
+        private readonly IDBRepository<EquipmentModel> _equipmentModelRepository;
+        private readonly IDBRepository<EquipmentFabricate> _equipmentFabricateRepository;
+        private readonly IDBRepository<Inspection> _inspectionRepository;
+        private readonly IDBRepository<InspectionReginn> _inspectionReginnRepository;
+        private readonly IDBRepository<User> _usersRepository;
+        private readonly IDBRepository<InspectionHistory> _inspectionHistoryRepository;
+        private readonly IDBRepository<SharePointSetting> _sharePointSettingRepository;
+        private readonly ISecondarySharePointGraphServices _secondarySharePointServices;
+        private readonly IAzureStorageServices _azureStorageServices;
+        private readonly ILoggerManager _logger;
+        private readonly IMapper _mapper;
+        private readonly IConfiguration _configuration;
+        private readonly IHttpClientFactory _httpClientFactory;
+        private static readonly HttpClient _sharedHttpClient = new HttpClient();
         private string _accessToken;
         private string _sessionId;
         private List<int> _mreg;
 
-        public ReginnServices(IReginnAPIConfiguration configuration)
+        public ReginnServices(
+            IReginnAPIConfiguration reginnConfiguration,
+            IAdminDBRepository<Tenant> tenantsRepository,
+            IDBRepository<Equipment> equipmentRepository,
+            IDBRepository<EquipmentModel> equipmentModelRepository,
+            IDBRepository<EquipmentFabricate> equipmentFabricateRepository,
+            IDBRepository<Inspection> inspectionRepository,
+            IDBRepository<InspectionReginn> inspectionReginnRepository,
+            IDBRepository<User> usersRepository,
+            IDBRepository<InspectionHistory> inspectionHistoryRepository,
+            IDBRepository<SharePointSetting> sharePointSettingRepository,
+            ISecondarySharePointGraphServices secondarySharePointServices,
+            IAzureStorageServices azureStorageServices,
+            ILoggerManager logger,
+            IMapper mapper,
+            IHttpClientFactory httpClientFactory
+        )
         {
-            _configuration = configuration;
+            _reginnConfiguration = reginnConfiguration;
+            _tenantsRepository = tenantsRepository;
+            _equipmentRepository = equipmentRepository;
+            _equipmentModelRepository = equipmentModelRepository;
+            _equipmentFabricateRepository = equipmentFabricateRepository;
+            _inspectionRepository = inspectionRepository;
+            _inspectionReginnRepository = inspectionReginnRepository;
+            _usersRepository = usersRepository;
+            _inspectionHistoryRepository = inspectionHistoryRepository;
+            _sharePointSettingRepository = sharePointSettingRepository;
+            _secondarySharePointServices = secondarySharePointServices;
+            _azureStorageServices = azureStorageServices;
+            _logger = logger;
+            _mapper = mapper;
+            _httpClientFactory = httpClientFactory;
             _accessToken = null;
             _sessionId = null;
             _mreg = null;
         }
 
-        public async Task<List<ReginnManufacturer_Manufacturer_Result>> GetManufacturers()
+        [System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
+        public ReginnServices(
+            IReginnAPIConfiguration reginnConfiguration,
+            IConfiguration configuration,
+            IConnectionStringProvider connectionStringProvider,
+            IDBBackgroundActionsManager backgroundActionsManager,
+            ILoggerManager logger,
+            IMapper mapper,
+            Tenant tenant,
+            ISecondarySharePointGraphServices secondarySharePointGraphServices,
+            IAzureStorageServices azureStorageServices)
         {
+            _reginnConfiguration = reginnConfiguration;
+            _configuration = configuration;
+            _tenantsRepository = new AdminDBRepository<Tenant>(configuration);
+            _equipmentModelRepository = new DBRepository<EquipmentModel>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
+            _equipmentRepository = new DBRepository<Equipment>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
+            _equipmentFabricateRepository = new DBRepository<EquipmentFabricate>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
+            _inspectionRepository = new DBRepository<Inspection>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
+            _inspectionReginnRepository = new DBRepository<InspectionReginn>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
+            _usersRepository = new DBRepository<User>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
+            _inspectionHistoryRepository = new DBRepository<InspectionHistory>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
+            _sharePointSettingRepository = new DBRepository<SharePointSetting>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
+            _secondarySharePointServices = secondarySharePointGraphServices;
+            _azureStorageServices = azureStorageServices;
+            _logger = logger;
+            _mapper = mapper;
+            _httpClientFactory = null; // fallback to shared client when constructed manually
+            _accessToken = null;
+            _sessionId = null;
+            _mreg = null;
+        }
+
+        public async Task<List<ReginnManufacturer_Manufacturer_Result>> GetManufacturers(string manufacturerName)
+        {
+            object formData = new
+            {
+                manufacturerName = manufacturerName
+            };
+
             var records = new List<ReginnManufacturer_Manufacturer_Result>();
             string url = $"mreg/manufacturers/list";
-            var response = await MakeAPIRequest("POST", $"{url}", null);
+            var response = await MakeAPIRequest("POST", $"{url}", formData);
 
             if (response.IsSuccess)
             {
@@ -59,7 +150,36 @@ namespace Avalia.Urdal.API.Services
                 return records;
             } else
             {
-                throw new Exception(response.Data);
+                //throw new Exception(response.Data);
+                return null;
+            }
+        }
+
+        public async Task<ReginnManufacturer_Manufacturer_Result> GetManufacturer(int manufacturerId)
+        {
+            object formData = new
+            {
+                manufacturerId = manufacturerId
+            };
+
+            string url = $"mreg/manufacturers/list";
+            var response = await MakeAPIRequest("POST", $"{url}", formData);
+
+            if (response.IsSuccess)
+            {
+                var data = new ReginnManufacturer_Response();
+                data = JsonConvert.DeserializeObject<ReginnManufacturer_Response>(response.Data);
+
+                if (data != null && data.Result != null && data.Result.Result_Data != null)
+                {
+                    var records = data.Result.Result_Data.Manufacturers_Results;
+                    if (records.Any() && records.Count > 0) return records.First();
+                }
+                return null;
+            }
+            else
+            {
+                return null;
             }
         }
 
@@ -82,7 +202,35 @@ namespace Avalia.Urdal.API.Services
             }
             else
             {
-                throw new Exception(response.Data);
+                return null;
+            }
+        }
+
+        public async Task<ReginnCategoryGroup_Category_Group_Result> GetCategoryGroup(int categoryGroupId)
+        {
+            object formData = new
+            {
+                categoryGroupId = categoryGroupId
+            };
+
+            string url = $"mreg/categorygroups/list";
+            var response = await MakeAPIRequest("POST", $"{url}", formData);
+
+            if (response.IsSuccess)
+            {
+                var data = new ReginnCategoryGroup_Response();
+                data = JsonConvert.DeserializeObject<ReginnCategoryGroup_Response>(response.Data);
+
+                if (data != null && data.Result != null && data.Result.Result_Data != null)
+                {
+                    var records = data.Result.Result_Data.Category_Group_Results;
+                    if (records.Any() && records.Count > 0) return records.First();
+                }
+                return null;
+            }
+            else
+            {
+                return null;
             }
         }
 
@@ -116,6 +264,33 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
+        public async Task<ReginnCategory_Categories_Result> GetCategory(int categoryId)
+        {
+            object formData = new
+            {
+                categoryId = categoryId
+            };
+            string url = $"mreg/categories/list";
+            var response = await MakeAPIRequest("POST", $"{url}", formData);
+
+            if (response.IsSuccess)
+            {
+                var data = new ReginnCategory_Response();
+                data = JsonConvert.DeserializeObject<ReginnCategory_Response>(response.Data);
+
+                if (data != null && data.Result != null && data.Result.Result_Data != null)
+                {
+                    var records = data.Result.Result_Data.Categories_Results;
+                    if (records.Any() && records.Count > 0) return records.First();
+                }
+                return null;
+            }
+            else
+            {
+                return null;
+            }
+        }
+
         public async Task<List<ReginnModel_Model_Result>> GetModels(List<int> categoryIds)
         {
             var records = new List<ReginnModel_Model_Result>();
@@ -146,15 +321,67 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
+        public async Task<ReginnModel_Model_Result> GetModel(int modelId)
+        {
+            object formData = new
+            {
+                modelId = modelId
+            };
+
+            string url = $"mreg/models/list";
+            var response = await MakeAPIRequest("POST", $"{url}", formData);
+
+            if (response.IsSuccess)
+            {
+                var data = new ReginnModel_Response();
+                data = JsonConvert.DeserializeObject<ReginnModel_Response>(response.Data);
+
+                if (data != null && data.Result != null && data.Result.Result_Data != null)
+                {
+                    var records = data.Result.Result_Data.Model_Results;
+                    if (records.Any() && records.Count > 0) return records.First();
+                }
+                return null;
+            }
+            else
+            {
+                return null;
+            }
+        }
+
+        public async Task<ReginnModel_Model_Result> FindModel(string modelName)
+        {
+            object formData = new {
+                modelName = modelName
+            };
+
+            string url = $"mreg/models/list";
+            var response = await MakeAPIRequest("POST", $"{url}", formData);
+
+            if (response.IsSuccess)
+            {
+                var data = new ReginnModel_Response();
+                data = JsonConvert.DeserializeObject<ReginnModel_Response>(response.Data);
+
+                if (data != null && data.Result != null && data.Result.Result_Data != null)
+                {
+                    var records = data.Result.Result_Data.Model_Results;
+                    if (records.Any() && records.Count > 0) return records.First();
+                }
+                return null;
+            }
+            else
+            {
+                return null;
+            }
+        }
+
         public async Task<List<ReginnOwnership_Ownership_Result>> GetOwnerships(
             int? machineId = null,
             string srRegistrationTag = null,
             string serialNumber = null
         )
         {
-            var records = new List<ReginnOwnership_Ownership_Result>();
-
-            // Build the formData dynamically based on which parameter is provided
             var formData = new Dictionary<string, object>();
             if (machineId.HasValue)
                 formData["machineId"] = machineId.Value;
@@ -163,8 +390,7 @@ namespace Avalia.Urdal.API.Services
             if (!string.IsNullOrWhiteSpace(serialNumber))
                 formData["serialNumber"] = serialNumber;
 
-            if (formData.Count == 0)
-                throw new ArgumentException("At least one of machineId, srRegistrationTag, or serialNumber must be provided.");
+            var records = new List<ReginnOwnership_Ownership_Result>();
 
             string url = $"mreg/ownership/list";
             var response = await MakeAPIRequest("POST", $"{url}", formData);
@@ -185,27 +411,30 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        public async Task<ReginnMachine_Machine_Result> UpdateOwnership(ReginnMachineCreate_MachineData machineData)
+        public async Task<ReginnOwnership_Ownership_Result> UpdateOwnership(int machineId, string machineOwnershipVatId)
         {
             object formData = new
             {
-                machineData = machineData
+                machineId = machineId,
+                machineOwnershipVatId = machineOwnershipVatId
             };
-            string url = $"mreg/machines/create";
+
+            string url = $"mreg/ownership/update";
             var response = await MakeAPIRequest("POST", $"{url}", formData);
 
             if (response.IsSuccess)
             {
-                var data = new ReginnMachine_Machine_Result();
-                data = JsonConvert.DeserializeObject<ReginnMachine_Machine_Result>(response.Data);
+                var data = new ReginnOwnership_Ownership_Result();
+                data = JsonConvert.DeserializeObject<ReginnOwnership_Ownership_Result>(response.Data);
 
                 return data;
             }
             else
             {
-                throw new Exception(response.Data);
+                return null;
             }
         }
+
         public async Task<List<ReginnMachine_Machine_Result>> GetMachines()
         {
             var records = new List<ReginnMachine_Machine_Result>();
@@ -229,12 +458,13 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        public async Task<ReginnMachine_Machine_Result> GetMachine(int id)
+        public async Task<ReginnMachine_Machine_Result> GetMachine(int machineId)
         {
             object formData = new
             {
-                machineId = id
+                machineId = machineId
             };
+
             string url = $"mreg/machines/get";
             var response = await MakeAPIRequest("POST", $"{url}", formData);
 
@@ -256,14 +486,15 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        public async Task<ReginnMachine_Machine_Result> FindMachine(string registrationTag, string serialNumber)
+        public async Task<ReginnMachine_Machine_Result> FindMachine(string srRegistrationTag, string serialNumber)
         {
-            ReginnMachineFindModel model = new ReginnMachineFindModel();
-            model.srRegistrationTag = registrationTag;
-            model.serialNumber = serialNumber;
+            object formData = new {
+                srRegistrationTag = srRegistrationTag,
+                serialNumber = serialNumber
+            };
 
             string url = $"mreg/machines/get";
-            var response = await MakeAPIRequest("POST", $"{url}", model);
+            var response = await MakeAPIRequest("POST", $"{url}", formData);
 
             if (response.IsSuccess)
             {
@@ -286,10 +517,10 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<ReginnMachine_Machine_Result> CreateMachine(ReginnMachineCreate_MachineData machineData)
         {
-            object formData = new
-            {
+            object formData = new {
                 machineData = machineData
             };
+
             string url = $"mreg/machines/create";
             var response = await MakeAPIRequest("POST", $"{url}", formData);
 
@@ -308,13 +539,13 @@ namespace Avalia.Urdal.API.Services
             }
             else
             {
-                throw new Exception(response.Data);
+                return null;
             }
         }
 
         public async Task<ReginnMachine_Machine_Result> UpdateMachine(int machineId, ReginnMachineCreate_MachineData machineData)
         {
-            object formData = new
+           object formData = new
             {
                 machineId = machineId,
                 machineData = machineData
@@ -337,25 +568,7 @@ namespace Avalia.Urdal.API.Services
             }
             else
             {
-                throw new Exception(response.Data);
-            }
-        }
-
-        public async Task<ReginnOwnership_Ownership_Result> UpdateOwnership(ReginnOwnershipUpdate_MachineData machineData)
-        {
-            string url = $"mreg/ownership/update";
-            var response = await MakeAPIRequest("POST", $"{url}", machineData);
-
-            if (response.IsSuccess)
-            {
-                var data = new ReginnOwnership_Ownership_Result();
-                data = JsonConvert.DeserializeObject<ReginnOwnership_Ownership_Result>(response.Data);
-
-                return data;
-            }
-            else
-            {
-                throw new Exception(response.Data);
+                return null;
             }
         }
 
@@ -365,6 +578,7 @@ namespace Avalia.Urdal.API.Services
             {
                 machineId = machineId
             };
+
             var records = new List<ReginnInspection_Inspection_Result>();
             string url = $"mreg/inspections/list";
             var response = await MakeAPIRequest("POST", $"{url}", formData);
@@ -382,7 +596,7 @@ namespace Avalia.Urdal.API.Services
             }
             else
             {
-                throw new Exception(response.Data);
+                return null;
             }
         }
 
@@ -392,6 +606,7 @@ namespace Avalia.Urdal.API.Services
             {
                 inspectionUuid = uuid
             };
+
             string url = $"mreg/inspections/get";
             var response = await MakeAPIRequest("POST", $"{url}", formData);
 
@@ -409,16 +624,18 @@ namespace Avalia.Urdal.API.Services
             }
             else
             {
-                throw new Exception(response.Data);
+                return null;
             }
         }
 
-        public async Task<ReginnInspection_Inspection_Result> CreateInspection(ReginnInspection_Create_Data inspectionData)
+        public async Task<ReginnInspection_Inspection_Result> CreateInspection(int machineId, ReginnInspection_Create_Data inspectionData)
         {
             object formData = new
             {
+                machineId = machineId,
                 inspectionData = inspectionData
             };
+
             string url = $"mreg/inspections/create";
             var response = await MakeAPIRequest("POST", $"{url}", formData);
 
@@ -437,7 +654,7 @@ namespace Avalia.Urdal.API.Services
             }
             else
             {
-                throw new Exception(response.Data);
+                return null;
             }
         }
 
@@ -448,6 +665,7 @@ namespace Avalia.Urdal.API.Services
                 inspectionUuid = inspectionUuid,
                 inspectionData = inspectionData
             };
+
             string url = $"mreg/inspections/update";
             var response = await MakeAPIRequest("POST", $"{url}", formData);
 
@@ -466,13 +684,230 @@ namespace Avalia.Urdal.API.Services
             }
             else
             {
-                throw new Exception(response.Data);
+                return null;
             }
+        }
+
+        public async Task<ReginnInspectionReport_File> GetInspectionReport(string uuid)
+        {
+            object formData = new
+            {
+                inspectionUuid = uuid
+            };
+
+            string url = $"mreg/inspectionreport/get";
+            var response = await MakeAPIRequest("POST", $"{url}", formData);
+
+            if (response.IsSuccess)
+            {
+                var data = new ReginnInspectionReport_Response();
+                data = JsonConvert.DeserializeObject<ReginnInspectionReport_Response>(response.Data);
+
+                if (data != null && data.result != null && data.result.result_data != null)
+                {
+                    var records = data.result.result_data.files_list;
+                    if (records.Any() && records.Count > 0) return records.First();
+                }
+                return null;
+            }
+            else
+            {
+                return null;
+            }
+        }
+
+        public async Task<ReginnInspectionReport_File> UpdateInspectionReport(ReginnInspectionReport_Update_Data formData)
+        {
+            string url = $"mreg/inspectionreport/update";
+            var response = await MakeAPIRequest("POST", $"{url}", formData);
+
+            if (response.IsSuccess)
+            {
+                var data = new ReginnInspectionReport_Response();
+                data = JsonConvert.DeserializeObject<ReginnInspectionReport_Response>(response.Data);
+
+                if (data != null && data.result != null && data.result.result_data != null)
+                {
+                    var records = data.result.result_data.files_list;
+                    if (records.Any() && records.Count > 0) return records.First();
+                }
+
+                return null;
+            }
+            else
+            {
+                return null;
+            }
+        }
+
+        public async Task<Inspection> CreateInspectionAndReport(string domain, int inspectionHistoryId, Inspection inspection, string filePath)
+        {
+            if (inspection.isFinalized != null && inspection.isFinalized == true)
+            {
+                var inspectionHistory = await _inspectionHistoryRepository.GetById(inspectionHistoryId);
+
+                var tenant = await _tenantsRepository.GetSingle(x => x.Domain == domain);
+                if (tenant == null)
+                {
+                    throw new Exception("Tenant is not found!");
+                }
+
+                //sync person
+                if (inspection.InspectedBy == null)
+                {
+                    throw new Exception("Inspection 'by' is missing");
+                }
+
+                var userObj = await _usersRepository.GetById((int)inspection.InspectedBy);
+                string performedByName = null;
+                if (userObj != null)
+                {
+                    performedByName = userObj.Name;
+                }
+                string firstName = string.Empty;
+                string lastName = string.Empty;
+                CommonHelper.GetFirstAndLastNameFromName(performedByName, out firstName, out lastName);
+
+                //create inspection
+                var equipment = await _equipmentRepository.GetById(inspection.EquipmentId ?? 0);
+                if (equipment == null)
+                {
+                    throw new Exception("Respective equipment is not found!");
+                }
+
+                if (string.IsNullOrEmpty(equipment.DigiQuipId))
+                {
+                    EquipmentModel equipmentModel = null;
+                    if (equipment.Model_Id != null && equipment.Model_Id != 0)
+                    {
+                        equipmentModel = await _equipmentModelRepository.GetById((int)equipment.Model_Id);
+                    }
+
+                    EquipmentFabricate fabricateModel = null;
+                    if (equipment.Fabricate_Id != null && equipment.Fabricate_Id != 0)
+                    {
+                        fabricateModel = await _equipmentFabricateRepository.GetById((int)equipment.Fabricate_Id);
+                    }
+                    equipment = await SyncEquipment(domain, equipment, equipmentModel, fabricateModel);
+                }
+
+                if (equipment.ReginnId != null && equipment.ReginnId > 0)
+                {
+                    var inspectionReginn = await _inspectionReginnRepository.GetSingle(x => x.InspectionId == inspection.Id);
+                    if (inspectionReginn == null)
+                    {
+                        inspectionReginn = new InspectionReginn();
+                        inspectionReginn.InspectionId = inspection.Id;
+                        inspectionReginn = await _inspectionReginnRepository.Add(inspectionReginn);
+                    }
+
+                    //Create or Update Action
+                    var reginnInspectionModel = new ReginnInspection_Create_Data();
+                    reginnInspectionModel.inspectionCreatedTimeTS = inspection.CreatedAt.Value.ToString("yyyy-MM-ddTHH:mm:ss");
+                    reginnInspectionModel.inspectionFinalizedTimeTS = inspectionHistory?.CreatedAt.Value.ToString("yyyy-MM-ddTHH:mm:ss");
+                    reginnInspectionModel.nextInspectionTS = inspection.NextInspection.Value.ToString("yyyy-MM-ddTHH:mm:ss");
+                    reginnInspectionModel.inspectorFirstName = firstName;
+                    reginnInspectionModel.inspectorLastName = lastName;
+                    reginnInspectionModel.inspectionStatus = true;
+                    reginnInspectionModel.highestFault = inspection.Status;
+
+                    if (inspection.Status == Constants.INSPECTION_STATUS_NOT_APPROVED)
+                    {
+                        reginnInspectionModel.inspectionStatus = false;
+                    }
+
+                    var reginnInspection = await CreateInspection((int)equipment.ReginnId, reginnInspectionModel);
+                    inspectionReginn.ReginnInspectionId = reginnInspection.inspection_uuid;
+                    await _inspectionReginnRepository.Update(inspectionReginn);
+
+                    if (!string.IsNullOrEmpty(filePath))
+                    {
+                        FileInfo fileInfo = new FileInfo(filePath);
+
+                        var inspectionReportModel = new ReginnInspectionReport_Update_Data();
+                        inspectionReportModel.inspectionUuid = reginnInspection.inspection_uuid;
+                        inspectionReportModel.Sha1Checksum = CommonHelper.GetFileSha1(filePath);
+                        inspectionReportModel.fileObject = new ReginnInspectionReport_File_Data();
+                        inspectionReportModel.fileObject.name = Path.GetFileName(filePath);
+                        inspectionReportModel.fileObject.type = MimeTypeMap.GetMimeType(Path.GetExtension(filePath));
+                        inspectionReportModel.fileObject.size = fileInfo.Length;
+                        inspectionReportModel.fileObject.base64 = await CommonHelper.ConvertFileToBase64(filePath);
+
+                        var inspectionReport = await UpdateInspectionReport(inspectionReportModel);
+                        if (inspectionReport != null)
+                        {
+                            // inspection report does not have an Id. It uses the inspection_uuid
+                            inspectionReginn.ReginnInspectionReportId = reginnInspection.inspection_uuid;
+                            await _inspectionReginnRepository.Update(inspectionReginn);
+                        }
+                    }
+                }
+            }
+            return inspection;
+        }
+
+        public async Task<Equipment> SyncEquipment(string tenantDomain, Equipment equipment, EquipmentModel model, EquipmentFabricate fabricateObj)
+        {
+            string barcodeValue = equipment.Barcode;
+
+            if (string.IsNullOrEmpty(barcodeValue) || string.IsNullOrWhiteSpace(barcodeValue))
+            {
+                //if the barcode is empty, then don't sync the equipment to digiquip
+                return equipment;
+            }
+
+            string serialNumber = equipment.Serial_Number;
+            if (string.IsNullOrEmpty(serialNumber) || string.IsNullOrWhiteSpace(serialNumber))
+            {
+                throw new Exception("Serial number is mandatory for syncing equipment to Reginn.");
+            }
+
+            string modelValue = string.Empty;
+
+            if (model != null)
+            {
+                modelValue = model.Name;
+            }
+
+            if (string.IsNullOrEmpty(modelValue) || string.IsNullOrWhiteSpace(modelValue))
+            {
+                throw new Exception("Model is mandatory for syncing equipment to Reginn.");
+            }
+
+            var fabricateValue = string.Empty;
+            if (fabricateObj != null)
+            {
+                fabricateValue = fabricateObj.Name;
+            }
+
+            if (string.IsNullOrEmpty(fabricateValue) || string.IsNullOrWhiteSpace(fabricateValue))
+            {
+                throw new Exception("Fabricate is mandatory for syncing equipment to Reginn.");
+            }
+
+            ReginnMachine_Machine_Result reginnMachine = null;
+            if (equipment.ReginnId != null && equipment.ReginnId > 0)
+            {
+                reginnMachine = await GetMachine((int)equipment.ReginnId);
+            }
+            else
+            {
+                reginnMachine = await FindMachine(barcodeValue, serialNumber);
+            }
+
+            if (reginnMachine != null)
+            {
+                equipment.ReginnId = reginnMachine.Machine_Id;
+                equipment.IntegrationErrorMessage = null;
+                await _equipmentRepository.Update(equipment);
+            }
+
+            return equipment;
         }
 
         private async Task<ReginnAuthVariableResponse> GetBearerToken()
         {
-            var config = _configuration;
+            var config = _reginnConfiguration;
             if (string.IsNullOrEmpty(config.ApiKey) || string.IsNullOrEmpty(config.ApiSecret))
             {
                 throw new Exception("Reginn key/secret is missing...");
@@ -525,7 +960,7 @@ namespace Avalia.Urdal.API.Services
         {
             try
             {
-                var config = _configuration;
+                var config = _reginnConfiguration;
 
                 if (string.IsNullOrEmpty(config.ApiKey) || string.IsNullOrEmpty(config.ApiSecret))
                 {

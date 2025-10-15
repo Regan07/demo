@@ -10214,4 +10214,18 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string MainWorkHourStart { get; set; }
         public virtual string MainWorkHourEnd { get; set; }
     }
+
+    /// <summary>
+    /// A class which represents the InspectionReginn table.
+    /// </summary>
+    [Table("InspectionReginn", Schema = "dbo")]
+    public partial class InspectionReginn
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int InspectionId { get; set; }
+        public virtual string ReginnInspectionId { get; set; }
+        public virtual string ReginnInspectionReportId { get; set; }
+    }
 }

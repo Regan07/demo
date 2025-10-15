@@ -31,4 +31,15 @@ namespace Avalia.Urdal.BLL.Models
         public int Category_Machine_Class { get; set; }
         public int Category_Sk_Checklist { get; set; }
     }
+
+    public class ReginnCategory_List_Data
+    {
+        public List<int> categoryGroupIds { get; set; }
+        public List<int> manufacturerIds { get; set; }
+    }
+
+    public class ReginnCategory_Get_Data
+    {
+        public int categoryId { get; set; }
+    }
 }

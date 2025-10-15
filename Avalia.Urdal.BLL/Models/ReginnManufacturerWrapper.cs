@@ -34,4 +34,14 @@ namespace Avalia.Urdal.BLL.Models
         public string Manufacturer_Email { get; set; }
         public string Manufacturer_Homepage { get; set; }
     }
+
+    public class ReginnManufacturer_List_Data
+    {
+        public string manufacturerName { get; set; }
+    }
+
+    public class ReginnManufacturer_Get_Data
+    {
+        public int manufacturerId { get; set; }
+    }
 }

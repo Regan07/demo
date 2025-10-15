@@ -1196,6 +1196,7 @@ namespace Avalia.Urdal.API.Controllers
                 if (System.IO.File.Exists(pdfPath))
                 {
                     await _syncForIntegrationService.SyncInspectionToDigiQuip(inspectionHistory.Id, inspectionObj, pdfPath, tenantDomain);
+                    await _syncForIntegrationService.SyncInspectionToReginn(inspectionHistory.Id, inspectionObj, pdfPath, tenantDomain);
                 }
             }
         }

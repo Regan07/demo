@@ -64,4 +64,18 @@
         public string machineRentalshipVatId { get; set; }
         public string machineUsershipVatId { get; set; }
     }
+
+    public class ReginnOwnership_Get_Data
+    {
+        public int? machineId { get; set; }
+        public string srRegistrationTag { get; set; }
+        public string serialNumber { get; set; }
+    }
+
+    public class  ReginnOwnership_Update_Data
+    {
+        public int? machineId { get; set; }
+        public string srRegistrationTag { get; set; }
+        public string serialNumber { get; set; }
+    }
 }

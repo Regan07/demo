@@ -30,4 +30,9 @@ namespace Avalia.Urdal.BLL.Models
         public int Category_Group_Type { get; set; }
         public string Category_Group_Description { get; set; }
     }
+
+    public class ReginnCategoryGroup_Get_Data
+    {
+        public int categoryGroupId { get; set; }
+    }
 }

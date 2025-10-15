@@ -40,6 +40,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
         private readonly IDBBackgroundActionsManager _backgroundActionsManager;
         private readonly IMapper _mapper;
         private readonly IDigiQuipAppSettings _digiQuipAppSettings;
+        private readonly IReginnAPIConfiguration _reginnConfiguration;
         private readonly IServiceScopeFactory _serviceScopeFactory;
         private readonly ISecondarySharePointGraphServices _secondarySharePointGraphServices;
 
@@ -50,6 +51,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             IDBBackgroundActionsManager backgroundActionsManager,
             IMapper mapper,
             IDigiQuipAppSettings digiQuipAppSettings,
+            IReginnAPIConfiguration reginnConfiguration,
             IServiceScopeFactory serviceScopeFactory,
             ISecondarySharePointGraphServices secondarySharePointGraphServices)
         {
@@ -60,6 +62,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             _backgroundActionsManager = backgroundActionsManager;
             _mapper = mapper;
             _digiQuipAppSettings = digiQuipAppSettings;
+            _reginnConfiguration = reginnConfiguration;
             _serviceScopeFactory = serviceScopeFactory;
             _secondarySharePointGraphServices = secondarySharePointGraphServices;
         }
@@ -2409,6 +2412,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             {
                 IAzureStorageServices azureStorageServices = new AzureStorageServices(_configuration, _smtpConfiguration, _connectionStringProvider, _backgroundActionsManager, _mapper, _logger, _serviceScopeFactory, tenant);
                 DigiQuipServices digiQuipServices = new DigiQuipServices(_configuration, _digiQuipAppSettings, _connectionStringProvider, _backgroundActionsManager, _logger, _mapper, tenant, _secondarySharePointGraphServices, azureStorageServices);
+                ReginnServices reginnService = new ReginnServices(_reginnConfiguration, _configuration, _connectionStringProvider, _backgroundActionsManager, _logger, _mapper, tenant, _secondarySharePointGraphServices, azureStorageServices);
 
                 int count = 0;
                 foreach (var equipment in allEquipmentDbModels)
@@ -2427,6 +2431,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                         }
 
                         await digiQuipServices.SyncEquipment(tenant.Domain, equipment, equipmentModel, fabricateModel);
+                        await reginnService.SyncEquipment(tenant.Domain, equipment, equipmentModel, fabricateModel);
                         count++;
                     }
                     catch (Exception ex)
@@ -2553,6 +2558,56 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                             //if multiple, then run it under hangfire
                             new Hangfire.BackgroundJobClient().Create(
                                 Hangfire.Common.Job.FromExpression(() => Hangfire_SyncEquipmentsToDigiQuip(dbName, equipment_ids)),
+                                new Hangfire.States.EnqueuedState("critical")
+                            );
+                        }
+                    }
+                }
+
+                //Reginn
+                if (integrations.Contains(Integrations.REGINN))
+                {
+                    if (equipment_ids != null && equipment_ids.Count > 0)
+                    {
+                        if (equipment_ids.Count == 1)
+                        {
+                            IAzureStorageServices azureStorageServices = new AzureStorageServices(_configuration, _smtpConfiguration, _connectionStringProvider, _backgroundActionsManager, _mapper, _logger, _serviceScopeFactory, tenant);
+                            ReginnServices reginnServices = new ReginnServices(_reginnConfiguration, _configuration, _connectionStringProvider, _backgroundActionsManager, _logger, _mapper, tenant, _secondarySharePointGraphServices, azureStorageServices);
+                            IDBRepository<Equipment> _equipmentsRepository = new DBRepository<Equipment>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                            IDBRepository<EquipmentModel> _equipmentModelsRepository = new DBRepository<EquipmentModel>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                            IDBRepository<EquipmentFabricate> _equipmentFabricatesRepository = new DBRepository<EquipmentFabricate>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+
+                            int equipmentId = equipment_ids.FirstOrDefault();
+                            var equipment = await _equipmentsRepository.GetById(equipmentId);
+                            if (equipment != null)
+                            {
+                                EquipmentModel equipmentModel = null;
+                                if (equipment.Model_Id != null && equipment.Model_Id != 0)
+                                {
+                                    equipmentModel = await _equipmentModelsRepository.GetById((int)equipment.Model_Id);
+                                }
+
+                                EquipmentFabricate fabricateModel = null;
+                                if (equipment.Fabricate_Id != null && equipment.Fabricate_Id != 0)
+                                {
+                                    fabricateModel = await _equipmentFabricatesRepository.GetById((int)equipment.Fabricate_Id);
+                                }
+                                try
+                                {
+                                    await reginnServices.SyncEquipment(tenant.Domain, equipment, equipmentModel, fabricateModel);
+                                }
+                                catch (Exception ex)
+                                {
+                                    equipment.IntegrationErrorMessage = CommonHelper.LimitString(ex.Message, 2000);
+                                    await _equipmentsRepository.Update(equipment);
+                                }
+                            }
+                        }
+                        else
+                        {
+                            //if multiple, then run it under hangfire
+                            new Hangfire.BackgroundJobClient().Create(
+                                Hangfire.Common.Job.FromExpression(() => Hangfire_SyncEquipmentsToReginn(dbName, equipment_ids)),
                                 new Hangfire.States.EnqueuedState("critical")
                             );
                         }
@@ -2748,6 +2803,62 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             }
         }
 
+        [AutomaticRetry(Attempts = 0)]
+        public async Task Hangfire_SyncEquipmentsToReginn(string dbName, List<int> equipment_ids)
+        {
+            var tenant = await getTenantByDbName(dbName);
+            if (tenant == null)
+            {
+                return;
+            }
+
+            if (equipment_ids != null && equipment_ids.Count > 0)
+            {
+                IDBRepository<Equipment> _equipmentsRepository = new DBRepository<Equipment>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                IDBRepository<EquipmentModel> _equipmentModelsRepository = new DBRepository<EquipmentModel>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                IDBRepository<EquipmentFabricate> _equipmentFabricatesRepository = new DBRepository<EquipmentFabricate>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+
+                var allEquipments = await _equipmentsRepository.GetMultiple(x => equipment_ids.Contains(x.Id));
+                var allModels = await _equipmentModelsRepository.GetAll();
+                var allFabricates = await _equipmentFabricatesRepository.GetAll();
+
+                if (allEquipments.Any())
+                {
+                    IAzureStorageServices azureStorageServices = new AzureStorageServices(_configuration, _smtpConfiguration, _connectionStringProvider, _backgroundActionsManager, _mapper, _logger, _serviceScopeFactory, tenant);
+                    ReginnServices reginnServices = new ReginnServices(_reginnConfiguration, _configuration, _connectionStringProvider, _backgroundActionsManager, _logger, _mapper, tenant, _secondarySharePointGraphServices, azureStorageServices);
+
+                    int count = 0;
+                    foreach (var equipment in allEquipments)
+                    {
+                        try
+                        {
+                            EquipmentModel equipmentModel = null;
+                            if (equipment.Model_Id != null && equipment.Model_Id != 0)
+                            {
+                                equipmentModel = allModels.FirstOrDefault(x => x.Id == (int)equipment.Model_Id);
+                            }
+                            EquipmentFabricate fabricateModel = null;
+                            if (equipment.Fabricate_Id != null && equipment.Fabricate_Id != 0)
+                            {
+                                fabricateModel = allFabricates.FirstOrDefault(x => x.Id == (int)equipment.Fabricate_Id);
+                            }
+
+                            await reginnServices.SyncEquipment(tenant.Domain, equipment, equipmentModel, fabricateModel);
+                            count++;
+                        }
+                        catch (Exception ex)
+                        {
+                            equipment.IntegrationErrorMessage = CommonHelper.LimitString(ex.Message, 2000);
+                            await _equipmentsRepository.Update(equipment);
+                        }
+                        if (count % 3 == 0)
+                        {
+                            await Task.Delay(1000); // Sleep for 1000 ms = 1 second
+                        }
+                    }
+                }
+            }
+        }
 
         [AutomaticRetry(Attempts = 0)]
         public async Task Hangfire_SyncEquipmentsToVismaBusiness(string dbName, List<int> equipment_ids)

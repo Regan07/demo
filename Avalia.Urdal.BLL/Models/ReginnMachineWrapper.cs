@@ -119,8 +119,9 @@ namespace Avalia.Urdal.BLL.Models
         public int id { get; set; }
     }
 
-    public class ReginnMachineFindModel
+    public class ReginnMachine_Get_Data
     {
+        public int? machineId { get; set; }
         public string srRegistrationTag { get; set; }
         public string serialNumber { get; set; }
     }

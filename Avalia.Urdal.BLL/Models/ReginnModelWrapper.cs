@@ -34,4 +34,21 @@ namespace Avalia.Urdal.BLL.Models
         public int Category_Id { get; set; }
         public string Category_Name { get; set; }
     }
+
+    public class ReginnModel_List_Data
+    {
+        public List<int> categoryIds { get; set; }
+        public List<int> manufacturerIds { get; set; }
+        public string modelName { get; set; }
+    }
+
+    public class ReginnModel_Get_Data
+    {
+        public int modelId { get; set; }
+    }
+
+    public class ReginnModel_Find_Data
+    {
+        public int modelName { get; set; }
+    }
 }
