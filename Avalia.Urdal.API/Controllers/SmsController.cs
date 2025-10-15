@@ -421,24 +421,24 @@ namespace Avalia.Urdal.API.Controllers
 
                                     if (saleOrderObj.CustomerId > 0)
                                     {
-                                        if (!phoneNumbers.Any())
-                                        {
-                                            var customerObj = await _customerRepository.GetById(saleOrderObj.CustomerId);
-                                            if (customerObj != null)
-                                            {
-                                                if (!string.IsNullOrEmpty(customerObj.Phone))
-                                                {
-                                                    phoneNumbers.Add(new CustomerPhoneNumber()
-                                                    {
-                                                        Name = customerObj.Name ?? string.Empty,
-                                                        PhoneNumber = customerObj.Phone,
-                                                        DialCode = string.IsNullOrEmpty(customerObj.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : customerObj.Phone_Dialcode,
-                                                        IsCustomer = true
-                                                    });
-                                                }
+                                        //if (!phoneNumbers.Any())
+                                        //{
+                                        //    var customerObj = await _customerRepository.GetById(saleOrderObj.CustomerId);
+                                        //    if (customerObj != null)
+                                        //    {
+                                        //        if (!string.IsNullOrEmpty(customerObj.Phone))
+                                        //        {
+                                        //            phoneNumbers.Add(new CustomerPhoneNumber()
+                                        //            {
+                                        //                Name = customerObj.Name ?? string.Empty,
+                                        //                PhoneNumber = customerObj.Phone,
+                                        //                DialCode = string.IsNullOrEmpty(customerObj.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : customerObj.Phone_Dialcode,
+                                        //                IsCustomer = false
+                                        //            });
+                                        //        }
 
-                                            }
-                                        }
+                                        //    }
+                                        //}
 
                                         var contacts = await contactRepo.GetMultiple(x => x.Customer_Id == saleOrderObj.CustomerId);
                                         if (contacts != null && contacts.Any())
