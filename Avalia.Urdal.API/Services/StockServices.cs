@@ -1,27 +1,28 @@
 ﻿using AutoMapper;
+using Avalia.Urdal.API._24SevenIntegration.AccountReference;
 using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DAL.ViewModels;
 using Avalia.Urdal.DTO;
 using Avalia.Urdal.DTO.Projections;
+using Dapper;
+using GoApi.Reporting.Usage;
+using Microsoft.AspNetCore.Http.Metadata;
 using Newtonsoft.Json;
 using OfficeOpenXml;
 using OfficeOpenXml.Style;
 using ProcessDrive.Libs.PDOData.Models;
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Threading.Tasks;
 using System.Text.Json;
-using Avalia.Urdal.API._24SevenIntegration.AccountReference;
-using Microsoft.AspNetCore.Http.Metadata;
-using Avalia.Urdal.DAL.ViewModels;
+using System.Threading.Tasks;
 using System.Xml.Linq;
-using System.Collections;
-using Dapper;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -1082,8 +1083,19 @@ namespace Avalia.Urdal.API.Services
             {
                 var productId = item.Key;
                 var getProduct = getProducts.FirstOrDefault(x => x.Id == productId);
-                var getSaleUnit = unitMatrices.FirstOrDefault(x => x.ProductId == productId && x.IsSaleUnit == true);
-                var getUnits = unitMatrices.Where(x => x.ProductId == productId && x.IsSupplier == true).ToList();
+                var saleUnit = unitMatrices.FirstOrDefault(x => x.ProductId == productId && x.IsSaleUnit == true);
+                var supplierUnits = unitMatrices.Where(x => x.ProductId == productId && x.IsSupplier == true).ToList();
+
+                var saleUnitName = string.Empty;
+                if (saleUnit != null)
+                {
+                    var saleUnitObj = unitsList.FirstOrDefault(x => x.Id == saleUnit.UnitId);
+                    if (saleUnitObj != null)
+                    {
+                        saleUnitName = saleUnitObj.Name;
+                    }
+                }
+
 
 
                 if (getProduct != null && warehouseIds != null && warehouseIds.Count > 0)
@@ -1095,7 +1107,7 @@ namespace Avalia.Urdal.API.Services
                     }
                 }
 
-                if (getUnits != null && getUnits.Any())
+                if (supplierUnits != null && supplierUnits.Any())
                 {
                     var sameProductInvoicedLines = orderOverviewItems.Where(x => x.Product_Id == productId);
 
@@ -1117,7 +1129,7 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
 
-                    foreach (var orderUnit in getUnits)
+                    foreach (var supplierUnit in supplierUnits)
                     {
                         if (getProduct != null)
                         {
@@ -1141,26 +1153,21 @@ namespace Avalia.Urdal.API.Services
                                     usage.MainSupplierId = getSupplierObj.Id;
                                 }
                             }
+                            //
                             usage.ProductGroupName = getGroup != null ? getGroup.Name : string.Empty;
                             usage.Available = productStock;
                             usage.StockItem = getProduct.StockItem ?? false;
-                            if (getSaleUnit != null)
-                            {
-                                var saleUnitObj = unitsList.FirstOrDefault(x => x.Id == getSaleUnit.UnitId);
-                                if (saleUnitObj != null)
-                                {
-                                    usage.SalesUnit = saleUnitObj.Name;
-                                }
-                            }
-                            var orderUnitObj = unitsList.FirstOrDefault(x => x.Id == orderUnit.UnitId);
-                            if (orderUnitObj != null)
-                            {
-                                usage.OrderUnit = orderUnitObj.Name;
-                            }
-
-                            usage.MinimumQty = orderUnit.MinQty ?? 0;
-                            usage.OrderQty = orderUnit.OrderQty ?? 0;
-                            usage.PackageQty = orderUnit.Qty ?? 0;
+                            
+                            //
+                            usage.SalesUnit = saleUnitName;
+                            //
+                            var supplierUnitObj = unitsList.FirstOrDefault(x => x.Id == supplierUnit.UnitId);
+                            usage.OrderUnit = supplierUnitObj != null ? supplierUnitObj.Name : string.Empty;
+                            
+                            //
+                            usage.MinimumQty = supplierUnit.MinQty ?? 0;
+                            usage.OrderQty = supplierUnit.OrderQty ?? 0;
+                            usage.PackageQty = supplierUnit.Qty ?? 0;
 
                             var usageQty = item.Sum(x => x.Qty);
                             usage.MonthsUsage = usageQty;
