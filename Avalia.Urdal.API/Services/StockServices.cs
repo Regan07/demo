@@ -1171,11 +1171,18 @@ namespace Avalia.Urdal.API.Services
                                 usage.CostPerUnit = (costPrice / soldQty) ?? 0;
                             }
 
-                            // Add total cost and total sale price calculations
-                            var totalCost = sameProductInvoicedLines.Sum(x => (x.Qty ?? 0) * (x.Net_Price ?? 0));
-                            usage.Total_Cost = totalCost;
+                            // Add total cost and total sale price calculations - filter by same unit
+                            var sameUnitInvoicedLines = sameProductInvoicedLines.Where(x => x.Unit_Id == orderUnit.UnitId);
+                            decimal totalCost = 0;
+                            decimal totalSalePrice = 0;
                             
-                            var totalSalePrice = sameProductInvoicedLines.Sum(x => (x.Qty ?? 0) * (x.Base_Price ?? 0));
+                            if (sameUnitInvoicedLines != null && sameUnitInvoicedLines.Any())
+                            {
+                                totalCost = sameUnitInvoicedLines.Sum(x => (x.Qty ?? 0) * (x.Net_Price ?? 0));
+                                totalSalePrice = sameUnitInvoicedLines.Sum(x => (x.Qty ?? 0) * (x.Base_Price ?? 0));
+                            }
+
+                            usage.Total_Cost = totalCost;
                             usage.Total_Sale_Price = totalSalePrice;
 
                             var model = CommonHelper.Clone(usage);
