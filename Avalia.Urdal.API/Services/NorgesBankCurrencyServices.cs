@@ -86,6 +86,20 @@ namespace Avalia.Urdal.API.Services
                     if (dimension.Value.Id == "TENOR") dimTenorIndex = dimension.Index;
                 }
 
+                // Get last updated date
+                var lastUpdatedDate = DateTime.Now.AddDays(-1);
+                foreach (var observation in dimensions.Observation.Select((x, i) => new { Value = x, Index = i }))
+                {
+                    if (observation.Value.Id == "TIME_PERIOD")
+                    {
+                        var timePeriodValue = observation.Value.Values[0] ?? null;
+                        if (timePeriodValue != null)
+                        {
+                            lastUpdatedDate = timePeriodValue.Start.DateTime;
+                        }
+                    }
+                }
+
                 long attrDecimalIndex = 0;
                 long attrCalculatedIndex = 0;
                 long attrMultiplierIndex = 0;
@@ -147,7 +161,7 @@ namespace Avalia.Urdal.API.Services
                                                 CurrencyName = currencyObj.Name,
                                                 ExchangeRate = dRate,
                                                 ValidFrom = DateTime.Now,
-                                                NorgesBankLastUpdatedDate = activeCurrency.NorgesBankLastUpdatedDate
+                                                NorgesBankLastUpdatedDate = lastUpdatedDate
                                             });
                                         }
                                     }

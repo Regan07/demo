@@ -1312,11 +1312,30 @@ namespace Avalia.Urdal.API.Controllers
 
             if (filter.AvailableOnly == true)
             {
-                var equipmentIds = orders.Select(x => x.EquipmentId).ToList();
-                if (equipmentIds.Any())
+                // Filter equipment by AvailableOnDate if specified
+                if (filter.AvailableOnDate.HasValue)
                 {
-                    equipments = equipments.Where(x => !equipmentIds.Contains(x.Id));
+                    var availableOnDate = filter.AvailableOnDate.Value.Date;
+                    var equipmentIdsRentedOnDate = orders
+                        .Where(x => x.RentStart != null && x.RentEnd != null &&
+                                availableOnDate >= x.RentStart.Value.Date &&
+                                availableOnDate <= x.RentEnd.Value.Date)
+                        .Select(x => x.EquipmentId)
+                        .ToList();
+
+                    if (equipmentIdsRentedOnDate.Any())
+                    {
+                        equipments = equipments.Where(x => !equipmentIdsRentedOnDate.Contains(x.Id));
+                    }
                 }
+                //else
+                //{
+                //    var equipmentIds = orders.Select(x => x.EquipmentId).ToList();
+                //    if (equipmentIds.Any())
+                //    {
+                //        equipments = equipments.Where(x => !equipmentIds.Contains(x.Id));
+                //    }
+                //}
             }
 
             var rentalSetting = await rentalSettingRepo.GetSingle(x => x.Id != 0);
