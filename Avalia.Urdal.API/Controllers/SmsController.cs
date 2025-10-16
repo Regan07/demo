@@ -406,7 +406,7 @@ namespace Avalia.Urdal.API.Controllers
                             if (obj != null && obj.SaleOrderId != null && obj.SaleOrderId > 0)
                             {
                                 var saleOrderObj = await _orderRepository.GetById(obj.SaleOrderId ?? 0);
-                                if (saleOrderObj != null)
+                                if (saleOrderObj != null && saleOrderObj.CustomerId > 0)
                                 {
                                     //if (!string.IsNullOrEmpty(saleOrderObj.CustomerPhone))
                                     //{
@@ -419,39 +419,36 @@ namespace Avalia.Urdal.API.Controllers
                                     //    });
                                     //}
 
-                                    if (saleOrderObj.CustomerId > 0)
+                                    var customerObj = await _customerRepository.GetById(saleOrderObj.CustomerId);
+                                    if (customerObj != null)
                                     {
-                                        var customerObj = await _customerRepository.GetById(saleOrderObj.CustomerId);
-                                        if (customerObj != null)
+                                        if (!string.IsNullOrEmpty(customerObj.Phone))
                                         {
-                                            if (!string.IsNullOrEmpty(customerObj.Phone))
+                                            phoneNumbers.Add(new CustomerPhoneNumber()
+                                            {
+                                                Name = customerObj.Name ?? string.Empty,
+                                                PhoneNumber = customerObj.Phone,
+                                                DialCode = string.IsNullOrEmpty(customerObj.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : customerObj.Phone_Dialcode,
+                                                IsCustomer = true
+                                            });
+                                        }
+
+                                    }
+
+                                    var contacts = await contactRepo.GetMultiple(x => x.Customer_Id == saleOrderObj.CustomerId);
+                                    if (contacts != null && contacts.Any())
+                                    {
+                                        foreach (var contact in contacts)
+                                        {
+                                            if (!string.IsNullOrEmpty(contact.MobilePhone))
                                             {
                                                 phoneNumbers.Add(new CustomerPhoneNumber()
                                                 {
-                                                    Name = customerObj.Name ?? string.Empty,
-                                                    PhoneNumber = customerObj.Phone,
-                                                    DialCode = string.IsNullOrEmpty(customerObj.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : customerObj.Phone_Dialcode,
+                                                    Name = contact.FirstName + " " + contact.LastName,
+                                                    PhoneNumber = contact.MobilePhone,
+                                                    DialCode = string.IsNullOrEmpty(contact.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : contact.Phone_Dialcode,
                                                     IsCustomer = false
                                                 });
-                                            }
-
-                                        }
-
-                                        var contacts = await contactRepo.GetMultiple(x => x.Customer_Id == saleOrderObj.CustomerId);
-                                        if (contacts != null && contacts.Any())
-                                        {
-                                            foreach (var contact in contacts)
-                                            {
-                                                if (!string.IsNullOrEmpty(contact.MobilePhone))
-                                                {
-                                                    phoneNumbers.Add(new CustomerPhoneNumber()
-                                                    {
-                                                        Name = contact.FirstName + " " + contact.LastName,
-                                                        PhoneNumber = contact.MobilePhone,
-                                                        DialCode = string.IsNullOrEmpty(contact.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : contact.Phone_Dialcode,
-                                                        IsCustomer = false
-                                                    });
-                                                }
                                             }
                                         }
                                     }
