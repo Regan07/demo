@@ -7050,6 +7050,9 @@ namespace Avalia.Urdal.API.Services
                 sumMva = Math.Round(sumMva, 2, MidpointRounding.AwayFromZero);
                 var getTotalAmount = Math.Round(sumExVat + sumMva, 2, MidpointRounding.AwayFromZero);
 
+                // Get additional VAT data if configured
+                var additionalVatData = await getAdditionalVatDataAsync(invoiceItems, payload);
+
                 var invoiceTotalAndRoundValue = _pricesCalculationServices.CalculateInvoiceGrandTotalAndRound(payload.DontDoTotalRounding, getTotalAmount);
                 decimal totalSumRoundedValue = invoiceTotalAndRoundValue.GrandTotal;// Math.Round(getTotalAmount, MidpointRounding.AwayFromZero);
                 decimal roundValue = invoiceTotalAndRoundValue.RoundingValue;// Math.Round(totalSumRoundedValue - getTotalAmount, 2, MidpointRounding.AwayFromZero);
@@ -7223,10 +7226,20 @@ namespace Avalia.Urdal.API.Services
                                     <td class='text-right'>VAT</td>
                                     <td style='padding-left: 5px;padding-right: 5px;' class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(sumMva, true) + @"</td>
                                   </tr>
+                                  "+ (additionalVatData != null && additionalVatData.IsVisible ? $@"
+                                  <tr>
+                                    <td class='text-right'>" + TranslationHelper.GetTextByTranslationKey("message.invoiceReport.vat", locale, allTranslations) + " " + additionalVatData.CurrencyName + @"</td>
+                                    <td style='padding-left: 5px;padding-right: 5px;' class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(additionalVatData.TotalVAT, true) + " " + additionalVatData.CurrencyName + @"</td>
+                                  </tr>" : "") + @"
                                   <tr>
                                     <td class='text-right'><strong>" + translation.norfloTotal + " " + payload.CurrencyName + @"</strong></td>
                                     <td style='padding-left: 5px;padding-right: 5px;' class='text-right'><strong>" + CommonHelper.FormatNumberToNorwegianFormat(totalSumRoundedValue, true) + @"</strong></td>
                                   </tr>
+                                  "+ (payload.CurrencyRate != null && payload.CurrencyRate > 0 && payload.CurrencyName != "NOK" ? $@"
+                                  <tr>
+                                    <td class='text-right'>Exchange rate {payload.CurrencyName} to NOK:</td>
+                                    <td style='padding-left: 5px;padding-right: 5px;' class='text-right'>{CommonHelper.FormatNumberToNorwegianFormat((double)payload.CurrencyRate, true)}</td>
+                                  </tr>" : "") + @"
                                   <tr>
                                   <td colspan='2'>
                                     <hr style='margin: 4px' />

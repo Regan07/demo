@@ -1582,7 +1582,11 @@ namespace Avalia.Urdal.API.Services
                 //for #26417
                 if (!string.IsNullOrEmpty(_domain) && _domain == "seabrokers_no")
                 {
-                    equipmentNumber = $"{equipment.Number ?? string.Empty}-{equipment.Machine ?? string.Empty}";
+                    equipmentNumber = $"{equipment.Number ?? string.Empty}";
+                    if(!string.IsNullOrEmpty(equipment.Machine))
+                    {
+                        equipmentNumber = equipmentNumber + $"-{equipment.Machine ?? string.Empty}";
+                    }
                 }
 
                 if (!string.IsNullOrEmpty(equipmentNumber))
@@ -1597,7 +1601,14 @@ namespace Avalia.Urdal.API.Services
                             try
                             {
                                 var dimensionObj = api.CustomDimensionValues.Get((long)equipment.PowerOffice_Dimension_Id);
-                                if (dimensionObj != null)
+                                if (dimensionObj != null && dimensionObj.Name != equipmentNumber)
+                                {
+                                    //update the dimension name
+                                    dimensionObj.Name = equipmentNumber;
+                                    dimensionObj = api.CustomDimensionValues.Save(dimensionObj);
+                                    return dimensionObj.Code;
+                                }
+                                else
                                 {
                                     return dimensionObj.Code;
                                 }
