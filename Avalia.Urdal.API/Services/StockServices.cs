@@ -43,6 +43,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<OrderProduct> _orderProductsRepository;
         private readonly IDBRepository<ProductWorkFlow> _productWorkFlowRepository;
         private readonly IDBRepository<SystemConfiguration> _systemConfigSettings;
+        private readonly IDBRepository<OrderOverview> _orderOverviewRepository;
 
         private readonly IDBRepository<Product> _productManipulations;
         private readonly IDBRepository<ProductGroup> _productGroupManipulations;
@@ -104,6 +105,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<CurrencyList> currencyListRepository,
             IDBRepository<StockSnapshot> stockSnapshotManipulations,
             IDBRepository<StockSnapshotPrice> stockSnapshotPricesManipulations,
+            IDBRepository<OrderOverview> orderOverviewRepository,
             IFIFOCostCalculationServices fifoCostCalculationServices,
             ISmtpMailboxServices smtpMailboxServices,
             IMapper mapper,
@@ -137,6 +139,7 @@ namespace Avalia.Urdal.API.Services
             _smtpMailboxServices = smtpMailboxServices;
             _currencyRepository = currencyRepository;
             _productStockHistoryRepository = productStockHistoryRepository;
+            _orderOverviewRepository = orderOverviewRepository;
             _mapper = mapper;
             _logger = logger;
             _authServices = authServices;
@@ -1041,6 +1044,13 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
+            // #27176 - 
+            var orderOverviewItems = await _orderOverviewRepository.GetMultipleWithProjection<DTO_OrderOverviewForWarehouseProductUsage>(x => x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT
+                                                                                                                                              && x.Product_Id != null && x.Product_Id > 0
+                                                                                                                                              && x.Created_On != null && x.Created_On >= reportRequestModel.FromDate && x.Created_On <= reportRequestModel.ToDate
+                                                                                                                                              && x.Invoice_Id != null && x.Invoice_Id > 0);
+
+
             var getCustomers = await _customerManipulations.GetAllWithProjection<DTO_CustomerSimplifiedModel>();
             var getGroups = await _productGroupManipulations.GetAll();
 
@@ -1075,6 +1085,7 @@ namespace Avalia.Urdal.API.Services
                 var getSaleUnit = unitMatrices.FirstOrDefault(x => x.ProductId == productId && x.IsSaleUnit == true);
                 var getUnits = unitMatrices.Where(x => x.ProductId == productId && x.IsSupplier == true).ToList();
 
+
                 if (getProduct != null && warehouseIds != null && warehouseIds.Count > 0)
                 {
                     var getItem = item.First();
@@ -1086,6 +1097,9 @@ namespace Avalia.Urdal.API.Services
 
                 if (getUnits != null && getUnits.Any())
                 {
+                    var sameProductInvoicedLines = orderOverviewItems.Where(x => x.Product_Id == productId);
+
+
                     var currentReceivedItems = allReceivedOrderItems.Where(x => x.ProductId == productId).ToList();
                     if (currentReceivedItems == null)
                     {
@@ -1107,6 +1121,8 @@ namespace Avalia.Urdal.API.Services
                     {
                         if (getProduct != null)
                         {
+
+
                             ProductUsageResponse usage = new ProductUsageResponse();
                             usage.ProductId = getProduct.Id;
                             usage.ProductNumber = getProduct.Number;
