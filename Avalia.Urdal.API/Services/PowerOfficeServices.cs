@@ -26,6 +26,7 @@ using Avalia.Urdal.DTO.Projections;
 using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 using OfficeOpenXml;
+using Avalia.Urdal.DTO;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -2787,9 +2788,9 @@ namespace Avalia.Urdal.API.Services
 
         #region  ManualJournal
 
-        public async Task<bool> CreateManualJournalEntry(Order orderObj, List<int> orderLinesIds)
+        public async Task<bool> CreateManualJournalEntry(Order orderObj, IEnumerable<OrderOverviewForERPSync> orderLines)
         {
-            if(orderLinesIds == null || !orderLinesIds.Any())
+            if(orderLines == null || !orderLines.Any())
             {
                 return false;
             }
@@ -2797,23 +2798,7 @@ namespace Avalia.Urdal.API.Services
             ManualJournalVoucher manualJournal = new ManualJournalVoucher();
             try
             {
-                //call the newly created sp to get the order lines for manual journal
-                var parameters = new DynamicParameters();
-                parameters.Add("@order_id", orderObj.Id);
-                var orderLines = await _dBProcedureRepository.GetOrderOverviewForERPSync(parameters);
-
-                // Filter orderLines by the provided orderLinesIds
-                if (orderLinesIds != null && orderLinesIds.Any())
-                {
-                    orderLines = orderLines.Where(x => orderLinesIds.Contains(x.Id)).ToList();
-                }
-
-                // Check if we have any order lines to process
-                if (orderLines == null || !orderLines.Any())
-                {
-                    return false;
-                }
-
+                
                 var _powerOfficeConfiguration = await getPowerOfficeConfiguration();
                 var api = await Authenticate();
 
@@ -2966,15 +2951,15 @@ namespace Avalia.Urdal.API.Services
                         Equipment equipmentObjForInvoiceItem = null;
                         PowerOfficeDepartmentCode powerOfficeDepartmentCodeObj = null;
                         string dimensionCode = string.Empty;
-                        if (item.DepartmentIdForPO != null && item.DepartmentIdForPO != 0)
+                        if (item.DepartmentIdFromOrderLine != null && item.DepartmentIdFromOrderLine != 0)
                         {
-                            powerOfficeDepartmentCodeObj = await _powerOfficeDepartmentCodeRepository.GetById((int)item.DepartmentIdForPO);
+                            powerOfficeDepartmentCodeObj = await _powerOfficeDepartmentCodeRepository.GetById((int)item.DepartmentIdFromOrderLine);
                         }
                         if (_powerOfficeConfiguration.DoSyncDimension != null && (bool)_powerOfficeConfiguration.DoSyncDimension)
                         {
-                            if (item.EquipmentIdForPO != null && item.EquipmentIdForPO != 0)
+                            if (item.EquipmentIdFromOrderLine != null && item.EquipmentIdFromOrderLine != 0)
                             {
-                                equipmentObjForInvoiceItem = await _equipmentRepository.GetById((int)item.EquipmentIdForPO);
+                                equipmentObjForInvoiceItem = await _equipmentRepository.GetById((int)item.EquipmentIdFromOrderLine);
                                 dimensionCode = await MakSureCustomDimensionExists(equipmentObjForInvoiceItem, _powerOfficeConfiguration.DimensionOrdinal);
                             }
                         }

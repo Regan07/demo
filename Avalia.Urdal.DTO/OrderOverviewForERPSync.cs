@@ -22,9 +22,9 @@ namespace Avalia.Urdal.DTO
         public decimal? Cost { get; set; }
         public string SaleAccountNumber { get; set; }
         public int? CostAccountId { get; set; }
-        public string CostAccountNumber { get; set; }
+        public int? CostAccountNumber { get; set; }
         public int? CostAccount2Id { get; set; }
-        public string WarehouseCostAccountNumber { get; set; }
+        public int? WarehouseCostAccountNumber { get; set; }
         public int? EquipmentIdFromOrderLine { get; set; }
         public int? DepartmentIdFromOrderLine { get; set; }
     }

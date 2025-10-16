@@ -1,5 +1,6 @@
 ﻿using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 
@@ -48,7 +49,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<Invoice> BulkSync_CreateOutgoingInvoiceAndReverse(Invoice invoiceObj);
 
         // Manual Journal Entry
-        Task<bool> CreateManualJournalEntry(Order orderObj, List<int> orderLinesIds);
+        Task<bool> CreateManualJournalEntry(Order orderObj, IEnumerable<OrderOverviewForERPSync> orderLines);
 
         // Hour synchronization methods
         Task<List<int>> SyncHoursToPowerOffice(List<Hour> hours);
