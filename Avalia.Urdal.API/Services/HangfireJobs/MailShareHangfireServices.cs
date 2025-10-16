@@ -1833,7 +1833,8 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 {
                     FileId = item.FilePath,
                     FileName = item.FileName,
-                    Position = item.Position ?? 0
+                    Position = item.Position ?? 0,
+                    Source = item.Storage_Types == 3 ? "image" : "document"
                 });
             }
             return attachments;
