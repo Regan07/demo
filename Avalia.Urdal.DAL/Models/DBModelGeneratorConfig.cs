@@ -10230,4 +10230,17 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string ReginnInspectionId { get; set; }
         public virtual string ReginnInspectionReportId { get; set; }
     }
+
+    /// <summary>
+    /// A class which represents the ReginnConfiguration table.
+    /// </summary>
+    [Table("ReginnConfiguration", Schema = "dbo")]
+    public partial class ReginnConfiguration
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string ApiKey { get; set; }
+        public virtual string ApiSecret { get; set; }
+    }
 }

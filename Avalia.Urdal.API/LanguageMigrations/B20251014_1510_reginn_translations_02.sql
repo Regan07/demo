@@ -17,3 +17,13 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'regin
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'reginn', N'yesAndSetValuesInReginn', N'Yes and set values in Reginn', N'Ja og oppdater Reginn', N'Yes and set values in Reginn', N'Yes and set values in Reginn')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'reginn' AND [Key] = 'apikey')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'reginn', N'apikey', N'API Key', N'API Key', N'API Key', N'API Key')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'reginn' AND [Key] = 'apisecret')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'reginn', N'apisecret', N'API Secret', N'API Secret', N'API Secret', N'API Secret')
+END;

@@ -45,6 +45,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<User> _usersRepository;
         private readonly IDBRepository<InspectionHistory> _inspectionHistoryRepository;
         private readonly IDBRepository<SharePointSetting> _sharePointSettingRepository;
+        private readonly IDBRepository<ReginnConfiguration> _reginnConfigurationRepository;
         private readonly ISecondarySharePointGraphServices _secondarySharePointServices;
         private readonly IAzureStorageServices _azureStorageServices;
         private readonly ILoggerManager _logger;
@@ -67,6 +68,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<User> usersRepository,
             IDBRepository<InspectionHistory> inspectionHistoryRepository,
             IDBRepository<SharePointSetting> sharePointSettingRepository,
+            IDBRepository<ReginnConfiguration> reginnConfigurationRepository,
             ISecondarySharePointGraphServices secondarySharePointServices,
             IAzureStorageServices azureStorageServices,
             ILoggerManager logger,
@@ -84,6 +86,7 @@ namespace Avalia.Urdal.API.Services
             _usersRepository = usersRepository;
             _inspectionHistoryRepository = inspectionHistoryRepository;
             _sharePointSettingRepository = sharePointSettingRepository;
+            _reginnConfigurationRepository = reginnConfigurationRepository;
             _secondarySharePointServices = secondarySharePointServices;
             _azureStorageServices = azureStorageServices;
             _logger = logger;
@@ -117,6 +120,7 @@ namespace Avalia.Urdal.API.Services
             _usersRepository = new DBRepository<User>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
             _inspectionHistoryRepository = new DBRepository<InspectionHistory>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
             _sharePointSettingRepository = new DBRepository<SharePointSetting>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
+            _reginnConfigurationRepository = new DBRepository<ReginnConfiguration>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
             _secondarySharePointServices = secondarySharePointGraphServices;
             _azureStorageServices = azureStorageServices;
             _logger = logger;
@@ -803,13 +807,18 @@ namespace Avalia.Urdal.API.Services
 
                     //Create or Update Action
                     var reginnInspectionModel = new ReginnInspection_Create_Data();
+
+                    // Values need to check
+                    reginnInspectionModel.highestFault = "1";
+                    reginnInspectionModel.machineHourCounter = 1;
+                    reginnInspectionModel.odometerCounter = 1;
+
                     reginnInspectionModel.inspectionCreatedTimeTS = inspection.CreatedAt.Value.ToString("yyyy-MM-ddTHH:mm:ss");
                     reginnInspectionModel.inspectionFinalizedTimeTS = inspectionHistory?.CreatedAt.Value.ToString("yyyy-MM-ddTHH:mm:ss");
                     reginnInspectionModel.nextInspectionTS = inspection.NextInspection.Value.ToString("yyyy-MM-ddTHH:mm:ss");
-                    reginnInspectionModel.inspectorFirstName = firstName;
-                    reginnInspectionModel.inspectorLastName = lastName;
+                    reginnInspectionModel.inspectorFirstName = firstName ?? "NA";
+                    reginnInspectionModel.inspectorLastName = lastName ?? "NA";
                     reginnInspectionModel.inspectionStatus = true;
-                    reginnInspectionModel.highestFault = inspection.Status;
 
                     if (inspection.Status == Constants.INSPECTION_STATUS_NOT_APPROVED)
                     {
@@ -817,28 +826,31 @@ namespace Avalia.Urdal.API.Services
                     }
 
                     var reginnInspection = await CreateInspection((int)equipment.ReginnId, reginnInspectionModel);
-                    inspectionReginn.ReginnInspectionId = reginnInspection.inspection_uuid;
-                    await _inspectionReginnRepository.Update(inspectionReginn);
-
-                    if (!string.IsNullOrEmpty(filePath))
+                    if (reginnInspection != null)
                     {
-                        FileInfo fileInfo = new FileInfo(filePath);
+                        inspectionReginn.ReginnInspectionId = reginnInspection.inspection_uuid;
+                        await _inspectionReginnRepository.Update(inspectionReginn);
 
-                        var inspectionReportModel = new ReginnInspectionReport_Update_Data();
-                        inspectionReportModel.inspectionUuid = reginnInspection.inspection_uuid;
-                        inspectionReportModel.Sha1Checksum = CommonHelper.GetFileSha1(filePath);
-                        inspectionReportModel.fileObject = new ReginnInspectionReport_File_Data();
-                        inspectionReportModel.fileObject.name = Path.GetFileName(filePath);
-                        inspectionReportModel.fileObject.type = MimeTypeMap.GetMimeType(Path.GetExtension(filePath));
-                        inspectionReportModel.fileObject.size = fileInfo.Length;
-                        inspectionReportModel.fileObject.base64 = await CommonHelper.ConvertFileToBase64(filePath);
-
-                        var inspectionReport = await UpdateInspectionReport(inspectionReportModel);
-                        if (inspectionReport != null)
+                        if (!string.IsNullOrEmpty(filePath))
                         {
-                            // inspection report does not have an Id. It uses the inspection_uuid
-                            inspectionReginn.ReginnInspectionReportId = reginnInspection.inspection_uuid;
-                            await _inspectionReginnRepository.Update(inspectionReginn);
+                            FileInfo fileInfo = new FileInfo(filePath);
+
+                            var inspectionReportModel = new ReginnInspectionReport_Update_Data();
+                            inspectionReportModel.inspectionUuid = reginnInspection.inspection_uuid;
+                            inspectionReportModel.Sha1Checksum = CommonHelper.GetFileSha1(filePath);
+                            inspectionReportModel.fileObject = new ReginnInspectionReport_File_Data();
+                            inspectionReportModel.fileObject.name = Path.GetFileName(filePath);
+                            inspectionReportModel.fileObject.type = MimeTypeMap.GetMimeType(Path.GetExtension(filePath));
+                            inspectionReportModel.fileObject.size = fileInfo.Length;
+                            inspectionReportModel.fileObject.base64 = await CommonHelper.ConvertFileToBase64(filePath);
+
+                            var inspectionReport = await UpdateInspectionReport(inspectionReportModel);
+                            if (inspectionReport != null)
+                            {
+                                // inspection report does not have an Id. It uses the inspection_uuid
+                                inspectionReginn.ReginnInspectionReportId = reginnInspection.inspection_uuid;
+                                await _inspectionReginnRepository.Update(inspectionReginn);
+                            }
                         }
                     }
                 }
@@ -908,18 +920,25 @@ namespace Avalia.Urdal.API.Services
         private async Task<ReginnAuthVariableResponse> GetBearerToken()
         {
             var config = _reginnConfiguration;
-            if (string.IsNullOrEmpty(config.ApiKey) || string.IsNullOrEmpty(config.ApiSecret))
+            var reginnConfig = await _reginnConfigurationRepository.GetSingle(x => x.Id != 0);
+
+            if (reginnConfig == null || config == null)
+            {
+                throw new Exception("Reginn config is missing...");
+            }
+
+            if (reginnConfig != null && string.IsNullOrEmpty(reginnConfig.ApiKey) || string.IsNullOrEmpty(reginnConfig.ApiSecret))
             {
                 throw new Exception("Reginn key/secret is missing...");
             }
 
             string url = config.BaseUrl + "auth/session/get";
             string epoch = DateTimeOffset.UtcNow.ToUnixTimeSeconds().ToString();
-            string key = ComputeSha512Hash(config.ApiKey + config.ApiSecret + epoch);
+            string key = ComputeSha512Hash(reginnConfig.ApiKey + reginnConfig.ApiSecret + epoch);
 
             var body = new
             {
-                apiSecret = config.ApiSecret,
+                apiSecret = reginnConfig.ApiSecret,
                 epoch = epoch,
                 key = key
             };
@@ -929,7 +948,7 @@ namespace Avalia.Urdal.API.Services
 
             HttpClient httpClient = new HttpClient();
             HttpResponseMessage response = await httpClient.PostAsync(url, content);
-
+            var result1 = await response.Content.ReadAsStringAsync();
             if (response.IsSuccessStatusCode)
             {
                 var result = await response.Content.ReadAsStringAsync();
@@ -961,8 +980,14 @@ namespace Avalia.Urdal.API.Services
             try
             {
                 var config = _reginnConfiguration;
+                var reginnConfig = await _reginnConfigurationRepository.GetSingle(x => x.Id != 0);
 
-                if (string.IsNullOrEmpty(config.ApiKey) || string.IsNullOrEmpty(config.ApiSecret))
+                if (reginnConfig == null || config == null)
+                {
+                    throw new Exception("Reginn config is missing...");
+                }
+
+                if (reginnConfig != null && string.IsNullOrEmpty(reginnConfig.ApiKey) || string.IsNullOrEmpty(reginnConfig.ApiSecret))
                 {
                     throw new Exception("Reginn key/secret is missing...");
                 }

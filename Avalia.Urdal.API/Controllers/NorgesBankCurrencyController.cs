@@ -34,6 +34,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("read_from_live")]
         public async Task<ActionResult<List<NorgesBankResponseModel>>> ReadCurrencyRates()
         {
+            var machines = await _reginnServices.GetMachines();
             return await _norgesBankCurrencyServices.ReadCurrencyRates();
         }
     }
