@@ -290,7 +290,9 @@ namespace Avalia.Urdal.API.Controllers
                                     unitName = unitObj.Name;
                                 }
                             }
-                            orderProduct.Product_Text = $"{orderProduct.Product_Text}, {item.Qty ?? 0} {unitName}";
+                            // Get qty from the OrderRentalEquipmentProduct record
+                            decimal rentalProductQty = item.Qty ?? 0;
+                            orderProduct.Product_Text = $"{orderProduct.Product_Text}, {rentalProductQty} {unitName}";
                         }
 
                         orderProduct.ProductGroupId = productObj.Group_Id;
@@ -582,7 +584,8 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<OrderOverview> _orderOverviewRepository,
             [FromServices] IDBRepository<OrderProduct> _orderProductRepository,
             [FromServices] IOrderOverviewServices orderOverviewServices,
-
+            [FromServices] IDBRepository<RentalSetting> _rentalSettingsRepository,
+            [FromServices] IDBRepository<ProductUnit> _productUnitRepository,
             int id, [FromBody] OrderRentalEquipmentProduct obj)
         {
             var newObj = await updateOrderRentalEquipmentProduct(obj);
@@ -621,10 +624,19 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
 
+                
+
                 var orderOverviews = await _orderOverviewRepository.GetMultiple(x => x.EquipmentRentalProductId != null
                                                     && x.EquipmentRentalProductId == newObj.Id && x.EquipmentRentalId != null && x.EquipmentRentalId == newObj.RentalId && (x.Invoice_Id == null || x.Invoice_Id == 0));
                 if (orderOverviews != null)
                 {
+                    bool AddQtyToDescription = false;
+                    var rentalSettings = await _rentalSettingsRepository.GetSingle(x => x.Id > 0);
+                    if (rentalSettings != null)
+                    {
+                        AddQtyToDescription = rentalSettings.AddQtyToDescription ?? false;
+                    }
+
                     OrderRentalApproval rentalApproval = await _orderRentalApprovalRepository.GetSingle(x => x.OrderRentalEquipmentId == newObj.RentalId && !x.IsApproved);
                     if (rentalApproval == null) rentalApproval = new OrderRentalApproval();
 
@@ -666,6 +678,22 @@ namespace Avalia.Urdal.API.Controllers
 
                         item.Number = newObj.ProductNumber;
                         item.Description = newObj.ProductName;
+
+                        if (AddQtyToDescription)
+                        {
+                            string unitName = "stk";
+                            if(item != null && item.Unit_Id != null && item.Unit_Id != 0)
+                            {
+                                var unitObj = await _productUnitRepository.GetById(item.Unit_Id ?? 0);
+                                if(unitObj != null)
+                                {
+                                    unitName = unitObj.Name;
+                                }
+                            }
+                            // Use newObj.Qty from OrderRentalEquipmentProduct instead of item.Qty
+                            item.Description = $"{newObj.ProductName}, {newObj.Qty ?? 0} {unitName}";
+                        }
+
                         var orderOverviewObj = orderOverviewServices.DoAllSummingForOrderOverview(item);
                         await _orderOverviewRepository.Update(orderOverviewObj);
                     }
