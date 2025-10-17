@@ -2650,8 +2650,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                 {
                                     //DO the DIM sync on Equipment creation/update
                                     var powerofficeconfig = await _powerOfficeConfigRepository.GetSingle(x => x.Id > 0);
-                                    if (powerofficeconfig != null && powerofficeconfig.SyncEQDimOnCreation != null && powerofficeconfig.SyncEQDimOnCreation == true
-                                            && (equipment.PowerOffice_Dimension_Id == null || equipment.PowerOffice_Dimension_Id == 0))
+                                    if (powerofficeconfig != null && powerofficeconfig.SyncEQDimOnCreation != null && powerofficeconfig.SyncEQDimOnCreation == true)
                                     {
                                         await powerOfficeServices.MakSureCustomDimensionExists(equipment, null);
                                     }
@@ -2724,8 +2723,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                         try
                         {
                             //DO the DIM sync on Equipment creation/update
-                            if (powerofficeconfig != null && powerofficeconfig.SyncEQDimOnCreation != null && powerofficeconfig.SyncEQDimOnCreation == true
-                                    && (equipment.PowerOffice_Dimension_Id == null || equipment.PowerOffice_Dimension_Id == 0))
+                            if (powerofficeconfig != null && powerofficeconfig.SyncEQDimOnCreation != null && powerofficeconfig.SyncEQDimOnCreation == true)
                             {
                                 await powerOfficeServices.MakSureCustomDimensionExists(equipment, null);
                                 count++;
