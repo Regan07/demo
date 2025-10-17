@@ -159,7 +159,6 @@ BEGIN
         OR Equipment_Number LIKE '%'+@search+'%'
         OR Equipment_Serial_Number LIKE '%'+@search+'%'
         OR InspectedBy_Name LIKE '%'+@search+'%'
-        OR [Date] LIKE '%'+@search+'%'
         OR TimeInterval LIKE '%'+@search+'%'
         OR [Status] LIKE '%'+@search+'%'
         OR Customer_Name LIKE '%'+@search+'%'
@@ -167,13 +166,16 @@ BEGIN
     ORDER BY  
     CASE WHEN @sortcolumn = 'id' AND @order = 0 THEN Id END ASC,
     CASE WHEN @sortcolumn = 'id' AND @order = 1 THEN Id END DESC,
+	
 	CASE WHEN @sortcolumn = 'name' AND @order = 0 THEN [Name] END ASC,
     CASE WHEN @sortcolumn = 'name' AND @order = 1 THEN [Name] END DESC,
+	
 	CASE WHEN @sortcolumn = 'date' AND @order = 0 THEN [Date] END ASC,
     CASE WHEN @sortcolumn = 'date' AND @order = 1 THEN [Date] END DESC,
 	
 	CASE WHEN @sortcolumn = 'controlnumber' AND @order = 0 THEN ControlNumber END ASC,
     CASE WHEN @sortcolumn = 'controlnumber' AND @order = 1 THEN ControlNumber END DESC,
+	
 	CASE WHEN @sortcolumn = 'lastinspected' AND @order = 0 THEN LastInspected END ASC,
     CASE WHEN @sortcolumn = 'lastinspected' AND @order = 1 THEN LastInspected END DESC,
 	CASE WHEN @sortcolumn = 'nextinspection' AND @order = 0 THEN NextInspection END ASC,
@@ -204,8 +206,10 @@ BEGIN
     CASE WHEN @sortcolumn = 'order_number' AND @order = 1 THEN OrderNumber END DESC,
 	CASE WHEN @sortcolumn = 'inspectedby_name' AND @order = 0 THEN InspectedBy_Name END ASC,
     CASE WHEN @sortcolumn = 'inspectedby_name' AND @order = 1 THEN InspectedBy_Name END DESC,
-	CASE WHEN @sortcolumn = 'typename' AND @order = 0 THEN InspectedBy_Name END ASC,
-    CASE WHEN @sortcolumn = 'typename' AND @order = 1 THEN InspectedBy_Name END DESC
+	
+	CASE WHEN @sortcolumn = 'typename' AND @order = 0 THEN TypeName END ASC,
+    CASE WHEN @sortcolumn = 'typename' AND @order = 1 THEN TypeName END DESC
+
     offset @offset rows  
     FETCH NEXT @limit rows only) As Results2
 
@@ -218,6 +222,56 @@ BEGIN
 	LEFT JOIN MailSentHistory ON LastMailSentActivity.MaxId = MailSentHistory.Id
 
 	LEFT JOIN [User] As LastMailSentBy ON LastMailSentBy.Id = MailSentHistory.SentBy
+
+
+   -- #27248 - The ordering in the outer query is to ensure that the order of the paginated results remains consistent
+   -- even when there are ties in the sorting column. This is achieved by adding a secondary
+   
+	ORDER BY  
+    CASE WHEN @sortcolumn = 'id' AND @order = 0 THEN Results2.Id END ASC,
+    CASE WHEN @sortcolumn = 'id' AND @order = 1 THEN Results2.Id END DESC,
+	
+	CASE WHEN @sortcolumn = 'name' AND @order = 0 THEN Results2.[Name] END ASC,
+    CASE WHEN @sortcolumn = 'name' AND @order = 1 THEN Results2.[Name] END DESC,
+	
+	CASE WHEN @sortcolumn = 'date' AND @order = 0 THEN [Date] END ASC,
+    CASE WHEN @sortcolumn = 'date' AND @order = 1 THEN [Date] END DESC,
+	
+	CASE WHEN @sortcolumn = 'controlnumber' AND @order = 0 THEN ControlNumber END ASC,
+    CASE WHEN @sortcolumn = 'controlnumber' AND @order = 1 THEN ControlNumber END DESC,
+	
+	CASE WHEN @sortcolumn = 'lastinspected' AND @order = 0 THEN LastInspected END ASC,
+    CASE WHEN @sortcolumn = 'lastinspected' AND @order = 1 THEN LastInspected END DESC,
+	CASE WHEN @sortcolumn = 'nextinspection' AND @order = 0 THEN NextInspection END ASC,
+    CASE WHEN @sortcolumn = 'nextinspection' AND @order = 1 THEN NextInspection END DESC,
+
+	CASE WHEN @sortcolumn = 'timeinterval' AND @order = 0 THEN TimeInterval END ASC,
+    CASE WHEN @sortcolumn = 'timeinterval' AND @order = 1 THEN TimeInterval END DESC,
+	CASE WHEN @sortcolumn = 'order_departmentname' AND @order = 0 THEN Order_DepartmentName END ASC,
+    CASE WHEN @sortcolumn = 'order_departmentname' AND @order = 1 THEN Order_DepartmentName END DESC,
+	CASE WHEN @sortcolumn = 'orderstartdate' AND @order = 0 THEN OrderStartDate END ASC,
+    CASE WHEN @sortcolumn = 'orderstartdate' AND @order = 1 THEN OrderStartDate END DESC,
+
+	CASE WHEN @sortcolumn = 'equipment_number' AND @order = 0 THEN Equipment_Number END ASC,
+    CASE WHEN @sortcolumn = 'equipment_number' AND @order = 1 THEN Equipment_Number END DESC,
+	CASE WHEN @sortcolumn = 'equipment_serial_number' AND @order = 0 THEN Equipment_Serial_Number END ASC,
+    CASE WHEN @sortcolumn = 'equipment_serial_number' AND @order = 1 THEN Equipment_Serial_Number END DESC,
+	CASE WHEN @sortcolumn = 'equipment_name' AND @order = 0 THEN Equipment_Name END ASC,
+    CASE WHEN @sortcolumn = 'equipment_name' AND @order = 1 THEN Equipment_Name END DESC,
+	
+	CASE WHEN @sortcolumn = 'customer_name' AND @order = 0 THEN Customer_Name END ASC,
+    CASE WHEN @sortcolumn = 'customer_name' AND @order = 1 THEN Customer_Name END DESC,
+	CASE WHEN @sortcolumn = 'equipmentfabricate_name' AND @order = 0 THEN EquipmentFabricate_Name END ASC,
+    CASE WHEN @sortcolumn = 'equipmentfabricate_name' AND @order = 1 THEN EquipmentFabricate_Name END DESC,
+	CASE WHEN @sortcolumn = 'equipmentmodel_name' AND @order = 0 THEN EquipmentModel_Name END ASC,
+    CASE WHEN @sortcolumn = 'equipmentmodel_name' AND @order = 1 THEN EquipmentModel_Name END DESC,
+	
+	CASE WHEN @sortcolumn = 'order_number' AND @order = 0 THEN OrderNumber END ASC,
+    CASE WHEN @sortcolumn = 'order_number' AND @order = 1 THEN OrderNumber END DESC,
+	CASE WHEN @sortcolumn = 'inspectedby_name' AND @order = 0 THEN InspectedBy_Name END ASC,
+    CASE WHEN @sortcolumn = 'inspectedby_name' AND @order = 1 THEN InspectedBy_Name END DESC,
+	CASE WHEN @sortcolumn = 'typename' AND @order = 0 THEN TypeName END ASC,
+    CASE WHEN @sortcolumn = 'typename' AND @order = 1 THEN TypeName END DESC
 
 
 	EXEC sp_recompile P_PaginateInspections
