@@ -197,6 +197,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsActive { get; set; }
         public virtual string NotifyBy { get; set; }
         public virtual string MailSubject { get; set; }
+        public virtual string MailBody { get; set; }
         public virtual string OrderStatusIds { get; set; }
     }
 
