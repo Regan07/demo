@@ -2790,9 +2790,23 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<bool> CreateManualJournalEntry(Order orderObj, IEnumerable<OrderOverviewForERPSync> orderLines)
         {
-            if(orderLines == null || !orderLines.Any())
+            if (orderLines == null || !orderLines.Any())
             {
                 return false;
+            }
+
+            //check if all orderLines are set with CostAccount, if not throw error
+            var linesWithoutCostAccount = orderLines.Where(x => x.CostAccountNumber == null || x.CostAccountNumber == 0).ToList();
+            if (linesWithoutCostAccount != null && linesWithoutCostAccount.Count > 0)
+            {
+                throw new Exception("Cannot proceed. Some of the order lines are not set with Kostnadssted!");
+            }
+
+            //also check if all orderLines are set with WarehouseCostAccountNumber
+            var linesWithoutWarehouseCostAccount = orderLines.Where(x => x.WarehouseCostAccountNumber == null || x.WarehouseCostAccountNumber == 0).ToList();
+            if (linesWithoutWarehouseCostAccount != null && linesWithoutWarehouseCostAccount.Count > 0)
+            {
+                throw new Exception("Cannot proceed. Some of the order lines are not set with Lagerkostnadssted!");
             }
 
             ManualJournalVoucher manualJournal = new ManualJournalVoucher();
@@ -2963,18 +2977,57 @@ namespace Avalia.Urdal.API.Services
                                 dimensionCode = await MakSureCustomDimensionExists(equipmentObjForInvoiceItem, _powerOfficeConfiguration.DimensionOrdinal);
                             }
                         }
-                        ManualJournalVoucherLine saleAccountLineInvoiceItem = new ManualJournalVoucherLine();
-
                         if (_powerOfficeConfiguration.SyncCostAccountOnInvoice != null && (bool)_powerOfficeConfiguration.SyncCostAccountOnInvoice)
                         {
+                            string productCode = null;
+                            string description = null;
                             if (item.CostAccountId != null && item.CostAccountId != 0 && item.WarehouseCostAccountNumber != null && item.WarehouseCostAccountNumber != 0)
                             {
+
+                                string External_Id = await getInvoiceItemExternal_IdFromProductOrWorkType(item.Product_Id);
+                                if (!string.IsNullOrEmpty(External_Id))
+                                {
+                                    var poProductId = CommonHelper.ParseStringToLong(External_Id);
+                                    if (poProductId != 0)
+                                    {
+                                        var powerOfficeProductObj = powerOfficeProducts.FirstOrDefault(x => x.Id == poProductId);
+                                        if (powerOfficeProductObj != null)
+                                        {
+                                            productCode = powerOfficeProductObj.Code;
+                                            description = item.Description;
+                                        }
+                                        else
+                                        {
+                                            try
+                                            {
+                                                var poProduct = api.Product.Get(poProductId);
+                                                if (poProduct != null)
+                                                {
+                                                    productCode = poProduct.Code;
+                                                    description = item.Description;
+                                                }
+                                            }
+                                            catch
+                                            {
+
+                                            }
+                                        }
+                                    }
+
+                                }
+                                else if (!string.IsNullOrEmpty(item.Description))
+                                {
+                                    description = item.Description;
+                                }
+
                                 //set cost account line 1
                                 {
                                     ManualJournalVoucherLine invoiceItem = new ManualJournalVoucherLine();
 
-                                    invoiceItem.ProductCode = saleAccountLineInvoiceItem.ProductCode;
-                                    invoiceItem.Description = saleAccountLineInvoiceItem.Description;
+                                    invoiceItem.ProductCode = productCode;
+                                    invoiceItem.Description = description;
+
+                                    invoiceItem.Date = DateTime.Today;
 
                                     invoiceItem.Amount = (item.Cost ?? 0) * -1;// set the value in negative for costaccount
                                     invoiceItem.Quantity = item.Qty != null ? (decimal)item.Qty : 0;
@@ -3013,8 +3066,10 @@ namespace Avalia.Urdal.API.Services
                                 {
                                     ManualJournalVoucherLine invoiceItem = new ManualJournalVoucherLine();
 
-                                    invoiceItem.ProductCode = saleAccountLineInvoiceItem.ProductCode;
-                                    invoiceItem.Description = saleAccountLineInvoiceItem.Description;
+                                    invoiceItem.ProductCode = productCode;
+                                    invoiceItem.Description = description;
+
+                                    invoiceItem.Date = DateTime.Today;
 
                                     invoiceItem.Amount = item.Cost ?? 0;// set the value in positive for costaccount 2
                                     invoiceItem.Quantity = item.Qty != null ? (decimal)item.Qty : 0;

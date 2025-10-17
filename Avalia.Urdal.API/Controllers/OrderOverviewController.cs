@@ -1464,6 +1464,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<bool>> CreateManualJournalEntry(
             [FromServices] IDBProcedureRepository dBProcedureRepository,
             [FromServices] IPowerOfficeServices powerOfficeServices,
+            [FromServices] IDBRepository<OrderOverviewIntegrationReference> integrationReferenceRepository,
             int orderId,
             [FromBody] List<int> orderLinesIds)
         {
@@ -1476,6 +1477,21 @@ namespace Avalia.Urdal.API.Controllers
             if(orderLinesIds == null || !orderLinesIds.Any())
             {
                 return BadRequest("No order lines selected for journal entry");
+            }
+
+            // Check if PowerOffice integration is enabled for this tenant
+            var enabledIntegrations = await _syncForIntegrations.GetEnabledIntegrations();
+            if (enabledIntegrations == null || !enabledIntegrations.Contains(Integrations.POWEROFFICE))
+            {
+                return BadRequest("PowerOffice integration is not enabled for this tenant");
+            }
+
+            // Check if any of the selected order lines are already synced to PowerOffice
+            var alreadySyncedLines = await integrationReferenceRepository.GetMultiple(x => orderLinesIds.Contains(x.OrderOverviewId));
+            if (alreadySyncedLines != null && alreadySyncedLines.Any())
+            {
+                var syncedIds = string.Join(", ", alreadySyncedLines.Select(x => x.OrderOverviewId));
+                return BadRequest($"Some order lines are already synced to PowerOffice: {syncedIds}");
             }
 
             //call the newly created sp to get the order lines for manual journal

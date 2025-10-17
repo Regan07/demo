@@ -10,6 +10,7 @@ BEGIN
     -- Insert statements for procedure here
 	SELECT 
 	OO.Id,
+	OO.Number,
 	OO.Qty,
 	OO.Base_Price,
 	OO.Net_Price,
