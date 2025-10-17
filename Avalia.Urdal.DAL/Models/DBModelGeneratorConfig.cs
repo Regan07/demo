@@ -566,6 +566,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string CalendarNameChoices { get; set; }
         public virtual bool? EnableSkipWeekends { get; set; }
         public virtual bool? EnableSkipHolidays { get; set; }
+        public virtual bool? AddQtyToDescription { get; set; }
     }
 
 
