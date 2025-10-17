@@ -207,7 +207,7 @@ namespace Avalia.Urdal.API.Controllers
                     FilePath = item.FileId, // sharepoint - sharepoit id, azure - file path
                     RentalApproval_Id = rentalApprovalId,
                     Position = _position,
-                    Storage_Types = 0,//share point ,1 local,2 aws or etc
+                    Storage_Types = item.Source == "image" ? 3 : 0
                 });
                 _position = _position + 1;
             }
