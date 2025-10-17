@@ -1465,35 +1465,9 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBProcedureRepository dBProcedureRepository,
             [FromServices] IPowerOfficeServices powerOfficeServices,
             [FromServices] IDBRepository<OrderOverviewIntegrationReference> integrationReferenceRepository,
-            [FromServices] IDBRepository<Permission> permissionsRepository,
-            [FromServices] IDBRepository<User> usersRepository,
             int orderId,
             [FromBody] List<int> orderLinesIds)
         {
-            // Check permission - only admin or users with specific permission can send to PowerOffice
-            if (!_authServices.IsAdmin())
-            {
-                var user = await usersRepository.GetById(_authServices.GetUserId());
-                if (user != null)
-                {
-                    var permissions = new List<string>();
-                    var permissionRecords = await permissionsRepository.GetMultiple(x => x.RoleId == user.Role_Id);
-                    if (permissionRecords != null && permissionRecords.Any())
-                    {
-                        permissions = permissionRecords.Select(x => x.Action).ToList();
-                    }
-
-                    if (!permissions.Contains(Avalia.Urdal.BLL.Models.Permissions.ORDERS_SEND_TO_POWEROFFICE))
-                    {
-                        return Unauthorized("You do not have permission to send lines to PowerOffice");
-                    }
-                }
-                else
-                {
-                    return Unauthorized("User not found");
-                }
-            }
-
             var orderObj = await _ordersRepository.GetById(orderId);
             if (orderObj == null)
             {
