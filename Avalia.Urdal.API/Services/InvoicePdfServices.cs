@@ -1317,7 +1317,15 @@ namespace Avalia.Urdal.API.Services
             {
                 headerText = headerText.Replace("{{Report_Logo}}", commonSettingForInvoiceRendering.Report_Logo);
             }
-            headerText = headerText.Replace("{{ReturnAddress}}", commonSettingForInvoiceRendering.Post_Address);
+            var postAddress = commonSettingForInvoiceRendering.Post_Address;
+            
+            //if (!string.IsNullOrEmpty(commonSettingForInvoiceRendering.Post_Address)
+            //        && Invoice_Pdf_Template_File_Id == Constants.INVOICE_PDF_TEMPLATE_ANDHEIM)
+            //{
+            //    postAddress = Regex.Replace(commonSettingForInvoiceRendering.Post_Address, @"\r\n?|\n", "<br />");
+            //}
+
+            headerText = headerText.Replace("{{ReturnAddress}}", postAddress);
             headerText = headerText.Replace("{{invoice_number}}", invoiceNumber);
             headerText = headerText.Replace("{{invoice_customer_name}}", customerName);
             headerText = headerText.Replace("{{invoice_due_date}}", dueDate);
@@ -1569,7 +1577,13 @@ namespace Avalia.Urdal.API.Services
             footerText = footerText.Replace("{{vat}}", commonSettingForInvoiceRendering.VAT);
             footerText = footerText.Replace("{{account_number}}", commonSettingForInvoiceDetails.Financial_Payment_Identifier);
             footerText = footerText.Replace("{{due_date}}", dueDate);
-            footerText = footerText.Replace("{{invoiceTotal}}", invoiceObj.Grand_Total != null ? CommonHelper.FormatNumberToNorwegianFormat((double)invoiceObj.Grand_Total.Value, true) : "");
+
+            var getTotalAmount = invoiceObj.Grand_Total ?? 0;
+            var invoiceTotalAndRoundValue = _pricesCalculationServices.CalculateInvoiceGrandTotalAndRound(invoiceObj.DontDoTotalRounding, getTotalAmount);
+            decimal totalSumRoundedValue = invoiceTotalAndRoundValue.GrandTotal;
+            decimal roundValue = invoiceTotalAndRoundValue.RoundingValue;
+
+            footerText = footerText.Replace("{{invoiceTotal}}", invoiceObj.Grand_Total != null ? CommonHelper.FormatNumberToNorwegianFormat(totalSumRoundedValue, true) : "");
 
             string currencyCode = systemConfig.DefaultCurrency;
 
