@@ -7004,7 +7004,9 @@ namespace Avalia.Urdal.API.Services
                 }
                 else
                 {
-                    return productObj.CostPrice ?? 0;
+                    var productPrice = await getCostBySupplierOrProduct(priceModel, productObj);
+                    if (productPrice == 0) productPrice = productObj.CostPrice ?? 0;
+                    return productPrice;
                 }
             }
             return costPrice;

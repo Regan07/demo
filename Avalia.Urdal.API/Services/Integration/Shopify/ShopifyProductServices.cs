@@ -387,6 +387,11 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
 
             try
             {
+                // If product type is work then skip syncing to shopify, don't add any exception
+                if (digitoolProduct.Type == Constants.PRODUCT_TYPE_WORK)
+                {
+                    return null;
+                }
                 if (digitoolProduct.Weight > 0)
                 {
                     var config = await _shopifyHelperServices.GetConfiguration();
