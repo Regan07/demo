@@ -500,7 +500,7 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             var enabledIntegrations = await _syncForIntegrations.GetEnabledIntegrations();
-            if (enabledIntegrations != null && enabledIntegrations.Contains(Integrations.POWEROFFICE) && obj.IsSupplier.GetValueOrDefault() && obj.IsCustomer.GetValueOrDefault())
+            if (enabledIntegrations != null && (enabledIntegrations.Contains(Integrations.POWEROFFICE) || enabledIntegrations.Contains(Integrations.TRIPLETEX)) && obj.IsSupplier.GetValueOrDefault() && (obj.IsCustomer.GetValueOrDefault() || obj.IsPrivateCustomer.GetValueOrDefault()))
             {
                 var sObj = CommonHelper.Clone(obj);
                 sObj.IsSupplier = true;

@@ -56,6 +56,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Shipment> _shipmentRepository;
         private readonly IDBRepository<ServiceContract> _serviceContractRepository;
         private readonly IDBRepository<DocumentFileName> _documentFileNameRepository;
+        private readonly IDBRepository<CustomerSaleType> _customerSaleTypeRepository;
 
         private readonly IPdfMergerServices _pdfMergerServices;
         private readonly IDocumentManagementServices _documentManagementServices;
@@ -105,6 +106,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<DeliveryTerm> deliveryTermRepository,
             IDBRepository<ServiceContract> serviceContractRepository,
             IDBRepository<DocumentFileName> documentFileNameRepository,
+            IDBRepository<CustomerSaleType> customerSaleTypeRepository,
             IPdfMergerServices pdfMergerServices,
             IDocumentManagementServices documentManagementServices,
             IPricesCalculationServices pricesCalculationServices,
@@ -147,6 +149,7 @@ namespace Avalia.Urdal.API.Services
             _serviceContractRepository = serviceContractRepository;
             _pricesCalculationServices = pricesCalculationServices;
             _documentFileNameRepository = documentFileNameRepository;
+            _customerSaleTypeRepository = customerSaleTypeRepository;
 
             _mapper = mapper;
             _configuration = configuration;
@@ -206,6 +209,7 @@ namespace Avalia.Urdal.API.Services
             _orderBuildingRepository = new DBRepository<OrderBuilding>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _buildingRepository = new DBRepository<Building>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _documentFileNameRepository = new DBRepository<DocumentFileName>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _customerSaleTypeRepository = new DBRepository<CustomerSaleType>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
             _pricesCalculationServices = new PricesCalculationServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _logger, tenant);
             _currencyServices = new CurrencyServices(configuration, _connectionStringProvider, _backgroundActionsManager, tenant);
@@ -1313,7 +1317,15 @@ namespace Avalia.Urdal.API.Services
             {
                 headerText = headerText.Replace("{{Report_Logo}}", commonSettingForInvoiceRendering.Report_Logo);
             }
-            headerText = headerText.Replace("{{ReturnAddress}}", commonSettingForInvoiceRendering.Post_Address);
+            var postAddress = commonSettingForInvoiceRendering.Post_Address;
+            
+            //if (!string.IsNullOrEmpty(commonSettingForInvoiceRendering.Post_Address)
+            //        && Invoice_Pdf_Template_File_Id == Constants.INVOICE_PDF_TEMPLATE_ANDHEIM)
+            //{
+            //    postAddress = Regex.Replace(commonSettingForInvoiceRendering.Post_Address, @"\r\n?|\n", "<br />");
+            //}
+
+            headerText = headerText.Replace("{{ReturnAddress}}", postAddress);
             headerText = headerText.Replace("{{invoice_number}}", invoiceNumber);
             headerText = headerText.Replace("{{invoice_customer_name}}", customerName);
             headerText = headerText.Replace("{{invoice_due_date}}", dueDate);
@@ -1565,7 +1577,13 @@ namespace Avalia.Urdal.API.Services
             footerText = footerText.Replace("{{vat}}", commonSettingForInvoiceRendering.VAT);
             footerText = footerText.Replace("{{account_number}}", commonSettingForInvoiceDetails.Financial_Payment_Identifier);
             footerText = footerText.Replace("{{due_date}}", dueDate);
-            footerText = footerText.Replace("{{invoiceTotal}}", invoiceObj.Grand_Total != null ? CommonHelper.FormatNumberToNorwegianFormat((double)invoiceObj.Grand_Total.Value, true) : "");
+
+            var getTotalAmount = invoiceObj.Grand_Total ?? 0;
+            var invoiceTotalAndRoundValue = _pricesCalculationServices.CalculateInvoiceGrandTotalAndRound(invoiceObj.DontDoTotalRounding, getTotalAmount);
+            decimal totalSumRoundedValue = invoiceTotalAndRoundValue.GrandTotal;
+            decimal roundValue = invoiceTotalAndRoundValue.RoundingValue;
+
+            footerText = footerText.Replace("{{invoiceTotal}}", invoiceObj.Grand_Total != null ? CommonHelper.FormatNumberToNorwegianFormat(totalSumRoundedValue, true) : "");
 
             string currencyCode = systemConfig.DefaultCurrency;
 
@@ -1916,6 +1934,7 @@ namespace Avalia.Urdal.API.Services
             translations.Add(new InvoiceReportTranslatons() { Property = "mvaTotalNok", SectionKey = "invoicePdf", Key = "mvaTotalNok" });
             translations.Add(new InvoiceReportTranslatons() { Property = "mvaSek", SectionKey = "invoicePdf", Key = "mvaSek" });
             translations.Add(new InvoiceReportTranslatons() { Property = "mvaInNok", SectionKey = "invoicePdf", Key = "mvaInNok" });
+            translations.Add(new InvoiceReportTranslatons() { Property = "mvaForAdditionalCurrency", SectionKey = "invoiceReport", Key = "vat" });
             translations.Add(new InvoiceReportTranslatons() { Property = "mvaTotalSek", SectionKey = "invoicePdf", Key = "mvaTotalSek" });
             translations.Add(new InvoiceReportTranslatons() { Property = "mvaEur", SectionKey = "invoicePdf", Key = "mvaEur" });
             translations.Add(new InvoiceReportTranslatons() { Property = "mvaTotalEur", SectionKey = "invoicePdf", Key = "mvaTotalEur" });
@@ -2060,6 +2079,9 @@ namespace Avalia.Urdal.API.Services
                     reminderDueDate = payload.Reminder_Due_Date.Value.ToString("dd.MM.yyyy");
                 }
                 var customerCountry = payload.CustomerAddressObjData?.Country ?? payload.CustomerObjData?.Country;
+
+                // Get additional VAT data if configured
+                var additionalVatData = await getAdditionalVatDataAsync(invoiceItems, payload);
 
                 string content = @"<!DOCTYPE html><html><head>
                     <meta content='text/html; charset=utf-8' http-equiv='Content-Type'/>
@@ -2312,11 +2334,16 @@ namespace Avalia.Urdal.API.Services
                           <th>" + translation.uppercaseMVA + @"</th>
                           <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(sumMva, true) + @"</td>
                         </tr>
+                        " + (additionalVatData != null && additionalVatData.IsVisible ? $@"
+                        <tr>
+                          <th>{TranslationHelper.GetTextByTranslationKey("message.invoiceReport.vat", locale, allTranslations)} {additionalVatData.CurrencyName}</th>
+                          <td class='text-right'>{CommonHelper.FormatNumberToNorwegianFormat(additionalVatData.TotalVAT, true)}</td>
+                        </tr>" : "") + @"
                         <tr style='margin-top: 5%;'>
-                        <th>" + translation.round + @":</th>
-                        <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(roundValue, true) + @"
-                        </td>
-                      </tr>
+                          <th>" + translation.round + @":</th>
+                          <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(roundValue, true) + @"
+                          </td>
+                        </tr>
                         <tr>
                           <th>" + translation.totalInclVat + @"</th>
                           <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(totalSumRoundedValue, true) + @"</td>
@@ -2431,6 +2458,9 @@ namespace Avalia.Urdal.API.Services
                     completedDate = payload.Completed_Date.Value.ToString("dd.MM.yyyy");
                 }
                 var customerCountry = payload.CustomerAddressObjData?.Country ?? payload.CustomerObjData?.Country;
+
+                // Get additional VAT data if configured
+                var additionalVatData = await getAdditionalVatDataAsync(invoiceItems, payload);
 
                 string content = @"<!DOCTYPE html><html><head>
                     <meta content='text/html; charset=utf-8' http-equiv='Content-Type'/>
@@ -2689,11 +2719,16 @@ namespace Avalia.Urdal.API.Services
                           <th>" + translation.uppercaseMVA + @"</th>
                           <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(sumMva, true) + @"</td>
                         </tr>
+                        " + (additionalVatData != null && additionalVatData.IsVisible ? $@"
+                        <tr>
+                          <th>{TranslationHelper.GetTextByTranslationKey("message.invoiceReport.vat", locale, allTranslations)} {additionalVatData.CurrencyName}</th>
+                          <td class='text-right'>{CommonHelper.FormatNumberToNorwegianFormat(additionalVatData.TotalVAT, true)}</td>
+                        </tr>" : "") + @"
                         <tr style='margin-top: 5%;'>
-                        <th>" + translation.round + @":</th>
-                        <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(roundValue, true) + @"
-                        </td>
-                      </tr>
+                          <th>" + translation.round + @":</th>
+                          <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(roundValue, true) + @"
+                          </td>
+                        </tr>
                         <tr>
                           <th>" + translation.totalInclVat + @"</th>
                           <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(totalSumRoundedValue, true) + @"</td>
@@ -2848,6 +2883,8 @@ namespace Avalia.Urdal.API.Services
                     reminderDueDate = payload.Reminder_Due_Date.Value.ToString("dd.MM.yyyy");
                 }
                 var customerCountry = payload.CustomerAddressObjData?.Country ?? payload.CustomerObjData?.Country;
+                // Get additional VAT data if configured
+                var additionalVatData = await getAdditionalVatDataAsync(invoiceItems, payload);
 
                 string content = @"<!DOCTYPE html><html>
                       <head>
@@ -3101,6 +3138,11 @@ namespace Avalia.Urdal.API.Services
                                     <td class='text-right'>" + translation.sumMva + @"</td>
                                     <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(sumMva, true) + " " + payload.CurrencyName + @"</td>
                                   </tr>
+                                  "+ (additionalVatData != null && additionalVatData.IsVisible ? $@"
+                                  <tr>
+                                    <td class='text-right'>" + TranslationHelper.GetTextByTranslationKey("message.invoiceReport.vat", locale, allTranslations) + " " + additionalVatData.CurrencyName + @"</td>
+                                    <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(additionalVatData.TotalVAT, true) + " " + additionalVatData.CurrencyName + @"</td>
+                                  </tr>" : "") + @"
                                   <tr>
                                     <td class='text-right'>" + translation.rounding + @"</td>
                                     <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(roundValue, true) + " " + payload.CurrencyName + @"</td>
@@ -3260,6 +3302,9 @@ namespace Avalia.Urdal.API.Services
                     reminderDueDate = payload.Reminder_Due_Date.Value.ToString("dd.MM.yyyy");
                 }
                 var customerCountry = payload.CustomerAddressObjData?.Country ?? payload.CustomerObjData?.Country;
+
+                // Get additional VAT data if configured
+                var additionalVatData = await getAdditionalVatDataAsync(invoiceItems, payload);
 
                 string content = @"<!DOCTYPE html><html>
                       <head>
@@ -3538,6 +3583,11 @@ namespace Avalia.Urdal.API.Services
                                     <td class='text-right'>" + translation.sumMva + @"</td>
                                     <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(sumMva, true) + " " + payload.CurrencyName + @"</td>
                                   </tr>
+                                  "+ (additionalVatData != null && additionalVatData.IsVisible ? $@"
+                                  <tr>
+                                    <td class='text-right'>" + TranslationHelper.GetTextByTranslationKey("message.invoiceReport.vat", locale, allTranslations) + " " + additionalVatData.CurrencyName + @"</td>
+                                    <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(additionalVatData.TotalVAT, true) + " " + additionalVatData.CurrencyName + @"</td>
+                                  </tr>" : "") + @"
                                   <tr>
                                     <td class='text-right'>" + translation.rounding + @"</td>
                                     <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(roundValue, true) + " " + payload.CurrencyName + @"</td>
@@ -3706,6 +3756,9 @@ namespace Avalia.Urdal.API.Services
                     reminderDueDate = payload.Reminder_Due_Date.Value.ToString("dd.MM.yyyy");
                 }
                 var customerCountry = payload.CustomerAddressObjData?.Country ?? payload.CustomerObjData?.Country;
+
+                // Get additional VAT data if configured
+                var additionalVatData = await getAdditionalVatDataAsync(invoiceItems, payload);
 
                 string content = @"<!DOCTYPE html><html>
                       <head>
@@ -3939,6 +3992,11 @@ namespace Avalia.Urdal.API.Services
                                     <td class='text-right'>" + translation.sumMva + @"</td>
                                     <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(sumMva, true) + " " + payload.CurrencyName + @"</td>
                                   </tr>
+                                  "+ (additionalVatData != null && additionalVatData.IsVisible ? $@"
+                                  <tr>
+                                    <td class='text-right'>" + TranslationHelper.GetTextByTranslationKey("message.invoiceReport.vat", locale, allTranslations) + " " + additionalVatData.CurrencyName + @"</td>
+                                    <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(additionalVatData.TotalVAT, true) + " " + additionalVatData.CurrencyName + @"</td>
+                                  </tr>" : "") + @"
                                   <tr>
                                     <td class='text-right'>" + translation.rounding + @"</td>
                                     <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(roundValue, true) + " " + payload.CurrencyName + @"</td>
@@ -4107,6 +4165,9 @@ namespace Avalia.Urdal.API.Services
                     reminderDueDate = payload.Reminder_Due_Date.Value.ToString("dd.MM.yyyy");
                 }
                 var customerCountry = payload.CustomerAddressObjData?.Country ?? payload.CustomerObjData?.Country;
+
+                // Get additional VAT data if configured
+                var additionalVatData = await getAdditionalVatDataAsync(invoiceItems, payload);
 
                 string content = @"<!DOCTYPE html><html>
                       <head>
@@ -4345,6 +4406,11 @@ namespace Avalia.Urdal.API.Services
                                     <td class='text-right'>" + translation.sumMva + @"</td>
                                     <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(sumMva, true) + " " + payload.CurrencyName + @"</td>
                                   </tr>
+                                  "+ (additionalVatData != null && additionalVatData.IsVisible ? $@"
+                                    <tr>
+                                      <td class='text-right'>" + TranslationHelper.GetTextByTranslationKey("message.invoiceReport.vat", locale, allTranslations) + " " + additionalVatData.CurrencyName + @"</td>
+                                      <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(additionalVatData.TotalVAT, true) + " " + additionalVatData.CurrencyName + @"</td>
+                                    </tr>" : "") + @"
                                   <tr>
                                     <td class='text-right'>" + translation.rounding + @"</td>
                                     <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(roundValue, true) + " " + payload.CurrencyName + @"</td>
@@ -4496,6 +4562,9 @@ namespace Avalia.Urdal.API.Services
                     comments = payload.Comments;
                 }
                 var customerCountry = payload.CustomerAddressObjData?.Country ?? payload.CustomerObjData?.Country;
+
+                // Get additional VAT data if configured
+                var additionalVatData = await getAdditionalVatDataAsync(invoiceItems, payload);
 
                 string content = @"<!DOCTYPE html><html>
                       <head>
@@ -4751,6 +4820,11 @@ namespace Avalia.Urdal.API.Services
                                     <td class='text-right'>" + translation.sumMva + @"</td>
                                     <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(sumMva, true) + " " + payload.CurrencyName + @"</td>
                                   </tr>
+                                  "+ (additionalVatData != null && additionalVatData.IsVisible ? $@"
+                                  <tr>
+                                    <td class='text-right'>" + TranslationHelper.GetTextByTranslationKey("message.invoiceReport.vat", locale, allTranslations) + " " + additionalVatData.CurrencyName + @"</td>
+                                    <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(additionalVatData.TotalVAT, true) + " " + additionalVatData.CurrencyName + @"</td>
+                                  </tr>" : "") + @"
                                   <tr>
                                     <td class='text-right'>" + translation.rounding + @"</td>
                                     <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(roundValue, true) + " " + payload.CurrencyName + @"</td>
@@ -4910,6 +4984,9 @@ namespace Avalia.Urdal.API.Services
                     comments = payload.Comments;
                 }
                 var customerCountry = payload.CustomerAddressObjData?.Country ?? payload.CustomerObjData?.Country;
+
+                // Get additional VAT data if configured
+                var additionalVatData = await getAdditionalVatDataAsync(invoiceItems, payload);
 
                 string content = @"<!DOCTYPE html><html>
                       <head>
@@ -5159,6 +5236,11 @@ namespace Avalia.Urdal.API.Services
                                     <td class='text-right'>" + translation.sumMva + @"</td>
                                     <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(sumMva, true) + " " + payload.CurrencyName + @"</td>
                                   </tr>
+                                  "+ (additionalVatData != null && additionalVatData.IsVisible ? $@"
+                                  <tr>
+                                    <td class='text-right'>" + TranslationHelper.GetTextByTranslationKey("message.invoiceReport.vat", locale, allTranslations) + " " + additionalVatData.CurrencyName + @"</td>
+                                    <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(additionalVatData.TotalVAT, true) + " " + additionalVatData.CurrencyName + @"</td>
+                                  </tr>" : "") + @"
                                   <tr>
                                     <td class='text-right'><strong>" + translation.totalPay + @"</strong></td>
                                     <td class='text-right'><strong>" + CommonHelper.FormatNumberToNorwegianFormat(totalSumRoundedValue, true) + " " + payload.CurrencyName + @"</strong></td>
@@ -5305,6 +5387,9 @@ namespace Avalia.Urdal.API.Services
                     comments = payload.Comments;
                 }
                 var customerCountry = payload.CustomerAddressObjData?.Country ?? payload.CustomerObjData?.Country;
+
+                // Get additional VAT data if configured
+                var additionalVatData = await getAdditionalVatDataAsync(invoiceItems, payload);
 
                 string content = @"<!DOCTYPE html><html>
                       <head>
@@ -5543,6 +5628,11 @@ namespace Avalia.Urdal.API.Services
                                     <td class='text-right'>" + translation.sumMva + @"</td>
                                     <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(sumMva, true) + " " + payload.CurrencyName + @"</td>
                                   </tr>
+                                  "+ (additionalVatData != null && additionalVatData.IsVisible ? $@"
+                                  <tr>
+                                    <td class='text-right'>" + TranslationHelper.GetTextByTranslationKey("message.invoiceReport.vat", locale, allTranslations) + " " + additionalVatData.CurrencyName + @"</td>
+                                    <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(additionalVatData.TotalVAT, true) + " " + additionalVatData.CurrencyName + @"</td>
+                                  </tr>" : "") + @"
                                   <tr>
                                     <td class='text-right'>" + translation.rounding + @"</td>
                                     <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(roundValue, true) + " " + payload.CurrencyName + @"</td>
@@ -5654,6 +5744,9 @@ namespace Avalia.Urdal.API.Services
                 reminderDueDate = payload.Reminder_Due_Date.Value.ToString("dd.MM.yyyy");
             }
             var customerCountry = payload.CustomerAddressObjData?.Country ?? payload.CustomerObjData?.Country;
+
+            // Get additional VAT data if configured
+            var additionalVatData = await getAdditionalVatDataAsync(invoiceItems, payload);
 
             string content = @"<!DOCTYPE html><html>
                         <head>
@@ -5944,6 +6037,11 @@ namespace Avalia.Urdal.API.Services
                                         <th>" + translation.uppercaseMVA + @"</th>
                                         <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(sumMva, true) + @"</td>
                                     </tr>
+                                    "+ (additionalVatData != null && additionalVatData.IsVisible ? $@"
+                                    <tr>
+                                      <th>" + TranslationHelper.GetTextByTranslationKey("message.invoiceReport.vat", locale, allTranslations) + " " + additionalVatData.CurrencyName + @"</th>
+                                      <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(additionalVatData.TotalVAT, true) + @"</td>
+                                    </tr>" : "") + @"
                                     <tr style='margin-top: 5%;'>
                                         <th>" + translation.round + @":</th>
                                         <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(roundValue, true) + @"
@@ -6080,6 +6178,9 @@ namespace Avalia.Urdal.API.Services
                 reminderDueDate = payload.Reminder_Due_Date.Value.ToString("dd.MM.yyyy");
             }
             var customerCountry = payload.CustomerAddressObjData?.Country ?? payload.CustomerObjData?.Country;
+
+            // Get additional VAT data if configured
+            var additionalVatData = await getAdditionalVatDataAsync(invoiceItems, payload);
 
             string content = @"<!DOCTYPE html><html>
                         <head>
@@ -6370,6 +6471,11 @@ namespace Avalia.Urdal.API.Services
                                         <th>" + translation.uppercaseMVA + @"</th>
                                         <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(sumMva, true) + @"</td>
                                     </tr>
+                                    "+ (additionalVatData != null && additionalVatData.IsVisible ? $@"
+                                    <tr>
+                                      <th>" + TranslationHelper.GetTextByTranslationKey("message.invoiceReport.vat", locale, allTranslations) + " " + additionalVatData.CurrencyName + @"</th>
+                                      <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(additionalVatData.TotalVAT, true) + @"</td>
+                                    </tr>" : "") + @"
                                     <tr style='margin-top: 5%;'>
                                         <th>" + translation.round + @":</th>
                                         <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(roundValue, true) + @"
@@ -6554,6 +6660,9 @@ namespace Avalia.Urdal.API.Services
                     reminderDueDate = payload.Reminder_Due_Date.Value.ToString("dd.MM.yyyy");
                 }
                 var customerCountry = payload.CustomerAddressObjData?.Country ?? payload.CustomerObjData?.Country;
+
+                // Get additional VAT data if configured
+                var additionalVatData = await getAdditionalVatDataAsync(invoiceItems, payload);
 
                 string content = @"<!DOCTYPE html><html>
                       <head>
@@ -6807,6 +6916,11 @@ namespace Avalia.Urdal.API.Services
                                     <td class='text-right'>" + translation.sumMva + @"</td>
                                     <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(sumMva, true) + " " + payload.CurrencyName + @"</td>
                                   </tr>
+                                  "+ (additionalVatData != null && additionalVatData.IsVisible ? $@"
+                                  <tr>
+                                    <td class='text-right'>" + TranslationHelper.GetTextByTranslationKey("message.invoiceReport.vat", locale, allTranslations) + " " + additionalVatData.CurrencyName + @"</td>
+                                    <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(additionalVatData.TotalVAT, true) + " " + additionalVatData.CurrencyName + @"</td>
+                                  </tr>" : "") + @"
                                   <tr>
                                     <td class='text-right'>" + translation.rounding + @"</td>
                                     <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(roundValue, true) + " " + payload.CurrencyName + @"</td>
@@ -6950,6 +7064,9 @@ namespace Avalia.Urdal.API.Services
                 decimal sumMva = payload.TotalValues.Mva;
                 sumMva = Math.Round(sumMva, 2, MidpointRounding.AwayFromZero);
                 var getTotalAmount = Math.Round(sumExVat + sumMva, 2, MidpointRounding.AwayFromZero);
+
+                // Get additional VAT data if configured
+                var additionalVatData = await getAdditionalVatDataAsync(invoiceItems, payload);
 
                 var invoiceTotalAndRoundValue = _pricesCalculationServices.CalculateInvoiceGrandTotalAndRound(payload.DontDoTotalRounding, getTotalAmount);
                 decimal totalSumRoundedValue = invoiceTotalAndRoundValue.GrandTotal;// Math.Round(getTotalAmount, MidpointRounding.AwayFromZero);
@@ -7124,10 +7241,20 @@ namespace Avalia.Urdal.API.Services
                                     <td class='text-right'>VAT</td>
                                     <td style='padding-left: 5px;padding-right: 5px;' class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(sumMva, true) + @"</td>
                                   </tr>
+                                  "+ (additionalVatData != null && additionalVatData.IsVisible ? $@"
+                                  <tr>
+                                    <td class='text-right'>" + TranslationHelper.GetTextByTranslationKey("message.invoiceReport.vat", locale, allTranslations) + " " + additionalVatData.CurrencyName + @"</td>
+                                    <td style='padding-left: 5px;padding-right: 5px;' class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(additionalVatData.TotalVAT, true) + " " + additionalVatData.CurrencyName + @"</td>
+                                  </tr>" : "") + @"
                                   <tr>
                                     <td class='text-right'><strong>" + translation.norfloTotal + " " + payload.CurrencyName + @"</strong></td>
                                     <td style='padding-left: 5px;padding-right: 5px;' class='text-right'><strong>" + CommonHelper.FormatNumberToNorwegianFormat(totalSumRoundedValue, true) + @"</strong></td>
                                   </tr>
+                                  "+ (payload.CurrencyRate != null && payload.CurrencyRate > 0 && payload.CurrencyName != "NOK" ? $@"
+                                  <tr>
+                                    <td class='text-right'>Exchange rate {payload.CurrencyName} to NOK:</td>
+                                    <td style='padding-left: 5px;padding-right: 5px;' class='text-right'>{CommonHelper.FormatNumberToNorwegianFormat((double)payload.CurrencyRate, true)}</td>
+                                  </tr>" : "") + @"
                                   <tr>
                                   <td colspan='2'>
                                     <hr style='margin: 4px' />
@@ -7284,6 +7411,9 @@ namespace Avalia.Urdal.API.Services
               reminderDueDate = payload.Reminder_Due_Date.Value.ToString("dd.MM.yyyy");
             }
             var customerCountry = payload.CustomerAddressObjData?.Country ?? payload.CustomerObjData?.Country;
+
+            // Get additional VAT data if configured
+            var additionalVatData = await getAdditionalVatDataAsync(invoiceItems, payload);
 
             string content = @"<!DOCTYPE html><html>
                       <head>
@@ -7537,6 +7667,11 @@ namespace Avalia.Urdal.API.Services
                                     <td class='text-right'>" + translation.sumMva + @"</td>
                                     <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(sumMva, true) + " " + payload.CurrencyName + @"</td>
                                   </tr>
+                                  "+ (additionalVatData != null && additionalVatData.IsVisible ? $@"
+                                  <tr>
+                                    <td class='text-right'>" + TranslationHelper.GetTextByTranslationKey("message.invoiceReport.vat", locale, allTranslations) + " " + additionalVatData.CurrencyName + @"</td>
+                                    <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(additionalVatData.TotalVAT, true) + " " + additionalVatData.CurrencyName + @"</td>
+                                  </tr>" : "") + @"
                                   <tr>
                                     <td class='text-right'>" + translation.rounding + @"</td>
                                     <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(roundValue, true) + " " + payload.CurrencyName + @"</td>
@@ -7698,6 +7833,9 @@ namespace Avalia.Urdal.API.Services
                 }
                 var customerCountry = payload.CustomerAddressObjData?.Country ?? payload.CustomerObjData?.Country;
                 var deliveryCountry = payload.ProjectAddressObjData?.Country ?? payload.ProjectAddressObjData?.Country;
+
+                // Get additional VAT data if configured
+                var additionalVatData = await getAdditionalVatDataAsync(invoiceItems, payload);
 
                 string content = @"<!DOCTYPE html><html>
                       <head>
@@ -7980,6 +8118,11 @@ namespace Avalia.Urdal.API.Services
                                     <td class='text-right'>" + translation.sumMva + @"</td>
                                     <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(sumMva, true) + " " + payload.CurrencyName + @"</td>
                                   </tr>
+                                  "+ (additionalVatData != null && additionalVatData.IsVisible ? $@"
+                                  <tr>
+                                    <td class='text-right'>" + TranslationHelper.GetTextByTranslationKey("message.invoiceReport.vat", locale, allTranslations) + " " + additionalVatData.CurrencyName + @"</td>
+                                    <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(additionalVatData.TotalVAT, true) + " " + additionalVatData.CurrencyName + @"</td>
+                                  </tr>" : "") + @"
                                   <tr>
                                     <td class='text-right'>" + translation.rounding + @"</td>
                                     <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(roundValue, true) + " " + payload.CurrencyName + @"</td>
@@ -8141,6 +8284,8 @@ namespace Avalia.Urdal.API.Services
                     comments = payload.Comments;
                 }
                 var customerCountry = payload.CustomerAddressObjData?.Country ?? payload.CustomerObjData?.Country;
+                // Get additional VAT data if configured
+                var additionalVatData = await getAdditionalVatDataAsync(invoiceItems, payload);
 
                 string content = @"<!DOCTYPE html><html>
                       <head>
@@ -8405,6 +8550,11 @@ namespace Avalia.Urdal.API.Services
                                     <td class='text-right'>" + translation.sumMva + @"</td>
                                     <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(sumMva, true) + " " + payload.CurrencyName + @"</td>
                                   </tr>
+                                  "+ (additionalVatData != null && additionalVatData.IsVisible ? $@"
+                                  <tr>
+                                    <td class='text-right'>" + TranslationHelper.GetTextByTranslationKey("message.invoiceReport.vat", locale, allTranslations) + " " + additionalVatData.CurrencyName + @"</td>
+                                    <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(additionalVatData.TotalVAT, true) + " " + additionalVatData.CurrencyName + @"</td>
+                                  </tr>" : "") + @"
                                   <tr>
                                     <td class='text-right'>" + translation.rounding + @"</td>
                                     <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(roundValue, true) + " " + payload.CurrencyName + @"</td>
@@ -8428,6 +8578,98 @@ namespace Avalia.Urdal.API.Services
                 throw e.InnerException;
             }
         }
+
+        #region Additional VAT Logic
+
+        /// <summary>
+        /// Gets additional VAT information for invoice in a different currency if enabled in CustomerSaleType
+        /// This method gets the CustomerSaleType configuration from the customer's SaleTypeId and checks:
+        /// - If ShowAdditionalVatOnInvoice is enabled
+        /// - If AdditionalVATCurrencyId is different from the invoice currency
+        /// - Calculates VAT amounts in the additional currency using exchange rates
+        private async Task<InvoiceAdditionalVatData> getAdditionalVatDataAsync(List<InvoiceItem> invoiceItems, InvoicePayloadForHtmlCreationModel payload)
+        {
+            try
+            {
+                // Get sales account ID from customer's sale type
+                int customerSaleType = payload.CustomerObjData?.SaleTypeId ?? 0;
+                if (customerSaleType <= 0)
+                    return null;
+
+                // Get sales account settings from customer sale type
+                var saleType = await _customerSaleTypeRepository.GetSingle(x => x.Id == customerSaleType);
+                if (saleType == null || 
+                    saleType.ShowAdditionalVatOnInvoice != true || 
+                    saleType.AdditionalVATCurrencyId == null ||
+                    saleType.AdditionalVATCurrencyId <= 0)
+                    return null;
+
+                // If invoice currency is the same as additional VAT currency, don't show additional VAT
+                if (payload.InvoiceCurrencyId == saleType.AdditionalVATCurrencyId)
+                    return null;
+
+                // Get the additional currency information
+                var additionalCurrency = await _currencyListRepository.GetSingle(x => x.Id == saleType.AdditionalVATCurrencyId);
+                if (additionalCurrency == null)
+                    return null;
+
+                // Get currency exchange rate
+                decimal additionalCurrencyRate = 1m;
+                var currencyRates = await _currencyRepository.GetMultiple(x => x.CurrencyId == additionalCurrency.Id);
+                var currencyRatesList = currencyRates.OrderByDescending(x => x.ValidFrom).ToList();
+                var exchangeRate = currencyRatesList.Find(x => x.ValidFrom <= DateTime.Today);
+                if (exchangeRate != null)
+                {
+                    additionalCurrencyRate = exchangeRate.ExchangeRate;
+                }
+
+                // Clone invoice items for additional currency calculation
+                List<InvoiceItem> additionalCurrencyItems = CommonHelper.Clone(invoiceItems);
+
+                // Calculate VAT in the additional currency using the same logic as powermecInvoiceHTML
+                var defaultCurrency = await _currencyServices.GetDefaultCurrency();
+                var defaultCurrencyObj = await _currencyListRepository.GetSingle(x => x.Name == defaultCurrency);
+                if (payload.InvoiceCurrencyId == null)
+                {
+                    payload.InvoiceCurrencyId = defaultCurrencyObj.Id;
+                }
+
+                // Convert to base currency (NOK) first, then to additional currency
+                additionalCurrencyItems = await _orderOverviewServices.CalculateInvoiceMVANOK(additionalCurrencyItems, (int)payload.InvoiceCurrencyId);
+                decimal totalMVAInAdditionalCurrency = 0m;
+                if (payload.CurrencyRate != null && payload.CurrencyRate > 0)
+                {
+                    foreach (InvoiceItem item in additionalCurrencyItems)
+                    {
+                        totalMVAInAdditionalCurrency += Math.Round((((decimal)item.Sum_Ex_Vat * (decimal)item.Vat) / 100), 2, MidpointRounding.AwayFromZero);
+                    }
+                    // Convert from NOK to additional currency
+                    totalMVAInAdditionalCurrency = totalMVAInAdditionalCurrency / additionalCurrencyRate;
+                }
+                else
+                {
+                    // If no currency rate, use original values
+                    foreach (InvoiceItem item in additionalCurrencyItems)
+                    {
+                        totalMVAInAdditionalCurrency += Math.Round((((decimal)item.Sum_Ex_Vat * (decimal)item.Vat) / 100), 2, MidpointRounding.AwayFromZero);
+                    }
+                }
+
+                return new InvoiceAdditionalVatData
+                {
+                    CurrencyName = additionalCurrency.Name,
+                    TotalVAT = totalMVAInAdditionalCurrency,
+                    IsVisible = true
+                };
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError($"Error calculating additional VAT data: {ex.Message}");
+                return null;
+            }
+        }
+
+        #endregion
 
         private async Task<string> nosoInvoiceHTML(List<InvoiceReportProductHeader> headers, List<InvoiceItem> invoiceItems,
           InvoicePayloadForHtmlCreationModel payload, dynamic translation, SystemConfiguration systemInfo, bool isCreditNote, string locale, IEnumerable<DAL.Models.Translation> allTranslations)
@@ -8550,6 +8792,9 @@ namespace Avalia.Urdal.API.Services
             decimal sumMva = payload.TotalValues.Mva;
             sumMva = Math.Round(sumMva, 2, MidpointRounding.AwayFromZero);
             var getTotalAmount = Math.Round(sumExVat + sumMva, 2, MidpointRounding.AwayFromZero);
+
+            // Get additional VAT data if enabled in saleType
+            var additionalVatData = await getAdditionalVatDataAsync(invoiceItems, payload);
 
             var invoiceTotalAndRoundValue = _pricesCalculationServices.CalculateInvoiceGrandTotalAndRound(payload.DontDoTotalRounding, getTotalAmount);
             decimal totalSumRoundedValue = invoiceTotalAndRoundValue.GrandTotal;// Math.Round(getTotalAmount, MidpointRounding.AwayFromZero);
@@ -8835,6 +9080,14 @@ namespace Avalia.Urdal.API.Services
                                 {CommonHelper.FormatNumberToNorwegianFormat(sumMva, true)} {payload.CurrencyName ?? "&nbsp;"}
                                 </div>
                               </div>
+                              {(additionalVatData != null && additionalVatData.IsVisible ? $@"<div class='row'>
+                                <div class='col-xs-6'>
+                                  <b>{TranslationHelper.GetTextByTranslationKey("message.invoiceReport.vat", locale, allTranslations)} {additionalVatData.CurrencyName}:</b>
+                                </div>
+                                <div class='col-xs-6'>
+                                {CommonHelper.FormatNumberToNorwegianFormat(additionalVatData.TotalVAT, true)} {additionalVatData.CurrencyName}
+                                </div>
+                              </div>" : "")}
                               {(isNotEHFAndDateRange ? "" : roundingSection)}
                               <div class='row'>
                                 <div class='col-xs-6'>
@@ -9067,6 +9320,9 @@ namespace Avalia.Urdal.API.Services
                     }
                 }
 
+                // Get additional VAT data if enabled in saleType
+                var additionalVatData = await getAdditionalVatDataAsync(invoiceItems, payload);
+
                 string content = @"<!DOCTYPE html><html>
                       <head>
                         <meta charset='utf-8'>
@@ -9252,6 +9508,11 @@ namespace Avalia.Urdal.API.Services
                                     <td><strong>" + TranslationHelper.GetTextByTranslationKey("message.orderReport.sumVat", locale, allTranslations) + @"</strong></td>
                                     <td class='text-right'>" + payload.CurrencyName + " " + CommonHelper.FormatNumberToNorwegianFormat(sumMva, true) + @"</td>
                                   </tr>
+                                  "+ (additionalVatData != null && additionalVatData.IsVisible ? $@"
+                                    <tr>
+                                      <td><strong>" + TranslationHelper.GetTextByTranslationKey("message.invoiceReport.vat", locale, allTranslations) + " " + additionalVatData.CurrencyName + @"</strong></td>
+                                      <td class='text-right'>" + additionalVatData.CurrencyName + " " + CommonHelper.FormatNumberToNorwegianFormat(additionalVatData.TotalVAT, true) + @"</td>
+                                    </tr>" : "") + @"
                                  </tbody>
                                 </table>
                                <hr style='height:1px;border:none;color:#333;background-color:#333; margin-top: 2px; margin-bottom: 2px;'>
@@ -9439,6 +9700,9 @@ namespace Avalia.Urdal.API.Services
             }
             var customerCountry = payload.CustomerAddressObjData?.Country ?? payload.CustomerObjData?.Country;
             var deliveryCountry = payload.ProjectAddressObjData?.Country ?? payload.ProjectAddressObjData?.Country;
+
+            // Get additional VAT data if configured
+            var additionalVatData = await getAdditionalVatDataAsync(invoiceItems, payload);
 
             string content = @"<!DOCTYPE html><html>
                         <head>
@@ -9693,7 +9957,9 @@ namespace Avalia.Urdal.API.Services
                                                 <tbody>
                                                     <tr>
                                                         <td width='21%' class='text-right pl-1 pr-5'><strong>" + translation.mvaTotalNok + @":</strong></td>
-                                                        <td width='21%' class='text-right pr-5'>"+ $"<strong class='{(isInvoicedInSEKSaleType ? "" : "hide-element")}'>" + translation.mvaSek + @":</strong>" + $"<strong class='{(isInvoicedInNOKSaleType ? "" : "hide-element")}'>" + translation.mvaInNok + @":</strong></td>
+                                                        "+ (additionalVatData != null && additionalVatData.IsVisible ? $@"
+                                                        <td width='21%' class='text-right pr-5'><strong>" + translation.mvaForAdditionalCurrency + " " + additionalVatData.CurrencyName + @"</strong></td>
+                                                        " : "") + @"
                                                         <td width='8%'></strong></td>
                                                         <td width='14%' class='pl-5'><strong>" + translation.currency + @"</strong></td>
                                                         <td width='12%' class='text-right pr-5'><strong>" + translation.net + @":</strong></td>
@@ -9702,7 +9968,9 @@ namespace Avalia.Urdal.API.Services
                                                     </tr>
                                                     <tr>
                                                         <td class='text-right pr-5'>" + CommonHelper.FormatNumberToNorwegianFormat(totalAmountMVANOK, true) + @"</td>
-                                                        <td class='text-right pr-5'>" + $"<span class='{(isInvoicedInSEKSaleType ? "" : "hide-element")}'>" + CommonHelper.FormatNumberToNorwegianFormat(totalMVASEK, true) + @"</span>" + $"<span class='{(isInvoicedInNOKSaleType ? "" : "hide-element")}'>" + CommonHelper.FormatNumberToNorwegianFormat(totalMVANOK, true) + @"</span></td>
+                                                        "+ (additionalVatData != null && additionalVatData.IsVisible ? $@"
+                                                          <td class='text-right pr-5'>" + CommonHelper.FormatNumberToNorwegianFormat(additionalVatData.TotalVAT, true) + @"</td>
+                                                        " : "") + @"
                                                         <td></td>
                                                         <td class='pl-5'>" + payload.CurrencyName + @"</td>
                                                         <td class='text-right pr-5'>" + CommonHelper.FormatNumberToNorwegianFormat(sumExVat, true) + @"</td>
