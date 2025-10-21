@@ -115,14 +115,27 @@ namespace Avalia.Urdal.API.Controllers
                 var validOrderTypeIdsForRC = allOrderTypes.Select(x => x.Id).ToList();
                 var validOrderStatusIdsForRC = allOrderStatus.Select(x => x.Id).ToList();
 
-                var filteredOrders = await _ordersRepository.GetMultiple(x => 
+                var allOrdersPlans = await _orderPlansRepository.GetMultiple(x => x.DateOn.Date >= filter.Start.Date && x.DateOn.Date <= filter.End.Date);
+                var orderIdsFromOrderPlans = allOrdersPlans.Select(x => x.OrderId).Distinct();
+
+                var filteredOrdersWithInDateRange = await _ordersRepository.GetMultipleWithProjection<DTO_OrderSimplifiedModel>(x => 
                     // Date range filtering: record overlaps with filter range
                     ((x.StartDate != null || x.EndDate != null) &&
-                     ((x.StartDate != null && x.EndDate == null && x.StartDate.Value.Date >= filter.Start.Date && x.StartDate.Value.Date <= filter.End.Date) ||
-                      (x.StartDate == null && x.EndDate != null && x.EndDate.Value.Date >= filter.Start.Date && x.EndDate.Value.Date <= filter.End.Date) ||
-                      (x.StartDate != null && x.EndDate != null && x.StartDate.Value.Date <= filter.End.Date && x.EndDate.Value.Date >= filter.Start.Date)))
-                    && (x.Type_Id == null || x.Type_Id == 0 || validOrderTypeIdsForRC.Contains(x.Type_Id ?? 0))
-                    && (x.Status == null || x.Status == 0 || validOrderStatusIdsForRC.Contains(x.Status ?? 0)));
+                    ((x.StartDate != null && x.EndDate == null && x.StartDate.Value.Date >= filter.Start.Date && x.StartDate.Value.Date <= filter.End.Date) ||
+                    (x.StartDate == null && x.EndDate != null && x.EndDate.Value.Date >= filter.Start.Date && x.EndDate.Value.Date <= filter.End.Date) ||
+                    (x.StartDate != null && x.EndDate != null && x.StartDate.Value.Date <= filter.End.Date && x.EndDate.Value.Date >= filter.Start.Date))));
+
+                var filteredOrdersFromOrderPlan = await _ordersRepository.GetMultipleWithProjection<DTO_OrderSimplifiedModel>(x => orderIdsFromOrderPlans.Contains(x.Id));
+
+                // Combine and remove duplicates
+                var allOrderIds = filteredOrdersWithInDateRange.Select(x => x.Id)
+                    .Union(filteredOrdersFromOrderPlan.Select(x => x.Id))
+                    .Distinct();
+
+                var allOrders = await _ordersRepository.GetMultiple(x => allOrderIds.Contains(x.Id));
+
+                var filteredOrders = allOrders.Where(x => (x.Type_Id == null || x.Type_Id == 0 || validOrderTypeIdsForRC.Contains(x.Type_Id ?? 0))
+                                                        && (x.Status == null || x.Status == 0 || validOrderStatusIdsForRC.Contains(x.Status ?? 0)));
 
                 var allCustomerAddresses = await _customerAddressRepository.GetAll();
 
@@ -174,7 +187,6 @@ namespace Avalia.Urdal.API.Controllers
                     //
                     var orderIds = filteredOrders.Select(x => x.Id).ToList();
                     var allPlans = await _dBRepository.GetMultiple(x => orderIds.Contains(x.OrderId));
-                    var allPlannedDates = await _orderPlansRepository.GetMultiple(x => orderIds.Contains(x.OrderId) && x.DateOn.Date >= filter.Start.Date && x.DateOn.Date <= filter.End.Date);
 
                     //
                     var systemConfig = await systemConfigRepository.GetSingle(x => x.Id != 0);
@@ -230,7 +242,7 @@ namespace Avalia.Urdal.API.Controllers
                             var viewModels = new List<ResourcePlanningViewModel>();
                             if (order.OccurOnSpecificDays == true) // it occurs on selected dates
                             {
-                                viewModels = await constructForSelectedDayOccurance(order, employees, allPlannedDates, allPlans, allOrderTypes, allCustomerAddresses, orderCustomers, orderProjects, allOrderStatus);
+                                viewModels = await constructForSelectedDayOccurance(order, employees, allOrdersPlans, allPlans, allOrderTypes, allCustomerAddresses, orderCustomers, orderProjects, allOrderStatus);
                             }
                             else
                             {
