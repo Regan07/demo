@@ -246,6 +246,7 @@ namespace Avalia.Urdal.API.Services
 
                 decimal totalSum = 0;
                 decimal mva = 0;
+                decimal totalDB = 0;
 
                 List<InvoiceItem> invoiceItems = new List<InvoiceItem>();
                 var allUnits = await _unitsRepository.GetAll();
@@ -527,12 +528,30 @@ namespace Avalia.Urdal.API.Services
                         decimal vatVal = invoiceItem.Vat ?? 0;
                         totalSum = totalSum + sumExtVatValue;
                         mva = mva + (sumExtVatValue * vatVal / 100);
+                        decimal dgSum = invoiceItem.DB ?? 0;
+                        totalDB = totalDB + dgSum;
                     }
                 }
                 invoice.Type = totalSum >= 0 ? (isVipps ? Constants.INVOICE_TYPE_VIPPS_INVOICE : Constants.INVOICE_TYPE_INVOICE) : (isVipps ? Constants.INVOICE_TYPE_VIPPS_CREDITNOTE : Constants.INVOICE_TYPE_CREDITNOTE);//define whether it is an invoice or creditnote
 
-                decimal grandTotal = Math.Round(totalSum + mva, 0, MidpointRounding.AwayFromZero);
+                invoice.Total_Sum = totalSum;
+                decimal grandTotal = Math.Round(totalSum + mva, 2, MidpointRounding.AwayFromZero);
                 invoice.Grand_Total = grandTotal;
+                invoice.Rounding_Value = Math.Round((grandTotal - CommonHelper.Truncate(grandTotal, 0)), 2, MidpointRounding.AwayFromZero);
+
+                invoice.DG_Sum = Math.Round(totalDB, 2, MidpointRounding.AwayFromZero);
+                
+                // Calculate DG_Percentage - handle division by zero
+                if (invoice.Total_Sum != null && invoice.Total_Sum != 0)
+                {
+                    var dgPercentage = (invoice.DG_Sum ?? 0) * 100 / invoice.Total_Sum.Value;
+                    invoice.DG_Percentage = Math.Round(dgPercentage, 2, MidpointRounding.AwayFromZero);
+                }
+                else
+                {
+                    invoice.DG_Percentage = 0;
+                }
+
                 if (grandTotal == 0)
                 {
                     if(enabledIntegrations != null && (enabledIntegrations.Contains(Integrations.TRIPLETEX) || enabledIntegrations.Contains(Integrations.POWEROFFICE)))

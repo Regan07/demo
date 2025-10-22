@@ -531,4 +531,13 @@ namespace Avalia.Urdal.BLL.Models
     {
         public int? CustomersAcceptedCount { get; set; }
     }
+
+    public class SupplierInvoicePaginationRequest : PaginationRequest
+    {
+        public List<int> OrderIds { get; set; }
+        public List<int> ProjectIds { get; set; }
+        public int? IsImported { get; set; }
+        public bool? IsDeleted { get; set; }
+        public int? ClarificationStatus { get; set; }
+    }
 }

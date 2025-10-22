@@ -2544,6 +2544,19 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the OrderOverviewIntegrationReference table.
+    /// </summary>
+    [Table("OrderOverviewIntegrationReference", Schema = "dbo")]
+    public partial class OrderOverviewIntegrationReference
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int OrderOverviewId { get; set; }
+        public virtual string PowerOfficeId { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the UnitMatrix table.
     /// </summary>
     [Table("UnitMatrix", Schema = "dbo")]
@@ -5465,6 +5478,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? ShowInMainMenu { get; set; }
         public virtual bool? ShowInsideHseSubMenu { get; set; }
         public virtual int? WebMenu_Order_No { get; set; }
+        public virtual bool? ShowAsIframe { get; set; }
     }
 
     /// <summary>

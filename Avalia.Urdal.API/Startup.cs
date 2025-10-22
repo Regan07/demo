@@ -420,6 +420,7 @@ namespace Avalia.Urdal.API
             RecurringJob.AddOrUpdate<RecurringJobServices>("Send_Equipment_Inspection_Summary_On_Every_Month", x => x.SendEquipmentInspecitonSummary(), "0 0 * * *", lowQueueOptions); // daily at 12:00 AM
             
             RecurringJob.AddOrUpdate<RecurringJobServices>("Send_Equipment_Due_Date_Reminder_To_Customer", x => x.SendEquipmentDueDateReminderToCustomer(), "0 2 * * *", lowQueueOptions); // daily at 2:00 AM
+            RecurringJob.AddOrUpdate<RecurringJobServices>("Send_Daily_Reminder_To_Employee", x => x.SendDailyNotificationReminder(), "0 2 * * *", lowQueueOptions); // daily at 2:00 AM
 
             RecurringJob.AddOrUpdate<RecurringJobServices>("Upload_Visma_signed_pdf_to_dms", x => x.UploadVismaSignedDocumentsToDms(), "0 3 * * *", lowQueueOptions); // daily at 3:00 AM
 
