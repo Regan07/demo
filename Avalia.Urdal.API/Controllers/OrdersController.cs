@@ -2698,7 +2698,8 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     FileId = item.FilePath,
                     FileName = item.FileName,
-                    Position = item.Position ?? 0
+                    Position = item.Position ?? 0,
+                    Source = item.Storage_Types == 3 ? "image" : "document"
                 });
             }
             return moduleAttachments;
@@ -2724,7 +2725,7 @@ namespace Avalia.Urdal.API.Controllers
                             Module_Id = (int)ModuleIdConstants.ORDER,
                             Record_Id = request.RecordId,
                             Position = _position,
-                            Storage_Types = item.Source == "image" ? 3 : 0,//share point ,1 local,2 aws or etc
+                            Storage_Types = item.Source == "image" ? 3 : 0
                         });
                         attachments.Add(newObj);
                         _position = _position + 1;

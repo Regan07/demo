@@ -1245,6 +1245,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? VatCode { get; set; }
         public virtual int? SalesAccountId { get; set; }
         public virtual int? SaleAccountIdForHours { get; set; }
+        public virtual bool? ShowAdditionalVatOnInvoice { get; set; }
+        public virtual int? AdditionalVATCurrencyId { get; set; }
     }
 
     /// <summary>
@@ -1818,6 +1820,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IncludeDiscountInStralfors { get; set; }
         public virtual bool? HideDescriptionInEHF { get; set; }
         public virtual bool? SetWarehouseOrderStatusToDraftOnCreatingFromSaleOrder { get; set; }
+        public virtual bool? ShowSendSMSToAllPhoneField { get; set; }
     }
 
     /// <summary>
@@ -2538,6 +2541,19 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? EquipmentIdForPO { get; set; }
         public virtual int? DepartmentIdForPO { get; set; }
 
+    }
+
+    /// <summary>
+    /// A class which represents the OrderOverviewIntegrationReference table.
+    /// </summary>
+    [Table("OrderOverviewIntegrationReference", Schema = "dbo")]
+    public partial class OrderOverviewIntegrationReference
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int OrderOverviewId { get; set; }
+        public virtual string PowerOfficeId { get; set; }
     }
 
     /// <summary>
@@ -6564,6 +6580,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? CustomerWantServiceContract { get; set; }
         public virtual int? ServiceContractMonth { get; set; }
         public virtual int? PriceFromByCustomerId { get; set; }
+        public virtual string CustomComment { get; set; }
     }
 
     /// <summary>

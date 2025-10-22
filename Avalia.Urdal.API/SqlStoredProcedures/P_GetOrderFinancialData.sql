@@ -29,8 +29,9 @@ BEGIN
       ISNULL(U.Name, '') AS ProjectLeader,
       C.Name AS Customer,
       ISNULL(Final_raw_data.Name, '') AS Order_Name,
-      OS.Name AS Order_Status,
-	  OT.Name AS Order_Type,
+      OS.Status AS OrderStatus,
+      OS.Name AS OrderStatusName,
+	    OT.Name AS Order_Type,
       Final_raw_data.CurrentStatus,
       Final_raw_data.Cost_Hours AS Cost_Hours,
       Final_raw_data.Cost_Materials AS Cost_Materials,
@@ -164,7 +165,7 @@ BEGIN
      ) AS Final_raw_data
 
     LEFT JOIN
-     (SELECT Id, [Name] FROM OrderStatusList) AS OS
+     (SELECT Id, [Name], [Status] FROM OrderStatusList) AS OS
      ON OS.Id = Final_raw_data.Status
 	LEFT JOIN
      (SELECT Id, [Name] FROM OrderType) AS OT

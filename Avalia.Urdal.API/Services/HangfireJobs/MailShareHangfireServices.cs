@@ -1,29 +1,29 @@
-﻿using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.BLL.Models;
+﻿using AutoMapper;
+using Avalia.Urdal.API.Helpers;
+using Avalia.Urdal.API.Interfaces;
 using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
 using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL;
+using Avalia.Urdal.DAL.AdminModels;
+using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO;
 using Hangfire;
 using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
+using Shark.PdfConvert;
 using System;
 using System.Collections.Generic;
-using System.Threading.Tasks;
-using System.Linq;
-using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
-using Avalia.Urdal.API.Interfaces;
-using Avalia.Urdal.DAL.AdminModels;
+using System.Drawing;
+using System.Drawing.Imaging;
 using System.IO;
 using System.IO.Compression;
-using AutoMapper;
-using Shark.PdfConvert;
+using System.Linq;
 using System.Text;
-using Avalia.Urdal.DTO;
-using System.Drawing.Imaging;
-using System.Drawing;
 using System.Threading;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Services.HangfireJobs
 {
@@ -1100,7 +1100,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                         IAdminDBRepository<SharePointCredential> sharePointCredentialRepository = new AdminDBRepository<SharePointCredential>(_configuration);
                         MailServices mailServices = new MailServices(tenant, _configuration, _loggerManager, _connectionStringProvider, _backgroundActionsManager, _graphAPIConfiguration, systemUserRepository, sharePointCredentialRepository);
 
-                        await mailServices.SendMail(_smtpConfiguration, _smtpConfiguration.From, new List<string> { userObj.Email }, null, null, "Order confirmation", body, null);
+                        await mailServices.SendMail(_smtpConfiguration, _smtpConfiguration.From, new List<string> { userObj.Email }, null, null, "Order confirmation", body, null, false, (int)ModuleIdConstants.ORDER, orderId);
                     }
 
                     // notification should send only for download
@@ -1788,8 +1788,24 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 {
                     try
                     {
-                        var filePathAttachment = await downloadFile(dmsType, tenant, item.FileId, item.FileId, sharePointSetting, _sharePointSettingRepository, azureStorageServices);
-                        if (System.IO.File.Exists(filePathAttachment))
+                        var filePathAttachment = string.Empty;
+                        if (item.Source == "image")
+                        {
+                            if (item.FileId.StartsWith("https://"))
+                            {
+                                filePathAttachment = await CommonHelper.SaveImageFromUrl(item.FileId); // it should be azure blob url
+                            }
+                            else
+                            {
+                                //
+                            }
+                        }
+                        else
+                        {
+                            filePathAttachment = await downloadFile(dmsType, tenant, item.FileId, item.FileId, sharePointSetting, _sharePointSettingRepository, azureStorageServices);
+                        }
+                        // 
+                        if (!string.IsNullOrEmpty(filePathAttachment) && System.IO.File.Exists(filePathAttachment))
                         {
                             AttachmentModel spAttachment = new AttachmentModel() { OriginalFileName = Path.GetFileName(filePathAttachment), PhysicalPath = filePathAttachment };
                             attachments.Add(spAttachment);
@@ -1817,7 +1833,8 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 {
                     FileId = item.FilePath,
                     FileName = item.FileName,
-                    Position = item.Position ?? 0
+                    Position = item.Position ?? 0,
+                    Source = item.Storage_Types == 3 ? "image" : "document"
                 });
             }
             return attachments;
