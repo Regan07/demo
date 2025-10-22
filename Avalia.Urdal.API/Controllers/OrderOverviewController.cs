@@ -1460,6 +1460,72 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
+        [Route("create_manual_journal_entry/{orderId}")]
+        public async Task<ActionResult<bool>> CreateManualJournalEntry(
+            [FromServices] IDBProcedureRepository dBProcedureRepository,
+            [FromServices] IPowerOfficeServices powerOfficeServices,
+            [FromServices] IDBRepository<OrderOverviewIntegrationReference> integrationReferenceRepository,
+            int orderId,
+            [FromBody] List<int> orderLinesIds)
+        {
+            var orderObj = await _ordersRepository.GetById(orderId);
+            if (orderObj == null)
+            {
+                return NotFound("Order not found");
+            }
+
+            if(orderLinesIds == null || !orderLinesIds.Any())
+            {
+                return BadRequest("No order lines selected for journal entry");
+            }
+
+            // Check if PowerOffice integration is enabled for this tenant
+            var enabledIntegrations = await _syncForIntegrations.GetEnabledIntegrations();
+            if (enabledIntegrations == null || !enabledIntegrations.Contains(Integrations.POWEROFFICE))
+            {
+                return BadRequest("PowerOffice integration is not enabled for this tenant");
+            }
+
+            // Check if any of the selected order lines are already synced to PowerOffice
+            var alreadySyncedLines = await integrationReferenceRepository.GetMultiple(x => orderLinesIds.Contains(x.OrderOverviewId));
+            if (alreadySyncedLines != null && alreadySyncedLines.Any())
+            {
+                var syncedIds = string.Join(", ", alreadySyncedLines.Select(x => x.OrderOverviewId));
+                return BadRequest($"Some order lines are already synced to PowerOffice: {syncedIds}");
+            }
+
+            //call the newly created sp to get the order lines for manual journal
+            var parameters = new DynamicParameters();
+            parameters.Add("@order_id", orderObj.Id);
+            var orderLines = await dBProcedureRepository.GetOrderOverviewForERPSync(parameters);
+
+            // Filter orderLines by the provided orderLinesIds
+            if (orderLinesIds != null && orderLinesIds.Any())
+            {
+                orderLines = orderLines.Where(x => orderLinesIds.Contains(x.Id)).ToList();
+            }
+
+            // Check if we have any order lines to process
+            if (orderLines == null || !orderLines.Any())
+            {
+                return BadRequest("No order lines selected for journal entry");
+            }
+
+            var result = await powerOfficeServices.CreateManualJournalEntry(orderObj, orderLines);
+
+            //do stock reduction as we do during invoicing
+            // call reverse packinglist to put back the stock!
+            List<PackingListSaveModel> packedProducts = new List<PackingListSaveModel>();
+            foreach (var item in orderLines)
+            {
+                packedProducts.Add(new PackingListSaveModel() { OrderLineId = item.Id, Qty = item.Qty ?? 0, PackQty = item.Qty ?? 0 });
+            }
+            await _orderOverviewServices.SavePackingList(orderId, 0, packedProducts);
+
+            return Ok(result);
+        }
+
+        [HttpPost]
         [Route("generate_sale_report")]
         public async Task<IEnumerable<OrderOverviewSaleReportResult>> GetReports(OrderOverviewSaleReportShareModel request,
            [FromServices] IDBProcedureRepository dBProcedureRepository)

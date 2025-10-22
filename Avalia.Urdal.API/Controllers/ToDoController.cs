@@ -32,7 +32,6 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<ToDo> _toDoList;
         private readonly IDBRepository<ToDoStatusType> _toDoStatusRepo;
         private readonly IDBRepository<User> _userRepo;
-        private readonly IDBRepository<Notification> _notificationRepository;
         private readonly IAuthServices _authServices;
         private readonly IDocumentManagementServices _documentManagementServices;
         private readonly IModuleFolderServices _sharePointFolderServices;
@@ -46,7 +45,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<ToDo> toDoList,
             IDBRepository<ToDoStatusType> toDoStatusRepo,
             IDBRepository<User> userRepo,
-            IDBRepository<Notification> notificationRepository,
+
             IAuthServices authServices,
             IDocumentManagementServices documentManagementServices,
             IModuleFolderServices sharePointFolderServices,
@@ -60,7 +59,7 @@ namespace Avalia.Urdal.API.Controllers
             _toDoStatusRepo = toDoStatusRepo;
             _userRepo = userRepo;
             _authServices = authServices;
-            _notificationRepository = notificationRepository;
+            
             _documentManagementServices = documentManagementServices;
             _sharePointFolderServices = sharePointFolderServices;
             _smtpMailboxServices = smtpMailboxServices;
@@ -236,29 +235,9 @@ namespace Avalia.Urdal.API.Controllers
                 taskAssignee = await taksAssigneeRepository.Add(taskAssignee);
             }
 
-            // sync to sharepoint 
-            //13.09.2024 - this needs to be called only after .Add() since we need the Id for syncing
             newObj = await _sharePointFolderServices.SyncTodoFolder(newObj);
+
             newObj = await _toDoList.Update(newObj);
-
-            //if(newObj.AssignedTo != null)
-            //{
-            //    //notify assigned to
-            //    await digitoolHub.SendTaskAssignedNotification((int)newObj.AssignedTo);
-            //}
-
-            // add notification
-            //if (obj.AssignedTo != null && obj.AssignedTo > 0)
-            //{
-            //    if (obj.SendNotificationAtCreation == true)
-            //    {
-            //        await addNotification($"You are assigned to task '{obj.Title}'", obj.Id, obj.AssignedTo ?? 0);
-            //        await sendNotificationMail(newObj, obj.AssignedTo ?? 0, "task_created_new");
-            //    }
-
-            //    var dbName = _authServices.GetDbName();
-            //    await notificationHangfireServices.CreateJobForTodoReminder(dbName, obj.Id);
-            //}
 
             await _outlookServices.SyncTaskAsOutlookEvent(newObj);
 
@@ -294,7 +273,7 @@ namespace Avalia.Urdal.API.Controllers
                     var taskStatusObj = await _toDoStatusRepo.GetById(obj.TaskStatusId ?? 0);
                     if (taskStatusObj != null && taskStatusObj.IsClosed == true)
                     {
-                        await sendNotificationMail(newObj, obj.CreatedBy ?? 0, "task_status_closed");
+                        await sendTaskClosedNotificationMail(newObj, obj.CreatedBy ?? 0);
                     }
                 }
                 
@@ -303,12 +282,13 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     await _documentManagementServices.RenameFolder(newObj.SharePoint_Id, newObj.AzureSharePath, oldTitle, newObj.Title);
                 }
-                // if due date chanegd
-                if ((oldObj.DueDate != newObjClone.DueDate))
-                {
-                    var dbName = _authServices.GetDbName();
-                    await notificationHangfireServices.CreateJobForTodoReminder(dbName, obj.Id);
-                }
+                
+                //// if due date chanegd
+                //if ((oldObj.DueDate != newObjClone.DueDate))
+                //{
+                //    var dbName = _authServices.GetDbName();
+                //    await notificationHangfireServices.CreateJobForTodoReminder(dbName, obj.Id);
+                //}
 
                 await _outlookServices.SyncTaskAsOutlookEvent(newObj);
 
@@ -363,7 +343,7 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
-        private async Task sendNotificationMail(ToDo obj, int UserId, string action)
+        private async Task sendTaskClosedNotificationMail(ToDo obj, int UserId)
         {
             // send mail to assigned user
             if (UserId > 0)
@@ -375,7 +355,7 @@ namespace Avalia.Urdal.API.Controllers
 
                     MailContentGetModel mailContentGetModel = new MailContentGetModel();
                     mailContentGetModel.RecordId = obj.Id;
-                    mailContentGetModel.Action = action;
+                    mailContentGetModel.Action = "task_status_closed";
                     mailContentGetModel.Module = (int)ModuleIdConstants.TASK;
 
                     var from = _smtpConfiguration.From;
@@ -389,7 +369,7 @@ namespace Avalia.Urdal.API.Controllers
                     var subject = await _defaultMailContentServices.GetMailSubjectContent(mailContentGetModel);
                     var body = await _defaultMailContentServices.GetBodyContent(mailContentGetModel);
 
-                    var mailId = await _mailServices.SendMail(_smtpConfiguration, from, new List<string>() { userObj.Email }, null, null, subject, body, null, true);
+                    var mailId = await _mailServices.SendMail(_smtpConfiguration, from, new List<string>() { userObj.Email }, null, null, subject, body, null, true, (int)ModuleIdConstants.TASK, obj.Id);
 
                     //log the mail sent history
                     await _mailHistoryTrackingServices.LogTracking((int)ModuleIdConstants.TASK, obj.Id, from, new List<string>() { userObj.Email }, null, null, subject, body, mailId, 0);

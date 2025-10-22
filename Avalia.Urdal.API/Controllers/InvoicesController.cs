@@ -235,7 +235,7 @@ namespace Avalia.Urdal.API.Controllers
                     FilePath = item.FileId, // sharepoint - sharepoit id, azure - file path
                     Invoice_Id = Invoice_Id,
                     Position = _position,
-                    Storage_Types = item.Source == "image" ? 3 : 0,//share point ,1 local,2 aws or etc, 3 image module
+                    Storage_Types = item.Source == "image" ? 3 : 0
                 });
                 _position = _position + 1;
             }
@@ -709,7 +709,8 @@ namespace Avalia.Urdal.API.Controllers
             ReportInvoiceReverse filter)
         {
             var results = await FilterInvoiceReserveForReport(filter);
-            return Path.GetFileName(await _invoiceServices.GenerateExcelReserveReport(results));
+            var filePath = await _invoiceServices.GenerateExcelReserveReport(results);
+            return Path.GetFileName(filePath);
         }
 
         private async Task<IEnumerable<InvoiceReserveModel>> FilterInvoiceReserveForReport(ReportInvoiceReverse request)

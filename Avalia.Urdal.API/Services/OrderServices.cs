@@ -2504,6 +2504,19 @@ namespace Avalia.Urdal.API.Services
                     existingObj.Created_On = DateTime.Now;
                     existingObj.Updated_By = userId;
                     existingObj.Updated_On = DateTime.Now;
+
+                    // Set PriceFromByCustomerId based on customer hierarchy
+                    // If InvoiceTo is set and different from customer, use InvoiceTo for pricing
+                    // Otherwise use the main customer
+                    if (existingObj.InvoiceTo > 0 && existingObj.InvoiceTo != existingObj.CustomerId)
+                    {
+                        existingObj.PriceFromByCustomerId = existingObj.InvoiceTo;
+                    }
+                    else if (existingObj.CustomerId > 0)
+                    {
+                        existingObj.PriceFromByCustomerId = existingObj.CustomerId;
+                    }
+
                     var newOrder = await _ordersRepository.Add(existingObj, dontTriggerBackgroundActions);
                     orderIds.Add(newOrder.Id);
 
@@ -2522,38 +2535,9 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
-            await Hangfire_InsertChangeLogAndRunProcedureToUpdateOrderPaginationView(orderIds);
+            await _orderOverviewServices.Hangfire_InsertChangeLogAndRunProcedureToUpdateOrderPaginationView(orderIds);
         }
 
-
-        public async Task Hangfire_InsertChangeLogAndRunProcedureToUpdateOrderPaginationView(List<int> orderIds)
-        {
-            if (orderIds == null || orderIds.Count == 0)
-            {
-                var allEqs = await _ordersRepository.GetAllWithProjection<DTO_OrderSimplifiedModel>();
-                if (allEqs != null)
-                {
-                    orderIds = allEqs.Select(x => x.Id).ToList();
-                }
-            }
-
-            if (orderIds != null && orderIds.Any())
-            {
-                foreach (var orderId in orderIds)
-                {
-                    ChangeLog changeLog = new ChangeLog();
-                    changeLog.PrimaryKeyValue = orderId;
-                    changeLog.TableName = "Order";
-                    changeLog.OperationType = 'U';
-                    changeLog.ChangeTimestamp = DateTime.Now;
-                    changeLog.Processed = false;
-                    changeLog.Purpose = "order_pagination";
-                    await _changeLogRepository.Add(changeLog);
-                }
-
-                await _dBProcedureRepository.UpdateOrderPaginationView();
-            }
-        }
 
         public async Task<List<Order>> extractValuesFromXlsx(string filePath)
         {
@@ -3441,8 +3425,8 @@ namespace Avalia.Urdal.API.Services
             // sync order in outlook calendar
             await _outlookServices.SyncOrderAsOutlookEvent(newObj);
 
-            var dbName = _authServices.GetDbName();
-            await _notificationHangfireServices.CreateJobForBankGuaranteeReminder(dbName, newObj.Id);
+            //var dbName = _authServices.GetDbName();
+            //await _notificationHangfireServices.CreateJobForBankGuaranteeReminder(dbName, newObj.Id);
 
             await Task.Run(() => SendOrderNotificationFromSmsSetting(newObj, Constants.SMS_SETTING_NOTIFY_AT_ORDER_CREATION));
 
@@ -4557,6 +4541,19 @@ namespace Avalia.Urdal.API.Services
                 Order newOrder = null;
                 if (destOrder == null)
                 {
+                    // Ensure PriceFromByCustomerId is set correctly when copying
+                    if (item.PriceFromByCustomerId == null || item.PriceFromByCustomerId == 0)
+                    {
+                        if (item.InvoiceTo > 0 && item.InvoiceTo != item.CustomerId)
+                        {
+                            item.PriceFromByCustomerId = item.InvoiceTo;
+                        }
+                        else if (item.CustomerId > 0)
+                        {
+                            item.PriceFromByCustomerId = item.CustomerId;
+                        }
+                    }
+
                     newOrder = await _ordersRepository.Add(item);
 
                     await AddHistory(newOrder, $"Copied from order {currentOrder.Number}");
@@ -4660,8 +4657,8 @@ namespace Avalia.Urdal.API.Services
                     await CloneEarningAndDiscountsFromAnotherOrder(newOrder.Id, currentOrder.Id);
                     await CloneFixedPricingFromAnotherOrder(newOrder.Id, currentOrder.Id);
 
-                    var dbName = _authServices.GetDbName();
-                    await _notificationHangfireServices.CreateJobForBankGuaranteeReminder(dbName, newOrder.Id);
+                    //var dbName = _authServices.GetDbName();
+                    //await _notificationHangfireServices.CreateJobForBankGuaranteeReminder(dbName, newOrder.Id);
 
                     await SendOrderNotificationFromSmsSetting(newOrder, Constants.SMS_SETTING_NOTIFY_AT_ORDER_CREATION);
 
@@ -5531,8 +5528,8 @@ namespace Avalia.Urdal.API.Services
                             await _orderOverviewServices.AddProductsToOrderFromEquipment(equipment.Id, newObj.Id, allProducts.ToList(), userId);
                         }
 
-                        var dbName = _authServices.GetDbName();
-                        await _notificationHangfireServices.CreateJobForBankGuaranteeReminder(dbName, newObj.Id);
+                        //var dbName = _authServices.GetDbName();
+                        //await _notificationHangfireServices.CreateJobForBankGuaranteeReminder(dbName, newObj.Id);
 
                         //add history
                         await AddHistory(newObj, "Created from equipment");
@@ -5886,8 +5883,8 @@ namespace Avalia.Urdal.API.Services
                                 await _inspectionServices.CreateInspectionsFromEquipment(payload);
                             }
 
-                            var dbName = _authServices.GetDbName();
-                            await _notificationHangfireServices.CreateJobForBankGuaranteeReminder(dbName, newObj.Id);
+                            //var dbName = _authServices.GetDbName();
+                            //await _notificationHangfireServices.CreateJobForBankGuaranteeReminder(dbName, newObj.Id);
 
                             //add history
                             await AddHistory(newObj, "Created from equipment");
