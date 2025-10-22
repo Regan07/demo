@@ -35,5 +35,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<ProductionOrder> SyncProductionOrder(ProductionOrder obj);
 
         Task UpdateRelatedInspectionAndDocumentsPaths(int equipmentId);
+        Task UpdateRelatedProductInvoiceAttachmentPaths(int productId);
     }
 }

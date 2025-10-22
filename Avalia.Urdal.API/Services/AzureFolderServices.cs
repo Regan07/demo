@@ -42,6 +42,8 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<InspectionHistory> _inspectionHistoryRepository;
         private readonly IDBRepository<EnabledIntegration> _enabledIntegrationsRepository;
         private readonly IDBRepository<ServiceContract> _serviceContractRepository;
+        private readonly IDBRepository<ProductInvoiceAttachment> _productInvoiceAttachmentRepository;
+        private readonly IDBRepository<ProductOfferAttachment> _productOfferAttachmentRepository;
         private readonly IMapper _mapper;
 
         public AzureFolderServices(
@@ -68,6 +70,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<InspectionHistory> inspectionHistoryRepository,
             IDBRepository<EnabledIntegration> enabledIntegrationsRepository,
             IDBRepository<ServiceContract> serviceContractRepository,
+            IDBRepository<ProductInvoiceAttachment> productInvoiceAttachmentRepository,
+            IDBRepository<ProductOfferAttachment> productOfferAttachmentRepository,
             IMapper mapper
             )
         {
@@ -95,6 +99,8 @@ namespace Avalia.Urdal.API.Services
             _inspectionHistoryRepository = inspectionHistoryRepository;
             _enabledIntegrationsRepository = enabledIntegrationsRepository;
             _serviceContractRepository = serviceContractRepository;
+            _productInvoiceAttachmentRepository = productInvoiceAttachmentRepository;
+            _productOfferAttachmentRepository = productOfferAttachmentRepository;
             _mapper = mapper;
         }
 
@@ -234,8 +240,14 @@ namespace Avalia.Urdal.API.Services
                         var obj = await _productsRepository.GetById(recordId);
                         if (obj != null)
                         {
+                            string oldPath = obj.AzureSharePath;
                             obj = await SyncProductFolder(obj);
                             await _productsRepository.Update(obj);
+                            // Update related ProductInvoiceAttachment paths if product folder changed
+                            if (!string.IsNullOrEmpty(oldPath) && !string.IsNullOrEmpty(obj.AzureSharePath) && oldPath != obj.AzureSharePath)
+                            {
+                                await UpdateRelatedProductInvoiceAttachmentPaths(obj.Id);
+                            }
                             folderId = obj.AzureSharePath;
                         }
                     }
@@ -703,8 +715,96 @@ namespace Avalia.Urdal.API.Services
             }
             catch (Exception)
             {
-                // Log the error but don't fail the equipment sync process
-                // You might want to inject ILogger here and log the exception
+
+            }
+        }
+
+        /// <summary>
+        /// Updates all ProductInvoiceAttachment and ProductOfferAttachment paths for a given product when product folder changes
+        /// </summary>
+        /// <param name="productId">The ID of the product whose attachments need to be updated</param>
+        public async Task UpdateRelatedProductInvoiceAttachmentPaths(int productId)
+        {
+            try
+            {
+                var productObj = await _productsRepository.GetById(productId);
+                if (productObj == null || string.IsNullOrEmpty(productObj.AzureSharePath)) 
+                    return;
+
+                // Ensure the product path doesn't have a trailing slash
+                string productPath = productObj.AzureSharePath.TrimEnd('/');
+
+                // Get all ProductInvoiceAttachments for this product that have FileStorageReference
+                var productInvoiceAttachments = await _productInvoiceAttachmentRepository.GetMultiple(x => x.ProductId == productId && !string.IsNullOrEmpty(x.FileStorageReference));
+
+                if (productInvoiceAttachments != null && productInvoiceAttachments.Any())
+                {
+                    foreach (var attachment in productInvoiceAttachments)
+                    {
+                        try
+                        {
+                            // Parse the old path to extract the filename
+                            // Expected format: 'Produkter/1129-Azure product1/labels_10183.pdf'
+                            string oldPath = attachment.FileStorageReference;
+                            if (!string.IsNullOrEmpty(oldPath) && !string.IsNullOrEmpty(Path.GetFileName(oldPath)))
+                            {
+                                // Get the filename from the path
+                                string fileName = Path.GetFileName(oldPath);
+                                // Build the new path using current product folder path
+                                string newPath = $"{productPath}/{fileName}";
+                                // Only update if the path has actually changed
+                                if (oldPath != newPath)
+                                {
+                                    // Update the attachment with the new path
+                                    attachment.FileStorageReference = newPath;
+                                    await _productInvoiceAttachmentRepository.Update(attachment);
+                                }
+                            }
+                        }
+                        catch (Exception)
+                        {
+                            // Continue processing other attachments even if one fails
+                            continue;
+                        }
+                    }
+                }
+
+                // Get all ProductOfferAttachments for this product that have FileStorageReference
+                var productOfferAttachments = await _productOfferAttachmentRepository.GetMultiple(x => x.ProductId == productId && !string.IsNullOrEmpty(x.FileStorageReference));
+
+                if (productOfferAttachments != null && productOfferAttachments.Any())
+                {
+                    foreach (var attachment in productOfferAttachments)
+                    {
+                        try
+                        {
+                            // Parse the old path to extract the filename
+                            string oldPath = attachment.FileStorageReference;
+                            if (!string.IsNullOrEmpty(oldPath) && !string.IsNullOrEmpty(Path.GetFileName(oldPath)))
+                            {
+                                // Get the filename from the path
+                                string fileName = Path.GetFileName(oldPath);
+                                // Build the new path using current product folder path
+                                string newPath = $"{productPath}/{fileName}";
+                                // Only update if the path has actually changed
+                                if (oldPath != newPath)
+                                {
+                                    // Update the attachment with the new path
+                                    attachment.FileStorageReference = newPath;
+                                    await _productOfferAttachmentRepository.Update(attachment);
+                                }
+                            }
+                        }
+                        catch (Exception)
+                        {
+                            // Continue processing other attachments even if one fails
+                            continue;
+                        }
+                    }
+                }
+            }
+            catch (Exception)
+            {
                 // For now, we'll just continue without failing the operation
             }
         }
