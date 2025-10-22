@@ -187,20 +187,53 @@ namespace Avalia.Urdal.API.Controllers
 
         private async Task<List<ModuleReceordAndRecepients>> readRecepients(int moduleId, List<int> recordIds)
         {
+            bool isSingleRecordSelection = recordIds != null && recordIds.Count == 1;
+            
             var recepients = new List<ModuleReceordAndRecepients>();
             if (moduleId == (int)ModuleIdConstants.CUSTOMER)
             {
                 var records = await _customerRepository.GetMultiple(x => recordIds.Contains(x.Id));
+                var allContacts = await _contactRepository.GetMultiple(x => recordIds.Contains(x.Customer_Id));
                 foreach(var record in records)
                 {
                     var recpient = new ModuleReceordAndRecepients()
                     {
                         RecordId = record.Id,
-                        Emails = new List<string>()
+                        Emails = new List<string>(),
+                        EmailsV2 = new List<GlobalNameAndEmailModel>()
                     };
+
                     if (!string.IsNullOrEmpty(record.Email))
                     {
+                        recpient.EmailsV2.Add(new GlobalNameAndEmailModel()
+                        {
+                            Name = record.Name,
+                            Email = record.Email,
+                            IsMain = true
+                        });
                         recpient.Emails.Add(record.Email);
+                    }
+
+                    if (isSingleRecordSelection)
+                    {
+                        var contacts = allContacts.Where(x => x.Customer_Id == record.Id);
+                        if (contacts != null && contacts.Any())
+                        {
+                            foreach (var contact in contacts)
+                            {
+                                if (!string.IsNullOrEmpty(contact.Email))
+                                {
+                                    var nameProps = new List<string>() { contact.FirstName, contact.LastName }
+                                                                    .Where(x => !string.IsNullOrEmpty(x));
+                                    recpient.EmailsV2.Add(new GlobalNameAndEmailModel()
+                                    {
+                                        Name = string.Join(" ", nameProps),
+                                        Email = record.Email,
+                                        IsMain = false
+                                    });
+                                }
+                            }
+                        }
                     }
 
                     recepients.Add(recpient);
@@ -218,6 +251,15 @@ namespace Avalia.Urdal.API.Controllers
                     };
                     if (!string.IsNullOrEmpty(record.Email))
                     {
+                        var nameProps = new List<string>() { record.FirstName, record.LastName }
+                                                        .Where(x => !string.IsNullOrEmpty(x));
+                        recpient.EmailsV2.Add(new GlobalNameAndEmailModel()
+                        {
+                            Name = string.Join(" ", nameProps),
+                            Email = record.Email,
+                            IsMain = true
+                        });
+
                         recpient.Emails.Add(record.Email);
                     }
 

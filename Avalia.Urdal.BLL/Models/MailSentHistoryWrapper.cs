@@ -19,6 +19,7 @@ namespace Avalia.Urdal.BLL.Models
         public int RecordId { get; set; }
         public List<string> Emails { get; set;}
         public List<GlobalPhoneNumberModel> PhoneNumbers { get; set; }
+        public List<GlobalNameAndEmailModel> EmailsV2 { get; set; }
     }
 
 }
