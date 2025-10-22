@@ -5,7 +5,7 @@
 UPDATE epv
 SET Model_Name = CASE 
     WHEN epv.Fabricate_Id IS NULL OR epv.Fabricate_Id = 0 THEN em.Name
-    WHEN em.Fabricate_Id = epv.Fabricate_Id THEN em.Name
+    WHEN em.FabricateId = epv.Fabricate_Id THEN em.Name
     ELSE NULL
 END
 FROM EquipmentPaginationView epv

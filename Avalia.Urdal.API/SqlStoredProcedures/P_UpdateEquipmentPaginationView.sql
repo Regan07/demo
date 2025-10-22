@@ -163,7 +163,7 @@ BEGIN
         JOIN @UpdateChanges cl ON Equipment.Id = cl.PrimaryKeyValue
         -- LEFT JOIN EquipmentStatusList ON EquipmentStatusList.Id = (CASE WHEN @order_id = 0 THEN 0 ELSE (Select TOP(1) OrderEquipment.StatusId FROM OrderEquipment Where OrderEquipment.Order_Id = @order_id AND OrderEquipment.Equipment_Id = Equipment.Id) END)
 		LEFT JOIN EquipmentFabricate ON Equipment.Fabricate_Id = EquipmentFabricate.Id
-		LEFT JOIN EquipmentModel ON Equipment.Model_Id = EquipmentModel.Id AND (Equipment.Fabricate_Id IS NULL OR Equipment.Fabricate_Id = 0 OR EquipmentModel.Fabricate_Id = Equipment.Fabricate_Id)
+		LEFT JOIN EquipmentModel ON Equipment.Model_Id = EquipmentModel.Id AND (Equipment.Fabricate_Id IS NULL OR Equipment.Fabricate_Id = 0 OR EquipmentModel.FabricateId = Equipment.Fabricate_Id)
 		LEFT JOIN Customer ON Equipment.Customer_Id = Customer.Id
 		LEFT JOIN CustomerPriority ON Customer.Priority = CustomerPriority.Id
 		LEFT JOIN Building ON Equipment.Building_Id = Building.Id
