@@ -5,10 +5,11 @@ using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Services.HangfireJobs.Interfaces
 {
-    public interface IInspectionRecurringHangfireServices
+    public interface IDailyNotificationRecurringHangfireServices
     {
         Task SendInspecitonSummary();
 
         Task SendInspecitonDueDateNotificationToCustomer();
+        Task SendDailyNotificationReminder();
     }
 }

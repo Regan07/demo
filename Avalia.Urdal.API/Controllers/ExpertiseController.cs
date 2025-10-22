@@ -207,7 +207,7 @@ namespace Avalia.Urdal.API.Controllers
 
             var dbName = authServices.GetDbName();
 
-            await notificationHangfireServices.CreateJobToExpertiseExpiredReminder(dbName, obj.Id);
+            // await notificationHangfireServices.CreateJobToExpertiseExpiredReminder(dbName, obj.Id);
 
             return newObj;
         }
@@ -234,12 +234,12 @@ namespace Avalia.Urdal.API.Controllers
 
                 var newObjClone = CommonHelper.Clone(newObj);
 
-                if ((oldObjClone.Notification != newObjClone.Notification))
-                {
-                    var dbName = authServices.GetDbName();
+                //if ((oldObjClone.Notification != newObjClone.Notification))
+                //{
+                //    var dbName = authServices.GetDbName();
 
-                    await notificationHangfireServices.CreateJobToExpertiseExpiredReminder(dbName, obj.Id);
-                }
+                //    await notificationHangfireServices.CreateJobToExpertiseExpiredReminder(dbName, obj.Id);
+                //}
 
                 return newObj;
             }
