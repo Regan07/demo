@@ -38,6 +38,13 @@ namespace Avalia.Urdal.BLL.Models
         public string PhoneNumber { get; set; }
     }
 
+    public class GlobalNameAndEmailModel
+    {
+        public string Name { get; set; }
+        public string Email { get; set; }
+        public bool? IsMain { get; set; }
+    }
+
     public class CustomerPhoneNumber : GlobalPhoneNumberModel
     {
         public string Name { get; set; }
