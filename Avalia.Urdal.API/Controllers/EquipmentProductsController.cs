@@ -86,8 +86,16 @@ namespace Avalia.Urdal.API.Controllers
             var product = await _productManipulations.GetById(obj.ProductId);
             if (product != null)
             {
-                obj.ProductName = product.Name;
-                obj.ProductNumber = product.Number;
+                // if ProductNumber is null from obj, fetch from product
+                if (string.IsNullOrEmpty(obj.ProductNumber))
+                {
+                    obj.ProductNumber = product.Number;
+                }
+                // if ProductName is null from obj, fetch from product
+                if (string.IsNullOrEmpty(obj.ProductName))
+                {
+                    obj.ProductName = product.Name;
+                }
             }
             var newObj = await _commonManipulations.Add(obj);
 
