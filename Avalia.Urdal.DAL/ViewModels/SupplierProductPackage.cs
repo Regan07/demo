@@ -46,6 +46,8 @@ namespace Avalia.Urdal.DAL.ViewModels
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? SupplierOrderCurrencyExchangeRate { get; set; }
+        public string Supplier_AlternativeProductNumber_1 { get; set; }
+        public string Supplier_AlternativeProductNumber_2 { get; set; }
         // public List<UnitMatrix> UnitMatrixes { get; set; }
     }
 }
