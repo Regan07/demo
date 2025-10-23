@@ -1001,7 +1001,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? SendMailNotification { get; set; }
         public virtual bool? EquipmentSaveAsPrivateView { get; set; }
         public virtual string? ImageUrl { get; set; }
-
+        public virtual string Position { get; set; }
 
     }
 
