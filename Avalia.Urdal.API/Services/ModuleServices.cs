@@ -619,6 +619,23 @@ namespace Avalia.Urdal.API.Services
                             moduleFieldValues["building_zip"] = buildingZip;
                             moduleFieldValues["building_city"] = buildingCity;
 
+                            // user
+                            string createdByName = string.Empty;
+                            if (obj.Created_By > 0)
+                            {
+                                var createdByObj = await _userRepository.GetById(obj.Created_By ?? 0);
+                                if (createdByObj != null)
+                                {
+                                    if (!string.IsNullOrEmpty(createdByObj.Name)) createdByName = createdByObj.Name;
+                                }
+                            }
+                            moduleFieldValues["CreatedByName"] = createdByName;
+
+                            // Notification url
+                            string webUrl = _configuration["WebUrl"];
+                            string notificationUrl = $"{webUrl}orders/{obj.Id}/detail";
+                            moduleFieldValues["NotificationUrl"] = notificationUrl;
+
                         }
                     }
                     break;
