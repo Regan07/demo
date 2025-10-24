@@ -17,5 +17,12 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions.Interfaces
         Task OrderPaginate_InsertChangeLogAndTriggerUpdateProcedure(int recordId, string tableName, char dbOperationType, string connectionStringId, string dbName);
 
         Task OrderPaginate_BatchInsertAndUpdate(List<(int recordId, string tableName, char operationType)> changes, string connectionStringId, string dbName);
+
+        // New self-rescheduling approach methods
+        Task InsertOrderPaginationChangelog(int recordId, string tableName, char dbOperationType, string connectionStringId, string dbName);
+
+        Task ProcessOrderPaginationChangelogs(string connectionStringId, string dbName);
+
+        Task<long> GetPendingChangeLogCount(string connectionStringId, string dbName);
     }
 }

@@ -3,6 +3,7 @@ using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
+using Hangfire;
 using Microsoft.Extensions.Configuration;
 using Microsoft.VisualBasic;
 using Newtonsoft.Json.Linq;
@@ -301,10 +302,9 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
                         int record = GetIntPropertyValue(obj, "Id");
                         if (record != 0)
                         {
-                            new Hangfire.BackgroundJobClient().Create(
-                                Hangfire.Common.Job.FromExpression(() => customerDBActionsServices.CustomerPaginate_InsertChangeLogAndTriggerUpdateProcedure(record, typeof(T).Name, dbOperationType, connectionStringId, dbName)),
-                                new Hangfire.States.EnqueuedState("critical")
-                            );
+                            // New self-rescheduling approach: Insert changelog and schedule processor
+                            customerDBActionsServices.InsertCustomerPaginationChangelog(record, typeof(T).Name, dbOperationType, connectionStringId, dbName).Wait();
+                            EnsureCustomerPaginationProcessorScheduled(dbName, connectionStringId).Wait();
                         }
                     }
                     break;
@@ -347,7 +347,9 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
                         int record = GetIntPropertyValue(obj, "Id");
                         if (record != 0)
                         {
-                            QueueOrderPaginationUpdateSafe(dbName, connectionStringId, record, typeof(T).Name, dbOperationType, orderDBActionsServices).Wait();
+                            // New self-rescheduling approach: Insert changelog and schedule processor
+                            orderDBActionsServices.InsertOrderPaginationChangelog(record, typeof(T).Name, dbOperationType, connectionStringId, dbName).Wait();
+                            EnsureOrderPaginationProcessorScheduled(dbName, connectionStringId).Wait();
                         }
                     }
                     break;
@@ -356,237 +358,133 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
             }
         }
 
-        private async Task QueueOrderPaginationUpdateSafe(
-            string dbName,
-            string connectionStringId,
-            int recordId,
-            string tableName,
-            char dbOperationType,
-            OrderDBActionsServices orderDBActionsServices)
-        {
-            bool useBatching = true; // Feature flag - can be toggled if issues arise
-            
-            try
-            {
-                IDatabase cache = _redisConnectionManager.GetDatabase();
-                
-                if (useBatching)
-                {
-                    // Try batch processing first
-                    await TryQueueOrderPaginationBatch(cache, dbName, connectionStringId, recordId, tableName, dbOperationType);
-                }
-                else
-                {
-                    // Fallback to immediate processing if batching is disabled
-                    throw new Exception("Batching disabled, use fallback");
-                }
-            }
-            catch (Exception ex)
-            {
-                // CRITICAL: If batching fails for ANY reason (Redis down, timeout, etc.),
-                // fall back to immediate processing to ensure data consistency
-                
-                // Log the error but don't let it stop processing
-                Console.WriteLine($"Batching failed for OrderPagination (RecordId: {recordId}, Table: {tableName}): {ex.Message}. Falling back to immediate processing.");
-                
-                // Execute immediately as fallback - GUARANTEED to work
-                new Hangfire.BackgroundJobClient().Create(
-                    Hangfire.Common.Job.FromExpression(() => orderDBActionsServices.OrderPaginate_InsertChangeLogAndTriggerUpdateProcedure(recordId, tableName, dbOperationType, connectionStringId, dbName)),
-                    new Hangfire.States.EnqueuedState("critical")
-                );
-            }
-        }
-
-        private async Task TryQueueOrderPaginationBatch(
-            IDatabase cache,
-            string dbName,
-            string connectionStringId,
-            int recordId,
-            string tableName,
-            char dbOperationType)
-        {
-            // Create unique key for this specific change
-            string changeKey = $"OrderPaginate_Change_{recordId}_{tableName}_{dbOperationType}";
-            changeKey = constructKeyName(dbName, changeKey);
-            
-            // Check if this exact change was already queued recently
-            var alreadyQueued = await cache.KeyExistsAsync(changeKey);
-            if (alreadyQueued)
-            {
-                return; // Skip duplicate - already in batch
-            }
-            
-            // Mark this change as queued (short expiration allows retry if batch fails)
-            await cache.StringSetAsync(changeKey, "queued", TimeSpan.FromSeconds(3));
-            
-            // Add to batch list
-            string batchListKey = "OrderPaginate_PendingChanges";
-            batchListKey = constructKeyName(dbName, batchListKey);
-            
-            string changeEntry = $"{recordId}|{tableName}|{dbOperationType}";
-            await cache.ListRightPushAsync(batchListKey, changeEntry);
-            
-            // Keep the batch list alive for 60 seconds (ensures data won't be lost even if job is delayed)
-            await cache.KeyExpireAsync(batchListKey, TimeSpan.FromSeconds(60));
-            
-            // Check if batch job is scheduled
-            string batchLockKey = "OrderPaginate_BatchLock";
-            batchLockKey = constructKeyName(dbName, batchLockKey);
-            
-            // Use Redis transaction to atomically check and set lock (prevents race conditions)
-            var transaction = cache.CreateTransaction();
-            transaction.AddCondition(Condition.KeyNotExists(batchLockKey));
-            var lockSetTask = transaction.StringSetAsync(batchLockKey, "scheduled", TimeSpan.FromSeconds(5));
-            
-            bool lockAcquired = await transaction.ExecuteAsync();
-            
-            if (lockAcquired)
-            {
-                // We successfully acquired the lock - schedule the batch job
-                var jobId = Hangfire.BackgroundJob.Schedule(
-                    () => ProcessOrderPaginationBatchSafe(dbName, connectionStringId, batchListKey, batchLockKey),
-                    TimeSpan.FromSeconds(1.5)
-                );
-                
-                // Store job ID with metadata for tracking
-                string jobIdKey = "OrderPaginate_CurrentJobId";
-                jobIdKey = constructKeyName(dbName, jobIdKey);
-                string jobMetadata = $"{jobId}|{DateTime.UtcNow.Ticks}";
-                await cache.StringSetAsync(jobIdKey, jobMetadata, TimeSpan.FromSeconds(10));
-                
-                // Schedule a "watchdog" job to verify execution
-                Hangfire.BackgroundJob.Schedule(
-                    () => VerifyOrderPaginationBatchCompleted(dbName, connectionStringId, batchListKey, batchLockKey, jobId),
-                    TimeSpan.FromSeconds(10) // Check 10 seconds later
-                );
-            }
-            // If lock was NOT acquired, our change is already in the list and will be processed
-        }
-
-        public async Task ProcessOrderPaginationBatchSafe(string dbName, string connectionStringId, string batchListKey, string batchLockKey)
+        /// <summary>
+        /// Ensures a background processor is scheduled for OrderPagination changelog processing.
+        /// Uses Redis lock to ensure only ONE job is scheduled per tenant at a time.
+        /// Self-rescheduling pattern: job chains to next job if more work exists.
+        /// </summary>
+        public async Task EnsureOrderPaginationProcessorScheduled(string dbName, string connectionStringId)
         {
             IDatabase cache = _redisConnectionManager.GetDatabase();
+            string processingKey = $"OrderPagination_Processing";
+            processingKey = constructKeyName(dbName, processingKey);
             
-            List<(int recordId, string tableName, char operationType)> changesList = new List<(int, string, char)>();
+            // Try to acquire lock (atomic operation - only ONE caller succeeds)
+            bool lockAcquired = await cache.StringSetAsync(
+                processingKey, 
+                "1", 
+                TimeSpan.FromSeconds(12), // 2s delay + 10s processing buffer
+                When.NotExists
+            );
+            
+            if (!lockAcquired)
+            {
+                // Job already scheduled/running for this tenant
+                return;
+            }
+            
+            // We acquired the lock - enqueue ONE job
+            Hangfire.BackgroundJob.Enqueue(() => ProcessOrderPaginationChangelogsOnce(dbName, connectionStringId));
+        }
+
+        /// <summary>
+        /// Processes all pending OrderPagination changelogs for a tenant.
+        /// Waits 2 seconds to allow batching, then processes all unprocessed changelogs.
+        /// Self-reschedules if more changelogs arrive during processing.
+        /// </summary>
+        [AutomaticRetry(Attempts = 2, OnAttemptsExceeded = AttemptsExceededAction.Delete)]
+        public async Task ProcessOrderPaginationChangelogsOnce(string dbName, string connectionStringId)
+        {
+            IDatabase cache = _redisConnectionManager.GetDatabase();
+            string processingKey = constructKeyName(dbName, "OrderPagination_Processing");
             
             try
             {
-                // Get all pending changes
-                var changes = await cache.ListRangeAsync(batchListKey);
+                // Wait 2 seconds to allow more changelogs to accumulate for better batching
+                await Task.Delay(2000);
                 
-                if (changes.Length == 0)
-                {
-                    // Clean up and exit if no changes
-                    await cache.KeyDeleteAsync(batchLockKey);
-                    return;
-                }
-                
-                // Parse changes with deduplication
-                var processedChanges = new HashSet<string>();
-                
-                foreach (var change in changes)
-                {
-                    var parts = change.ToString().Split('|');
-                    if (parts.Length == 3)
-                    {
-                        string changeSignature = $"{parts[0]}_{parts[1]}_{parts[2]}";
-                        if (!processedChanges.Contains(changeSignature))
-                        {
-                            changesList.Add((
-                                int.Parse(parts[0]),
-                                parts[1],
-                                parts[2][0]
-                            ));
-                            processedChanges.Add(changeSignature);
-                        }
-                    }
-                }
-                
-                if (changesList.Any())
-                {
-                    // CRITICAL: Process the batch
-                    OrderDBActionsServices orderDBActionsServices = new OrderDBActionsServices(_configuration, _connectionStringProvider);
-                    await orderDBActionsServices.OrderPaginate_BatchInsertAndUpdate(changesList, connectionStringId, dbName);
-                    
-                    // SUCCESS: Clean up
-                    await cache.KeyDeleteAsync(batchListKey);
-                    await cache.KeyDeleteAsync(batchLockKey);
-                    
-                    string jobIdKey = "OrderPaginate_CurrentJobId";
-                    jobIdKey = constructKeyName(dbName, jobIdKey);
-                    await cache.KeyDeleteAsync(jobIdKey);
-                }
+                var services = new OrderDBActionsServices(_configuration, _connectionStringProvider);
+                await services.ProcessOrderPaginationChangelogs(connectionStringId, dbName);
             }
-            catch (Exception ex)
+            finally
             {
-                // CRITICAL: If processing fails, DON'T delete the list
-                // Just delete the lock so another batch can be scheduled
-                await cache.KeyDeleteAsync(batchLockKey);
+                // Always delete lock, even on error
+                await cache.KeyDeleteAsync(processingKey);
                 
-                // Log the error
-                Console.WriteLine($"CRITICAL: Batch processing failed: {ex.Message}. List preserved for retry.");
+                // Check if more work arrived while processing
+                var services = new OrderDBActionsServices(_configuration, _connectionStringProvider);
+                long remaining = await services.GetPendingChangeLogCount(connectionStringId, dbName);
                 
-                // Re-throw to ensure Hangfire marks job as failed and can retry
-                throw;
+                if (remaining > 0)
+                {
+                    // More work exists - schedule another job (lock is already deleted, so this will succeed)
+                    await EnsureOrderPaginationProcessorScheduled(dbName, connectionStringId);
+                }
             }
         }
 
-        public async Task VerifyOrderPaginationBatchCompleted(string dbName, string connectionStringId, string batchListKey, string batchLockKey, string originalJobId)
+        /// <summary>
+        /// Ensures a background processor is scheduled for CustomerPagination changelog processing.
+        /// Uses Redis lock to ensure only ONE job is scheduled per tenant at a time.
+        /// Self-rescheduling pattern: job chains to next job if more work exists.
+        /// </summary>
+        public async Task EnsureCustomerPaginationProcessorScheduled(string dbName, string connectionStringId)
         {
+            IDatabase cache = _redisConnectionManager.GetDatabase();
+            string processingKey = $"CustomerPagination_Processing";
+            processingKey = constructKeyName(dbName, processingKey);
+            
+            // Try to acquire lock (atomic operation - only ONE caller succeeds)
+            bool lockAcquired = await cache.StringSetAsync(
+                processingKey, 
+                "1", 
+                TimeSpan.FromSeconds(12), // 2s delay + 10s processing buffer
+                When.NotExists
+            );
+            
+            if (!lockAcquired)
+            {
+                // Job already scheduled/running for this tenant
+                return;
+            }
+            
+            // We acquired the lock - enqueue ONE job
+            Hangfire.BackgroundJob.Enqueue(() => ProcessCustomerPaginationChangelogsOnce(dbName, connectionStringId));
+        }
+
+        /// <summary>
+        /// Processes all pending CustomerPagination changelogs for a tenant.
+        /// Waits 2 seconds to allow batching, then processes all unprocessed changelogs.
+        /// Self-reschedules if more changelogs arrive during processing.
+        /// </summary>
+        [AutomaticRetry(Attempts = 2, OnAttemptsExceeded = AttemptsExceededAction.Delete)]
+        public async Task ProcessCustomerPaginationChangelogsOnce(string dbName, string connectionStringId)
+        {
+            IDatabase cache = _redisConnectionManager.GetDatabase();
+            string processingKey = constructKeyName(dbName, "CustomerPagination_Processing");
+            
             try
             {
-                IDatabase cache = _redisConnectionManager.GetDatabase();
+                // Wait 2 seconds to allow more changelogs to accumulate for better batching
+                await Task.Delay(2000);
                 
-                // Check if there are still pending changes
-                var listExists = await cache.KeyExistsAsync(batchListKey);
-                
-                if (listExists)
-                {
-                    // List still exists - batch job may have failed!
-                    var listLength = await cache.ListLengthAsync(batchListKey);
-
-                    if (listLength > 0)
-                    {
-                        Console.WriteLine($"WARNING: Batch list still has {listLength} items after job {originalJobId} should have completed. Triggering emergency processing.");
-
-                        // Emergency: Process immediately
-                        var changes = await cache.ListRangeAsync(batchListKey);
-                        var changesList = new List<(int recordId, string tableName, char operationType)>();
-
-                        foreach (var change in changes)
-                        {
-                            var parts = change.ToString().Split('|');
-                            if (parts.Length == 3)
-                            {
-                                changesList.Add((
-                                    int.Parse(parts[0]),
-                                    parts[1],
-                                    parts[2][0]
-                                ));
-                            }
-                        }
-
-                        if (changesList.Any())
-                        {
-                            OrderDBActionsServices orderDBActionsServices = new OrderDBActionsServices(_configuration, _connectionStringProvider);
-                            await orderDBActionsServices.OrderPaginate_BatchInsertAndUpdate(changesList, connectionStringId, dbName);
-
-                            // Clean up
-                            await cache.KeyDeleteAsync(batchListKey);
-                            await cache.KeyDeleteAsync(batchLockKey);
-                        }
-                    }
-                    else
-                    {
-                        Console.WriteLine($"INFO: Batch list exists but is empty after job {originalJobId}.");Hangfire.Console.
-                    }
-                }
-                // If list doesn't exist, everything was processed successfully
+                var services = new CustomerDBActionsServices(_configuration, _connectionStringProvider);
+                await services.ProcessCustomerPaginationChangelogs(connectionStringId, dbName);
             }
-            catch (Exception ex)
+            finally
             {
-                Console.WriteLine($"ERROR: Watchdog verification failed: {ex.Message}");
-                // Don't throw - watchdog is a safety net, not critical path
+                // Always delete lock, even on error
+                await cache.KeyDeleteAsync(processingKey);
+                
+                // Check if more work arrived while processing
+                var services = new CustomerDBActionsServices(_configuration, _connectionStringProvider);
+                long remaining = await services.GetPendingChangeLogCount(connectionStringId, dbName);
+                
+                if (remaining > 0)
+                {
+                    // More work exists - schedule another job (lock is already deleted, so this will succeed)
+                    await EnsureCustomerPaginationProcessorScheduled(dbName, connectionStringId);
+                }
             }
         }
 
