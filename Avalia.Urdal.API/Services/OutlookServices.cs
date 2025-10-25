@@ -104,10 +104,8 @@ namespace Avalia.Urdal.API.Services
 
                     return new GraphServiceClient(authProvider);
                 }
-                else
-                {
-                    throw new Exception($"Microsoft tokens not found for user {username}");
-                }
+                
+                throw new Exception($"Microsoft tokens not found for user {username}");
             }
             catch (Exception ex)
             {
