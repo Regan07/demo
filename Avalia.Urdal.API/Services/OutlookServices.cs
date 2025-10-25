@@ -86,24 +86,26 @@ namespace Avalia.Urdal.API.Services
 
         private async Task<GraphServiceClient> initialize(string username)
         {
-            var userTokenObj = await _sharePointTokenServices.MakeSureUserTokens(username);
-            
-            if (userTokenObj != null && !string.IsNullOrEmpty(userTokenObj.AccessToken))
+            try
             {
-                try
+                var userTokenObj = await _sharePointTokenServices.MakeSureUserTokens(username);
+                
+                if (userTokenObj != null && !string.IsNullOrEmpty(userTokenObj.AccessToken)) 
                 {
+
                     var authProvider = new DelegateAuthenticationProvider((requestMessage) =>
                     {
                         requestMessage.Headers.Authorization = new AuthenticationHeaderValue("bearer", userTokenObj.AccessToken);
                         return Task.FromResult(0);
                     });
-                    
+
                     return new GraphServiceClient(authProvider);
                 }
-                catch (Exception ex)
-                {
-                    throw new Exception($"Could not initialize Graph API for user {username}: {ex.Message}", ex);
-                }
+            }
+            catch (Exception ex)
+            {
+                
+                throw new Exception($"Could not initialize Graph API for user {username}: {ex.Message}", ex);
             }
 
             return null;
@@ -373,7 +375,8 @@ namespace Avalia.Urdal.API.Services
 
                     if (outlookEvent != null)
                     {
-                        outlookEventRef = new DAL.Models.OutlookEventReference() {
+                        outlookEventRef = new DAL.Models.OutlookEventReference()
+                        {
                             Organizer = userName,
                             OutlookEventId = outlookEvent.Id,
                             ModuleId = moduleId,
@@ -383,7 +386,8 @@ namespace Avalia.Urdal.API.Services
                         await _outlookEventReferenceRepository.Add(outlookEventRef);
 
                         // Add outlook event reference to admin table
-                        var adminOutlookReference = new DAL.AdminModels.OutlookEventReference() {
+                        var adminOutlookReference = new DAL.AdminModels.OutlookEventReference()
+                        {
                             TenantId = tenantId,
                             OutlookEventId = outlookEvent.Id
                         };
@@ -393,7 +397,7 @@ namespace Avalia.Urdal.API.Services
             }
             catch (Exception ex)
             {
-                _logger.LogError($"saveOrUpdateModuleEventOnOutlook: Unexpected error processing event for user {userName}, moduleId: {moduleId}, recordId: {recordId}. Error: {ex.Message}. StackTrace: {ex.StackTrace}");
+                _logger.LogError($"Outlook event sync failed for {userName}, moduleId: {moduleId}, recordId: {recordId}. Error: {ex.Message}");
             }
         }
 
@@ -1439,7 +1443,7 @@ namespace Avalia.Urdal.API.Services
             }
             catch (Exception ex)
             {
-                new Exception($"Failed to create Outlook event for {username}: {ex.Message}", ex);
+                throw new Exception($"Failed to create Outlook event for {username}: {ex.Message}");
             }
 
             return null;
