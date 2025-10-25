@@ -87,8 +87,8 @@ namespace Avalia.Urdal.API.Controllers
 
                 if (orderObj != null)
                 {
-                    //sync to outlook
-                    await _outlookServices.SyncOrderPlanAsOutlookEvent(orderObj, newObj);
+                    //sync order to outlook (will handle all order plans automatically)
+                    await _outlookServices.SyncOrderAsOutlookEvent(orderObj);
                 }
 
                 return newObj;

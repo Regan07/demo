@@ -202,51 +202,6 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        public async Task SyncOrderPlanAsOutlookEvent(Order order, OrderPlan orderPlan, bool isDelete = false)
-        {
-            var tenantObj = await _tenantRepository.GetSingle(x => x.Domain == _authServices.GetDomain());
-            bool haveOutlookEventSync = false;
-            if (tenantObj.HaveOutlookEventSync == true) haveOutlookEventSync = true;
-            TimeZoneInfo _headerTimeZone = TZConvert.GetTimeZoneInfo("Europe/Oslo");
-            if (haveOutlookEventSync)
-            {
-                var systemConfig = await _systemconfigRepositroy.GetSingle(x => x.Id != 0);
-                if (systemConfig != null)
-                {
-                    if (!string.IsNullOrEmpty(systemConfig.Timezone))
-                    {
-                        _headerTimeZone = TZConvert.GetTimeZoneInfo(systemConfig.Timezone);
-                    }
-                }
-
-                if (isDelete)
-                {
-                    await deleteModuleEventFromOutlook((int)ModuleIdConstants.ORDER_PLAN, orderPlan.Id);
-                }
-                else
-                {
-                    if (order.Type_Id != null && order.Type_Id > 0 && order.OccurOnSpecificDays == true)
-                    {
-                        var orderTypeObj = await _orderTypeRepository.GetById(order.Type_Id ?? 0);
-                        if (orderTypeObj != null && orderTypeObj.SyncToOutlookCalendar == true)
-                        {
-                            if (orderPlan.EmployeeId != null && orderPlan.EmployeeId > 0)
-                            {
-                                var employeeObj = await _userRepository.GetSingle(x => x.Id == (orderPlan.EmployeeId ?? 0));
-
-                                if (employeeObj != null)
-                                {
-                                    var outlookEvent = await constructEventFromOrderPlan(order, orderPlan, _headerTimeZone);
-
-                                    await saveOrUpdateModuleEventOnOutlook(outlookEvent, employeeObj.UserName, (int)ModuleIdConstants.ORDER_PLAN, orderPlan.Id, tenantObj.Id);
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
         public async Task DeleteTaskFromOutlook(int taskId)
         {
             await deleteModuleEventFromOutlook((int)ModuleIdConstants.TASK, taskId);

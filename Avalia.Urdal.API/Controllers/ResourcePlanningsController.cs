@@ -1146,8 +1146,8 @@ namespace Avalia.Urdal.API.Controllers
                     planObj.EndAt = obj.EndAt;
                     await _orderPlansRepository.Update(planObj);
 
-                    //sync the order plan to outlook
-                    await outlookServices.SyncOrderPlanAsOutlookEvent(orderObj, planObj);
+                    //sync the order to outlook (will handle all order plans automatically)
+                    await outlookServices.SyncOrderAsOutlookEvent(orderObj);
                 }
             }
             result.ResourcePlanning = obj;
