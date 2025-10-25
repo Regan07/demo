@@ -148,36 +148,11 @@ namespace Avalia.Urdal.API.Services
                         var orderTypeObj = await _orderTypeRepository.GetById(order.Type_Id ?? 0);
                         if (orderTypeObj != null && orderTypeObj.SyncToOutlookCalendar == true)
                         {
-                            if (order.Responsible_Id != null && order.Responsible_Id > 0)
-                            {
-                                var responsible = await _userRepository.GetById(order.Responsible_Id ?? 0);
-                                if (responsible != null)
-                                {
-                                    var outlookEvent = await constructEventFromOrder(order, _headerTimeZone);
-
-                                    await saveOrUpdateModuleEventOnOutlook(outlookEvent, responsible.UserName, (int)ModuleIdConstants.ORDER, order.Id, tenantObj.Id);
-                                }
-                            }
-                            else
-                            {
-                                // delete the event
-                                //var outlookEventRef = await _outlookEventReferenceRepository.GetSingle(x => x.ModuleId == (int)ModuleIdConstants.ORDER && x.RecordId == order.Id);
-                                //if (outlookEventRef != null)
-                                //{
-                                //    await DeleteEventOnOutlook(outlookEventRef.OutlookEventId, outlookEventRef.Organizer);
-
-                                //    var adminOutlookEventRef = await _adminOutlookEventReferenceRepository.GetSingle(x => x.OutlookEventId == outlookEventRef.OutlookEventId);
-                                //    if (adminOutlookEventRef != null)
-                                //    {
-                                //        await _adminOutlookEventReferenceRepository.Delete(adminOutlookEventRef);
-                                //    }
-
-                                //    await _outlookEventReferenceRepository.Delete(outlookEventRef);
-                                //}
-                            }
-
                             if (order.OccurOnSpecificDays == true)
                             {
+                                // If the order has specific days, sync each order plan as separate events
+                                // It must be created for each employee assigned in order plan
+
                                 var orderPlans = await _orderPlanRepository.GetMultiple(x => x.OrderId == order.Id);
                                 if (orderPlans != null && orderPlans.Any())
                                 {
@@ -198,6 +173,25 @@ namespace Avalia.Urdal.API.Services
                                             }
                                         }
                                     }
+                                }
+                            }
+                            else
+                            {
+                                // If the order does not have specific days, sync the order as a single event
+
+                                if (order.Responsible_Id != null && order.Responsible_Id > 0)
+                                {
+                                    var responsible = await _userRepository.GetById(order.Responsible_Id ?? 0);
+                                    if (responsible != null && !string.IsNullOrEmpty(responsible.UserName))
+                                    {
+                                        var outlookEvent = await constructEventFromOrder(order, _headerTimeZone);
+
+                                        await saveOrUpdateModuleEventOnOutlook(outlookEvent, responsible.UserName, (int)ModuleIdConstants.ORDER, order.Id, tenantObj.Id);
+                                    }
+                                }
+                                else
+                                {
+                                    await deleteModuleEventFromOutlook((int)ModuleIdConstants.ORDER, order.Id);
                                 }
                             }
                         }
