@@ -363,12 +363,10 @@ namespace Avalia.Urdal.API.Services
                         try
                         {
                             await deleteModuleEventFromOutlook(moduleId, recordId);
-                            _logger.LogInfo($"saveOrUpdateModuleEventOnOutlook: Successfully deleted old event and references for organizer change from '{outlookEventRef.Organizer}' to '{userName}'");
                         }
-                        catch (Exception deleteEx)
+                        catch
                         {
                             // Log but continue - the old organizer may no longer have access or the event may already be deleted
-                            _logger.LogError($"saveOrUpdateModuleEventOnOutlook: Failed to delete old event for organizer change. Continuing... Error: {deleteEx.Message}");
                         }
                     }
                 }
@@ -395,12 +393,6 @@ namespace Avalia.Urdal.API.Services
                             OutlookEventId = outlookEvent.Id
                         };
                         await _adminOutlookEventReferenceRepository.Add(adminOutlookReference);
-                        
-                        _logger.LogInfo($"saveOrUpdateModuleEventOnOutlook: Event references saved successfully");
-                    }
-                    else
-                    {
-                        _logger.LogError($"saveOrUpdateModuleEventOnOutlook: Failed to create event for user: {userName}");
                     }
                 }
             }
