@@ -140,6 +140,16 @@ namespace Avalia.Urdal.API.Services
                 if (isDelete)
                 {
                     await deleteModuleEventFromOutlook((int)ModuleIdConstants.ORDER, order.Id);
+
+                    // delete it order plans events also from calendar
+                    var orderPlans = await _orderPlanRepository.GetMultiple(x => x.OrderId == order.Id);
+                    if (orderPlans != null && orderPlans.Any())
+                    {
+                        foreach (var orderPlan in orderPlans)
+                        {
+                            await deleteModuleEventFromOutlook((int)ModuleIdConstants.ORDER_PLAN, orderPlan.Id);
+                        }
+                    }
                 }
                 else
                 {
