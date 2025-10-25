@@ -86,18 +86,46 @@ namespace Avalia.Urdal.API.Services
 
         private async Task<GraphServiceClient> initialize(string username)
         {
-            var userTokenObj = await _sharePointTokenServices.MakeSureUserTokens(username);
-            if (userTokenObj != null)
+            try
             {
-                var authProvider = new DelegateAuthenticationProvider((requestMessage) =>
+                if (string.IsNullOrEmpty(username))
                 {
-                    requestMessage.Headers.Authorization = new AuthenticationHeaderValue("bearer", userTokenObj.AccessToken);
-                    return Task.FromResult(0);
-                });
-                return new GraphServiceClient(authProvider);
-            }
+                    _logger.LogError("initialize: Username is null or empty");
+                    throw new ArgumentException("Username cannot be null or empty", nameof(username));
+                }
 
-            throw new Exception("Could not initialize Graph Api!");
+                _logger.LogInfo($"initialize: Initializing Graph API client for user: {username}");
+
+                var userTokenObj = await _sharePointTokenServices.MakeSureUserTokens(username);
+                
+                if (userTokenObj != null)
+                {
+                    if (string.IsNullOrEmpty(userTokenObj.AccessToken))
+                    {
+                        _logger.LogError($"initialize: Access token is null or empty for user: {username}");
+                        throw new Exception($"Access token is null or empty for user: {username}");
+                    }
+
+                    var authProvider = new DelegateAuthenticationProvider((requestMessage) =>
+                    {
+                        requestMessage.Headers.Authorization = new AuthenticationHeaderValue("bearer", userTokenObj.AccessToken);
+                        return Task.FromResult(0);
+                    });
+                    
+                    _logger.LogInfo($"initialize: Successfully initialized Graph API client for user: {username}");
+                    return new GraphServiceClient(authProvider);
+                }
+                else
+                {
+                    _logger.LogError($"initialize: Failed to retrieve user tokens for user: {username}");
+                    throw new Exception($"Could not retrieve user tokens for: {username}");
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError($"initialize: Error initializing Graph API for user {username}: {ex.Message}. StackTrace: {ex.StackTrace}");
+                throw new Exception($"Could not initialize Graph API for user {username}: {ex.Message}", ex);
+            }
         }
 
 
@@ -314,19 +342,39 @@ namespace Avalia.Urdal.API.Services
 
         private async Task saveOrUpdateModuleEventOnOutlook(Microsoft.Graph.Event outlookEvent, string userName, int moduleId, int recordId, int tenantId)
         {
-            if (outlookEvent != null)
+            try
             {
+                if (outlookEvent == null)
+                {
+                    _logger.LogError($"saveOrUpdateModuleEventOnOutlook: Outlook event is null for moduleId: {moduleId}, recordId: {recordId}");
+                    return;
+                }
+
+                if (string.IsNullOrEmpty(userName))
+                {
+                    _logger.LogError($"saveOrUpdateModuleEventOnOutlook: Username is null or empty for moduleId: {moduleId}, recordId: {recordId}");
+                    return;
+                }
+
+                _logger.LogInfo($"saveOrUpdateModuleEventOnOutlook: Processing event '{outlookEvent.Subject}' for user: {userName}, moduleId: {moduleId}, recordId: {recordId}");
+
                 var outlookEventRef = await _outlookEventReferenceRepository.GetSingle(x => x.ModuleId == moduleId && x.RecordId == recordId);
+                
                 if (outlookEventRef != null)
                 {
-                    if (outlookEventRef.Organizer != null && !string.IsNullOrEmpty(userName) && outlookEventRef.Organizer.ToLower() == userName.ToLower())
+                    _logger.LogInfo($"saveOrUpdateModuleEventOnOutlook: Found existing event reference. Current organizer: {outlookEventRef.Organizer}, New organizer: {userName}");
+
+                    // Check if organizer is the same (case-insensitive comparison)
+                    if (outlookEventRef.Organizer != null && !string.IsNullOrEmpty(userName) && outlookEventRef.Organizer.Trim().Equals(userName.Trim(), StringComparison.OrdinalIgnoreCase))
                     {
-                        // update the event
+                        _logger.LogInfo($"saveOrUpdateModuleEventOnOutlook: Organizer unchanged, updating existing event ID: {outlookEventRef.OutlookEventId}");
+                        
+                        // Update the event with the same organizer
                         outlookEvent = await UpdateEventOnOutlook(outlookEvent, outlookEventRef.OutlookEventId, outlookEventRef.Organizer);
 
                         if (outlookEvent != null)
                         {
-                            // update it on admin table
+                            // Update admin table
                             var adminOutlookEventRef = await _adminOutlookEventReferenceRepository.GetSingle(x => x.OutlookEventId == outlookEventRef.OutlookEventId);
                             if (adminOutlookEventRef != null)
                             {
@@ -334,24 +382,43 @@ namespace Avalia.Urdal.API.Services
                                 await _adminOutlookEventReferenceRepository.Update(adminOutlookEventRef);
                             }
 
+                            // Update local reference
                             outlookEventRef.Organizer = userName;
                             outlookEventRef.OutlookEventId = outlookEvent.Id;
                             outlookEventRef.ICalUId = outlookEvent.ICalUId;
-                            outlookEventRef = await _outlookEventReferenceRepository.Update(outlookEventRef);
+                            await _outlookEventReferenceRepository.Update(outlookEventRef);
+                            
+                            _logger.LogInfo($"saveOrUpdateModuleEventOnOutlook: Successfully updated event ID: {outlookEvent.Id}");
                         }
-
+                        else
+                        {
+                            _logger.LogError($"saveOrUpdateModuleEventOnOutlook: Failed to update event for user: {userName}");
+                        }
                     }
                     else
                     {
-                        // delete the event from old responsible 
-                        await DeleteEventOnOutlook(outlookEventRef.OutlookEventId, outlookEventRef.Organizer);
+                        _logger.LogInfo($"saveOrUpdateModuleEventOnOutlook: Organizer changed from '{outlookEventRef.Organizer}' to '{userName}'. Deleting old event and creating new one.");
+                        
+                        // Organizer has changed - delete old event and create new one
+                        try
+                        {
+                            await DeleteEventOnOutlook(outlookEventRef.OutlookEventId, outlookEventRef.Organizer);
+                            _logger.LogInfo($"saveOrUpdateModuleEventOnOutlook: Successfully deleted old event ID: {outlookEventRef.OutlookEventId} from old organizer: {outlookEventRef.Organizer}");
+                        }
+                        catch (Exception deleteEx)
+                        {
+                            // Log but continue - the old organizer may no longer have access or the event may already be deleted
+                            _logger.LogError($"saveOrUpdateModuleEventOnOutlook: Failed to delete old event ID: {outlookEventRef.OutlookEventId} from organizer: {outlookEventRef.Organizer}. Error: {deleteEx.Message}. Continuing with creation...");
+                        }
 
-                        // create a new event on new responsible
+                        // Create new event with new organizer
                         outlookEvent = await CreateEventOnOutlook(outlookEvent, userName);
 
                         if (outlookEvent != null)
                         {
-                            // update it on admin table
+                            _logger.LogInfo($"saveOrUpdateModuleEventOnOutlook: Successfully created new event ID: {outlookEvent.Id} for new organizer: {userName}");
+
+                            // Update admin table
                             var adminOutlookEventRef = await _adminOutlookEventReferenceRepository.GetSingle(x => x.OutlookEventId == outlookEventRef.OutlookEventId);
                             if (adminOutlookEventRef != null)
                             {
@@ -359,20 +426,30 @@ namespace Avalia.Urdal.API.Services
                                 await _adminOutlookEventReferenceRepository.Update(adminOutlookEventRef);
                             }
 
+                            // Update local reference with new event details
                             outlookEventRef.Organizer = userName;
                             outlookEventRef.OutlookEventId = outlookEvent.Id;
                             outlookEventRef.ICalUId = outlookEvent.ICalUId;
-                            outlookEventRef = await _outlookEventReferenceRepository.Update(outlookEventRef);
+                            await _outlookEventReferenceRepository.Update(outlookEventRef);
+                        }
+                        else
+                        {
+                            _logger.LogError($"saveOrUpdateModuleEventOnOutlook: Failed to create new event for user: {userName}");
                         }
                     }
                 }
                 else
                 {
-                    // create event
+                    _logger.LogInfo($"saveOrUpdateModuleEventOnOutlook: No existing event reference found, creating new event for user: {userName}");
+                    
+                    // Create new event
                     outlookEvent = await CreateEventOnOutlook(outlookEvent, userName);
 
                     if (outlookEvent != null)
                     {
+                        _logger.LogInfo($"saveOrUpdateModuleEventOnOutlook: Successfully created event ID: {outlookEvent.Id} for user: {userName}");
+
+                        // Create local event reference
                         outlookEventRef = new DAL.Models.OutlookEventReference();
                         outlookEventRef.Organizer = userName;
                         outlookEventRef.OutlookEventId = outlookEvent.Id;
@@ -381,13 +458,23 @@ namespace Avalia.Urdal.API.Services
                         outlookEventRef.ICalUId = outlookEvent.ICalUId;
                         await _outlookEventReferenceRepository.Add(outlookEventRef);
 
-                        //Add outlook event reference to admin table
+                        // Add outlook event reference to admin table
                         DAL.AdminModels.OutlookEventReference adminOutlookReference = new DAL.AdminModels.OutlookEventReference();
                         adminOutlookReference.TenantId = tenantId;
                         adminOutlookReference.OutlookEventId = outlookEvent.Id;
                         await _adminOutlookEventReferenceRepository.Add(adminOutlookReference);
+                        
+                        _logger.LogInfo($"saveOrUpdateModuleEventOnOutlook: Event references saved successfully");
+                    }
+                    else
+                    {
+                        _logger.LogError($"saveOrUpdateModuleEventOnOutlook: Failed to create event for user: {userName}");
                     }
                 }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError($"saveOrUpdateModuleEventOnOutlook: Unexpected error processing event for user {userName}, moduleId: {moduleId}, recordId: {recordId}. Error: {ex.Message}. StackTrace: {ex.StackTrace}");
             }
         }
 
@@ -448,12 +535,28 @@ namespace Avalia.Urdal.API.Services
                     DisplayName = string.Empty
                 };
 
+                // Set the organizer (responsible person)
+                if (order.Responsible_Id != null && order.Responsible_Id > 0)
+                {
+                    var responsible = await _userRepository.GetSingle(x => x.Id == order.Responsible_Id.Value && !string.IsNullOrEmpty(x.UserName));
+                    if (responsible != null)
+                    {
+                        outlookEvent.Organizer = new Recipient()
+                        {
+                            EmailAddress = new EmailAddress
+                            {
+                                Address = responsible.UserName
+                            }
+                        };
+                    }
+                }
+
                 var attendees = new List<Attendee>();
                 var attendeeuserIds = new List<int>();
 
+                // Add participants from Participant_Status
                 if (!string.IsNullOrEmpty(order.Participant_Status))
                 {
-
                     try
                     {
                         var participants = JsonConvert.DeserializeObject<List<OrderStateModel>>(order.Participant_Status);
@@ -462,28 +565,37 @@ namespace Avalia.Urdal.API.Services
                             attendeeuserIds = participants.Select(x => x.userid).ToList();
                         }
                     }
-                    catch
+                    catch (Exception ex)
                     {
+                        _logger.LogError($"constructEventFromOrder: Error parsing Participant_Status for order {order.Id}: {ex.Message}");
                         attendeeuserIds = new List<int>();
                     }
                 }
 
+                // Add project lead if configured
                 if (order.ProjectLead_Id != null && order.ProjectLead_Id > 0)
                 {
                     var systemConfig = await _systemconfigV2Repositroy.GetSingle(x => x.KeyName == SystemConfigurationV2_Constants.INCLUDE_PROJECTLEADR_IN_ORDER_OUTLOOK_EVENT);
                     if (systemConfig != null && !string.IsNullOrEmpty(systemConfig.Value))
                     {
                         var includeProjectLeadAlsoAnAttendee = CommonHelper.ParseStringToBoolean(systemConfig.Value);
-                        if (includeProjectLeadAlsoAnAttendee)
+                        if (includeProjectLeadAlsoAnAttendee && !attendeeuserIds.Contains(order.ProjectLead_Id.Value))
                         {
-                            attendeeuserIds.Add(order.ProjectLead_Id ?? 0);
+                            attendeeuserIds.Add(order.ProjectLead_Id.Value);
                         }
                     }
                 }
 
+                // Add responsible person as an attendee (if not already in the list)
+                if (order.Responsible_Id != null && order.Responsible_Id > 0 && !attendeeuserIds.Contains(order.Responsible_Id.Value))
+                {
+                    attendeeuserIds.Add(order.Responsible_Id.Value);
+                }
+
+                // Retrieve user details and create attendees
                 if (attendeeuserIds != null && attendeeuserIds.Any())
                 {
-                    var participants = await _userRepository.GetMultiple(x => attendeeuserIds.Contains(x.Id) && !string.IsNullOrEmpty(x.Email));
+                    var participants = await _userRepository.GetMultiple(x => attendeeuserIds.Contains(x.Id) && !string.IsNullOrEmpty(x.UserName));
                     foreach (var participant in participants)
                     {
                         attendees.Add(constructAttendee(participant.UserName));
@@ -1397,22 +1509,57 @@ namespace Avalia.Urdal.API.Services
 
         private async Task<Microsoft.Graph.Event> CreateEventOnOutlook(Microsoft.Graph.Event obj, string username)
         {
-            var _graphClient = await initialize(username);
-
-            if (_graphClient != null)
+            try
             {
-                // Create the request headers with Prefer header set to IdType=ImmutableId
-                var requestHeaders = new List<HeaderOption>
+                // Validate inputs
+                if (obj == null)
                 {
-                    new HeaderOption("Prefer", "IdType=\"ImmutableId\"")
-                };
+                    _logger.LogError($"CreateEventOnOutlook: Event object is null for username: {username}");
+                    return null;
+                }
 
-                obj = await _graphClient.Me.Calendar.Events.Request(requestHeaders).AddAsync(obj);
-                return obj;
+                if (string.IsNullOrEmpty(username))
+                {
+                    _logger.LogError("CreateEventOnOutlook: Username is null or empty");
+                    return null;
+                }
+
+                _logger.LogInfo($"CreateEventOnOutlook: Creating event '{obj.Subject}' for user: {username}");
+
+                var _graphClient = await initialize(username);
+
+                if (_graphClient != null)
+                {
+                    // Create the request headers with Prefer header set to IdType=ImmutableId
+                    var requestHeaders = new List<HeaderOption>
+                    {
+                        new HeaderOption("Prefer", "IdType=\"ImmutableId\"")
+                    };
+
+                    obj = await _graphClient.Me.Calendar.Events.Request(requestHeaders).AddAsync(obj);
+                    
+                    if (obj != null && !string.IsNullOrEmpty(obj.Id))
+                    {
+                        _logger.LogInfo($"CreateEventOnOutlook: Successfully created event with ID: {obj.Id} for user: {username}");
+                    }
+                    
+                    return obj;
+                }
+                else
+                {
+                    _logger.LogError($"CreateEventOnOutlook: Graph client initialization returned null for username: {username}");
+                }
+            }
+            catch (Microsoft.Graph.ServiceException graphEx)
+            {
+                _logger.LogError($"CreateEventOnOutlook: Microsoft Graph API error for user {username}. Status: {graphEx.StatusCode}, Error: {graphEx.Message}. StackTrace: {graphEx.StackTrace}");
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError($"CreateEventOnOutlook: Unexpected error creating event for user {username}: {ex.Message}. StackTrace: {ex.StackTrace}");
             }
 
             return null;
-
         }
 
         public async Task<List<Microsoft.Graph.Event>> ReadAllOccurrences(Microsoft.Graph.Event eventObj, string username)
@@ -1473,18 +1620,53 @@ namespace Avalia.Urdal.API.Services
 
         private async Task<Microsoft.Graph.Event> GetEventOnOutlook(string eventId, string username)
         {
-            var _graphClient = await initialize(username);
-
-            if (_graphClient != null)
+            try
             {
-                // Create the request headers with Prefer header set to IdType=ImmutableId
-                var requestHeaders = new List<HeaderOption>
+                if (string.IsNullOrEmpty(eventId))
                 {
-                    new HeaderOption("Prefer", "IdType=\"ImmutableId\"")
-                };
+                    _logger.LogError($"GetEventOnOutlook: EventId is null or empty for username: {username}");
+                    return null;
+                }
 
-                var obj = await _graphClient.Me.Calendar.Events[eventId].Request(requestHeaders).GetAsync();
-                return obj;
+                if (string.IsNullOrEmpty(username))
+                {
+                    _logger.LogError($"GetEventOnOutlook: Username is null or empty for eventId: {eventId}");
+                    return null;
+                }
+
+                _logger.LogInfo($"GetEventOnOutlook: Retrieving event ID: {eventId} for user: {username}");
+
+                var _graphClient = await initialize(username);
+
+                if (_graphClient != null)
+                {
+                    // Create the request headers with Prefer header set to IdType=ImmutableId
+                    var requestHeaders = new List<HeaderOption>
+                    {
+                        new HeaderOption("Prefer", "IdType=\"ImmutableId\"")
+                    };
+
+                    var obj = await _graphClient.Me.Calendar.Events[eventId].Request(requestHeaders).GetAsync();
+                    
+                    if (obj != null)
+                    {
+                        _logger.LogInfo($"GetEventOnOutlook: Successfully retrieved event '{obj.Subject}' (ID: {eventId}) for user: {username}");
+                    }
+                    
+                    return obj;
+                }
+                else
+                {
+                    _logger.LogError($"GetEventOnOutlook: Graph client initialization returned null for username: {username}");
+                }
+            }
+            catch (Microsoft.Graph.ServiceException graphEx)
+            {
+                _logger.LogError($"GetEventOnOutlook: Microsoft Graph API error for event {eventId}, user {username}. Status: {graphEx.StatusCode}, Error: {graphEx.Message}. StackTrace: {graphEx.StackTrace}");
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError($"GetEventOnOutlook: Unexpected error retrieving event {eventId} for user {username}: {ex.Message}. StackTrace: {ex.StackTrace}");
             }
 
             return null;
@@ -1492,18 +1674,59 @@ namespace Avalia.Urdal.API.Services
 
         private async Task<Microsoft.Graph.Event> UpdateEventOnOutlook(Microsoft.Graph.Event obj, string eventId, string username)
         {
-            var _graphClient = await initialize(username);
-
-            if (_graphClient != null)
+            try
             {
-                // Create the request headers with Prefer header set to IdType=ImmutableId
-                var requestHeaders = new List<HeaderOption>
+                if (obj == null)
                 {
-                    new HeaderOption("Prefer", "IdType=\"ImmutableId\"")
-                };
+                    _logger.LogError($"UpdateEventOnOutlook: Event object is null for eventId: {eventId}, username: {username}");
+                    return null;
+                }
 
-                obj = await _graphClient.Me.Calendar.Events[eventId].Request(requestHeaders).UpdateAsync(obj);
-                return obj;
+                if (string.IsNullOrEmpty(eventId))
+                {
+                    _logger.LogError($"UpdateEventOnOutlook: EventId is null or empty for username: {username}");
+                    return null;
+                }
+
+                if (string.IsNullOrEmpty(username))
+                {
+                    _logger.LogError($"UpdateEventOnOutlook: Username is null or empty for eventId: {eventId}");
+                    return null;
+                }
+
+                _logger.LogInfo($"UpdateEventOnOutlook: Updating event '{obj.Subject}' (ID: {eventId}) for user: {username}");
+
+                var _graphClient = await initialize(username);
+
+                if (_graphClient != null)
+                {
+                    // Create the request headers with Prefer header set to IdType=ImmutableId
+                    var requestHeaders = new List<HeaderOption>
+                    {
+                        new HeaderOption("Prefer", "IdType=\"ImmutableId\"")
+                    };
+
+                    obj = await _graphClient.Me.Calendar.Events[eventId].Request(requestHeaders).UpdateAsync(obj);
+                    
+                    if (obj != null)
+                    {
+                        _logger.LogInfo($"UpdateEventOnOutlook: Successfully updated event ID: {obj.Id} for user: {username}");
+                    }
+                    
+                    return obj;
+                }
+                else
+                {
+                    _logger.LogError($"UpdateEventOnOutlook: Graph client initialization returned null for username: {username}");
+                }
+            }
+            catch (Microsoft.Graph.ServiceException graphEx)
+            {
+                _logger.LogError($"UpdateEventOnOutlook: Microsoft Graph API error for event {eventId}, user {username}. Status: {graphEx.StatusCode}, Error: {graphEx.Message}. StackTrace: {graphEx.StackTrace}");
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError($"UpdateEventOnOutlook: Unexpected error updating event {eventId} for user {username}: {ex.Message}. StackTrace: {ex.StackTrace}");
             }
 
             return null;
@@ -1511,17 +1734,58 @@ namespace Avalia.Urdal.API.Services
 
         private async Task DeleteEventOnOutlook(string eventId, string username)
         {
-            var _graphClient = await initialize(username);
-
-            if (_graphClient != null)
+            try
             {
-                // Create the request headers with Prefer header set to IdType=ImmutableId
-                var requestHeaders = new List<HeaderOption>
+                if (string.IsNullOrEmpty(eventId))
                 {
-                    new HeaderOption("Prefer", "IdType=\"ImmutableId\"")
-                };
+                    _logger.LogError($"DeleteEventOnOutlook: EventId is null or empty for username: {username}");
+                    return;
+                }
 
-                await _graphClient.Me.Calendar.Events[eventId].Request(requestHeaders).DeleteAsync();
+                if (string.IsNullOrEmpty(username))
+                {
+                    _logger.LogError($"DeleteEventOnOutlook: Username is null or empty for eventId: {eventId}");
+                    return;
+                }
+
+                _logger.LogInfo($"DeleteEventOnOutlook: Deleting event ID: {eventId} for user: {username}");
+
+                var _graphClient = await initialize(username);
+
+                if (_graphClient != null)
+                {
+                    // Create the request headers with Prefer header set to IdType=ImmutableId
+                    var requestHeaders = new List<HeaderOption>
+                    {
+                        new HeaderOption("Prefer", "IdType=\"ImmutableId\"")
+                    };
+
+                    await _graphClient.Me.Calendar.Events[eventId].Request(requestHeaders).DeleteAsync();
+                    
+                    _logger.LogInfo($"DeleteEventOnOutlook: Successfully deleted event ID: {eventId} for user: {username}");
+                }
+                else
+                {
+                    _logger.LogError($"DeleteEventOnOutlook: Graph client initialization returned null for username: {username}");
+                }
+            }
+            catch (Microsoft.Graph.ServiceException graphEx)
+            {
+                // If event is already deleted (404), log as warning instead of error
+                if (graphEx.StatusCode == System.Net.HttpStatusCode.NotFound)
+                {
+                    _logger.LogWarn($"DeleteEventOnOutlook: Event {eventId} not found for user {username}. It may have already been deleted.");
+                }
+                else
+                {
+                    _logger.LogError($"DeleteEventOnOutlook: Microsoft Graph API error for event {eventId}, user {username}. Status: {graphEx.StatusCode}, Error: {graphEx.Message}. StackTrace: {graphEx.StackTrace}");
+                    throw; // Re-throw to allow caller to handle
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError($"DeleteEventOnOutlook: Unexpected error deleting event {eventId} for user {username}: {ex.Message}. StackTrace: {ex.StackTrace}");
+                throw; // Re-throw to allow caller to handle
             }
         }
 
