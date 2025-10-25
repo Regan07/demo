@@ -92,8 +92,8 @@ namespace Avalia.Urdal.API.Services
             try
             {
                 var userTokenObj = await _sharePointTokenServices.MakeSureUserTokens(username);
-                
-                if (userTokenObj != null && !string.IsNullOrEmpty(userTokenObj.AccessToken)) 
+
+                if (userTokenObj != null && !string.IsNullOrEmpty(userTokenObj.AccessToken))
                 {
 
                     var authProvider = new DelegateAuthenticationProvider((requestMessage) =>
@@ -104,14 +104,16 @@ namespace Avalia.Urdal.API.Services
 
                     return new GraphServiceClient(authProvider);
                 }
+                else
+                {
+                    throw new Exception($"Microsoft tokens not found for user {username}");
+                }
             }
             catch (Exception ex)
             {
                 
                 throw new Exception($"Could not initialize Graph API for user {username}: {ex.Message}", ex);
             }
-
-            return null;
         }
 
 
@@ -309,8 +311,14 @@ namespace Avalia.Urdal.API.Services
             var outlookEventRef = await _outlookEventReferenceRepository.GetSingle(x => x.ModuleId == moduleId && x.RecordId == recordId);
             if (outlookEventRef != null)
             {
-                // delete the event
-                await DeleteEventOnOutlook(outlookEventRef.OutlookEventId, outlookEventRef.Organizer);
+                try
+                {
+                    await DeleteEventOnOutlook(outlookEventRef.OutlookEventId, outlookEventRef.Organizer);
+                }
+                catch
+                {
+                    
+                }
 
                 var adminOutlookEventRef = await _adminOutlookEventReferenceRepository.GetSingle(x => x.OutlookEventId == outlookEventRef.OutlookEventId);
                 if (adminOutlookEventRef != null)
@@ -319,6 +327,8 @@ namespace Avalia.Urdal.API.Services
                 }
 
                 await _outlookEventReferenceRepository.Delete(outlookEventRef);
+
+                await _outlookSyncErrorLogRepository.DeleteMultiple(x => x.ModuleId == moduleId && x.RecordId == recordId);
             }
         }
 
@@ -505,12 +515,6 @@ namespace Avalia.Urdal.API.Services
 
                 var attendees = new List<Attendee>();
                 var attendeeuserIds = new List<int>();
-
-                // Add responsible person as attendee
-                //if (order.Responsible_Id != null && order.Responsible_Id > 0)
-                //{
-                //    attendeeuserIds.Add(order.Responsible_Id ?? 0);
-                //}
 
                 // Add project lead as attendee if configured
                 if (order.ProjectLead_Id != null && order.ProjectLead_Id > 0)
@@ -938,16 +942,6 @@ namespace Avalia.Urdal.API.Services
                             else
                             {
                                 throw new Exception("No user is set to update appointment!");
-                                // delete the event
-                                //await DeleteEventOnOutlook(outlookEventRef.OutlookEventId, outlookEventRef.Organizer);
-
-                                //var adminOutlookEventRef = await _adminOutlookEventReferenceRepository.GetSingle(x => x.OutlookEventId == outlookEventRef.OutlookEventId);
-                                //if (adminOutlookEventRef != null)
-                                //{
-                                //    await _adminOutlookEventReferenceRepository.Delete(adminOutlookEventRef);
-                                //}
-
-                                //await _outlookEventReferenceRepository.Delete(outlookEventRef);
                             }
                         }
                         else
