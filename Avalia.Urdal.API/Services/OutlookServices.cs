@@ -28,6 +28,7 @@ namespace Avalia.Urdal.API.Services
 
         private readonly IAdminDBRepository<DAL.AdminModels.Tenant> _tenantRepository;
         private readonly IDBRepository<DAL.Models.OutlookEventReference> _outlookEventReferenceRepository;
+        private readonly IDBRepository<OutlookSyncErrorLog> _outlookSyncErrorLogRepository;
         private readonly IAdminDBRepository<DAL.AdminModels.OutlookEventReference> _adminOutlookEventReferenceRepository;
         private readonly IDBRepository<User> _userRepository;
         private readonly IDBRepository<Appointment> _appointmentRepository;
@@ -47,6 +48,7 @@ namespace Avalia.Urdal.API.Services
         public OutlookServices(
                                 IAdminDBRepository<DAL.AdminModels.Tenant> tenantRepository,
                                 IDBRepository<DAL.Models.OutlookEventReference> outlookEventReferenceRepository,
+                                IDBRepository<OutlookSyncErrorLog> outlookSyncErrorLogRepository,
                                 IAdminDBRepository<DAL.AdminModels.OutlookEventReference> adminOutlookEventReferenceRepository,
                                 IDBRepository<User> userRepository,
                                 IDBRepository<Appointment> appointmentRepository,
@@ -66,6 +68,7 @@ namespace Avalia.Urdal.API.Services
         {
             _outlookEventReferenceRepository = outlookEventReferenceRepository;
             _adminOutlookEventReferenceRepository = adminOutlookEventReferenceRepository;
+            _outlookSyncErrorLogRepository = outlookSyncErrorLogRepository;
             _userRepository = userRepository;
             _tenantRepository = tenantRepository;
             _orderTypeRepository = orderTypeRepository;
@@ -367,7 +370,7 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
                 }
-                
+
                 // Create event for both "new event" and "organizer changed" scenarios
                 if (!isUpdateEvent)
                 {
@@ -398,6 +401,37 @@ namespace Avalia.Urdal.API.Services
             catch (Exception ex)
             {
                 _logger.LogError($"Outlook event sync failed for {userName}, moduleId: {moduleId}, recordId: {recordId}. Error: {ex.Message}");
+                await logOutlookSyncError(moduleId, recordId, userName, ex.Message);
+            }
+        }
+
+        private async Task logOutlookSyncError(int moduleId, int recordId, string organizerUsername, string errorMessage)
+        {
+            // Check if an error log already exists for this record
+            var existingErrorLog = await _outlookSyncErrorLogRepository.GetSingle(x => x.ModuleId == moduleId && x.RecordId == recordId);
+
+            if (existingErrorLog != null)
+            {
+                // Update existing error log
+                existingErrorLog.OrganizerUsername = organizerUsername;
+                existingErrorLog.ErrorMessage = errorMessage;
+                existingErrorLog.ErrorOccurredAt = DateTime.Now;
+                
+                await _outlookSyncErrorLogRepository.Update(existingErrorLog);
+            }
+            else
+            {
+                // Create new error log
+                var errorLog = new OutlookSyncErrorLog
+                {
+                    ModuleId = moduleId,
+                    RecordId = recordId,
+                    OrganizerUsername = organizerUsername,
+                    ErrorMessage = errorMessage,
+                    ErrorOccurredAt = DateTime.Now
+                };
+
+                await _outlookSyncErrorLogRepository.Add(errorLog);
             }
         }
 
