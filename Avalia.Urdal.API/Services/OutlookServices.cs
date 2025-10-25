@@ -86,11 +86,11 @@ namespace Avalia.Urdal.API.Services
 
         private async Task<GraphServiceClient> initialize(string username)
         {
-            try
+            var userTokenObj = await _sharePointTokenServices.MakeSureUserTokens(username);
+            
+            if (userTokenObj != null && !string.IsNullOrEmpty(userTokenObj.AccessToken))
             {
-                var userTokenObj = await _sharePointTokenServices.MakeSureUserTokens(username);
-
-                if (userTokenObj != null && !string.IsNullOrEmpty(userTokenObj.AccessToken))
+                try
                 {
                     var authProvider = new DelegateAuthenticationProvider((requestMessage) =>
                     {
@@ -100,15 +100,13 @@ namespace Avalia.Urdal.API.Services
                     
                     return new GraphServiceClient(authProvider);
                 }
-                else
+                catch (Exception ex)
                 {
-                    throw new Exception($"Could not retrieve user tokens for: {username}");
+                    throw new Exception($"Could not initialize Graph API for user {username}: {ex.Message}", ex);
                 }
             }
-            catch (Exception ex)
-            {
-                throw new Exception($"Could not initialize Graph API for user {username}: {ex.Message}", ex);
-            }
+
+            return null;
         }
 
 
@@ -469,10 +467,10 @@ namespace Avalia.Urdal.API.Services
                 var attendeeuserIds = new List<int>();
 
                 // Add responsible person as attendee
-                if (order.Responsible_Id != null && order.Responsible_Id > 0)
-                {
-                    attendeeuserIds.Add(order.Responsible_Id ?? 0);
-                }
+                //if (order.Responsible_Id != null && order.Responsible_Id > 0)
+                //{
+                //    attendeeuserIds.Add(order.Responsible_Id ?? 0);
+                //}
 
                 // Add project lead as attendee if configured
                 if (order.ProjectLead_Id != null && order.ProjectLead_Id > 0)
@@ -1441,7 +1439,7 @@ namespace Avalia.Urdal.API.Services
             }
             catch (Exception ex)
             {
-                _logger.LogError($"CreateEventOnOutlook: Unexpected error creating event for user {username}: {ex.Message}. StackTrace: {ex.StackTrace}");
+                new Exception($"Failed to create Outlook event for {username}: {ex.Message}", ex);
             }
 
             return null;
