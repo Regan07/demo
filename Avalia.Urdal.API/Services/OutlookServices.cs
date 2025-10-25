@@ -165,7 +165,7 @@ namespace Avalia.Urdal.API.Services
                                         {
                                             var employeeObj = employees.FirstOrDefault(x => x.Id == (orderPlan.EmployeeId ?? 0));
 
-                                            if (employeeObj != null)
+                                            if (employeeObj != null && !string.IsNullOrEmpty(employeeObj.UserName))
                                             {
                                                 var outlookEvent = await constructEventFromOrderPlan(order, orderPlan, _headerTimeZone);
 
@@ -184,9 +184,11 @@ namespace Avalia.Urdal.API.Services
                                     var responsible = await _userRepository.GetById(order.Responsible_Id ?? 0);
                                     if (responsible != null && !string.IsNullOrEmpty(responsible.UserName))
                                     {
-                                        var outlookEvent = await constructEventFromOrder(order, _headerTimeZone);
+                                        var organizerUsername = responsible.UserName;
 
-                                        await saveOrUpdateModuleEventOnOutlook(outlookEvent, responsible.UserName, (int)ModuleIdConstants.ORDER, order.Id, tenantObj.Id);
+                                        var outlookEvent = await constructEventFromOrder(order, organizerUsername, _headerTimeZone);
+
+                                        await saveOrUpdateModuleEventOnOutlook(outlookEvent, organizerUsername, (int)ModuleIdConstants.ORDER, order.Id, tenantObj.Id);
                                     }
                                 }
                                 else
@@ -458,7 +460,7 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        private async Task<Microsoft.Graph.Event> constructEventFromOrder(Order order, TimeZoneInfo _headerTimeZone)
+        private async Task<Microsoft.Graph.Event> constructEventFromOrder(Order order, string organizerUsername, TimeZoneInfo _headerTimeZone)
         {
             if (order.StartDate != null)
             {
@@ -516,23 +518,36 @@ namespace Avalia.Urdal.API.Services
                 };
 
                 // Set the organizer (responsible person)
-                if (order.Responsible_Id != null && order.Responsible_Id > 0)
+                outlookEvent.Organizer = new Recipient()
                 {
-                    var responsible = await _userRepository.GetSingle(x => x.Id == order.Responsible_Id.Value && !string.IsNullOrEmpty(x.UserName));
-                    if (responsible != null)
+                    EmailAddress = new EmailAddress
                     {
-                        outlookEvent.Organizer = new Recipient()
-                        {
-                            EmailAddress = new EmailAddress
-                            {
-                                Address = responsible.UserName
-                            }
-                        };
+                        Address = organizerUsername
                     }
-                }
+                };
 
                 var attendees = new List<Attendee>();
                 var attendeeuserIds = new List<int>();
+
+                // Add responsible person as attendee
+                if (order.Responsible_Id != null && order.Responsible_Id > 0)
+                {
+                    attendeeuserIds.Add(order.Responsible_Id ?? 0);
+                }
+
+                // Add project lead as attendee if configured
+                if (order.ProjectLead_Id != null && order.ProjectLead_Id > 0)
+                {
+                    var systemConfig = await _systemconfigV2Repositroy.GetSingle(x => x.KeyName == SystemConfigurationV2_Constants.INCLUDE_PROJECTLEADR_IN_ORDER_OUTLOOK_EVENT);
+                    if (systemConfig != null && !string.IsNullOrEmpty(systemConfig.Value))
+                    {
+                        var includeProjectLeadAlsoAnAttendee = CommonHelper.ParseStringToBoolean(systemConfig.Value);
+                        if (includeProjectLeadAlsoAnAttendee)
+                        {
+                            attendeeuserIds.Add(order.ProjectLead_Id ?? 0);
+                        }
+                    }
+                }
 
                 // Add participants from Participant_Status
                 if (!string.IsNullOrEmpty(order.Participant_Status))
@@ -545,34 +560,12 @@ namespace Avalia.Urdal.API.Services
                             attendeeuserIds = participants.Select(x => x.userid).ToList();
                         }
                     }
-                    catch (Exception ex)
+                    catch
                     {
-                        _logger.LogError($"constructEventFromOrder: Error parsing Participant_Status for order {order.Id}: {ex.Message}");
                         attendeeuserIds = new List<int>();
                     }
                 }
 
-                // Add project lead if configured
-                if (order.ProjectLead_Id != null && order.ProjectLead_Id > 0)
-                {
-                    var systemConfig = await _systemconfigV2Repositroy.GetSingle(x => x.KeyName == SystemConfigurationV2_Constants.INCLUDE_PROJECTLEADR_IN_ORDER_OUTLOOK_EVENT);
-                    if (systemConfig != null && !string.IsNullOrEmpty(systemConfig.Value))
-                    {
-                        var includeProjectLeadAlsoAnAttendee = CommonHelper.ParseStringToBoolean(systemConfig.Value);
-                        if (includeProjectLeadAlsoAnAttendee && !attendeeuserIds.Contains(order.ProjectLead_Id.Value))
-                        {
-                            attendeeuserIds.Add(order.ProjectLead_Id.Value);
-                        }
-                    }
-                }
-
-                // Add responsible person as an attendee (if not already in the list)
-                if (order.Responsible_Id != null && order.Responsible_Id > 0 && !attendeeuserIds.Contains(order.Responsible_Id.Value))
-                {
-                    attendeeuserIds.Add(order.Responsible_Id.Value);
-                }
-
-                // Retrieve user details and create attendees
                 if (attendeeuserIds != null && attendeeuserIds.Any())
                 {
                     var participants = await _userRepository.GetMultiple(x => attendeeuserIds.Contains(x.Id) && !string.IsNullOrEmpty(x.UserName));
@@ -581,6 +574,7 @@ namespace Avalia.Urdal.API.Services
                         attendees.Add(constructAttendee(participant.UserName));
                     }
                 }
+
                 outlookEvent.Attendees = attendees;
 
                 return outlookEvent;
