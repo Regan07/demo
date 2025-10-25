@@ -496,12 +496,12 @@ namespace Avalia.Urdal.API.Services
                         var participants = JsonConvert.DeserializeObject<List<OrderStateModel>>(order.Participant_Status);
                         if (participants != null && participants.Any())
                         {
-                            attendeeuserIds = participants.Select(x => x.userid).ToList();
+                            attendeeuserIds.AddRange(participants.Select(x => x.userid).Where(id => !attendeeuserIds.Contains(id)));
                         }
                     }
                     catch
                     {
-                        attendeeuserIds = new List<int>();
+                        // Keep existing attendees on parse error
                     }
                 }
 
