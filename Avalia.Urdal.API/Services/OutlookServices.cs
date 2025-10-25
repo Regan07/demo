@@ -395,12 +395,14 @@ namespace Avalia.Urdal.API.Services
                             OutlookEventId = outlookEvent.Id
                         };
                         await _adminOutlookEventReferenceRepository.Add(adminOutlookReference);
+
+                        // Check if an error log already exists for this record, then delete them.
+                        await _outlookSyncErrorLogRepository.DeleteMultiple(x => x.ModuleId == moduleId && x.RecordId == recordId);
                     }
                 }
             }
             catch (Exception ex)
             {
-                _logger.LogError($"Outlook event sync failed for {userName}, moduleId: {moduleId}, recordId: {recordId}. Error: {ex.Message}");
                 await logOutlookSyncError(moduleId, recordId, userName, ex.Message);
             }
         }
