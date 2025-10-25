@@ -139,7 +139,7 @@ namespace Avalia.Urdal.API.Services
 
                 if (isDelete)
                 {
-                    await deleteModuleEventFromOutlook((int)ModuleIdConstants.ORDER, order.Id);
+                    await DeleteModuleEventFromOutlook((int)ModuleIdConstants.ORDER, order.Id);
 
                     // delete it order plans events also from calendar
                     var orderPlans = await _orderPlanRepository.GetMultiple(x => x.OrderId == order.Id);
@@ -147,7 +147,7 @@ namespace Avalia.Urdal.API.Services
                     {
                         foreach (var orderPlan in orderPlans)
                         {
-                            await deleteModuleEventFromOutlook((int)ModuleIdConstants.ORDER_PLAN, orderPlan.Id);
+                            await DeleteModuleEventFromOutlook((int)ModuleIdConstants.ORDER_PLAN, orderPlan.Id);
                         }
                     }
                 }
@@ -203,7 +203,7 @@ namespace Avalia.Urdal.API.Services
                                 }
                                 else
                                 {
-                                    await deleteModuleEventFromOutlook((int)ModuleIdConstants.ORDER, order.Id);
+                                    await DeleteModuleEventFromOutlook((int)ModuleIdConstants.ORDER, order.Id);
                                 }
                             }
                         }
@@ -214,7 +214,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task DeleteTaskFromOutlook(int taskId)
         {
-            await deleteModuleEventFromOutlook((int)ModuleIdConstants.TASK, taskId);
+            await DeleteModuleEventFromOutlook((int)ModuleIdConstants.TASK, taskId);
         }
 
         public async Task SyncTaskAsOutlookEvent(ToDo task, bool isDelete = false)
@@ -236,7 +236,7 @@ namespace Avalia.Urdal.API.Services
 
                 if (isDelete)
                 {
-                    await deleteModuleEventFromOutlook((int)ModuleIdConstants.TASK, task.Id);
+                    await DeleteModuleEventFromOutlook((int)ModuleIdConstants.TASK, task.Id);
                 }
                 else
                 {
@@ -263,13 +263,8 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        public async Task DeleteOrderPlanFromOutlook(int orderPlanId)
-        {
-            await deleteModuleEventFromOutlook((int)ModuleIdConstants.ORDER_PLAN, orderPlanId);
-        }
 
-
-        private async Task deleteModuleEventFromOutlook(int moduleId, int recordId)
+        private async Task DeleteModuleEventFromOutlook(int moduleId, int recordId)
         {
             var outlookEventRef = await _outlookEventReferenceRepository.GetSingle(x => x.ModuleId == moduleId && x.RecordId == recordId);
             if (outlookEventRef != null)
@@ -335,7 +330,7 @@ namespace Avalia.Urdal.API.Services
                         // Organizer has changed - delete old event and references using reusable method
                         try
                         {
-                            await deleteModuleEventFromOutlook(moduleId, recordId);
+                            await DeleteModuleEventFromOutlook(moduleId, recordId);
                         }
                         catch
                         {

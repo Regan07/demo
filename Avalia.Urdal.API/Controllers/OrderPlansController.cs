@@ -221,7 +221,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 await _dBRepository.Delete(obj);
 
-                await _outlookServices.DeleteOrderPlanFromOutlook(obj.Id);
+                await _outlookServices.DeleteModuleEventFromOutlook((int)ModuleIdConstants.ORDER_PLAN, obj.Id);
 
                 return true;
             }
@@ -239,7 +239,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 foreach (var id in ids.ids)
                 {
-                    await _outlookServices.DeleteOrderPlanFromOutlook(id);
+                    await _outlookServices.DeleteModuleEventFromOutlook((int)ModuleIdConstants.ORDER_PLAN, id);
                 }
 
                 await _dBRepository.DeleteMultiple(x => ids.ids.Contains(x.Id));
