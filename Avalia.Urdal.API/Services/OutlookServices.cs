@@ -326,32 +326,18 @@ namespace Avalia.Urdal.API.Services
         {
             try
             {
-                if (outlookEvent == null)
-                {
-                    _logger.LogError($"saveOrUpdateModuleEventOnOutlook: Outlook event is null for moduleId: {moduleId}, recordId: {recordId}");
-                    return;
-                }
-
-                if (string.IsNullOrEmpty(userName))
-                {
-                    _logger.LogError($"saveOrUpdateModuleEventOnOutlook: Username is null or empty for moduleId: {moduleId}, recordId: {recordId}");
-                    return;
-                }
-
-                _logger.LogInfo($"saveOrUpdateModuleEventOnOutlook: Processing event '{outlookEvent.Subject}' for user: {userName}, moduleId: {moduleId}, recordId: {recordId}");
-
                 var outlookEventRef = await _outlookEventReferenceRepository.GetSingle(x => x.ModuleId == moduleId && x.RecordId == recordId);
-                
+                bool isUpdateEvent = false;
+
                 if (outlookEventRef != null)
                 {
-                    _logger.LogInfo($"saveOrUpdateModuleEventOnOutlook: Found existing event reference. Current organizer: {outlookEventRef.Organizer}, New organizer: {userName}");
-
-                    // Check if organizer is the same (case-insensitive comparison)
-                    if (outlookEventRef.Organizer != null && !string.IsNullOrEmpty(userName) && outlookEventRef.Organizer.Trim().Equals(userName.Trim(), StringComparison.OrdinalIgnoreCase))
+                    // Update the event with the same organizer
+                    if (outlookEventRef.Organizer != null
+                        && !string.IsNullOrEmpty(userName)
+                        && userName.Trim().Equals(outlookEventRef.Organizer.Trim(), StringComparison.OrdinalIgnoreCase))
                     {
-                        _logger.LogInfo($"saveOrUpdateModuleEventOnOutlook: Organizer unchanged, updating existing event ID: {outlookEventRef.OutlookEventId}");
-                        
-                        // Update the event with the same organizer
+                        isUpdateEvent = true;
+
                         outlookEvent = await UpdateEventOnOutlook(outlookEvent, outlookEventRef.OutlookEventId, outlookEventRef.Organizer);
 
                         if (outlookEvent != null)
@@ -369,81 +355,45 @@ namespace Avalia.Urdal.API.Services
                             outlookEventRef.OutlookEventId = outlookEvent.Id;
                             outlookEventRef.ICalUId = outlookEvent.ICalUId;
                             await _outlookEventReferenceRepository.Update(outlookEventRef);
-                            
-                            _logger.LogInfo($"saveOrUpdateModuleEventOnOutlook: Successfully updated event ID: {outlookEvent.Id}");
-                        }
-                        else
-                        {
-                            _logger.LogError($"saveOrUpdateModuleEventOnOutlook: Failed to update event for user: {userName}");
                         }
                     }
                     else
                     {
-                        _logger.LogInfo($"saveOrUpdateModuleEventOnOutlook: Organizer changed from '{outlookEventRef.Organizer}' to '{userName}'. Deleting old event and creating new one.");
-                        
-                        // Organizer has changed - delete old event and create new one
+                        // Organizer has changed - delete old event and references using reusable method
                         try
                         {
-                            await DeleteEventOnOutlook(outlookEventRef.OutlookEventId, outlookEventRef.Organizer);
-                            _logger.LogInfo($"saveOrUpdateModuleEventOnOutlook: Successfully deleted old event ID: {outlookEventRef.OutlookEventId} from old organizer: {outlookEventRef.Organizer}");
+                            await deleteModuleEventFromOutlook(moduleId, recordId);
+                            _logger.LogInfo($"saveOrUpdateModuleEventOnOutlook: Successfully deleted old event and references for organizer change from '{outlookEventRef.Organizer}' to '{userName}'");
                         }
                         catch (Exception deleteEx)
                         {
                             // Log but continue - the old organizer may no longer have access or the event may already be deleted
-                            _logger.LogError($"saveOrUpdateModuleEventOnOutlook: Failed to delete old event ID: {outlookEventRef.OutlookEventId} from organizer: {outlookEventRef.Organizer}. Error: {deleteEx.Message}. Continuing with creation...");
-                        }
-
-                        // Create new event with new organizer
-                        outlookEvent = await CreateEventOnOutlook(outlookEvent, userName);
-
-                        if (outlookEvent != null)
-                        {
-                            _logger.LogInfo($"saveOrUpdateModuleEventOnOutlook: Successfully created new event ID: {outlookEvent.Id} for new organizer: {userName}");
-
-                            // Update admin table
-                            var adminOutlookEventRef = await _adminOutlookEventReferenceRepository.GetSingle(x => x.OutlookEventId == outlookEventRef.OutlookEventId);
-                            if (adminOutlookEventRef != null)
-                            {
-                                adminOutlookEventRef.OutlookEventId = outlookEvent.Id;
-                                await _adminOutlookEventReferenceRepository.Update(adminOutlookEventRef);
-                            }
-
-                            // Update local reference with new event details
-                            outlookEventRef.Organizer = userName;
-                            outlookEventRef.OutlookEventId = outlookEvent.Id;
-                            outlookEventRef.ICalUId = outlookEvent.ICalUId;
-                            await _outlookEventReferenceRepository.Update(outlookEventRef);
-                        }
-                        else
-                        {
-                            _logger.LogError($"saveOrUpdateModuleEventOnOutlook: Failed to create new event for user: {userName}");
+                            _logger.LogError($"saveOrUpdateModuleEventOnOutlook: Failed to delete old event for organizer change. Continuing... Error: {deleteEx.Message}");
                         }
                     }
                 }
-                else
+                
+                // Create event for both "new event" and "organizer changed" scenarios
+                if (!isUpdateEvent)
                 {
-                    _logger.LogInfo($"saveOrUpdateModuleEventOnOutlook: No existing event reference found, creating new event for user: {userName}");
-                    
-                    // Create new event
                     outlookEvent = await CreateEventOnOutlook(outlookEvent, userName);
 
                     if (outlookEvent != null)
                     {
-                        _logger.LogInfo($"saveOrUpdateModuleEventOnOutlook: Successfully created event ID: {outlookEvent.Id} for user: {userName}");
-
-                        // Create local event reference
-                        outlookEventRef = new DAL.Models.OutlookEventReference();
-                        outlookEventRef.Organizer = userName;
-                        outlookEventRef.OutlookEventId = outlookEvent.Id;
-                        outlookEventRef.ModuleId = moduleId;
-                        outlookEventRef.RecordId = recordId;
-                        outlookEventRef.ICalUId = outlookEvent.ICalUId;
+                        outlookEventRef = new DAL.Models.OutlookEventReference() {
+                            Organizer = userName,
+                            OutlookEventId = outlookEvent.Id,
+                            ModuleId = moduleId,
+                            RecordId = recordId,
+                            ICalUId = outlookEvent.ICalUId
+                        };
                         await _outlookEventReferenceRepository.Add(outlookEventRef);
 
                         // Add outlook event reference to admin table
-                        DAL.AdminModels.OutlookEventReference adminOutlookReference = new DAL.AdminModels.OutlookEventReference();
-                        adminOutlookReference.TenantId = tenantId;
-                        adminOutlookReference.OutlookEventId = outlookEvent.Id;
+                        var adminOutlookReference = new DAL.AdminModels.OutlookEventReference() {
+                            TenantId = tenantId,
+                            OutlookEventId = outlookEvent.Id
+                        };
                         await _adminOutlookEventReferenceRepository.Add(adminOutlookReference);
                         
                         _logger.LogInfo($"saveOrUpdateModuleEventOnOutlook: Event references saved successfully");
