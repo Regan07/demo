@@ -212,11 +212,6 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        public async Task DeleteTaskFromOutlook(int taskId)
-        {
-            await DeleteModuleEventFromOutlook((int)ModuleIdConstants.TASK, taskId);
-        }
-
         public async Task SyncTaskAsOutlookEvent(ToDo task, bool isDelete = false)
         {
             var tenantObj = await _tenantRepository.GetSingle(x => x.Domain == _authServices.GetDomain());

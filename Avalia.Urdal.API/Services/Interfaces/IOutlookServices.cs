@@ -15,7 +15,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task DeleteOccurrenceEvent(AppointmentOccurrence appointmentOccurrence);
         //
         Task SyncTaskAsOutlookEvent(DAL.Models.ToDo task, bool isDelete = false);
-        Task DeleteTaskFromOutlook(int taskId);
 
         Task DeleteModuleEventFromOutlook(int moduleId, int recordId);
     }
