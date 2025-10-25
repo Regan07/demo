@@ -567,6 +567,15 @@ namespace Avalia.Urdal.API.Services
                     DisplayName = string.Empty
                 };
 
+                // Set the organizer (employee who owns this specific task)
+                outlookEvent.Organizer = new Recipient()
+                {
+                    EmailAddress = new EmailAddress
+                    {
+                        Address = userObj.UserName
+                    }
+                };
+
                 var attendees = new List<Attendee>();
 
                 attendees.Add(constructAttendee(userObj.UserName));
