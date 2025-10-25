@@ -88,24 +88,10 @@ namespace Avalia.Urdal.API.Services
         {
             try
             {
-                if (string.IsNullOrEmpty(username))
-                {
-                    _logger.LogError("initialize: Username is null or empty");
-                    throw new ArgumentException("Username cannot be null or empty", nameof(username));
-                }
-
-                _logger.LogInfo($"initialize: Initializing Graph API client for user: {username}");
-
                 var userTokenObj = await _sharePointTokenServices.MakeSureUserTokens(username);
-                
-                if (userTokenObj != null)
-                {
-                    if (string.IsNullOrEmpty(userTokenObj.AccessToken))
-                    {
-                        _logger.LogError($"initialize: Access token is null or empty for user: {username}");
-                        throw new Exception($"Access token is null or empty for user: {username}");
-                    }
 
+                if (userTokenObj != null && !string.IsNullOrEmpty(userTokenObj.AccessToken))
+                {
                     var authProvider = new DelegateAuthenticationProvider((requestMessage) =>
                     {
                         requestMessage.Headers.Authorization = new AuthenticationHeaderValue("bearer", userTokenObj.AccessToken);
@@ -117,13 +103,13 @@ namespace Avalia.Urdal.API.Services
                 }
                 else
                 {
-                    _logger.LogError($"initialize: Failed to retrieve user tokens for user: {username}");
+                    _logger.LogError($"initialize: user tokens not found for user: {username}");
                     throw new Exception($"Could not retrieve user tokens for: {username}");
                 }
             }
             catch (Exception ex)
             {
-                _logger.LogError($"initialize: Error initializing Graph API for user {username}: {ex.Message}. StackTrace: {ex.StackTrace}");
+                _logger.LogError($"initialize: Error initializing Graph API for user {username}: {ex.Message}");
                 throw new Exception($"Could not initialize Graph API for user {username}: {ex.Message}", ex);
             }
         }
