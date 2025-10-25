@@ -259,7 +259,7 @@ namespace Avalia.Urdal.API.Services
         }
 
 
-        private async Task DeleteModuleEventFromOutlook(int moduleId, int recordId)
+        public async Task DeleteModuleEventFromOutlook(int moduleId, int recordId)
         {
             var outlookEventRef = await _outlookEventReferenceRepository.GetSingle(x => x.ModuleId == moduleId && x.RecordId == recordId);
             if (outlookEventRef != null)
