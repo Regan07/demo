@@ -98,18 +98,15 @@ namespace Avalia.Urdal.API.Services
                         return Task.FromResult(0);
                     });
                     
-                    _logger.LogInfo($"initialize: Successfully initialized Graph API client for user: {username}");
                     return new GraphServiceClient(authProvider);
                 }
                 else
                 {
-                    _logger.LogError($"initialize: user tokens not found for user: {username}");
                     throw new Exception($"Could not retrieve user tokens for: {username}");
                 }
             }
             catch (Exception ex)
             {
-                _logger.LogError($"initialize: Error initializing Graph API for user {username}: {ex.Message}");
                 throw new Exception($"Could not initialize Graph API for user {username}: {ex.Message}", ex);
             }
         }
@@ -1427,21 +1424,6 @@ namespace Avalia.Urdal.API.Services
         {
             try
             {
-                // Validate inputs
-                if (obj == null)
-                {
-                    _logger.LogError($"CreateEventOnOutlook: Event object is null for username: {username}");
-                    return null;
-                }
-
-                if (string.IsNullOrEmpty(username))
-                {
-                    _logger.LogError("CreateEventOnOutlook: Username is null or empty");
-                    return null;
-                }
-
-                _logger.LogInfo($"CreateEventOnOutlook: Creating event '{obj.Subject}' for user: {username}");
-
                 var _graphClient = await initialize(username);
 
                 if (_graphClient != null)
@@ -1454,21 +1436,8 @@ namespace Avalia.Urdal.API.Services
 
                     obj = await _graphClient.Me.Calendar.Events.Request(requestHeaders).AddAsync(obj);
                     
-                    if (obj != null && !string.IsNullOrEmpty(obj.Id))
-                    {
-                        _logger.LogInfo($"CreateEventOnOutlook: Successfully created event with ID: {obj.Id} for user: {username}");
-                    }
-                    
                     return obj;
                 }
-                else
-                {
-                    _logger.LogError($"CreateEventOnOutlook: Graph client initialization returned null for username: {username}");
-                }
-            }
-            catch (Microsoft.Graph.ServiceException graphEx)
-            {
-                _logger.LogError($"CreateEventOnOutlook: Microsoft Graph API error for user {username}. Status: {graphEx.StatusCode}, Error: {graphEx.Message}. StackTrace: {graphEx.StackTrace}");
             }
             catch (Exception ex)
             {
@@ -1538,20 +1507,6 @@ namespace Avalia.Urdal.API.Services
         {
             try
             {
-                if (string.IsNullOrEmpty(eventId))
-                {
-                    _logger.LogError($"GetEventOnOutlook: EventId is null or empty for username: {username}");
-                    return null;
-                }
-
-                if (string.IsNullOrEmpty(username))
-                {
-                    _logger.LogError($"GetEventOnOutlook: Username is null or empty for eventId: {eventId}");
-                    return null;
-                }
-
-                _logger.LogInfo($"GetEventOnOutlook: Retrieving event ID: {eventId} for user: {username}");
-
                 var _graphClient = await initialize(username);
 
                 if (_graphClient != null)
@@ -1564,21 +1519,8 @@ namespace Avalia.Urdal.API.Services
 
                     var obj = await _graphClient.Me.Calendar.Events[eventId].Request(requestHeaders).GetAsync();
                     
-                    if (obj != null)
-                    {
-                        _logger.LogInfo($"GetEventOnOutlook: Successfully retrieved event '{obj.Subject}' (ID: {eventId}) for user: {username}");
-                    }
-                    
                     return obj;
                 }
-                else
-                {
-                    _logger.LogError($"GetEventOnOutlook: Graph client initialization returned null for username: {username}");
-                }
-            }
-            catch (Microsoft.Graph.ServiceException graphEx)
-            {
-                _logger.LogError($"GetEventOnOutlook: Microsoft Graph API error for event {eventId}, user {username}. Status: {graphEx.StatusCode}, Error: {graphEx.Message}. StackTrace: {graphEx.StackTrace}");
             }
             catch (Exception ex)
             {
@@ -1592,26 +1534,6 @@ namespace Avalia.Urdal.API.Services
         {
             try
             {
-                if (obj == null)
-                {
-                    _logger.LogError($"UpdateEventOnOutlook: Event object is null for eventId: {eventId}, username: {username}");
-                    return null;
-                }
-
-                if (string.IsNullOrEmpty(eventId))
-                {
-                    _logger.LogError($"UpdateEventOnOutlook: EventId is null or empty for username: {username}");
-                    return null;
-                }
-
-                if (string.IsNullOrEmpty(username))
-                {
-                    _logger.LogError($"UpdateEventOnOutlook: Username is null or empty for eventId: {eventId}");
-                    return null;
-                }
-
-                _logger.LogInfo($"UpdateEventOnOutlook: Updating event '{obj.Subject}' (ID: {eventId}) for user: {username}");
-
                 var _graphClient = await initialize(username);
 
                 if (_graphClient != null)
@@ -1624,21 +1546,8 @@ namespace Avalia.Urdal.API.Services
 
                     obj = await _graphClient.Me.Calendar.Events[eventId].Request(requestHeaders).UpdateAsync(obj);
                     
-                    if (obj != null)
-                    {
-                        _logger.LogInfo($"UpdateEventOnOutlook: Successfully updated event ID: {obj.Id} for user: {username}");
-                    }
-                    
                     return obj;
                 }
-                else
-                {
-                    _logger.LogError($"UpdateEventOnOutlook: Graph client initialization returned null for username: {username}");
-                }
-            }
-            catch (Microsoft.Graph.ServiceException graphEx)
-            {
-                _logger.LogError($"UpdateEventOnOutlook: Microsoft Graph API error for event {eventId}, user {username}. Status: {graphEx.StatusCode}, Error: {graphEx.Message}. StackTrace: {graphEx.StackTrace}");
             }
             catch (Exception ex)
             {
@@ -1652,20 +1561,6 @@ namespace Avalia.Urdal.API.Services
         {
             try
             {
-                if (string.IsNullOrEmpty(eventId))
-                {
-                    _logger.LogError($"DeleteEventOnOutlook: EventId is null or empty for username: {username}");
-                    return;
-                }
-
-                if (string.IsNullOrEmpty(username))
-                {
-                    _logger.LogError($"DeleteEventOnOutlook: Username is null or empty for eventId: {eventId}");
-                    return;
-                }
-
-                _logger.LogInfo($"DeleteEventOnOutlook: Deleting event ID: {eventId} for user: {username}");
-
                 var _graphClient = await initialize(username);
 
                 if (_graphClient != null)
@@ -1678,30 +1573,11 @@ namespace Avalia.Urdal.API.Services
 
                     await _graphClient.Me.Calendar.Events[eventId].Request(requestHeaders).DeleteAsync();
                     
-                    _logger.LogInfo($"DeleteEventOnOutlook: Successfully deleted event ID: {eventId} for user: {username}");
-                }
-                else
-                {
-                    _logger.LogError($"DeleteEventOnOutlook: Graph client initialization returned null for username: {username}");
-                }
-            }
-            catch (Microsoft.Graph.ServiceException graphEx)
-            {
-                // If event is already deleted (404), log as warning instead of error
-                if (graphEx.StatusCode == System.Net.HttpStatusCode.NotFound)
-                {
-                    _logger.LogWarn($"DeleteEventOnOutlook: Event {eventId} not found for user {username}. It may have already been deleted.");
-                }
-                else
-                {
-                    _logger.LogError($"DeleteEventOnOutlook: Microsoft Graph API error for event {eventId}, user {username}. Status: {graphEx.StatusCode}, Error: {graphEx.Message}. StackTrace: {graphEx.StackTrace}");
-                    throw; // Re-throw to allow caller to handle
                 }
             }
             catch (Exception ex)
             {
                 _logger.LogError($"DeleteEventOnOutlook: Unexpected error deleting event {eventId} for user {username}: {ex.Message}. StackTrace: {ex.StackTrace}");
-                throw; // Re-throw to allow caller to handle
             }
         }
 
