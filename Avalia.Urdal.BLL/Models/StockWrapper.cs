@@ -227,6 +227,13 @@ namespace Avalia.Urdal.BLL.Models
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal CostPerUnit { get; set; }
+
+        // 
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public decimal? Total_Cost { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public decimal? Total_Sale_Price { get; set; }
     }
 
     public class WarehouseReservedStockForSaleOrder
