@@ -1324,6 +1324,20 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string ICalUId { get; set; }
     }
 
+    [Table("OutlookSyncErrorLog")]
+    public class OutlookSyncErrorLog
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+
+        public virtual int Id { get; set; }
+        public virtual int ModuleId { get; set; }
+        public virtual int RecordId { get; set; }
+        public virtual string OrganizerUsername { get; set; }
+        public virtual string ErrorMessage { get; set; }
+        public virtual DateTime ErrorOccurredAt { get; set; }
+    }
+
     /// <summary>
     /// A class which represents the OfferHistory table.
     /// </summary>

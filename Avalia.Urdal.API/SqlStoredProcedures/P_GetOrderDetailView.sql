@@ -73,6 +73,8 @@ BEGIN
 		[Equipment].Serial_Number as EquipmentSerialNumber,
 		[Equipment].Pnr as EquipmentPnr,
 		EquipmentList.EquipmentSerialNumbers as EquipmentSerialNumber,
+		-- 
+		(Select TOP 1 Id from OutlookSyncErrorLog Where RecordId = OrderResult.Id AND ModuleId = 1) As Outlook_SyncErrorLog,
 		-- RestCreatedFrom references
 		RestCreatedFromOrder.Id as RestCreatedFrom_Id,
 		RestCreatedFromOrder.Number as RestCreatedFrom_Number,
@@ -102,6 +104,7 @@ BEGIN
 	LEFT JOIN ChecklistDefault ON ChecklistDefault.Id = OrderResult.ChecklistDefaultId
 	LEFT JOIN Project ON Project.Id = OrderResult.Project_Id
 	-- LEFT JOIN OrderResult MainOrder On MainOrder.Id = OrderResult.Main_Order_Id
+	LEFT JOIN OutlookSyncErrorLog ON OutlookSyncErrorLog.RecordId = OrderResult.ParentOfferId
 	LEFT JOIN [User] CreatedBy on CreatedBy.Id = OrderResult.Created_By
 	LEFT JOIN [User] CompletedBy on CompletedBy.Id = OrderResult.CompletedBy
 	LEFT JOIN Offer AS ChildOffer ON ChildOffer.Id = OrderResult.ChildOfferId

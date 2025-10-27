@@ -911,6 +911,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IDBRepository<DAL.Models.OutlookEventReference>, DBRepository<DAL.Models.OutlookEventReference>>();
             services.AddScoped<IPDOData<DAL.Models.OutlookEventReference>, PDOData<DAL.Models.OutlookEventReference>>();
 
+            services.AddScoped<IDBRepository<OutlookSyncErrorLog>, DBRepository<OutlookSyncErrorLog>>();
+            services.AddScoped<IPDOData<OutlookSyncErrorLog>, PDOData<OutlookSyncErrorLog>>();
+
             services.AddScoped<IDBRepository<LeadHistory>, DBRepository<LeadHistory>>();
             services.AddScoped<IPDOData<LeadHistory>, PDOData<LeadHistory>>();
 
