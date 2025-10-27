@@ -994,7 +994,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? SendMailNotification { get; set; }
         public virtual bool? EquipmentSaveAsPrivateView { get; set; }
         public virtual string? ImageUrl { get; set; }
-
+        public virtual string Position { get; set; }
 
     }
 
@@ -7343,6 +7343,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsNonStockableItem { get; set; }
         public virtual bool? IsNegativeStockNotAllowed { get; set; }
         public virtual string ProductVariantName { get; set; }
+        public virtual bool? IsForRent { get; set; }
     }
 
     /// <summary>

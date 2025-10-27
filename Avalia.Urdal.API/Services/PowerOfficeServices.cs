@@ -2658,7 +2658,6 @@ namespace Avalia.Urdal.API.Services
                     _logger.LogError($"Second attempt to upload invoice PDF failed for invoice {invoice.Number}. Error: {retryEx.Message}");
                 }
             }
-
             return true;
         }
 

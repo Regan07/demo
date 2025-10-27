@@ -259,11 +259,11 @@ namespace Avalia.Urdal.API.Services
             {
                 try
                 {
+                    // delete the event
                     await DeleteEventOnOutlook(outlookEventRef.OutlookEventId, outlookEventRef.Organizer);
                 }
                 catch
                 {
-                    //
                 }
 
                 var adminOutlookEventRef = await _adminOutlookEventReferenceRepository.GetSingle(x => x.OutlookEventId == outlookEventRef.OutlookEventId);
