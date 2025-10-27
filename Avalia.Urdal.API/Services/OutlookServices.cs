@@ -184,6 +184,17 @@ namespace Avalia.Urdal.API.Services
                             }
                             else
                             {
+
+                                // delete the orderplans from outlook calendar, if exists
+                                var orderPlans = await _orderPlanRepository.GetMultiple(x => x.OrderId == order.Id);
+                                if (orderPlans != null && orderPlans.Any())
+                                {
+                                    foreach (var orderPlan in orderPlans)
+                                    {
+                                        await DeleteModuleEventFromOutlook((int)ModuleIdConstants.ORDER_PLAN, orderPlan.Id);
+                                    }
+                                }
+
                                 // If the order does not have specific days, sync the order as a single event
 
                                 if (order.Responsible_Id != null && order.Responsible_Id > 0)
