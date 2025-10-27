@@ -32,6 +32,9 @@ namespace Avalia.Urdal.DAL.ViewModels
         public DateTime? MailStatusUpdatedAt { get; set; }
         public string EquipmentSerialNumbers { get; set; }
 
+        //
+        public int? ReminderSentCount { get; set; }
+
     }
 
     public class InvoiceReportPaginationModel : Invoice
