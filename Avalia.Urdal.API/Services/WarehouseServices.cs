@@ -1571,6 +1571,41 @@ namespace Avalia.Urdal.API.Services
             return supplierOrderExchangeRate;
         }
 
+        /// <summary>
+        /// Determines the supplier currency ID from warehouse order, supplier, or default currency
+        /// </summary>
+        private async Task<int> getSupplierCurrencyId(WarehouseOrder warehouseOrder)
+        {
+            int supplierCurrencyId = 0;
+            // First check warehouse order currency
+            if (warehouseOrder.CurrencyId != null && warehouseOrder.CurrencyId != 0)
+            {
+                supplierCurrencyId = (int)warehouseOrder.CurrencyId;
+            }
+            // Then check supplier currency
+            if (supplierCurrencyId == 0)
+            {
+                var supplierObj = await _customerManipulations.GetById(warehouseOrder.SupplierId);
+                if (supplierObj != null && supplierObj.CurrencyId != null && supplierObj.CurrencyId != 0)
+                {
+                    supplierCurrencyId = (int)supplierObj.CurrencyId;
+                }
+            }
+
+            // Finally, use default tenant currency
+            if (supplierCurrencyId == 0)
+            {
+                var defaultCurrencyName = await _currencyServices.GetDefaultCurrency();
+                var defaultCurrencyObj = await _currencyListManipulations.GetSingle(x => x.Name.ToLower() == defaultCurrencyName.ToLower());
+                if (defaultCurrencyObj != null)
+                {
+                    supplierCurrencyId = defaultCurrencyObj.Id;
+                }
+            }
+
+            return supplierCurrencyId;
+        }
+
         public async Task<bool> CreateSupplierOrderFromSaleOrder(List<OverviewBackOrder> orderlines, bool includeComments = false, bool isFromBackOrder = false)
         {
             List<int> orderItemIds = orderlines.Select(x => x.OrderItemId).ToList();
@@ -1869,6 +1904,22 @@ namespace Avalia.Urdal.API.Services
                             item.IsSupplierOrderCreatedByBackOrder = isFromBackOrder;
                             await _orderOverviewManipulations.Update(item);
                         }
+
+                        // Auto-add products marked for automatic addition to supplier orders
+                        try
+                        {
+                            var autoAddProducts = await getAutoAddProductsForSupplier(warehouseOrder.SupplierId);
+                            if (autoAddProducts != null && autoAddProducts.Any())
+                            {
+                                await addAutoAddProductsToWarehouseOrder(warehouseOrder, autoAddProducts, unitMatrixes);
+                                _logger.LogInfo($"Added {autoAddProducts.Count} auto-add products to warehouse order {warehouseOrder.Number}");
+                            }
+                        }
+                        catch (Exception ex)
+                        {
+                            _logger.LogError($"Error adding auto-add products to warehouse order {warehouseOrder.Number}: {ex.Message}");
+                            // Continue processing even if auto-add fails
+                        }
                     }
                 }
                 else
@@ -1927,6 +1978,27 @@ namespace Avalia.Urdal.API.Services
             }
 
             await _warehouseOrderTrackingRepo.Add(warehouseOrderTracking);
+        }
+
+        /// <summary>
+        /// Public method to add auto-add products to a warehouse order by order ID
+        /// </summary>
+        /// <param name="orderId">The warehouse order ID</param>
+        public async Task AddAutoAddProductsToOrder(int orderId)
+        {
+            var order = await _warehouseOrderManipulations.GetById(orderId);
+            if (order == null || order.SupplierId == 0)
+            {
+                return;
+            }
+
+            var unitMatrixes = await _unitMatrixManipulations.GetMultiple(x => x.IsSupplier == true);
+            var autoAddProducts = await getAutoAddProductsForSupplier(order.SupplierId);
+            
+            if (autoAddProducts != null && autoAddProducts.Any())
+            {
+                await addAutoAddProductsToWarehouseOrder(order, autoAddProducts, unitMatrixes);
+            }
         }
 
         public async Task<List<WarehouseTransactionResponse>> GetTransactionDataFromHistory(WarehouseTransactionRequest transactionRequest)
@@ -2305,6 +2377,148 @@ namespace Avalia.Urdal.API.Services
                 english.Add("lang_price", "Price");
 
                 return english;
+            }
+        }
+
+        /// <summary>
+        /// Gets products that should be automatically added to supplier orders based on the AutoAddToSupplierOrder flag
+        /// </summary>
+        /// <param name="supplierId">The supplier ID to filter products</param>
+        /// <returns>List of products marked for auto-addition to supplier orders</returns>
+        private async Task<List<Product>> getAutoAddProductsForSupplier(int supplierId)
+        {
+            try
+            {
+                // Get products that are:
+                // 1. Active
+                // 2. Marked for auto-addition to supplier orders (Product.AutoAddToSupplierOrder = true)
+                // 3. Have a ProductSupplier record with the specified supplierId
+                // First get all products marked for auto-add
+                var autoAddProducts = await _productsRepository.GetMultiple(x => x.IsActive == true && x.AutoAddToSupplierOrder == true);
+
+                if (autoAddProducts == null || !autoAddProducts.Any())
+                {
+                    return new List<Product>();
+                }
+
+                var productIds = autoAddProducts.Select(p => p.Id).ToList();
+
+                // Then check which of these products have the specified supplier
+                var productSuppliers = await _productSuppliersRepository.GetMultiple(ps => productIds.Contains(ps.ProductId.Value) && ps.SupplierId == supplierId && ps.Active == true);
+                if (productSuppliers == null || !productSuppliers.Any())
+                {
+                    return new List<Product>();
+                }
+
+                var validProductIds = productSuppliers.Select(ps => ps.ProductId.Value).ToHashSet();
+                // Return only products that have this supplier
+                return autoAddProducts.Where(p => validProductIds.Contains(p.Id)).ToList();
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError($"Error fetching auto-add products for supplier {supplierId}: {ex.Message}");
+                return new List<Product>();
+            }
+        }
+
+        /// <summary>
+        /// Adds products to a warehouse order that are marked for auto-addition
+        /// </summary>
+        /// <param name="warehouseOrder">The warehouse order to add products to</param>
+        /// <param name="autoAddProducts">List of products to add</param>
+        /// <param name="unitMatrixes">Unit matrix for product units</param>
+        private async Task addAutoAddProductsToWarehouseOrder(
+            WarehouseOrder warehouseOrder, 
+            List<Product> autoAddProducts,
+            IEnumerable<UnitMatrix> unitMatrixes)
+        {
+            if (warehouseOrder == null || autoAddProducts == null || !autoAddProducts.Any())
+            {
+                return;
+            }
+
+            // Get ProductSupplier data for accurate pricing
+            var productIds = autoAddProducts.Select(p => p.Id).ToList();
+            var productSuppliers = await _productSuppliersRepository.GetMultiple(ps => 
+                productIds.Contains(ps.ProductId.Value) && 
+                ps.SupplierId == warehouseOrder.SupplierId &&
+                ps.Active == true);
+
+            // Get all currencies and supplier currency ID
+            var listOfCurrencies = await _currenciesRepository.GetAll();
+            int supplierCurrencyId = await getSupplierCurrencyId(warehouseOrder);
+
+            foreach (var product in autoAddProducts)
+            {
+                try
+                {
+                    // Get ProductSupplier info for this product
+                    var productSupplier = productSuppliers?.FirstOrDefault(ps => ps.ProductId == product.Id);
+                    
+                    // Get supplier-specific unit matrix (IsSupplier = true)
+                    var unitMatrixObj = unitMatrixes.FirstOrDefault(x => x.ProductId == product.Id && x.IsSupplier == true);
+
+                    decimal qty = 1;
+                    decimal costPriceNOK = product.CostPrice ?? 0;
+                    decimal discounted = product.CostPrice ?? 0;
+
+                    // Use ProductSupplier pricing if available
+                    if (productSupplier != null)
+                    {
+                        costPriceNOK = productSupplier.RealCostNOK ?? product.CostPrice ?? 0;
+                        discounted = productSupplier.Discounted ?? costPriceNOK;
+                    }
+
+                    var warehouseOrderItem = new WarehouseOrderItem
+                    {
+                        OrderId = warehouseOrder.Id,
+                        ProductId = product.Id,
+                        Qty = qty,
+                        ProductNumber = product.Number,
+                        ProductText = product.Name,
+                        CostPrice = discounted,
+                        CostPriceNOK = costPriceNOK,
+                        Discount = 0,
+                        Discounted = discounted,
+                        DiscountedNOK = costPriceNOK,
+                        CreatedBy = _authServices.GetUserId(),
+                        CreatedOn = DateTime.Now,
+                        ModifiedBy = _authServices.GetUserId(),
+                        ModifiedOn = DateTime.Now
+                    };
+
+                    // Set unit information if available from supplier unit matrix
+                    if (unitMatrixObj != null)
+                    {
+                        warehouseOrderItem.Qty = unitMatrixObj.OrderQty ?? unitMatrixObj.Qty ?? 1;
+                        warehouseOrderItem.UnitId = unitMatrixObj.Id;
+                        warehouseOrderItem.UnitQty = unitMatrixObj.Qty;
+                        warehouseOrderItem.MinQty = unitMatrixObj.MinQty;
+                    }
+
+                    // Apply currency conversion if product currency differs from order currency
+                    if (productSupplier?.CurrencyId != null && productSupplier.CurrencyId != 0 && 
+                        supplierCurrencyId != productSupplier.CurrencyId)
+                    {
+                        decimal supplierOrderExchangeRate = getCurrencyExchangeRate(listOfCurrencies.ToList(), supplierCurrencyId);
+
+                        var netPrice = warehouseOrderItem.CostPriceNOK ?? 0;
+                        netPrice /= supplierOrderExchangeRate;
+                        netPrice = Math.Round(netPrice, 3, MidpointRounding.AwayFromZero);
+                        
+                        warehouseOrderItem.Discounted = netPrice;
+                        warehouseOrderItem.CostPrice = netPrice;
+                    }
+
+                    await _warehouseOrderItemManipulations.Add(warehouseOrderItem);
+
+                    _logger.LogInfo($"Auto-added product {product.Number} ({product.Name}) to warehouse order {warehouseOrder.Number}");
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogError($"Error adding auto-add product {product.Number} to warehouse order {warehouseOrder.Number}: {ex.Message}");
+                    // Continue with other products even if one fails
+                }
             }
         }
     }
