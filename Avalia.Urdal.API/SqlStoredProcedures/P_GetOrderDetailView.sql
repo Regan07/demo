@@ -74,7 +74,7 @@ BEGIN
 		[Equipment].Pnr as EquipmentPnr,
 		EquipmentList.EquipmentSerialNumbers as EquipmentSerialNumber,
 		-- 
-		(Select TOP 1 Id from OutlookSyncErrorLog Where RecordId = OrderResult.Id AND ModuleId = 1) As Outlook_SyncErrorLog,
+		(Select TOP 1 ErrorMessage from OutlookSyncErrorLog Where RecordId = OrderResult.Id AND ModuleId = 1) As Outlook_SyncErrorLog,
 		-- RestCreatedFrom references
 		RestCreatedFromOrder.Id as RestCreatedFrom_Id,
 		RestCreatedFromOrder.Number as RestCreatedFrom_Number,
