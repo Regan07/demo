@@ -573,7 +573,7 @@ namespace Avalia.Urdal.API.Services
                     await AddAllRowsToFixedPriceRow(orderOverviews.ToList());
                 }
 
-                await Hangfire_InsertChangeLogAndRunProcedureToUpdateOrderPaginationView(new List<int>() { orderId });
+                //await Hangfire_InsertChangeLogAndRunProcedureToUpdateOrderPaginationView(new List<int>() { orderId });
 
             }
 
@@ -586,35 +586,6 @@ namespace Avalia.Urdal.API.Services
             }
 
             return results;
-        }
-
-        public async Task Hangfire_InsertChangeLogAndRunProcedureToUpdateOrderPaginationView(List<int> orderIds)
-        {
-            if (orderIds == null || orderIds.Count == 0)
-            {
-                var allOrders = await _ordersRepository.GetAllWithProjection<DTO_OrderSimplifiedModel>();
-                if (allOrders != null)
-                {
-                    orderIds = allOrders.Select(x => x.Id).ToList();
-                }
-            }
-
-            if (orderIds != null && orderIds.Any())
-            {
-                foreach (var orderId in orderIds)
-                {
-                    ChangeLog changeLog = new ChangeLog();
-                    changeLog.PrimaryKeyValue = orderId;
-                    changeLog.TableName = "Order";
-                    changeLog.OperationType = 'U';
-                    changeLog.ChangeTimestamp = DateTime.Now;
-                    changeLog.Processed = false;
-                    changeLog.Purpose = "order_pagination";
-                    await _changeLogRepository.Add(changeLog);
-                }
-
-                await _dBProcedureRepository.UpdateOrderPaginationView();
-            }
         }
 
         private async Task updateUpperLevelPackagePrice(OrderOverview parentPackage, List<OrderOverview> allOverviews, decimal exchangeRate)
@@ -683,7 +654,7 @@ namespace Avalia.Urdal.API.Services
             return exchangeRate;
         }
 
-        public async Task AddAllRowsToFixedPriceRow(List<OrderOverview> allOrderOverviews, bool dontTriggerBackgroundActions = false)
+        public async Task AddAllRowsToFixedPriceRow(List<OrderOverview> allOrderOverviews)
         {
             var fixedPriceRows = allOrderOverviews.Where(x => x.IsFixedPriceRow == true).ToList();
             if (fixedPriceRows != null && fixedPriceRows.Any())
@@ -714,7 +685,7 @@ namespace Avalia.Urdal.API.Services
                     }
 
                     // Now assign order indices globally across all rows
-                    await assignGlobalOrderIndices(allOrderOverviews, dontTriggerBackgroundActions);
+                    await assignGlobalOrderIndices(allOrderOverviews);
 
                     // Calculate total cost price for each fixed price row
                     foreach (var fixedPriceRow in fixedPriceRows)
@@ -725,7 +696,7 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        private async Task assignGlobalOrderIndices(List<OrderOverview> allOrderOverviews, bool dontTriggerBackgroundActions = false)
+        private async Task assignGlobalOrderIndices(List<OrderOverview> allOrderOverviews)
         {
             var globalOrderIndex = 1;
             var processedIds = new HashSet<int>();
@@ -755,14 +726,14 @@ namespace Avalia.Urdal.API.Services
                             globalOrderIndex++;
                             
                             // Handle nested packages and their contents
-                            globalOrderIndex = await processPackageContents(allOrderOverviews, childItem, globalOrderIndex, processedIds, dontTriggerBackgroundActions);
+                            globalOrderIndex = await processPackageContents(allOrderOverviews, childItem, globalOrderIndex, processedIds);
                             
-                            await _orderOverviewRepository.Update(childItem, dontTriggerBackgroundActions);
+                            await _orderOverviewRepository.Update(childItem);
                             processedIds.Add(childItem.Id);
                         }
                     }
 
-                    await _orderOverviewRepository.Update(fixedPriceRow, dontTriggerBackgroundActions);
+                    await _orderOverviewRepository.Update(fixedPriceRow);
                     processedIds.Add(fixedPriceRow.Id);
                 }
             }
@@ -784,9 +755,9 @@ namespace Avalia.Urdal.API.Services
                     item.Order_Index = globalOrderIndex;
                     globalOrderIndex++;
                     
-                    globalOrderIndex = await processPackageContents(allOrderOverviews, item, globalOrderIndex, processedIds, dontTriggerBackgroundActions);
+                    globalOrderIndex = await processPackageContents(allOrderOverviews, item, globalOrderIndex, processedIds);
                     
-                    await _orderOverviewRepository.Update(item, dontTriggerBackgroundActions);
+                    await _orderOverviewRepository.Update(item);
                     processedIds.Add(item.Id);
                 }
             }
@@ -800,7 +771,7 @@ namespace Avalia.Urdal.API.Services
         }
 
         private async Task<int> processPackageContents(List<OrderOverview> allOrderOverviews, OrderOverview item, int globalOrderIndex,
-            HashSet<int> processedIds, bool dontTriggerBackgroundActions = false)
+            HashSet<int> processedIds)
         {
             if (item.IsPackage == true)
             {
@@ -824,9 +795,9 @@ namespace Avalia.Urdal.API.Services
                         globalOrderIndex++;
                         
                         // Recursively process nested packages
-                        globalOrderIndex = await processPackageContents(allOrderOverviews, content, globalOrderIndex, processedIds, dontTriggerBackgroundActions);
+                        globalOrderIndex = await processPackageContents(allOrderOverviews, content, globalOrderIndex, processedIds);
                         
-                        await _orderOverviewRepository.Update(content, dontTriggerBackgroundActions);
+                        await _orderOverviewRepository.Update(content);
                         processedIds.Add(content.Id);
                     }
                 }
@@ -5530,8 +5501,7 @@ namespace Avalia.Urdal.API.Services
         }
 
         #region OrderPackageContentCalculation
-        public async Task UpdateCalculationOnRelatedParentData(Order orderObj, OrderOverview orderOverview,
-                bool dontTriggerBackgroundActions = false)
+        public async Task UpdateCalculationOnRelatedParentData(Order orderObj, OrderOverview orderOverview)
         {
             // when child is directly edited!
             if (orderOverview != null)
@@ -5565,13 +5535,13 @@ namespace Avalia.Urdal.API.Services
                                 var parentPackage = await calculateParentPackageRow(parentModel, currentPackageChildren, exchangeRate);
                                 if (parentPackage != null)
                                 {
-                                    parentPackage = await _orderOverviewRepository.Update(parentPackage, dontTriggerBackgroundActions);
+                                    parentPackage = await _orderOverviewRepository.Update(parentPackage);
                                 }
                             }
 
                             if (parentModel.MainPackageId != null && parentModel.MainPackageId != 0)
                             {
-                                await UpdateCalculationOnRelatedParentData(orderObj, parentModel, dontTriggerBackgroundActions);
+                                await UpdateCalculationOnRelatedParentData(orderObj, parentModel);
                             }
                         }
                     }
@@ -5579,7 +5549,7 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        public async Task UpdateDataOnChildrenAndNestedChildren(Order orderObj, OrderOverview orderOverview, bool dontTriggerBackgroundActions = false)
+        public async Task UpdateDataOnChildrenAndNestedChildren(Order orderObj, OrderOverview orderOverview)
         {
             if (orderOverview != null)
             {
@@ -5608,20 +5578,19 @@ namespace Avalia.Urdal.API.Services
                         orderItem = DoAllSummingForOrderOverview(orderItem, 0, exchangeRate);
                         orderItem.CostEarning_Percentage = GetCostMarginFromCostAndSalePrice(orderItem);
 
-                        await _orderOverviewRepository.Update(orderItem, dontTriggerBackgroundActions);
+                        await _orderOverviewRepository.Update(orderItem);
                     }
                 }
 
                 // Update the calculation on the direct nested packages and its contents!
-                await calculateForNestedPackages(orderObj, orderOverview, exchangeRate, dontTriggerBackgroundActions);
+                await calculateForNestedPackages(orderObj, orderOverview, exchangeRate);
 
                 // to update the price details from current to upwards!
-                await UpdateCalculationOnRelatedParentData(orderObj, orderOverview, dontTriggerBackgroundActions);
+                await UpdateCalculationOnRelatedParentData(orderObj, orderOverview);
             }
         }
 
-        private async Task calculateForNestedPackages(Order orderObj, OrderOverview orderOverview, decimal exchangeRate,
-            bool dontTriggerBackgroundActions = false)
+        private async Task calculateForNestedPackages(Order orderObj, OrderOverview orderOverview, decimal exchangeRate)
         {
             var orderOverviewsList = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderObj.Id);
             var mainParents = orderOverviewsList.Where(x => x.MainPackageId == orderOverview.Id);
@@ -7507,8 +7476,6 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<List<OrderOverview>> BulkAddOrUpdateOrderOverview(int order_id, List<OrderOverview> items, bool singleRecordUpdate)
         {
-            bool dontTriggerBackgroundActions = true;
-
             int userId = _authServices.GetUserId();
             List<OrderOverview> result = new List<OrderOverview>();
             var existingItems = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == order_id);
@@ -7562,7 +7529,7 @@ namespace Avalia.Urdal.API.Services
                         //calculate the cost earning 
                         item.CostEarning_Percentage = GetCostMarginFromCostAndSalePrice(item);
 
-                        await _orderOverviewRepository.Add(item, dontTriggerBackgroundActions);
+                        await _orderOverviewRepository.Add(item);
                     }
                     else
                     {
@@ -7599,24 +7566,22 @@ namespace Avalia.Urdal.API.Services
                         }
 
 
-                        await _orderOverviewRepository.Update(item, dontTriggerBackgroundActions);
+                        await _orderOverviewRepository.Update(item);
 
                         if (singleRecordUpdate)
                         {
                             if (item.IsPackage == true)
                             {
-                                await UpdateDataOnChildrenAndNestedChildren(orderObj, item, dontTriggerBackgroundActions);
+                                await UpdateDataOnChildrenAndNestedChildren(orderObj, item);
                             }
                             else
                             {
-                                await UpdateCalculationOnRelatedParentData(orderObj, item, dontTriggerBackgroundActions);
+                                await UpdateCalculationOnRelatedParentData(orderObj, item);
                             }
                         }
                     }
                 }
             }
-
-            await Hangfire_InsertChangeLogAndRunProcedureToUpdateOrderPaginationView(new List<int>() { order_id });
 
             var updatedItems = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == order_id);
             result = updatedItems.ToList();

@@ -2355,8 +2355,6 @@ namespace Avalia.Urdal.API.Services
             var orderList = await _ordersRepository.GetAll();
             var allOrders = orderList.ToList();
 
-            bool dontTriggerBackgroundActions = true;
-
             var allOrdersNumbers = _ordersRepository.GetAllWithProjection<DTO_OrderSimplifiedModel>().Result.ToList();
 
             var allCustomers = await _customersRepository.GetAllWithProjection<DTO_CustomerSimplifiedModelWithCurrencyId>();
@@ -2517,7 +2515,7 @@ namespace Avalia.Urdal.API.Services
                         existingObj.PriceFromByCustomerId = existingObj.CustomerId;
                     }
 
-                    var newOrder = await _ordersRepository.Add(existingObj, dontTriggerBackgroundActions);
+                    var newOrder = await _ordersRepository.Add(existingObj);
                     orderIds.Add(newOrder.Id);
 
                     //must add it to allorders list
@@ -2529,13 +2527,11 @@ namespace Avalia.Urdal.API.Services
                 {
                     existingObj.Updated_By = userId;
                     existingObj.Updated_On = DateTime.Now;
-                    existingObj = await _ordersRepository.Update(existingObj, dontTriggerBackgroundActions);
+                    existingObj = await _ordersRepository.Update(existingObj);
 
                     orderIds.Add(existingObj.Id);
                 }
             }
-
-            await _orderOverviewServices.Hangfire_InsertChangeLogAndRunProcedureToUpdateOrderPaginationView(orderIds);
         }
 
 
