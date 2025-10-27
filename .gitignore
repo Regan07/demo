@@ -11,6 +11,8 @@
 /Avalia.Urdal.DTO/bin
 /Avalia.Urdal.Test/obj
 /Avalia.Urdal.Test/bin
+/Avalia.Urdal.IntegrationTests/obj
+/Avalia.Urdal.IntegrationTests/bin
 /Avalia.Urdal.BLL/obj
 /Avalia.Urdal.BLL/bin
 /Avalia.Urdal.Cache/obj
@@ -32,3 +34,4 @@
 /DigitoolWorkerService/obj
 /Avalia.Urdal.Test/TestResults/
 /coveragereport/
+/Avalia.Urdal.API/my.tokenstore

@@ -25,11 +25,14 @@ BEGIN
 	InvoiceItem.CostAccountId,
 	CostAccount.AccountNumber as CostAccountNumber,
 	Product.CostAccount2Id,
-	CostAccountForWarehouse.AccountNumber as WarehouseCostAccountNumber
+	CostAccountForWarehouse.AccountNumber as WarehouseCostAccountNumber,
+	OO.EquipmentIdForPO as EquipmentIdFromOrderLine,
+	OO.DepartmentIdForPO as DepartmentIdFromOrderLine
 	From InvoiceItem
 	LEFT JOIN SalesAccount ON SalesAccount.Id = InvoiceItem.SaleAccountId
 	LEFT JOIN CostAccount ON CostAccount.Id = InvoiceItem.CostAccountId
 	LEFT JOIN Product ON Product.Id = InvoiceItem.Product_Id
 	LEFT JOIN CostAccount CostAccountForWarehouse ON CostAccountForWarehouse.Id = Product.CostAccount2Id
+	LEFT JOIN OrderOverview OO ON OO.Invoice_Item_Id = InvoiceItem.Id
 	where InvoiceItem.Invoice_Id = @invoice_id AND (InvoiceItem.Parent_Row is null OR InvoiceItem.Parent_Row = 0)
 END

@@ -1,21 +1,21 @@
 ﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
-using Avalia.Urdal.API.Services.HangfireJobs;
 using Avalia.Urdal.API.Services;
+using Avalia.Urdal.API.Services.HangfireJobs;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL;
-using Avalia.Urdal.DAL.DBBackgroundActions;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DAL.ViewModels;
 using Avalia.Urdal.DTO;
 using Dapper;
+using GoApi.Invoices;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
@@ -27,10 +27,6 @@ using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
-using Microsoft.Extensions.Configuration;
-using Microsoft.IdentityModel.Tokens;
-using Microsoft.Extensions.Azure;
-using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -204,7 +200,8 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     FileId = item.FilePath,
                     FileName = item.FileName,
-                    Position = item.Position ?? 0
+                    Position = item.Position ?? 0,
+                    Source = item.Storage_Types == 3 ? "image" : "document"
                 });
             }
             return moduleAttachments;
@@ -212,41 +209,36 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("save_module_attachments")]
-        public async Task<ActionResult<bool>> InvoiceAttachmentsFiles(ModuleAttachmentsRequest request)
+        public async Task<ActionResult<List<ModuleAttachmentFile>>> InvoiceAttachmentsFiles(ModuleAttachmentsRequest request)
         {
+            var attachments = new List<ModuleAttachmentFile>();
             try
             {
                 if (request.Attachments != null && request.Attachments.Any())
                 {
-                    await SaveInvoiceAttachments(request.Attachments, request.RecordId);
+                    await _moduleAttachmentFileRepository.DeleteMultiple(x => x.Record_Id == request.RecordId);
+                    int _position = 0;
+                    foreach (var item in request.Attachments)
+                    {
+                        var newObj = await _moduleAttachmentFileRepository.Add(new ModuleAttachmentFile
+                        {
+                            FileName = item.FileName,
+                            FilePath = item.FileId, // sharepoint - sharepoit id, azure - file path
+                            Module_Id = (int)ModuleIdConstants.INSPECTION,
+                            Record_Id = request.RecordId,
+                            Position = _position,
+                            Storage_Types = item.Source == "image" ? 3 : 0
+                        });
+                        attachments.Add(newObj);
+                        _position = _position + 1;
+                    }
                 }
-
-                return true;
             }
             catch
             {
 
-                return false;
             }
-        }
-
-        private async Task SaveInvoiceAttachments(List<ModuleAttachments> invoiceAttachments, int recordId)
-        {
-            await _moduleAttachmentFileRepository.DeleteMultiple(x => x.Record_Id == recordId);
-            int _position = 0;
-            foreach (var item in invoiceAttachments)
-            {
-                await _moduleAttachmentFileRepository.Add(new ModuleAttachmentFile
-                {
-                    FileName = item.FileName,
-                    FilePath = item.FileId, // sharepoint - sharepoit id, azure - file path
-                    Module_Id = (int)ModuleIdConstants.INSPECTION,
-                    Record_Id = recordId,
-                    Position = _position,
-                    Storage_Types = 0,//share point ,1 local,2 aws or etc
-                });
-                _position = _position + 1;
-            }
+            return attachments;
         }
 
         [HttpPost]
@@ -949,6 +941,8 @@ namespace Avalia.Urdal.API.Controllers
                     await _moduleFolderServices.RenameFolderAsDeleted((int)ModuleIdConstants.INSPECTION, inspection.Id);
 
                     await _dbRepository.Delete(inspection);
+
+                    await _inspectionChecklistRepository.DeleteMultiple(x => x.Inspection_Id == inspection.Id);
 
                     await _inspectionServices.UpdateOrderEquipmentRelation(inspection, true);
 

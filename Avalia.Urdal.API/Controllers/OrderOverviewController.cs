@@ -51,6 +51,8 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IStockServices _stockServices;
         private readonly ILoggerManager _loggerManager;
         private readonly IOrderServices _orderServices;
+        private readonly IMailServices _mailServices;
+
         public OrderOverviewController(IOrderOverviewServices orderOverviewServices,
             IDBRepository<OrderOverview> dBRepository,
             IDBRepository<Order> ordersRepository,
@@ -68,7 +70,8 @@ namespace Avalia.Urdal.API.Controllers
             IAuthServices authServices,
             IStockServices stockServices,
             ILoggerManager loggerManager,
-            IOrderServices orderServices)
+            IOrderServices orderServices,
+            IMailServices mailServices)
         {
             _orderOverviewServices = orderOverviewServices;
             _dBRepository = dBRepository;
@@ -88,6 +91,7 @@ namespace Avalia.Urdal.API.Controllers
             _productRepository = productRepository;
             _loggerManager = loggerManager;
             _orderServices = orderServices;
+            _mailServices = mailServices;
 
             //delete temp files older than 1 hr
             CommonHelper.DeleteTempFiles(CommonHelper.GetTempFolderPath(), DateTime.Now.AddHours(-1), null);
@@ -120,7 +124,7 @@ namespace Avalia.Urdal.API.Controllers
 
             var materials = list.ToList();
 
-            if (filter.StockFilter != null)
+            if (filter.StockFilter != null && filter.StockFilter != 0)
             {
                 // read the stock value and apply the filter here!
                 var productIds = list.Where(x => x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT || x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_DRAINFILL).Select(x => x.Product_Id ?? 0).ToList();
@@ -465,6 +469,8 @@ namespace Avalia.Urdal.API.Controllers
             orderOverViewClone.ShopifyFulfillmentOrderLineItemId = null;
             orderOverViewClone.CommercialInvoiceId = null;
             orderOverViewClone.NotifiedUserForPicking = null;
+            orderOverViewClone.DepartmentIdForPO = null;
+            orderOverViewClone.EquipmentIdForPO = null;
             return orderOverViewClone;
         }
 
@@ -508,11 +514,11 @@ namespace Avalia.Urdal.API.Controllers
             int order_id, int product_id)
         {
             decimal vat = 0;
-            var defaultVat = await productTaxRepository.GetSingle(x =>x.IsDefault != null && (bool)x.IsDefault);
+            var defaultVat = await productTaxRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
             var productObj = await productRepository.GetById(product_id);
-            if(productObj != null)
+            if (productObj != null)
             {
-                if(productObj.VATId != null)
+                if (productObj.VATId != null)
                 {
                     vat = (decimal)productObj.VATId;
                 }
@@ -538,9 +544,26 @@ namespace Avalia.Urdal.API.Controllers
             if (orderObj != null && orderObj.CustomerId != 0)
             {
                 var customerObj = await _customersRepository.GetById(orderObj.CustomerId);
+                int customerSaleTypeId = 0;
                 if (customerObj != null && customerObj.SaleTypeId != null)
                 {
-                    customerSaleTypeObj = await _customerSaleTypesRepository.GetById((int)customerObj.SaleTypeId);
+                    customerSaleTypeId = customerObj.SaleTypeId ?? 0;
+                }
+                if (orderObj.InvoiceTo != 0)
+                {
+                    if (orderObj.OrderEarningAndDiscountAndSaleTypeFrom == Constants.ORDER_EARNINGANDDISCOUNT_SALETYPE_FROM_INVOICETO_CUSTOMER)
+                    {
+                        var invoiceCustomerObj = await _customersRepository.GetById(orderObj.InvoiceTo);
+                        if (invoiceCustomerObj != null && invoiceCustomerObj.SaleTypeId != null)
+                        {
+                            customerSaleTypeId = invoiceCustomerObj.SaleTypeId ?? 0;
+                        }
+                    }
+                }
+
+                if (customerSaleTypeId != 0)
+                {
+                    customerSaleTypeObj = await _customerSaleTypesRepository.GetById(customerSaleTypeId);
                 }
             }
             if (customerSaleTypeObj != null)
@@ -821,6 +844,8 @@ namespace Avalia.Urdal.API.Controllers
             newOrderlineObj.ShopifyFulfillmentOrderLineItemId = null;
             newOrderlineObj.CommercialInvoiceId = null;
             newOrderlineObj.NotifiedUserForPicking = null;
+            newOrderlineObj.DepartmentIdForPO = null;
+            newOrderlineObj.EquipmentIdForPO = null;
             return newOrderlineObj;
         }
 
@@ -894,6 +919,9 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<Product> productsRepository,
             [FromServices] IDBRepository<Warehouse> warehouseRepository,
             [FromServices] IDBRepository<WarehouseLocation> warehouseLocationRepository,
+            [FromServices] IOrderProductServices _orderProductServices,
+            [FromServices] ICurrencyServices _currencyServices,
+            [FromServices] IDBRepository<CurrencyList> _currencyListRepository,
             RentalEquipmentModelView model)
         {
             var allProducts = await productsRepository.GetAllWithProjection<DTO_ProductSimplifiedModelWithNameAndGroupId>();
@@ -901,12 +929,15 @@ namespace Avalia.Urdal.API.Controllers
             var allWarehouseLocations = await warehouseLocationRepository.GetAll();
 
             List<OrderProduct> orderProducts = new List<OrderProduct>();
-
             foreach (var rentalObj in model.RentalAndProducts)
             {
                 var rentalEquipment = rentalObj.OrderRentalEquipment;
                 var rentalEquipmentProducts = rentalObj.OrderRentalEquipmentProducts;
-
+                var orderObj = await _ordersRepository.GetById(rentalEquipment.OrderId);
+                if(orderObj == null)
+                {
+                    throw new Exception("Order not found for the rental equipment!");
+                }
                 // Loop throgh the rental products
                 foreach (var rentalProduct in rentalEquipmentProducts)
                 {
@@ -931,6 +962,12 @@ namespace Avalia.Urdal.API.Controllers
                     orderProduct.Qty = rentalProduct.Qty ?? 0;
 
                     orderProduct.DateUsed = DateTime.Now;
+
+                    //Calculate the currency once as per #26385
+                    var allCurrencies = await _currencyRepository.GetAll();
+                    var defaultCurrency = await _currencyServices.GetDefaultCurrency();
+                    var defaultCurrencyObj = await _currencyListRepository.GetSingle(x => x.Name == defaultCurrency);
+                    orderProduct = _orderProductServices.CurrencyCalculationBeforeAdd(orderObj, orderProduct, allCurrencies, defaultCurrencyObj);
 
                     orderProduct = await _orderOverviewServices.AddOrderProductWithWWarehouseDetails(orderProduct, allWarehouses.ToList(), allWarehouseLocations.ToList());
 
@@ -1419,57 +1456,73 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<bool>> UpdateOrderCurrencyAndRecalculatePrices(
             int id, [FromBody] Dictionary<string, object> parameters)
         {
-            var obj = await _ordersRepository.GetSingle(x => x.Id == id);
-            int currencyId = obj.InvoiceCurrencyId ?? 0;
-            if (obj != null)
-            {
-                var order = await _ordersRepository.Update(obj, parameters);
-                decimal previousRate = 0;
-                if (currencyId != 0)
-                {
-                    var previousRates = await _currencyRepository.GetMultiple(x => x.CurrencyId == currencyId);
-                    var previousCurrencyList = previousRates.OrderByDescending(x => x.ValidFrom).ToList();
-                    var prevExchangeRateObj = previousCurrencyList.Find(x => x.ValidFrom <= DateTime.Today);
-                    if (prevExchangeRateObj != null)
-                    {
-                        previousRate = prevExchangeRateObj.ExchangeRate;
-                    }
-                }
-
-                // Get currency exchange rate & do the calculation!
-                var currencies = await _currencyRepository.GetMultiple(x => x.CurrencyId == order.InvoiceCurrencyId);
-                var currencyList = currencies.OrderByDescending(x => x.ValidFrom).ToList();
-                var currencyExchangeRate = currencyList.Find(x => x.ValidFrom <= DateTime.Today);
-                if (currencyExchangeRate != null)
-                {
-                    await recalculateProductPrices(id, previousRate, currencyExchangeRate.ExchangeRate);
-                }
-                return true;
-            }
-            else
-            {
-                return false;
-            }
+            return await _orderOverviewServices.DoCurrencyRecalculation(id, parameters);
         }
 
-        private async Task recalculateProductPrices(int orderId, decimal previousRate, decimal activeExchangeRate)
+        [HttpPost]
+        [Route("create_manual_journal_entry/{orderId}")]
+        public async Task<ActionResult<bool>> CreateManualJournalEntry(
+            [FromServices] IDBProcedureRepository dBProcedureRepository,
+            [FromServices] IPowerOfficeServices powerOfficeServices,
+            [FromServices] IDBRepository<OrderOverviewIntegrationReference> integrationReferenceRepository,
+            int orderId,
+            [FromBody] List<int> orderLinesIds)
         {
-            var allOverview = await _dBRepository.GetMultiple(x => x.Order_Id == orderId);
-            if (allOverview != null)
+            var orderObj = await _ordersRepository.GetById(orderId);
+            if (orderObj == null)
             {
-                foreach (var overview in allOverview)
-                {
-                    var orderOverview = CommonHelper.Clone(overview);
-                    orderOverview = _orderOverviewServices.DoAllSummingForOrderOverview(orderOverview, (decimal)previousRate, (decimal)activeExchangeRate);
-
-                    //calculate the cost earning 
-                    orderOverview.CostEarning_Percentage = _orderOverviewServices.GetCostMarginFromCostAndSalePrice(orderOverview);
-
-                    orderOverview.Modified_By = _authServices.GetUserId();
-                    orderOverview.Modified_On = DateTime.Now;
-                    await _dBRepository.Update(orderOverview);
-                }
+                return NotFound("Order not found");
             }
+
+            if(orderLinesIds == null || !orderLinesIds.Any())
+            {
+                return BadRequest("No order lines selected for journal entry");
+            }
+
+            // Check if PowerOffice integration is enabled for this tenant
+            var enabledIntegrations = await _syncForIntegrations.GetEnabledIntegrations();
+            if (enabledIntegrations == null || !enabledIntegrations.Contains(Integrations.POWEROFFICE))
+            {
+                return BadRequest("PowerOffice integration is not enabled for this tenant");
+            }
+
+            // Check if any of the selected order lines are already synced to PowerOffice
+            var alreadySyncedLines = await integrationReferenceRepository.GetMultiple(x => orderLinesIds.Contains(x.OrderOverviewId));
+            if (alreadySyncedLines != null && alreadySyncedLines.Any())
+            {
+                var syncedIds = string.Join(", ", alreadySyncedLines.Select(x => x.OrderOverviewId));
+                return BadRequest($"Some order lines are already synced to PowerOffice: {syncedIds}");
+            }
+
+            //call the newly created sp to get the order lines for manual journal
+            var parameters = new DynamicParameters();
+            parameters.Add("@order_id", orderObj.Id);
+            var orderLines = await dBProcedureRepository.GetOrderOverviewForERPSync(parameters);
+
+            // Filter orderLines by the provided orderLinesIds
+            if (orderLinesIds != null && orderLinesIds.Any())
+            {
+                orderLines = orderLines.Where(x => orderLinesIds.Contains(x.Id)).ToList();
+            }
+
+            // Check if we have any order lines to process
+            if (orderLines == null || !orderLines.Any())
+            {
+                return BadRequest("No order lines selected for journal entry");
+            }
+
+            var result = await powerOfficeServices.CreateManualJournalEntry(orderObj, orderLines);
+
+            //do stock reduction as we do during invoicing
+            // call reverse packinglist to put back the stock!
+            List<PackingListSaveModel> packedProducts = new List<PackingListSaveModel>();
+            foreach (var item in orderLines)
+            {
+                packedProducts.Add(new PackingListSaveModel() { OrderLineId = item.Id, Qty = item.Qty ?? 0, PackQty = item.Qty ?? 0 });
+            }
+            await _orderOverviewServices.SavePackingList(orderId, 0, packedProducts);
+
+            return Ok(result);
         }
 
         [HttpPost]
@@ -1530,7 +1583,7 @@ namespace Avalia.Urdal.API.Controllers
 
             string body = string.Empty;
             string subject = $"{_configuration["SystemName"]} Order sale account rapport";
-            MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, subject, body, attachments);
+            await _mailServices.SendMail(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, subject, body, attachments);
             return true;
         }
 
@@ -1635,7 +1688,7 @@ namespace Avalia.Urdal.API.Controllers
 
             string body = string.Empty;
             string subject = $"{_configuration["SystemName"]} Provision rapport";
-            MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, subject, body, attachments);
+            await _mailServices.SendMail(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, subject, body, attachments);
             return true;
         }
 

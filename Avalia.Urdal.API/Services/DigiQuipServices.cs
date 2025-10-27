@@ -1,4 +1,4 @@
-﻿using Avalia.Urdal.API.Services.Interfaces;
+﻿﻿using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.BLL.Models;
 using System.Collections.Generic;
 using System.Net.Http;
@@ -43,6 +43,8 @@ namespace Avalia.Urdal.API.Services
         private readonly ILoggerManager _logger;
         private readonly IMapper _mapper;
         private readonly IConfiguration _configuration;
+    private readonly IHttpClientFactory _httpClientFactory;
+    private static readonly HttpClient _sharedHttpClient = new HttpClient();
 
         public DigiQuipServices(
             IConfiguration configuration,
@@ -60,7 +62,8 @@ namespace Avalia.Urdal.API.Services
             ISecondarySharePointGraphServices secondarySharePointServices,
             IAzureStorageServices azureStorageServices,
             ILoggerManager logger,
-            IMapper mapper)
+            IMapper mapper,
+            IHttpClientFactory httpClientFactory)
         {
             _configuration = configuration;
             _digiQuipAppSettings = digiQuipAppSettings;
@@ -79,6 +82,7 @@ namespace Avalia.Urdal.API.Services
 
             _logger = logger;
             _mapper = mapper;
+            _httpClientFactory = httpClientFactory;
         }
 
         [System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
@@ -111,6 +115,7 @@ namespace Avalia.Urdal.API.Services
             _azureStorageServices = azureStorageServices;
             _logger = logger;
             _mapper = mapper;
+            _httpClientFactory = null; // fallback to shared client when constructed manually
         }
 
         public async Task<Equipment> SyncEquipment(string tenantDomain, Equipment equipment, EquipmentModel model, EquipmentFabricate fabricateObj)
@@ -191,14 +196,29 @@ namespace Avalia.Urdal.API.Services
 
                 if (!string.IsNullOrEmpty(barcodeValue) && !string.IsNullOrWhiteSpace(barcodeValue))
                 {
-                    //19.03.2025 as discussed with Vitali, we will always clear the barcodes then create a new one.
+                    string identityWithDomain = $"{tenantDomain}{equipment.Id.ToString()}";
+                    bool shouldCreateDomainIdentifier = true;
+                    bool shouldCreateBarcodeIdentifier = true;
+
+                    //Check existing identifiers and only delete equipment.Id.ToString() matches
                     if (digiQuipAssetObj.identifiers != null && digiQuipAssetObj.identifiers.Count > 0)
                     {
                         foreach (var identifierObj in digiQuipAssetObj.identifiers)
                         {
-                            //check if current barcode exists in the array and call the deleteindentifer method
-                            string identityWithDomain = $"{tenantDomain}{equipment.Id.ToString()}";
-                            if (identifierObj.identity == barcodeValue || identifierObj.identity == equipment.Id.ToString() || identifierObj.identity == identityWithDomain)
+                            // Check if barcodeValue identifier already exists - if so, don't create it
+                            if (identifierObj.identity == barcodeValue)
+                            {
+                                shouldCreateBarcodeIdentifier = false;
+                            }
+                            
+                            // Check if identityWithDomain identifier already exists - if so, don't create it
+                            if (identifierObj.identity == identityWithDomain)
+                            {
+                                shouldCreateDomainIdentifier = false;
+                            }
+
+                            // Only delete identifiers that match equipment.Id.ToString()
+                            if (identifierObj.identity == equipment.Id.ToString())
                             {
                                 await DeleteIdentifier(accessToken, identifierObj.identity, identifierObj.source);
                             }
@@ -209,7 +229,6 @@ namespace Avalia.Urdal.API.Services
                         //check if there is an identifier with digitool's identity and source and delete it
                         try
                         {
-                            string identityWithDomain = $"{tenantDomain}{equipment.Id.ToString()}";
                             await DeleteIdentifier(accessToken, identityWithDomain, _digiQuipAppSettings.Source);
                         }
                         catch (Exception ex)
@@ -220,7 +239,7 @@ namespace Avalia.Urdal.API.Services
                         try
                         {
                             //do this if only external_content.Url contains the current domain
-                            string sourceOfDigiquip = "digiquip_qr";
+                            string sourceOfDigiquip = Constants.DIGIQUIP_DIGIQUIP_QR;
                             var existingIdentifier = await GetIdentifier(accessToken, barcodeValue, sourceOfDigiquip);
                             if(existingIdentifier != null
                                     && existingIdentifier.identity == barcodeValue
@@ -238,8 +257,8 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
 
-                    //create identifier
-                    await CreateIdentifier(equipment.Id, digiQuipAssetObj.id, "asset", barcodeValue, equipment.QrCodeSource, tenantDomain);
+                    //create identifiers only if they don't already exist
+                    await CreateIdentifier(equipment.Id, digiQuipAssetObj.id, "asset", barcodeValue, equipment.QrCodeSource, tenantDomain, shouldCreateDomainIdentifier, shouldCreateBarcodeIdentifier);
                 }
 
                 //check if equipment has actions, and inspection exists and create it for status update
@@ -310,20 +329,60 @@ namespace Avalia.Urdal.API.Services
             //if assetList is not empty, check if records are matching with same serial_number, and same fabricate and partial model
             if (assetList != null && assetList.Any())
             {
-                assetList = assetList.Where(x => x.serial_number == serialNumber && x.asset_type != null &&
-                                                  (string.IsNullOrEmpty(fabricate) || x.asset_type.brand == fabricate) &&
-                                                  (string.IsNullOrEmpty(model) || Fuzz.Ratio(x.asset_type.model, model) > 70)).ToList();
+                assetList = assetList.Where(x => x.serial_number != null && x.serial_number.ToLower().Trim() == serialNumber.ToLower().Trim() && x.asset_type != null &&
+                                                  (string.IsNullOrEmpty(fabricate) || x.asset_type.brand.ToLower().Trim() == fabricate.ToLower().Trim()) &&
+                                                  (string.IsNullOrEmpty(model) || x.asset_type.model.ToLower().Trim() == model.ToLower().Trim()
+                                                            || Fuzz.Ratio(x.asset_type.model, model) > 70)).ToList();
             }
 
             return assetList;
         }
 
-        public async Task<DigiQuipIdentifierWithExternalContent> GetIdentifier(string accessToken, string identityValue, string qrCodeSource)
+        private async Task<DigiQuipIdentifierWithExternalContent> GetIdentifier(string accessToken, string identityValue, string qrCodeSource)
         {
-            string url = $"identifiers/{identityValue}?source={qrCodeSource}";
-            var response = await MakeAPIRequest("GET", accessToken, url);
-            var identifierObj = JsonConvert.DeserializeObject<DigiQuipIdentifierWithExternalContent>(response);
-            return identifierObj;
+            try
+            {
+                string url = $"identifiers/{identityValue}?source={qrCodeSource}";
+                var response = await MakeAPIRequest("GET", accessToken, url);
+                var identifierObj = JsonConvert.DeserializeObject<DigiQuipIdentifierWithExternalContent>(response);
+                return identifierObj;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError($"Error while getting identifier: {identityValue}, {ex.Message}");
+                return null;
+            }
+        }
+
+        public async Task<DigiQuipIdentifierWithExternalContentAndAsset> GetIdentifier(string identityValue, string qrCodeSource)
+        {
+            DigiQuipIdentifierWithExternalContentAndAsset result = null;
+            try
+            {
+                string accessToken = await GetAccessToken();
+                var identifier = await GetIdentifier(accessToken, identityValue, qrCodeSource);
+                if (identifier != null)
+                {
+                    var asset = await GetAsset(accessToken, identifier.foreign_id);
+                    if (asset != null)
+                    {
+                        result = new DigiQuipIdentifierWithExternalContentAndAsset();
+                        result.asset = asset;
+                        result.external_content = identifier.external_content;
+                        result.foreign_id = identifier.foreign_id;
+                        result.identity = identifier.identity;
+                        result.source = identifier.source;
+                        result.type = identifier.type;
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError($"Error while getting identifier: {identityValue}, {ex.Message}");
+                return null;
+            }
+            
+            return result;
         }
 
         public async Task<DigiQuipAssetWithIdentifiers> FindOrCreateEquipment(string accessToken, string serialNumber, string model, string fabricate)
@@ -344,7 +403,7 @@ namespace Avalia.Urdal.API.Services
                 }
             }
             DigiQuipAssetFindOrCreate findOrCreateModel = new DigiQuipAssetFindOrCreate();
-            findOrCreateModel.serial_number = serialNumber;
+            findOrCreateModel.serial_number = serialNumber.Trim();
             findOrCreateModel.model = model;
             findOrCreateModel.brand = fabricate;
             string url = $"assets/find?create=true";
@@ -364,7 +423,7 @@ namespace Avalia.Urdal.API.Services
                 var newAssetObj = JsonConvert.DeserializeObject<DigiQuipAssetWithIdentifiers>(response);
                 return newAssetObj;
             }
-            catch(Exception ex)
+            catch
             {
                 return null;
             }
@@ -378,6 +437,15 @@ namespace Avalia.Urdal.API.Services
             return assetObj;
         }
 
+        public async Task<DigiQuipAssetWithIdentifiers> GetAsset(string assetId)
+        {
+            string url = $"assets/{assetId}";
+            var accessToken = await GetAccessToken();
+            var response = await MakeAPIRequest("GET", accessToken, url);
+            var assetObj = JsonConvert.DeserializeObject<DigiQuipAssetWithIdentifiers>(response);
+            return assetObj;
+        }
+
         public async Task UpdateAsset(string accessToken, string assetId, DigiQuipAsset digiQuipAsset, string serialNumber)
         {
             string url = $"assets/{assetId}";
@@ -386,9 +454,10 @@ namespace Avalia.Urdal.API.Services
             var updatedResponse = await MakeAPIRequest("PUT", accessToken, url, digiQuipAsset);
         }
 
-        public async Task CreateIdentifier(int equipmentId, string foreingId, string type, string identityValue, string qrCodeSource, string tenantDomain)
+        public async Task CreateIdentifier(int equipmentId, string foreingId, string type, string identityValue, string qrCodeSource, string tenantDomain, bool createDomainIdentifier = true, bool createBarcodeIdentifier = true)
         {
             //as #25701 mentioned here, we need to always create two identifiers if the qrCodeSource is digiquip
+            if (createDomainIdentifier)
             {
                 //Create first identity with equipment id and source as "digitool"
                 DigiQuipIdentifierWithExternalContent identifier = new DigiQuipIdentifierWithExternalContent();
@@ -401,8 +470,9 @@ namespace Avalia.Urdal.API.Services
                 string accessToken = await GetAccessToken();
                 var response = await MakeAPIRequest("POST", accessToken, url, identifier);
             }
+            
+            if (createBarcodeIdentifier)
             {
-
                 //Create 2nd identity with equipment id, if the qrsource is digiquip
                 if (string.IsNullOrEmpty(qrCodeSource))
                 {
@@ -410,19 +480,19 @@ namespace Avalia.Urdal.API.Services
                 }
                 if (qrCodeSource.StartsWith("https"))
                 {
-                    if (Uri.TryCreate(qrCodeSource, UriKind.Absolute, out Uri uri) && uri.Host == "qr.digiquip.com")
+                    if (Uri.TryCreate(qrCodeSource, UriKind.Absolute, out Uri uri) && uri.Host == Constants.DIGIQUIP_DIGIQUIP_HOST)
                     {
-                        qrCodeSource = "digiquip_qr";
+                        qrCodeSource = Constants.DIGIQUIP_DIGIQUIP_QR;
                     }
                 }
 
                 if(identityValue.Length == 7)
                 {
                     //21.03.2025 - according to Vitali, if the barcode length is 7, we can consider it as digiquip_qr as source
-                    qrCodeSource = "digiquip_qr";
+                    qrCodeSource = Constants.DIGIQUIP_DIGIQUIP_QR;
                 }
 
-                if (qrCodeSource == "digiquip_qr")
+                if (qrCodeSource == Constants.DIGIQUIP_DIGIQUIP_QR)
                 {
                     DigiQuipIdentifierWithExternalContent identifier = new DigiQuipIdentifierWithExternalContent();
                     identifier.source = qrCodeSource;
@@ -775,37 +845,34 @@ namespace Avalia.Urdal.API.Services
 
         private async Task<string> UploadFileWithParams(string url, string accessToken, string filePath, List<KeyValuePair<string, string>> parameters)
         {
-            using (var httpClient = new HttpClient())
+            var client = _httpClientFactory?.CreateClient("DigiQuip") ?? _sharedHttpClient;
+            using (var content = new MultipartFormDataContent())
             {
-                httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", $"{accessToken}");
-                using (var content = new MultipartFormDataContent())
+                // Add file content (streaming to avoid large byte[] allocation)
+                var fileStream = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.Read, 128 * 1024, FileOptions.Asynchronous | FileOptions.SequentialScan);
+                var fileContent = new StreamContent(fileStream);
+                fileContent.Headers.ContentType = MediaTypeHeaderValue.Parse("application/octet-stream");
+                try { fileContent.Headers.ContentLength = fileStream.Length; } catch { }
+                content.Add(fileContent, "file", Path.GetFileName(filePath));
+
+                foreach (var param in parameters)
                 {
-                    // Add file content
-                    byte[] fileData = await File.ReadAllBytesAsync(filePath);
-                    var fileContent = new ByteArrayContent(fileData);
-                    fileContent.Headers.ContentType = MediaTypeHeaderValue.Parse("application/octet-stream");
-                    content.Add(fileContent, "file", Path.GetFileName(filePath));
-
-                    // Add parameters
-                    foreach (var param in parameters)
-                    {
-                        content.Add(new StringContent(param.Value), param.Key);
-                    }
-
-                    var uri = new Uri($"{_digiQuipAppSettings.ApiBaseUrl}" + url);
-                    // Send the HTTP POST request
-                    var response = await httpClient.PostAsync(uri, content);
-
-                    if (response.IsSuccessStatusCode)
-                    {
-                        var responseStr = await response.Content.ReadAsStringAsync();
-                        return responseStr;
-                    }
-                    else
-                    {
-                        throw new Exception($"Failed to fetch access token: {response.StatusCode} - {await response.Content.ReadAsStringAsync()}");
-                    }
+                    content.Add(new StringContent(param.Value), param.Key);
                 }
+
+                var uri = new Uri($"{_digiQuipAppSettings.ApiBaseUrl}" + url);
+                using var request = new HttpRequestMessage(HttpMethod.Post, uri)
+                {
+                    Content = content
+                };
+                request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+
+                using var response = await client.SendAsync(request).ConfigureAwait(false);
+                if (response.IsSuccessStatusCode)
+                {
+                    return await response.Content.ReadAsStringAsync().ConfigureAwait(false);
+                }
+                throw new Exception($"Failed to upload file: {response.StatusCode} - {await response.Content.ReadAsStringAsync().ConfigureAwait(false)}");
             }
         }
 
@@ -826,83 +893,59 @@ namespace Avalia.Urdal.API.Services
             string tokenEndpoint = _digiQuipAppSettings.LogToTokenEndpoint;
             string applicationId = digiQuipConfig.AppId;
             string applicationSecret = digiQuipConfig.AppSecret;
+            var client = _httpClientFactory?.CreateClient("DigiQuip") ?? _sharedHttpClient;
+            // Construct the Basic Authorization header
+            string basicAuth = Convert.ToBase64String(Encoding.UTF8.GetBytes($"{applicationId}:{applicationSecret}"));
 
-            using (var httpClient = new HttpClient())
+            // Create the request body
+            var requestBody = new FormUrlEncodedContent(new[]
             {
-                // Construct the Basic Authorization header
-                string basicAuth = Convert.ToBase64String(Encoding.UTF8.GetBytes($"{applicationId}:{applicationSecret}"));
+                new KeyValuePair<string, string>("grant_type", "client_credentials"),
+                new KeyValuePair<string, string>("resource", _digiQuipAppSettings.Resource),
+                new KeyValuePair<string, string>("scope", _digiQuipAppSettings.Scope)
+            });
 
-                // Create the request body
-                var requestBody = new FormUrlEncodedContent(new[]
-                {
-                    new KeyValuePair<string, string>("grant_type", "client_credentials"),
-                    new KeyValuePair<string, string>("resource", _digiQuipAppSettings.Resource),
-                    new KeyValuePair<string, string>("scope", _digiQuipAppSettings.Scope)
-                });
+            using var request = new HttpRequestMessage(HttpMethod.Post, tokenEndpoint)
+            {
+                Content = requestBody,
+            };
+            request.Headers.Add("Authorization", $"Basic {basicAuth}");
 
-                // Add headers and send the POST request
-                var request = new HttpRequestMessage(HttpMethod.Post, tokenEndpoint)
-                {
-                    Content = requestBody,
-                };
-                request.Headers.Add("Authorization", $"Basic {basicAuth}");
-
-                var response = await httpClient.SendAsync(request);
-
-                if (response.IsSuccessStatusCode)
-                {
-                    var responseStr = await response.Content.ReadAsStringAsync();
-                    var responseModel = JsonConvert.DeserializeObject<DigiQuipAuthResponse>(responseStr);
-                    digiQuipConfig.AccessToken = responseModel.access_token;
-                    digiQuipConfig.AccessTokenExpiresAt = DateTime.Now.AddSeconds(responseModel.expires_in).AddMinutes(-5);//adding -5 mins for safety
-                    await _digiQuipAppRepository.Update(digiQuipConfig);
-
-                    return responseModel.access_token;
-                }
-                else
-                {
-                    throw new Exception($"Failed to fetch access token: {response.StatusCode} - {await response.Content.ReadAsStringAsync()}");
-                }
+            using var response = await client.SendAsync(request).ConfigureAwait(false);
+            if (response.IsSuccessStatusCode)
+            {
+                var responseStr = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
+                var responseModel = JsonConvert.DeserializeObject<DigiQuipAuthResponse>(responseStr);
+                digiQuipConfig.AccessToken = responseModel.access_token;
+                digiQuipConfig.AccessTokenExpiresAt = DateTime.Now.AddSeconds(responseModel.expires_in).AddMinutes(-5);//adding -5 mins for safety
+                await _digiQuipAppRepository.Update(digiQuipConfig);
+                return responseModel.access_token;
             }
+            throw new Exception($"Failed to fetch access token: {response.StatusCode} - {await response.Content.ReadAsStringAsync().ConfigureAwait(false)}");
         }
 
         public virtual async Task<string> MakeAPIRequest(string method, string accessToken, string url, object formData = null)
         {
             try
             {
-
-                HttpClient httpClient = new HttpClient();
-                httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", $"{accessToken}");
-
-                HttpResponseMessage response = new HttpResponseMessage();
+                var client = _httpClientFactory?.CreateClient("DigiQuip") ?? _sharedHttpClient;
                 var uri = new Uri($"{_digiQuipAppSettings.ApiBaseUrl}" + url);
 
-                var jsonData = JsonConvert.SerializeObject(formData);
-                StringContent content = new StringContent(jsonData, Encoding.UTF8, "application/json");
+                using var request = new HttpRequestMessage(new HttpMethod(method), uri);
+                request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
 
-                switch (method)
+                if (formData != null && (method == "POST" || method == "PUT"))
                 {
-                    case "GET":
-                        response = await httpClient.GetAsync(uri);
-                        break;
-                    case "POST":
-                        response = await httpClient.PostAsync(uri, content);
-                        break;
-                    case "PUT":
-                        response = await httpClient.PutAsync(uri, content);
-                        break;
-                    case "DELETE":
-                        await httpClient.DeleteAsync(uri);
-                        break;
+                    var jsonData = JsonConvert.SerializeObject(formData);
+                    request.Content = new StringContent(jsonData, Encoding.UTF8, "application/json");
                 }
+
+                using var response = await client.SendAsync(request).ConfigureAwait(false);
                 if (response.IsSuccessStatusCode)
                 {
-                    return await response.Content.ReadAsStringAsync();
+                    return await response.Content.ReadAsStringAsync().ConfigureAwait(false);
                 }
-                else
-                {
-                    throw new Exception($"DigiQuip error : {response.StatusCode} - {await response.Content.ReadAsStringAsync()}");
-                }
+                throw new Exception($"DigiQuip error : {response.StatusCode} - {await response.Content.ReadAsStringAsync().ConfigureAwait(false)}");
             }
             catch (WebException ex)
             {

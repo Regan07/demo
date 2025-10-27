@@ -33,6 +33,7 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
         private readonly IOrderServices _orderServices;
         private readonly IDBProcedureRepository _dbProcedureRepo;
         private readonly IAuthServices _authServices;
+        private readonly IDBRepository<SystemConfiguration> _systemConfigRepository;
 
         public ShopifyOrderServices(IDBRepository<DAL.Models.Product> productRepository,
                 IDBRepository<DAL.Models.Order> orderRepository,
@@ -48,7 +49,8 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
                 IOrderOverviewServices overviewServices,
                 IOrderServices orderServices,
                 IDBProcedureRepository dbProcedureRepo,
-                IAuthServices authServices)
+                IAuthServices authServices,
+                IDBRepository<SystemConfiguration> systemConfigRepository)
         {
             _productRepository = productRepository;
             _orderRepository = orderRepository;
@@ -67,6 +69,7 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
             _orderServices = orderServices;
             _dbProcedureRepo = dbProcedureRepo;
             _authServices = authServices;
+            _systemConfigRepository = systemConfigRepository;
         }
 
         public async Task<DAL.Models.Order> SyncOrderFromShopify(ShopifySharp.Order shopifyOrder, bool isDelete = false)
@@ -93,7 +96,8 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
                     if (existingOrder == null)
                     {
                         var allRecords = await _orderRepository.GetAllWithProjection<DTO_OrderSimplifiedModel>();
-                        orderNumber = OrderHelper.GetNextOrderNumber(allRecords, _authServices.GetDomain());
+                        var systemConfig = (await _systemConfigRepository.GetAll()).FirstOrDefault();
+                        orderNumber = OrderHelper.GetNextOrderNumber(allRecords, _authServices.GetDomain(), systemConfig);
                     }
                     else
                     {

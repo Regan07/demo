@@ -256,7 +256,7 @@ namespace Avalia.Urdal.Test
             var rentalPeriodType = Constants.RENTAL_PRICE_PERIOD_MONTH;
 
             // Act
-            var result = CommonHelper.GetQtyForRental(startDate, endDate, rentalPeriodType);
+            var result = CommonHelper.GetQtyForRental(startDate, endDate, rentalPeriodType, new List<(DateTime, DateTime)>());
 
             // Assert
             Assert.Equal(1, result);

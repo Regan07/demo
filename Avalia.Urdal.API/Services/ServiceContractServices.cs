@@ -38,6 +38,11 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<ServiceContractHourPricingHistory> _serviceContractHourPricingHistoryManipulations;
         private readonly IDBRepository<ServiceContractFixedPriceAgreement> _serviceContractFixedPriceAgreementManipulations;
         private readonly IDBRepository<ServiceContractFixedPriceAgreementHistory> _serviceContractFixedPriceAgreementHistoryManipulations;
+        private readonly IDBRepository<Customer> _customersRepository;
+        private readonly IDBRepository<OrderType> _orderTypeListRepository;
+        private readonly IDBRepository<Building> _buildingRepository;
+        private readonly IDBRepository<CustomerAddress> _customerAddressRepository;
+        private readonly IOrderServices _orderServices;
 
         //
 
@@ -71,10 +76,15 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<ServiceContractHourPricingHistory> serviceContractHourPricingHistoryManipulations,
             IDBRepository<ServiceContractFixedPriceAgreement> serviceContractFixedPriceAgreementManipulations,
             IDBRepository<ServiceContractFixedPriceAgreementHistory> serviceContractFixedPriceAgreementHistoryManipulations,
+            IDBRepository<Customer> customersRepository,
+            IDBRepository<OrderType> orderTypeListRepository,
+            IDBRepository<Building> buildingRepository,
+            IDBRepository<CustomerAddress> customerAddressRepository,
             IAuthServices authServices,
             IDBProcedureRepository dBProcedureRepository,
             IAzureBlobServices azureBlobServices,
-            IDBRepository<EquipmentServiceContract> equipmentServiceContractRepository)
+            IDBRepository<EquipmentServiceContract> equipmentServiceContractRepository,
+            IOrderServices orderServices)
         {
             _serviceContractRepository = serviceContractRepository;
             _equipmentRepository = equipmentRepository;
@@ -103,6 +113,11 @@ namespace Avalia.Urdal.API.Services
             _authServices = authServices;
             _dBProcedureRepository = dBProcedureRepository;
             _azureBlobServices = azureBlobServices;
+            _customersRepository = customersRepository;
+            _orderServices = orderServices;
+            _orderTypeListRepository = orderTypeListRepository;
+            _buildingRepository = buildingRepository;
+            _customerAddressRepository = customerAddressRepository;
             _equipmentServiceContractRepository = equipmentServiceContractRepository;
         }
 
@@ -583,11 +598,8 @@ namespace Avalia.Urdal.API.Services
                 worksheet.Cells[$"P{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.order.internalComments", lang, translations);
                 worksheet.Cells[$"P{row}"].Style.Font.Bold = true;
 
-                worksheet.Cells[$"Q{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.servicecontract.fixedpriceagreement", lang, translations);
+                worksheet.Cells[$"Q{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.products.price", lang, translations);
                 worksheet.Cells[$"Q{row}"].Style.Font.Bold = true;
-
-                worksheet.Cells[$"R{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.products.price", lang, translations);
-                worksheet.Cells[$"R{row}"].Style.Font.Bold = true;
 
 
                 if (serviceContracts != null && serviceContracts.Any())
@@ -631,14 +643,58 @@ namespace Avalia.Urdal.API.Services
                         worksheet.Cells[$"J{row}"].Value = serviceContract.EndDate != null ? serviceContract.EndDate.Value.ToString("dd.MM.yyyy") : string.Empty;
                         worksheet.Cells[$"K{row}"].Value = serviceContract.TypeName;
                         worksheet.Cells[$"L{row}"].Value = serviceContract.Interval;
-                        worksheet.Cells[$"M{row}"].Value = serviceContract.Months;
+
+                        var monthNames = string.Empty;
+                        if (!string.IsNullOrEmpty(serviceContract.Months))
+                        {
+                            var selectedMonths = new List<int>();
+                            try
+                            {
+                                selectedMonths = JsonConvert.DeserializeObject<List<int>>(serviceContract.Months);
+                            }
+                            catch
+                            {
+                                selectedMonths = new List<int>();
+                            }
+
+                            if (selectedMonths != null && selectedMonths.Any())
+                            {
+                                var monthNamesList = new List<string>();
+                                foreach (int monthId in selectedMonths)
+                                {
+                                    string monthKey = string.Empty;
+                                    switch (monthId)
+                                    {
+                                        case 1: monthKey = "january"; break;
+                                        case 2: monthKey = "february"; break;
+                                        case 3: monthKey = "march"; break;
+                                        case 4: monthKey = "april"; break;
+                                        case 5: monthKey = "may"; break;
+                                        case 6: monthKey = "june"; break;
+                                        case 7: monthKey = "july"; break;
+                                        case 8: monthKey = "august"; break;
+                                        case 9: monthKey = "september"; break;
+                                        case 10: monthKey = "october"; break;
+                                        case 11: monthKey = "november"; break;
+                                        case 12: monthKey = "december"; break;
+                                    }
+                                    
+                                    if (!string.IsNullOrEmpty(monthKey))
+                                    {
+                                        string monthName = TranslationHelper.GetTextByTranslationKey($"message.months.{monthKey}", lang, translations);
+                                        monthNamesList.Add(monthName);
+                                    }
+                                }
+                                monthNames = string.Join(", ", monthNamesList);
+                            }
+                        }
+                        worksheet.Cells[$"M{row}"].Value = monthNames;
 
                         worksheet.Cells[$"N{row}"].Value = serviceContract.Responsible;
                         worksheet.Cells[$"O{row}"].Value = serviceContract.Comment;
                         worksheet.Cells[$"P{row}"].Value = serviceContract.InternalComment;
 
-                        worksheet.Cells[$"Q{row}"].Value = serviceContract.FixedPriceAgreement ?? false;
-                        worksheet.Cells[$"R{row}"].Value = serviceContract.FixedPriceAgreementCurrentPriceTotal;
+                        worksheet.Cells[$"Q{row}"].Value = serviceContract.FixedPriceAgreementCurrentPriceTotal;
                     }
                 }
 
@@ -981,6 +1037,25 @@ namespace Avalia.Urdal.API.Services
             }
 
             return true;
+        }
+
+        public async Task<bool> CreateOrderFromServiceContracts(ServiceContractCreateOrderRequest request)
+        {
+            if (request.ids != null)
+            {
+                foreach (int id in request.ids)
+                {
+                    var obj = await _serviceContractRepository.GetById(id);
+                    if (obj != null)
+                    {
+                        await _orderServices.CreateOrderFromServiceContract(obj, request.OrderTypeId);
+                    }
+                }
+
+                return true;
+            }
+
+            return false;
         }
     }
 }

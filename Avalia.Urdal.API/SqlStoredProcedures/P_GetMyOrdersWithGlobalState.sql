@@ -37,6 +37,7 @@ BEGIN
 	OrderStatusList.Name AS Status_Name,
 	OrderStatusList.Color AS Status_Color,
 	OrderStatusList.IsClosed AS Status_IsClosed,
+	OrderStatusList.IsLocked AS Status_IsLocked,
 	CP.Name AS CustomerName,
 	Responsible_Status,
 	IIF((Select count(*) from OrderChecklist where Order_Id = [Order].Id AND ISNULL([OrderChecklist].Status, 0) != 2 AND Checklist_Template_Id IN (Select Id from CheckList where CheckList.MustCompleteToCloseOrderAndEnterHours = 1)) > 0, 1, 0)  As OrderHasIncompleteChecklists,
@@ -76,12 +77,14 @@ BEGIN
 	Records.Status_Name,
 	Records.Status_Color,
 	Records.OrderHasIncompleteChecklists,
+	Records.Status_IsLocked,
 	Records.StartAt,
 	Records.EndAt
 	FROM 
 	Records
 	WHERE 
 	(Records.Status_IsClosed is null Or Records.Status_IsClosed = 0)
+	AND (Records.Status_IsLocked is null OR Records.Status_IsLocked = 0)
 	AND (Records.Number LIKE '%'+@search+'%' OR Records.[Name] LIKE '%'+@search+'%')
 	order by Number ASC
 	OFFSET 0 ROWS
