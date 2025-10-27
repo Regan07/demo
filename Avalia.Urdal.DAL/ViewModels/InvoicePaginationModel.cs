@@ -3,6 +3,13 @@ using System;
 
 namespace Avalia.Urdal.DAL.ViewModels
 {
+
+    public class InvoiceViewModel : Invoice
+    {
+        public int? ReminderSentCount { get; set; }
+    }
+
+
     public class InvoicePaginationModel : Invoice
     {
         public int Total { get; set; }
