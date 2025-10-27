@@ -146,6 +146,9 @@ namespace Avalia.Urdal.API.Services
                         {
                             if (order.OccurOnSpecificDays == true)
                             {
+                                // Delete the main order event from outlook calendar, if exists
+                                await DeleteModuleEventFromOutlook((int)ModuleIdConstants.ORDER, order.Id);
+
                                 // If the order has specific days, sync each order plan as separate events
                                 // It must be created for each employee assigned in order plan
 
@@ -260,7 +263,7 @@ namespace Avalia.Urdal.API.Services
                 }
                 catch
                 {
-                    
+                    //
                 }
 
                 var adminOutlookEventRef = await _adminOutlookEventReferenceRepository.GetSingle(x => x.OutlookEventId == outlookEventRef.OutlookEventId);
