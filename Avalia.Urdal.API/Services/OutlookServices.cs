@@ -1,6 +1,6 @@
 ﻿using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.Graph;
@@ -9,14 +9,10 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
-using System.Net;
-using System.Net.Http;
 using System.Net.Http.Headers;
-using System.Text;
 using System.Threading.Tasks;
 using TimeZoneConverter;
 using User = Avalia.Urdal.DAL.Models.User;
-using Avalia.Urdal.DAL.AdminModels;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -122,17 +118,10 @@ namespace Avalia.Urdal.API.Services
             var tenantObj = await _tenantRepository.GetSingle(x => x.Domain == _authServices.GetDomain());
             bool haveOutlookEventSync = false;
             if (tenantObj.HaveOutlookEventSync == true) haveOutlookEventSync = true;
-            TimeZoneInfo _headerTimeZone = TZConvert.GetTimeZoneInfo("Europe/Oslo");
             if (haveOutlookEventSync)
             {
                 var systemConfig = await _systemconfigRepositroy.GetSingle(x => x.Id != 0);
-                if (systemConfig != null)
-                {
-                    if (!string.IsNullOrEmpty(systemConfig.Timezone))
-                    {
-                        _headerTimeZone = TZConvert.GetTimeZoneInfo(systemConfig.Timezone);
-                    }
-                }
+                TimeZoneInfo _headerTimeZone = getTimeZone(systemConfig);
 
                 if (isDelete)
                 {
@@ -225,17 +214,10 @@ namespace Avalia.Urdal.API.Services
             var tenantObj = await _tenantRepository.GetSingle(x => x.Domain == _authServices.GetDomain());
             bool haveOutlookEventSync = false;
             if (tenantObj.HaveOutlookEventSync == true) haveOutlookEventSync = true;
-            TimeZoneInfo _headerTimeZone = TZConvert.GetTimeZoneInfo("Europe/Oslo");
             if (haveOutlookEventSync)
             {
                 var systemConfig = await _systemconfigRepositroy.GetSingle(x => x.Id != 0);
-                if (systemConfig != null)
-                {
-                    if (!string.IsNullOrEmpty(systemConfig.Timezone))
-                    {
-                        _headerTimeZone = TZConvert.GetTimeZoneInfo(systemConfig.Timezone);
-                    }
-                }
+                TimeZoneInfo _headerTimeZone = getTimeZone(systemConfig);
 
                 if (isDelete)
                 {
@@ -290,6 +272,19 @@ namespace Avalia.Urdal.API.Services
                 await _outlookEventReferenceRepository.Delete(outlookEventRef);
 
                 await _outlookSyncErrorLogRepository.DeleteMultiple(x => x.ModuleId == moduleId && x.RecordId == recordId);
+
+                if (moduleId == (int)ModuleIdConstants.APPOINTMENT)
+                {
+                    //delete recurrence if any
+                    var recurrences = await _appointmentRecurrentRepository.GetMultiple(x => x.AppointmentId == recordId);
+                    if (recurrences != null && recurrences.Any())
+                    {
+                        foreach (var item in recurrences)
+                        {
+                            await _appointmentRecurrentRepository.Delete(item);
+                        }
+                    }
+                }
             }
         }
 
@@ -810,32 +805,10 @@ namespace Avalia.Urdal.API.Services
 
                 var systemConfig = await _systemconfigRepositroy.GetSingle(x => x.Id != 0);
                 TimeZoneInfo _headerTimeZone = getTimeZone(systemConfig);
+
                 if (isDelete)
                 {
-                    var outlookEventRef = await _outlookEventReferenceRepository.GetSingle(x => x.ModuleId == (int)ModuleIdConstants.APPOINTMENT && x.RecordId == appointment.Id);
-                    if (outlookEventRef != null)
-                    {
-                        // delete the event
-                        await DeleteEventOnOutlook(outlookEventRef.OutlookEventId, outlookEventRef.Organizer);
-
-                        //delete recurrence if any
-                        var recurrences = await _appointmentRecurrentRepository.GetMultiple(x => x.AppointmentId == appointment.Id);
-                        if (recurrences != null && recurrences.Any())
-                        {
-                            foreach (var item in recurrences)
-                            {
-                                await _appointmentRecurrentRepository.Delete(item);
-                            }
-                        }
-
-                        var adminOutlookEventRef = await _adminOutlookEventReferenceRepository.GetSingle(x => x.OutlookEventId == outlookEventRef.OutlookEventId);
-                        if (adminOutlookEventRef != null)
-                        {
-                            await _adminOutlookEventReferenceRepository.Delete(adminOutlookEventRef);
-                        }
-
-                        await _outlookEventReferenceRepository.Delete(outlookEventRef);
-                    }
+                    await DeleteModuleEventFromOutlook((int)ModuleIdConstants.APPOINTMENT, appointment.Id);
                 }
                 else
                 {
