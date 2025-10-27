@@ -276,6 +276,10 @@ namespace Avalia.Urdal.API.Services
             {
                 offerTemplateHeaderFileName = "offerHeader_Norflo.txt";
             }
+            else if (systemConfig != null && systemConfig.Offer_Report_Pdf_Template_File_Id == 16)
+            {
+                offerTemplateHeaderFileName = "offerHeader_Istech.txt";
+            }
             var headerTemplatepath = _hostingEnvironment.WebRootPath + "/HeaderTemplates/" + offerTemplateHeaderFileName;
             string headerString = string.Empty;
             if (System.IO.File.Exists(headerTemplatepath))
@@ -347,6 +351,10 @@ namespace Avalia.Urdal.API.Services
                 {
                     offerTemplateFooterFileName = "/OfferTemplates/OfferPdfFooterForNorflo.txt";
                 }
+                else if (systemConfig.Offer_Report_Pdf_Template_File_Id == 16)
+                {
+                    offerTemplateFooterFileName = "/OfferTemplates/OfferPdfFooterIstech.txt";
+                }
             }
 
             var domain = _authServices.GetDomain();
@@ -387,6 +395,7 @@ namespace Avalia.Urdal.API.Services
             footerText = footerText.Replace("{{company_name}}", generalSetting.PartyName ?? string.Empty);
             footerText = footerText.Replace("{{website}}", generalSetting.WebSite_Url ?? string.Empty);
             footerText = footerText.Replace("{{organization_number_postfix}}", generalSetting.OrganizationNumberPostFix ?? string.Empty);
+            footerText = footerText.Replace("{{company_logo}}", generalSetting.Report_Logo ?? string.Empty);
 
             if (systemConfig.Offer_Report_Pdf_Template_File_Id == 7)
             {
