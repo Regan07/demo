@@ -448,7 +448,7 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     ClientId = clientId,
                     ClientSecret = clientSecret, // Return plain text only once
-                    Message = "API credentials generated successfully. Store the client secret securely as it won't be shown again."
+                    Message = $"Tenant - {tenant.Name}"
                 });
             }
             catch (Exception ex)
@@ -486,7 +486,8 @@ namespace Avalia.Urdal.API.Controllers
                     c.LastUsedAt,
                     c.UsageCount,
                     c.RateLimitPerHour,
-                    c.ExpiresAt
+                    c.ExpiresAt,
+                    Tenant = tenant.Name
                 });
 
                 return Ok(result);
