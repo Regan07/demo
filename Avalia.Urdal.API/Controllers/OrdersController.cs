@@ -453,7 +453,6 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@citiesfilter", citiesFilterIds);
 
             parameters.Add("@enoughStockForPacking", paginationRequest.EnoughStockForPacking == true ? 1 : 0);
-
             parameters.Add("@customerwantservicecontract", Convert.ToInt32(paginationRequest.CustomerWantServiceContract));
 
             return parameters;
