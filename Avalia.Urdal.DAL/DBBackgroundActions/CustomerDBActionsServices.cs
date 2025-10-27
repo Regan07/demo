@@ -22,44 +22,6 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
             _connectionStringProvider = connectionStringProvider;
         }
 
-        [AutomaticRetry(Attempts = 1)]
-        public async Task CustomerPaginate_InsertChangeLogAndTriggerUpdateProcedure(int recordId, string tableName, char dbOperationType, string connectionStringId, string dbName)
-        {
-            string connString = _connectionStringProvider.GetConnectionString(connectionStringId);
-            connString = string.Format(connString, dbName);
-
-            if (dbOperationType == DBOperationTypeEnum.INSERT)
-            {
-                // Normalize to UPDATE for view maintenance
-                dbOperationType = DBOperationTypeEnum.UPDATE;
-            }
-
-            var changeLog = new ChangeLog
-            {
-                PrimaryKeyValue = recordId,
-                TableName = tableName,
-                OperationType = dbOperationType,
-                ChangeTimestamp = DateTime.Now,
-                Processed = false,
-                Purpose = DBChangeLogPurpose.CUSTOMER_PAGINATION
-            };
-
-            using (var _con = new SqlConnection(connString))
-            {
-                _con.Open();
-
-                // Insert the ChangeLog
-                string insertQuery = @"
-                INSERT INTO ChangeLog (TableName, OperationType, PrimaryKeyValue, ChangeTimestamp, Processed, Purpose)
-                VALUES (@TableName, @OperationType, @PrimaryKeyValue, @ChangeTimestamp, @Processed, @Purpose);";
-
-                await _con.ExecuteAsync(insertQuery, changeLog);
-
-                // Trigger the procedure to update view table
-                await _con.QueryAsync($"P_UpdateCustomerPaginationView", commandType: CommandType.StoredProcedure);
-            }
-        }
-
         /// <summary>
         /// Inserts a changelog entry for CustomerPagination without immediately triggering the stored procedure.
         /// Part of self-rescheduling outbox pattern - processor job handles batch execution.
@@ -106,7 +68,7 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
             string connString = _connectionStringProvider.GetConnectionString(connectionStringId);
             connString = string.Format(connString, dbName);
 
-            Log($"[ProcessCustomerPaginationChangelogs] START for DB: {dbName}");
+           // Log($"[ProcessCustomerPaginationChangelogs] START for DB: {dbName}");
 
             using (var _con = new SqlConnection(connString))
             {
@@ -116,7 +78,7 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
                 await _con.QueryAsync("P_UpdateCustomerPaginationView", commandType: CommandType.StoredProcedure);
             }
 
-            Log($"[ProcessCustomerPaginationChangelogs] COMPLETED for DB: {dbName}");
+            //Log($"[ProcessCustomerPaginationChangelogs] COMPLETED for DB: {dbName}");
         }
 
         /// <summary>
@@ -140,7 +102,7 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
 
                 long count = await _con.ExecuteScalarAsync<long>(countQuery, new { Purpose = DBChangeLogPurpose.CUSTOMER_PAGINATION });
 
-                Log($"[GetPendingChangeLogCount] DB: {dbName}, Count: {count}");
+              //  Log($"[GetPendingChangeLogCount] DB: {dbName}, Count: {count}");
                 return count;
             }
         }
@@ -148,22 +110,22 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
         /// <summary>
         /// Debug logging helper - writes to daily log file with millisecond timestamps
         /// </summary>
-        private void Log(string message)
-        {
-            try
-            {
-                string logDir = @"C:\tfs\TempLakkspesialisten\DebugLogs";
-                System.IO.Directory.CreateDirectory(logDir);
+        // private void Log(string message)
+        // {
+        //     try
+        //     {
+        //         string logDir = @"C:\tfs\TempLakkspesialisten\DebugLogs";
+        //         System.IO.Directory.CreateDirectory(logDir);
                 
-                string logFile = System.IO.Path.Combine(logDir, $"CustomerPaginationProcessor_{DateTime.Now:yyyy-MM-dd}.log");
-                string logEntry = $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff}] {message}{Environment.NewLine}";
+        //         string logFile = System.IO.Path.Combine(logDir, $"CustomerPaginationProcessor_{DateTime.Now:yyyy-MM-dd}.log");
+        //         string logEntry = $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff}] {message}{Environment.NewLine}";
                 
-                System.IO.File.AppendAllText(logFile, logEntry);
-            }
-            catch
-            {
-                // Silently fail - don't break processing for logging errors
-            }
-        }
+        //         System.IO.File.AppendAllText(logFile, logEntry);
+        //     }
+        //     catch
+        //     {
+        //         // Silently fail - don't break processing for logging errors
+        //     }
+        // }
     }
 }
