@@ -1,0 +1,2 @@
+INSERT [dbo].[ListConfiguration] ([VisibleColumns], [Module])
+VALUES ('["invoicenumber", "supplier_name", "amountexcludingvat", "amountexvatfromerp", "amount", "projectname", "ordername", "accountcode", "actions"]', 'supplierinvoice_list')

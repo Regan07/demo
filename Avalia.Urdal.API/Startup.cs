@@ -210,14 +210,15 @@ namespace Avalia.Urdal.API
             });
             // Note: Do not set a global QueueAttribute here to avoid overriding explicit EnqueuedState("critical").
 
-            // Add Hangfire server with constrained workers and queue priorities (critical first, then low)
+            // Add Hangfire server with constrained workers and queue priorities
             services.AddHangfireServer(options =>
             {
                 // Reduce default worker count (Hangfire default is CPUs * 5, which can be too high)
                 var cpu = Environment.ProcessorCount;
                 options.WorkerCount = Math.Max(2, cpu); // 1x CPU, minimum 2
-                // Process 'critical' jobs first, then 'low', and finally any 'default' queue jobs
-                options.Queues = new[] { "critical", "low", "default" };
+                // Queue priority order: 'pagination' is FIRST (highest priority), then 'critical', 'low', 'default'
+                // Even if 100 jobs are queued in 'default', pagination jobs will always be processed first
+                options.Queues = new[] { "pagination", "critical", "low", "default" };
                 options.ServerCheckInterval = TimeSpan.FromMinutes(1);
                 options.SchedulePollingInterval = TimeSpan.FromSeconds(30);
             });
@@ -419,6 +420,7 @@ namespace Avalia.Urdal.API
             RecurringJob.AddOrUpdate<RecurringJobServices>("Send_Equipment_Inspection_Summary_On_Every_Month", x => x.SendEquipmentInspecitonSummary(), "0 0 * * *", lowQueueOptions); // daily at 12:00 AM
             
             RecurringJob.AddOrUpdate<RecurringJobServices>("Send_Equipment_Due_Date_Reminder_To_Customer", x => x.SendEquipmentDueDateReminderToCustomer(), "0 2 * * *", lowQueueOptions); // daily at 2:00 AM
+            RecurringJob.AddOrUpdate<RecurringJobServices>("Send_Daily_Reminder_To_Employee", x => x.SendDailyNotificationReminder(), "0 2 * * *", lowQueueOptions); // daily at 2:00 AM
 
             RecurringJob.AddOrUpdate<RecurringJobServices>("Upload_Visma_signed_pdf_to_dms", x => x.UploadVismaSignedDocumentsToDms(), "0 3 * * *", lowQueueOptions); // daily at 3:00 AM
 

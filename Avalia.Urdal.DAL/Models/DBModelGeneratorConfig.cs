@@ -192,6 +192,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsActive { get; set; }
         public virtual string NotifyBy { get; set; }
         public virtual string MailSubject { get; set; }
+        public virtual string MailBody { get; set; }
         public virtual string OrderStatusIds { get; set; }
     }
 
@@ -993,7 +994,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? SendMailNotification { get; set; }
         public virtual bool? EquipmentSaveAsPrivateView { get; set; }
         public virtual string? ImageUrl { get; set; }
-
+        public virtual string Position { get; set; }
 
     }
 
@@ -5477,6 +5478,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? ShowInMainMenu { get; set; }
         public virtual bool? ShowInsideHseSubMenu { get; set; }
         public virtual int? WebMenu_Order_No { get; set; }
+        public virtual bool? ShowAsIframe { get; set; }
     }
 
     /// <summary>
@@ -6914,6 +6916,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsLocked { get; set; }
         public virtual bool? IsCancelled { get; set; }
         public virtual bool? IsRemovedFromOrderList { get; set; }
+        public virtual bool? SetStatusOnAccept { get; set; }
+        public virtual bool? SetStatusOnDecline { get; set; }
     }
 
     /// <summary>
@@ -7325,6 +7329,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsNonStockableItem { get; set; }
         public virtual bool? IsNegativeStockNotAllowed { get; set; }
         public virtual string ProductVariantName { get; set; }
+        public virtual bool? IsForRent { get; set; }
     }
 
     /// <summary>
@@ -8208,6 +8213,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string AzurePath { get; set; }
         public virtual bool? ShowInCustomerPortal { get; set; }
         public virtual bool? ShowInPublic { get; set; }
+        public virtual DateTime? ShowInCustomerPortalUpdatedAt { get; set; }
+        public virtual DateTime? ShowInPublicUpdatedAt { get; set; }
     }
 
     /// <summary>

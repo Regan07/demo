@@ -23,6 +23,7 @@ namespace Avalia.Urdal.BLL.Models
         public DateTime? End { get; set; }
         public List<string> SelectedColumns { get; set; }
         public string Locale { get; set; }
+        public int? InvoicedFilter { get; set; }
     }
 
 
@@ -59,7 +60,7 @@ namespace Avalia.Urdal.BLL.Models
         
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? Sale_Price { get; set; }
-        
+
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? Db { get; set; }
         public int EmployeeId { get; set; }

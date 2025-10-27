@@ -218,5 +218,7 @@ namespace Avalia.Urdal.DAL.Interfaces
         Task<IEnumerable<EquipmentWithLastInspectionReportResult>> GetEquipmentWithLastInspectionReport(DynamicParameters parameters);
         Task<IEnumerable<InspectionReportResult>> GetInspectionReport(DynamicParameters parameters);
         Task<List<RestOrderModel>> GetRestOrderDetails(int orderId);
+
+        Task<IEnumerable<SupplierInvoicePaginationModel>> PaginateSupplierInvoice(DynamicParameters parameters);
     }
 }

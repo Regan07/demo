@@ -96,6 +96,7 @@ namespace Avalia.Urdal.BLL.Models
         public bool? UserCanSeeOthersOrder { get; set; }
         public int? UserId { get; set; }
         public List<string> CitiesFilter { get; set; }
+        public bool? EnoughStockForPacking { get; set; }
         public virtual bool? CustomerWantServiceContract { get; set; }
         // public bool OnlyMyOrders { get; set; }
         // public bool OnlyUnAssignedOrders { get; set; }
@@ -530,5 +531,14 @@ namespace Avalia.Urdal.BLL.Models
     public class BookingPaginationRequest : PaginationRequest
     {
         public int? CustomersAcceptedCount { get; set; }
+    }
+
+    public class SupplierInvoicePaginationRequest : PaginationRequest
+    {
+        public List<int> OrderIds { get; set; }
+        public List<int> ProjectIds { get; set; }
+        public int? IsImported { get; set; }
+        public bool? IsDeleted { get; set; }
+        public int? ClarificationStatus { get; set; }
     }
 }

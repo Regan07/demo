@@ -3,6 +3,8 @@ using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
+using Hangfire;
+using Hangfire.States;
 using Microsoft.Extensions.Configuration;
 using Microsoft.VisualBasic;
 using Newtonsoft.Json.Linq;
@@ -38,21 +40,21 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
             await DoEquipmentDatesUpdate(dbName, connectionStringId, obj);
 
             //product pagination handling
-            DoProductPaginationView(dbName, connectionStringId, obj, dbOperationType);
+            await DoProductPaginationView(dbName, connectionStringId, obj, dbOperationType);
 
             DoProductStockHistoryHandling(dbName, connectionStringId, obj, dbOperationType);
 
             //equipment pagination handling
-            DoEquipmentPaginationView(dbName, connectionStringId, obj, dbOperationType);
+            await DoEquipmentPaginationView(dbName, connectionStringId, obj, dbOperationType);
 
             //customer pagination handling
-            DoCustomerPaginationView(dbName, connectionStringId, obj, dbOperationType);
+            await DoCustomerPaginationView(dbName, connectionStringId, obj, dbOperationType);
 
             //order pagination handling
-            DoOrderPaginationView(dbName, connectionStringId, obj, dbOperationType);
+            await DoOrderPaginationView(dbName, connectionStringId, obj, dbOperationType);
 
             //offer pagination handling
-            DoOfferPaginationView(dbName, connectionStringId, obj, dbOperationType);
+            await DoOfferPaginationView(dbName, connectionStringId, obj, dbOperationType);
 
             // report table update
             await DoWrepOrderTotalsUpdate(dbName, connectionStringId, obj, dbOperationType);
@@ -71,7 +73,7 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
                     IDBAuditLogServices dBAuditLogServices = new DBAuditLogServices(_configuration, _connectionStringProvider);
                     new Hangfire.BackgroundJobClient().Create(
                         Hangfire.Common.Job.FromExpression(() => dBAuditLogServices.InsertDBAuditLogs<T>(dbName, connectionStringId, userId, recordId, oldObject, newObject)),
-                        new Hangfire.States.EnqueuedState("critical")
+                        new Hangfire.States.EnqueuedState("low")
                     );
                 }
             }
@@ -217,7 +219,7 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
         }
 
 
-        private void DoEquipmentPaginationView<T>(string dbName, string connectionStringId, T obj, char dbOperationType)
+        private async Task DoEquipmentPaginationView<T>(string dbName, string connectionStringId, T obj, char dbOperationType)
         {
             EquipmentDBActionsServices equipmentDBActionsServices = new EquipmentDBActionsServices(_configuration, _connectionStringProvider);
             switch (typeof(T).Name)
@@ -243,10 +245,9 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
                         int record = GetIntPropertyValue(obj, nameof(DAL.Models.Equipment.Id));
                         if (record != 0)
                         {
-                            new Hangfire.BackgroundJobClient().Create(
-                                Hangfire.Common.Job.FromExpression(() => equipmentDBActionsServices.EquipmentPaginate_InsertChangeLogAndTriggerUpdateProcedure(record, typeof(T).Name, dbOperationType, connectionStringId, dbName)),
-                                new Hangfire.States.EnqueuedState("critical")
-                            );
+                            // New self-rescheduling approach: Insert changelog and schedule processor
+                            await equipmentDBActionsServices.InsertEquipmentPaginationChangelog(record, typeof(T).Name, dbOperationType, connectionStringId, dbName);
+                            await EnsureEquipmentPaginationProcessorScheduled(dbName, connectionStringId);
                         }
                     }
                     break;
@@ -255,7 +256,7 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
             }
         }
 
-        private void DoProductPaginationView<T>(string dbName, string connectionStringId, T obj, char dbOperationType)
+        private async Task DoProductPaginationView<T>(string dbName, string connectionStringId, T obj, char dbOperationType)
         {
             ProductDBActionsServices productDBActionsServices = new ProductDBActionsServices(_configuration, _connectionStringProvider);
             switch (typeof(T).Name)
@@ -273,7 +274,9 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
                         int record = GetIntPropertyValue(obj, "Id");
                         if (record != 0)
                         {
-                            Hangfire.BackgroundJob.Enqueue(() => productDBActionsServices.ProductPaginate_InsertChangeLogAndTriggerUpdateProcedure(record, typeof(T).Name, dbOperationType, connectionStringId, dbName));
+                            // New self-rescheduling approach: Insert changelog and schedule processor
+                            await productDBActionsServices.InsertProductPaginationChangelog(record, typeof(T).Name, dbOperationType, connectionStringId, dbName);
+                            await EnsureProductPaginationProcessorScheduled(dbName, connectionStringId);
                         }
                     }
                     break;
@@ -282,7 +285,7 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
             }
         }
 
-        private void DoCustomerPaginationView<T>(string dbName, string connectionStringId, T obj, char dbOperationType)
+        private async Task DoCustomerPaginationView<T>(string dbName, string connectionStringId, T obj, char dbOperationType)
         {
             CustomerDBActionsServices customerDBActionsServices = new CustomerDBActionsServices(_configuration, _connectionStringProvider);
             switch (typeof(T).Name)
@@ -301,10 +304,9 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
                         int record = GetIntPropertyValue(obj, "Id");
                         if (record != 0)
                         {
-                            new Hangfire.BackgroundJobClient().Create(
-                                Hangfire.Common.Job.FromExpression(() => customerDBActionsServices.CustomerPaginate_InsertChangeLogAndTriggerUpdateProcedure(record, typeof(T).Name, dbOperationType, connectionStringId, dbName)),
-                                new Hangfire.States.EnqueuedState("critical")
-                            );
+                            // New self-rescheduling approach: Insert changelog and schedule processor
+                            await customerDBActionsServices.InsertCustomerPaginationChangelog(record, typeof(T).Name, dbOperationType, connectionStringId, dbName);
+                            await EnsureCustomerPaginationProcessorScheduled(dbName, connectionStringId);
                         }
                     }
                     break;
@@ -313,7 +315,7 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
             }
         }
 
-        private void DoOrderPaginationView<T>(string dbName, string connectionStringId, T obj, char dbOperationType)
+        private async Task DoOrderPaginationView<T>(string dbName, string connectionStringId, T obj, char dbOperationType)
         {
             OrderDBActionsServices orderDBActionsServices = new OrderDBActionsServices(_configuration, _connectionStringProvider);
             switch (typeof(T).Name)
@@ -347,15 +349,146 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
                         int record = GetIntPropertyValue(obj, "Id");
                         if (record != 0)
                         {
-                            new Hangfire.BackgroundJobClient().Create(
-                                Hangfire.Common.Job.FromExpression(() => orderDBActionsServices.OrderPaginate_InsertChangeLogAndTriggerUpdateProcedure(record, typeof(T).Name, dbOperationType, connectionStringId, dbName)),
-                                new Hangfire.States.EnqueuedState("critical")
-                            );
+                            // New self-rescheduling approach: Insert changelog and schedule processor
+                            await orderDBActionsServices.InsertOrderPaginationChangelog(record, typeof(T).Name, dbOperationType, connectionStringId, dbName);
+                            await EnsureOrderPaginationProcessorScheduled(dbName, connectionStringId);
                         }
                     }
                     break;
                 default:
                     break;
+            }
+        }
+
+        /// <summary>
+        /// Ensures a background processor is scheduled for OrderPagination changelog processing.
+        /// Uses Redis lock to ensure only ONE job is scheduled per tenant at a time.
+        /// Self-rescheduling pattern: job chains to next job if more work exists.
+        /// </summary>
+        public async Task EnsureOrderPaginationProcessorScheduled(string dbName, string connectionStringId)
+        {
+            IDatabase cache = _redisConnectionManager.GetDatabase();
+            string processingKey = $"OrderPagination_Processing";
+            processingKey = constructKeyName(dbName, processingKey);
+            
+            // Try to acquire lock (atomic operation - only ONE caller succeeds)
+            bool lockAcquired = await cache.StringSetAsync(
+                processingKey, 
+                "1", 
+                TimeSpan.FromSeconds(12), // 2s delay + 10s processing buffer
+                When.NotExists
+            );
+            
+            if (!lockAcquired)
+            {
+                // Job already scheduled/running for this tenant
+                return;
+            }
+            
+            // We acquired the lock - enqueue ONE job to the dedicated "pagination" queue
+            var client = new BackgroundJobClient();
+            client.Create(() => ProcessOrderPaginationChangelogsOnce(dbName, connectionStringId), new EnqueuedState("pagination"));
+        }
+
+        /// <summary>
+        /// Processes all pending OrderPagination changelogs for a tenant.
+        /// Waits 2 seconds to allow batching, then processes all unprocessed changelogs.
+        /// Self-reschedules if more changelogs arrive during processing.
+        /// </summary>
+        [AutomaticRetry(Attempts = 2, OnAttemptsExceeded = AttemptsExceededAction.Delete)]
+        public async Task ProcessOrderPaginationChangelogsOnce(string dbName, string connectionStringId)
+        {
+            IDatabase cache = _redisConnectionManager.GetDatabase();
+            string processingKey = constructKeyName(dbName, "OrderPagination_Processing");
+            
+            try
+            {
+                // Wait 2 seconds to allow more changelogs to accumulate for better batching
+                await Task.Delay(2000);
+                
+                var services = new OrderDBActionsServices(_configuration, _connectionStringProvider);
+                await services.ProcessOrderPaginationChangelogs(connectionStringId, dbName);
+            }
+            finally
+            {
+                // Always delete lock, even on error
+                await cache.KeyDeleteAsync(processingKey);
+                
+                // Check if more work arrived while processing
+                var services = new OrderDBActionsServices(_configuration, _connectionStringProvider);
+                long remaining = await services.GetPendingChangeLogCount(connectionStringId, dbName);
+                
+                if (remaining > 0)
+                {
+                    // More work exists - schedule another job (lock is already deleted, so this will succeed)
+                    await EnsureOrderPaginationProcessorScheduled(dbName, connectionStringId);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Ensures a background processor is scheduled for CustomerPagination changelog processing.
+        /// Uses Redis lock to ensure only ONE job is scheduled per tenant at a time.
+        /// Self-rescheduling pattern: job chains to next job if more work exists.
+        /// </summary>
+        public async Task EnsureCustomerPaginationProcessorScheduled(string dbName, string connectionStringId)
+        {
+            IDatabase cache = _redisConnectionManager.GetDatabase();
+            string processingKey = $"CustomerPagination_Processing";
+            processingKey = constructKeyName(dbName, processingKey);
+            
+            // Try to acquire lock (atomic operation - only ONE caller succeeds)
+            bool lockAcquired = await cache.StringSetAsync(
+                processingKey, 
+                "1", 
+                TimeSpan.FromSeconds(12), // 2s delay + 10s processing buffer
+                When.NotExists
+            );
+            
+            if (!lockAcquired)
+            {
+                // Job already scheduled/running for this tenant
+                return;
+            }
+            
+            // We acquired the lock - enqueue ONE job to the dedicated "pagination" queue
+            var client = new BackgroundJobClient();
+            client.Create(() => ProcessCustomerPaginationChangelogsOnce(dbName, connectionStringId), new EnqueuedState("pagination"));
+        }
+
+        /// <summary>
+        /// Processes all pending CustomerPagination changelogs for a tenant.
+        /// Waits 2 seconds to allow batching, then processes all unprocessed changelogs.
+        /// Self-reschedules if more changelogs arrive during processing.
+        /// </summary>
+        [AutomaticRetry(Attempts = 2, OnAttemptsExceeded = AttemptsExceededAction.Delete)]
+        public async Task ProcessCustomerPaginationChangelogsOnce(string dbName, string connectionStringId)
+        {
+            IDatabase cache = _redisConnectionManager.GetDatabase();
+            string processingKey = constructKeyName(dbName, "CustomerPagination_Processing");
+            
+            try
+            {
+                // Wait 2 seconds to allow more changelogs to accumulate for better batching
+                await Task.Delay(2000);
+                
+                var services = new CustomerDBActionsServices(_configuration, _connectionStringProvider);
+                await services.ProcessCustomerPaginationChangelogs(connectionStringId, dbName);
+            }
+            finally
+            {
+                // Always delete lock, even on error
+                await cache.KeyDeleteAsync(processingKey);
+                
+                // Check if more work arrived while processing
+                var services = new CustomerDBActionsServices(_configuration, _connectionStringProvider);
+                long remaining = await services.GetPendingChangeLogCount(connectionStringId, dbName);
+                
+                if (remaining > 0)
+                {
+                    // More work exists - schedule another job (lock is already deleted, so this will succeed)
+                    await EnsureCustomerPaginationProcessorScheduled(dbName, connectionStringId);
+                }
             }
         }
 
@@ -512,7 +645,7 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
             }
         }
 
-        private void DoOfferPaginationView<T>(string dbName, string connectionStringId, T obj, char dbOperationType)
+        private async Task DoOfferPaginationView<T>(string dbName, string connectionStringId, T obj, char dbOperationType)
         {
             OfferDBActionsServices offerDBActionsServices = new OfferDBActionsServices(_configuration, _connectionStringProvider);
             switch (typeof(T).Name)
@@ -535,15 +668,212 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
                         int record = GetIntPropertyValue(obj, "Id");
                         if (record != 0)
                         {
-                            new Hangfire.BackgroundJobClient().Create(
-                                Hangfire.Common.Job.FromExpression(() => offerDBActionsServices.OfferPaginate_InsertChangeLogAndTriggerUpdateProcedure(record, typeof(T).Name, dbOperationType, connectionStringId, dbName)),
-                                new Hangfire.States.EnqueuedState("critical")
-                            );
+                            // New self-rescheduling approach: Insert changelog and schedule processor
+                            await offerDBActionsServices.InsertOfferPaginationChangelog(record, typeof(T).Name, dbOperationType, connectionStringId, dbName);
+                            await EnsureOfferPaginationProcessorScheduled(dbName, connectionStringId);
                         }
                     }
                     break;
                 default:
                     break;
+            }
+        }
+
+        /// <summary>
+        /// Ensures a background processor is scheduled for OfferPagination changelog processing.
+        /// Uses Redis lock to ensure only ONE job is scheduled per tenant at a time.
+        /// Self-rescheduling pattern: job chains to next job if more work exists.
+        /// </summary>
+        public async Task EnsureOfferPaginationProcessorScheduled(string dbName, string connectionStringId)
+        {
+            IDatabase cache = _redisConnectionManager.GetDatabase();
+            string processingKey = $"OfferPagination_Processing";
+            processingKey = constructKeyName(dbName, processingKey);
+            
+            // Try to acquire lock (atomic operation - only ONE caller succeeds)
+            bool lockAcquired = await cache.StringSetAsync(
+                processingKey, 
+                "1", 
+                TimeSpan.FromSeconds(12), // 2s delay + 10s processing buffer
+                When.NotExists
+            );
+            
+            if (!lockAcquired)
+            {
+                // Job already scheduled/running for this tenant
+                return;
+            }
+            
+            // We acquired the lock - enqueue ONE job to the dedicated "pagination" queue
+            var client = new BackgroundJobClient();
+            client.Create(() => ProcessOfferPaginationChangelogsOnce(dbName, connectionStringId), new EnqueuedState("pagination"));
+        }
+
+        /// <summary>
+        /// Processes all pending OfferPagination changelogs for a tenant.
+        /// Waits 2 seconds to allow batching, then processes all unprocessed changelogs.
+        /// Self-reschedules if more changelogs arrive during processing.
+        /// </summary>
+        [AutomaticRetry(Attempts = 2, OnAttemptsExceeded = AttemptsExceededAction.Delete)]
+        public async Task ProcessOfferPaginationChangelogsOnce(string dbName, string connectionStringId)
+        {
+            IDatabase cache = _redisConnectionManager.GetDatabase();
+            string processingKey = constructKeyName(dbName, "OfferPagination_Processing");
+            
+            try
+            {
+                // Wait 2 seconds to allow more changelogs to accumulate for better batching
+                await Task.Delay(2000);
+                
+                var services = new OfferDBActionsServices(_configuration, _connectionStringProvider);
+                await services.ProcessOfferPaginationChangelogs(connectionStringId, dbName);
+            }
+            finally
+            {
+                // Always delete lock, even on error
+                await cache.KeyDeleteAsync(processingKey);
+                
+                // Check if more work arrived while processing
+                var services = new OfferDBActionsServices(_configuration, _connectionStringProvider);
+                long remaining = await services.GetPendingChangeLogCount(connectionStringId, dbName);
+                
+                if (remaining > 0)
+                {
+                    // More work exists - schedule another job (lock is already deleted, so this will succeed)
+                    await EnsureOfferPaginationProcessorScheduled(dbName, connectionStringId);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Ensures a background processor is scheduled for ProductPagination changelog processing.
+        /// Uses Redis lock to ensure only ONE job is scheduled per tenant at a time.
+        /// Self-rescheduling pattern: job chains to next job if more work exists.
+        /// </summary>
+        public async Task EnsureProductPaginationProcessorScheduled(string dbName, string connectionStringId)
+        {
+            IDatabase cache = _redisConnectionManager.GetDatabase();
+            string processingKey = $"ProductPagination_Processing";
+            processingKey = constructKeyName(dbName, processingKey);
+            
+            // Try to acquire lock (atomic operation - only ONE caller succeeds)
+            bool lockAcquired = await cache.StringSetAsync(
+                processingKey, 
+                "1", 
+                TimeSpan.FromSeconds(12), // 2s delay + 10s processing buffer
+                When.NotExists
+            );
+            
+            if (!lockAcquired)
+            {
+                // Job already scheduled/running for this tenant
+                return;
+            }
+            
+            // We acquired the lock - enqueue ONE job to the dedicated "pagination" queue
+            var client = new BackgroundJobClient();
+            client.Create(() => ProcessProductPaginationChangelogsOnce(dbName, connectionStringId), new EnqueuedState("pagination"));
+        }
+
+        /// <summary>
+        /// Processes all pending ProductPagination changelogs for a tenant.
+        /// Waits 2 seconds to allow batching, then processes all unprocessed changelogs.
+        /// Self-reschedules if more changelogs arrive during processing.
+        /// </summary>
+        [AutomaticRetry(Attempts = 2, OnAttemptsExceeded = AttemptsExceededAction.Delete)]
+        public async Task ProcessProductPaginationChangelogsOnce(string dbName, string connectionStringId)
+        {
+            IDatabase cache = _redisConnectionManager.GetDatabase();
+            string processingKey = constructKeyName(dbName, "ProductPagination_Processing");
+            
+            try
+            {
+                // Wait 2 seconds to allow more changelogs to accumulate for better batching
+                await Task.Delay(2000);
+                
+                var services = new ProductDBActionsServices(_configuration, _connectionStringProvider);
+                await services.ProcessProductPaginationChangelogs(connectionStringId, dbName);
+            }
+            finally
+            {
+                // Always delete lock, even on error
+                await cache.KeyDeleteAsync(processingKey);
+                
+                // Check if more work arrived while processing
+                var services = new ProductDBActionsServices(_configuration, _connectionStringProvider);
+                long remaining = await services.GetPendingChangeLogCount(connectionStringId, dbName);
+                
+                if (remaining > 0)
+                {
+                    // More work exists - schedule another job (lock is already deleted, so this will succeed)
+                    await EnsureProductPaginationProcessorScheduled(dbName, connectionStringId);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Ensures a background processor is scheduled for EquipmentPagination changelog processing.
+        /// Uses Redis lock to ensure only ONE job is scheduled per tenant at a time.
+        /// Self-rescheduling pattern: job chains to next job if more work exists.
+        /// </summary>
+        public async Task EnsureEquipmentPaginationProcessorScheduled(string dbName, string connectionStringId)
+        {
+            IDatabase cache = _redisConnectionManager.GetDatabase();
+            string processingKey = $"EquipmentPagination_Processing";
+            processingKey = constructKeyName(dbName, processingKey);
+            
+            // Try to acquire lock (atomic operation - only ONE caller succeeds)
+            bool lockAcquired = await cache.StringSetAsync(
+                processingKey, 
+                "1", 
+                TimeSpan.FromSeconds(12), // 2s delay + 10s processing buffer
+                When.NotExists
+            );
+            
+            if (!lockAcquired)
+            {
+                // Job already scheduled/running for this tenant
+                return;
+            }
+            
+            // We acquired the lock - enqueue ONE job to the dedicated "pagination" queue
+            var client = new BackgroundJobClient();
+            client.Create(() => ProcessEquipmentPaginationChangelogsOnce(dbName, connectionStringId), new EnqueuedState("pagination"));
+        }
+
+        /// <summary>
+        /// Processes all pending EquipmentPagination changelogs for a tenant.
+        /// Waits 2 seconds to allow batching, then processes all unprocessed changelogs.
+        /// Self-reschedules if more changelogs arrive during processing.
+        /// </summary>
+        [AutomaticRetry(Attempts = 2, OnAttemptsExceeded = AttemptsExceededAction.Delete)]
+        public async Task ProcessEquipmentPaginationChangelogsOnce(string dbName, string connectionStringId)
+        {
+            IDatabase cache = _redisConnectionManager.GetDatabase();
+            string processingKey = constructKeyName(dbName, "EquipmentPagination_Processing");
+            
+            try
+            {
+                // Wait 2 seconds to allow more changelogs to accumulate for better batching
+                await Task.Delay(2000);
+                
+                var services = new EquipmentDBActionsServices(_configuration, _connectionStringProvider);
+                await services.ProcessEquipmentPaginationChangelogs(connectionStringId, dbName);
+            }
+            finally
+            {
+                // Always delete lock, even on error
+                await cache.KeyDeleteAsync(processingKey);
+                
+                // Check if more work arrived while processing
+                var services = new EquipmentDBActionsServices(_configuration, _connectionStringProvider);
+                long remaining = await services.GetPendingChangeLogCount(connectionStringId, dbName);
+                
+                if (remaining > 0)
+                {
+                    // More work exists - schedule another job (lock is already deleted, so this will succeed)
+                    await EnsureEquipmentPaginationProcessorScheduled(dbName, connectionStringId);
+                }
             }
         }
     }
