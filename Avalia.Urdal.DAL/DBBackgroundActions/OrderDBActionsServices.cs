@@ -129,7 +129,7 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
         [AutomaticRetry(Attempts = 2)]
         public async Task ProcessOrderPaginationChangelogs(string connectionStringId, string dbName)
         {
-            Log($"ProcessOrderPaginationChangelogs CALLED for DB: {dbName}");
+           // Log($"ProcessOrderPaginationChangelogs CALLED for DB: {dbName}");
             
             string connString = _connectionStringProvider.GetConnectionString(connectionStringId);
             connString = string.Format(connString, dbName);
@@ -138,12 +138,12 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
             {
                 await _con.OpenAsync();
                 
-                Log($"Calling P_UpdateOrderPaginationView for DB: {dbName}");
+               // Log($"Calling P_UpdateOrderPaginationView for DB: {dbName}");
                 
                 // Stored procedure should process all unprocessed changelogs and mark them as processed
                 await _con.QueryAsync("P_UpdateOrderPaginationView", commandType: CommandType.StoredProcedure, commandTimeout: 300);
                 
-                Log($"P_UpdateOrderPaginationView COMPLETED for DB: {dbName}");
+              //  Log($"P_UpdateOrderPaginationView COMPLETED for DB: {dbName}");
             }
         }
 
@@ -164,32 +164,32 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
                     "SELECT COUNT(1) FROM ChangeLog WHERE Processed = 0 AND Purpose = @Purpose",
                     new { Purpose = DBChangeLogPurpose.ORDER_PAGINATION });
                 
-                Log($"GetPendingChangeLogCount for DB: {dbName} - Count: {count}");
+                //Log($"GetPendingChangeLogCount for DB: {dbName} - Count: {count}");
                 
                 return count;
             }
         }
 
-        private void Log(string message)
-        {
-            try
-            {
-                string logDirectory = @"C:\tfs\TempLakkspesialisten\DebugLogs";
-                if (!Directory.Exists(logDirectory))
-                {
-                    Directory.CreateDirectory(logDirectory);
-                }
+        // private void Log(string message)
+        // {
+        //     try
+        //     {
+        //         string logDirectory = @"C:\tfs\TempLakkspesialisten\DebugLogs";
+        //         if (!Directory.Exists(logDirectory))
+        //         {
+        //             Directory.CreateDirectory(logDirectory);
+        //         }
 
-                string logFile = Path.Combine(logDirectory, $"OrderPaginationProcessor_{DateTime.Now:yyyy-MM-dd}.log");
-                string logEntry = $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff}] {message}{Environment.NewLine}";
+        //         string logFile = Path.Combine(logDirectory, $"OrderPaginationProcessor_{DateTime.Now:yyyy-MM-dd}.log");
+        //         string logEntry = $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff}] {message}{Environment.NewLine}";
                 
-                File.AppendAllText(logFile, logEntry);
-            }
-            catch
-            {
-                // Ignore logging errors - don't let logging break the application
-            }
-        }
+        //         File.AppendAllText(logFile, logEntry);
+        //     }
+        //     catch
+        //     {
+        //         // Ignore logging errors - don't let logging break the application
+        //     }
+        // }
 
         public class OrderMetaModel
         {
