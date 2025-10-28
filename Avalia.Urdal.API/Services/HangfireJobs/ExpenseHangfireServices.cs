@@ -509,8 +509,6 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             return body;
         }
         
-        
-
         private async Task<string> getHtmlContentForExpensesList(Tenant tenant, User user, List<ExpensesReportResult> results, string reportTempDir)
         {
             var fullHtml = @"
@@ -799,7 +797,6 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             return results;
         }
 
-
         private async Task<BackgroundJobExpensesAttachementSection> constructReceiptSection(Tenant tenant, string userName, List<ExpensesReportResult> expenses, string reportTempDir)
         {
             string attachmentSection = string.Empty;
@@ -879,6 +876,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             result.HtmlContent = attachmentSection;
             return result;
         }
+
         private string getHtmlForReceipt(ExpensesReportResult expense, string attachmentPath, int receiptIndex)
         {
             string pageBreakStyle = receiptIndex % 2 == 0 ? "page-break-after: always;" : "";
@@ -922,7 +920,6 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
             return filePath;
         }
-
 
         public static void CompressImageByHeight(string sourceFilePath, int maxHeight = 0, long compressionQuality = 75L)
         {
@@ -974,6 +971,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 }
             }
         }
+
         public static string ImageToBase64(string imagePath)
         {
             byte[] imageBytes = File.ReadAllBytes(imagePath); // Read the image file as a byte array
@@ -981,6 +979,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
             return base64String;
         }
+
         private static ImageCodecInfo GetEncoderInfoFromExtension(string fileExtension)
         {
             // Map file extensions to ImageFormat types
@@ -1003,7 +1002,6 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             // Get the ImageCodecInfo for the specified format
             return ImageCodecInfo.GetImageEncoders().FirstOrDefault(codec => codec.FormatID == format.Guid);
         }
-
 
         private async Task<List<ExpensesReportResult>> getExpensesForReport(Tenant tenant, List<int> ids)
         {
