@@ -21,6 +21,7 @@ using Shark.PdfConvert;
 using System.Drawing;
 using System.Drawing.Imaging;
 using System.IO;
+using Avalia.Urdal.DTO.Enum;
 
 namespace Avalia.Urdal.API.Services.HangfireJobs
 {
@@ -225,9 +226,10 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     {
                         _loggerManager.LogInfo($"SendMonthlyExpenseReportPerEmployee() - Start processing for tenant: {tenant.Domain}");
 
-                        DBRepository<Expense> expenseRepo = new DBRepository<Expense>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-                        DBRepository<ExpenseItem> expenseItemRepo = new DBRepository<ExpenseItem>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-                        IDBRepository<DAL.Models.Translation> translationRepo = new DBRepository<DAL.Models.Translation>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                        var expenseRepo = new DBRepository<Expense>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                        var expenseItemRepo = new DBRepository<ExpenseItem>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                        var translationRepo = new DBRepository<DAL.Models.Translation>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                        var notificationTemplateRepo = new DBRepository<NotificationTemplate>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
                         IAzureBlobServices azureBlobServices = new AzureBlobServices(_configuration, _smtpConfiguration, _loggerManager, _backgroundActionsManager, _connectionStringProvider, tenant.Domain, tenant);
 
@@ -235,6 +237,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
                         var smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
                         var translations = await translationRepo.GetAll();
+                        var monthlyExpenseReportShareMailTemplate = await notificationTemplateRepo.GetSingle(x => x.TypeCode == Enum_NotificationCode.Employee_Monthly_Expense_Report_Share.ToString());
                         string lang = "no";
 
                         foreach (var user in allUsers)
@@ -324,8 +327,8 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                                         var finalPdfFilePath = _pdfMergerServices.MergeDocuments(reportTempDir, fileName);
 
 
-                                                        string bodyContent = string.Empty;
-                                                        string subject = $"Rapport Utlegg - {user.Name}";
+                                                        string bodyContent = monthlyExpenseReportShareMailTemplate.EmailTemplate ?? string.Empty;
+                                                        string subject = monthlyExpenseReportShareMailTemplate.Subject ?? string.Empty;
 
                                                         //check if attachment size is too big to send on mail, if yes, store it on a temp path and add the attachment in the mail body
                                                         int maxAttachmentSizeMB = 5; // Default 5MB
@@ -339,8 +342,6 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                                         {
                                                             try
                                                             {
-                                                                // string lang = "no";
-
                                                                 // Example with Azure Blob Storage or similar cloud service
                                                                 string cloudUrl = azureBlobServices.UploadFile(finalPdfFilePath, 14).Result;
 
@@ -359,11 +360,13 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                                         }
                                                         else
                                                         {
-                                                            bodyContent = getFileShareMailTemplate($"Hi, <br/> Please find the attached expense report for {user.Name} generated on {DateTime.Now.ToString("dd.MM.yyyy")}");
                                                             // File size is acceptable, attach normally
-                                                            AttachmentModel attachment = new AttachmentModel();
-                                                            attachment.OriginalFileName = Path.GetFileName(finalPdfFilePath);
-                                                            attachment.PhysicalPath = finalPdfFilePath;
+                                                            AttachmentModel attachment = new AttachmentModel()
+                                                            {
+                                                               OriginalFileName = Path.GetFileName(finalPdfFilePath),
+                                                               PhysicalPath = finalPdfFilePath
+
+                                                            };
                                                             attachments.Add(attachment);
                                                             _loggerManager.LogInfo("Sending the expense report as an attachment in the email.");
                                                         }
