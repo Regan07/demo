@@ -2274,8 +2274,24 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 {
                     try
                     {
-                        var filePathAttachment = await downloadFile(dmsType, tenant, item.FileId, item.FileId, sharePointSetting, _sharePointSettingRepository, azureStorageServices);
-                        if (System.IO.File.Exists(filePathAttachment))
+                        var filePathAttachment = string.Empty;
+                        if (item.Source == "image")
+                        {
+                            if (item.FileId.StartsWith("https://"))
+                            {
+                                filePathAttachment = await CommonHelper.SaveImageFromUrl(item.FileId); // it should be azure blob url
+                            }
+                            else
+                            {
+                                //
+                            }
+                        }
+                        else
+                        {
+                            filePathAttachment = await downloadFile(dmsType, tenant, item.FileId, item.FileId, sharePointSetting, _sharePointSettingRepository, azureStorageServices);
+                        }
+                        // 
+                        if (!string.IsNullOrEmpty(filePathAttachment) && System.IO.File.Exists(filePathAttachment))
                         {
                             AttachmentModel spAttachment = new AttachmentModel() { OriginalFileName = Path.GetFileName(filePathAttachment), PhysicalPath = filePathAttachment };
                             attachments.Add(spAttachment);
@@ -2303,7 +2319,8 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 {
                     FileId = item.FilePath,
                     FileName = item.FileName,
-                    Position = item.Position ?? 0
+                    Position = item.Position ?? 0,
+                    Source = item.Storage_Types == 3 ? "image" : "document"
                 });
             }
             return attachments;

@@ -8,7 +8,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
         private readonly IBoligmappaTokenServices _boligmappaTokenServices;
         private readonly ISharepointTokenRenewalServices _sharepointTokenRenewalServices;
         private readonly IBookingRecurringJobServices _bookingRecurringJobServices;
-        private readonly IInspectionRecurringHangfireServices _inspectionRecurringJobServices;
+        private readonly IDailyNotificationRecurringHangfireServices _dailyNotificationRecurringJobServices;
         private readonly IEquipmentRecurringHangfireServices _equipmentRecurringHangfireServices;
         private readonly IProductsToBePickedHangfireServices _productsToBePickedHangfireServices;
         private readonly IOrderRecurringJobServices _orderRecurringJobServices;
@@ -21,7 +21,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
         public RecurringJobServices(IBoligmappaTokenServices boligmappaTokenServices, 
                                     ISharepointTokenRenewalServices sharepointTokenRenewalServices,
                                     IBookingRecurringJobServices bookingRecurringJobServices,
-                                    IInspectionRecurringHangfireServices inspectionRecurringJobServices,
+                                    IDailyNotificationRecurringHangfireServices dailyNotificationRecurringJobServices,
                                     IEquipmentRecurringHangfireServices equipmentRecurringHangfireServices,
                                     IProductsToBePickedHangfireServices productsToBePickedHangfireServices,
                                     IOrderRecurringJobServices orderRecurringJobServices,
@@ -34,7 +34,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             _boligmappaTokenServices = boligmappaTokenServices;
             _sharepointTokenRenewalServices = sharepointTokenRenewalServices;
             _bookingRecurringJobServices = bookingRecurringJobServices;
-            _inspectionRecurringJobServices = inspectionRecurringJobServices;
+            _dailyNotificationRecurringJobServices = dailyNotificationRecurringJobServices;
             _equipmentRecurringHangfireServices = equipmentRecurringHangfireServices;
             _productsToBePickedHangfireServices = productsToBePickedHangfireServices;
             _orderRecurringJobServices = orderRecurringJobServices;
@@ -87,12 +87,17 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
         public void SendEquipmentInspecitonSummary()
         {
-            _inspectionRecurringJobServices.SendInspecitonSummary();
+            _dailyNotificationRecurringJobServices.SendInspecitonSummary();
         }
 
         public void SendEquipmentDueDateReminderToCustomer()
         {
-            _inspectionRecurringJobServices.SendInspecitonDueDateNotificationToCustomer();
+            _dailyNotificationRecurringJobServices.SendInspecitonDueDateNotificationToCustomer();
+        }
+
+        public void SendDailyNotificationReminder()
+        {
+            _dailyNotificationRecurringJobServices.SendDailyNotificationReminder();
         }
 
         public void SendProductsToBePicked()
