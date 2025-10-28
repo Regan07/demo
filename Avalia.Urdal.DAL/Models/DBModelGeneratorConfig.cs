@@ -884,6 +884,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? SyncApprovedHoursToTripletex { get; set; }
         public virtual bool? DontSetEanOnProduct { get; set; }
         public bool? SyncOrderAsProject { get; set; }
+        public bool? DontSyncProject { get; set; }
 
     }
 
