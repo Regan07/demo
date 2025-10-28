@@ -15,6 +15,7 @@ using static Avalia.Urdal.BLL.Models.OpencartWrapper;
 using static Avalia.Urdal.BLL.Models.ShopboxWrapper;
 using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 using Avalia.Urdal.DAL.AdminModels;
+using Avalia.Urdal.DTO.Projections;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -23,6 +24,7 @@ namespace Avalia.Urdal.API.Services
 
         private readonly string restUrl = "index.php?route=rest/";
 
+        private readonly string _dbName = null;
         private readonly IDBRepository<OpencartConfiguration> _opencartConfigManipulations;
         private readonly IDBRepository<ProductCategory> _productCategoriesManipulations;
         private readonly IDBRepository<ProductGroup> _productGroupManipulations;
@@ -42,7 +44,8 @@ namespace Avalia.Urdal.API.Services
             IConnectionStringProvider connectionStringProvider,
             ISmtpMailboxServices smtpMailboxServices,
             IDBRepository<Product> productsRepository,
-            IDBRepository<Stock> stockRepository)
+            IDBRepository<Stock> stockRepository,
+            IAuthServices authServices)
         {
             _configuration = configuration;
             _connectionStringProvider = connectionStringProvider;
@@ -54,12 +57,13 @@ namespace Avalia.Urdal.API.Services
             _productsRepository = productsRepository;
             _stockRepository = stockRepository;
             _productGroupManipulations = productGroupManipulations;
+            _dbName = authServices.GetDbName();
         }
 
         public OpencartServices(IConfiguration configuration,
                                 IConnectionStringProvider connectionStringProvider,
                                 IDBBackgroundActionsManager backgroundActionsManager,
-                                ISmtpConfiguration smtpConfiguration, 
+                                ISmtpConfiguration smtpConfiguration,
                                 Tenant tenant)
         {
             _configuration = configuration;
@@ -72,6 +76,7 @@ namespace Avalia.Urdal.API.Services
             _productsRepository = new DBRepository<Product>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _stockRepository = new DBRepository<Stock>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _productGroupManipulations = new DBRepository<ProductGroup>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _dbName = tenant.DBName;
         }
 
         public async Task<List<OpencartCustomer>> GetCustomers()
@@ -714,9 +719,15 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        public async Task AdjustStock(int productId, int quantity)
+        public async Task AdjustStock(string dbName, int productId, int quantity)
         {
-            var opencartConfig = await getOpencartConfiguration();
+            var tenant = await getTenantByDbName(dbName);
+            DBRepository<OpencartConfiguration> opencartConfigManipulations = new DBRepository<OpencartConfiguration>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            var opencartConfig = await opencartConfigManipulations.GetSingle(x => x.Id > 0);
+            if (opencartConfig == null)
+            {
+                throw new Exception("No Opencart Configuration Found!");
+            }
             ProductQuantity productQuantity = new ProductQuantity();
             productQuantity.product_id = productId;
             productQuantity.quantity = quantity - 1; // less by 1 qty
@@ -725,6 +736,13 @@ namespace Avalia.Urdal.API.Services
             var url = $"{restUrl}product_admin/productquantity";
             ServiceCallHelper<Object> serviceCallOfPut =
                new ServiceCallHelper<Object>(opencartConfig.BaseUrl, url, opencartConfig.ApiToken, productsQuantities, true);
+        }
+
+        private async Task<Tenant> getTenantByDbName(string dbName)
+        {
+            IAdminDBRepository<Tenant> adminDBRepository = new AdminDBRepository<Tenant>(_configuration);
+            var tenantObj = await adminDBRepository.GetSingle(x => x.DBName.ToLower().Trim() == dbName.ToLower().Trim());
+            return tenantObj;
         }
 
         public async Task<bool> OnProduct_ImportOpencart(List<Product> products)
@@ -745,14 +763,16 @@ namespace Avalia.Urdal.API.Services
             return true;
         }
 
-        public async Task OnStock_UpdateOpencart(int productId, int whsIdToSyncWithOcAndSb)
+        public async Task OnStock_UpdateOpencart(DTO_ProductSimplifiedManageReturnAndTakeOut product, int whsIdToSyncWithOcAndSb)
         {
-            var stocks = await _stockRepository.GetMultiple(x => x.ProductId == productId && x.WarehouseId == whsIdToSyncWithOcAndSb);
+            var stocks = await _stockRepository.GetMultiple(x => x.ProductId == product.Id && x.WarehouseId == whsIdToSyncWithOcAndSb);
             var totalStock = stocks.Sum(x => x.OnStock);
-            var product = await _productsRepository.GetSingle(x => x.Id == productId);
             if (product.SyncToOpencart != null && (bool)product.SyncToOpencart && product.Opencart_Id != null)
             {
-                await AdjustStock((int)product.Opencart_Id, (int)totalStock);
+                new Hangfire.BackgroundJobClient().Create(
+                    Hangfire.Common.Job.FromExpression(() => AdjustStock(_dbName, (int)product.Opencart_Id, (int)totalStock)),
+                        new Hangfire.States.EnqueuedState("low")
+                );
             }
         }
 

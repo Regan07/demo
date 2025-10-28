@@ -134,36 +134,15 @@ namespace Avalia.Urdal.API.Services
                         var orderTypeObj = await _orderTypeRepository.GetById(order.Type_Id ?? 0);
                         if (orderTypeObj != null && orderTypeObj.SyncToOutlookCalendar == true)
                         {
-                            if (order.Responsible_Id != null && order.Responsible_Id > 0)
-                            {
-                                var responsible = await _userRepository.GetById(order.Responsible_Id ?? 0);
-                                if (responsible != null)
-                                {
-                                    var outlookEvent = await constructEventFromOrder(order, _headerTimeZone);
-
-                                    await saveOrUpdateModuleEventOnOutlook(outlookEvent, responsible.UserName, (int)ModuleIdConstants.ORDER, order.Id, tenantObj.Id);
-                                }
-                            }
-                            else
-                            {
-                                // delete the event
-                                //var outlookEventRef = await _outlookEventReferenceRepository.GetSingle(x => x.ModuleId == (int)ModuleIdConstants.ORDER && x.RecordId == order.Id);
-                                //if (outlookEventRef != null)
-                                //{
-                                //    await DeleteEventOnOutlook(outlookEventRef.OutlookEventId, outlookEventRef.Organizer);
-
-                                //    var adminOutlookEventRef = await _adminOutlookEventReferenceRepository.GetSingle(x => x.OutlookEventId == outlookEventRef.OutlookEventId);
-                                //    if (adminOutlookEventRef != null)
-                                //    {
-                                //        await _adminOutlookEventReferenceRepository.Delete(adminOutlookEventRef);
-                                //    }
-
-                                //    await _outlookEventReferenceRepository.Delete(outlookEventRef);
-                                //}
-                            }
 
                             if (order.OccurOnSpecificDays == true)
                             {
+                                // Delete the main order event from outlook calendar, if exists
+                                await deleteModuleEventFromOutlook((int)ModuleIdConstants.ORDER, order.Id);
+
+                                // If the order has specific days, sync each order plan as separate events
+                                // It must be created for each employee assigned in order plan
+
                                 var orderPlans = await _orderPlanRepository.GetMultiple(x => x.OrderId == order.Id);
                                 if (orderPlans != null && orderPlans.Any())
                                 {
@@ -176,7 +155,7 @@ namespace Avalia.Urdal.API.Services
                                         {
                                             var employeeObj = employees.FirstOrDefault(x => x.Id == (orderPlan.EmployeeId ?? 0));
 
-                                            if (employeeObj != null)
+                                            if (employeeObj != null && !string.IsNullOrEmpty(employeeObj.UserName))
                                             {
                                                 var outlookEvent = await constructEventFromOrderPlan(order, orderPlan, _headerTimeZone);
 
@@ -184,6 +163,36 @@ namespace Avalia.Urdal.API.Services
                                             }
                                         }
                                     }
+                                }
+                            }
+                            else
+                            {
+
+                                // delete the orderplans from outlook calendar, if exists
+                                var orderPlans = await _orderPlanRepository.GetMultiple(x => x.OrderId == order.Id);
+                                if (orderPlans != null && orderPlans.Any())
+                                {
+                                    foreach (var orderPlan in orderPlans)
+                                    {
+                                        await deleteModuleEventFromOutlook((int)ModuleIdConstants.ORDER_PLAN, orderPlan.Id);
+                                    }
+                                }
+
+                                // If the order does not have specific days, sync the order as a single event
+
+                                if (order.Responsible_Id != null && order.Responsible_Id > 0)
+                                {
+                                    var responsible = await _userRepository.GetById(order.Responsible_Id ?? 0);
+                                    if (responsible != null && !string.IsNullOrEmpty(responsible.UserName))
+                                    {
+                                        var outlookEvent = await constructEventFromOrder(order, responsible, _headerTimeZone);
+
+                                        await saveOrUpdateModuleEventOnOutlook(outlookEvent, responsible.UserName, (int)ModuleIdConstants.ORDER, order.Id, tenantObj.Id);
+                                    }
+                                }
+                                else
+                                {
+                                    await deleteModuleEventFromOutlook((int)ModuleIdConstants.ORDER, order.Id);
                                 }
                             }
                         }
@@ -299,8 +308,15 @@ namespace Avalia.Urdal.API.Services
             var outlookEventRef = await _outlookEventReferenceRepository.GetSingle(x => x.ModuleId == moduleId && x.RecordId == recordId);
             if (outlookEventRef != null)
             {
-                // delete the event
-                await DeleteEventOnOutlook(outlookEventRef.OutlookEventId, outlookEventRef.Organizer);
+                try
+                {
+                    // delete the event
+                    await DeleteEventOnOutlook(outlookEventRef.OutlookEventId, outlookEventRef.Organizer);
+                }
+                catch
+                {
+
+                }
 
                 var adminOutlookEventRef = await _adminOutlookEventReferenceRepository.GetSingle(x => x.OutlookEventId == outlookEventRef.OutlookEventId);
                 if (adminOutlookEventRef != null)
@@ -317,57 +333,49 @@ namespace Avalia.Urdal.API.Services
             if (outlookEvent != null)
             {
                 var outlookEventRef = await _outlookEventReferenceRepository.GetSingle(x => x.ModuleId == moduleId && x.RecordId == recordId);
+                
+                bool deleteExistingAndCreateNew = true;
                 if (outlookEventRef != null)
                 {
                     if (outlookEventRef.Organizer != null && !string.IsNullOrEmpty(userName) && outlookEventRef.Organizer.ToLower() == userName.ToLower())
                     {
-                        // update the event
-                        outlookEvent = await UpdateEventOnOutlook(outlookEvent, outlookEventRef.OutlookEventId, outlookEventRef.Organizer);
-
-                        if (outlookEvent != null)
+                        // Try to update the existing event
+                        try
                         {
-                            // update it on admin table
-                            var adminOutlookEventRef = await _adminOutlookEventReferenceRepository.GetSingle(x => x.OutlookEventId == outlookEventRef.OutlookEventId);
-                            if (adminOutlookEventRef != null)
-                            {
-                                adminOutlookEventRef.OutlookEventId = outlookEvent.Id;
-                                await _adminOutlookEventReferenceRepository.Update(adminOutlookEventRef);
-                            }
+                            outlookEvent = await UpdateEventOnOutlook(outlookEvent, outlookEventRef.OutlookEventId, outlookEventRef.Organizer);
 
-                            outlookEventRef.Organizer = userName;
-                            outlookEventRef.OutlookEventId = outlookEvent.Id;
-                            outlookEventRef.ICalUId = outlookEvent.ICalUId;
-                            outlookEventRef = await _outlookEventReferenceRepository.Update(outlookEventRef);
+                            if (outlookEvent != null)
+                            {
+                                deleteExistingAndCreateNew = false;
+
+                                // update it on admin table
+                                var adminOutlookEventRef = await _adminOutlookEventReferenceRepository.GetSingle(x => x.OutlookEventId == outlookEventRef.OutlookEventId);
+                                if (adminOutlookEventRef != null)
+                                {
+                                    adminOutlookEventRef.OutlookEventId = outlookEvent.Id;
+                                    await _adminOutlookEventReferenceRepository.Update(adminOutlookEventRef);
+                                }
+
+                                outlookEventRef.Organizer = userName;
+                                outlookEventRef.OutlookEventId = outlookEvent.Id;
+                                outlookEventRef.ICalUId = outlookEvent.ICalUId;
+                                outlookEventRef = await _outlookEventReferenceRepository.Update(outlookEventRef);
+                            }
                         }
-
-                    }
-                    else
-                    {
-                        // delete the event from old responsible 
-                        await DeleteEventOnOutlook(outlookEventRef.OutlookEventId, outlookEventRef.Organizer);
-
-                        // create a new event on new responsible
-                        outlookEvent = await CreateEventOnOutlook(outlookEvent, userName);
-
-                        if (outlookEvent != null)
+                        catch
                         {
-                            // update it on admin table
-                            var adminOutlookEventRef = await _adminOutlookEventReferenceRepository.GetSingle(x => x.OutlookEventId == outlookEventRef.OutlookEventId);
-                            if (adminOutlookEventRef != null)
-                            {
-                                adminOutlookEventRef.OutlookEventId = outlookEvent.Id;
-                                await _adminOutlookEventReferenceRepository.Update(adminOutlookEventRef);
-                            }
-
-                            outlookEventRef.Organizer = userName;
-                            outlookEventRef.OutlookEventId = outlookEvent.Id;
-                            outlookEventRef.ICalUId = outlookEvent.ICalUId;
-                            outlookEventRef = await _outlookEventReferenceRepository.Update(outlookEventRef);
+                            // could not update the event - probably deleted from outlook calendar
+                            // so the existing reference is no more valid
+                            deleteExistingAndCreateNew = true;
                         }
                     }
                 }
-                else
+                
+                if (deleteExistingAndCreateNew)
                 {
+                    // Delete old event and references if they exist (organizer changed or update failed)
+                    await deleteModuleEventFromOutlook(moduleId, recordId);
+
                     // create event
                     outlookEvent = await CreateEventOnOutlook(outlookEvent, userName);
 
@@ -391,7 +399,7 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        private async Task<Microsoft.Graph.Event> constructEventFromOrder(Order order, TimeZoneInfo _headerTimeZone)
+        private async Task<Microsoft.Graph.Event> constructEventFromOrder(Order order, User organizer, TimeZoneInfo _headerTimeZone)
         {
             if (order.StartDate != null)
             {
@@ -448,6 +456,16 @@ namespace Avalia.Urdal.API.Services
                     DisplayName = string.Empty
                 };
 
+                // Set the organizer (responsible person)
+                outlookEvent.Organizer = new Recipient()
+                {
+                    EmailAddress = new EmailAddress
+                    {
+                        Address = organizer.UserName,
+                        Name = organizer.Name
+                    }
+                };
+
                 var attendees = new List<Attendee>();
                 var attendeeuserIds = new List<int>();
 
@@ -483,7 +501,7 @@ namespace Avalia.Urdal.API.Services
 
                 if (attendeeuserIds != null && attendeeuserIds.Any())
                 {
-                    var participants = await _userRepository.GetMultiple(x => attendeeuserIds.Contains(x.Id) && !string.IsNullOrEmpty(x.Email));
+                    var participants = await _userRepository.GetMultiple(x => attendeeuserIds.Contains(x.Id) && !string.IsNullOrEmpty(x.UserName));
                     foreach (var participant in participants)
                     {
                         attendees.Add(constructAttendee(participant.UserName));

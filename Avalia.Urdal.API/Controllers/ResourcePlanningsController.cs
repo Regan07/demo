@@ -40,6 +40,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<SystemConfiguration_V2> _systemConfigurationV2Repository;
 
         private readonly IMapper _mapper;
+
         public ResourcePlanningsController(IDBRepository<ResourcePlanning> dBRepository,
              IDBRepository<OrderPlan> orderPlansRepository,
              IDBRepository<Order> ordersRepository,
@@ -113,16 +114,27 @@ namespace Avalia.Urdal.API.Controllers
                 var validOrderTypeIdsForRC = allOrderTypes.Select(x => x.Id).ToList();
                 var validOrderStatusIdsForRC = allOrderStatus.Select(x => x.Id).ToList();
 
-                var filteredOrders = await _ordersRepository.GetMultiple(x =>  (x.StartDate != null || x.EndDate != null)
-                                                                            && ((x.StartDate != null && x.EndDate == null && (x.StartDate.Value.Date >= filter.Start.Date && x.StartDate.Value.Date <= filter.End.Date))
-                                                                                || (x.StartDate == null && x.EndDate != null && (x.EndDate.Value.Date >= filter.Start.Date && x.EndDate.Value.Date <= filter.End.Date))
-                                                                                || (x.StartDate != null && x.EndDate != null 
-                                                                                    && ((x.StartDate.Value.Date >= filter.Start.Date && x.StartDate.Value.Date <= filter.End.Date)
-                                                                                        || (x.EndDate.Value.Date >= filter.Start.Date && x.EndDate.Value.Date <= filter.End.Date)
-                                                                                        || (filter.Start.Date >= x.StartDate.Value.Date && filter.Start.Date <= x.EndDate.Value.Date)
-                                                                                        || (filter.Start.Date >= x.StartDate.Value.Date && filter.Start.Date <= x.EndDate.Value.Date))))
-                                                                            && (x.Type_Id == null || x.Type_Id == 0 || validOrderTypeIdsForRC.Contains(x.Type_Id ?? 0))
-                                                                            && (x.Status == null || x.Status == 0 || validOrderStatusIdsForRC.Contains(x.Status ?? 0)));
+                var allOrdersPlans = await _orderPlansRepository.GetMultiple(x => x.DateOn.Date >= filter.Start.Date && x.DateOn.Date <= filter.End.Date);
+                var orderIdsFromOrderPlans = allOrdersPlans.Select(x => x.OrderId).Distinct();
+
+                var filteredOrdersWithInDateRange = await _ordersRepository.GetMultipleWithProjection<DTO_OrderSimplifiedModel>(x => 
+                    // Date range filtering: record overlaps with filter range
+                    ((x.StartDate != null || x.EndDate != null) &&
+                    ((x.StartDate != null && x.EndDate == null && x.StartDate.Value.Date >= filter.Start.Date && x.StartDate.Value.Date <= filter.End.Date) ||
+                    (x.StartDate == null && x.EndDate != null && x.EndDate.Value.Date >= filter.Start.Date && x.EndDate.Value.Date <= filter.End.Date) ||
+                    (x.StartDate != null && x.EndDate != null && x.StartDate.Value.Date <= filter.End.Date && x.EndDate.Value.Date >= filter.Start.Date))));
+
+                var filteredOrdersFromOrderPlan = await _ordersRepository.GetMultipleWithProjection<DTO_OrderSimplifiedModel>(x => orderIdsFromOrderPlans.Contains(x.Id));
+
+                // Combine and remove duplicates
+                var allOrderIds = filteredOrdersWithInDateRange.Select(x => x.Id)
+                    .Union(filteredOrdersFromOrderPlan.Select(x => x.Id))
+                    .Distinct();
+
+                var allOrders = await _ordersRepository.GetMultiple(x => allOrderIds.Contains(x.Id));
+
+                var filteredOrders = allOrders.Where(x => (x.Type_Id == null || x.Type_Id == 0 || validOrderTypeIdsForRC.Contains(x.Type_Id ?? 0))
+                                                        && (x.Status == null || x.Status == 0 || validOrderStatusIdsForRC.Contains(x.Status ?? 0)));
 
                 var allCustomerAddresses = await _customerAddressRepository.GetAll();
 
@@ -172,8 +184,7 @@ namespace Avalia.Urdal.API.Controllers
                     //
                     var orderIds = filteredOrders.Select(x => x.Id).ToList();
                     var allPlans = await _dBRepository.GetMultiple(x => orderIds.Contains(x.OrderId));
-                    var allPlannedDates = await _orderPlansRepository.GetMultiple(x => orderIds.Contains(x.OrderId) && x.DateOn.Date >= filter.Start.Date && x.DateOn.Date <= filter.End.Date);
-                    
+
                     //
                     var systemConfig = await systemConfigRepository.GetSingle(x => x.Id != 0);
                     var includeProjectLeaderAlsoInMyOrders = (systemConfig != null && systemConfig.Include_ProjectLeader_Also_In_MyOrders == true);
@@ -228,7 +239,7 @@ namespace Avalia.Urdal.API.Controllers
                             var viewModels = new List<ResourcePlanningViewModel>();
                             if (order.OccurOnSpecificDays == true) // it occurs on selected dates
                             {
-                                viewModels = await constructForSelectedDayOccurance(order, employees, allPlannedDates, allPlans, allOrderTypes, allCustomerAddresses, orderCustomers, orderProjects, allOrderStatus);
+                                viewModels = await constructForSelectedDayOccurance(order, employees, allOrdersPlans, allPlans, allOrderTypes, allCustomerAddresses, orderCustomers, orderProjects, allOrderStatus);
                             }
                             else
                             {
@@ -248,26 +259,21 @@ namespace Avalia.Urdal.API.Controllers
             List<AppointmentView> appointmentViewModels = new List<AppointmentView>();
             if (getAppointments)
             {
-                var allAppointments = await appointmentRepository.GetMultiple(x => ((x.StartDate != null || x.EndDate != null)
-                                                                            && ((x.StartDate != null && x.EndDate == null && (x.StartDate.Value.Date >= filter.Start.Date && x.StartDate.Value.Date <= filter.End.Date))
-                                                                                || (x.StartDate == null && x.EndDate != null && (x.EndDate.Value.Date >= filter.Start.Date && x.EndDate.Value.Date <= filter.End.Date))
-                                                                                || (x.StartDate != null && x.EndDate != null
-                                                                                    && ((x.StartDate.Value.Date >= filter.Start.Date && x.StartDate.Value.Date <= filter.End.Date)
-                                                                                        || (x.EndDate.Value.Date >= filter.Start.Date && x.EndDate.Value.Date <= filter.End.Date)
-                                                                                        || (filter.Start.Date >= x.StartDate.Value.Date && filter.Start.Date <= x.EndDate.Value.Date)
-                                                                                        || (filter.Start.Date >= x.StartDate.Value.Date && filter.Start.Date <= x.EndDate.Value.Date))))) || (x.IsRecurrent));
+                var allAppointments = await appointmentRepository.GetMultiple(x => 
+                    // Date range filtering: record overlaps with filter range OR is recurrent
+                    (((x.StartDate != null || x.EndDate != null) &&
+                      ((x.StartDate != null && x.EndDate == null && x.StartDate.Value.Date >= filter.Start.Date && x.StartDate.Value.Date <= filter.End.Date) ||
+                       (x.StartDate == null && x.EndDate != null && x.EndDate.Value.Date >= filter.Start.Date && x.EndDate.Value.Date <= filter.End.Date) ||
+                       (x.StartDate != null && x.EndDate != null && x.StartDate.Value.Date <= filter.End.Date && x.EndDate.Value.Date >= filter.Start.Date))) 
+                     || x.IsRecurrent));
 
                 var allRecurrentAppointments = allAppointments.Where(x => x.IsRecurrent).Select(x => x.Id);
                 var getOnlyOccurrancesByFilteredDate = await appointmentRecurrance.GetMultiple(x => allRecurrentAppointments.Contains(x.AppointmentId) 
-                                                                                                        && ((x.StartDate != null || x.EndDate != null)
-                                                                                                        && ((x.StartDate != null && x.EndDate == null && (x.StartDate.Value.Date >= filter.Start.Date && x.StartDate.Value.Date <= filter.End.Date))
-                                                                                                            || (x.StartDate == null && x.EndDate != null && (x.EndDate.Value.Date >= filter.Start.Date && x.EndDate.Value.Date <= filter.End.Date))
-                                                                                                            || (x.StartDate != null && x.EndDate != null
-                                                                                                                && ((x.StartDate.Value.Date >= filter.Start.Date && x.StartDate.Value.Date <= filter.End.Date)
-                                                                                                                    || (x.EndDate.Value.Date >= filter.Start.Date && x.EndDate.Value.Date <= filter.End.Date)
-                                                                                                                    || (filter.Start.Date >= x.StartDate.Value.Date && filter.Start.Date <= x.EndDate.Value.Date)
-                                                                                                                    || (filter.Start.Date >= x.StartDate.Value.Date && filter.Start.Date <= x.EndDate.Value.Date))))));
-
+                    // Date range filtering: record overlaps with filter range
+                    && ((x.StartDate != null || x.EndDate != null) &&
+                        ((x.StartDate != null && x.EndDate == null && x.StartDate.Value.Date >= filter.Start.Date && x.StartDate.Value.Date <= filter.End.Date) ||
+                         (x.StartDate == null && x.EndDate != null && x.EndDate.Value.Date >= filter.Start.Date && x.EndDate.Value.Date <= filter.End.Date) ||
+                         (x.StartDate != null && x.EndDate != null && x.StartDate.Value.Date <= filter.End.Date && x.EndDate.Value.Date >= filter.Start.Date))));
                 if (allAppointments != null)
                 {
                     if (filter.Employees != null && filter.Employees.Any())
@@ -431,14 +437,12 @@ namespace Avalia.Urdal.API.Controllers
             List<HourView> hourViewModels = new List<HourView>();
             if (getHours)
             {
-                var allHours = await hourRepository.GetMultiple(x => ((x.Start_Date != null || x.End_Date != null)
-                                                                            && ((x.Start_Date != null && x.End_Date == null && (x.Start_Date.Value.Date >= filter.Start.Date && x.Start_Date.Value.Date <= filter.End.Date))
-                                                                                || (x.Start_Date == null && x.End_Date != null && (x.End_Date.Value.Date >= filter.Start.Date && x.End_Date.Value.Date <= filter.End.Date))
-                                                                                || (x.Start_Date != null && x.End_Date != null
-                                                                                    && ((x.Start_Date.Value.Date >= filter.Start.Date && x.Start_Date.Value.Date <= filter.End.Date)
-                                                                                        || (x.End_Date.Value.Date >= filter.Start.Date && x.End_Date.Value.Date <= filter.End.Date)
-                                                                                        || (filter.Start.Date >= x.Start_Date.Value.Date && filter.Start.Date <= x.End_Date.Value.Date)
-                                                                                        || (filter.Start.Date >= x.Start_Date.Value.Date && filter.Start.Date <= x.End_Date.Value.Date))))));
+                var allHours = await hourRepository.GetMultiple(x => 
+                    // Date range filtering: record overlaps with filter range
+                    ((x.Start_Date != null || x.End_Date != null) &&
+                     ((x.Start_Date != null && x.End_Date == null && x.Start_Date.Value.Date >= filter.Start.Date && x.Start_Date.Value.Date <= filter.End.Date) ||
+                      (x.Start_Date == null && x.End_Date != null && x.End_Date.Value.Date >= filter.Start.Date && x.End_Date.Value.Date <= filter.End.Date) ||
+                      (x.Start_Date != null && x.End_Date != null && x.Start_Date.Value.Date <= filter.End.Date && x.End_Date.Value.Date >= filter.Start.Date))));
                 var filteredOrders = await _ordersRepository.GetAll();
 
                 if (allHours != null)

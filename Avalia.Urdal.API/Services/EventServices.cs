@@ -162,6 +162,8 @@ namespace Avalia.Urdal.API.Services
                 worksheet.Cells[$"J{row}"].Style.Font.Bold = true;
                 worksheet.Cells[$"K{row}"].Value = "Description";
                 worksheet.Cells[$"K{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"L{row}"].Value = "Responsible";
+                worksheet.Cells[$"L{row}"].Style.Font.Bold = true;
 
                 foreach (var item in records)
                 {
@@ -177,6 +179,7 @@ namespace Avalia.Urdal.API.Services
                     worksheet.Cells[$"I{row}"].Value = item.Status_Name;
                     worksheet.Cells[$"J{row}"].Value = item.Reason;
                     worksheet.Cells[$"K{row}"].Value = item.Description;
+                    worksheet.Cells[$"L{row}"].Value = item.ResponsibleName;
                 }
 
                 for (int i = 1; i < 12; i++)

@@ -85,9 +85,12 @@ namespace Avalia.Urdal.API.Controllers
 
 
                 obj.EmailTemplate = request.EmailTemplate;
+                obj.Subject = request.Subject;
                 obj.SMSTemplate = request.SMSTemplate;
                 obj.Title = request.Title;
-                obj.IsActive = true;
+                obj.IsActive = request.IsActive;
+                obj.NotifyBefore = request.NotifyBefore;
+                obj.NotifyBeforeBy = request.NotifyBeforeBy;
                 var newObj = await _notificationTemplate.Update(obj);
 
                 return new ResultBase { status = true, errorCode = (int)HttpStatusCode.OK, errorMessage = string.Empty }; ;
@@ -111,17 +114,12 @@ namespace Avalia.Urdal.API.Controllers
                     break;
                 case "Due_Task_Reminder":
                     {
-                        placeholders = new List<string>() { "{Name}", "{Task}", "{DueDate}" };
+                        placeholders = new List<string>() { "{EmployeeName}", "{DueDate}", "{Task_List}", "{standard_footer}" };
                     }
                     break;
                 case "Expertise_Expires_Reminder":
                     {
-                        placeholders = new List<string>() { "{Title}", "{ExpireDate}" };
-                    }
-                    break;
-                case "Equipment_Due_Date_Notification_For_Customer":
-                    {
-                        placeholders = new List<string>() { "{Customer_Name}", "{ServiceDate}", "{Equipment_Name}", "{Location}" };
+                        placeholders = new List<string>() { "{EmployeeName}", "{Expertise_List}", "{standard_footer}" };
                     }
                     break;
             }

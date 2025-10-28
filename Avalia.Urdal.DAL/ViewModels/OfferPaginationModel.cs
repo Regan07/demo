@@ -18,7 +18,7 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string ProjectLead_Name { get; set; }
         public string OurReference_Name { get; set; }
         public string CreatedBy_Initial { get; set; }
-        
+
         public string ContactName { get; set; }
         public string ContactEmail { get; set; }
 
@@ -77,6 +77,7 @@ namespace Avalia.Urdal.DAL.ViewModels
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? Total_InclVAT_NOK { get; set; }
+        public bool SetSalePriceFromCostOnCustomer { get; set; }
     }
 
     public class ReportResultOffer : Offer

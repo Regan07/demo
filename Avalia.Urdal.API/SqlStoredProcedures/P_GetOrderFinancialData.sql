@@ -6,7 +6,8 @@
     @orderdepartment_ids varchar(max) = '',
 	@order_numbers varchar(max) = '',
 	@customerIds varchar(max) = '',
-	@projectLeadIds varchar(max) = '' 
+  @projectLeadIds varchar(max) = '',
+  @minCreatedOn date = NULL 
 AS
 BEGIN
     -- SET NOCOUNT ON added to prevent extra result sets from
@@ -16,14 +17,21 @@ BEGIN
      SET @filterdate = GETDATE()
 	SET @margin = ROUND(1 - @margin/100,2)
 
+  -- Tenant-specific default: for NOSO databases, only include orders created on/after 2025-01-01
+  DECLARE @db sysname = DB_NAME();
+  IF @minCreatedOn IS NULL AND LOWER(@db) = 'digitool_nosoas_no'
+    SET @minCreatedOn = '2025-01-01';
+
     SELECT  
+      Final_raw_data.Order_Id as Id,
       Final_raw_data.Number AS Number,
       ISNULL(Department.Name, '') AS OrderDepartment, -- this one will be Department when it is available
       ISNULL(U.Name, '') AS ProjectLeader,
       C.Name AS Customer,
       ISNULL(Final_raw_data.Name, '') AS Order_Name,
-      OS.Name AS Order_Status,
-	  OT.Name AS Order_Type,
+      OS.Status AS OrderStatus,
+      OS.Name AS OrderStatusName,
+	    OT.Name AS Order_Type,
       Final_raw_data.CurrentStatus,
       Final_raw_data.Cost_Hours AS Cost_Hours,
       Final_raw_data.Cost_Materials AS Cost_Materials,
@@ -149,14 +157,15 @@ BEGIN
       ON OH1.OrderId = LatestOH.OrderId 
 			AND OH1.UpdatedOn = LatestOH.MaxUpdatedOn
 		       ) OH
-      ON OH.OrderId = O1.Id
+  ON OH.OrderId = O1.Id
+  WHERE (@minCreatedOn IS NULL OR O1.Created_On >= @minCreatedOn)
        ) O
      ON O.id = raw_data.Order_Id
      GROUP BY [Order_Id], O.Number, O.Name, O.CustomerId, O.Status, O.[Type_Id], O.CurrentStatus, O.DepartmentId, O.ProjectLead_Id, O.PowerOfficeDepartmentCodeId--, CurrencyId
      ) AS Final_raw_data
 
     LEFT JOIN
-     (SELECT Id, [Name] FROM OrderStatusList) AS OS
+     (SELECT Id, [Name], [Status] FROM OrderStatusList) AS OS
      ON OS.Id = Final_raw_data.Status
 	LEFT JOIN
      (SELECT Id, [Name] FROM OrderType) AS OT

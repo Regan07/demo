@@ -11,6 +11,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Buffers;
 using System.Security.Cryptography.X509Certificates;
 using System.Threading.Tasks;
 using Microsoft.Graph;
@@ -22,6 +23,12 @@ using Avalia.Urdal.DAL;
 
 namespace Avalia.Urdal.API.Services
 {
+
+    public class AzureStorageTemporarilyUnavailableException : Exception
+    {
+        public AzureStorageTemporarilyUnavailableException(string message) : base(message) { }
+    }
+
     [System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
     public class AzureStorageServices : IAzureStorageServices
     {
@@ -34,14 +41,19 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<OfferAttachmentFile> _offerAttachmentFileRepository;
         private readonly IDBRepository<ModuleAttachmentFile> _moduleAttachmentFileRepository;
         private readonly IDBRepository<InvoiceAttachmentFile> _invoiceAttachmentFileRepository;
+        private readonly IAzureStorageFailureTracker _failureTracker;
+        private readonly ILocalStorageFallback _localStorageFallback;
 
         private readonly IAuthServices _authServices;
         private readonly IMapper _mapper;
         private readonly ILoggerManager _logger;
         private readonly IServiceScopeFactory _serviceScopeFactory;
         private readonly string _domain;
+        private readonly IConfiguration _configuration;
+        private readonly ISmtpConfiguration _smtpConfiguration;
 
         public AzureStorageServices(
+            IConfiguration configuration,
             IDBRepository<AzureStorageSetting> azureStorageSettingsRepository,
             IDBRepository<OpenDocument> openDocumentRepository,
             IDBRepository<CommonSetting> commonSettingRepo,
@@ -50,11 +62,15 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<OfferAttachmentFile> offerAttachmentFileRepository,
             IDBRepository<ModuleAttachmentFile> moduleAttachmentFileRepository,
             IDBRepository<InvoiceAttachmentFile> invoiceAttachmentFileRepository,
+            IAzureStorageFailureTracker failureTracker,
+            ILocalStorageFallback localStorageFallback,
             IAuthServices authServices,
             IMapper mapper,
             ILoggerManager logger,
+            ISmtpConfiguration smtpConfiguration,
             IServiceScopeFactory serviceScopeFactory)
         {
+            _configuration = configuration;
             _azureStorageSettingsRepository = azureStorageSettingsRepository;
             _openDocumentRepository = openDocumentRepository;
             _productOfferAttachmentRepository = productOfferAttachmentRepository;
@@ -67,6 +83,9 @@ namespace Avalia.Urdal.API.Services
             _mapper = mapper;
             _logger = logger;
             _serviceScopeFactory = serviceScopeFactory;
+            _failureTracker = failureTracker;
+            _localStorageFallback = localStorageFallback;
+            _smtpConfiguration = smtpConfiguration;
             _domain = _authServices.GetDomain();
         }
 
@@ -74,6 +93,7 @@ namespace Avalia.Urdal.API.Services
 
         [System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
         public AzureStorageServices(IConfiguration configuration,
+            ISmtpConfiguration smtpConfiguration,
             IConnectionStringProvider connectionStringProvider,
             IDBBackgroundActionsManager backgroundActionsManager,
             IMapper mapper,
@@ -81,6 +101,8 @@ namespace Avalia.Urdal.API.Services
             IServiceScopeFactory serviceScopeFactory,
             Tenant tenant)
         {
+            _configuration = configuration;
+            _smtpConfiguration = smtpConfiguration;
             _domain = tenant.Domain;
             _mapper = mapper;
             _logger = logger;
@@ -92,6 +114,7 @@ namespace Avalia.Urdal.API.Services
             _moduleAttachmentFileRepository = new DBRepository<ModuleAttachmentFile>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
             _invoiceAttachmentFileRepository = new DBRepository<InvoiceAttachmentFile>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
             _commonSettingRepo = new DBRepository<CommonSetting>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
+            _failureTracker = new AzureStorageFailureTracker(configuration, smtpConfiguration);
             _serviceScopeFactory = serviceScopeFactory; // Not used in this constructor
         }
 
@@ -155,6 +178,33 @@ namespace Avalia.Urdal.API.Services
                 return null;
             }
         }
+
+        public async Task<string> CheckFileExists(string path, string fileName)
+        {
+            try
+            {
+                var setting = await getSetting();
+
+                if (string.IsNullOrEmpty(path))
+                {
+                    path = string.Empty;
+                }
+
+                ShareDirectoryClient shareDirectoryClient = new ShareDirectoryClient(setting.ConnectionString, setting.ShareName, path);
+                ShareFileClient file = shareDirectoryClient.GetFileClient(fileName);
+
+                if (file != null && !string.IsNullOrEmpty(file.Path))
+                {
+                    return file.Path;
+                }
+            }
+            catch
+            {
+                //
+            }
+            return null;
+        }
+
 
         private void CreateDirectoriesIfNotExist(AzureStorageSettingViewModel setting, string destPath)
         {
@@ -391,10 +441,21 @@ namespace Avalia.Urdal.API.Services
 
             if (!string.IsNullOrEmpty(oldNameInCaseToRename))
             {
-                //need to rename
-                var existingFolder = shareDirectoryClient.GetSubdirectoryClient(oldNameInCaseToRename);
-                var isFolderExists = await existingFolder.ExistsAsync();
-                if (isFolderExists.Value)
+                var isFolderExists = false;
+                ShareDirectoryClient existingFolder = null;
+
+                try
+                {
+                    //need to rename
+                    existingFolder = shareDirectoryClient.GetSubdirectoryClient(oldNameInCaseToRename);
+                    isFolderExists = await existingFolder.ExistsAsync();
+                }
+                catch
+                {
+                    isFolderExists = false;
+                }
+
+                if (isFolderExists)
                 {
 
                     //check if there exists already a folder with name that we are trying to rename to now
@@ -454,45 +515,92 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<ShareFileClient> UploadFile(string destPath, string filePath, Dictionary<string, string> properties)
         {
-            try
+            var retryAttempts = _configuration.GetValue<int>("AzureStorage:RetryAttempts", 3);
+            var retryDelay = _configuration.GetValue<int>("AzureStorage:RetryDelaySeconds", 5);
+            var fallbackEnabled = _configuration.GetValue<bool>("AzureStorage:FallbackToLocalStorage", true);
+
+            Exception lastException = null;
+
+            for (int attempt = 1; attempt <= retryAttempts; attempt++)
             {
-                var setting = await getSetting();
-
-                if (string.IsNullOrEmpty(destPath))
+                try
                 {
-                    throw new Exception("Azure folder not found");
-                }
+                    var setting = await getSetting();
 
-                long length = new System.IO.FileInfo(filePath).Length;
-                if (length < 4 * 1024)
-                {
+                    if (string.IsNullOrEmpty(destPath))
+                    {
+                        throw new Exception("Azure folder not found");
+                    }
 
+                    const int singleRangeThreshold = 256 * 1024; // 256 KB
                     ShareDirectoryClient shareDirectoryClient = new ShareDirectoryClient(setting.ConnectionString, setting.ShareName, destPath);
-                    // shareDirectoryClient.CreateIfNotExists();
                     CreateDirectoriesIfNotExist(setting, destPath);
 
-                    // Get a reference to a file and upload it
                     string fileName = Path.GetFileName(filePath);
                     ShareFileClient file = shareDirectoryClient.GetFileClient(fileName);
-                    using (FileStream stream = System.IO.File.OpenRead(filePath))
+
+                    // Use streaming FileStream with async-capable handle
+                    using var stream = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.Read, 128 * 1024, FileOptions.SequentialScan | FileOptions.Asynchronous);
+                    long length = stream.Length;
+
+                    if (length == 0)
                     {
-                        file.Create(stream.Length);
-                        file.UploadRange(
-                            new HttpRange(0, stream.Length),
-                            stream);
+                        await file.CreateAsync(0);
+                        await file.SetMetadataAsync(properties);
+                        return file;
                     }
-                    file.SetMetadata(properties);
-                    return file;
-                }
-                else
-                {
+
+                    if (length <= singleRangeThreshold)
+                    {
+                        await file.CreateAsync(length);
+                        // Position already 0
+                        await file.UploadRangeAsync(new HttpRange(0, length), stream);
+                        await file.SetMetadataAsync(properties);
+                        return file;
+                    }
+
+                    // Fallback to chunked upload for larger files
+                    // Close current stream before chunk helper re-opens (scope ends here)
+                    stream.Close();
                     return await UploadFileAsChunks(destPath, filePath, properties);
                 }
+                catch (Exception ex)
+                {
+                    lastException = ex;
+                    _logger.LogError($"Azure Storage upload attempt {attempt} failed: {ex.Message}");
+
+                    if (attempt < retryAttempts)
+                    {
+                        await Task.Delay(TimeSpan.FromSeconds(retryDelay * attempt)); // Exponential backoff
+                        continue;
+                    }
+
+                    // All retries failed
+                    await _failureTracker.RecordFailure("UploadFile", ex);
+
+                    // if (fallbackEnabled)
+                    // {
+                    //     try
+                    //     {
+                    //         var localFilePath = await _localStorageFallback.SaveFileLocally(destPath, filePath, properties);
+                    //         _logger.LogWarn($"File saved locally due to Azure Storage failure: {localFilePath}");
+
+                    //         // Return a mock ShareFileClient or create a wrapper that indicates local storage
+                    //         throw new AzureStorageTemporarilyUnavailableException("Storing of the files is not possible at the moment. File has been saved locally and will be uploaded when service is restored.");
+                    //     }
+                    //     catch (Exception localEx)
+                    //     {
+                    //         _logger.LogError($"Local storage fallback also failed: {localEx.Message}");
+                    //         throw new Exception("Storing of the files is not possible at the moment", lastException);
+                    //     }
+                    // }
+                    // else
+                    // {
+                    throw new Exception("Storing of the files is not possible at the moment, please try after sometime.", lastException);
+                    //}
+                }
             }
-            catch (Exception ex)
-            {
-                return null;
-            }
+            return null;
         }
 
         public async Task<ShareFileClient> UploadFileAsChunks(string destPath, string filePath, Dictionary<string, string> properties)
@@ -511,30 +619,33 @@ namespace Avalia.Urdal.API.Services
                 using (FileStream stream = System.IO.File.OpenRead(filePath))
                 {
                     file.Create(stream.Length);
-                    int blockSize = 1 * 1024;
-                    long offset = 0;//Define http range offset
-                    BinaryReader reader = new BinaryReader(stream);
-                    while (true)
+
+                    // Use a larger chunk size (e.g., 256 KB) for better throughput; Azure Files allows up to 4 MiB per range.
+                    const int chunkSize = 256 * 1024; // 256 KB
+                    byte[] buffer = ArrayPool<byte>.Shared.Rent(chunkSize);
+                    long offset = 0;
+                    try
                     {
-                        byte[] buffer = reader.ReadBytes(blockSize);
-                        if (buffer.Length == 0)
-                            break;
-
-                        MemoryStream uploadChunk = new MemoryStream();
-                        uploadChunk.Write(buffer, 0, buffer.Length);
-                        uploadChunk.Position = 0;
-
-                        HttpRange httpRange = new HttpRange(offset, buffer.Length);
-                        var resp = file.UploadRange(httpRange, uploadChunk);
-                        offset += buffer.Length;//Shift the offset by number of bytes already written
+                        int bytesRead;
+                        while ((bytesRead = stream.Read(buffer, 0, chunkSize)) > 0)
+                        {
+                            // Wrap existing buffer segment without copying.
+                            using var uploadChunk = new MemoryStream(buffer, 0, bytesRead, writable: false);
+                            var httpRange = new HttpRange(offset, bytesRead);
+                            file.UploadRange(httpRange, uploadChunk);
+                            offset += bytesRead;
+                        }
                     }
-
-                    reader.Close();
+                    finally
+                    {
+                        // Return buffer to pool and clear its contents to allow earlier GC reclamation of referenced data (at minor CPU cost)
+                        ArrayPool<byte>.Shared.Return(buffer, clearArray: true);
+                    }
                 }
 
                 return file;
             }
-            catch (Exception ex)
+                catch (Exception)
             {
                 return null;
             }

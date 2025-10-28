@@ -3,6 +3,8 @@ using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
+using Hangfire;
+using Hangfire.States;
 using Microsoft.Extensions.Configuration;
 using Microsoft.VisualBasic;
 using Newtonsoft.Json.Linq;
@@ -38,15 +40,27 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
             await DoEquipmentDatesUpdate(dbName, connectionStringId, obj);
 
             //product pagination handling
-            //DoProductPaginationView(dbName, connectionStringId, obj, dbOperationType);
+            await DoProductPaginationView(dbName, connectionStringId, obj, dbOperationType);
 
             DoProductStockHistoryHandling(dbName, connectionStringId, obj, dbOperationType);
 
             //equipment pagination handling
-            DoEquipmentPaginationView(dbName, connectionStringId, obj, dbOperationType);
+            await DoEquipmentPaginationView(dbName, connectionStringId, obj, dbOperationType);
+
+            //customer pagination handling
+            await DoCustomerPaginationView(dbName, connectionStringId, obj, dbOperationType);
+
+            //order pagination handling
+            await DoOrderPaginationView(dbName, connectionStringId, obj, dbOperationType);
+
+            //offer pagination handling
+            await DoOfferPaginationView(dbName, connectionStringId, obj, dbOperationType);
 
             // report table update
-            DoWrepOrderTotalsUpdate(dbName, connectionStringId, obj, dbOperationType);
+            await DoWrepOrderTotalsUpdate(dbName, connectionStringId, obj, dbOperationType);
+
+            // turnover summary handling
+            await DoTurnoverSummaryUpdate(dbName, connectionStringId, obj, dbOperationType);
         }
 
         public void DoDBAuditLogs<T>(string dbName, string connectionStringId, int userId, T oldObject, T newObject)
@@ -57,7 +71,10 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
                 if (recordId > 0)
                 {
                     IDBAuditLogServices dBAuditLogServices = new DBAuditLogServices(_configuration, _connectionStringProvider);
-                    Hangfire.BackgroundJob.Enqueue(() => dBAuditLogServices.InsertDBAuditLogs<T>(dbName, connectionStringId, userId, recordId, oldObject, newObject));
+                    new Hangfire.BackgroundJobClient().Create(
+                        Hangfire.Common.Job.FromExpression(() => dBAuditLogServices.InsertDBAuditLogs<T>(dbName, connectionStringId, userId, recordId, oldObject, newObject)),
+                        new Hangfire.States.EnqueuedState("low")
+                    );
                 }
             }
         }
@@ -77,7 +94,10 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
                             DateTime dateVal = GetDateTimePropertyValue(obj, nameof(ProductStockHistory.ReceivedDate));
                             if (historyId != 0 && productId != 0)
                             {
-                                Hangfire.BackgroundJob.Enqueue(() => stockDBActionsServices.AddStockTransaction(dbName, connectionStringId, productId, dateVal));
+                                new Hangfire.BackgroundJobClient().Create(
+                                    Hangfire.Common.Job.FromExpression(() => stockDBActionsServices.AddStockTransaction(dbName, connectionStringId, productId, dateVal)),
+                                    new Hangfire.States.EnqueuedState("critical")
+                                );
                             }
                         }
                         break;
@@ -102,17 +122,16 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
                         {
 
                             IDatabase cache = _redisConnectionManager.GetDatabase();
-                            {
-                                string keyName = $"UpdateEquipmentNextServiceDate_OnOrderUpdate_{orderId}";
-                                keyName = constructKeyName(dbName, keyName);
-                                var keyExists = await cache.KeyExistsAsync(keyName);
-                                if (!keyExists)
-                                {
-                                    Hangfire.BackgroundJob.Schedule(() => equipmentDBActionsServices.UpdateEquipmentNextServiceDate_OnOrderUpdate(dbName, connectionStringId, orderId), TimeSpan.FromSeconds(7));
-                                    await cache.StringSetAsync(keyName, true, TimeSpan.FromSeconds(7));
-                                }
-                            }
-
+                            //{
+                            //    string keyName = $"UpdateEquipmentNextServiceDate_OnOrderUpdate_{orderId}";
+                            //    keyName = constructKeyName(dbName, keyName);
+                            //    var keyExists = await cache.KeyExistsAsync(keyName);
+                            //    if (!keyExists)
+                            //    {
+                            //        Hangfire.BackgroundJob.Schedule(() => equipmentDBActionsServices.UpdateEquipmentNextServiceDate_OnOrderUpdate(dbName, connectionStringId, orderId), TimeSpan.FromSeconds(7));
+                            //        await cache.StringSetAsync(keyName, true, TimeSpan.FromSeconds(7));
+                            //    }
+                            //}
                             {
                                 string keyName = $"UpdateEquipmentLastVisitDate_OnOrderUpdate_{orderId}";
                                 keyName = constructKeyName(dbName, keyName);
@@ -126,15 +145,21 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
 
                             {
                                 //update project status!
-                                Hangfire.BackgroundJob.Enqueue(() => orderDBActionsServices.UpdateProjectStatusWhenOrderStatusIsUpdated(dbName, connectionStringId, orderId));
+                                new Hangfire.BackgroundJobClient().Create(
+                                    Hangfire.Common.Job.FromExpression(() => orderDBActionsServices.UpdateProjectStatusWhenOrderStatusIsUpdated(dbName, connectionStringId, orderId)),
+                                    new Hangfire.States.EnqueuedState("critical")
+                                );
                             }
 
-                            int orderStatus = GetIntPropertyValue(obj, nameof(DAL.Models.Order.Status));
-                            if (orderStatus == 5) // invoiced
-                            {
-                                // update invoiced
-                                Hangfire.BackgroundJob.Enqueue(() => orderDBActionsServices.UpdateUnInvoicedRowsCountWhenOrderOverviewModified(dbName, connectionStringId, orderId));
-                            }
+                            //int orderStatus = GetIntPropertyValue(obj, nameof(DAL.Models.Order.Status));
+                            //if (orderStatus == 5) // invoiced
+                            //{
+                            //    // update invoiced
+                            //    new Hangfire.BackgroundJobClient().Create(
+                            //        Hangfire.Common.Job.FromExpression(() => orderDBActionsServices.UpdateUnInvoicedRowsCountWhenOrderOverviewModified(dbName, connectionStringId, orderId)),
+                            //        new Hangfire.States.EnqueuedState("critical")
+                            //    );
+                            //}
                         }
                     }
                     break;
@@ -144,17 +169,16 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
                         if (orderId > 0)
                         {
                             IDatabase cache = _redisConnectionManager.GetDatabase();
-                            {
-                                string keyName = $"UpdateEquipmentNextServiceDate_OnOrderUpdate_{orderId}";
-                                keyName = constructKeyName(dbName, keyName);
-                                var keyExists = await cache.KeyExistsAsync(keyName);
-                                if (!keyExists)
-                                {
-                                    Hangfire.BackgroundJob.Schedule(() => equipmentDBActionsServices.UpdateEquipmentNextServiceDate_OnOrderUpdate(dbName, connectionStringId, orderId), TimeSpan.FromSeconds(7));
-                                    await cache.StringSetAsync(keyName, true, TimeSpan.FromSeconds(7));
-                                }
-                            }
-
+                            //{
+                            //    string keyName = $"UpdateEquipmentNextServiceDate_OnOrderUpdate_{orderId}";
+                            //    keyName = constructKeyName(dbName, keyName);
+                            //    var keyExists = await cache.KeyExistsAsync(keyName);
+                            //    if (!keyExists)
+                            //    {
+                            //        Hangfire.BackgroundJob.Schedule(() => equipmentDBActionsServices.UpdateEquipmentNextServiceDate_OnOrderUpdate(dbName, connectionStringId, orderId), TimeSpan.FromSeconds(7));
+                            //        await cache.StringSetAsync(keyName, true, TimeSpan.FromSeconds(7));
+                            //    }
+                            //}
                             {
                                 string keyName = $"UpdateEquipmentLastVisitDate_OnOrderUpdate_{orderId}";
                                 keyName = constructKeyName(dbName, keyName);
@@ -195,7 +219,7 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
         }
 
 
-        private void DoEquipmentPaginationView<T>(string dbName, string connectionStringId, T obj, char dbOperationType)
+        private async Task DoEquipmentPaginationView<T>(string dbName, string connectionStringId, T obj, char dbOperationType)
         {
             EquipmentDBActionsServices equipmentDBActionsServices = new EquipmentDBActionsServices(_configuration, _connectionStringProvider);
             switch (typeof(T).Name)
@@ -221,7 +245,9 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
                         int record = GetIntPropertyValue(obj, nameof(DAL.Models.Equipment.Id));
                         if (record != 0)
                         {
-                            Hangfire.BackgroundJob.Enqueue(() => equipmentDBActionsServices.EquipmentPaginate_InsertChangeLogAndTriggerUpdateProcedure(record, typeof(T).Name, dbOperationType, connectionStringId, dbName));
+                            // New self-rescheduling approach: Insert changelog and schedule processor
+                            await equipmentDBActionsServices.InsertEquipmentPaginationChangelog(record, typeof(T).Name, dbOperationType, connectionStringId, dbName);
+                            await EnsureEquipmentPaginationProcessorScheduled(dbName, connectionStringId);
                         }
                     }
                     break;
@@ -230,29 +256,276 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
             }
         }
 
-        private void DoWrepOrderTotalsUpdate<T>(string dbName, string connectionStringId, T obj, char dbOperationType)
+        private async Task DoProductPaginationView<T>(string dbName, string connectionStringId, T obj, char dbOperationType)
+        {
+            ProductDBActionsServices productDBActionsServices = new ProductDBActionsServices(_configuration, _connectionStringProvider);
+            switch (typeof(T).Name)
+            {
+                case nameof(Product):
+                case nameof(ProductGroup):
+                case nameof(ProductUnit):
+                case nameof(ProductSupplier):
+                case nameof(Customer):
+                case nameof(SalesAccount):
+                case nameof(CostAccount):
+                case nameof(ProductFavorite):
+                case nameof(UnitMatrix):
+                    {
+                        int record = GetIntPropertyValue(obj, "Id");
+                        if (record != 0)
+                        {
+                            // New self-rescheduling approach: Insert changelog and schedule processor
+                            await productDBActionsServices.InsertProductPaginationChangelog(record, typeof(T).Name, dbOperationType, connectionStringId, dbName);
+                            await EnsureProductPaginationProcessorScheduled(dbName, connectionStringId);
+                        }
+                    }
+                    break;
+                default:
+                    break;
+            }
+        }
+
+        private async Task DoCustomerPaginationView<T>(string dbName, string connectionStringId, T obj, char dbOperationType)
+        {
+            CustomerDBActionsServices customerDBActionsServices = new CustomerDBActionsServices(_configuration, _connectionStringProvider);
+            switch (typeof(T).Name)
+            {
+                case nameof(Customer):
+                case nameof(User):
+                case nameof(CustomerPriority):
+                case nameof(Appointment):
+                case nameof(Note):
+                case nameof(Invoice):
+                case nameof(Booking):
+                case nameof(CustomerBooking):
+                case nameof(SmsSentTrack):
+                case nameof(MailSentHistory):
+                    {
+                        int record = GetIntPropertyValue(obj, "Id");
+                        if (record != 0)
+                        {
+                            // New self-rescheduling approach: Insert changelog and schedule processor
+                            await customerDBActionsServices.InsertCustomerPaginationChangelog(record, typeof(T).Name, dbOperationType, connectionStringId, dbName);
+                            await EnsureCustomerPaginationProcessorScheduled(dbName, connectionStringId);
+                        }
+                    }
+                    break;
+                default:
+                    break;
+            }
+        }
+
+        private async Task DoOrderPaginationView<T>(string dbName, string connectionStringId, T obj, char dbOperationType)
+        {
+            OrderDBActionsServices orderDBActionsServices = new OrderDBActionsServices(_configuration, _connectionStringProvider);
+            switch (typeof(T).Name)
+            {
+                case nameof(DAL.Models.Order):
+                case nameof(Customer):
+                case nameof(Contact):
+                case nameof(User):
+                case nameof(OrderType):
+                case nameof(Department):
+                case nameof(OrderStatusList):
+                case nameof(CustomerAddress):
+                case nameof(OrderStandard):
+                case nameof(Project):
+                case nameof(Equipment):
+                case nameof(EquipmentFabricate):
+                case nameof(EquipmentModel):
+                case nameof(OrderEquipment):
+                case nameof(CustomerBooking):
+                case nameof(Booking):
+                case nameof(OrderHistory):
+                case nameof(SmsSentTrack):
+                case nameof(MailSentHistory):
+                case nameof(ToDo):
+                case nameof(OrderOverview):
+                case nameof(Building):
+                case nameof(OrderBuilding):
+                case nameof(TripletexSupplierInvoice):
+                case nameof(SystemConfiguration):
+                    {
+                        int record = GetIntPropertyValue(obj, "Id");
+                        if (record != 0)
+                        {
+                            // New self-rescheduling approach: Insert changelog and schedule processor
+                            await orderDBActionsServices.InsertOrderPaginationChangelog(record, typeof(T).Name, dbOperationType, connectionStringId, dbName);
+                            await EnsureOrderPaginationProcessorScheduled(dbName, connectionStringId);
+                        }
+                    }
+                    break;
+                default:
+                    break;
+            }
+        }
+
+        /// <summary>
+        /// Ensures a background processor is scheduled for OrderPagination changelog processing.
+        /// Uses Redis lock to ensure only ONE job is scheduled per tenant at a time.
+        /// Self-rescheduling pattern: job chains to next job if more work exists.
+        /// </summary>
+        public async Task EnsureOrderPaginationProcessorScheduled(string dbName, string connectionStringId)
+        {
+            IDatabase cache = _redisConnectionManager.GetDatabase();
+            string processingKey = $"OrderPagination_Processing";
+            processingKey = constructKeyName(dbName, processingKey);
+            
+            // Try to acquire lock (atomic operation - only ONE caller succeeds)
+            bool lockAcquired = await cache.StringSetAsync(
+                processingKey, 
+                "1", 
+                TimeSpan.FromSeconds(12), // 2s delay + 10s processing buffer
+                When.NotExists
+            );
+            
+            if (!lockAcquired)
+            {
+                // Job already scheduled/running for this tenant
+                return;
+            }
+            
+            // We acquired the lock - enqueue ONE job to the dedicated "pagination" queue
+            var client = new BackgroundJobClient();
+            client.Create(() => ProcessOrderPaginationChangelogsOnce(dbName, connectionStringId), new EnqueuedState("pagination"));
+        }
+
+        /// <summary>
+        /// Processes all pending OrderPagination changelogs for a tenant.
+        /// Waits 2 seconds to allow batching, then processes all unprocessed changelogs.
+        /// Self-reschedules if more changelogs arrive during processing.
+        /// </summary>
+        [AutomaticRetry(Attempts = 2, OnAttemptsExceeded = AttemptsExceededAction.Delete)]
+        public async Task ProcessOrderPaginationChangelogsOnce(string dbName, string connectionStringId)
+        {
+            IDatabase cache = _redisConnectionManager.GetDatabase();
+            string processingKey = constructKeyName(dbName, "OrderPagination_Processing");
+            
+            try
+            {
+                // Wait 2 seconds to allow more changelogs to accumulate for better batching
+                await Task.Delay(2000);
+                
+                var services = new OrderDBActionsServices(_configuration, _connectionStringProvider);
+                await services.ProcessOrderPaginationChangelogs(connectionStringId, dbName);
+            }
+            finally
+            {
+                // Always delete lock, even on error
+                await cache.KeyDeleteAsync(processingKey);
+                
+                // Check if more work arrived while processing
+                var services = new OrderDBActionsServices(_configuration, _connectionStringProvider);
+                long remaining = await services.GetPendingChangeLogCount(connectionStringId, dbName);
+                
+                if (remaining > 0)
+                {
+                    // More work exists - schedule another job (lock is already deleted, so this will succeed)
+                    await EnsureOrderPaginationProcessorScheduled(dbName, connectionStringId);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Ensures a background processor is scheduled for CustomerPagination changelog processing.
+        /// Uses Redis lock to ensure only ONE job is scheduled per tenant at a time.
+        /// Self-rescheduling pattern: job chains to next job if more work exists.
+        /// </summary>
+        public async Task EnsureCustomerPaginationProcessorScheduled(string dbName, string connectionStringId)
+        {
+            IDatabase cache = _redisConnectionManager.GetDatabase();
+            string processingKey = $"CustomerPagination_Processing";
+            processingKey = constructKeyName(dbName, processingKey);
+            
+            // Try to acquire lock (atomic operation - only ONE caller succeeds)
+            bool lockAcquired = await cache.StringSetAsync(
+                processingKey, 
+                "1", 
+                TimeSpan.FromSeconds(12), // 2s delay + 10s processing buffer
+                When.NotExists
+            );
+            
+            if (!lockAcquired)
+            {
+                // Job already scheduled/running for this tenant
+                return;
+            }
+            
+            // We acquired the lock - enqueue ONE job to the dedicated "pagination" queue
+            var client = new BackgroundJobClient();
+            client.Create(() => ProcessCustomerPaginationChangelogsOnce(dbName, connectionStringId), new EnqueuedState("pagination"));
+        }
+
+        /// <summary>
+        /// Processes all pending CustomerPagination changelogs for a tenant.
+        /// Waits 2 seconds to allow batching, then processes all unprocessed changelogs.
+        /// Self-reschedules if more changelogs arrive during processing.
+        /// </summary>
+        [AutomaticRetry(Attempts = 2, OnAttemptsExceeded = AttemptsExceededAction.Delete)]
+        public async Task ProcessCustomerPaginationChangelogsOnce(string dbName, string connectionStringId)
+        {
+            IDatabase cache = _redisConnectionManager.GetDatabase();
+            string processingKey = constructKeyName(dbName, "CustomerPagination_Processing");
+            
+            try
+            {
+                // Wait 2 seconds to allow more changelogs to accumulate for better batching
+                await Task.Delay(2000);
+                
+                var services = new CustomerDBActionsServices(_configuration, _connectionStringProvider);
+                await services.ProcessCustomerPaginationChangelogs(connectionStringId, dbName);
+            }
+            finally
+            {
+                // Always delete lock, even on error
+                await cache.KeyDeleteAsync(processingKey);
+                
+                // Check if more work arrived while processing
+                var services = new CustomerDBActionsServices(_configuration, _connectionStringProvider);
+                long remaining = await services.GetPendingChangeLogCount(connectionStringId, dbName);
+                
+                if (remaining > 0)
+                {
+                    // More work exists - schedule another job (lock is already deleted, so this will succeed)
+                    await EnsureCustomerPaginationProcessorScheduled(dbName, connectionStringId);
+                }
+            }
+        }
+
+        private async Task DoWrepOrderTotalsUpdate<T>(string dbName, string connectionStringId, T obj, char dbOperationType)
         {
             if (dbOperationType == DBOperationTypeEnum.INSERT || dbOperationType == DBOperationTypeEnum.UPDATE)
             {
                 IOrderDBActionsServices orderDBActionsServices = new OrderDBActionsServices(_configuration, _connectionStringProvider);
                 var typeName = typeof(T).Name;
                 if (typeName == nameof(DAL.Models.Order) || typeName == nameof(DAL.Models.OrderOverview))
+                {
+                    int orderId = 0;
+                    if (typeName == nameof(DAL.Models.Order))
                     {
-                        int orderId = 0;
-                        if (typeName == nameof(DAL.Models.Order))
-                        {
-                        orderId = GetIntPropertyValue(obj, nameof(DAL.Models.Order.Id));
-                        }
-                        else if (typeName == nameof(DAL.Models.OrderOverview))
-                        {
-                        orderId = GetIntPropertyValue(obj, nameof(DAL.Models.OrderOverview.Order_Id));
-                        }
+                    orderId = GetIntPropertyValue(obj, nameof(DAL.Models.Order.Id));
+                    }
+                    else if (typeName == nameof(DAL.Models.OrderOverview))
+                    {
+                    orderId = GetIntPropertyValue(obj, nameof(DAL.Models.OrderOverview.Order_Id));
+                    }
 
-                        if (orderId != 0)
+                    if (orderId != 0)
+                    {
+                        IDatabase cache = _redisConnectionManager.GetDatabase();
+                        string keyName = $"DoWrepOrderTotalsUpdate_{orderId}";
+                        keyName = constructKeyName(dbName, keyName);
+                        var keyExists = await cache.KeyExistsAsync(keyName);
+                        if (!keyExists)
                         {
-                        Hangfire.BackgroundJob.Enqueue(() => orderDBActionsServices.UpdateWRepOrderTotals(dbName, connectionStringId, orderId));
+                            new Hangfire.BackgroundJobClient().Create(
+                                Hangfire.Common.Job.FromExpression(() => orderDBActionsServices.UpdateWRepOrderTotals(dbName, connectionStringId, orderId)),
+                                new Hangfire.States.EnqueuedState("critical")
+                            );
+                            await cache.StringSetAsync(keyName, true, TimeSpan.FromSeconds(12));
                         }
                     }
+                }
             }
         }
         
@@ -305,6 +578,303 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
             }
 
             return DateTime.MinValue;
+        }
+
+        private async Task DoTurnoverSummaryUpdate<T>(string dbName, string connectionStringId, T obj, char dbOperationType)
+        {
+            // Handle Invoice and InvoiceItem changes to maintain InvoiceTurnoverSummary table
+            switch (typeof(T).Name)
+            {
+                case nameof(Invoice):
+                    {
+                        int invoiceId = GetIntPropertyValue(obj, nameof(Invoice.Id));
+                        if (invoiceId > 0)
+                        {
+                            // For direct Invoice changes (like status updates), always process immediately
+                            // This ensures credit notes changing from draft->completed are captured
+                            HandleInvoiceTurnoverSummary(dbName, connectionStringId, invoiceId, dbOperationType);
+                        }
+                    }
+                    break;
+                case nameof(InvoiceItem):
+                    {
+                        int invoiceId = GetIntPropertyValue(obj, nameof(InvoiceItem.Invoice_Id));
+                        if (invoiceId > 0)
+                        {
+                            // For InvoiceItem changes, use caching to prevent redundant jobs
+                            // Multiple items on same invoice within 3 seconds = only one update
+                            await HandleInvoiceTurnoverSummaryWithCache(dbName, connectionStringId, invoiceId, DBOperationTypeEnum.UPDATE);
+                        }
+                    }
+                    break;
+                default:
+                    break;
+            }
+        }
+
+        private void HandleInvoiceTurnoverSummary(string dbName, string connectionStringId, int invoiceId, char dbOperationType)
+        {
+            // Direct processing without caching - used for Invoice status changes
+            ITurnoverSummaryDBActionsServices turnoverSummaryService = new TurnoverSummaryDBActionsServices(_connectionStringProvider);
+            
+            new Hangfire.BackgroundJobClient().Create(
+                Hangfire.Common.Job.FromExpression(() => turnoverSummaryService.CreateOrUpdateTurnoverSummary(dbName, connectionStringId, invoiceId)),
+                new Hangfire.States.EnqueuedState("critical")
+            );
+        }
+
+        private async Task HandleInvoiceTurnoverSummaryWithCache(string dbName, string connectionStringId, int invoiceId, char dbOperationType)
+        {
+            // Use Redis caching to prevent duplicate background jobs for InvoiceItem changes
+            IDatabase cache = _redisConnectionManager.GetDatabase();
+            string keyName = $"HandleInvoiceTurnoverSummary_InvoiceItem_{invoiceId}";
+            keyName = constructKeyName(dbName, keyName);
+            var keyExists = await cache.KeyExistsAsync(keyName);
+            
+            if (!keyExists)
+            {
+                ITurnoverSummaryDBActionsServices turnoverSummaryService = new TurnoverSummaryDBActionsServices(_connectionStringProvider);
+                
+                new Hangfire.BackgroundJobClient().Create(
+                    Hangfire.Common.Job.FromExpression(() => turnoverSummaryService.CreateOrUpdateTurnoverSummary(dbName, connectionStringId, invoiceId)),
+                    new Hangfire.States.EnqueuedState("critical")
+                );
+                
+                // Set cache key with 3 second expiration to prevent duplicate InvoiceItem jobs
+                await cache.StringSetAsync(keyName, true, TimeSpan.FromSeconds(3));
+            }
+        }
+
+        private async Task DoOfferPaginationView<T>(string dbName, string connectionStringId, T obj, char dbOperationType)
+        {
+            OfferDBActionsServices offerDBActionsServices = new OfferDBActionsServices(_configuration, _connectionStringProvider);
+            switch (typeof(T).Name)
+            {
+                case nameof(DAL.Models.Offer):
+                case nameof(Customer):
+                case nameof(User):
+                case nameof(Lead):
+                case nameof(OfferType):
+                case nameof(OfferStatusList):
+                case nameof(DAL.Models.Order):
+                case nameof(Equipment):
+                case nameof(EquipmentFabricate):
+                case nameof(EquipmentModel):
+                case nameof(OfferEquipment):
+                case nameof(OfferOrderOverview):
+                case nameof(Building):
+                case nameof(OfferBuilding):
+                    {
+                        int record = GetIntPropertyValue(obj, "Id");
+                        if (record != 0)
+                        {
+                            // New self-rescheduling approach: Insert changelog and schedule processor
+                            await offerDBActionsServices.InsertOfferPaginationChangelog(record, typeof(T).Name, dbOperationType, connectionStringId, dbName);
+                            await EnsureOfferPaginationProcessorScheduled(dbName, connectionStringId);
+                        }
+                    }
+                    break;
+                default:
+                    break;
+            }
+        }
+
+        /// <summary>
+        /// Ensures a background processor is scheduled for OfferPagination changelog processing.
+        /// Uses Redis lock to ensure only ONE job is scheduled per tenant at a time.
+        /// Self-rescheduling pattern: job chains to next job if more work exists.
+        /// </summary>
+        public async Task EnsureOfferPaginationProcessorScheduled(string dbName, string connectionStringId)
+        {
+            IDatabase cache = _redisConnectionManager.GetDatabase();
+            string processingKey = $"OfferPagination_Processing";
+            processingKey = constructKeyName(dbName, processingKey);
+            
+            // Try to acquire lock (atomic operation - only ONE caller succeeds)
+            bool lockAcquired = await cache.StringSetAsync(
+                processingKey, 
+                "1", 
+                TimeSpan.FromSeconds(12), // 2s delay + 10s processing buffer
+                When.NotExists
+            );
+            
+            if (!lockAcquired)
+            {
+                // Job already scheduled/running for this tenant
+                return;
+            }
+            
+            // We acquired the lock - enqueue ONE job to the dedicated "pagination" queue
+            var client = new BackgroundJobClient();
+            client.Create(() => ProcessOfferPaginationChangelogsOnce(dbName, connectionStringId), new EnqueuedState("pagination"));
+        }
+
+        /// <summary>
+        /// Processes all pending OfferPagination changelogs for a tenant.
+        /// Waits 2 seconds to allow batching, then processes all unprocessed changelogs.
+        /// Self-reschedules if more changelogs arrive during processing.
+        /// </summary>
+        [AutomaticRetry(Attempts = 2, OnAttemptsExceeded = AttemptsExceededAction.Delete)]
+        public async Task ProcessOfferPaginationChangelogsOnce(string dbName, string connectionStringId)
+        {
+            IDatabase cache = _redisConnectionManager.GetDatabase();
+            string processingKey = constructKeyName(dbName, "OfferPagination_Processing");
+            
+            try
+            {
+                // Wait 2 seconds to allow more changelogs to accumulate for better batching
+                await Task.Delay(2000);
+                
+                var services = new OfferDBActionsServices(_configuration, _connectionStringProvider);
+                await services.ProcessOfferPaginationChangelogs(connectionStringId, dbName);
+            }
+            finally
+            {
+                // Always delete lock, even on error
+                await cache.KeyDeleteAsync(processingKey);
+                
+                // Check if more work arrived while processing
+                var services = new OfferDBActionsServices(_configuration, _connectionStringProvider);
+                long remaining = await services.GetPendingChangeLogCount(connectionStringId, dbName);
+                
+                if (remaining > 0)
+                {
+                    // More work exists - schedule another job (lock is already deleted, so this will succeed)
+                    await EnsureOfferPaginationProcessorScheduled(dbName, connectionStringId);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Ensures a background processor is scheduled for ProductPagination changelog processing.
+        /// Uses Redis lock to ensure only ONE job is scheduled per tenant at a time.
+        /// Self-rescheduling pattern: job chains to next job if more work exists.
+        /// </summary>
+        public async Task EnsureProductPaginationProcessorScheduled(string dbName, string connectionStringId)
+        {
+            IDatabase cache = _redisConnectionManager.GetDatabase();
+            string processingKey = $"ProductPagination_Processing";
+            processingKey = constructKeyName(dbName, processingKey);
+            
+            // Try to acquire lock (atomic operation - only ONE caller succeeds)
+            bool lockAcquired = await cache.StringSetAsync(
+                processingKey, 
+                "1", 
+                TimeSpan.FromSeconds(12), // 2s delay + 10s processing buffer
+                When.NotExists
+            );
+            
+            if (!lockAcquired)
+            {
+                // Job already scheduled/running for this tenant
+                return;
+            }
+            
+            // We acquired the lock - enqueue ONE job to the dedicated "pagination" queue
+            var client = new BackgroundJobClient();
+            client.Create(() => ProcessProductPaginationChangelogsOnce(dbName, connectionStringId), new EnqueuedState("pagination"));
+        }
+
+        /// <summary>
+        /// Processes all pending ProductPagination changelogs for a tenant.
+        /// Waits 2 seconds to allow batching, then processes all unprocessed changelogs.
+        /// Self-reschedules if more changelogs arrive during processing.
+        /// </summary>
+        [AutomaticRetry(Attempts = 2, OnAttemptsExceeded = AttemptsExceededAction.Delete)]
+        public async Task ProcessProductPaginationChangelogsOnce(string dbName, string connectionStringId)
+        {
+            IDatabase cache = _redisConnectionManager.GetDatabase();
+            string processingKey = constructKeyName(dbName, "ProductPagination_Processing");
+            
+            try
+            {
+                // Wait 2 seconds to allow more changelogs to accumulate for better batching
+                await Task.Delay(2000);
+                
+                var services = new ProductDBActionsServices(_configuration, _connectionStringProvider);
+                await services.ProcessProductPaginationChangelogs(connectionStringId, dbName);
+            }
+            finally
+            {
+                // Always delete lock, even on error
+                await cache.KeyDeleteAsync(processingKey);
+                
+                // Check if more work arrived while processing
+                var services = new ProductDBActionsServices(_configuration, _connectionStringProvider);
+                long remaining = await services.GetPendingChangeLogCount(connectionStringId, dbName);
+                
+                if (remaining > 0)
+                {
+                    // More work exists - schedule another job (lock is already deleted, so this will succeed)
+                    await EnsureProductPaginationProcessorScheduled(dbName, connectionStringId);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Ensures a background processor is scheduled for EquipmentPagination changelog processing.
+        /// Uses Redis lock to ensure only ONE job is scheduled per tenant at a time.
+        /// Self-rescheduling pattern: job chains to next job if more work exists.
+        /// </summary>
+        public async Task EnsureEquipmentPaginationProcessorScheduled(string dbName, string connectionStringId)
+        {
+            IDatabase cache = _redisConnectionManager.GetDatabase();
+            string processingKey = $"EquipmentPagination_Processing";
+            processingKey = constructKeyName(dbName, processingKey);
+            
+            // Try to acquire lock (atomic operation - only ONE caller succeeds)
+            bool lockAcquired = await cache.StringSetAsync(
+                processingKey, 
+                "1", 
+                TimeSpan.FromSeconds(12), // 2s delay + 10s processing buffer
+                When.NotExists
+            );
+            
+            if (!lockAcquired)
+            {
+                // Job already scheduled/running for this tenant
+                return;
+            }
+            
+            // We acquired the lock - enqueue ONE job to the dedicated "pagination" queue
+            var client = new BackgroundJobClient();
+            client.Create(() => ProcessEquipmentPaginationChangelogsOnce(dbName, connectionStringId), new EnqueuedState("pagination"));
+        }
+
+        /// <summary>
+        /// Processes all pending EquipmentPagination changelogs for a tenant.
+        /// Waits 2 seconds to allow batching, then processes all unprocessed changelogs.
+        /// Self-reschedules if more changelogs arrive during processing.
+        /// </summary>
+        [AutomaticRetry(Attempts = 2, OnAttemptsExceeded = AttemptsExceededAction.Delete)]
+        public async Task ProcessEquipmentPaginationChangelogsOnce(string dbName, string connectionStringId)
+        {
+            IDatabase cache = _redisConnectionManager.GetDatabase();
+            string processingKey = constructKeyName(dbName, "EquipmentPagination_Processing");
+            
+            try
+            {
+                // Wait 2 seconds to allow more changelogs to accumulate for better batching
+                await Task.Delay(2000);
+                
+                var services = new EquipmentDBActionsServices(_configuration, _connectionStringProvider);
+                await services.ProcessEquipmentPaginationChangelogs(connectionStringId, dbName);
+            }
+            finally
+            {
+                // Always delete lock, even on error
+                await cache.KeyDeleteAsync(processingKey);
+                
+                // Check if more work arrived while processing
+                var services = new EquipmentDBActionsServices(_configuration, _connectionStringProvider);
+                long remaining = await services.GetPendingChangeLogCount(connectionStringId, dbName);
+                
+                if (remaining > 0)
+                {
+                    // More work exists - schedule another job (lock is already deleted, so this will succeed)
+                    await EnsureEquipmentPaginationProcessorScheduled(dbName, connectionStringId);
+                }
+            }
         }
     }
 }

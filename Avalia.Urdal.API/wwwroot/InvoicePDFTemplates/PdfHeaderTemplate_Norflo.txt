@@ -1,0 +1,177 @@
+
+<!DOCTYPE html>
+<html>
+    <head>
+        <meta content="text/html; charset=utf-8" http-equiv="Content-Type"/>
+        <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/3.4.1/css/bootstrap.min.css">
+        <style>
+        hr {
+          height: 1px !important;
+          background-color: #322828;
+          border: none;
+        }
+        .dashed-border {
+          font-weight: 100 !important;
+        }
+        .pl-3 {
+          padding-left: 3px;
+        }
+        .pl-0 {
+          padding-left: 0px;
+        }
+        .header_logo_section {
+          height: 33mm;
+          margin: 0 0 1mm 0;
+          padding: 5px;
+          overflow: hidden;
+        }
+        .header_logo {
+          width: 200px;
+          height: 18mm;
+          margin-left: 17px;
+          padding: 0;
+          display: flex;
+          flex-direction: column;
+          justify-content: flex-end;
+          background: url('{{Report_Logo}}') no-repeat bottom;
+          background-size: contain;
+        }
+        </style>
+    </head>
+    <body>
+    <div class="container-fluid">
+      <div class="header_logo_section">
+        <div class="header_logo"></div>
+        <div class="col-xs-6">
+          <span style="font-size: 10px;">Retur: {{ReturnAddress}}</span>
+        </div>
+        <div class="col-xs-6">
+        </div>
+      </div>
+      <div class="row">
+        <div class="col-xs-12">
+          <div class="row">
+            <div class="col-xs-6">
+              <div class="col-xs-12 pl-0">
+                <p style="margin: 0"><b>{{customer_name}}</b></p>
+                <p style="margin: 0">{{payload_customer_address_address1}}</p>
+                <p style="margin: 0">{{payload_customer_address_address2}}</p>
+                <p style="margin: 0">{{payload_customer_address_postcode}} {{payload_customer_address_city}} {{payload_customer_address_country}}</p>
+              </div>
+            </div>
+            <div class="col-xs-6">
+              <h5 style="margin: 0px !important;"><b>{{lang_deliveryAddress}}:</b></h5>
+              <div>
+                <p style="margin: 0">{{customer_name}}</p>
+                <p style="margin: 0">{{payload_projectaddressobjdata_address1}}</p>
+                <p style="margin: 0">{{payload_projectaddressobjdata_address2}}</p>
+                <p style="margin: 0">{{payload_projectaddressobjdata_postcode}} {{payload_projectaddressobjdata_city}} {{payload_projectaddressobjdata_country}}</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="row">
+        <div class="col-xs-6">
+          <h4><b>OC {{payload_order_number}} - PO {{payload_order_invoicereference}}</b></h4>
+          <hr style="margin-top: 0px;"/>
+          <span>{{payload_comments}}</span>
+        </div>
+        <div class="col-xs-6">
+          <h4>
+            <b>
+              <span class='fw-bold {{invoice_title_class}}'>{{invoiceTxt}}</span> 
+              <span class='fw-normal {{invoice_title_class}}'>{{payload_invoice_number}}</span>
+            </b>
+          </h4>
+          <hr style="margin-top: 0px;"/>
+          <div style="padding-left: 0px;" class="col-xs-12">
+            <table style="width: 100%">
+              <tr>
+                <th width="40%" class="dashed-border">
+                  <span style="float: right">:</span>
+                  {{lang_Invoice}}
+                </th>
+                <td width="60%" class="text-left pl-3">{{payload_invoice_number}}</td>
+              </tr>
+              <tr>
+                <th width="40%" class="dashed-border">
+                  <span style="float: right">:</span>
+                  {{lang_order_orderNumber}}
+                </th>
+                <td width="60%" class="text-left pl-3">{{payload_order_number}}</td>
+              </tr>
+              <tr>
+                <th width="40%" class="dashed-border">
+                  <span style="float: right">:</span>
+                  {{lang_invoiced_date}}
+                </th>
+                <td width="60%" class="text-left pl-3">{{payload_invoiceDate}}</td>
+              </tr>
+              <tr>
+                <th width="40%" class="dashed-border">
+                  <span style="float: right">:</span>
+                  {{lang_whOrder_deliveryDate}}
+                </th>
+                <td width="60%" class="text-left pl-3">{{payload_deliveryDate}}</td>
+              </tr>
+              <tr>
+                <th width="40%" class="dashed-border">
+                  <span style="float: right">:</span>
+                  {{lang_unimicro_customerNumber}}
+                </th>
+                <td width="60%" class="text-left pl-3">{{payload_customer_custom_number}}</td>
+              </tr>
+              <tr>
+                <th width="40%" class="dashed-border">
+                  <span style="float: right">:</span>
+                  {{lang_ourReference}}
+                </th>
+                <td width="60%" class="text-left pl-3">{{payload_projectleader_name}}</td>
+              </tr>
+              <tr>
+                <th width="40%" class="dashed-border">
+                  <span style="float: right">:</span>
+                  {{lang_norflo_customerRef}}
+                </th>
+                <td width="60%" class="text-left pl-3">{{payload_order_contact_name}}</td>
+              </tr>
+              <tr>
+                <th width="40%" class="dashed-border">
+                  <span style="float: right">:</span>
+                  {{lang_norflo_otherRef}}
+                </th>
+                <td width="60%" class="text-left pl-3">{{payload_order_invoicereference}}</td>
+              </tr>
+              <tr>
+                <th width="40%" class="dashed-border">
+                  <span style="float: right">:</span>
+                  {{lang_norflo_requestId}}
+                </th>
+                <td width="60%" class="text-left pl-3">{{payload_order_your_reference}}</td>
+              </tr>
+              <tr>
+                <th width="40%" class="dashed-border">
+                  <span style="float: right">:</span>
+                  {{lang_confirmationReport_deliveryTerms}}
+                </th>
+                <td width="60%" class="text-left pl-3">{{payload_deliverytermname}}</td>
+              </tr>
+              <tr>
+                <th width="40%" class="dashed-border">
+                  <span style="float: right">:</span>
+                  {{lang_confirmationReport_offerNumber}}
+                </th>
+                <td width="60%" class="text-left pl-3">{{payload_parent_offernumber}}</td>
+              </tr>
+            </table>
+          </div>
+        </div>
+      </div>
+      <br><br>
+      <div class="row">
+      	<hr style="margin-top: 0px;margin-bottom: 0px;"/>
+      </div>
+    </div>
+  </body>
+</html>

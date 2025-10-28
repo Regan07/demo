@@ -60,6 +60,7 @@ namespace Avalia.Urdal.API.Services
             _backgroundActionsManager = backgroundActionsManager;
             _clickSendConfigurationRepository = new DBRepository<ClickSendConfiguration>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _smsSentTrackRepository = new DBRepository<SmsSentTrack>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _clickSendServices = new ClickSendServices(configuration, _connectionStringProvider, _backgroundActionsManager, _loggerManager, tenant);
         }
 
         public async Task<List<SmsViewModel>> GetMessages(string phonenumber)

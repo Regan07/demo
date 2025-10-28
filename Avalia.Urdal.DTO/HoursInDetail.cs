@@ -36,6 +36,8 @@ namespace Avalia.Urdal.DTO
         public int? ExternalSystem_Id { get; set; }
         public string OrderNumber { get; set; }
         public string OrderDescription { get; set; }
+        public int? OrderStatus { get; set; }
+        public bool? OrderStatus_IsLocked { get; set; }
         public string SharePoint_Id { get; set; }
         public int? Responsible_Id { get; set; }
         public string Participant { get; set; }

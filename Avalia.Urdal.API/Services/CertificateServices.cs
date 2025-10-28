@@ -31,6 +31,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<DefaultMailContent> _defaultMailContentRepository;
         private readonly IConfiguration _configuration;
         private readonly ISmtpConfiguration _smtpConfiguration;
+        private readonly IMailServices _mailServices;
 
         public CertificateServices(IDBRepository<Certificate> certficateRepository,
             IDBRepository<Order> orderRepository,
@@ -46,7 +47,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Contact> contactsRepository,
             IDBRepository<DefaultMailContent> defaultMailContentRepository,
             IConfiguration configuration,
-            ISmtpConfiguration smtpConfiguration)
+            ISmtpConfiguration smtpConfiguration,
+            IMailServices mailServices)
         {
             _certficateRepository = certficateRepository;
             _orderRepository = orderRepository;
@@ -63,6 +65,7 @@ namespace Avalia.Urdal.API.Services
             _defaultMailContentRepository = defaultMailContentRepository;
             _configuration = configuration;
             _smtpConfiguration = smtpConfiguration;
+            _mailServices = mailServices;
         }
 
         public async Task<Certificate> CreateNew(int orderId, bool addProducts = true)
@@ -335,7 +338,7 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
-            MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, share.To, share.Cc, share.Bcc, share.Subject, body, attachments);
+            await _mailServices.SendMail(_smtpConfiguration, _smtpConfiguration.From, share.To, share.Cc, share.Bcc, share.Subject, body, attachments, false, (int)ModuleIdConstants.ORDER, order_id);
             return true;
         }
 

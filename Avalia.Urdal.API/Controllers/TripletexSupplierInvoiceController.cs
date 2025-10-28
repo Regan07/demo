@@ -1,10 +1,14 @@
-﻿using Avalia.Urdal.API.Filters;
+﻿using AutoMapper;
+using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DAL.ViewModels;
+using Avalia.Urdal.DTO;
 using Avalia.Urdal.DTO.Projections;
+using Dapper;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Hosting;
@@ -18,7 +22,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
-using Avalia.Urdal.DTO;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -32,13 +35,16 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<TripletexSupplierInvoice> _commonManipulations;
         private readonly IDBRepository<OrderOverview> _orderOverviewRepository;
         private readonly IConfiguration _configuration;
+        private readonly IMapper _mapper;
         public TripletexSupplierInvoiceController(IDBRepository<TripletexSupplierInvoice> commonManipulations,
             IDBRepository<OrderOverview> orderOverviewRepository,
-            IConfiguration configuration)
+            IConfiguration configuration,
+            IMapper mapper)
         {
             _configuration = configuration;
             _commonManipulations = commonManipulations;
             _orderOverviewRepository = orderOverviewRepository;
+            _mapper = mapper;
         }
 
         [HttpGet]
@@ -239,7 +245,7 @@ namespace Avalia.Urdal.API.Controllers
                         {
                             invoice.ProjectName = projectObj.Name;
                             invoice.ProjectNumber = string.IsNullOrEmpty(invoice.ProjectNumber) ? projectObj.Number.ToString() : invoice.ProjectNumber;
-                            invoice.Orders = allProjectOrders;
+                            invoice.Orders = _mapper.Map<List<DTO_OrderSimplifiedModelWithName>>(allProjectOrders);
                             invoice.SupplierName = allCustomers.FirstOrDefault(x => x.Id == invoice.SupplierId)?.Name;
                         }
                     }
@@ -273,7 +279,7 @@ namespace Avalia.Urdal.API.Controllers
                         {
                             invoice.ProjectName = projectObj.Name;
                             invoice.ProjectNumber = string.IsNullOrEmpty(invoice.ProjectNumber) ? projectObj.Number.ToString() : invoice.ProjectNumber;
-                            invoice.Orders = allProjectOrders.ToList();
+                            invoice.Orders = _mapper.Map<List<DTO_OrderSimplifiedModelWithName>>(allProjectOrders);
                             invoice.SupplierName = allCustomers.FirstOrDefault(x => x.Id == invoice.SupplierId)?.Name;
                         }
                     }
@@ -309,7 +315,7 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         invoice.ProjectName = projectObj.Name;
                         invoice.ProjectNumber = string.IsNullOrEmpty(invoice.ProjectNumber) ? projectObj.Number.ToString() : invoice.ProjectNumber;
-                        invoice.Orders = new List<Order> { orderObj };
+                        invoice.Orders = _mapper.Map<List<DTO_OrderSimplifiedModelWithName>>(new List<Order> { orderObj });
                         invoice.SupplierName = allCustomers.FirstOrDefault(x => x.Id == invoice.SupplierId)?.Name;
                     }
                 }
@@ -366,6 +372,68 @@ namespace Avalia.Urdal.API.Controllers
         {
             var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), tenantProvider.GetConnectionStringId(), query));
             return result;
+        }
+
+        [HttpPost]
+        [Route("paginate_filter")]
+        public async Task<ActionResult<PaginationResponse<SupplierInvoicePaginationModel>>> PaginateAndFilter(
+         [FromServices] IDBProcedureRepository dBProcedureRepository,
+         SupplierInvoicePaginationRequest paginationRequest)
+        {
+            int start = 0;
+            int length = 10;
+            string searchTerm = string.Empty;
+
+            int sortOrder = 0;//0 - ASC , 1 - DESC
+            if (paginationRequest.descending)
+            {
+                sortOrder = 1;
+            }
+
+            start = paginationRequest.page;
+            length = paginationRequest.rowsPerPage;
+
+            if (!string.IsNullOrEmpty(paginationRequest.search))
+            {
+                searchTerm = paginationRequest.search;
+            }
+
+            DynamicParameters parameters = new DynamicParameters();
+            parameters.Add("@search", searchTerm);
+
+            PaginationResponse<SupplierInvoicePaginationModel> paginationResult = new PaginationResponse<SupplierInvoicePaginationModel>();
+            if (length <= 0) length = Int32.MaxValue;
+
+            int offset = (start * length) - length;
+            if (offset < 0) offset = 0;
+
+            parameters.Add("@offset", offset);
+            parameters.Add("@limit", length);
+
+            parameters.Add("@sortcolumn", paginationRequest.sortBy);
+            parameters.Add("@@sortorder", sortOrder);
+
+            parameters.Add("@isImported", paginationRequest.IsImported);
+            parameters.Add("@isDeleted", paginationRequest.IsDeleted == true ? 1 : 0);
+            parameters.Add("@clarificationStatus", paginationRequest.ClarificationStatus ?? 0);
+
+            var orderIds = string.Empty;
+            if (paginationRequest.OrderIds != null && paginationRequest.OrderIds.Any())
+            {
+                orderIds = JsonConvert.SerializeObject(paginationRequest.OrderIds);
+            }
+            parameters.Add("@orderIds", orderIds);
+
+            var projectIds = string.Empty;
+            if (paginationRequest.ProjectIds != null && paginationRequest.ProjectIds.Any())
+            {
+                projectIds = JsonConvert.SerializeObject(paginationRequest.ProjectIds);
+            }
+            parameters.Add("@projectIds", projectIds);
+
+            paginationResult.items = await dBProcedureRepository.PaginateSupplierInvoice(parameters);
+            paginationResult.total = paginationResult.items != null && paginationResult.items.Any() ? (int)paginationResult.items.FirstOrDefault().Total : 0;
+            return paginationResult;
         }
 
         [HttpGet]

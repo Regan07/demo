@@ -30,6 +30,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IAdminDBRepository<Tenant> _tenantsRepository;
         private readonly IDBRepository<CheckList> _checklistsRepository;
         private readonly IDBRepository<ChecklistApiSetting> _checklistApiSettingRepository;
+        private static readonly HttpClient _httpClient = new HttpClient();
 
         public ChecklistApiServices(
             IConfiguration configuration,
@@ -77,13 +78,31 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<string> DownloadFile(string fileName, string filePath)
         {
-            string url = $"{_checklistApiConfiguration.Url}api/files/download?fileName={fileName}";
-            var httpClient = new System.Net.Http.HttpClient();
-            // httpClient
-            httpClient.DefaultRequestHeaders.Add("X-AccessToken", await GetChecklistApiAccessToken());
-            byte[] bytes = await httpClient.GetByteArrayAsync(url);
-            System.IO.File.WriteAllBytes(filePath, bytes);
-            System.IO.Path.GetFileName(filePath);
+            if (string.IsNullOrWhiteSpace(fileName)) throw new ArgumentException("fileName required", nameof(fileName));
+            // Ensure file name is safe (no path traversal)
+            fileName = Path.GetFileName(fileName);
+            var url = $"{_checklistApiConfiguration.Url}api/files/download?fileName={Uri.EscapeDataString(fileName)}";
+
+            using var request = new HttpRequestMessage(HttpMethod.Get, url);
+            request.Headers.Remove("X-AccessToken");
+            request.Headers.Add("X-AccessToken", await GetChecklistApiAccessToken());
+
+            using var response = await _httpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead).ConfigureAwait(false);
+            response.EnsureSuccessStatusCode();
+
+            var directory = Path.GetDirectoryName(filePath);
+            if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
+            {
+                Directory.CreateDirectory(directory);
+            }
+
+            // Stream directly to disk to avoid large in-memory buffer
+            await using (var responseStream = await response.Content.ReadAsStreamAsync().ConfigureAwait(false))
+            await using (var fs = new FileStream(filePath, FileMode.Create, FileAccess.Write, FileShare.None, 128 * 1024, FileOptions.Asynchronous | FileOptions.SequentialScan))
+            {
+                await responseStream.CopyToAsync(fs).ConfigureAwait(false);
+            }
+
             return filePath;
         }
 

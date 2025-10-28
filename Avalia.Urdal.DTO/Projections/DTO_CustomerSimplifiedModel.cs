@@ -68,6 +68,10 @@ namespace Avalia.Urdal.DTO.Projections
     {
         public virtual int? Shopbox_Id { get; set; }
     }
+    public class DTO_CustomerSimplifiedModelWithExternalId : DTO_CustomerSimplifiedModel
+    {
+        public virtual string External_Id { get; set; }
+    }
 
     public class DTO_CustomerSimplifiedModelWithPriority : DTO_IdEntity
     {
