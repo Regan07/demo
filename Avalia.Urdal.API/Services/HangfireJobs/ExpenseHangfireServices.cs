@@ -185,9 +185,9 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                         string tempFolderBasePath = $"TempStore/{tenant.Domain}/";
                         var tempFolderPath = $"{_configuration["FilesStorageLocation"]}{tempFolderBasePath}";
 
-                        if (!System.IO.Directory.Exists(tempFolderPath))
+                        if (!Directory.Exists(tempFolderPath))
                         {
-                            System.IO.Directory.CreateDirectory(tempFolderPath);
+                            Directory.CreateDirectory(tempFolderPath);
                         }
 
                         string tempFilePath = Path.Combine(tempFolderPath, Path.GetFileName(filePath));
