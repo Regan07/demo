@@ -1114,24 +1114,17 @@ namespace Avalia.Urdal.API.Services
                     var allStocks = await _receivedOrdersManipulations.GetMultiple(x => x.WarehouseId == sheet.WarehouseId);// && (x.ReceivedQty + x.AdjustedQty ?? 0) > 0
                     var availableProductIds = allStocks.Select(x => x.ProductId).Distinct();
 
-                    var allProductsList = new List<Product>();
-                    if (sheet.IncludeProductsCountedInLastCycle == true)
+                    // Get all stock items or active products
+                    var allProductsList = (await _productManipulations.GetMultiple(x => (x.StockItem != null && (bool)x.StockItem) || availableProductIds.Contains(x.Id))).ToList();
+                    
+                    // Exclude products counted in the last cycle if the flag is enabled
+                    if (sheet.ExcludeProductsCountedInLastCycle == true)
                     {
-                        var lastOtherSheets = await _cCSheetManipulations.GetMultiple(x => x.Id != sheet.Id && x.WarehouseId == sheet.WarehouseId);
-                        var lastSheet = lastOtherSheets.OrderByDescending(x => x.CreatedOn).FirstOrDefault();
-                        if (lastSheet != null)
+                        var lastCountedProductIds = await GetProductIdsFromLastCCSheet(sheet.WarehouseId, sheet.Id);
+                        if (lastCountedProductIds != null && lastCountedProductIds.Any())
                         {
-                            var lastSheetItems = await _cCSheetItemManipulations.GetMultiple(x => x.CCSheetId == lastSheet.Id);
-                            if (lastSheetItems != null && lastSheetItems.Any())
-                            {
-                                var lastSheetProductIds = lastSheetItems.Select(x => x.ProductId).Distinct().ToList();
-                                allProductsList = (await _productManipulations.GetMultiple(x => lastSheetProductIds.Contains(x.Id))).ToList();
-                            }
+                            allProductsList = allProductsList.Where(x => !lastCountedProductIds.Contains(x.Id)).ToList();
                         }
-                    }
-                    if (!allProductsList.Any())
-                    {
-                        allProductsList = (await _productManipulations.GetMultiple(x => (x.StockItem != null && (bool)x.StockItem) || availableProductIds.Contains(x.Id))).ToList();
                     }
 
                     List<Product> allProducts = new List<Product>();
@@ -1239,6 +1232,39 @@ namespace Avalia.Urdal.API.Services
                     }
                 }
             }
+        }
+
+        /// <summary>
+        /// Retrieves the list of product IDs that were counted in the last completed CCSheet for the specified warehouse.
+        /// </summary>
+        /// <param name="warehouseId">The warehouse ID to filter CCSheets</param>
+        /// <param name="currentSheetId">The current CCSheet ID to exclude from the search</param>
+        /// <returns>List of product IDs from the last CCSheet, or null if no previous sheet exists</returns>
+        private async Task<List<int>> GetProductIdsFromLastCCSheet(int warehouseId, int currentSheetId)
+        {
+            // Get all previous CCSheets for this warehouse, excluding the current one
+            var previousSheets = await _cCSheetManipulations.GetMultiple(x => x.Id != currentSheetId && x.WarehouseId == warehouseId);
+            if (previousSheets == null || !previousSheets.Any())
+            {
+                return null;
+            }
+
+            // Get the most recent CCSheet by creation date
+            var lastSheet = previousSheets.OrderByDescending(x => x.CreatedOn).FirstOrDefault();
+            if (lastSheet == null)
+            {
+                return null;
+            }
+
+            // Get all items from the last CCSheet
+            var lastSheetItems = await _cCSheetItemManipulations.GetMultiple(x => x.CCSheetId == lastSheet.Id);
+            if (lastSheetItems == null || !lastSheetItems.Any())
+            {
+                return null;
+            }
+
+            // Return distinct product IDs
+            return lastSheetItems.Select(x => x.ProductId).Distinct().ToList();
         }
 
         // Add a logic to update the CostPrices!
