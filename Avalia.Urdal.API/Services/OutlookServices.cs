@@ -333,59 +333,49 @@ namespace Avalia.Urdal.API.Services
             if (outlookEvent != null)
             {
                 var outlookEventRef = await _outlookEventReferenceRepository.GetSingle(x => x.ModuleId == moduleId && x.RecordId == recordId);
+                
+                bool deleteExistingAndCreateNew = true;
                 if (outlookEventRef != null)
                 {
                     if (outlookEventRef.Organizer != null && !string.IsNullOrEmpty(userName) && outlookEventRef.Organizer.ToLower() == userName.ToLower())
                     {
-                        // update the event
-                        outlookEvent = await UpdateEventOnOutlook(outlookEvent, outlookEventRef.OutlookEventId, outlookEventRef.Organizer);
-
-                        if (outlookEvent != null)
+                        // Try to update the existing event
+                        try
                         {
-                            // update it on admin table
-                            var adminOutlookEventRef = await _adminOutlookEventReferenceRepository.GetSingle(x => x.OutlookEventId == outlookEventRef.OutlookEventId);
-                            if (adminOutlookEventRef != null)
+                            outlookEvent = await UpdateEventOnOutlook(outlookEvent, outlookEventRef.OutlookEventId, outlookEventRef.Organizer);
+
+                            if (outlookEvent != null)
                             {
-                                adminOutlookEventRef.OutlookEventId = outlookEvent.Id;
-                                await _adminOutlookEventReferenceRepository.Update(adminOutlookEventRef);
+                                deleteExistingAndCreateNew = false;
+
+                                // update it on admin table
+                                var adminOutlookEventRef = await _adminOutlookEventReferenceRepository.GetSingle(x => x.OutlookEventId == outlookEventRef.OutlookEventId);
+                                if (adminOutlookEventRef != null)
+                                {
+                                    adminOutlookEventRef.OutlookEventId = outlookEvent.Id;
+                                    await _adminOutlookEventReferenceRepository.Update(adminOutlookEventRef);
+                                }
+
+                                outlookEventRef.Organizer = userName;
+                                outlookEventRef.OutlookEventId = outlookEvent.Id;
+                                outlookEventRef.ICalUId = outlookEvent.ICalUId;
+                                outlookEventRef = await _outlookEventReferenceRepository.Update(outlookEventRef);
                             }
-
-                            outlookEventRef.Organizer = userName;
-                            outlookEventRef.OutlookEventId = outlookEvent.Id;
-                            outlookEventRef.ICalUId = outlookEvent.ICalUId;
-                            outlookEventRef = await _outlookEventReferenceRepository.Update(outlookEventRef);
                         }
-
-                    }
-                    else
-                    {
-                        // Organizer changed - delete everything and recreate
-                        await deleteModuleEventFromOutlook(moduleId, recordId);
-
-                        // create a new event on new responsible
-                        outlookEvent = await CreateEventOnOutlook(outlookEvent, userName);
-
-                        if (outlookEvent != null)
+                        catch
                         {
-                            // Event creation succeeded - add new references
-                            outlookEventRef = new DAL.Models.OutlookEventReference();
-                            outlookEventRef.Organizer = userName;
-                            outlookEventRef.OutlookEventId = outlookEvent.Id;
-                            outlookEventRef.ModuleId = moduleId;
-                            outlookEventRef.RecordId = recordId;
-                            outlookEventRef.ICalUId = outlookEvent.ICalUId;
-                            await _outlookEventReferenceRepository.Add(outlookEventRef);
-
-                            // Add new admin reference for the new event
-                            DAL.AdminModels.OutlookEventReference adminOutlookReference = new DAL.AdminModels.OutlookEventReference();
-                            adminOutlookReference.TenantId = tenantId;
-                            adminOutlookReference.OutlookEventId = outlookEvent.Id;
-                            await _adminOutlookEventReferenceRepository.Add(adminOutlookReference);
+                            // could not update the event - probably deleted from outlook calendar
+                            // so the existing reference is no more valid
+                            deleteExistingAndCreateNew = true;
                         }
                     }
                 }
-                else
+                
+                if (deleteExistingAndCreateNew)
                 {
+                    // Delete old event and references if they exist (organizer changed or update failed)
+                    await deleteModuleEventFromOutlook(moduleId, recordId);
+
                     // create event
                     outlookEvent = await CreateEventOnOutlook(outlookEvent, userName);
 
