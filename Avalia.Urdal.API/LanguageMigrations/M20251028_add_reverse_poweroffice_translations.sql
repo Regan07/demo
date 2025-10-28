@@ -23,3 +23,9 @@ BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) 
     VALUES (N'common', N'invalidProducts', N'Invalid Products', N'Ugyldige produkter', N'Invalid Products', N'Invalid Products')
 END;
+
+IF NOT EXISTS (SELECT [Key] FROM [dbo].[Translation] WHERE [SectionKey] = 'common' AND [Key] = 'areYouSureYouWantToReverse')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) 
+    VALUES (N'common', N'areYouSureYouWantToReverse', N'Are you sure you want to reverse?', N'Er du sikker på at du vil tilbakeføre?', N'Are you sure you want to reverse?', N'Are you sure you want to reverse?')
+END;
