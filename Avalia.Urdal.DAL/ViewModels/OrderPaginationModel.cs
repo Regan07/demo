@@ -77,6 +77,8 @@ namespace Avalia.Urdal.DAL.ViewModels
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? Total_InclVAT_NOK { get; set; }
+
+        public bool? EnoughStockForPacking { get; set; }
     }
 
     public class OrderPaginationModelWithCompleted : OrderPaginationModel
