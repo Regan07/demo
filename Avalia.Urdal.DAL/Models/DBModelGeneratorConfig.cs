@@ -7364,6 +7364,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsNegativeStockNotAllowed { get; set; }
         public virtual string ProductVariantName { get; set; }
         public virtual bool? IsForRent { get; set; }
+        public virtual bool? AutoAddToSupplierOrder { get; set; }
     }
 
     /// <summary>
