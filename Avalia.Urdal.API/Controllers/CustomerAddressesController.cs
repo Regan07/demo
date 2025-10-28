@@ -32,16 +32,19 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<Customer> _customersRepository;
         private readonly ISyncForIntegrations _syncForIntegrations;
         private readonly IDBProcedureRepository _dbProcedureRepository;
+        private readonly IGLNService _glnService;
 
         public CustomerAddressesController(IDBRepository<CustomerAddress> dBRepository,
             IDBRepository<Customer> customersRepository,
             ISyncForIntegrations syncForIntegrations,
-            IDBProcedureRepository dbProcedureRepository)
+            IDBProcedureRepository dbProcedureRepository,
+            IGLNService glnService)
         {
             _dBRepository = dBRepository;
             _customersRepository = customersRepository;
             _syncForIntegrations = syncForIntegrations;
-            _dbProcedureRepository = dbProcedureRepository; 
+            _dbProcedureRepository = dbProcedureRepository;
+            _glnService = glnService;
         }
 
         [PublicEndpoint]
@@ -245,6 +248,22 @@ namespace Avalia.Urdal.API.Controllers
             else
             {
                 return NotFound();
+            }
+        }
+
+        [PublicEndpoint]
+        [HttpPost]
+        [Route("validate_gln/{gln}")]
+        public async Task<ActionResult<bool>> ValidateGLN(string gln)
+        {
+            try
+            {
+                var isValid = await _glnService.ValidateGLN(gln);
+                return Ok(new { gln = gln, isValid = isValid });
+            }
+            catch (System.Exception ex)
+            {
+                return BadRequest(new { error = ex.Message });
             }
         }
 
