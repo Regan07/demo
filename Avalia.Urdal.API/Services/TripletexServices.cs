@@ -1,4 +1,4 @@
-using AutoMapper;
+﻿using AutoMapper;
 using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services.Interfaces;
@@ -1052,6 +1052,11 @@ namespace Avalia.Urdal.API.Services
         public async Task<TripletexProject> SyncProject(Project project)
         {
             var tripletexConfiguration = await getTripletexConfiguration();
+            if (tripletexConfiguration.DontSyncProject == true)
+            {
+                // Project syncing is disabled, do nothing
+                return null;
+            }
             string _sessionToken = await returnSessionToken();
             var tripletexObj = await mapProjectToTripletexModel(project);
             string response = string.Empty;
