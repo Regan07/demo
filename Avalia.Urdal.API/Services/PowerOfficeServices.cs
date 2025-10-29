@@ -2805,19 +2805,19 @@ namespace Avalia.Urdal.API.Services
                 return false;
             }
 
-            //check if all orderLines are set with CostAccount, if not throw error
-            var linesWithoutCostAccount = orderLines.Where(x => x.CostAccountNumber == null || x.CostAccountNumber == 0).ToList();
-            if (linesWithoutCostAccount != null && linesWithoutCostAccount.Count > 0)
-            {
-                throw new Exception("Cannot proceed. Some of the order lines are not set with Kostnadssted!");
-            }
+            // //check if all orderLines are set with CostAccount, if not throw error
+            // var linesWithoutCostAccount = orderLines.Where(x => x.CostAccountNumber == null || x.CostAccountNumber == 0).ToList();
+            // if (linesWithoutCostAccount != null && linesWithoutCostAccount.Count > 0)
+            // {
+            //     throw new Exception("Cannot proceed. Some of the order lines are not set with Kostnadssted!");
+            // }
 
-            //also check if all orderLines are set with WarehouseCostAccountNumber
-            var linesWithoutWarehouseCostAccount = orderLines.Where(x => x.WarehouseCostAccountNumber == null || x.WarehouseCostAccountNumber == 0).ToList();
-            if (linesWithoutWarehouseCostAccount != null && linesWithoutWarehouseCostAccount.Count > 0)
-            {
-                throw new Exception("Cannot proceed. Some of the order lines are not set with Lagerkostnadssted!");
-            }
+            // //also check if all orderLines are set with WarehouseCostAccountNumber
+            // var linesWithoutWarehouseCostAccount = orderLines.Where(x => x.WarehouseCostAccountNumber == null || x.WarehouseCostAccountNumber == 0).ToList();
+            // if (linesWithoutWarehouseCostAccount != null && linesWithoutWarehouseCostAccount.Count > 0)
+            // {
+            //     throw new Exception("Cannot proceed. Some of the order lines are not set with Lagerkostnadssted!");
+            // }
 
             ManualJournalVoucher manualJournal = new ManualJournalVoucher();
             try
@@ -2832,8 +2832,8 @@ namespace Avalia.Urdal.API.Services
 
                 //Get the rounding value
 
-                decimal sumIncVat = orderLines.Sum(x => x.Price ?? 0);
-                sumIncVat = Math.Round(sumIncVat, 2, MidpointRounding.AwayFromZero);
+              //  decimal sumIncVat = orderLines.Sum(x => x.Price ?? 0);
+               // sumIncVat = Math.Round(sumIncVat, 2, MidpointRounding.AwayFromZero);
 
                 //set equipment references
                 if (_powerOfficeConfiguration.DoSyncDimension != null && (bool)_powerOfficeConfiguration.DoSyncDimension)
@@ -3137,6 +3137,63 @@ namespace Avalia.Urdal.API.Services
             {
                 _logger.LogInfo($"order id: {orderObj.Id} , Model posted : {JsonConvert.SerializeObject(manualJournal)}");
 
+                throw;
+            }
+
+            return true;
+        }
+
+        public async Task<bool> ReverseManualJournalEntry(Order orderObj, List<int> orderLinesIds)
+        {
+            if (orderLinesIds == null || !orderLinesIds.Any())
+            {
+                return false;
+            }
+
+            try
+            {
+                var api = await Authenticate();
+
+                // Get all PowerOffice IDs from the order lines that have been synced
+                var integrationReferences = await _orderOverviewIntegrationReferenceRepository.GetMultiple(x => orderLinesIds.Contains(x.OrderOverviewId) && !string.IsNullOrEmpty(x.PowerOfficeId));
+
+                if (!integrationReferences.Any())
+                {
+                    throw new Exception("No manual journal entries found for the provided order lines!");
+                }
+
+                // Group by PowerOfficeId to handle multiple order lines that might belong to the same voucher
+                var voucherIds = integrationReferences.Select(x => x.PowerOfficeId).Distinct().ToList();
+
+                foreach (var voucherId in voucherIds)
+                {
+                    if (Guid.TryParse(voucherId, out Guid voucherGuid))
+                    {
+                        try
+                        {
+                            // Get the manual journal voucher
+                            var manualJournal = api.Voucher.ManualJournal.Reverse(voucherGuid);
+                        }
+                        catch (Exception ex)
+                        {
+                            _logger.LogError($"Failed to reverse manual journal with ID: {voucherId} for order: {orderObj.Id}. Error: {ex.Message}");
+                            throw new Exception($"Failed to reverse manual journal with ID: {voucherId}. Error: {ex.Message}");
+                        }
+                    }
+                    else
+                    {
+                        _logger.LogError($"Invalid PowerOffice ID format: {voucherId} for order: {orderObj.Id}");
+                        throw new Exception($"Invalid PowerOffice ID format: {voucherId}");
+                    }
+                }
+
+                //remove the integration references since the vouchers have been reversed
+                await _orderOverviewIntegrationReferenceRepository.DeleteMultiple(x => orderLinesIds.Contains(x.OrderOverviewId) && !string.IsNullOrEmpty(x.PowerOfficeId));
+
+            }
+            catch
+            {
+                _logger.LogInfo($"Failed to reverse manual journal for order id: {orderObj.Id}");
                 throw;
             }
 

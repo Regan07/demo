@@ -50,6 +50,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
 
         // Manual Journal Entry
         Task<bool> CreateManualJournalEntry(Order orderObj, IEnumerable<OrderOverviewForERPSync> orderLines);
+        Task<bool> ReverseManualJournalEntry(Order orderObj, List<int> orderLinesIds);
 
         // Hour synchronization methods
         Task<List<int>> SyncHoursToPowerOffice(List<Hour> hours);
