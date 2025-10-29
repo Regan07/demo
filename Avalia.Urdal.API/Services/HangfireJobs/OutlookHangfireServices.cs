@@ -350,6 +350,18 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                             var orderObj = await orderRepository.GetById(refObj.RecordId);
                             if (orderObj != null)
                             {
+                                // Check if organizer changed - if so, don't sync (event ownership changed)
+                                if (!string.IsNullOrEmpty(refObj.Organizer) && outlookEvent.Organizer != null && 
+                                    outlookEvent.Organizer.EmailAddress != null && !string.IsNullOrEmpty(outlookEvent.Organizer.EmailAddress.Address))
+                                {
+                                    var eventOrganizerEmail = outlookEvent.Organizer.EmailAddress.Address.ToLower();
+                                    if (refObj.Organizer.ToLower() != eventOrganizerEmail)
+                                    {
+                                        _logger.LogInfo($"Order {orderObj.Id} organizer changed from {refObj.Organizer} to {eventOrganizerEmail}. Skipping sync to prevent data corruption.");
+                                        return;
+                                    }
+                                }
+
                                 orderObj = mapOrderFromEvent(orderObj, outlookEvent, systemConfig, users);
                                 await orderRepository.Update(orderObj);
 
@@ -368,6 +380,18 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                             var orderPlanObj = await orderPlanRepository.GetById(refObj.RecordId);
                             if (orderPlanObj != null)
                             {
+                                // Check if organizer changed - OrderPlan should always be owned by the assigned employee
+                                if (!string.IsNullOrEmpty(refObj.Organizer) && outlookEvent.Organizer != null && 
+                                    outlookEvent.Organizer.EmailAddress != null && !string.IsNullOrEmpty(outlookEvent.Organizer.EmailAddress.Address))
+                                {
+                                    var eventOrganizerEmail = outlookEvent.Organizer.EmailAddress.Address.ToLower();
+                                    if (refObj.Organizer.ToLower() != eventOrganizerEmail)
+                                    {
+                                        _logger.LogInfo($"OrderPlan {orderPlanObj.Id} organizer changed from {refObj.Organizer} to {eventOrganizerEmail}. Skipping sync to prevent data corruption.");
+                                        return;
+                                    }
+                                }
+
                                 orderPlanObj = mapOrderPlanFromEvent(orderPlanObj, outlookEvent, systemConfig);
                                 await orderPlanRepository.Update(orderPlanObj);
 
@@ -475,7 +499,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             }
             catch (Exception ex)
             {
-                _logger.LogError("createEvent() - " + ex.ToString());
+                _logger.LogError("createOrUpdateEvent() - " + ex.ToString());
             }
 
         }
