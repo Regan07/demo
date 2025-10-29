@@ -348,7 +348,6 @@ BEGIN
 			OrderPaginationView.UpcomoingTaskDueDate,
 			OrderPaginationView.LastSmsSent,
 			OrderPaginationView.LastMailSent,
-			OrderStatusList.IsRemovedFromOrderList AS Status_IsRemovedFromOrderList,
 			OrderPaginationView.CustomerWantServiceContract,
 			OrderPaginationView.ServiceContractMonth,
 			OrderStatusList.IsRemovedFromOrderList AS Status_IsRemovedFromOrderList,
