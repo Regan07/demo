@@ -258,7 +258,8 @@ namespace Avalia.Urdal.API.Services
                     StockWrapper product = _mapper.Map<StockWrapper>(item);
 
                     var getCustomerOrderMaterials = getAllOrderMaterials.Where(x => x.Product_Id == product.ProductId);
-                    var qty = getCustomerOrderMaterials.Sum(x => x.Qty ?? 0);
+                    // Calculate unpacked quantity only: Qty - PackedQty (handles partial packing)
+                    var qty = getCustomerOrderMaterials.Sum(x => (x.Qty ?? 0) - (x.PackedQty ?? 0));
                     List<int> customerOrders = getCustomerOrderMaterials.Select(x => x.Order_Id).Distinct().ToList();
                     product.OnCustomerOrder = qty;
                     product.ListOfCustomerOrders = customerOrders;
@@ -305,6 +306,7 @@ namespace Avalia.Urdal.API.Services
                                                                                             .Select(x => new
                                                                                             {
                                                                                                 x.Qty,
+                                                                                                x.PackedQty,
                                                                                                 x.Product_Id,
                                                                                                 x.WarehouseId,
                                                                                                 x.LocationId,
@@ -312,7 +314,8 @@ namespace Avalia.Urdal.API.Services
                                                                                             })
                                                                                             .Where(x => x.Product_Id == item.ProductId && x.WarehouseId == entry.WarehouseId && x.LocationId == entry.LocationId && x.BatchNumbers.Contains(batch.Key));
 
-                                            var onCustomerQtyPerBatch = getListOnCustomerOrderPerBatch.Sum(x => x.Qty ?? 0);
+                                            // Calculate unpacked quantity only: Qty - PackedQty (handles partial packing)
+                                            var onCustomerQtyPerBatch = getListOnCustomerOrderPerBatch.Sum(x => (x.Qty ?? 0) - (x.PackedQty ?? 0));
 
                                             //if (getOnStock > 0)
                                             //{
@@ -343,7 +346,8 @@ namespace Avalia.Urdal.API.Services
                                                         if (sumOfStockForItemsWithoutBatch != null && sumOfStockForItemsWithoutBatch != 0)
                                                         {
                                                             var getListOnCustomerOrderPerBatch = getAllOrderMaterials.Where(x => x.Order_Id == reservedWarehouseOrderItem.SaleOrderId && x.Product_Id == item.ProductId && x.WarehouseId == entry.WarehouseId && x.LocationId == entry.LocationId);
-                                                            var onCustomerQtyPerBatch = getListOnCustomerOrderPerBatch.Sum(x => x.Qty ?? 0);
+                                                            // Calculate unpacked quantity only: Qty - PackedQty (handles partial packing)
+                                                            var onCustomerQtyPerBatch = getListOnCustomerOrderPerBatch.Sum(x => (x.Qty ?? 0) - (x.PackedQty ?? 0));
 
                                                             var receivedOrderPerSaleOrder = new ReceivedOrderWrapper { SaleOrderId = reservedWarehouseOrderItem.SaleOrderId, OnStock = sumOfStockForItemsWithoutBatch, OnCustomerOrder = onCustomerQtyPerBatch };
                                                             if (stockPerLocation.ReceivedOrderWithSaleOrderReferences == null)
@@ -401,7 +405,8 @@ namespace Avalia.Urdal.API.Services
                                     var getOnStockOnLocation = itemByWarehouse.Sum(x => x.OnStock);
                                     stockPerLocation.OnStock = getOnStockOnLocation;
                                     var getListOnCustomerOrder = getAllOrderMaterials.Where(x => x.Product_Id == item.ProductId && x.WarehouseId == entry.WarehouseId && x.LocationId == entry.LocationId);
-                                    var onCustomerQty = getListOnCustomerOrder.Sum(x => x.Qty ?? 0);
+                                    // Calculate unpacked quantity only: Qty - PackedQty (handles partial packing)
+                                    var onCustomerQty = getListOnCustomerOrder.Sum(x => (x.Qty ?? 0) - (x.PackedQty ?? 0));
                                     stockPerLocation.OnCustomerOrder = onCustomerQty;
                                     stockPerLocation.Available = getOnStockOnLocation;
                                     product.StocksPerLocation.Add(stockPerLocation);
@@ -3011,7 +3016,8 @@ namespace Avalia.Urdal.API.Services
                 }
                 var getAllOrderMaterials = await _dBProcedureRepository.GetOrderOverviewForStockListPage(productIds);
                 var getListOnCustomerOrder = getAllOrderMaterials.Where(x => x.Product_Id == locationChange.ProductId && x.WarehouseId == locationChange.WarehouseId && x.LocationId == locationChange.FromLocationId);
-                var onCustomerQty = getListOnCustomerOrder.Sum(x => x.Qty ?? 0);
+                // Calculate unpacked quantity only: Qty - PackedQty (handles partial packing)
+                var onCustomerQty = getListOnCustomerOrder.Sum(x => (x.Qty ?? 0) - (x.PackedQty ?? 0));
                 if (locationChange.MoveAllReservedQty && locationChange.ProductId > 0)
                 {
                     decimal stockMoveQty = locationChange.Qty;
@@ -3931,6 +3937,13 @@ namespace Avalia.Urdal.API.Services
                     item.CreatedOn = DateTime.Now;
                     item.ModifiedOn = DateTime.Now;
                     item.ModifiedBy = _authServices.GetUserId();
+                    
+                    // Set OrderIndex for supplier orders to maintain drag-and-drop ordering from UI
+                    if (order.Type == Constants.ORDER_TYPE_SUPPLIER && item.OrderIndex.HasValue)
+                    {
+                        item.OrderIndex = item.OrderIndex;
+                    }
+                    
                     var newObj = await _orderItemsManipulations.Add(item);
                     var getMaterialIds = new List<int>();
                     if (item.CustmerOrderMaterialId != null)
@@ -3996,6 +4009,12 @@ namespace Avalia.Urdal.API.Services
                         oldItem.SaleOrderId = item.SaleOrderId;
                         oldItem.ModifiedBy = _authServices.GetUserId();
                         oldItem.ModifiedOn = DateTime.Now;
+                        
+                        // Update OrderIndex for supplier orders to maintain drag-and-drop ordering from UI
+                        if (order.Type == Constants.ORDER_TYPE_SUPPLIER && item.OrderIndex.HasValue)
+                        {
+                            oldItem.OrderIndex = item.OrderIndex;
+                        }
 
                         var updatedObj = await _orderItemsManipulations.Update(oldItem, new Dictionary<string, object>());
                         var getMaterialIds = new List<int>();
