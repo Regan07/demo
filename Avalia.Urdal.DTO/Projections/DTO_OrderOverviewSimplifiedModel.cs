@@ -70,6 +70,9 @@ namespace Avalia.Urdal.DTO.Projections
         public virtual int? LocationId { get; set; }
         public virtual string BatchNumber { get; set; }
         public virtual int? SupplierOrderItemIdRef { get; set; }
+        
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? PackedQty { get; set; }
     }
 
     //public class DTO_OrderOverviewSimplifiedModelWithNecessaryFields : DTO_OrderOverviewSimplifiedModelWithQtyAndCostAndSumExVat
@@ -162,6 +165,28 @@ namespace Avalia.Urdal.DTO.Projections
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Qty { get; set; }
+    }
+
+    public class DTO_OrderOverviewForWarehouseProductUsage : DTO_IdEntity
+    {
+        public virtual int Order_Id { get; set; }
+        public virtual int? Product_Id { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? Qty { get; set; }
+        public virtual int? Invoice_Id { get; set; }
+        public virtual DateTime? Created_On { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? Net_Price { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? Base_Price { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? DB { get; set; }
+
+        public virtual int? Unit_Id { get; set; }
     }
 
     public class DTO_OrderOverviewForProductUsage : DTO_IdEntity

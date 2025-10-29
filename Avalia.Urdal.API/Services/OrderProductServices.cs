@@ -36,6 +36,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<ServiceContractFixedPriceAgreement> _serviceContractFixedPriceAgreementRepository;
         private readonly IDBRepository<DAL.Models.Translation> _translationRepository;
         private readonly IDBRepository<OrderOverview> _orderOverviewRepository;
+        private readonly IDBRepository<PackingListItem> _packingListItemsRepository;
 
         private readonly ICurrencyServices _currencyServices;
         private readonly IStockServices _stockServices;
@@ -64,6 +65,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<ServiceContractFixedPriceAgreement> serviceContractFixedPriceAgreementRepository,
             IDBRepository<DAL.Models.Translation> translationRepository,
             IDBRepository<OrderOverview> orderOverviewRepository,
+            IDBRepository<PackingListItem> packingListItemsRepository,
 
             IAuthServices authServices,
             ICurrencyServices currencyServices,
@@ -90,6 +92,7 @@ namespace Avalia.Urdal.API.Services
             _serviceContractRepository = serviceContractRepository;
             _serviceContractFixedPriceAgreementRepository = serviceContractFixedPriceAgreementRepository;
             _translationRepository = translationRepository;
+            _packingListItemsRepository = packingListItemsRepository;
 
             _authServices = authServices;
             _configuration = configuration;
@@ -459,6 +462,7 @@ namespace Avalia.Urdal.API.Services
                 getChildrenForPackages(records.ToList(), orderOverviewsResult.ToList(), finalList);
             }
 
+            // Filter out fully packed and stock adjusted rows
             finalList = finalList.Where(x => x.IsPackedAndStockAdjusted != true).ToList();
 
             List<int> productIds = finalList.Where(x => x.Product_Id != 0).Select(x => x.Product_Id ?? 0).ToList();
@@ -469,6 +473,10 @@ namespace Avalia.Urdal.API.Services
             {
                 return new List<NonNegativeProductInfo>();
             }
+
+            // Get packing list items to check for semi-packed scenarios
+            var orderLineIds = finalList.Select(x => x.Id).ToList();
+            var packingListItems = await _packingListItemsRepository.GetMultiple(x => orderLineIds.Contains(x.OrderOverviewId));
 
             var warehouseLocations = await _warehouseLocationRepository.GetAll();
             var warehouses = await _warehousesRepository.GetAll();
@@ -487,6 +495,16 @@ namespace Avalia.Urdal.API.Services
                     var productObj = products.FirstOrDefault(x => x.Id == orderOverview.Product_Id);
                     if (productObj != null)
                     {
+                        // Calculate already packed quantity for this order line
+                        decimal packedQty = packingListItems.Where(x => x.OrderOverviewId == orderOverview.Id).Sum(x => x.PackedQty ?? 0);
+
+                        // If any quantity is already packed, the invoice logic will split the row.
+                        // In that case we shouldn't show a negative-stock warning for this row here.
+                        if (packedQty > 0)
+                        {
+                            continue;
+                        }
+
                         decimal availableQty = 0;
                         var stockInfo = stockData.FirstOrDefault(x => x.ProductId == orderOverview.Product_Id);
                         if (stockInfo != null && stockInfo.StocksPerLocation != null)

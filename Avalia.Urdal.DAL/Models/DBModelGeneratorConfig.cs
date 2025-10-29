@@ -561,6 +561,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string CalendarNameChoices { get; set; }
         public virtual bool? EnableSkipWeekends { get; set; }
         public virtual bool? EnableSkipHolidays { get; set; }
+        public virtual bool? AddQtyToDescription { get; set; }
     }
 
 
@@ -878,6 +879,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? SyncApprovedHoursToTripletex { get; set; }
         public virtual bool? DontSetEanOnProduct { get; set; }
         public bool? SyncOrderAsProject { get; set; }
+        public bool? DontSyncProject { get; set; }
 
     }
 
@@ -994,7 +996,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? SendMailNotification { get; set; }
         public virtual bool? EquipmentSaveAsPrivateView { get; set; }
         public virtual string? ImageUrl { get; set; }
-
+        public virtual string Position { get; set; }
 
     }
 
@@ -1313,6 +1315,20 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Attendees { get; set; }
         public virtual string MeetingUrl { get; set; }
         public virtual string ICalUId { get; set; }
+    }
+
+    [Table("OutlookSyncErrorLog")]
+    public class OutlookSyncErrorLog
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+
+        public virtual int Id { get; set; }
+        public virtual int ModuleId { get; set; }
+        public virtual int RecordId { get; set; }
+        public virtual string OrganizerUsername { get; set; }
+        public virtual string ErrorMessage { get; set; }
+        public virtual DateTime ErrorOccurredAt { get; set; }
     }
 
     /// <summary>
@@ -3317,6 +3333,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? ModifiedBy { get; set; }
         public virtual DateTime? ModifiedOn { get; set; }
         public virtual string SupplierArticleNumber { get; set; }
+        public virtual int? OrderIndex { get; set; }
     }
 
     /// <summary>
@@ -7329,6 +7346,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsNonStockableItem { get; set; }
         public virtual bool? IsNegativeStockNotAllowed { get; set; }
         public virtual string ProductVariantName { get; set; }
+        public virtual bool? IsForRent { get; set; }
     }
 
     /// <summary>

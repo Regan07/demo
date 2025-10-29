@@ -7006,7 +7006,7 @@ namespace Avalia.Urdal.API.Services
                             }
                             string comments = !string.IsNullOrEmpty(item.Comments) ? $"<br><span style='border-top:none;'>{item.Comments}</span>" : string.Empty;
 
-                            getContent += $"<td class='th-fontsize' style='border-top:none;'>{propVal} {comments}</td>";
+                            getContent += $"<td class='th-fontsize' style='border-top:none;'><span style='white-space: pre-wrap;'>{propVal}</span> {comments}</td>";
                         }
                         else
                         {
