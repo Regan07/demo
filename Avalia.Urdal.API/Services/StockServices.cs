@@ -3931,6 +3931,13 @@ namespace Avalia.Urdal.API.Services
                     item.CreatedOn = DateTime.Now;
                     item.ModifiedOn = DateTime.Now;
                     item.ModifiedBy = _authServices.GetUserId();
+                    
+                    // Set OrderIndex for supplier orders to maintain drag-and-drop ordering from UI
+                    if (order.Type == Constants.ORDER_TYPE_SUPPLIER && item.OrderIndex.HasValue)
+                    {
+                        item.OrderIndex = item.OrderIndex;
+                    }
+                    
                     var newObj = await _orderItemsManipulations.Add(item);
                     var getMaterialIds = new List<int>();
                     if (item.CustmerOrderMaterialId != null)
@@ -3996,6 +4003,12 @@ namespace Avalia.Urdal.API.Services
                         oldItem.SaleOrderId = item.SaleOrderId;
                         oldItem.ModifiedBy = _authServices.GetUserId();
                         oldItem.ModifiedOn = DateTime.Now;
+                        
+                        // Update OrderIndex for supplier orders to maintain drag-and-drop ordering from UI
+                        if (order.Type == Constants.ORDER_TYPE_SUPPLIER && item.OrderIndex.HasValue)
+                        {
+                            oldItem.OrderIndex = item.OrderIndex;
+                        }
 
                         var updatedObj = await _orderItemsManipulations.Update(oldItem, new Dictionary<string, object>());
                         var getMaterialIds = new List<int>();
