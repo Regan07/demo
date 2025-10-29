@@ -39,48 +39,6 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             _loggerManager = loggerManager;
         }
         
-        //[AutomaticRetry(Attempts = 0)]
-        //public async Task RenewAllTenantTokensUsingHangfire()
-        //{
-        //    try
-        //    {
-        //        IAdminDBRepository<Tenant> adminDBRepository = new AdminDBRepository<Tenant>(_configuration);
-        //        var allTenants = await adminDBRepository.GetAll();
-
-        //        if (allTenants.Any())
-        //        {
-        //            foreach (var tenant in allTenants)
-        //            {
-        //                try
-        //                {
-        //                    IDBRepository<BoligmappaConfiguration> boligmappaConfigRepo = new DBRepository<BoligmappaConfiguration>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-
-        //                    var model = await boligmappaConfigRepo.GetSingle(x => x.Id != 0);
-
-        //                    if (model != null)
-        //                    {
-        //                        var tokenResponse = await GetAccessTokenFromRefreshToken(model);
-
-        //                        model = MapTokenToConfigurationModel(tokenResponse, model);
-
-        //                        model = await boligmappaConfigRepo.Update(model);
-        //                    }
-
-        //                } 
-        //                catch (Exception ex)
-        //                {
-        //                    _loggerManager.LogError($"Boligmappa token renewl failed for the tenant {tenant.Name} -> Error: {ex.Message}, {ex.ToString()}");
-        //                }
-        //            }
-        //        }
-        //    } 
-        //    catch (Exception ex)
-        //    {
-        //        _loggerManager.LogError($"BoligmappaTokenRenewalHangfireServices: RenewAllTenantTokensUsingHangfire() -> Error: {ex.Message}, {ex.ToString()}");
-        //    }
-
-        //}
-
         public BoligmappaConfiguration MapTokenToConfigurationModel(BoligmappaAuthTokenResponse tokenResponse, BoligmappaConfiguration model)
         {
             if (tokenResponse != null && !string.IsNullOrEmpty(tokenResponse.access_token))

@@ -34,8 +34,8 @@ CREATE OR ALTER   PROCEDURE [dbo].[P_GetOrderPaginationTotalCountForPWA]
 	@showInvoicedStateWithUninvoicedLinesOnly int,
 	@latestbookingstatus NVARCHAR(MAX),
 	@citiesfilter varchar(MAX) = '',
-	@enoughStockForPacking int = 0,
-	@customerwantservicecontract int
+	@customerwantservicecontract int = 0,
+	@enoughStockForPacking int = 0
 AS
 BEGIN
 	-- SET NOCOUNT ON added to prevent extra result sets from
