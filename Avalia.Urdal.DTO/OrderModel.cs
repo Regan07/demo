@@ -58,4 +58,17 @@ namespace Avalia.Urdal.DTO
         public IEnumerable<PcKasseSalesDashboard> SalesByProductGroup { get; set; }
         public IEnumerable<PcKasseSalesDashboard> SalesByProducts { get; set; }
     }
+
+    public class OrderOverviewSimplifiedModelForStockListPage
+    {
+        public int Id { get; set; }
+        public virtual int Order_Id { get; set; }
+        public virtual decimal? Qty { get; set; }
+        public virtual int? Product_Id { get; set; }
+        public virtual int? WarehouseId { get; set; }
+        public virtual int? LocationId { get; set; }
+        public virtual string BatchNumber { get; set; }
+        public virtual int? SupplierOrderItemIdRef { get; set; }
+        public virtual decimal? PackedQty { get; set; }
+    }
 }
