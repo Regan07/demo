@@ -70,9 +70,6 @@ namespace Avalia.Urdal.DTO.Projections
         public virtual int? LocationId { get; set; }
         public virtual string BatchNumber { get; set; }
         public virtual int? SupplierOrderItemIdRef { get; set; }
-        
-        [JsonConverter(typeof(NumericConverter<decimal>))]
-        public virtual decimal? PackedQty { get; set; }
     }
 
     //public class DTO_OrderOverviewSimplifiedModelWithNecessaryFields : DTO_OrderOverviewSimplifiedModelWithQtyAndCostAndSumExVat

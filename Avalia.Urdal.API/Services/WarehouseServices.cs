@@ -1919,7 +1919,7 @@ namespace Avalia.Urdal.API.Services
                             var autoAddProducts = await getAutoAddProductsForSupplier(warehouseOrder.SupplierId);
                             if (autoAddProducts != null && autoAddProducts.Any())
                             {
-                                await addAutoAddProductsToWarehouseOrder(warehouseOrder, autoAddProducts, unitMatrixes);
+                                await addAutoAddProductsToWarehouseOrder(warehouseOrder, autoAddProducts, unitMatrixes, orderIndex);
                                 _logger.LogInfo($"Added {autoAddProducts.Count} auto-add products to warehouse order {warehouseOrder.Number}");
                             }
                         }
@@ -2005,7 +2005,16 @@ namespace Avalia.Urdal.API.Services
             
             if (autoAddProducts != null && autoAddProducts.Any())
             {
-                await addAutoAddProductsToWarehouseOrder(order, autoAddProducts, unitMatrixes);
+                // Get the current max OrderIndex from existing items to add new items at the bottom
+                var existingItems = await _warehouseOrderItemManipulations.GetMultiple(x => x.OrderId == orderId);
+                int startOrderIndex = 0;
+                if (existingItems != null && existingItems.Any())
+                {
+                    var maxOrderIndex = existingItems.Max(x => x.OrderIndex ?? 0);
+                    startOrderIndex = maxOrderIndex + 1;
+                }
+                
+                await addAutoAddProductsToWarehouseOrder(order, autoAddProducts, unitMatrixes, startOrderIndex);
             }
         }
 
@@ -2435,10 +2444,12 @@ namespace Avalia.Urdal.API.Services
         /// <param name="warehouseOrder">The warehouse order to add products to</param>
         /// <param name="autoAddProducts">List of products to add</param>
         /// <param name="unitMatrixes">Unit matrix for product units</param>
+        /// <param name="startOrderIndex">Starting order index to place items at the bottom</param>
         private async Task addAutoAddProductsToWarehouseOrder(
             WarehouseOrder warehouseOrder, 
             List<Product> autoAddProducts,
-            IEnumerable<UnitMatrix> unitMatrixes)
+            IEnumerable<UnitMatrix> unitMatrixes,
+            int startOrderIndex = 0)
         {
             if (warehouseOrder == null || autoAddProducts == null || !autoAddProducts.Any())
             {
@@ -2456,6 +2467,7 @@ namespace Avalia.Urdal.API.Services
             var listOfCurrencies = await _currenciesRepository.GetAll();
             int supplierCurrencyId = await getSupplierCurrencyId(warehouseOrder);
 
+            int currentOrderIndex = startOrderIndex;
             foreach (var product in autoAddProducts)
             {
                 try
@@ -2489,6 +2501,7 @@ namespace Avalia.Urdal.API.Services
                         Discount = 0,
                         Discounted = discounted,
                         DiscountedNOK = costPriceNOK,
+                        OrderIndex = currentOrderIndex++, // Set OrderIndex to place item at the bottom
                         CreatedBy = _authServices.GetUserId(),
                         CreatedOn = DateTime.Now,
                         ModifiedBy = _authServices.GetUserId(),
