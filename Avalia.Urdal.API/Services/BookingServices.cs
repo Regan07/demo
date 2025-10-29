@@ -56,6 +56,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<SystemConfiguration> _systemConfigRepository;
         private readonly ISmtpConfiguration _smtpConfiguration;
         private readonly IDBRepository<Appointment> _appointmentRepository;
+        private readonly IDBRepository<OrderPlan> _orderPlanRepository;
 
         public BookingServices(
             IConfiguration configuration,
@@ -84,7 +85,8 @@ namespace Avalia.Urdal.API.Services
             IBookingHangfireServices bookingHangfireService,
             IDBRepository<SystemConfiguration> systemConfigRepository,
             ISmtpConfiguration smtpConfiguration,
-            IDBRepository<Appointment> appointmentRepository
+            IDBRepository<Appointment> appointmentRepository,
+            IDBRepository<OrderPlan> orderPlanRepository
         )
         {
             _configuration = configuration;
@@ -114,6 +116,7 @@ namespace Avalia.Urdal.API.Services
             _systemConfigRepository = systemConfigRepository;
             _smtpConfiguration = smtpConfiguration;
             _appointmentRepository = appointmentRepository;
+            _orderPlanRepository = orderPlanRepository;
         }
 
         public async Task<IEnumerable<BookingCustomerAndModuleModel>> GetCustomerByBooking(int id, BookingCustomerFilter filter)
@@ -665,12 +668,31 @@ namespace Avalia.Urdal.API.Services
             var allOrderStatus = await orderStatusListRepository.GetAll();
             List<int> closedOrderStatus = allOrderStatus.Where(x => x.IsClosed == true).Select(x => x.Id).ToList();
             var allOpenOrders = await orderRepository.GetMultiple(x => !closedOrderStatus.Contains((int)x.Status) && x.Responsible_Id > 0);
+            var openOrderIds = allOpenOrders.Select(o => o.Id).Distinct().ToList();
 
-            var assignees = JsonConvert.DeserializeObject<List<int>>(booking.Assignees);
+            var assignees = new List<int>();
+            try
+            {
+                assignees = JsonConvert.DeserializeObject<List<int>>(booking.Assignees) ?? new List<int>();
+            }
+            catch
+            {
+                assignees = new List<int>();
+            }
             if (assignees.Any())
             {
                 allUsers = allUsers.Where(x => assignees.Contains(x.Id)).ToList();
                 allOpenOrders = allOpenOrders.Where(x => assignees.Contains((int)x.Responsible_Id)).ToList();
+            }
+
+            List<OrderPlan> orderPlans = new List<OrderPlan>();
+            if (openOrderIds.Any())
+            {
+                var plansForOrders = (await _orderPlanRepository.GetMultiple(p => openOrderIds.Contains(p.OrderId)))?.ToList() ?? new List<OrderPlan>();
+                // filter by booking date range (compare date portion in-memory)
+                var fromDate = ((DateTime)booking.BookingStart).Date;
+                var toDate = ((DateTime)booking.BookingEnd).Date;
+                orderPlans = plansForOrders.Where(p => p.DateOn.Date >= fromDate && p.DateOn.Date <= toDate).ToList();
             }
 
             foreach (var slotStart in availableSlots)
@@ -684,7 +706,7 @@ namespace Avalia.Urdal.API.Services
 
                 foreach (var order in allOpenOrders)
                 {
-                    if (order.Responsible_Id.HasValue && order.StartDate.HasValue && order.EndDate.HasValue && !string.IsNullOrEmpty(order.StartAt) && !string.IsNullOrEmpty(order.EndAt))
+                    if (order.StartDate.HasValue && order.EndDate.HasValue && !string.IsNullOrEmpty(order.StartAt) && !string.IsNullOrEmpty(order.EndAt))
                     {
                         var orderStart = order.StartDate.Value.Date.Add(TimeSpan.Parse(order.StartAt));
                         var orderEnd = order.EndDate.Value.Date.Add(TimeSpan.Parse(order.EndAt));
@@ -692,7 +714,56 @@ namespace Avalia.Urdal.API.Services
                         bool isOverlapping = slotStart < orderEnd && orderStart < slotEnd;
                         if (isOverlapping)
                         {
-                            unavailableUserIds.Add(order.Responsible_Id.Value);
+                            if (isOverlapping)
+                            {
+                                // Check responsible user
+                                if (order.Responsible_Id.HasValue)
+                                {
+                                    unavailableUserIds.Add(order.Responsible_Id.Value);
+                                }
+
+                                // Check participant status
+                                if (!string.IsNullOrEmpty(order.Participant_Status))
+                                {
+                                    try
+                                    {
+                                        var participantStatuses = JsonConvert.DeserializeObject<List<ParticipantStatus>>(order.Participant_Status);
+                                        if (participantStatuses != null)
+                                        {
+                                            foreach (var status in participantStatuses)
+                                            {
+                                                // Consider users with state = 2 as unavailable
+                                                if (status.state == 2)
+                                                {
+                                                    unavailableUserIds.Add(status.userid);
+                                                }
+                                            }
+                                        }
+                                    }
+                                    catch (JsonException)
+                                    {
+                                        // Handle invalid JSON format gracefully
+                                        continue;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Check order plans
+                var opSlotEnd = slotStart.AddHours((double)booking.MinSlotLength);
+                foreach (var plan in orderPlans.Where(p => p.DateOn.Date == slotStart.Date))
+                {
+                    if (!string.IsNullOrEmpty(plan.StartAt) && !string.IsNullOrEmpty(plan.EndAt))
+                    {
+                        var planStart = plan.DateOn.Date.Add(TimeSpan.Parse(plan.StartAt));
+                        var planEnd = plan.DateOn.Date.Add(TimeSpan.Parse(plan.EndAt));
+                        bool isOverlapping = slotStart < planEnd && planStart < opSlotEnd;
+
+                        if (isOverlapping && plan.EmployeeId.HasValue)
+                        {
+                            unavailableUserIds.Add(plan.EmployeeId.Value);
                         }
                     }
                 }
