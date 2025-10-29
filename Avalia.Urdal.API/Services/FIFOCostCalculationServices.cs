@@ -27,7 +27,7 @@ namespace Avalia.Urdal.API.Services
             if (considerReserved && reservedList.Any())
             {
                 // Calculate unpacked quantity only: Qty - PackedQty (handles partial packing)
-                reservedQty = reservedList.Sum(x => (x.Qty ?? 0));
+                reservedQty = reservedList.Sum(x => (x.Qty ?? 0) - (x.PackedQty ?? 0));
             }
 
             FIFOStockValue fIFOStockValue = new FIFOStockValue();
