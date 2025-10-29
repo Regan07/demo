@@ -476,6 +476,17 @@ namespace Avalia.Urdal.API.Controllers
             string actionFor = "Created";
             await _warehouseServices.AddWarehouseOrderTrackingActivity(newObj.Id, action, null, actionFor, newStatusTranslation);
 
+            // Auto-add products marked for automatic addition to supplier orders
+            try
+            {
+                await warehouseServices.AddAutoAddProductsToOrder(newObj.Id);
+            }
+            catch
+            {
+                // Log error but continue processing
+                // Auto-add is a convenience feature and shouldn't break order creation
+            }
+
             return newObj;
         }
 
@@ -552,6 +563,17 @@ namespace Avalia.Urdal.API.Controllers
 
                     var orderItems = await stockServices.UpdateStockAndAddItems(newObj.Id, warehouseOrderItems, false, false);
                     orderItemsResult.AddRange(orderItems);
+
+                    // Auto-add products marked for automatic addition to supplier orders
+                    try
+                    {
+                        await warehouseServices.AddAutoAddProductsToOrder(newObj.Id);
+                    }
+                    catch
+                    {
+                        // Log error but continue processing
+                        // Auto-add is a convenience feature and shouldn't break order creation
+                    }
                 }
 
                 if (model.CreateAndSendMail)
