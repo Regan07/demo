@@ -2029,6 +2029,16 @@ namespace Avalia.Urdal.API.Services
                             propVal = Math.Round(propVal, 0, MidpointRounding.AwayFromZero);
                             getContent += $"<td class= 'th-fontsize text-right' style='border-top:none;'>{(propVal != 0 ? propVal + "%" : "")}</td>";
                         }
+                        else if (head.Value == "Description")
+                        {
+                            object propertyValue = propertyInfo.GetValue(item);
+                            string propVal = string.Empty;
+                            if (propertyValue != null)
+                            {
+                                propVal = (string)propertyValue;
+                            }
+                            getContent += $"<td class='th-fontsize' style='border-top:none;'><span style='white-space: pre-wrap;'>{propVal}</span></td>";
+                        }
                         else
                         {
                             object propertyValue = propertyInfo.GetValue(item);
@@ -2401,6 +2411,16 @@ namespace Avalia.Urdal.API.Services
                             decimal propVal = propertyValue == null ? 0 : (decimal)propertyValue;
                             propVal = Math.Round(propVal, 0, MidpointRounding.AwayFromZero);
                             getContent += $"<td class= 'th-fontsize text-right' style='border-top:none;'>{(propVal != 0 ? propVal + "%" : "")}</td>";
+                        }
+                        else if (head.Value == "Description")
+                        {
+                            object propertyValue = propertyInfo.GetValue(item);
+                            string propVal = string.Empty;
+                            if (propertyValue != null)
+                            {
+                                propVal = (string)propertyValue;
+                            }
+                            getContent += $"<td class='th-fontsize' style='border-top:none;'><span style='white-space: pre-wrap;'>{propVal}</span></td>";
                         }
                         else
                         {
@@ -2796,6 +2816,17 @@ namespace Avalia.Urdal.API.Services
                             }
                             propVal = Math.Round(propVal, 0, MidpointRounding.AwayFromZero);
                             getContent += $"<td class= 'th-fontsize text-right' style='border-top:none;'>{(propVal != 0 ? propVal + "%" : "")}</td>";
+                        }
+                        else if (head.Value == "Description")
+                        {
+                            object propertyValue = propertyInfo.GetValue(item);
+                            string propVal = string.Empty;
+                            if (propertyValue != null)
+                            {
+                                propVal = (string)propertyValue;
+                            }
+
+                            getContent += $"<td class='th-fontsize' style='border-top:none;'><span style='white-space: pre-wrap;'>{propVal}</span></td>";
                         }
                         else
                         {
@@ -3215,6 +3246,17 @@ namespace Avalia.Urdal.API.Services
                             }
                             propVal = Math.Round(propVal, 0, MidpointRounding.AwayFromZero);
                             getContent += $"<td class= 'th-fontsize text-right' style='border-top:none;'>{(propVal != 0 ? propVal + "%" : "")}</td>";
+                        }
+                        else if (head.Value == "Description")
+                        {
+                            object propertyValue = propertyInfo.GetValue(item);
+                            string propVal = string.Empty;
+                            if (propertyValue != null)
+                            {
+                                propVal = (string)propertyValue;
+                            }
+
+                            getContent += $"<td class='th-fontsize' style='border-top:none;'><span style='white-space: pre-wrap;'>{propVal}</span></td>";
                         }
                         else
                         {
@@ -3670,6 +3712,17 @@ namespace Avalia.Urdal.API.Services
                             propVal = Math.Round(propVal, 0, MidpointRounding.AwayFromZero);
                             getContent += $"<td class= 'th-fontsize text-right' style='border-top:none;'>{(propVal != 0 ? propVal + "%" : "")}</td>";
                         }
+                        else if (head.Value == "Description")
+                        {
+                            object propertyValue = propertyInfo.GetValue(item);
+                            string propVal = string.Empty;
+                            if (propertyValue != null)
+                            {
+                                propVal = (string)propertyValue;
+                            }
+
+                            getContent += $"<td class='th-fontsize' style='border-top:none;'><span style='white-space: pre-wrap;'>{propVal}</span></td>";
+                        }
                         else
                         {
                             object propertyValue = propertyInfo.GetValue(item);
@@ -4079,6 +4132,17 @@ namespace Avalia.Urdal.API.Services
                             propVal = Math.Round(propVal, 0, MidpointRounding.AwayFromZero);
                             getContent += $"<td class= 'th-fontsize text-right' style='border-top:none;'>{(propVal != 0 ? propVal + "%" : "")}</td>";
                         }
+                        else if (head.Value == "Description")
+                        {
+                            object propertyValue = propertyInfo.GetValue(item);
+                            string propVal = string.Empty;
+                            if (propertyValue != null)
+                            {
+                                propVal = (string)propertyValue;
+                            }
+
+                            getContent += $"<td class='th-fontsize' style='border-top:none;'><span style='white-space: pre-wrap;'>{propVal}</span></td>";
+                        }
                         else
                         {
                             object propertyValue = propertyInfo.GetValue(item);
@@ -4474,6 +4538,16 @@ namespace Avalia.Urdal.API.Services
                             decimal propVal = propertyValue == null ? 0 : (decimal)propertyValue;
                             propVal = Math.Round(propVal, 0, MidpointRounding.AwayFromZero);
                             getContent += $"<td class= 'th-fontsize text-right' style='border-top:none;'>{(propVal != 0 ? propVal + "%" : "")}</td>";
+                        }
+                        else if (head.Value == "Description")
+                        {
+                            object propertyValue = propertyInfo.GetValue(item);
+                            string propVal = string.Empty;
+                            if (propertyValue != null)
+                            {
+                                propVal = (string)propertyValue;
+                            }
+                            getContent += $"<td class='th-fontsize' style='border-top:none;'><span style='white-space: pre-wrap;'>{propVal}</span></td>";
                         }
                         else
                         {
@@ -4897,6 +4971,16 @@ namespace Avalia.Urdal.API.Services
                             propVal = Math.Round(propVal, 0, MidpointRounding.AwayFromZero);
                             getContent += $"<td class= 'th-fontsize text-right' style='border-top:none;'>{(propVal != 0 ? propVal + "%" : "")}</td>";
                         }
+                        else if (head.Value == "Description")
+                        {
+                            object propertyValue = propertyInfo.GetValue(item);
+                            string propVal = string.Empty;
+                            if (propertyValue != null)
+                            {
+                                propVal = (string)propertyValue;
+                            }
+                            getContent += $"<td class='th-fontsize' style='border-top:none;'><span style='white-space: pre-wrap;'>{propVal}</span></td>";
+                        }
                         else
                         {
                             object propertyValue = propertyInfo.GetValue(item);
@@ -5300,6 +5384,16 @@ namespace Avalia.Urdal.API.Services
                             propVal = Math.Round(propVal, 0, MidpointRounding.AwayFromZero);
                             getContent += $"<td class= 'th-fontsize text-right' style='border-top:none;'>{(propVal != 0 ? propVal + "%" : "")}</td>";
                         }
+                        else if (head.Value == "Description")
+                        {
+                            object propertyValue = propertyInfo.GetValue(item);
+                            string propVal = string.Empty;
+                            if (propertyValue != null)
+                            {
+                                propVal = (string)propertyValue;
+                            }
+                            getContent += $"<td class='th-fontsize' style='border-top:none;'><span style='white-space: pre-wrap;'>{propVal}</span></td>";
+                        }
                         else
                         {
                             object propertyValue = propertyInfo.GetValue(item);
@@ -5692,6 +5786,16 @@ namespace Avalia.Urdal.API.Services
                         decimal propVal = propertyValue == null ? 0 : (decimal)propertyValue;
                         propVal = Math.Round(propVal, 0, MidpointRounding.AwayFromZero);
                         getContent += $"<td class= 'th-fontsize text-right' style='border-top:none;'>{(propVal != 0 ? propVal + "%" : "")}</td>";
+                    }
+                    else if (head.Value == "Description")
+                    {
+                        object propertyValue = propertyInfo.GetValue(item);
+                        string propVal = string.Empty;
+                        if (propertyValue != null)
+                        {
+                            propVal = (string)propertyValue;
+                        }
+                        getContent += $"<td class='th-fontsize' style='border-top:none;'><span style='white-space: pre-wrap;'>{propVal}</span></td>";
                     }
                     else
                     {
@@ -6126,6 +6230,16 @@ namespace Avalia.Urdal.API.Services
                         decimal propVal = propertyValue == null ? 0 : (decimal)propertyValue;
                         propVal = Math.Round(propVal, 0, MidpointRounding.AwayFromZero);
                         getContent += $"<td class= 'th-fontsize text-right' style='border-top:none;'>{(propVal != 0 ? propVal + "%" : "")}</td>";
+                    }
+                    else if (head.Value == "Description")
+                    {
+                        object propertyValue = propertyInfo.GetValue(item);
+                        string propVal = string.Empty;
+                        if (propertyValue != null)
+                        {
+                            propVal = (string)propertyValue;
+                        }
+                        getContent += $"<td class='th-fontsize' style='border-top:none;'><span style='white-space: pre-wrap;'>{propVal}</span></td>";
                     }
                     else
                     {
@@ -6572,6 +6686,16 @@ namespace Avalia.Urdal.API.Services
                             }
                             propVal = Math.Round(propVal, 0, MidpointRounding.AwayFromZero);
                             getContent += $"<td class= 'th-fontsize text-right' style='border-top:none;'>{(propVal != 0 ? propVal + "%" : "")}</td>";
+                        }
+                        else if (head.Value == "Description")
+                        {
+                            object propertyValue = propertyInfo.GetValue(item);
+                            string propVal = string.Empty;
+                            if (propertyValue != null)
+                            {
+                                propVal = (string)propertyValue;
+                            }
+                            getContent += $"<td class='th-fontsize' style='border-top:none;'><span style='white-space: pre-wrap;'>{propVal}</span></td>";
                         }
                         else
                         {
@@ -7324,6 +7448,16 @@ namespace Avalia.Urdal.API.Services
                   propVal = Math.Round(propVal, 0, MidpointRounding.AwayFromZero);
                   getContent += $"<td class= 'th-fontsize text-right' style='border-top:none;'>{(propVal != 0 ? propVal + "%" : "")}</td>";
                 }
+                else if (head.Value == "Description")
+                {
+                  object propertyValue = propertyInfo.GetValue(item);
+                  string propVal = string.Empty;
+                  if (propertyValue != null)
+                  {
+                    propVal = (string)propertyValue;
+                  }
+                  getContent += $"<td class='th-fontsize' style='border-top:none;'><span style='white-space: pre-wrap;'>{propVal}</span></td>";
+                }
                 else
                 {
                   object propertyValue = propertyInfo.GetValue(item);
@@ -7743,6 +7877,16 @@ namespace Avalia.Urdal.API.Services
                             }
                             propVal = Math.Round(propVal, 0, MidpointRounding.AwayFromZero);
                             getContent += $"<td class= 'th-fontsize text-right' style='border-top:none;'>{(propVal != 0 ? propVal + "%" : "")}</td>";
+                        }
+                        else if (head.Value == "Description")
+                        {
+                            object propertyValue = propertyInfo.GetValue(item);
+                            string propVal = string.Empty;
+                            if (propertyValue != null)
+                            {
+                                propVal = (string)propertyValue;
+                            }
+                            getContent += $"<td class='th-fontsize' style='border-top:none;'><span style='white-space: pre-wrap;'>{propVal}</span></td>";
                         }
                         else
                         {
@@ -8191,6 +8335,16 @@ namespace Avalia.Urdal.API.Services
                             decimal propVal = propertyValue == null ? 0 : (decimal)propertyValue;
                             propVal = Math.Round(propVal, 0, MidpointRounding.AwayFromZero);
                             getContent += $"<td class= 'th-fontsize text-right' style='border-top:none;'>{(propVal != 0 ? propVal + "%" : "")}</td>";
+                        }
+                        else if (head.Value == "Description")
+                        {
+                            object propertyValue = propertyInfo.GetValue(item);
+                            string propVal = string.Empty;
+                            if (propertyValue != null)
+                            {
+                                propVal = (string)propertyValue;
+                            }
+                            getContent += $"<td class='th-fontsize' style='border-top:none;'><span style='white-space: pre-wrap;'>{propVal}</span></td>";
                         }
                         else
                         {
@@ -8762,6 +8916,16 @@ namespace Avalia.Urdal.API.Services
                         propVal = Math.Round(propVal, 0, MidpointRounding.AwayFromZero);
                         getContent += $"<td class= 'th-fontsize text-right' style='border-top:none;'>{(propVal != 0 ? propVal + "%" : "")}</td>";
                     }
+                    else if (head.Value == "Description")
+                    {
+                        object propertyValue = propertyInfo.GetValue(item);
+                        string propVal = string.Empty;
+                        if (propertyValue != null)
+                        {
+                            propVal = (string)propertyValue;
+                        }
+                        getContent += $"<td class='th-fontsize' style='border-top:none;'><span style='white-space: pre-wrap;'>{propVal}</span></td>";
+                    }
                     else
                     {
                         object propertyValue = propertyInfo.GetValue(item);
@@ -9216,7 +9380,7 @@ namespace Avalia.Urdal.API.Services
                     getContent += @"<tr>
                                         <td class='th-fontsize'>"+ itemRow + @"</td>
                                         <td class='th-fontsize'>"+ item.Number + @"</td>
-                                        <td class='th-fontsize'>"+ item.Description + @"</td>
+                                        <td class='th-fontsize'><span style='white-space: pre-wrap;'>"+ item.Description + @"</span></td>
 
                                         <td class='th-fontsize text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(item.Qty ?? 0, true) + @"</td>
                                         <td class='th-fontsize'>" + unitName + @"</td>
@@ -9579,6 +9743,16 @@ namespace Avalia.Urdal.API.Services
                         decimal propVal = propertyValue == null ? 0 : (decimal)propertyValue;
                         propVal = Math.Round(propVal, 0, MidpointRounding.AwayFromZero);
                         getContent += $"<td class= 'th-fontsize text-right' style='border-top:1px solid #acacac;'>{(propVal != 0 ? propVal + "%" : "")}</td>";
+                    }
+                    else if (head.Value == "Description")
+                    {
+                        object propertyValue = propertyInfo.GetValue(item);
+                        string propVal = string.Empty;
+                        if (propertyValue != null)
+                        {
+                            propVal = (string)propertyValue;
+                        }
+                        getContent += $"<td class='th-fontsize' style='border-top:1px solid #acacac;'><span style='white-space: pre-wrap;'>{propVal}</span></td>";
                     }
                     else
                     {
