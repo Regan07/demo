@@ -2107,6 +2107,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<OrderRentalEquipment> orderEquipmentRentalRepo,
             [FromServices] IDBRepository<OrderRentalEquipmentProduct> orderRentalEquipmentProductRepo,
             [FromServices] IDBRepository<OrderRentalApproval> orderRentalApprovalRepo,
+            [FromServices] IDBRepository<OrderIntegrationReference> orderIntegrationReferenceRepo,
             int id)
         {
             var obj = await _dBRepository.GetById(id);
@@ -2141,6 +2142,12 @@ namespace Avalia.Urdal.API.Controllers
 
                     await orderEquipmentRentalRepo.Delete(item);
                 }
+                
+                if(obj.Number != null && obj.Number != 0)
+                {
+                    //delete the integration references
+                    await orderIntegrationReferenceRepo.DeleteMultiple(x => x.OrderNumber == obj.Number);
+                }
 
                 //delete the rentals
                 var parentOffers = await offerRepo.GetMultiple(x => x.ChildOrderId == obj.Id);
@@ -2166,6 +2173,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<OrderRentalEquipment> orderEquipmentRentalRepo,
             [FromServices] IDBRepository<OrderRentalEquipmentProduct> orderRentalEquipmentProductRepo,
             [FromServices] IDBRepository<OrderRentalApproval> orderRentalApprovalRepo,
+            [FromServices] IDBRepository<OrderIntegrationReference> orderIntegrationReferenceRepo,
             MultipleIntIds ids)
         {
             if (ids != null && ids.ids != null)
@@ -2202,6 +2210,12 @@ namespace Avalia.Urdal.API.Controllers
                         await orderRentalApprovalRepo.DeleteMultiple(x => x.OrderRentalEquipmentId == item.Id);
 
                         await orderEquipmentRentalRepo.Delete(item);
+                    }
+
+                    if(obj.Number != null && obj.Number != 0)
+                    {
+                        //delete the integration references
+                        await orderIntegrationReferenceRepo.DeleteMultiple(x => x.OrderNumber == obj.Number);
                     }
                 }
                 return true;

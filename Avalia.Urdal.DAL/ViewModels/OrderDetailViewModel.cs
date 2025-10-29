@@ -79,6 +79,9 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string InvoiceTo_OrganizationNumber { get; set; }
         public int? RestCreatedFrom_Id { get; set; }
         public string RestCreatedFrom_Number { get; set; }
+
+        // 
+        public string Outlook_SyncErrorLog {  get; set; }
     }
 
     public class RestOrderModel
