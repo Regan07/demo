@@ -227,11 +227,14 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                         _loggerManager.LogInfo($"SendMonthlyExpenseReportPerEmployee() - Start processing for tenant: {tenant.Domain}");
 
                         var expenseRepo = new DBRepository<Expense>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                        IAdminDBRepository<SystemUser> systemUserRepository = new AdminDBRepository<SystemUser>(_configuration);
+                        IAdminDBRepository<SharePointCredential> sharePointCredentialRepository = new AdminDBRepository<SharePointCredential>(_configuration);
                         var expenseItemRepo = new DBRepository<ExpenseItem>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                         var translationRepo = new DBRepository<DAL.Models.Translation>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                         var notificationTemplateRepo = new DBRepository<NotificationTemplate>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
                         IAzureBlobServices azureBlobServices = new AzureBlobServices(_configuration, _smtpConfiguration, _loggerManager, _backgroundActionsManager, _connectionStringProvider, tenant.Domain, tenant);
+                        MailServices mailServices = new MailServices(tenant, _configuration, _loggerManager, _connectionStringProvider, _backgroundActionsManager, _graphAPIConfiguration, systemUserRepository, sharePointCredentialRepository);
 
                         ISmtpMailboxServices _smtpMailboxServices = new SmtpMailboxServices(_smtpConfiguration, _configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
@@ -330,6 +333,12 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                                         string bodyContent = monthlyExpenseReportShareMailTemplate.EmailTemplate ?? string.Empty;
                                                         string subject = monthlyExpenseReportShareMailTemplate.Subject ?? string.Empty;
 
+                                                        bodyContent = bodyContent.Replace("{EmployeeName}", user.Name ?? string.Empty)
+                                                                    .Replace("{Date}", todaysDate.ToString("dd.MM.yyyy"));
+
+                                                        subject = subject.Replace("{EmployeeName}", user.Name ?? string.Empty)
+                                                                    .Replace("{Date}", todaysDate.ToString("dd.MM.yyyy"));
+
                                                         //check if attachment size is too big to send on mail, if yes, store it on a temp path and add the attachment in the mail body
                                                         int maxAttachmentSizeMB = 5; // Default 5MB
                                                         long maxAttachmentSizeBytes = maxAttachmentSizeMB * 1024 * 1024;
@@ -374,7 +383,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
                                                         string body = getFileShareMailTemplate(bodyContent);
 
-                                                        MailSender.SendMail(smtpConfiguration, smtpConfiguration.From, recepients, null, null, subject, body, attachments);
+                                                        await mailServices.SendMail(smtpConfiguration, smtpConfiguration.From, recepients, null, null, subject, body, attachments);
 
                                                         // update user last sent date
                                                         user.LastMonthlyExpenseReportSentAt = todaysDate;
