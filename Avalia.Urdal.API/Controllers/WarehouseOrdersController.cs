@@ -475,19 +475,22 @@ namespace Avalia.Urdal.API.Controllers
             string action = $"Status Changed from '{oldStatus}' to '{newStatus}'";
             string actionFor = "Created";
             await _warehouseServices.AddWarehouseOrderTrackingActivity(newObj.Id, action, null, actionFor, newStatusTranslation);
+            return newObj;
+        }
 
-            // Auto-add products marked for automatic addition to supplier orders
+        [HttpPost]
+        [Route("auto_add_products/{orderId}")]
+        public async Task<ActionResult<bool>> AutoAddProductsToOrder(int orderId, [FromServices] IWarehouseServices warehouseServices)
+        {
             try
             {
-                await warehouseServices.AddAutoAddProductsToOrder(newObj.Id);
+                await warehouseServices.AddAutoAddProductsToOrder(orderId);
+                return true;
             }
             catch
             {
-                // Log error but continue processing
-                // Auto-add is a convenience feature and shouldn't break order creation
+                return false;
             }
-
-            return newObj;
         }
 
         [HttpPost]
