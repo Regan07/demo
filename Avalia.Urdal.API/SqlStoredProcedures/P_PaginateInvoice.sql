@@ -86,7 +86,8 @@ BEGIN
 		CustomersWithRowNumbers_3.*,
 		MailSentHistory.Smtp2GoMessage As Smtp2GoMessage,
 		MailSentHistory.MailStatusUpdatedAt As MailStatusUpdatedAt,
-		MailSentHistory.MailStatus As MailStatus
+		MailSentHistory.MailStatus As MailStatus,
+		ISNULL(ReminderCount.ReminderSentCount, 0) As ReminderSentCount
 		from
 	(
 	SELECT 
@@ -124,6 +125,12 @@ BEGIN
     ) AS CustomersWithRowNumbers) AS CustomersWithRowNumbers_2
     WHERE RowNum BETWEEN (@offset + 1) AND (@limit + @offset)) AS CustomersWithRowNumbers_3
 	LEFT JOIN MailSentHistory ON MailSentHistory.MailId = CustomersWithRowNumbers_3.MailId
+	LEFT JOIN (
+		SELECT Invoice_Id, COUNT(*) AS ReminderSentCount
+		FROM InvoiceActivity
+		WHERE Type = 5
+		GROUP BY Invoice_Id
+	) AS ReminderCount ON CustomersWithRowNumbers_3.Id = ReminderCount.Invoice_Id
 	WHERE (@mailStatus = '''' OR (MailSentHistory.MailStatus = @mailStatus))
     '
 
