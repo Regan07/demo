@@ -16,6 +16,8 @@ using System.Threading.Tasks;
 using System.Globalization;
 using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.AdminModels;
+using Avalia.Urdal.DAL;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -224,6 +226,24 @@ namespace Avalia.Urdal.API.Services
             }
             return listsResult;
         }
+
+        public async Task<Message> GetOutlookMail(string accessToken, string id)
+        {
+            var authProvider = new DelegateAuthenticationProvider(
+            (requestMessage) =>
+            {
+                requestMessage.Headers.Authorization = new AuthenticationHeaderValue("bearer", accessToken);
+                return Task.FromResult(0);
+            });
+            var graphClient = new GraphServiceClient(authProvider);
+
+            var message = await graphClient.Me.Messages[id]
+                            .Request()
+                            .GetAsync();
+            return message;
+        }
+
+
         public async Task<List<SharePointDocument>> UploadFile(string accessToken, SharePointSetting sharePointSetting, string parent_id, List<string> filePaths,
             Dictionary<string, object> properties)//incomplete
         {
@@ -292,6 +312,68 @@ namespace Avalia.Urdal.API.Services
 
             }
             return sharePointDocuments;
+        }
+
+
+        public async Task<SharePointDocument> UploadFileVersion(string accessToken, SharePointSetting sharePointSetting, string document_id, string filePath, Dictionary<string, object> properties)
+        {
+            var _graphClient = getClient(accessToken);
+
+            if (properties == null)
+            {
+                properties = new Dictionary<string, object>();
+            }
+
+            // var init = await initialize();
+            SharePointDocument sharePointDocument = new SharePointDocument();
+            if (properties == null)
+            {
+                properties = new Dictionary<string, object>();
+            }
+            List<string> uploadedDocNames = new List<string>();
+            if (uploadedDocNames != null && uploadedDocNames.Count > 0)
+            {
+                string fileExtension = Path.GetExtension(filePath);
+                properties = makeSureUniqueNameInProperties(uploadedDocNames, properties, fileExtension);
+            }
+
+            using var stream = new System.IO.MemoryStream(await System.IO.File.ReadAllBytesAsync(filePath));
+
+            DriveItem item = await _graphClient.Sites[sharePointSetting.SiteId].Lists[sharePointSetting.List_Name].Drive.Items[document_id].Content
+                .Request()
+                .PutAsync<DriveItem>(stream);
+
+            if (item == null)
+            {
+                throw new Exception("Unable to upload! Something went wrong.");
+            }
+
+            var fieldValueSet = new FieldValueSet
+            {
+                AdditionalData = properties
+            };
+            sharePointDocument.Id = item.Id;
+            sharePointDocument.Mimetype = item.File.MimeType;
+            sharePointDocument.Name = item.Name;
+            sharePointDocument.Path = item.WebUrl;
+            sharePointDocument.WebUrl = item.WebUrl;
+            //sharePointDocument.Properties = item.
+            try
+            {
+                string docGuid = getItemGuid(item);
+                var docUpdated = await _graphClient.Sites[sharePointSetting.SiteId].Lists[sharePointSetting.List_Name].Items[docGuid].Fields.Request().UpdateAsync(fieldValueSet);
+                if (docUpdated != null && docUpdated.AdditionalData != null
+                    && docUpdated.AdditionalData.ContainsKey(_field_Name)
+                    && docUpdated.AdditionalData[_field_Name] != null)
+                {
+                    uploadedDocNames.Add(docUpdated.AdditionalData[_field_Name].ToString());
+                }
+            }
+            catch
+            {
+                //handling the issue for same name issue
+            }
+            return sharePointDocument;
         }
 
         private Dictionary<string, object> makeSureUniqueNameInProperties(List<string> trackedNames, Dictionary<string, object> properties, string ext)

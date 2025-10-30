@@ -7,6 +7,7 @@ using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.AdminModels;
+using Avalia.Urdal.DAL.DigitoolCommonModels;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DAL.ViewModels;
@@ -132,6 +133,29 @@ namespace Avalia.Urdal.API.Controllers
                 }
 
                 return result;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [PublicEndpoint]
+        [HttpGet("check_unpaid_dued_invoice_exists/{customer_id}")]
+        public async Task<ActionResult<bool>> CheckUnPaidInvoicesExists(
+            [FromServices] IDBRepository<Invoice> invoiceRepo,
+            int customer_id)
+        {
+            var obj = await _dBRepository.GetById(customer_id);
+            if (obj != null)
+            {
+                var todaysDate = DateTime.Now.Date;
+                var unpaidInvoice = await invoiceRepo.GetSingle(x => x.Customer_Id == obj.Id 
+                                                                        && x.IsPaid == false 
+                                                                        && x.Due_Date != null && x.Due_Date.Value.Date < todaysDate);
+                var havingPendindDue = unpaidInvoice != null;
+
+                return havingPendindDue;
             }
             else
             {
@@ -476,20 +500,20 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             var enabledIntegrations = await _syncForIntegrations.GetEnabledIntegrations();
-            if (enabledIntegrations != null && enabledIntegrations.Contains(Integrations.POWEROFFICE) && obj.IsSupplier.GetValueOrDefault() && obj.IsCustomer.GetValueOrDefault())
+            if (enabledIntegrations != null && (enabledIntegrations.Contains(Integrations.POWEROFFICE) || enabledIntegrations.Contains(Integrations.TRIPLETEX)) && obj.IsSupplier.GetValueOrDefault() && (obj.IsCustomer.GetValueOrDefault() || obj.IsPrivateCustomer.GetValueOrDefault()))
             {
                 var sObj = CommonHelper.Clone(obj);
                 sObj.IsSupplier = true;
                 sObj.IsCustomer = false;
 
-                var supplierObj = await _customerServices.CreateAsync(sObj, false, createBuiliding);
+                var supplierObj = await _customerServices.CreateAsync(sObj, isFromImport: false, createBuiliding);
                 await AddCustomerHistory(supplierObj.Id, Constants.CUSTOMER_CREATED);
 
                 obj.IsSupplier = false;
                 obj.IsCustomer = true;
             }
 
-            var customerObj = await _customerServices.CreateAsync(obj, false, createBuiliding);
+            var customerObj = await _customerServices.CreateAsync(obj, isFromImport: false, createBuiliding);
             await AddCustomerHistory(customerObj.Id, Constants.CUSTOMER_CREATED);
             return customerObj;
         }
@@ -627,42 +651,97 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("check_organization_exists")]
-        public async Task<ActionResult<PeppolLookupMatch>> CheckOrganizationExists(string orgNumber)
+        public async Task<ActionResult<PeppolLookupMatch>> CheckOrganizationExists(
+            [FromServices] IDigitoolCommonDBRepository<PeppolOffline> peppolOfflineRepository,
+            string orgNumber)
         {
-            var httpClient = new HttpClient();
-            var requestUri = new Uri($"https://directory.peppol.eu/search/1.0/json?q={orgNumber}");
-
-            var response = await httpClient.GetAsync(requestUri);
-
-            if (response.IsSuccessStatusCode)
+            // First check offline repository
+            var offlineRecord = await peppolOfflineRepository.GetSingle(x => x.OrganizationNumber == orgNumber);
+            if (offlineRecord != null)
             {
-                var result = await response.Content.ReadAsStringAsync();
-                if (!string.IsNullOrEmpty(result))
+                // Construct response from offline data matching PeppolLookupMatch format
+                var offlineMatch = new PeppolLookupMatch
                 {
-                    var responseObj = JsonConvert.DeserializeObject<PeppolLookupModel>(result);
-                    if (responseObj != null && responseObj.matches != null && responseObj.matches.Any())
+                    participantID = new PeppolLookupParticipantID
                     {
-                        foreach (var matchobj in responseObj.matches)
+                        scheme = "iso6523-actorid-upis",
+                        value = $"0192:{orgNumber}",
+                        isoffline = true
+                    },
+                    docTypes = new List<PeppolLookupDocType>
+                    {
+                        new PeppolLookupDocType
                         {
-                            if (matchobj.docTypes != null && matchobj.docTypes.Any())
+                            scheme = "busdox-docid-qns",
+                            value = "urn:oasis:names:specification:ubl:schema:xsd:CreditNote-2::CreditNote##urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0::2.1"
+                        },
+                        new PeppolLookupDocType
+                        {
+                            scheme = "busdox-docid-qns",
+                            value = "urn:oasis:names:specification:ubl:schema:xsd:Invoice-2::Invoice##urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0::2.1"
+                        }
+                    },
+                    entities = new List<PeppolLookupEntity>
+                    {
+                        new PeppolLookupEntity
+                        {
+                            name = new List<PeppolLookupName>
                             {
-                                if (matchobj.docTypes.Any(x => !string.IsNullOrEmpty(x.value) && x.value.ToLower().Contains("poacc:billing")))//if only this term is available in the doctype value, we can consider this.
+                                new PeppolLookupName
                                 {
-                                    var match = responseObj.matches.FirstOrDefault(x => !string.IsNullOrEmpty(x.participantID?.value) &&
-                                                x.participantID.value.Contains(':') &&
-                                                x.participantID.value.Split(':').Length == 2 &&
-                                                x.participantID.value.Split(':')[1] == orgNumber);
-
-                                    return match;
+                                    name = offlineRecord.OrganizationName
                                 }
-                            }
+                            },
+                            countryCode = "NO",
+                            regDate = "2021-01-01" // Static valid date since we don't store this
                         }
                     }
-                }
+                };
+                
+                return offlineMatch;
             }
 
-            return null;
+            //try
+            //{
+            //    // If not found offline, proceed with live API check
+            //    var httpClient = new HttpClient();
+            //    var requestUri = new Uri($"https://directory.peppol.eu/search/1.0/json?q={orgNumber}");
 
+            //    var response = await httpClient.GetAsync(requestUri);
+
+            //    if (response.IsSuccessStatusCode)
+            //    {
+            //        var result = await response.Content.ReadAsStringAsync();
+            //        if (!string.IsNullOrEmpty(result))
+            //        {
+            //            var responseObj = JsonConvert.DeserializeObject<PeppolLookupModel>(result);
+            //            if (responseObj != null && responseObj.matches != null && responseObj.matches.Any())
+            //            {
+            //                foreach (var matchobj in responseObj.matches)
+            //                {
+            //                    if (matchobj.docTypes != null && matchobj.docTypes.Any())
+            //                    {
+            //                        if (matchobj.docTypes.Any(x => !string.IsNullOrEmpty(x.value) && x.value.ToLower().Contains("poacc:billing")))//if only this term is available in the doctype value, we can consider this.
+            //                        {
+            //                            var match = responseObj.matches.FirstOrDefault(x => !string.IsNullOrEmpty(x.participantID?.value) &&
+            //                                        x.participantID.value.Contains(':') &&
+            //                                        x.participantID.value.Split(':').Length == 2 &&
+            //                                        x.participantID.value.Split(':')[1] == orgNumber);
+
+            //                            return match;
+            //                        }
+            //                    }
+            //                }
+            //            }
+            //        }
+            //    }
+            //}
+            //catch (Exception ex)
+            //{
+                
+            //}
+
+            return null;
         }
 
         [HttpPost]

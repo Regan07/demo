@@ -80,10 +80,37 @@ namespace Avalia.Urdal.API.Controllers
                 if (record != null)
                 {
                     model.Id = record.Id;
+
+                    var existingShowInCustomerPortal = record.ShowInCustomerPortal ?? false;
+                    var existingShowInPublic = record.ShowInPublic ?? false;
+
+                    var currentShowInCustomerPortal = model.ShowInCustomerPortal ?? false;
+                    var currentShowInPublic = model.ShowInPublic ?? false;
+
+                    if (existingShowInCustomerPortal != currentShowInCustomerPortal)
+                    {
+                        model.ShowInCustomerPortalUpdatedAt = DateTime.Now;
+                    }
+
+                    if (existingShowInPublic != currentShowInPublic)
+                    {
+                        model.ShowInPublicUpdatedAt = DateTime.Now;
+                    }
+
                     record = await _dBRepository.Update(model);
                 }
                 else
                 {
+                    if (model.ShowInCustomerPortal == true)
+                    {
+                        model.ShowInCustomerPortalUpdatedAt = DateTime.Now;
+                    }
+
+                    if (model.ShowInPublic == true)
+                    {
+                        model.ShowInPublicUpdatedAt = DateTime.Now;
+                    }
+
                     record = await _dBRepository.Add(model);
                 }
 

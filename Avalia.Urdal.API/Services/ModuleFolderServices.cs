@@ -35,8 +35,6 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Building> _buildingsRepository;
         private readonly IDBRepository<ServiceContract> _serviceContractRepository;
         private readonly IDBRepository<Order> _ordersRepository;
-        private readonly IDBRepository<OrderStatusList> _orderStatusListRepository;
-        private readonly IDBRepository<OfferStatusList> _offerStatusListRepository;
         
         private readonly IDBRepository<InternalEquipment> _internalEquipmentRepository;
         private readonly IDBRepository<Equipment> _equipmentRepo;
@@ -138,7 +136,6 @@ namespace Avalia.Urdal.API.Services
             _buildingsRepository = buildingsRepository;
             _serviceContractRepository = serviceContractRepository;
             _ordersRepository = ordersRepository;
-            _orderStatusListRepository = orderStatusListRepository;
             _equipmentRepo = equipmentRepo;
             _chemicalListRepo = chemicalListRepo;
             _expertiseRepo = expertiseRepo;
@@ -147,7 +144,6 @@ namespace Avalia.Urdal.API.Services
             _projectsRepo = projectsRepo;
             _eventsRepo = eventsRepo;
             _todoRepo = todoRepo;
-            _offerStatusListRepository = offerStatusListRepository;
             _productsRepository = productsRepository;
             _warehouseOrderRepository = warehouseOrderRepository;
             _tenantsRepository = tenantsRepository;
@@ -402,11 +398,7 @@ namespace Avalia.Urdal.API.Services
                 throw new Exception("No such tenant found!");
             }
 
-            int type = Constants.DMS_TYPE_SHAREPOINT;
-            if (tenantObj.NotUsingSharePoint != null && (bool)tenantObj.NotUsingSharePoint)
-            {
-                type = Constants.DMS_TYPE_AZURE_SHARE;
-            }
+            int type = CommonHelper.GetDMSType(tenantObj);
             return type;
         }
 
@@ -455,11 +447,7 @@ namespace Avalia.Urdal.API.Services
                 throw new Exception("No such tenant found!");
             }
 
-            int type = Constants.DMS_TYPE_SHAREPOINT;
-            if (tenantObj.NotUsingSharePoint != null && (bool)tenantObj.NotUsingSharePoint)
-            {
-                type = Constants.DMS_TYPE_AZURE_SHARE;
-            }
+            int type = CommonHelper.GetDMSType(tenantObj);
             return type;
         }
 
@@ -791,6 +779,23 @@ namespace Avalia.Urdal.API.Services
             }
 
             return obj;
+        }
+
+
+        public async Task<bool> SyncEquipmentRelatedInspectionAndDocumentsPaths(int equipmentId)
+        {
+            int dmsType = await GetDMSType();
+
+            if (dmsType == Constants.DMS_TYPE_SHAREPOINT)
+            {
+                // obj = await _sharePointFolderServices.SyncEquipmentFolder(obj);
+            }
+            else if (dmsType == Constants.DMS_TYPE_AZURE_SHARE)
+            {
+                await _azureFolderServices.UpdateRelatedInspectionAndDocumentsPaths(equipmentId);
+            }
+
+            return true;
         }
 
         public async Task<InternalEquipment> SyncInternalEquipmentFolder(InternalEquipment obj)

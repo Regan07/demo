@@ -9,6 +9,8 @@ using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using Avalia.Urdal.BLL;
+using Avalia.Urdal.BLL.Interfaces;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -18,23 +20,22 @@ namespace Avalia.Urdal.API.Controllers
     [ApiController]
     public class TimeRangeController : ControllerBase
     {
-        private readonly IDBRepository<TimeRange> _commonManipulations;
-        public TimeRangeController(IDBRepository<TimeRange> commonManipulations)
+        private readonly ITimeRangeServices _timeRangeServices;
+        public TimeRangeController(ITimeRangeServices timeRangeServices)
         {
-            _commonManipulations = commonManipulations;
+            _timeRangeServices = timeRangeServices;
         }
 
         [HttpGet]
         public async Task<IEnumerable<TimeRange>> Get()
         {
-            var list = await _commonManipulations.GetAll();
-            return list;
+            return await _timeRangeServices.GetAll();
         }
 
         [HttpGet("{id}")]
         public async Task<ActionResult<TimeRange>> Get(int id)
         {
-            var obj = await _commonManipulations.GetById(id);
+            var obj = await _timeRangeServices.GetById(id);
             if (obj != null)
             {
                 return obj;
@@ -58,17 +59,17 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         public async Task<ActionResult<TimeRange>> Post(TimeRange obj)
         {
-            var newObj = await _commonManipulations.Add(obj);
+            var newObj = await _timeRangeServices.Add(obj);
             return newObj;
         }
 
         [HttpPut("{id}")]
         public async Task<ActionResult<TimeRange>> Put(int id, [FromBody] Dictionary<string, object> parameters)
         {
-            var obj = await _commonManipulations.GetById(id);
+            var obj = await _timeRangeServices.GetById(id);
             if (obj != null)
             {
-                var newObj = await _commonManipulations.Update(obj, parameters);
+                var newObj = await _timeRangeServices.Update(obj, parameters);
                 return newObj;
             }
             else
@@ -80,10 +81,10 @@ namespace Avalia.Urdal.API.Controllers
         [HttpDelete("{id}")]
         public async Task<ActionResult<bool>> Delete(int id)
         {
-            var obj = await _commonManipulations.GetById(id);
+            var obj = await _timeRangeServices.GetById(id);
             if (obj != null)
             {
-                return await _commonManipulations.Delete(obj);
+                return await _timeRangeServices.Delete(obj);
             }
             else
             {
@@ -97,7 +98,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             if (ids != null && ids.ids != null)
             {
-                return await _commonManipulations.DeleteMultiple(x => ids.ids.Contains(x.Id));
+                return await _timeRangeServices.DeleteMultiple(ids);
             }
             else
             {

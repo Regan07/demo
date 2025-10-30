@@ -19,7 +19,7 @@ namespace Avalia.Urdal.API.Controllers
     public class DigiquipController : ControllerBase
     {
         private readonly IDigiQuipServices _digiquipService;
-        
+
         public DigiquipController(
             IDigiQuipServices digiquipService
         )
@@ -36,7 +36,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromQuery] string serial_number, int fabricate, int model)
         {
             // Validate inputs
-            if(!string.IsNullOrEmpty(serial_number) && fabricate > 0 && model > 0)
+            if (!string.IsNullOrEmpty(serial_number) && fabricate > 0 && model > 0)
             {
                 //get fabricate and model objects
                 var fabricateObj = await fabricateRepository.GetById(fabricate);
@@ -49,6 +49,21 @@ namespace Avalia.Urdal.API.Controllers
                 return assets;
             }
             return new List<DigiQuipAssetWithAssetType>();
+        }
+
+        //Get method
+        //To get identifier details by identity value and qr code source
+        [HttpGet("get_identifier")]
+        public async Task<DigiQuipIdentifierWithExternalContentAndAsset> GetIdentifier(
+            [FromQuery] string barcode)
+        {
+            // Validate inputs
+            if (!string.IsNullOrEmpty(barcode))
+            {
+                var identifier = await _digiquipService.GetIdentifier(barcode, Constants.DIGIQUIP_DIGIQUIP_QR);
+                return identifier;
+            }
+            return null;
         }
     }
 }

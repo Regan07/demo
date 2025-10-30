@@ -1,0 +1,1 @@
+UPDATE [ListConfiguration] SET VisibleColumns = JSON_MODIFY(VisibleColumns, 'append $', 'grand_total') WHERE Module = 'invoices_list'

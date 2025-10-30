@@ -1,5 +1,7 @@
 
-﻿namespace Avalia.Urdal.BLL.Models
+using Avalia.Urdal.API.Models;
+
+namespace Avalia.Urdal.BLL.Models
 {
     public class HtmlContentModel : PDFHeaderFooter
     {
@@ -12,6 +14,7 @@
         public bool IsPdfForPrint { get; set; }
         public bool? IsforPdfShare { get; set; }
         public int? ReportType { get; set; } // service, orderconfirmation
+        public int PackingListId { get; set; }
     }
 
 
@@ -33,7 +36,7 @@
     public class MachineServiceMultipleChecklist
     {
         public string FileName { get; set; }
-
         public List<HtmlContent> HtmlContents { get; set; }
+        public InspectionHistoryStatusModel InspectionHistoryStatusModel { get; set; }
     }
 }

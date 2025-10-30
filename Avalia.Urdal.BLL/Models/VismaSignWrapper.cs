@@ -103,6 +103,7 @@ namespace Avalia.Urdal.BLL.Models
         public VismaSignCreatedBy created_by { get; set; }
         public bool is_owner { get; set; }
         public string downloadUrl { get; set; }
+        public DateTime? DocumentUpdatedOnDms { get; set; }
     }
 
     public class VismaSignDocument

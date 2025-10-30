@@ -11,6 +11,7 @@ namespace Avalia.Urdal.BLL.Models
         public const string INCLUDE_PROJECTLEADR_IN_ORDER_OUTLOOK_EVENT = "include_projectleadr_in_order_outlook_event";
         public const string SHOW_EQUIPMENT_ON_RESOURCE_PLANNER = "show_eq_on_resource_planner";
         public const string ENABLE_SIMPLIFIED_PRODUCT_PAGINATION = "EnableSimplifiedProductPagination";
+        public const string ENABLE_SIMPLIFIED_PRODUCT_SEARCH = "EnableSimplifiedProductSearch";
 
         public const string MAKE_TIMETELLER_CUSTOMER_REFNR_REQUIRED_IN_CHECKLIST = "Make_Timeteller_Customer_Refnr_Required_In_Checklist";
         public const string LEAVE_TIMETELLER_EMPTY_AND_REQUIRED_IN_CHECKLIST = "leave_timeteller_empty_and_required_in_checklist";
@@ -29,5 +30,6 @@ namespace Avalia.Urdal.BLL.Models
 
 
         public const string SHOW_CHECKLIST_IMAGES_IN_MODULE_IMAGES_TAB = "Show_checklist_images_in_module_images_tab";
+        public const string ACTIVATE_REST_ORDER = "ActivateRestOrder";
     }
 }

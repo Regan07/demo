@@ -69,7 +69,7 @@ namespace Avalia.Urdal.API.Services
         private readonly ILoggerManager _logger;
         private readonly IConfiguration _configuration;
         private readonly ISmtpMailboxServices _smtpMailboxServices;
-        private readonly ISmtpConfiguration _smtpConfiguration;
+        private readonly IMailServices _mailServices;
         private readonly IAuthServices _authServices;
         private readonly IDBProcedureRepository _dbProcedureRepository;
         private readonly Object _lockObject = new object();
@@ -119,6 +119,7 @@ namespace Avalia.Urdal.API.Services
              ILoggerManager logger,
              IConfiguration configuration,
              ISmtpMailboxServices smtpMailboxServices,
+             IMailServices mailServices,
              ISmtpConfiguration smtpConfiguration,
              IAuthServices authServices)
         {
@@ -162,7 +163,7 @@ namespace Avalia.Urdal.API.Services
             _logger = logger;
             _mapper = mapper;
             _smtpMailboxServices = smtpMailboxServices;
-            _smtpConfiguration = smtpConfiguration;
+            _mailServices = mailServices;
             _authServices = authServices;
             _dbProcedureRepository = dbProcedureRepository;
         }
@@ -1074,6 +1075,7 @@ namespace Avalia.Urdal.API.Services
                 orderItemsModel.ReceivedQty = item.ReceivedQty;
                 orderItemsModel.Discount = item.Discount;
                 orderItemsModel.Discounted = item.Discounted;
+                orderItemsModel.OrderIndex = item.OrderIndex;
 
                 var materials = new List<int>();
                 int materialId = 0;
@@ -1218,7 +1220,8 @@ namespace Avalia.Urdal.API.Services
             }
             if (orderObj.Type == Constants.ORDER_TYPE_SUPPLIER)
             {
-                return orderItemsModels.OrderBy(x => x.ProductNumber).ThenBy(x => x.ProductText).ToList();
+                // Sort by OrderIndex if available (for drag-and-drop UI ordering), otherwise fall back to ProductNumber
+                return orderItemsModels.OrderBy(x => x.OrderIndex ?? int.MaxValue).ThenBy(x => x.Id).ToList();
             }
             else
             {
@@ -1286,6 +1289,7 @@ namespace Avalia.Urdal.API.Services
                 orderItemsModel.Discount = item.Discount;
                 orderItemsModel.Discounted = item.Discounted;
                 orderItemsModel.DiscountedNOK = item.DiscountedNOK;
+                orderItemsModel.OrderIndex = item.OrderIndex;
 
                 orderItemsModel.SaleOrderId = item.SaleOrderId;
                 orderItemsModel.SaleOrderlineId = item.SaleOrderlineId;
@@ -1542,7 +1546,8 @@ namespace Avalia.Urdal.API.Services
             }
             if (orderObj.Type == Constants.ORDER_TYPE_SUPPLIER)
             {
-                return orderItemsModels;//.OrderBy(x => x.ProductNumber).ThenBy(x => x.ProductText).ToList(); //8.11.2022 commenting this since it is making some confusions on UI
+                // Sort by OrderIndex if available (for drag-and-drop UI ordering), otherwise maintain current order
+                return orderItemsModels.OrderBy(x => x.OrderIndex ?? int.MaxValue).ThenBy(x => x.Id).ToList();
             }
             else
             {
@@ -1652,6 +1657,9 @@ namespace Avalia.Urdal.API.Services
 
                     var groupedBySupplierList = allOverviews.GroupBy(x => new { x.SupplierId, x.WarehouseId });
 
+                    // Get system configuration to determine warehouse order status
+                    var systemConfig = await _systemConfigRepository.GetSingle(x => x.Id != 0);
+                    
                     foreach (var groupedBySupplier in groupedBySupplierList)
                     {
                         WarehouseOrder warehouseOrder = new WarehouseOrder();
@@ -1686,7 +1694,15 @@ namespace Avalia.Urdal.API.Services
 
                         var listOfSalesOrder = groupedBySupplier.Select(x => x.Order_Id);
 
-                        warehouseOrder.Status = Constants.ORDER_STATE_ORDERED;
+                        // Set warehouse order status based on system configuration
+                        if (systemConfig != null && systemConfig.SetWarehouseOrderStatusToDraftOnCreatingFromSaleOrder == true)
+                        {
+                            warehouseOrder.Status = Constants.ORDER_STATE_DRAFT;
+                        }
+                        else
+                        {
+                            warehouseOrder.Status = Constants.ORDER_STATE_ORDERED;
+                        }
 
                         if (listOfSalesOrder != null)
                         {
@@ -1703,7 +1719,6 @@ namespace Avalia.Urdal.API.Services
                                 warehouseOrder.SalesReference = string.Join(",", allSaleNumbers);
                             }
 
-                            var systemConfig = await _systemConfigRepository.GetSingle(x => x.Id != 0);
                             if (systemConfig != null && systemConfig.SetCustomerContactOnSupplierOrder == true)
                             {
                                 var saleOrderObj = allSalesOrders.FirstOrDefault(x => x.Id != 0);
@@ -1719,6 +1734,7 @@ namespace Avalia.Urdal.API.Services
                         warehouseOrder = await _warehouseOrderManipulations.Add(warehouseOrder);
 
                         //add warehouseorderitems
+                        int orderIndex = 0; // Track the order index for drag-and-drop ordering
                         foreach (var item in groupedBySupplier)
                         {
                             WarehouseOrderItem warehouseOrderItem = new WarehouseOrderItem();
@@ -1730,7 +1746,7 @@ namespace Avalia.Urdal.API.Services
                                 var suggestedObj = orderlines.FirstOrDefault(x => x.OrderItemId == item.Id);
                                 if (suggestedObj != null)
                                 {
-                                    qty = suggestedObj.OrderedQty?? 0;
+                                    qty = suggestedObj.OrderedQty ?? 0;
                                 }
                             }
                             warehouseOrderItem.Qty = qty;
@@ -1844,6 +1860,9 @@ namespace Avalia.Urdal.API.Services
                             warehouseOrderItem.SaleOrderId = saleOrderObj.Id;
                             warehouseOrderItem.SaleOrderlineId = item.Id;
                             warehouseOrderItem.IsCreatedFromBackOrder = isFromBackOrder;
+                            
+                            // Set OrderIndex to maintain the order of items from sale order
+                            warehouseOrderItem.OrderIndex = orderIndex++;
 
                             warehouseOrderItem.CreatedBy = _authServices.GetUserId();
                             warehouseOrderItem.CreatedOn = DateTime.Now;

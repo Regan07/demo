@@ -192,6 +192,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsActive { get; set; }
         public virtual string NotifyBy { get; set; }
         public virtual string MailSubject { get; set; }
+        public virtual string MailBody { get; set; }
         public virtual string OrderStatusIds { get; set; }
     }
 
@@ -226,6 +227,11 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Id { get; set; }
         public virtual string DocumentId { get; set; }
         public virtual string FilePath { get; set; }
+        public virtual DateTime? CreatedOn { get; set; }
+        public virtual int? CreatedBy { get; set; }
+        public virtual string SharePointId { get; set; }
+        public virtual string AzureSharePath { get; set; }
+        public virtual DateTime? DocumentUpdatedOnDms { get; set; }
     }
 
     /// <summary>
@@ -451,7 +457,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsInvoiced { get; set; }
         public virtual string RentalPeriod { get; set; }
         public virtual bool? SkipHolidays { get; set; }
-        public virtual bool? SkipWeekends { get; set; }
+        public virtual int? SkipWeekends { get; set; }
     }
 
     /// <summary>
@@ -555,6 +561,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string CalendarNameChoices { get; set; }
         public virtual bool? EnableSkipWeekends { get; set; }
         public virtual bool? EnableSkipHolidays { get; set; }
+        public virtual bool? AddQtyToDescription { get; set; }
     }
 
 
@@ -872,6 +879,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? SyncApprovedHoursToTripletex { get; set; }
         public virtual bool? DontSetEanOnProduct { get; set; }
         public bool? SyncOrderAsProject { get; set; }
+        public bool? DontSyncProject { get; set; }
 
     }
 
@@ -985,7 +993,11 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? SendMonthlyExpenseReport { get; set; }
         public virtual DateTime? LastMonthlyExpenseReportSentAt { get; set; }
         public virtual string RecipientsMonthlyExpenseReport { get; set; }
+        public virtual bool? SendMailNotification { get; set; }
         public virtual bool? EquipmentSaveAsPrivateView { get; set; }
+        public virtual string? ImageUrl { get; set; }
+        public virtual string Position { get; set; }
+
     }
 
     /// <summary>
@@ -1236,6 +1248,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? VatCode { get; set; }
         public virtual int? SalesAccountId { get; set; }
         public virtual int? SaleAccountIdForHours { get; set; }
+        public virtual bool? ShowAdditionalVatOnInvoice { get; set; }
+        public virtual int? AdditionalVATCurrencyId { get; set; }
     }
 
     /// <summary>
@@ -1301,6 +1315,20 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Attendees { get; set; }
         public virtual string MeetingUrl { get; set; }
         public virtual string ICalUId { get; set; }
+    }
+
+    [Table("OutlookSyncErrorLog")]
+    public class OutlookSyncErrorLog
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+
+        public virtual int Id { get; set; }
+        public virtual int ModuleId { get; set; }
+        public virtual int RecordId { get; set; }
+        public virtual string OrganizerUsername { get; set; }
+        public virtual string ErrorMessage { get; set; }
+        public virtual DateTime ErrorOccurredAt { get; set; }
     }
 
     /// <summary>
@@ -1696,6 +1724,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? SetOrderDateAsEndOfYear { get; set; }
         public virtual string ChecklistColumns { get; set; }
         public virtual int? InvoiceNumberStartsAt { get; set; }
+        public virtual int? OrderNumberStartsAt { get; set; }
         public virtual bool? WarehouseEnabled { get; set; }
         public virtual bool? Equipment_As_Machine { get; set; }
         public virtual bool Get_Hour_Cost_From_Employee { get; set; }
@@ -1794,9 +1823,21 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? OrderCopyOptionFacilityAddress { get; set; }
         public virtual bool? OrderCopyOptionChecklist { get; set; }
         public virtual bool? OrderCopyOptionSetCost { get; set; }
+        public virtual string TicketTerm { get; set; }
+        public int? SyncInterval { get; set; }
         public virtual string InvoiceStralforsActionId { get; set; }
         public virtual bool? EnableTimeStamp { get; set; }
         public virtual bool? OrderCopyFixedPriceLine { get; set; }
+        public virtual bool? ShowUserExpertise { get; set; }
+        public virtual bool? UseYourReferenceInOrderReferenceEhf { get; set; }
+        public virtual bool? UseSchedulerCalendarByDefault { get; set; }
+        public virtual bool? ShowCurrencyAutoManualUpdate { get; set; }
+        public virtual bool? CurrencyAutoUpdate { get; set; }
+        public virtual bool? CurrencyDoNotRound { get; set; }
+        public virtual bool? IncludeDiscountInStralfors { get; set; }
+        public virtual bool? HideDescriptionInEHF { get; set; }
+        public virtual bool? SetWarehouseOrderStatusToDraftOnCreatingFromSaleOrder { get; set; }
+        public virtual bool? ShowSendSMSToAllPhoneField { get; set; }
     }
 
     /// <summary>
@@ -1810,6 +1851,23 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Id { get; set; }
         public virtual string KeyName { get; set; }
         public virtual string Value { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the CustomerBoligmappaProperty table.
+    /// </summary>
+    [Table("CustomerBoligmappaProperty", Schema = "dbo")]
+    public partial class CustomerBoligmappaProperty
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public int Id { get; set; }
+
+        public int CustomerId { get; set; }
+
+        public string BoligmappaNumber { get; set; }
+
+        public DateTime CreatedAt { get; set; }
     }
 
     /// <summary>
@@ -1861,6 +1919,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? CreatedAt { get; set; }
 
         public virtual bool? DontDoRoundingInInvoice { get; set; }
+        public virtual DateTime? NorgesBankLastUpdatedDate { get; set; }
     }
 
     /// <summary>
@@ -2496,7 +2555,22 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? UserEditedCostPrice { get; set; }
         public virtual bool UserEditedSalePrice { get; set; }
         public virtual bool? NotifiedUserForPicking { get; set; }
+        public virtual int? EquipmentIdForPO { get; set; }
+        public virtual int? DepartmentIdForPO { get; set; }
 
+    }
+
+    /// <summary>
+    /// A class which represents the OrderOverviewIntegrationReference table.
+    /// </summary>
+    [Table("OrderOverviewIntegrationReference", Schema = "dbo")]
+    public partial class OrderOverviewIntegrationReference
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int OrderOverviewId { get; set; }
+        public virtual string PowerOfficeId { get; set; }
     }
 
     /// <summary>
@@ -2904,6 +2978,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string DeliveryTerm { get; set; }
         public virtual int? CustomerContactId { get; set; }
         public virtual string OtherRef { get; set; }
+        public virtual decimal? Vat { get; set; }
+        public virtual int? DeliveryTermId { get; set; }
     }
 
     /// <summary>
@@ -2982,6 +3058,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Email_For_Inspection_And_Checklist { get; set; }
         public virtual bool? Show_Last_Inspection_Report_On_QrDetailPage { get; set; }
         public virtual bool? Show_All_Files_To_CustomerPortal { get; set; }
+        public virtual string EmailBounceNotificationType { get; set; }
+        public virtual string EmailBounceDefaultReceivers { get; set; }
     }
 
     /// <summary>
@@ -3061,6 +3139,10 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? ServiceContractId { get; set; }
         public virtual int? DepartmentId { get; set; }
         public virtual int? FieldOfExpertiseId { get; set; }
+        public virtual int? TicketId { get; set; }
+        public virtual string CustomerEmail { get; set; }
+        public virtual string CustomerPhone { get; set; }
+        public virtual string CustomerPhone_Dialcode { get; set; }
     }
 
     /// <summary>
@@ -3143,6 +3225,9 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Id { get; set; }
         // public virtual string ClientId { get; set; }
         // public virtual string ClientSecret { get; set; }
+        public virtual string IDToken { get; set; }
+        public virtual string Username { get; set; }
+        public virtual string Password { get; set; }
         public virtual string AccessToken { get; set; }
         public virtual string RefreshToken { get; set; }
         public virtual DateTime? ExpiresIn { get; set; }
@@ -3248,6 +3333,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? ModifiedBy { get; set; }
         public virtual DateTime? ModifiedOn { get; set; }
         public virtual string SupplierArticleNumber { get; set; }
+        public virtual int? OrderIndex { get; set; }
     }
 
     /// <summary>
@@ -3405,6 +3491,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual decimal? AmountInCurrency { get; set; }
         public virtual string CurrencyCode { get; set; }
         public virtual int? FieldOfExpertiseId { get; set; }
+        public virtual string VoucherType { get; set; }
+        public virtual string RelatedOrders { get; set; }
     }
 
     /// <summary>
@@ -4041,6 +4129,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string NotifyTo { get; set; }
         public virtual string ExpertiseExpiredReminderJobId { get; set; }
         public virtual int? ProgressId { get; set; }
+        public virtual int? SubtypeId { get; set; }
+        public virtual string IssuedBy { get; set; }
     }
 
     /// <summary>
@@ -4967,6 +5057,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string VismaBusinessOrg7Id { get; set; }
         public virtual string IntegrationErrorMessage { get; set; }
         public virtual string DigiQuipId { get; set; }
+        public virtual string ExtEquipId { get; set; }
         public virtual string QrCodeSource { get; set; }
         public virtual bool? SyncToPO { get; set; }
         public virtual string PowerOfficeProjectId { get; set; }
@@ -5404,6 +5495,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? ShowInMainMenu { get; set; }
         public virtual bool? ShowInsideHseSubMenu { get; set; }
         public virtual int? WebMenu_Order_No { get; set; }
+        public virtual bool? ShowAsIframe { get; set; }
     }
 
     /// <summary>
@@ -5729,6 +5821,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? AddToFixedPriceRow { get; set; }
         public virtual int? FieldOfExpertiseId { get; set; }
         public virtual bool? StoppedBySystem { get; set; }
+        public virtual int? PackageId { get; set; }
 
     }
 
@@ -5957,6 +6050,21 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Id { get; set; }
         public virtual bool IsActive { get; set; }
         public virtual string Name { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the HourIntegrationReference table.
+    /// </summary>
+    [Table("HourIntegrationReference", Schema = "dbo")]
+    public partial class HourIntegrationReference
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int HourId { get; set; }
+        public virtual string PowerOfficeId { get; set; }
+        public virtual DateTime? CreatedOn { get; set; }
+        public virtual DateTime? UpdatedOn { get; set; }
     }
 
     /// <summary>
@@ -6253,6 +6361,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? SyncEquipmentAsProject { get; set; }
         public virtual bool? SyncMultipleEquipments { get; set; }
         public virtual bool? SyncEQDimOnCreation { get; set; }
+        public virtual bool? SyncHours { get; set; }
     }
 
     /// <summary>
@@ -6268,6 +6377,20 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Month { get; set; }
         public virtual bool For_All { get; set; }
         public virtual int? User_Id { get; set; }
+        public virtual DateTime? UntilDate { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the MonthLock table.
+    /// </summary>
+    [Table("DayLock", Schema = "dbo")]
+    public partial class DayLock
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual DateTime? Date { get; set; }
+        public virtual bool? IsLock { get; set; }
     }
 
     /// <summary>
@@ -6467,10 +6590,17 @@ namespace Avalia.Urdal.DAL.Models
         public virtual long? ShopifyId { get; set; }
         public virtual string ShopifyOrderName { get; set; }
         public virtual string ShopifyShippingMethod { get; set; } // "Shop location", "Standard", "Bring", "PostNord"
+        public virtual string OrderEarningAndDiscountAndSaleTypeFrom { get; set; }
         public virtual int? OrderBudgetType { get; set; }
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Progress { get; set; }
         public virtual int? UnInvoicedRowsCount { get; set; }
+        public virtual int? RestCreatedFrom { get; set; }
+        public virtual int? TicketId { get; set; }
+        public virtual bool? CustomerWantServiceContract { get; set; }
+        public virtual int? ServiceContractMonth { get; set; }
+        public virtual int? PriceFromByCustomerId { get; set; }
+        public virtual string CustomComment { get; set; }
     }
 
     /// <summary>
@@ -6562,6 +6692,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? SaleAccountVoucherTypeForCreditNote { get; set; }
         public virtual int? RoundingValueVoucherType { get; set; }
         public virtual string RoundingValueAccountCode { get; set; }
+        public virtual bool? CreateOrdersInsteadOfInvoices { get; set; }
+        public virtual int? StatusToSyncFinancialData { get; set; }
     }
 
     /// <summary>
@@ -6800,6 +6932,10 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? ProjectStatusId { get; set; }
         public virtual bool? SetWhenPartiallyPicked { get; set; }
         public virtual bool? IsLocked { get; set; }
+        public virtual bool? IsCancelled { get; set; }
+        public virtual bool? IsRemovedFromOrderList { get; set; }
+        public virtual bool? SetStatusOnAccept { get; set; }
+        public virtual bool? SetStatusOnDecline { get; set; }
     }
 
     /// <summary>
@@ -7208,8 +7344,10 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string OrderLineDescription { get; set; }
         public virtual string ShopifyDescription { get; set; }
         public virtual bool? IsActiveOnShopify { get; set; }
+        public virtual bool? IsNonStockableItem { get; set; }
         public virtual bool? IsNegativeStockNotAllowed { get; set; }
         public virtual string ProductVariantName { get; set; }
+        public virtual bool? IsForRent { get; set; }
     }
 
     /// <summary>
@@ -7731,6 +7869,9 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? MailSent { get; set; }
         public virtual string Smtp2GoMessage { get; set; }
         public virtual DateTime? MailStatusUpdatedAt { get; set; }
+        public virtual bool? IsSentWith365 { get; set; }
+        public virtual string OutlookConversationId { get; set; }
+        public virtual int? CustomerId { get; set; }
     }
 
     /// <summary>
@@ -7748,6 +7889,25 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Content { get; set; }
         public virtual int? MailSentId { get; set; }
         public virtual int? NoteId { get; set; }
+        public virtual DateTime? CreatedOn { get; set; }
+        public virtual int? CreatedBy { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the Lead table.
+    /// </summary>
+    [Table("ProductHistory", Schema = "dbo")]
+    public partial class ProductHistory
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int ProductId { get; set; }
+        public virtual string Comments { get; set; }
+        // public virtual string Type { get; set; }
+        public virtual string WayOfUpdate { get; set; }
+        public virtual string Content { get; set; }
+        public virtual int? MailSentId { get; set; }
         public virtual DateTime? CreatedOn { get; set; }
         public virtual int? CreatedBy { get; set; }
     }
@@ -8071,6 +8231,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string AzurePath { get; set; }
         public virtual bool? ShowInCustomerPortal { get; set; }
         public virtual bool? ShowInPublic { get; set; }
+        public virtual DateTime? ShowInCustomerPortalUpdatedAt { get; set; }
+        public virtual DateTime? ShowInPublicUpdatedAt { get; set; }
     }
 
     /// <summary>
@@ -8164,6 +8326,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string DecOptDontWantOfferNewEqText { get; set; }
         public virtual string DecOptMovedAddrText { get; set; }
         public virtual string DecOptOtherText { get; set; }
+        public virtual string WebpageDescription { get; set; }
     }
 
     /// <summary>
@@ -8783,6 +8946,9 @@ namespace Avalia.Urdal.DAL.Models
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? OriginalPrice { get; set; }
         public virtual bool? Addon { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? Qty { get; set; }
     }
 
     /// <summary>
@@ -9200,6 +9366,9 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int OrderNumber { get; set; }
         public virtual string Tripletex_Project_Id { get; set; }
         public virtual string Tripletex_Project_Url { get; set; }
+        public int? Duett_Order_Id { get; set; }
+        public string Duett_Order_Reference { get; set; }
+        public string Duett_Status { get; set; }
         public virtual DateTime? CreatedAt { get; set; }
         public virtual DateTime? UpdatedAt { get; set; }
     }
@@ -9269,6 +9438,502 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the Ticket table.
+    /// </summary>
+    [Table("Ticket", Schema = "dbo")]
+    public class Ticket
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public int Id { get; set; }
+        public int? Number { get; set; }
+        public string MailId { get; set; }
+        public string Subject { get; set; }
+        public string MailBoxEmail { get; set; }
+        public int? MailboxId { get; set; }
+        public int? AssignedTo { get; set; }
+        public int? AssignedTo_Group { get; set; }
+        public int? Customer_Id { get; set; }
+        public int? Status { get; set; }
+        public int Priority { get; set; }
+        public int? Category_Id { get; set; }
+        public string Tags { get; set; }
+        public int? CreatedBy { get; set; }
+        public int? ModifiedBy { get; set; }
+        public bool? HasUnread { get; set; }
+        public bool? LastMailFromCustomer { get; set; }
+        public bool? Is_Task { get; set; }
+        public string BodyPreview { get; set; }
+        public string FromEmail { get; set; }
+        public bool HasAttachments { get; set; }
+        public string MailBody { get; set; }
+        public string OutlookConversationId { get; set; }
+        public string UniqueOutlookConversationId { get; set; }
+        public string ToEmail { get; set; }
+        public DateTime? LastRepliedOn { get; set; }
+        public DateTime? StatusLastChangedAt { get; set; }
+        public DateTime? StatusLastChangedNotifiedAt { get; set; }
+        public bool FromSupportForm { get; set; }
+        public string CustomFieldsData { get; set; }
+        public string LastReceviedMailId { get; set; }
+        public string ModuleRelations { get; set; }
+        public DateTime? Created_At { get; set; }
+        public DateTime? Modified_At { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the TicketStatus table.
+    /// </summary>
+    [Table("TicketStatus", Schema = "dbo")]
+    public class TicketStatus
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public int Id { get; set; }
+        public string Name { get; set; }
+        public int? Position { get; set; }
+        public bool IsActive { get; set; }
+        public string Color { get; set; }
+        public bool? IsDefault { get; set; }
+        public bool? IsOpen { get; set; }
+        public bool? CanClose { get; set; }
+        public bool CanReopen { get; set; }
+        public bool? CanReopenAllState { get; set; }
+        public bool Send_Auto_Reply { get; set; }
+        public string Auto_Reply { get; set; }
+        public int? DaysToNotifyStatusNotChanged { get; set; }
+        public string AutoReplySubject { get; set; }
+        public DateTime? Created_At { get; set; }
+        public DateTime? Modified_At { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the TicketPriority table.
+    /// </summary>
+    [Table("TicketPriority", Schema = "dbo")]
+    public class TicketPriority
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public int Id { get; set; }
+        public string Name { get; set; }
+        public int? Position { get; set; }
+        public bool IsActive { get; set; }
+        public string Color { get; set; }
+        public bool? IsDefault { get; set; }
+        public DateTime? Created_At { get; set; }
+        public DateTime? Modified_At { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the TicketCategory table.
+    /// </summary>
+    [Table("TicketCategory", Schema = "dbo")]
+    public class TicketCategory
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public int Id { get; set; }
+        public string Name { get; set; }
+        public int? Position { get; set; }
+        public bool IsActive { get; set; }
+        public bool? IsDefault { get; set; }
+        public DateTime? Created_At { get; set; }
+        public DateTime? Modified_At { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the TicketComment table.
+    /// </summary>
+    [Table("TicketComment", Schema = "dbo")]
+    public class TicketComment
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public int Id { get; set; }
+        public int Updated_By { get; set; }
+        public int Ticket_Id { get; set; }
+        public string Comment { get; set; }
+        public bool Readonly { get; set; }
+        public DateTime? Created_At { get; set; }
+        public DateTime? Modified_At { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the TicketNote table.
+    /// </summary>
+    [Table("TicketNote", Schema = "dbo")]
+    public class TicketNote
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public int Id { get; set; }
+        public int Ticket_Id { get; set; }
+        public int User_Id { get; set; }
+        public string Note { get; set; }
+        public DateTime? Created_At { get; set; }
+        public DateTime? Modified_At { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the TicketHistory table.
+    /// </summary>
+    [Table("TicketHistory", Schema = "dbo")]
+    public class TicketHistory
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public int Id { get; set; }
+        public int TicketId { get; set; }
+        public string Histories { get; set; } // JSON array of TicketHistoryInfo
+        public DateTime? Created_At { get; set; }
+        public DateTime? Modified_At { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the TicketCustomField table.
+    /// </summary>
+    [Table("TicketCustomField", Schema = "dbo")]
+    public class TicketCustomField
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public int Id { get; set; }
+        public int? Tab_Order { get; set; }
+        public string Name { get; set; }
+        public string Label { get; set; }
+        public int Type { get; set; }
+        public string Placeholder { get; set; }
+        public bool IsActive { get; set; }
+        public bool Is_Internal { get; set; }
+        public string Validation { get; set; }
+        public string Default_Value { get; set; }
+        public int? Columns { get; set; }
+        public string ModuleId { get; set; }
+        public int? Created_By { get; set; }
+        public int? Modified_By { get; set; }
+        public DateTime? Created_At { get; set; }
+        public DateTime? Modified_At { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the TicketSupportForm table.
+    /// </summary>
+    [Table("TicketSupportForm", Schema = "dbo")]
+    public class TicketSupportForm
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public int Id { get; set; }
+        public string Name { get; set; }
+        public bool IsActive { get; set; }
+        public string IsPublished { get; set; }
+        public string CustomSuccessMessage { get; set; }
+        public string MailBoxId { get; set; }
+        public string Created_By { get; set; }
+        public string Modified_By { get; set; }
+        public string Created_UserName { get; set; }
+        public string Modified_UserName { get; set; }
+        public bool IsIamRobotEnabled { get; set; }
+        public DateTime? Created_At { get; set; }
+        public DateTime? Modified_At { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the TicketSupportFormField table.
+    /// </summary>
+    [Table("TicketSupportFormField", Schema = "dbo")]
+    public class TicketSupportFormField
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public int Id { get; set; }
+        public int TicketSupportFormId { get; set; }
+        public int? Tab_Order { get; set; }
+        public string Name { get; set; }
+        public string Label { get; set; }
+        public int Type { get; set; }
+        public string Placeholder { get; set; }
+        public bool IsActive { get; set; }
+        public bool Is_Internal { get; set; }
+        public string Validation { get; set; }
+        public string Default_Value { get; set; }
+        public int? Columns { get; set; }
+        public string Created_By { get; set; }
+        public string Modified_By { get; set; }
+        public string MappedFieldId { get; set; }
+        public DateTime? Created_At { get; set; }
+        public DateTime? Modified_At { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the TicketReminder table.
+    /// </summary>
+    [Table("TicketReminder", Schema = "dbo")]
+    public class TicketReminder
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public int Id { get; set; }
+        public string Created_By { get; set; }
+        public int Ticket_Id { get; set; }
+        public string Subject { get; set; }
+        public string Body { get; set; }
+        public DateTime? RemindAt { get; set; }
+        public string NotifyTo { get; set; } // JSON array of emails/user ids
+        public string HangfireJobId { get; set; }
+        public DateTime? Created_At { get; set; }
+        public DateTime? Modified_At { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the TicketAutoAssignStatusSetting table.
+    /// </summary>
+    [Table("TicketAutoAssignStatusSetting", Schema = "dbo")]
+    public class TicketAutoAssignStatusSetting
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public int Id { get; set; }
+        public string EmailAddress { get; set; }
+        public bool IsDomain { get; set; }
+        public int? StatusId { get; set; }
+        public string MustBeFromOrTo { get; set; }
+        public DateTime? Created_At { get; set; }
+        public DateTime? Modified_At { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the TicketAutoAssignUserSetting table.
+    /// </summary>
+    [Table("TicketAutoAssignUserSetting", Schema = "dbo")]
+    public class TicketAutoAssignUserSetting
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public int Id { get; set; }
+        public string EmailAddress { get; set; }
+        public bool IsDomain { get; set; }
+        public int? UserId { get; set; }
+        public int? GroupId { get; set; }
+        public string MustBeFromOrTo { get; set; }
+        public DateTime? Created_At { get; set; }
+        public DateTime? Modified_At { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the TicketCall table.
+    /// </summary>
+    [Table("TicketCall", Schema = "dbo")]
+    public class TicketCall
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public int Id { get; set; }
+        public string ModuleId { get; set; }
+        public string RecordId { get; set; }
+        public string Type { get; set; }
+        public string OutgoingStatus { get; set; }
+        public DateTime? StartTime { get; set; }
+        public string Duration { get; set; }
+        public string Owner { get; set; }
+        public string Subject { get; set; }
+        public string Description { get; set; }
+        public string TicketId { get; set; }
+        public string Created_By { get; set; }
+        public string Modified_By { get; set; }
+        public DateTime? Created_At { get; set; }
+        public DateTime? Modified_At { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the TicketConfiguration table.
+    /// </summary>
+    [Table("TicketConfiguration", Schema = "dbo")]
+    public class TicketConfiguration
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public int Id { get; set; }
+        public string TypeOfAuth { get; set; }
+        public string SubscriptionId { get; set; }
+        public string AccessToken { get; set; }
+        public string RefreshToken { get; set; }
+        public string UserName { get; set; }
+        public string Name { get; set; }
+        public string UserId { get; set; }
+        public bool DoSync { get; set; }
+        public string Accessible_To_Groups { get; set; } // JSON array of group ids
+        public bool DontSendAutoReply { get; set; }
+        public bool DontSendNotification { get; set; }
+        public DateTime? AccessTokenExpiresAt { get; set; }
+        public DateTime? RefreshTokenValidFrom { get; set; }
+        public DateTime? GraphWebHookRenewAt { get; set; }
+        public DateTime? Created_At { get; set; }
+        public DateTime? Modified_At { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the OutlookObjectReference table.
+    /// </summary>
+    [Table("OutlookObjectReference", Schema = "dbo")]
+    public class OutlookObjectReference
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public int Id { get; set; }
+        public string ModuleId { get; set; }
+        public string RecordId { get; set; }
+        public string OutlookId { get; set; }
+        public string Created_By { get; set; }
+        public string Modified_By { get; set; }
+        public DateTime? Created_At { get; set; }
+        public DateTime? Modified_At { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the MailConfiguration table.
+    /// </summary>
+    [Table("MailConfiguration", Schema = "dbo")]
+    public class MailConfiguration
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public int Id { get; set; }
+        public string Name { get; set; }
+        public string Host { get; set; }
+        public int Port { get; set; }
+        public bool UseSsl { get; set; }
+        public string UserName { get; set; }
+        public string Password { get; set; }
+        public bool DoSync { get; set; }
+        public DateTime? SyncFrom { get; set; }
+        public DateTime? LastSynced { get; set; }
+        public string Signature { get; set; }
+        public string Accessible_To_Groups { get; set; }
+        public bool DontSendAutoReply { get; set; }
+        public string TypeOfAuth { get; set; }
+        public bool DontSendNotification { get; set; }
+        public string SubscriptionId { get; set; }
+        public string AccessToken { get; set; }
+        public string RefreshToken { get; set; }
+        public string UserId { get; set; }
+        public DateTime? AccessTokenExpiresAt { get; set; }
+        public DateTime? RefreshTokenValidFrom { get; set; }
+        public DateTime? GraphWebHookRenewAt { get; set; }
+        public bool ForceRenewWebHook_2 { get; set; }
+        public bool IsDefault { get; set; }
+        public DateTime? Created_At { get; set; }
+        public DateTime? Modified_At { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the MailAttachment table.
+    /// </summary>
+    [Table("MailAttachment", Schema = "dbo")]
+    public class MailAttachment
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public int Id { get; set; }
+        public string MailId { get; set; }
+        public string FilePath { get; set; }
+        public string OriginalFileName { get; set; }
+        public string Extension { get; set; }
+        public string SharePointId { get; set; }
+        public string SharePointUrl { get; set; }
+        public string AzureSharePath { get; set; }
+        public DateTime? Created_At { get; set; }
+        public DateTime? Modified_At { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the MergedMail table.
+    /// </summary>
+    [Table("MergedMail", Schema = "dbo")]
+    public class MergedMail
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public int Id { get; set; }
+        public string MailId { get; set; }
+        public string MergedMails { get; set; }
+        public DateTime? Created_At { get; set; }
+        public DateTime? Modified_At { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the Mail table.
+    /// </summary>
+    [Table("Mail", Schema = "dbo")]
+    public class Mail
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public int Id { get; set; }
+        public string MailId { get; set; }
+        public string Subject { get; set; }
+        public string MailFrom { get; set; }
+        public string MailTo { get; set; }
+        public string MailCc { get; set; }
+        public string MailBcc { get; set; }
+        public string Body { get; set; }
+        public DateTime? DateTime { get; set; }
+        public string MailReferences { get; set; }
+        public string FirstReferenceMailId { get; set; }
+        public int? MailboxId { get; set; }
+        public string UniqueId { get; set; }
+        public DateTime? Created_At { get; set; }
+        public DateTime? Modified_At { get; set; }
+        public bool Deleted { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the RestrictedMail table.
+    /// </summary>
+    [Table("RestrictedMail", Schema = "dbo")]
+    public class RestrictedMail
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public int Id { get; set; }
+        public string Mail_Address { get; set; }
+        public bool? Check_For_Domain { get; set; }
+        public DateTime? Created_At { get; set; }
+        public DateTime? Modified_At { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the NotificationMail table.
+    /// </summary>
+    [Table("NotificationMail", Schema = "dbo")]
+    public class NotificationMail
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public int Id { get; set; }
+        public string MailId { get; set; }
+        public DateTime? DateTime { get; set; }
+        public DateTime? Created_At { get; set; }
+        public DateTime? Modified_At { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the EmailAccount table.
+    /// </summary>
+    [Table("EmailAccount", Schema = "dbo")]
+    public class EmailAccount
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public int Id { get; set; }
+        public string Name { get; set; }
+        public string EmailAddress { get; set; }
+        public DateTime? Created_At { get; set; }
+        public DateTime? Modified_At { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the SystemCertificate table.
     /// </summary>
     [Table("EquipmentServiceContract", Schema = "dbo")]
@@ -9329,5 +9994,264 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? DateTimeStart { get; set; }
         public virtual DateTime? DateTimeEnd { get; set; }
         public virtual int? Status { get; set; }
+    }
+
+     /// <summary>
+    /// A class which represents the RentalInvoiceIssue table.
+    /// </summary>
+    [Table("RentalInvoiceIssue", Schema = "dbo")]
+    public partial class RentalInvoiceIssue
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int OrderId { get; set; }
+        public virtual int ForUserId { get; set; }
+        public virtual bool IsReadByUser { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the ExpertiseSubtype table.
+    /// </summary>
+    [Table("ExpertiseSubtype", Schema = "dbo")]
+    public partial class ExpertiseSubtype
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual bool? IsActive { get; set; }
+        public virtual bool? IsDefault { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the ProductPaginationView table.
+    /// </summary>
+    [Table("ProductPaginationView", Schema = "dbo")]
+    public partial class ProductPaginationView
+    {
+        [Key]
+        public virtual int ProductId { get; set; }
+        public virtual string Number { get; set; }
+        public virtual string Name { get; set; }
+        public virtual string ShortName { get; set; }
+        public virtual string Description { get; set; }
+        public virtual string Type { get; set; }
+        public virtual int? Group_Id { get; set; }
+        public virtual int? UnitId { get; set; }
+        public virtual bool? IsActive { get; set; }
+        public virtual bool? StockItem { get; set; }
+        public virtual bool? InventoryItem { get; set; }
+        public virtual bool? CertificateRequired { get; set; }
+        public virtual string HS { get; set; }
+        public virtual string COO { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? CostPrice { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? GrosMargin { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? SalesPrice { get; set; }
+
+        public virtual DateTime? PriceValidFrom { get; set; }
+        public virtual int? VATId { get; set; }
+        public virtual int? SalesAccountId { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? Available { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? MinStock { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? OrderQty { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? Length { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? Width { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? Thickness { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? Weight { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? Radius { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? Area { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? MinLength { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? MinWidth { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? MinThickness { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? MaxLength { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? MaxWidth { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? MaxThickness { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? SalesPriceIncVat { get; set; }
+
+        public virtual bool? IsPackage { get; set; }
+        public virtual string Image { get; set; }
+        public virtual string SharePoint_Link { get; set; }
+        public virtual string SharePoint_Id { get; set; }
+        public virtual bool? BatchRequired { get; set; }
+        public virtual string Barcode { get; set; }
+        
+        // Related entity names for faster lookups
+        public virtual string ProductGroupName { get; set; }
+        public virtual string ProductGroupNumber { get; set; }
+        public virtual string SaleUnitName { get; set; }
+        public virtual string AlternativeProductNumber_1 { get; set; }
+        public virtual string AlternativeProductNumber_2 { get; set; }
+        public virtual string SupplierName { get; set; }
+        public virtual string SupplierArticleNumber { get; set; }
+        public virtual string SupplierArticleName { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? SupplierPrice { get; set; }
+
+        public virtual int? ProductSupplierId { get; set; }
+        public virtual string SalesAccountNumber { get; set; }
+        public virtual string SalesAccountName { get; set; }
+        public virtual int? CostAccountId { get; set; }
+        public virtual string CostAccountNumber { get; set; }
+        public virtual string CostAccountName { get; set; }
+        public virtual int? IsFavorite { get; set; }
+        
+        // Metadata
+        public virtual DateTime? CreatedAt { get; set; }
+        public virtual DateTime UpdatedAt { get; set; }
+    }
+
+    [Table("InvoiceTurnoverSummary", Schema = "dbo")]
+    public class InvoiceTurnoverSummary
+    {
+        [Key]
+        public int Id { get; set; }
+
+        [Required]
+        public int InvoiceId { get; set; }
+
+        public int? InvoiceNumber { get; set; }
+
+        public int? CustomerId { get; set; }
+
+        [MaxLength(255)]
+        public string CustomerName { get; set; }
+
+        public int? CustomerGroupId { get; set; }
+
+        [MaxLength(255)]
+        public string CustomerGroupName { get; set; }
+
+        public int? CustomerIndustryId { get; set; }
+
+        [MaxLength(255)]
+        public string CustomerIndustryName { get; set; }
+
+        public DateTime? InvoiceDate { get; set; }
+
+        public int? InvoiceYear { get; set; }
+
+        public int? InvoiceMonth { get; set; }
+
+        [MaxLength(10)]
+        public string Currency { get; set; }
+
+        [Column(TypeName = "decimal(18,6)")]
+        public decimal? CurrencyRate { get; set; }
+
+        [Column(TypeName = "decimal(18,2)")]
+        public decimal? SumExVat { get; set; }
+
+        [Column(TypeName = "decimal(18,2)")]
+        public decimal? SumExVatNOK { get; set; }
+
+        [Column(TypeName = "decimal(18,2)")]
+        public decimal? Vat { get; set; }
+
+        [Column(TypeName = "decimal(18,2)")]
+        public decimal? VatRef { get; set; }
+
+        [Column(TypeName = "decimal(18,2)")]
+        public decimal? TotalNOK { get; set; }
+
+        [Column(TypeName = "decimal(18,2)")]
+        public decimal? RoundDown { get; set; }
+
+        public int? InvoiceType { get; set; }
+
+        [Column(TypeName = "decimal(18,2)")]
+        public decimal? DG { get; set; }
+
+        [Column(TypeName = "decimal(18,2)")]
+        public decimal? TotalCostNOK { get; set; }
+
+        [Column(TypeName = "decimal(18,2)")]
+        public decimal? TotalDBNOK { get; set; }
+
+        [Column(TypeName = "decimal(18,2)")]
+        public decimal? TotalDB { get; set; }
+
+        [MaxLength(50)]
+        public string InvoiceStatus { get; set; }
+
+        [Required]
+        public bool IsCompleted { get; set; } = false;
+
+        [Required]
+        public DateTime CreatedAt { get; set; } = DateTime.Now;
+
+        [Required]
+        public DateTime UpdatedAt { get; set; } = DateTime.Now;
+
+        // Navigation properties
+        [ForeignKey("InvoiceId")]
+        public virtual Invoice Invoice { get; set; }
+
+        [ForeignKey("CustomerId")]
+        public virtual Customer Customer { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the BookingSettings table.
+    /// </summary>
+    [Table("BookingSettings", Schema = "dbo")]
+    public partial class BookingSetting
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string WebpageDescription { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the CalendarSettings table.
+    /// </summary>
+    [Table("CalendarSettings", Schema = "dbo")]
+    public partial class CalendarSettings
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string MainWorkHourStart { get; set; }
+        public virtual string MainWorkHourEnd { get; set; }
     }
 }
