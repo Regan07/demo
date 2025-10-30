@@ -144,9 +144,8 @@ namespace Avalia.Urdal.API.Controllers
                             var existingRelation = existingRelations.FirstOrDefault(x => x.ChildEquipmentId == list[i].ChildEquipmentId && x.Id != list[i].Id);
                             if (existingRelation != null)
                             {
-                                return BadRequest(new { 
-                                    message = $"Child equipment {list[i].ChildEquipmentId} is already associated with another parent equipment (ID: {existingRelation.EquipmentId}). A child can only have one parent." 
-                                });
+                                // If already associated, disassociate by setting to 0 (do not throw or return error)
+                                list[i].ChildEquipmentId = 0;
                             }
                         }
                         
