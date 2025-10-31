@@ -13,6 +13,12 @@ namespace Avalia.Urdal.BLL.Models
         public ProductSupplier supplier { get; set; }
     }
 
+    public class UpdateProductMainSupplierResultModel
+    {
+        public bool IsPriceUpdateHistoryAdded { get; set; }
+        public ProductSupplier ProductSupplier { get; set; }
+    }
+
     public class ProductWithWorkflowWIN : Product
     {
         public bool ProductWorkflow_Is_Generate_Win { get; set; }
