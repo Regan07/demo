@@ -117,11 +117,38 @@ namespace Avalia.Urdal.API.Controllers
             var result = new List<RelatedEquipmentParts>();
             if (list != null)
             {
+                // Get all child equipment IDs from the list that need validation
+                var childEquipmentIds = list.Where(x => x.ChildEquipmentId != 0 && x.ChildEquipmentId != null)
+                                            .Select(x => x.ChildEquipmentId.Value)
+                                            .Distinct()
+                                            .ToList();
+
+                // Fetch all existing relations for these child equipment IDs in one query
+                IEnumerable<RelatedEquipmentParts> existingRelations = new List<RelatedEquipmentParts>();
+
+
+                if (childEquipmentIds.Any()) 
+                {
+                    existingRelations = await _commonManipulations.GetMultiple(x => childEquipmentIds.Contains(x.ChildEquipmentId.Value));
+                }
+                    
                 for (int i = 0; i < list.Count; i++)
                 {
                     if (list[i].EquipmentId != 0 || list[i].RelatedEquipmentTypeId != 0)
                     {
                         list[i].EquipmentId = id;
+                        
+                        // Validate that ChildEquipmentId is only associated with one parent
+                        if (list[i].ChildEquipmentId != 0 && list[i].ChildEquipmentId != null)
+                        {
+                            var existingRelation = existingRelations.FirstOrDefault(x => x.ChildEquipmentId == list[i].ChildEquipmentId && x.Id != list[i].Id);
+                            if (existingRelation != null)
+                            {
+                                // If already associated, disassociate by setting to 0 (do not throw or return error)
+                                list[i].ChildEquipmentId = 0;
+                            }
+                        }
+                        
                         var obj = new RelatedEquipmentParts();
                         if (list[i].Id != 0)
                         {
