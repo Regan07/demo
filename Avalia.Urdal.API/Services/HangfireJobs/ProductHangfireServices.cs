@@ -25,7 +25,6 @@ using Avalia.Urdal.API.Services.Integration.Shopify.Interfaces;
 using Avalia.Urdal.API.Services.Integration.Shopify;
 using Microsoft.AspNetCore.Hosting;
 using Avalia.Urdal.Cache.Interfaces;
-using Microsoft.SqlServer.Management.Smo;
 
 namespace Avalia.Urdal.API.Services.HangfireJobs
 {
@@ -2395,10 +2394,13 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 {
                     existingObj = new ProductSupplier();
                 }
-                var productSupplier = await saveWithMainSupplierForProduct(
+                var productSupplierSavedResult = await saveWithMainSupplierForProduct(
                     _productRepository, _grossMarginRepository, _productSupplierRepository, productPriceHistoryServices, shopifyPriceSyncServices, tenant, userId,
                     existingProductSuppliers.ToList(), supplier, existingObj, currencyHistories.ToList(), true, DateTime.Now, canAddPriceHistory: true, 
                     replaceMainSupplierWithNewAndDeactivateExisting: false, fromProductExcel: false, dontTriggerBackgroundActions: false);
+                
+                var productSupplier = productSupplierSavedResult.ProductSupplier;
+                var isPriceUpdateHistoryAdded = productSupplierSavedResult.IsPriceUpdateHistoryAdded;
 
                 if (productSupplier.IsMain)
                 {
