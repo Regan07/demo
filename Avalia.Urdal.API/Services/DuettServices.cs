@@ -5,6 +5,7 @@ using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Dapper;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
@@ -45,6 +46,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Project> _projectRepository;
         private readonly IDBRepository<OrderOverview> _orderOverviewRepository;
         private readonly ICurrencyServices _currencyServices;
+        private readonly IConfiguration _configuration;
 
         private readonly string _duettApiVersion = "v2";
         private readonly string _duettApiUrl = "https://api.duett.no/";
@@ -74,7 +76,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Department> departmentRepository,
             IDBRepository<Project> projectRepository,
             IDBRepository<OrderOverview> orderOverviewRepository,
-            ICurrencyServices currencyServices
+            ICurrencyServices currencyServices,
+            IConfiguration configuration
             )
         {
             _duettConfiguration = duettConfiguration;
@@ -102,6 +105,7 @@ namespace Avalia.Urdal.API.Services
             _projectRepository = projectRepository;
             _orderOverviewRepository = orderOverviewRepository;
             _currencyServices = currencyServices;
+            _configuration = configuration;
         }
 
         public async Task<DuettCustomerModel> SyncCustomer(Customer customer)
@@ -222,7 +226,7 @@ namespace Avalia.Urdal.API.Services
             if (integrationRef == null || integrationRef.Duett_Order_Id == null || integrationRef.Duett_Order_Id == 0)
             {
                 // Create new order in Duett
-                postModel = await MapDuettOrder(new DuettOrderModel(), order, financialUpdate || isFinancialUpdate);
+                postModel = await MapDuettOrder(new DuettOrderModel(), order, financialUpdate || isFinancialUpdate, duettConfiguration);
                 response = await MakeAPIRequest("POST", url, postModel);
             }
             else
@@ -231,7 +235,7 @@ namespace Avalia.Urdal.API.Services
                 url = $"{url}/{integrationRef.Duett_Order_Id}";
                 var existingOrderStr = await MakeAPIRequest("GET", url, null);
                 postModel = JsonConvert.DeserializeObject<DuettOrderModel>(existingOrderStr) ?? new DuettOrderModel();
-                postModel = await MapDuettOrder(postModel, order, financialUpdate || isFinancialUpdate);
+                postModel = await MapDuettOrder(postModel, order, financialUpdate || isFinancialUpdate, duettConfiguration);
                 response = await MakeAPIRequest("PUT", url, postModel);
             }
 
@@ -279,7 +283,7 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        private async Task<DuettOrderModel> MapDuettOrder(DuettOrderModel duettOrder, Order order, bool isFinancialUpdate)
+        private async Task<DuettOrderModel> MapDuettOrder(DuettOrderModel duettOrder, Order order, bool isFinancialUpdate, DuettConfiguration duettConfiguration)
         {
             // Required fields
             duettOrder.orderDate = order.StartDate ?? DateTime.Now;
@@ -305,14 +309,13 @@ namespace Avalia.Urdal.API.Services
             duettOrder.dueDate = order.EndDate;
             duettOrder.invoiceNote = order.Description;
 
-            // Status based on workflow
-            if (isFinancialUpdate)
+            // Status based on configuration or workflow
+            if(duettOrder.id == 0 && string.IsNullOrEmpty(duettOrder.status))
             {
-                duettOrder.status = "orderReadyToSend"; // Ready for invoicing in Duett
-            }
-            else
-            {
-                duettOrder.status = "saved"; // Started order, may need manual info
+                // Use configured status or default to "orderReadyToSend"
+                duettOrder.status = string.IsNullOrEmpty(duettConfiguration.StatusToSetOnOrderCreation) 
+                    ? "orderReadyToSend" 
+                    : duettConfiguration.StatusToSetOnOrderCreation;
             }
 
             // Customer and address information
@@ -830,6 +833,36 @@ namespace Avalia.Urdal.API.Services
                 await MakeAPIRequest("DELETE", url, null);
             }
         }
+
+        public async Task<bool> DeleteOrder(Order order)
+        {
+            try
+            {
+                // Find existing integration reference to get Duett order ID
+                OrderIntegrationReference integrationRef = null;
+                if (order.Number.HasValue)
+                {
+                    integrationRef = await _orderIntegrationRepository.GetSingle(x => x.OrderNumber == order.Number.Value);
+                }
+
+                if (integrationRef != null && integrationRef.Duett_Order_Id.HasValue && integrationRef.Duett_Order_Id.Value > 0)
+                {
+                    string url = $"api.duett.no/Order/{_duettApiVersion}/{integrationRef.Duett_Order_Id.Value}";
+                    string response = await MakeAPIRequest("DELETE", url, null);
+                    
+                    await _orderIntegrationRepository.Delete(integrationRef);
+                    return true;
+                }
+                
+                return false;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError($"Error deleting order from Duett: {ex.Message}");
+                return false;
+            }
+        }
+
         private async Task<DuettConfiguration> getDuettConfiguration()
         {
             var config = await _duettConfiguration.GetSingle(x => x.Id != 0);
@@ -1037,5 +1070,135 @@ namespace Avalia.Urdal.API.Services
 
             return "vat"; // Default to VAT
         }
+
+        #region Webhook Subscription Methods
+
+        public async Task<bool> SubscribeToDuettEvents(string domain)
+        {
+            try
+            {
+                var subscriptions = ConstructDuettWebhookSubscriptions(domain);
+                
+                foreach (var subscription in subscriptions)
+                {
+                    var response = await MakeAPIRequest<DuettWebhookSubscriptionResponse>(
+                        HttpMethod.Post,
+                        "/WebHook/v2",
+                        subscription
+                    );
+
+                    if (response == null || response.Id == 0)
+                    {
+                        _logger.LogError($"Failed to subscribe to Duett webhook for {subscription.Subscription}");
+                        return false;
+                    }
+
+                    _logger.LogInformation($"Successfully subscribed to Duett webhook: {subscription.Subscription} (ID: {response.Id})");
+                    
+                    // Small delay between subscriptions to avoid overwhelming the API
+                    await Task.Delay(2000);
+                }
+
+                return true;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error subscribing to Duett webhooks");
+                return false;
+            }
+        }
+
+        private List<DuettWebhookSubscription> ConstructDuettWebhookSubscriptions(string domain)
+        {
+            var baseUrl = _configuration["AppSettings:BaseUrl"];
+            var authHeaderValue = Guid.NewGuid().ToString(); // Generate unique auth token for webhook validation
+            
+            // Store this auth token in configuration or database for later validation
+            // For now, using a generated GUID - in production, store this securely
+            
+            var subscriptions = new List<DuettWebhookSubscription>();
+            
+            // Article (Product) subscription
+            subscriptions.Add(new DuettWebhookSubscription
+            {
+                AuthHeader = "X-Duett-Webhook-Auth",
+                AuthHeaderValue = authHeaderValue,
+                CallbackUrl = $"{baseUrl}/api/duett/{domain}/article",
+                EventVerb = new[] { "create", "update", "delete" },
+                Subscription = "Article",
+                Tag = $"Digitool-{domain}-Article",
+                ErrorEmail = _configuration["Duett:ErrorEmail"] ?? "support@digitool.no"
+            });
+
+            // Customer subscription
+            subscriptions.Add(new DuettWebhookSubscription
+            {
+                AuthHeader = "X-Duett-Webhook-Auth",
+                AuthHeaderValue = authHeaderValue,
+                CallbackUrl = $"{baseUrl}/api/duett/{domain}/customer",
+                EventVerb = new[] { "create", "update", "delete" },
+                Subscription = "Customer",
+                Tag = $"Digitool-{domain}-Customer",
+                ErrorEmail = _configuration["Duett:ErrorEmail"] ?? "support@digitool.no"
+            });
+
+            // Supplier subscription
+            subscriptions.Add(new DuettWebhookSubscription
+            {
+                AuthHeader = "X-Duett-Webhook-Auth",
+                AuthHeaderValue = authHeaderValue,
+                CallbackUrl = $"{baseUrl}/api/duett/{domain}/supplier",
+                EventVerb = new[] { "create", "update", "delete" },
+                Subscription = "Supplier",
+                Tag = $"Digitool-{domain}-Supplier",
+                ErrorEmail = _configuration["Duett:ErrorEmail"] ?? "support@digitool.no"
+            });
+
+            return subscriptions;
+        }
+
+        public async Task<bool> UnsubscribeFromDuettEvents()
+        {
+            try
+            {
+                // Get all active subscriptions
+                var subscriptions = await MakeAPIRequest<List<DuettWebhookSubscriptionResponse>>(
+                    HttpMethod.Get,
+                    "/WebHook/v2",
+                    null
+                );
+
+                if (subscriptions == null || !subscriptions.Any())
+                {
+                    _logger.LogInformation("No Duett webhook subscriptions found to unsubscribe");
+                    return true;
+                }
+
+                // Filter subscriptions created by Digitool (using Tag pattern)
+                var digitoolSubscriptions = subscriptions.Where(s => s.Tag?.StartsWith("Digitool-") == true).ToList();
+
+                foreach (var subscription in digitoolSubscriptions)
+                {
+                    var response = await MakeAPIRequest<object>(
+                        HttpMethod.Delete,
+                        $"/WebHook/v2/{subscription.Id}",
+                        null
+                    );
+
+                    _logger.LogInformation($"Unsubscribed from Duett webhook: {subscription.Subscription} (ID: {subscription.Id})");
+                    
+                    await Task.Delay(1000);
+                }
+
+                return true;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error unsubscribing from Duett webhooks");
+                return false;
+            }
+        }
+
+        #endregion
     }
 }
