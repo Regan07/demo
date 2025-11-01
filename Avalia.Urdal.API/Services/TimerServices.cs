@@ -117,6 +117,15 @@ namespace Avalia.Urdal.API.Services
             // Get all time ranges
             var allRanges = await timeRangeRepository.GetAll();
 
+            // If tenant has no time range settings configured, fall back to full timer duration
+            if (allRanges == null || !allRanges.Any())
+            {
+                overlapStart = start;
+                overlapEnd = end;
+                duration = (end - start).TotalHours;
+            }
+            else
+            {
             foreach (var tr in allRanges)
             {
                 // Parse FromTime and ToTime as TimeSpan
@@ -142,6 +151,7 @@ namespace Avalia.Urdal.API.Services
                     break;
                 }
             }
+            }
 
             if (timer.ModuleId == (int)ModuleIdConstants.ORDER)
             {
@@ -149,7 +159,7 @@ namespace Avalia.Urdal.API.Services
                 {
                     Order_Id = timer.RecordId,
                     User_Id = timer.UserId,
-                    Work_Id = workTypeId ?? timeRange.WorkTypeId,
+                    Work_Id = workTypeId ?? timeRange?.WorkTypeId,
                     Start_Date = overlapStart ?? start,
                     End_Date = overlapEnd ?? end,
                     Amount = (decimal?)duration,
@@ -164,7 +174,7 @@ namespace Avalia.Urdal.API.Services
                     StoppedBySystem = stoppedBySystem
                 };
 
-                await hourRepository.Add(hour);
+                var hourObj = await hourRepository.Add(hour);
             }
 
             return true;
