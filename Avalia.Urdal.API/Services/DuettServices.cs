@@ -231,7 +231,10 @@ namespace Avalia.Urdal.API.Services
             {
                 // Create new order in Duett
                 postModel = await MapDuettOrder(new DuettOrderModel(), order, financialUpdate || isFinancialUpdate, duettConfiguration);
-                response = await MakeAPIRequest("POST", url, postModel);
+                if(postModel.orderLines != null && postModel.orderLines.Count > 0)
+                {
+                    response = await MakeAPIRequest("POST", url, postModel);
+                }
             }
             else
             {
@@ -240,7 +243,10 @@ namespace Avalia.Urdal.API.Services
                 var existingOrderStr = await MakeAPIRequest("GET", url, null);
                 postModel = JsonConvert.DeserializeObject<DuettOrderModel>(existingOrderStr) ?? new DuettOrderModel();
                 postModel = await MapDuettOrder(postModel, order, financialUpdate || isFinancialUpdate, duettConfiguration);
-                response = await MakeAPIRequest("PUT", url, postModel);
+                if (postModel.orderLines != null && postModel.orderLines.Count > 0)
+                {
+                    response = await MakeAPIRequest("PUT", url, postModel);
+                }
             }
 
             try
