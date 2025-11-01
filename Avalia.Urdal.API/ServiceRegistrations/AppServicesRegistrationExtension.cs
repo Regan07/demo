@@ -208,6 +208,7 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IAppointmentBackgroundServices, AppointmentBackgroundServices>();
             services.AddScoped<IProductHangfireServices, ProductHangfireServices>();
             services.AddScoped<ITripletexHangfireServices, TripletexHangfireServices>();
+            services.AddScoped<IDuettHangfireServices, DuettHangfireServices>();
             services.AddScoped<IMailHistoryHangfireServices, MailHistoryHangfireServices>();
             services.AddScoped<IOutlookHangfireServices, OutlookHangfireServices>();
             services.AddScoped<INotificationHangfireServices, NotificationHangfireServices>();
@@ -253,6 +254,8 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<ILocalStorageFallback, LocalStorageFallback>();
             services.AddScoped<IAzureStorageFailureTracker, AzureStorageFailureTracker>();
             services.AddScoped<IClickSendServices, ClickSendServices>();
+
+            services.AddScoped<IGLNService, GLNService>();
         }
     }
 }

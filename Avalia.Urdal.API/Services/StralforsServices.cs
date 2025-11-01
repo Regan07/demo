@@ -497,7 +497,15 @@ namespace Avalia.Urdal.API.Services
                     acppc.ElectronicMail = customerEmail ?? null;
 
                     // acpparty.EndPointId = acpei;
-                    // acpparty.PartyIdentification = accpis;
+                    if (!string.IsNullOrEmpty(customerAddress.GLN) && !string.IsNullOrWhiteSpace(customerAddress.GLN))
+                    {
+                        accpis.Add(new StralforsPartyIdentification() { Id = new StralforsId() { Value = customerAddress.GLN.Trim(), SchemeId = "0088" } });
+                    }
+
+                    if (accpis.Count > 0)
+                    {
+                        acpparty.PartyIdentification = accpis;
+                    }
                     acpparty.PartyName = !string.IsNullOrEmpty(customer.Name) ? new List<StralforsPartyName> { acppn } : null;
                     acpparty.PostalAddress = acppa;
                     acpparty.Contact = acppc;
@@ -512,6 +520,11 @@ namespace Avalia.Urdal.API.Services
                     {
                         accpis.Add(new StralforsPartyIdentification() { Id = new StralforsId() { Value = customer.OrganizationNumber.Trim(), SchemeId = "0192" } });
                     }
+                    if (!string.IsNullOrEmpty(customerAddress.GLN) && !string.IsNullOrWhiteSpace(customerAddress.GLN))
+                    {
+                        accpis.Add(new StralforsPartyIdentification() { Id = new StralforsId() { Value = customerAddress.GLN.Trim(), SchemeId = "0088" } });
+                    }
+
                     string customerPhone = !string.IsNullOrEmpty(customer.Phone) ? $"{(string.IsNullOrEmpty(customer.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : customer.Phone_Dialcode.Trim().Replace(" ", ""))}{customer.Phone.Trim().Replace(" ", "")}" : null;
 
                     StralforsEndPointId acpei = !string.IsNullOrEmpty(customer.OrganizationNumber) ? new StralforsEndPointId() { SchemeId = "0192", Value = customer.OrganizationNumber.Trim() } : null;
@@ -537,8 +550,11 @@ namespace Avalia.Urdal.API.Services
                     acppc.Telephone = null;
                     acppc.ElectronicMail = customerEmail ?? null;
 
+                    if (accpis.Count > 0)
+                    {
+                        acpparty.PartyIdentification = accpis;
+                    }
                     acpparty.EndPointId = acpei;
-                    acpparty.PartyIdentification = accpis;
                     acpparty.PartyName = !string.IsNullOrEmpty(customer.Name) ? new List<StralforsPartyName> { acppn } : null;
                     acpparty.PostalAddress = acppa;
                     acpparty.PartyTaxScheme = acppts;
