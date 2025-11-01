@@ -148,12 +148,16 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet("{id}")]
-        public async Task<ActionResult<Invoice>> Get(int id)
+        public async Task<ActionResult<InvoiceViewModel>> Get(int id)
         {
             var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
-                return obj;
+                var result = JsonConvert.DeserializeObject<InvoiceViewModel>(JsonConvert.SerializeObject(obj));
+
+                result.ReminderSentCount = await _invoiceActivitiesRepository.GetTotalCount(x => x.Invoice_Id == obj.Id && x.Type == Constants.INVOICE_COMPLETION_TYPE_REMINDER_SENT);
+
+                return result;
             }
             else
             {
