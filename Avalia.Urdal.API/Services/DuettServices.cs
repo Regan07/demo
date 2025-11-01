@@ -192,6 +192,10 @@ namespace Avalia.Urdal.API.Services
         // Creates or updates an order in Duett. Mirrors SyncProduct pattern and uses MapDuettOrder for payload mapping.
         public async Task<DuettOrderModel> SyncOrder(Order order, bool isFinancialUpdate = false)
         {
+            if(order == null)
+            {
+                return null;
+            }
             var duettConfiguration = await getDuettConfiguration();
 
             //check if CreateOrdersInsteadOfInvoices is enabled, only then proceed
@@ -825,6 +829,77 @@ namespace Avalia.Urdal.API.Services
                 throw new Exception("Duett error: " + ex.ToString() + "  Error Message: " + ex.Message);
             }
         }
+
+        private async Task<T> MakeAPIRequest<T>(HttpMethod method, string url, object formData) where T : class
+        {
+            try
+            {
+                var duettConfiguration = await getDuettConfiguration();
+
+                using (HttpClient httpClient = new HttpClient())
+                {
+                    httpClient.DefaultRequestHeaders.Add("X-api-integration-key", $"{duettConfiguration.IntegrationKey}");
+                    httpClient.DefaultRequestHeaders.Add("X-api-client-key", $"{duettConfiguration.ClientKey}");
+
+                    HttpResponseMessage response = null;
+                    var uri = new Uri(_duettApiUrl + url.TrimStart('/'));
+
+                    if (formData != null)
+                    {
+                        var jsonData = JsonConvert.SerializeObject(formData);
+                        StringContent content = new StringContent(jsonData, Encoding.UTF8, "application/json");
+
+                        if (method == HttpMethod.Post)
+                        {
+                            response = await httpClient.PostAsync(uri, content);
+                        }
+                        else if (method == HttpMethod.Put)
+                        {
+                            response = await httpClient.PutAsync(uri, content);
+                        }
+                    }
+                    else
+                    {
+                        if (method == HttpMethod.Get)
+                        {
+                            response = await httpClient.GetAsync(uri);
+                        }
+                        else if (method == HttpMethod.Delete)
+                        {
+                            response = await httpClient.DeleteAsync(uri);
+                        }
+                    }
+
+                    if (response != null)
+                    {
+                        var responseContent = await response.Content.ReadAsStringAsync();
+                        
+                        if (!response.IsSuccessStatusCode)
+                        {
+                            throw new Exception($"Duett API error: {response.StatusCode} - {responseContent}");
+                        }
+
+                        if (string.IsNullOrEmpty(responseContent))
+                        {
+                            return null;
+                        }
+
+                        return JsonConvert.DeserializeObject<T>(responseContent);
+                    }
+
+                    return null;
+                }
+            }
+            catch (WebException ex)
+            {
+                throw new Exception("Duett error: " + ex.ToString() + "  Error Message: " + ex.Message);
+            }
+            catch (Exception ex)
+            {
+                throw new Exception("Duett API request failed: " + ex.Message, ex);
+            }
+        }
+
         public async void DeleteCustomer(Customer customer)
         {
             if (customer.Duett_Id > 0)
@@ -1093,7 +1168,7 @@ namespace Avalia.Urdal.API.Services
                         return false;
                     }
 
-                    _logger.LogInformation($"Successfully subscribed to Duett webhook: {subscription.Subscription} (ID: {response.Id})");
+                    _logger.LogInfo($"Successfully subscribed to Duett webhook: {subscription.Subscription} (ID: {response.Id})");
                     
                     // Small delay between subscriptions to avoid overwhelming the API
                     await Task.Delay(2000);
@@ -1103,7 +1178,7 @@ namespace Avalia.Urdal.API.Services
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error subscribing to Duett webhooks");
+                _logger.LogError($"Error subscribing to Duett webhooks: {ex.ToString()}");
                 return false;
             }
         }
@@ -1170,7 +1245,7 @@ namespace Avalia.Urdal.API.Services
 
                 if (subscriptions == null || !subscriptions.Any())
                 {
-                    _logger.LogInformation("No Duett webhook subscriptions found to unsubscribe");
+                    _logger.LogInfo("No Duett webhook subscriptions found to unsubscribe");
                     return true;
                 }
 
@@ -1185,7 +1260,7 @@ namespace Avalia.Urdal.API.Services
                         null
                     );
 
-                    _logger.LogInformation($"Unsubscribed from Duett webhook: {subscription.Subscription} (ID: {subscription.Id})");
+                    _logger.LogInfo($"Unsubscribed from Duett webhook: {subscription.Subscription} (ID: {subscription.Id})");
                     
                     await Task.Delay(1000);
                 }
@@ -1194,7 +1269,7 @@ namespace Avalia.Urdal.API.Services
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error unsubscribing from Duett webhooks");
+                _logger.LogError($"Error unsubscribing from Duett webhooks: {ex.ToString()}");
                 return false;
             }
         }

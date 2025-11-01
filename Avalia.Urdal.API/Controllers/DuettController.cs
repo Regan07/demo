@@ -55,7 +55,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
                 catch (Exception ex)
                 {
-                    _loggerManager.LogError(ex, "Error processing Duett customer webhook");
+                    _loggerManager.LogError($"Error processing Duett customer webhook: {ex.ToString()}");
                 }
             }
 
@@ -96,7 +96,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
                 catch (Exception ex)
                 {
-                    _loggerManager.LogError(ex, "Error processing Duett supplier webhook");
+                    _loggerManager.LogError($"Error processing Duett supplier webhook: {ex.ToString()}");
                 }
             }
 
@@ -137,7 +137,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
                 catch (Exception ex)
                 {
-                    _loggerManager.LogError(ex, "Error processing Duett article webhook");
+                    _loggerManager.LogError($"Error processing Duett article webhook: {ex.ToString()}");
                 }
             }
 

@@ -2293,6 +2293,10 @@ namespace Avalia.Urdal.API.Services
         #region Order
         public async Task<Order> On_OrderCreate(Order order, bool syncManually = false)
         {
+            if(order == null)
+            {
+                return order;
+            }
             var _enabledIntegrations = await GetEnabledIntegrations();
             if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
             {
