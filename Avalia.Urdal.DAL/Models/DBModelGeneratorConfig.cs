@@ -3665,6 +3665,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? Longitude { get; set; }
         public virtual string IntegrationErrorMessage { get; set; }
         public virtual long? ShopifyId { get; set; }
+        public virtual string GLN { get; set; }
     }
 
     /// <summary>
