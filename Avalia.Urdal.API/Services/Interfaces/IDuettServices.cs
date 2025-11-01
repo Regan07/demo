@@ -11,6 +11,11 @@ namespace Avalia.Urdal.API.Services.Interfaces
         void DeleteCustomer(Customer customer);
         Task<DuettArtical> SyncProduct(Product product);
         Task<DuettOrderModel> SyncOrder(Order order, bool isFinancialUpdate = false);
+        Task<bool> DeleteOrder(Order order);
         Task<Invoice> SyncVoucher(Invoice invoice);
+        
+        // Webhook subscription methods
+        Task<bool> SubscribeToDuettEvents(string domain);
+        Task<bool> UnsubscribeFromDuettEvents();
     }
 }
