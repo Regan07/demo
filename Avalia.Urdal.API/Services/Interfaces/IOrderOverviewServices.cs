@@ -87,7 +87,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<List<ProformaInvoiceWithPackingHistoryViewModel>> GetOrderOverviewWithPackingHistory(int orderId, List<int> orderOverviewIds);
         Task<int> GetNextPackingListNumber();
         Task<bool> DoCurrencyRecalculation(int orderId, Dictionary<string, object> parameters);
-        Task<int> GetNextPackingListNumber();
         Task UpdateProductKilometer(int orderId);
     }
 }
