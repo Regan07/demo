@@ -3266,6 +3266,7 @@ namespace Avalia.Urdal.API.Services
             }
 
             //do auto add products
+            await _orderOverviewServices.AutoAddKilometerProductsToOrderOnCreation(newObj);
             if (!isfrompartialcredit && from_module != "servicecontracts" && clonedorder == 0 && !isRestOrder)
             {
                 if (buildingObj == null && building_id != 0)
@@ -3275,6 +3276,7 @@ namespace Avalia.Urdal.API.Services
 
                 await _orderOverviewServices.AutoAddProductsToOrderOnCreation(newObj, buildingObj);
             }
+
             if (equipment_id > 0 && clonedorder == 0)
             {
                 var equipment = await _equipmentRepository.GetSingle(x => x.Id == equipment_id);
@@ -3333,6 +3335,9 @@ namespace Avalia.Urdal.API.Services
 
                 await CopyOrder(copyModel, newObj);
             }
+
+            //add kilometer product
+            await _orderOverviewServices.UpdateProductKilometer(newObj.Id);
 
             //add history
             await AddHistory(newObj, "Created");

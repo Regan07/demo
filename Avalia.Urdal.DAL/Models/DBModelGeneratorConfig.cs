@@ -2558,6 +2558,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? EquipmentIdForPO { get; set; }
         public virtual int? DepartmentIdForPO { get; set; }
 
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? CalculatedDistance { get; set; }
     }
 
     /// <summary>
@@ -7350,6 +7352,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string ProductVariantName { get; set; }
         public virtual bool? IsForRent { get; set; }
         public virtual bool? AutoAddToSupplierOrder { get; set; }
+        public virtual bool? CalculateDistanceOnOrder { get; set; }
+        public virtual string UseAddress { get; set; }
     }
 
     /// <summary>
