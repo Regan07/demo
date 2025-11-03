@@ -264,13 +264,6 @@ namespace Avalia.Urdal.API.Controllers
             return Path.GetFileName(filePath);
         }
 
-        //[HttpGet]
-        //[Route("update_existing_available_for_product")]
-        //public ActionResult<bool> UpdateAvailableValueOnProduct()
-        //{
-        //    return _stockServices.UpdateAvailableQtyOnExistingProducts(new List<int>(0), new List<Product>());
-        //}
-
         [HttpPost]
         [Route("generate_excel_monthusage")]
         public async Task<string> GenerateMonthUsageReport(ProductUsageReportRequestModel reportRequestModel)

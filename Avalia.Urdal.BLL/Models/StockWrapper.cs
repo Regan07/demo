@@ -137,6 +137,7 @@ namespace Avalia.Urdal.BLL.Models
         public List<int> WarehouseIds { get; set; }
         public DateTime FromDate { get; set; }
         public DateTime ToDate { get; set; }
+        public int? InvoicedFilter { get; set; }
     }
 
     public class InventoryRecord
