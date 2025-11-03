@@ -277,7 +277,7 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
                                 }
                                 catch (Exception ex)
                                 {
-                                    Console.WriteLine($"Sync pagination update failed for equipment {equipmentId}: {ex.Message}");
+                                    // Console.WriteLine($"Sync pagination update failed for equipment {equipmentId}: {ex.Message}");
                                 }
                             }
                             
@@ -371,7 +371,7 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
                                 }
                                 catch (Exception ex)
                                 {
-                                    Console.WriteLine($"Sync pagination update failed for product {productId}: {ex.Message}");
+                                    // Console.WriteLine($"Sync pagination update failed for product {productId}: {ex.Message}");
                                 }
                             }
                             
@@ -471,7 +471,7 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
                                 {
                                     // Log error but don't fail - Hangfire backup will handle it
                                     // TODO: Add proper logging
-                                    Console.WriteLine($"Sync pagination update failed for customer {customerId}: {ex.Message}");
+                                    // Console.WriteLine($"Sync pagination update failed for customer {customerId}: {ex.Message}");
                                 }
                             }
                             
@@ -574,7 +574,7 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
                                 {
                                     // Log error but don't fail - Hangfire backup will handle it
                                     // TODO: Add proper logging
-                                    Console.WriteLine($"Sync pagination update failed for order {orderId}: {ex.Message}");
+                                    // Console.WriteLine($"Sync pagination update failed for order {orderId}: {ex.Message}");
                                 }
                             }
                             
@@ -677,10 +677,6 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
             {
                 // Always delete lock, even on error
                 await cache.KeyDeleteAsync(processingKey);
-                
-                // Wait 2 seconds to catch any late-arriving changelogs that were inserted during processing
-                // This prevents the race condition where a changelog arrives right after processing completes
-                await Task.Delay(2000);
                 
                 // Check if more work arrived while processing or during the grace period
                 var services = new OrderDBActionsServices(_configuration, _connectionStringProvider);
@@ -969,7 +965,7 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
                                 }
                                 catch (Exception ex)
                                 {
-                                    Console.WriteLine($"Sync pagination update failed for offer {offerId}: {ex.Message}");
+                                    // Console.WriteLine($"Sync pagination update failed for offer {offerId}: {ex.Message}");
                                 }
                             }
                             
