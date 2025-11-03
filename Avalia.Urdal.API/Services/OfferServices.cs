@@ -60,7 +60,8 @@ namespace Avalia.Urdal.API.Services
 
         private readonly IDBRepository<OrderType> _orderTypeRepository;
         private readonly IDBRepository<OfferType> _offerTypeRepository;
-        
+        private readonly IDBRepository<OrderStandard> _orderStandardRepository;
+
         private readonly IDBRepository<OrderOverview> _orderOverviewRepository;
         private readonly IDBRepository<CustomerAddress> _customerAddressRepository;
         private readonly IDBRepository<Contact> _customerContactsRepository;
@@ -116,6 +117,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<OrderOverview> orderOverviewRepository,
             IDBRepository<CustomerAddress> customerAddressRepository,
             IDBRepository<OrderCategory> orderCategoryRepository,
+            IDBRepository<OrderStandard> orderStandardRepository,
             IDBRepository<DeliveryTerm> deliveryTermsRepository,
 
             IDBRepository<OrderType> orderTypeRepository,
@@ -177,6 +179,7 @@ namespace Avalia.Urdal.API.Services
             _commonSettingRepository = commonSettingRepository;
             _systemConfigurationRepository = systemConfigurationRepository;
             _orderCategoryRepository = orderCategoryRepository;
+            _orderStandardRepository = orderStandardRepository;
 
             _orderTypeRepository = orderTypeRepository;
             _offerTypeRepository = offerTypeRepository;
@@ -648,6 +651,12 @@ namespace Avalia.Urdal.API.Services
             order.Type_Id = defaultOrderTypeId;
 
             order.ProjectLead_Id = offerObj.ProjectLead_Id;
+
+            var defaultOrderStandardObj = await _orderStandardRepository.GetSingle(x => x.IsDefault == true);
+            if (defaultOrderStandardObj != null)
+            {
+                order.Standard_Id = defaultOrderStandardObj.Id;
+            }
 
             // setting a project lead id
             // From active User
