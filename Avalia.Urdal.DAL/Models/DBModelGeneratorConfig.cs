@@ -5122,6 +5122,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsDefault { get; set; }
         public virtual int? DefaultDeliveryTermId { get; set; }
         public virtual int? DuePeriod { get; set; }
+        public virtual int? OrderTypeId_OnOrderCreationFromOffer { get; set; }
 
     }
 
