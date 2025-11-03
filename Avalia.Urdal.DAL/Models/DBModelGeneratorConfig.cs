@@ -3665,6 +3665,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? Longitude { get; set; }
         public virtual string IntegrationErrorMessage { get; set; }
         public virtual long? ShopifyId { get; set; }
+        public virtual string GLN { get; set; }
     }
 
     /// <summary>
@@ -6693,6 +6694,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string RoundingValueAccountCode { get; set; }
         public virtual bool? CreateOrdersInsteadOfInvoices { get; set; }
         public virtual int? StatusToSyncFinancialData { get; set; }
+        public virtual string StatusToSetOnOrderCreation { get; set; }
     }
 
     /// <summary>
@@ -7347,6 +7349,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsNegativeStockNotAllowed { get; set; }
         public virtual string ProductVariantName { get; set; }
         public virtual bool? IsForRent { get; set; }
+        public virtual bool? AutoAddToSupplierOrder { get; set; }
     }
 
     /// <summary>
