@@ -34,7 +34,8 @@
 	@showInvoicedStateWithUninvoicedLinesOnly int,
 	@latestbookingstatus NVARCHAR(MAX),
 	@citiesfilter varchar(MAX) = '',
-	@customerwantservicecontract int = 0
+	@customerwantservicecontract int = 0,
+	@enoughStockForPacking int = 0
 AS
 BEGIN
 	-- SET NOCOUNT ON added to prevent extra result sets from

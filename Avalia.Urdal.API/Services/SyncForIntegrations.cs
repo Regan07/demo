@@ -2296,6 +2296,10 @@ namespace Avalia.Urdal.API.Services
         #region Order
         public async Task<Order> On_OrderCreate(Order order, bool syncManually = false)
         {
+            if(order == null)
+            {
+                return order;
+            }
             var _enabledIntegrations = await GetEnabledIntegrations();
             if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
             {
@@ -2431,6 +2435,11 @@ namespace Avalia.Urdal.API.Services
                 await _uniMicroServices.DeleteProject(new Project() { UniMicro_Id = order.UniMicro_Id });
             }
 
+            if (_enabledIntegrations.Contains(Integrations.DUETT))
+            {
+                await _duettServices.DeleteOrder(order);
+            }
+
             return order;
         }
 
@@ -2453,6 +2462,13 @@ namespace Avalia.Urdal.API.Services
                 foreach (var order in orders)
                 {
                     await _uniMicroServices.DeleteProject(new Project() { UniMicro_Id = order.UniMicro_Id });
+                }
+            }
+            if (_enabledIntegrations.Contains(Integrations.DUETT))
+            {
+                foreach (var order in orders)
+                {
+                    await _duettServices.DeleteOrder(order);
                 }
             }
             return orders;

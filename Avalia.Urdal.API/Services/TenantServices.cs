@@ -231,10 +231,12 @@ namespace Avalia.Urdal.API.Services
             {
                 foreach(var query in allQueries)
                 {
-                    await dBProcedureRepository.ExecuteCustomScript<object>(query, new Dapper.DynamicParameters());
+                    if(!string.IsNullOrEmpty(query) && !string.IsNullOrWhiteSpace(query))
+                    {
+                        await dBProcedureRepository.ExecuteCustomScript<object>(query, new Dapper.DynamicParameters());
+                    }
                 }
             }
-
 
             //set mail sending to false, according to #24897
             IDBRepository<SystemConfiguration> systemConfigRepo = new DBRepository<SystemConfiguration>(_configuration, _backgroundActionsManager, _connectionStringProvider, newObj);
