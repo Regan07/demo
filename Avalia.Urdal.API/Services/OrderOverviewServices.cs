@@ -42,6 +42,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Order> _ordersRepository;
         private readonly IDBRepository<ChangeLog> _changeLogRepository;
         private readonly IDBRepository<Customer> _customersRepository;
+        private readonly IDBRepository<CustomerAddress> _customersAddressRepository;
         private readonly IDBRepository<OrderProduct> _orderProductsRepository;
         private readonly IDBRepository<SystemConfiguration> _systemConfigRepository;
         private readonly IDBRepository<SystemConfiguration_V2> _systemConfigV2Repository;
@@ -97,6 +98,8 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Event> _deviationsRepository;
         private readonly IDBRepository<OrderEquipment> _orderEquipmentRepository;
 
+        private readonly IDBRepository<CommonSetting> _commonRepository;
+
         private readonly ILoggerManager _logger;
         private readonly IAuthServices _authServices;
         private readonly IConnectionStringProvider _connectionStringProvider;
@@ -108,6 +111,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBProcedureRepository _dBProcedureRepository;
         private readonly IMapper _mapper;
         private readonly IMediator _mediator;
+        private readonly IGoogleConfiguration _googleConfiguration;
         private readonly string _domain;
 
         public OrderOverviewServices(
@@ -117,6 +121,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Order> ordersRepository,
             IDBRepository<ChangeLog> changeLogRepository,
             IDBRepository<Customer> customersRepository,
+            IDBRepository<CustomerAddress> customersAddressRepository,
             IDBRepository<SystemConfiguration> systemConfigRepository,
             IDBRepository<OrderProduct> orderProductsRepository,
             IDBRepository<Product> productsRepository,
@@ -158,6 +163,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<CodeGeneratedMaterial> codeGeneratedRepository,
             IDBRepository<SystemConfiguration_V2> systemConfigV2Repository,
             IDBRepository<OrderEquipment> orderEquipmentRepository,
+            IDBRepository<CommonSetting> commonRepository,
             ILoggerManager logger,
             IAuthServices authServices,
             IMapper mapper,
@@ -173,7 +179,8 @@ namespace Avalia.Urdal.API.Services
             IShopifyPickingServices shopifyPickingServices,
             IRedisConnectionManager redisConnectionManager,
             IDBProcedureRepository dBProcedureRepository,
-            IMediator mediator)
+            IMediator mediator,
+            IGoogleConfiguration googleConfiguration)
 
         {
             _configuration = configuration;
@@ -190,6 +197,7 @@ namespace Avalia.Urdal.API.Services
             _ordersRepository = ordersRepository;
             _changeLogRepository = changeLogRepository;
             _customersRepository = customersRepository;
+            _customersAddressRepository = customersAddressRepository;
             _orderProductsRepository = orderProductsRepository;
             _systemConfigRepository = systemConfigRepository;
             _productWorkflowRepository = productWorkflowRepository;
@@ -241,7 +249,9 @@ namespace Avalia.Urdal.API.Services
             _redisConnectionManager = redisConnectionManager;
             _dBProcedureRepository = dBProcedureRepository;
             _mediator = mediator;
+            _googleConfiguration = googleConfiguration;
             _domain = _authServices.GetDomain();
+            _commonRepository = commonRepository;
         }
 
         public OrderOverviewServices(IConfiguration configuration,
@@ -894,6 +904,55 @@ namespace Avalia.Urdal.API.Services
                         GetAllChildrenForParent(orderOverviews, subParent, childRecords);
                     }
                 }
+            }
+        }
+
+        public async Task UpdateProductKilometer(int orderId)
+        {
+            var commonSetting = await _commonRepository.GetSingle(x => x.Id > 0);
+            if (commonSetting != null)
+            {
+                var orderObj = await _ordersRepository.GetById(orderId);
+                if (orderObj != null)
+                {
+                    var tenantAddress = commonSetting.Company_Information;
+
+                    var customerAddress = string.Empty;
+                    if (orderObj.DeliveryAddress > 0)
+                    {
+                        var custAddress = await _customersAddressRepository.GetById(orderObj.DeliveryAddress);
+                        if (custAddress != null)
+                        {
+                            var custAddParts = new[] { custAddress.Address1, custAddress.City, custAddress.PostCode, custAddress.Country ?? "Norway" }.Where(s => !string.IsNullOrWhiteSpace(s));
+                            customerAddress = string.Join(", ", custAddParts);
+                        }
+                    }
+
+                    var projectAddress = string.Empty;
+                    if (orderObj.ProjectAddressId > 0)
+                    {
+                        var custAddress = await _customersAddressRepository.GetById((int)orderObj.ProjectAddressId);
+                        if (custAddress != null)
+                        {
+                            var custAddParts = new[] { custAddress.Address1, custAddress.City, custAddress.PostCode, custAddress.Country ?? "Norway" }.Where(s => !string.IsNullOrWhiteSpace(s));
+                            projectAddress = string.Join(", ", custAddParts);
+                        }
+                    }
+
+                    var orderOverviews = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderId);
+                    foreach (var orderOverview in orderOverviews)
+                    {
+                        var product = await _productsRepository.GetById((int)orderOverview.Product_Id);
+                        if (product != null && product.CalculateDistanceOnOrder == true && !string.IsNullOrEmpty(product.UseAddress) && orderOverview.CalculatedDistance == null)
+                        {
+                            GoogleMapsHelper.Initialize(_googleConfiguration.ApiKey);
+                            orderOverview.CalculatedDistance = await GoogleMapsHelper.GetDistanceInKilometers(tenantAddress, product.UseAddress == "customer" ? customerAddress : projectAddress);
+                            await _orderOverviewRepository.Update(orderOverview);
+                        }
+                    }
+                }
+
+                
             }
         }
 
@@ -2196,6 +2255,7 @@ namespace Avalia.Urdal.API.Services
         public async Task<bool> AutoAddProductsToOrderOnCreation(Order order, Building building, bool setCostAsZero = false)
         {
             var productsCanBeAutoAdded = await _productsRepository.GetMultiple(x => x.AutoAddToOrder != null && (bool)x.AutoAddToOrder);
+
             if (building != null && !string.IsNullOrEmpty(building.ProductGroupIds))
             {
                 var productGroupIds = JsonConvert.DeserializeObject<List<int>>(building.ProductGroupIds);
@@ -2261,6 +2321,63 @@ namespace Avalia.Urdal.API.Services
                         orderProduct = await _orderProductsRepository.Add(orderProduct);
                         orderProducts.Add(orderProduct);
                     }
+                }
+                await AddOrUpdateFromProduct(orderProducts, null);
+            }
+
+            return true;
+        }
+
+        public async Task<bool> AutoAddKilometerProductsToOrderOnCreation(Order order)
+        {
+            var productsCanBeAutoAdded = await _productsRepository.GetMultiple(x => x.CalculateDistanceOnOrder != null && (bool)x.CalculateDistanceOnOrder);
+
+            if (productsCanBeAutoAdded != null && productsCanBeAutoAdded.Any())
+            {
+                // var allWarehouses = await _warehousesRepository.GetAll();
+                var allWarehouses = _warehouseServices != null ? await _warehouseServices.GetMyWarehouses() : new List<Warehouse>();
+                var allWarehouseLocations = await _warehouseLocationRepository.GetAll();
+                var allProductWarehouseLocations = await _productWarehouseLocationRepository.GetAll();
+                List<OrderProduct> orderProducts = new List<OrderProduct>();
+
+                foreach (var item in productsCanBeAutoAdded)
+                {
+                    OrderProduct orderProduct = new OrderProduct();
+                    orderProduct.ProductId = item.Id;
+                    orderProduct.Cost = item.CostPrice ?? 0;
+                    orderProduct.Price = item.SalesPrice ?? 0;
+                    orderProduct.Qty = 1;
+                    orderProduct.ProductNumber = item.Number;
+                    orderProduct.Product_Text = item.Name;
+                    orderProduct.ProductGroupId = item.Group_Id;
+                    orderProduct.DateUsed = DateTime.Now;
+                    orderProduct.OrderId = order.Id;
+                    orderProduct.UserId = _authServices != null ? _authServices.GetUserId() : -1;
+                    orderProduct.Earning_Percentage = order.Earning_Percentage ?? 0;
+                    orderProduct.Discount = (decimal?)order.Products_Discount ?? 0;
+                    orderProduct.IsPackage = item.IsPackage;
+                    orderProduct.HasOnlyContent = false;
+                    orderProduct.AddToFixedPriceRow = order.IsFixedPriceOrder;
+
+                    if (item.SetNoDiscountAndEarning == null || item.SetNoDiscountAndEarning == false)
+                    {
+                        orderProduct = await getProductEarningAndDiscount(orderProduct);
+                    }
+
+                    var defaultWarehouseAndLocation = await GetProductDefaultWarehouseAndLocation(allProductWarehouseLocations, allWarehouses, allWarehouseLocations, orderProduct.ProductId ?? 0);
+                    if (defaultWarehouseAndLocation != null)
+                    {
+                        orderProduct.WarehouseId = defaultWarehouseAndLocation.WarehouseId;
+                        orderProduct.LocationId = defaultWarehouseAndLocation.LocationId;
+
+                        CalculateFIFOPriceModel priceModel = new CalculateFIFOPriceModel() { ProductId = orderProduct.ProductId ?? 0, Qty = orderProduct.Qty, WarehouseId = orderProduct.WarehouseId ?? 0, LocationId = orderProduct.LocationId ?? 0 };
+                        decimal fifoPrice = await CalculateFIFOPriceForProduct(priceModel);
+
+                        orderProduct.Cost = fifoPrice;
+                    }
+
+                    orderProduct = await _orderProductsRepository.Add(orderProduct);
+                    orderProducts.Add(orderProduct);
                 }
                 await AddOrUpdateFromProduct(orderProducts, null);
             }

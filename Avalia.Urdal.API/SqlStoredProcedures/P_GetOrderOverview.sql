@@ -133,6 +133,7 @@ BEGIN
 	OrderOverview.NotifiedUserForPicking,
 	OrderOverview.EquipmentIdForPO,
 	OrderOverview.DepartmentIdForPO,
+	OrderOverview.CalculatedDistance,
     Invoice.Number AS Invoiced,
     Invoice.Invoice_Date AS InvoiceDate,
     CreatedUser.Initial AS CreatedByInitial,
