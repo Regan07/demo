@@ -626,12 +626,26 @@ namespace Avalia.Urdal.API.Services
                 order.Category_Id = orderCategory.Id;
             }
 
-            // setting a defualt order type
+            int defaultOrderTypeId = 0;
             var orderType = await _orderTypeRepository.GetSingle(x => x.IsDefault == true);
             if (orderType != null)
             {
-                order.Type_Id = orderType.Id;
+                defaultOrderTypeId = orderType.Id;
             }
+
+
+            var offerTypeId = offerObj.Type ?? 0;
+            if (offerTypeId > 0)
+            {
+                var offerTypeObj = await _offerTypeRepository.GetById(offerTypeId);
+                if (offerTypeObj != null && offerTypeObj.OrderTypeId_OnOrderCreationFromOffer != null && offerTypeObj.OrderTypeId_OnOrderCreationFromOffer > 0)
+                {
+                    defaultOrderTypeId = offerTypeObj.OrderTypeId_OnOrderCreationFromOffer ??  0;
+                }
+            }
+
+            // setting a defualt order type
+            order.Type_Id = defaultOrderTypeId;
 
             order.ProjectLead_Id = offerObj.ProjectLead_Id;
 
