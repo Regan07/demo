@@ -1058,18 +1058,16 @@ namespace Avalia.Urdal.API.Services
                                                                                                                                               && x.Created_On != null && x.Created_On >= reportRequestModel.FromDate && x.Created_On <= reportRequestModel.ToDate
                                                                                                                                               // && x.Invoice_Id != null && x.Invoice_Id > 0
                                                                                                                                               );
+
             if (reportRequestModel.InvoicedFilter != null && reportRequestModel.InvoicedFilter > 0)
             {
-                if (reportRequestModel.InvoicedFilter != null && reportRequestModel.InvoicedFilter > 0)
+                if (reportRequestModel.InvoicedFilter == 1) // invoiced only
                 {
-                    if (reportRequestModel.InvoicedFilter == 1) // invoiced only
-                    {
-                        orderOverviewItems = orderOverviewItems.Where(x => x.Invoice_Id != null && x.Invoice_Id > 0).ToList();
-                    }
-                    else if (reportRequestModel.InvoicedFilter == 2)  // uninvoiced only
-                    {
-                        orderOverviewItems = orderOverviewItems.Where(x => x.Invoice_Id == null || x.Invoice_Id == 0).ToList();
-                    }
+                    orderOverviewItems = orderOverviewItems.Where(x => x.Invoice_Id != null && x.Invoice_Id > 0).ToList();
+                }
+                else if (reportRequestModel.InvoicedFilter == 2)  // uninvoiced only
+                {
+                    orderOverviewItems = orderOverviewItems.Where(x => x.Invoice_Id == null || x.Invoice_Id == 0).ToList();
                 }
             }
 
@@ -1214,9 +1212,22 @@ namespace Avalia.Urdal.API.Services
                             usage.Total_Cost = totalCost;
                             usage.Total_Sale_Price = totalSalePrice;
 
-                            var model = CommonHelper.Clone(usage);
+                            if (reportRequestModel.InvoicedFilter != null && reportRequestModel.InvoicedFilter > 0)
+                            {
+                                bool productAndUnitExistsInOrderOverviewFilteredList = sameProductInvoicedLines.Any() && sameUnitInvoicedLines.Any();
+                                if (productAndUnitExistsInOrderOverviewFilteredList)
+                                {
+                                    var model = CommonHelper.Clone(usage);
+                                    usageList.Add(model);
+                                }
+                            } 
+                            else
+                            {
+                                var model = CommonHelper.Clone(usage);
+                                usageList.Add(model);
+                            }
 
-                            usageList.Add(model);
+
                         }
                     }
                 }
