@@ -3589,19 +3589,14 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<OrderIntegrationReference> orderIntegrationReferenceRepo,
             int orderNumber)
         {
-            try
+            var integrationRef = await orderIntegrationReferenceRepo.GetSingle(x => x.OrderNumber == orderNumber);
+            
+            if (integrationRef != null)
             {
-                var integrationRef = await orderIntegrationReferenceRepo.GetSingle(x => x.OrderNumber == orderNumber);
-                if (integrationRef != null)
-                {
-                    return Ok(integrationRef);
-                }
-                return NotFound();
+                return Ok(integrationRef);
             }
-            catch (Exception ex)
-            {
-                return StatusCode(500, $"Error retrieving integration reference: {ex.Message}");
-            }
+
+            return null;
         }
 
         public class PricingChangeInfo
