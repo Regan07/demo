@@ -752,9 +752,11 @@ namespace Avalia.Urdal.API.Services
                     }
                     creationModel.Order_ServiceContract_NameWithNumber = serviceContractNameWithNumber;
 
-
-                    if (!string.IsNullOrEmpty(creationModel.ProjectNameNumber)) creationModel.ProjectNameNumber += creationModel.Order_Name;
-                    else creationModel.ProjectNameNumber += creationModel.Order_Name;
+                    var orderNameAndNumberProps = new List<string>() { creationModel.Order_Number.ToString(), creationModel.Order_Name };
+                    creationModel.ProjectNameNumber = string.Join(" ", orderNameAndNumberProps.Where(x => !string.IsNullOrEmpty(x))); 
+                    
+                    // if (!string.IsNullOrEmpty(creationModel.ProjectNameNumber)) creationModel.ProjectNameNumber += creationModel.Order_Name;
+                    // else creationModel.ProjectNameNumber += creationModel.Order_Name;
                 }
 
                 creationModel.CurrencyName = await _currencyServices.GetDefaultCurrency();
