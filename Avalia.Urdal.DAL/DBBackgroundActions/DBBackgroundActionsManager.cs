@@ -414,12 +414,18 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
                 // Always delete lock, even on error
                 await cache.KeyDeleteAsync(processingKey);
                 
-                // Check if more work arrived while processing
+                // Wait 2 seconds to catch any late-arriving changelogs that were inserted during processing
+                // This prevents the race condition where a changelog arrives right after processing completes
+                await Task.Delay(2000);
+                
+                // Check if more work arrived while processing or during the grace period
                 var services = new OrderDBActionsServices(_configuration, _connectionStringProvider);
                 long remaining = await services.GetPendingChangeLogCount(connectionStringId, dbName);
                 
                 if (remaining > 0)
                 {
+                    await services.ProcessOrderPaginationChangelogs(connectionStringId, dbName);
+
                     // More work exists - schedule another job (lock is already deleted, so this will succeed)
                     await EnsureOrderPaginationProcessorScheduled(dbName, connectionStringId);
                 }
@@ -480,7 +486,7 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
                 // Always delete lock, even on error
                 await cache.KeyDeleteAsync(processingKey);
                 
-                // Check if more work arrived while processing
+                // Check if more work arrived while processing or during the grace period
                 var services = new CustomerDBActionsServices(_configuration, _connectionStringProvider);
                 long remaining = await services.GetPendingChangeLogCount(connectionStringId, dbName);
                 
