@@ -580,7 +580,7 @@ namespace Avalia.Urdal.API.Services
             //make sure the products exists in stock
             await MakeSureTheProductExistsInStock(results);
 
-            if(_syncForIntegrations != null)
+            if(orderObj != null && _syncForIntegrations != null)
             {
                 await _syncForIntegrations.SyncOrderProducts(orderObj);
             }
