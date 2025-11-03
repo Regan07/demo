@@ -497,6 +497,52 @@ namespace Avalia.Urdal.DAL
             }
         }
 
+        public async Task DeleteOrderFromPaginationView(int orderId)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                await _con.OpenAsync();
+                // Delete the order from the pagination view table
+                await _con.ExecuteAsync("DELETE FROM OrderPaginationView WHERE OrderId = @OrderId", new { OrderId = orderId });
+            }
+        }
+
+        public async Task DeleteCustomerFromPaginationView(int customerId)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                await _con.OpenAsync();
+                await _con.ExecuteAsync("DELETE FROM CustomerPaginationView WHERE Id = @CustomerId", new { CustomerId = customerId });
+            }
+        }
+
+        public async Task DeleteProductFromPaginationView(int productId)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                await _con.OpenAsync();
+                await _con.ExecuteAsync("DELETE FROM ProductPaginationView WHERE ProductId = @ProductId", new { ProductId = productId });
+            }
+        }
+
+        public async Task DeleteEquipmentFromPaginationView(int equipmentId)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                await _con.OpenAsync();
+                await _con.ExecuteAsync("DELETE FROM EquipmentPaginationView WHERE EquipmentId = @EquipmentId", new { EquipmentId = equipmentId });
+            }
+        }
+
+        public async Task DeleteOfferFromPaginationView(int offerId)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                await _con.OpenAsync();
+                await _con.ExecuteAsync("DELETE FROM OfferPaginationView WHERE OfferId = @OfferId", new { OfferId = offerId });
+            }
+        }
+
         public async Task<IEnumerable<InternalEquipmentViewModel>> PaginateInternalEquipments(DynamicParameters parameters)
         {
             using (var _con = new SqlConnection(_connString))
