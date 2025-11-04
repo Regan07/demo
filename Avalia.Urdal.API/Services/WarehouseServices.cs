@@ -1,16 +1,22 @@
 ﻿using AutoMapper;
 using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DAL.ViewModels;
+using Avalia.Urdal.DTO;
 using Avalia.Urdal.DTO.Projections;
+using Dapper;
+using Hangfire;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
+using Microsoft.IdentityModel.Tokens;
 using Newtonsoft.Json;
 using OfficeOpenXml;
 using OfficeOpenXml.Style;
+using ProcessDrive.Libs.PDOData.Models;
 using Shark.PdfConvert;
 using System;
 using System.Collections.Generic;
@@ -18,11 +24,6 @@ using System.Drawing;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
-using ProcessDrive.Libs.PDOData.Models;
-using Avalia.Urdal.DTO;
-using Hangfire;
-using Dapper;
-using Microsoft.AspNetCore.Mvc;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -50,6 +51,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Invoice> _invoiceRepository;
         private readonly IDBRepository<Translation> _translationRepository;
         private readonly IDBRepository<Project> _projectRepository;
+        private readonly IDBRepository<FieldCustomization> _fieldCustomizationRepository;
 
         private readonly IDBRepository<WarehouseReceivedOrder> _receivedOrderManipulations;
         private readonly IDBRepository<WarehouseOrder> _orderManipulations;
@@ -102,6 +104,7 @@ namespace Avalia.Urdal.API.Services
              IDBRepository<Project> projectRepository,
              IDBRepository<SystemConfiguration> systemConfigRepository,
              IDBRepository<SystemConfiguration_V2> systemConfigV2Repository,
+             IDBRepository<FieldCustomization> fieldCustomizationRepository,
              ICurrencyServices currencyServices,
 
              IDBRepository<WarehouseReceivedOrder> receivedOrderManipulations,
@@ -145,6 +148,8 @@ namespace Avalia.Urdal.API.Services
             _productRepository = productRepository;
             _receivedOrderManipulations = receivedOrderManipulations;
             _orderManipulations = orderManipulations;
+            _fieldCustomizationRepository = fieldCustomizationRepository;
+
             _userRepository = userRepository;
             _stockManipulations = stockManipulations;
             _adjustOrderManipulations = adjustOrderManipulations;
@@ -1672,6 +1677,10 @@ namespace Avalia.Urdal.API.Services
 
                 var listOfCurrencies = await _currenciesRepository.GetAll();
 
+                var supplierOrderFormOurContactFieldObj = await _fieldCustomizationRepository.GetSingle(x => x.Module == "supplierorder" && x.FieldName == "responsible");
+
+                var supplierOrderFormDeliveryTermFieldObj = await _fieldCustomizationRepository.GetSingle(x => x.Module == "supplierorder" && x.FieldName == "deliveryterm");
+
                 if (allOverviews.Any())
                 {
                     int defaultWarehouseId = 0;
@@ -1739,10 +1748,28 @@ namespace Avalia.Urdal.API.Services
                             warehouseOrder.Status = Constants.ORDER_STATE_ORDERED;
                         }
 
+                        var saleOrderObj = allSalesOrders.FirstOrDefault(x => x.Id != 0);
+
+                        // prefill default values
+                        if (supplierOrderFormOurContactFieldObj != null && !string.IsNullOrEmpty(supplierOrderFormOurContactFieldObj.DefaultValue))
+                        {
+                            if (supplierOrderFormOurContactFieldObj.DefaultValue == "our_reference_from_sale_order")
+                            {
+                                warehouseOrder.Responsible = saleOrderObj?.Our_Reference ?? 0;
+                            }
+                        }
+
+                        if (supplierOrderFormDeliveryTermFieldObj != null && !string.IsNullOrEmpty(supplierOrderFormDeliveryTermFieldObj.DefaultValue))
+                        {
+                            if (supplierOrderFormDeliveryTermFieldObj.DefaultValue == "copy_from_sale_order")
+                            {
+                                warehouseOrder.DeliveryTermId = saleOrderObj?.DeliveryTerms_Id ?? 0;
+                            }
+                        }
+
                         if (listOfSalesOrder != null)
                         {
                             var saleOrdersForCurrentPO = allSalesOrders.Where(x => listOfSalesOrder.Contains(x.Id));
-
                             if (isFromBackOrder)
                             {
                                 warehouseOrder.SaleOrderIds = JsonConvert.SerializeObject(listOfSalesOrder);
@@ -1756,7 +1783,6 @@ namespace Avalia.Urdal.API.Services
 
                             if (systemConfig != null && systemConfig.SetCustomerContactOnSupplierOrder == true)
                             {
-                                var saleOrderObj = allSalesOrders.FirstOrDefault(x => x.Id != 0);
                                 if (saleOrderObj != null)
                                 {
                                     warehouseOrder.DeliverTo = saleOrderObj.CustomerId;
