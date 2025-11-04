@@ -1748,14 +1748,14 @@ namespace Avalia.Urdal.API.Services
                             warehouseOrder.Status = Constants.ORDER_STATE_ORDERED;
                         }
 
-                        var saleOrderObj = allSalesOrders.FirstOrDefault(x => x.Id != 0);
+                        var saleOrderObjForWarehouseOrder = allSalesOrders.FirstOrDefault(x => x.Id != 0);
 
                         // prefill default values
                         if (supplierOrderFormOurContactFieldObj != null && !string.IsNullOrEmpty(supplierOrderFormOurContactFieldObj.DefaultValue))
                         {
                             if (supplierOrderFormOurContactFieldObj.DefaultValue == "our_reference_from_sale_order")
                             {
-                                warehouseOrder.Responsible = saleOrderObj?.Our_Reference ?? 0;
+                                warehouseOrder.Responsible = saleOrderObjForWarehouseOrder?.Our_Reference ?? 0;
                             }
                         }
 
@@ -1763,7 +1763,7 @@ namespace Avalia.Urdal.API.Services
                         {
                             if (supplierOrderFormDeliveryTermFieldObj.DefaultValue == "copy_from_sale_order")
                             {
-                                warehouseOrder.DeliveryTermId = saleOrderObj?.DeliveryTerms_Id ?? 0;
+                                warehouseOrder.DeliveryTermId = saleOrderObjForWarehouseOrder?.DeliveryTerms_Id ?? 0;
                             }
                         }
 
@@ -1783,11 +1783,11 @@ namespace Avalia.Urdal.API.Services
 
                             if (systemConfig != null && systemConfig.SetCustomerContactOnSupplierOrder == true)
                             {
-                                if (saleOrderObj != null)
+                                if (saleOrderObjForWarehouseOrder != null)
                                 {
-                                    warehouseOrder.DeliverTo = saleOrderObj.CustomerId;
-                                    warehouseOrder.DeliveryAddress = saleOrderObj.DeliveryAddress;
-                                    warehouseOrder.CustomerContactId = saleOrderObj.Contact_Id;
+                                    warehouseOrder.DeliverTo = saleOrderObjForWarehouseOrder.CustomerId;
+                                    warehouseOrder.DeliveryAddress = saleOrderObjForWarehouseOrder.DeliveryAddress;
+                                    warehouseOrder.CustomerContactId = saleOrderObjForWarehouseOrder.Contact_Id;
                                 }
                             }
                         }
