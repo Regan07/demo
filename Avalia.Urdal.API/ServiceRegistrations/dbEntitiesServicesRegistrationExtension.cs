@@ -1316,6 +1316,8 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IDBRepository<HourIntegrationReference>, DBRepository<HourIntegrationReference>>();
 
             services.AddScoped<IDBRepository<OrderOverviewIntegrationReference>, DBRepository<OrderOverviewIntegrationReference>>();
+
+            services.AddScoped<IDBRepository<GoogleConfiguration>, DBRepository<GoogleConfiguration>>();
         }
     }
 }

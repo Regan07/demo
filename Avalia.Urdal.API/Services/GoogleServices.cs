@@ -1,27 +1,54 @@
+﻿using AutoMapper;
+using Avalia.Urdal.API.Models; // Adjust the namespace as needed
+using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.BLL.Models;
+using Avalia.Urdal.DAL;
+using Avalia.Urdal.DAL.AdminModels;
+using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
+using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.Models;
+using Microsoft.Extensions.Configuration;
+using Newtonsoft.Json;
 using System;
+using System.Net;
 using System.Net.Http;
+using System.Net.Http.Headers;
+using System.Text;
 using System.Text.Json;
 using System.Threading.Tasks;
 
-namespace Avalia.Urdal.API.Helpers
+namespace Avalia.Urdal.API.Services
 {
-    public static class GoogleMapsHelper
+
+    public class GoogleServices : IGoogleServices
     {
+        private readonly IDBRepository<GoogleConfiguration> _googleConfigRepository;
+
         private static readonly HttpClient _httpClient = new HttpClient();
-        private static string _apiKey;
+        private GoogleConfiguration _config;
+        private string _apiKey;
 
-        public static void Initialize(string apiKey)
+        public GoogleServices (IDBRepository<GoogleConfiguration> googleConfigRepository)
         {
-            if (string.IsNullOrWhiteSpace(apiKey))
-                throw new ArgumentException("API key cannot be null or empty", nameof(apiKey));
-
-            _apiKey = apiKey;
+            _googleConfigRepository = googleConfigRepository;
         }
 
-        public static async Task<decimal> GetDistanceInKilometers(string originAddress, string destinationAddress)
+        private async Task EnsureConfigLoaded()
         {
-            if (string.IsNullOrWhiteSpace(_apiKey))
-                throw new InvalidOperationException("GoogleMapsHelper must be initialized with an API key before use");
+            if (_config == null)
+            {
+                _config = await _googleConfigRepository.GetSingle(x => x.Id != 0);
+                if (_config == null)
+                    throw new Exception("GoogleServices configuration not found.");
+                _apiKey = _config.ApiKey;
+                if (string.IsNullOrWhiteSpace(_apiKey))
+                    throw new Exception("GoogleServices configuration is incomplete.");
+            }
+        }
+
+        public async Task<decimal> GetDistanceInKilometers(string originAddress, string destinationAddress)
+        {
+            await EnsureConfigLoaded();
 
             if (string.IsNullOrWhiteSpace(originAddress))
                 throw new ArgumentException("Origin address cannot be null or empty", nameof(originAddress));
@@ -44,7 +71,7 @@ namespace Avalia.Urdal.API.Helpers
         /// This uses Google's spherical geometry calculations (similar to their JavaScript library)
         /// Returns distance in kilometers
         /// </summary>
-        private static async Task<decimal> ComputeDistanceBetweenAsync(decimal lat1, decimal lon1, decimal lat2, decimal lon2)
+        private async Task<decimal> ComputeDistanceBetweenAsync(decimal lat1, decimal lon1, decimal lat2, decimal lon2)
         {
             string url = $"https://maps.googleapis.com/maps/api/distancematrix/json?origins={lat1},{lon1}&destinations={lat2},{lon2}&mode=walking&key={_apiKey}";
 
@@ -92,7 +119,7 @@ namespace Avalia.Urdal.API.Helpers
         /// Fallback: Calculates the distance using Haversine formula (straight-line distance)
         /// This is used if the Google API call fails
         /// </summary>
-        private static decimal CalculateHaversineDistance(decimal lat1, decimal lon1, decimal lat2, decimal lon2)
+        private decimal CalculateHaversineDistance(decimal lat1, decimal lon1, decimal lat2, decimal lon2)
         {
             const double R = 6371; // Earth's radius in kilometers
 
@@ -114,12 +141,12 @@ namespace Avalia.Urdal.API.Helpers
             return (decimal)distance;
         }
 
-        private static double DegreesToRadians(double degrees)
+        private double DegreesToRadians(double degrees)
         {
             return degrees * Math.PI / 180;
         }
 
-        private static async Task<(decimal Lat, decimal Lng)> GeocodeAsync(string address)
+        private async Task<(decimal Lat, decimal Lng)> GeocodeAsync(string address)
         {
             string url = $"https://maps.googleapis.com/maps/api/geocode/json?address={Uri.EscapeDataString(address)}&key={_apiKey}";
 
