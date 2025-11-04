@@ -1,5 +1,6 @@
 ﻿[
 {"title":"Sender name","name":"SenderName"},
 {"title":"Sender email","name":"SenderEmail"},
+{"title":"Sender mobile","name":"SenderMobile"},
 {"title":"Organization name","name":"OrganizationName"}
 ]

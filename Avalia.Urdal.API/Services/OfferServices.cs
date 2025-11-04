@@ -71,6 +71,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<CurrencyList> _currencyListRepository;
         private readonly IDBRepository<Translation> _translationRepository;
         private readonly IDBRepository<SalesAccount> _salesAccountsRepository;
+
         private readonly IDBRepository<CostAccount> _costAccountsRepository;
         private readonly IDBRepository<Product> _productsRepository;
         private readonly IDBRepository<CommonSetting> _commonSettingRepository;
@@ -78,6 +79,8 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<CustomerSaleType> _customerSaleTypeRepository;
         private readonly IDBRepository<DefaultMailContent> _defaultMailContentRepository;
         private readonly IDBRepository<DeliveryTerm> _deliveryTermsRepository;
+        private readonly IDBRepository<FieldCustomization> _fieldCustomizationRepository;
+
         private readonly ICurrencyServices _currencyServices;
         private readonly IChecklistServices _checklistServices;
         private readonly IDBProcedureRepository _dBProcedureRepository;
@@ -153,6 +156,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<OfferHistory> offerHistoryRepo,
             IDBRepository<TextTemplate> textTemplateRepository,
             IDBRepository<DefaultMailContent> defaultMailContentRepository,
+            IDBRepository<FieldCustomization> fieldCustomizationRepository,
             IModuleFolderServices sharePointFolderServices)
         {
             _mapper = mapper;
@@ -204,6 +208,7 @@ namespace Avalia.Urdal.API.Services
             _leadRepository = leadRepository;
             _salesAccountsRepository = salesAccountsRepository;
             _costAccountsRepository = costAccountsRepository;
+            _fieldCustomizationRepository = fieldCustomizationRepository;
 
             _productsRepository = productsRepository;
             _customerSaleTypeRepository = customerSaleTypeRepository;
@@ -683,6 +688,38 @@ namespace Avalia.Urdal.API.Services
                 {
                     if (offerObj.DepartmentId == null) order.DepartmentId = projectLeadObj.Employee_DepartmentId;
                     order.PowerOfficeDepartmentCodeId = projectLeadObj.PowerOfficeDepartmentCodeId;
+                }
+            }
+
+
+            // #27381 - prefill data
+            order.Our_Reference = offerObj.Our_Reference ?? 0;
+            if (order.Our_Reference == null || order.Our_Reference == 0)
+            {
+                var ourReferenceFieldObj = await _fieldCustomizationRepository.GetSingle(x => x.Module == "order" && x.FieldName == "our_reference");
+                if (ourReferenceFieldObj != null && !string.IsNullOrEmpty(ourReferenceFieldObj.DefaultValue))
+                {
+                    var ourReferenceFieldDefaultValue = CommonHelper.ParseStringToInt(ourReferenceFieldObj.DefaultValue);
+                    int ourReferenceFieldSelectedUserId = 0;
+                    if (ourReferenceFieldDefaultValue == -1)
+                    {
+                        // set the logged in user
+                        ourReferenceFieldSelectedUserId = userId;
+                    } 
+                    else if (ourReferenceFieldDefaultValue > 0)
+                    {
+                        // set the selected user
+                        ourReferenceFieldSelectedUserId = ourReferenceFieldDefaultValue;
+                    }
+
+                    if (ourReferenceFieldSelectedUserId > 0)
+                    {
+                        var ourReferenceFieldSelectedUserObj = await _userRepository.GetById(ourReferenceFieldSelectedUserId);
+                        if (ourReferenceFieldSelectedUserObj != null && (ourReferenceFieldSelectedUserObj.VisibleForResourcePlanner == null || ourReferenceFieldSelectedUserObj.VisibleForResourcePlanner == false))
+                        {
+                            order.Our_Reference = ourReferenceFieldSelectedUserObj.Id;
+                        }
+                    }
                 }
             }
 
