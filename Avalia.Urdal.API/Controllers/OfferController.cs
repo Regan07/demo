@@ -1521,12 +1521,19 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpDelete("{id}")]
-        public async Task<ActionResult<bool>> Delete(int id)
+        public async Task<ActionResult<bool>> Delete(
+            [FromServices] IDBProcedureRepository dBProcedureRepository,
+            int id)
         {
             var obj = await _offerRepository.GetById(id);
             if (obj != null)
             {
-                return await _offerRepository.Delete(obj);
+                var result = await _offerRepository.Delete(obj, true);
+                
+                // Delete from OfferPaginationView table
+                await dBProcedureRepository.DeleteOfferFromPaginationView(obj.Id);
+                
+                return result;
             }
             else
             {
@@ -1536,11 +1543,19 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpDelete]
         [Route("delete_multiple")]
-        public async Task<ActionResult<bool>> DeleteMultiple(MultipleIntIds ids)
+        public async Task<ActionResult<bool>> DeleteMultiple(
+            [FromServices] IDBProcedureRepository dBProcedureRepository,
+            MultipleIntIds ids)
         {
             if (ids != null && ids.ids != null)
             {
-                return await _offerRepository.DeleteMultiple(x => ids.ids.Contains(x.Id));
+                var offers = await _offerRepository.GetMultiple(x => ids.ids.Contains(x.Id));
+                foreach (var offer in offers)
+                {
+                    await _offerRepository.Delete(offer, true);
+                    await dBProcedureRepository.DeleteOfferFromPaginationView(offer.Id);
+                }
+                return true;
             }
             else
             {

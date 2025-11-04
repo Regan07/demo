@@ -834,7 +834,9 @@ namespace Avalia.Urdal.API.Controllers
 
         [PublicEndpoint]
         [HttpDelete("{id}")]
-        public async Task<ActionResult<bool>> Delete(int id)
+        public async Task<ActionResult<bool>> Delete(
+            [FromServices] IDBProcedureRepository dBProcedureRepository,
+            int id)
         {
             var obj = await _dBRepository.GetById(id);
             if (obj != null)
@@ -845,7 +847,11 @@ namespace Avalia.Urdal.API.Controllers
                 }
 
                 await _syncForIntegrations.On_CustomerDelete(obj);
-                return await _dBRepository.Delete(obj);
+                var result = await _dBRepository.Delete(obj, true);
+
+                await dBProcedureRepository.DeleteCustomerFromPaginationView(obj.Id);
+
+                return result;
             }
             else
             {
@@ -857,7 +863,9 @@ namespace Avalia.Urdal.API.Controllers
         [PublicEndpoint]
         [HttpDelete]
         [Route("delete_multiple")]
-        public async Task<ActionResult<bool>> DeleteMultiple(MultipleIntIds ids)
+        public async Task<ActionResult<bool>> DeleteMultiple(
+            [FromServices] IDBProcedureRepository dBProcedureRepository,
+            MultipleIntIds ids)
         {
             if (ids != null && ids.ids != null)
             {
@@ -868,7 +876,8 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         throw new Exception("Record cannot be deleted. You can deactivate in stead.");
                     }
-                    await _dBRepository.Delete(obj);
+                    await _dBRepository.Delete(obj, true);
+                    await dBProcedureRepository.DeleteCustomerFromPaginationView(obj.Id);
                 }
 
                 try
