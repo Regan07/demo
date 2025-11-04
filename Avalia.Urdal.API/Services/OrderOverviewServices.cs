@@ -116,7 +116,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBProcedureRepository _dBProcedureRepository;
         private readonly IMapper _mapper;
         private readonly IMediator _mediator;
-        private readonly IGoogleConfiguration _googleConfiguration;
+        private readonly IGoogleServices _googleServices;
         private readonly string _domain;
 
         public OrderOverviewServices(
@@ -185,7 +185,7 @@ namespace Avalia.Urdal.API.Services
             IRedisConnectionManager redisConnectionManager,
             IDBProcedureRepository dBProcedureRepository,
             IMediator mediator,
-            IGoogleConfiguration googleConfiguration)
+            IGoogleServices googleServices)
 
         {
             _configuration = configuration;
@@ -254,7 +254,7 @@ namespace Avalia.Urdal.API.Services
             _redisConnectionManager = redisConnectionManager;
             _dBProcedureRepository = dBProcedureRepository;
             _mediator = mediator;
-            _googleConfiguration = googleConfiguration;
+            _googleServices = googleServices;
             _domain = _authServices.GetDomain();
             _commonRepository = commonRepository;
         }
@@ -588,6 +588,8 @@ namespace Avalia.Urdal.API.Services
                     await AddAllRowsToFixedPriceRow(orderOverviews.ToList());
                 }
 
+                await UpdateProductKilometer(orderId);
+
                 //await Hangfire_InsertChangeLogAndRunProcedureToUpdateOrderPaginationView(new List<int>() { orderId });
 
             }
@@ -595,7 +597,7 @@ namespace Avalia.Urdal.API.Services
             //make sure the products exists in stock
             await MakeSureTheProductExistsInStock(results);
 
-            if(orderObj != null && _syncForIntegrations != null)
+            if (orderObj != null && _syncForIntegrations != null)
             {
                 await _syncForIntegrations.SyncOrderProducts(orderObj);
             }
@@ -915,50 +917,53 @@ namespace Avalia.Urdal.API.Services
 
         public async Task UpdateProductKilometer(int orderId)
         {
-            var commonSetting = await _commonRepository.GetSingle(x => x.Id > 0);
-            if (commonSetting != null)
+            var enabledIntegrations = await _syncForIntegrations.GetEnabledIntegrations();
+            if (enabledIntegrations != null && enabledIntegrations.Contains(Integrations.GOOGLE))
             {
-                var orderObj = await _ordersRepository.GetById(orderId);
-                if (orderObj != null)
+                var commonSetting = await _commonRepository.GetSingle(x => x.Id > 0);
+                if (commonSetting != null)
                 {
-                    var tenantAddress = commonSetting.Company_Information;
-
-                    var customerAddress = string.Empty;
-                    if (orderObj.DeliveryAddress > 0)
+                    var orderObj = await _ordersRepository.GetById(orderId);
+                    if (orderObj != null)
                     {
-                        var custAddress = await _customersAddressRepository.GetById(orderObj.DeliveryAddress);
-                        if (custAddress != null)
+                        var tenantAddress = commonSetting.Company_Information;
+
+                        var customerAddress = string.Empty;
+                        if (orderObj.DeliveryAddress > 0)
                         {
-                            var custAddParts = new[] { custAddress.Address1, custAddress.City, custAddress.PostCode, custAddress.Country ?? "Norway" }.Where(s => !string.IsNullOrWhiteSpace(s));
-                            customerAddress = string.Join(", ", custAddParts);
+                            var custAddress = await _customersAddressRepository.GetById(orderObj.DeliveryAddress);
+                            if (custAddress != null)
+                            {
+                                var custAddParts = new[] { custAddress.Address1, custAddress.City, custAddress.PostCode, custAddress.Country ?? "Norway" }.Where(s => !string.IsNullOrWhiteSpace(s));
+                                customerAddress = string.Join(", ", custAddParts);
+                            }
                         }
-                    }
 
-                    var projectAddress = string.Empty;
-                    if (orderObj.ProjectAddressId > 0)
-                    {
-                        var custAddress = await _customersAddressRepository.GetById((int)orderObj.ProjectAddressId);
-                        if (custAddress != null)
+                        var projectAddress = string.Empty;
+                        if (orderObj.ProjectAddressId > 0)
                         {
-                            var custAddParts = new[] { custAddress.Address1, custAddress.City, custAddress.PostCode, custAddress.Country ?? "Norway" }.Where(s => !string.IsNullOrWhiteSpace(s));
-                            projectAddress = string.Join(", ", custAddParts);
+                            var custAddress = await _customersAddressRepository.GetById((int)orderObj.ProjectAddressId);
+                            if (custAddress != null)
+                            {
+                                var custAddParts = new[] { custAddress.Address1, custAddress.City, custAddress.PostCode, custAddress.Country ?? "Norway" }.Where(s => !string.IsNullOrWhiteSpace(s));
+                                projectAddress = string.Join(", ", custAddParts);
+                            }
                         }
-                    }
 
-                    var orderOverviews = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderId);
-                    foreach (var orderOverview in orderOverviews)
-                    {
-                        var product = await _productsRepository.GetById((int)orderOverview.Product_Id);
-                        if (product != null && product.CalculateDistanceOnOrder == true && !string.IsNullOrEmpty(product.UseAddress) && orderOverview.CalculatedDistance == null)
+                        var orderOverviews = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderId);
+                        foreach (var orderOverview in orderOverviews)
                         {
-                            GoogleMapsHelper.Initialize(_googleConfiguration.ApiKey);
-                            orderOverview.CalculatedDistance = await GoogleMapsHelper.GetDistanceInKilometers(tenantAddress, product.UseAddress == "customer" ? customerAddress : projectAddress);
-                            await _orderOverviewRepository.Update(orderOverview);
+                            var product = await _productsRepository.GetById((int)orderOverview.Product_Id);
+                            if (product != null && product.CalculateDistanceOnOrder == true && !(bool)product.StockItem && !string.IsNullOrEmpty(product.UseAddress) && orderOverview.CalculatedDistance == null)
+                            {
+                                orderOverview.CalculatedDistance = await _googleServices.GetDistanceInKilometers(tenantAddress, product.UseAddress == "customer" ? customerAddress : projectAddress);
+                                orderOverview.Qty = orderOverview.CalculatedDistance;
+                                orderOverview.To_Invoice = orderOverview.CalculatedDistance;
+                                await _orderOverviewRepository.Update(orderOverview);
+                            }
                         }
                     }
                 }
-
-                
             }
         }
 
@@ -2350,6 +2355,9 @@ namespace Avalia.Urdal.API.Services
 
                 foreach (var item in productsCanBeAutoAdded)
                 {
+                    var orderProductExist = await _orderProductsRepository.GetMultiple(x => x.OrderId == order.Id && x.ProductId == item.Id);
+                    if (orderProductExist.Count() > 0) continue;
+
                     OrderProduct orderProduct = new OrderProduct();
                     orderProduct.ProductId = item.Id;
                     orderProduct.Cost = item.CostPrice ?? 0;

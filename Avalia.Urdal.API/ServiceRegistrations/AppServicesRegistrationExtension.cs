@@ -126,6 +126,7 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IVismaSignServices, VismaSignServices>();
             services.AddScoped<IVismaEAccountingServices, VismaEAccountingServices>();
             services.AddScoped<IProcessDiagramApiServices, ProcessDiagramApiServices>();
+            services.AddScoped<IGoogleServices, GoogleServices>();
 
 
             //document management related
