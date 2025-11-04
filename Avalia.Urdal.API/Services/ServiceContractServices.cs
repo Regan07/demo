@@ -643,7 +643,52 @@ namespace Avalia.Urdal.API.Services
                         worksheet.Cells[$"J{row}"].Value = serviceContract.EndDate != null ? serviceContract.EndDate.Value.ToString("dd.MM.yyyy") : string.Empty;
                         worksheet.Cells[$"K{row}"].Value = serviceContract.TypeName;
                         worksheet.Cells[$"L{row}"].Value = serviceContract.Interval;
-                        worksheet.Cells[$"M{row}"].Value = serviceContract.Months;
+
+                        var monthNames = string.Empty;
+                        if (!string.IsNullOrEmpty(serviceContract.Months))
+                        {
+                            var selectedMonths = new List<int>();
+                            try
+                            {
+                                selectedMonths = JsonConvert.DeserializeObject<List<int>>(serviceContract.Months);
+                            }
+                            catch
+                            {
+                                selectedMonths = new List<int>();
+                            }
+
+                            if (selectedMonths != null && selectedMonths.Any())
+                            {
+                                var monthNamesList = new List<string>();
+                                foreach (int monthId in selectedMonths)
+                                {
+                                    string monthKey = string.Empty;
+                                    switch (monthId)
+                                    {
+                                        case 1: monthKey = "january"; break;
+                                        case 2: monthKey = "february"; break;
+                                        case 3: monthKey = "march"; break;
+                                        case 4: monthKey = "april"; break;
+                                        case 5: monthKey = "may"; break;
+                                        case 6: monthKey = "june"; break;
+                                        case 7: monthKey = "july"; break;
+                                        case 8: monthKey = "august"; break;
+                                        case 9: monthKey = "september"; break;
+                                        case 10: monthKey = "october"; break;
+                                        case 11: monthKey = "november"; break;
+                                        case 12: monthKey = "december"; break;
+                                    }
+                                    
+                                    if (!string.IsNullOrEmpty(monthKey))
+                                    {
+                                        string monthName = TranslationHelper.GetTextByTranslationKey($"message.months.{monthKey}", lang, translations);
+                                        monthNamesList.Add(monthName);
+                                    }
+                                }
+                                monthNames = string.Join(", ", monthNamesList);
+                            }
+                        }
+                        worksheet.Cells[$"M{row}"].Value = monthNames;
 
                         worksheet.Cells[$"N{row}"].Value = serviceContract.Responsible;
                         worksheet.Cells[$"O{row}"].Value = serviceContract.Comment;

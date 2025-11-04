@@ -34,12 +34,22 @@
 	@showInvoicedStateWithUninvoicedLinesOnly int,
 	@latestbookingstatus NVARCHAR(MAX),
 	@citiesfilter varchar(MAX) = '',
-	@customerwantservicecontract int = 0
+	@customerwantservicecontract int = 0,
+	@enoughStockForPacking int = 0
 AS
 BEGIN
 	-- SET NOCOUNT ON added to prevent extra result sets from
 	-- interfering with SELECT statements.
 	SET NOCOUNT ON;
+
+	-- Step 1: Precompute order-to-equipment mapping into a temp table
+	IF OBJECT_ID('tempdb..#OrderEquipmentTemp') IS NOT NULL DROP TABLE #OrderEquipmentTemp;
+
+	SELECT Order_Id, MIN(Equipment_Id) AS Equipment_Id
+		INTO #OrderEquipmentTemp
+		FROM OrderEquipment
+	WHERE (@equipmentid = 0 OR Equipment_Id = @equipmentid)
+	GROUP BY Order_Id;
 
 	-- Create temporary tables for user-specific data
 	IF OBJECT_ID('tempdb..#CurrentUserOrdersWithParticipantInfo') IS NOT NULL DROP TABLE #CurrentUserOrdersWithParticipantInfo;
@@ -90,13 +100,21 @@ BEGIN
 			(select COUNT(*) FROM SplitString(SUBSTRING(o.Participant, 2, LEN(o.Participant) - 2), ',')) AS ParticipantCount,
 			OrderPaginationView.ResponsibleFilter,
 			OrderPaginationView.Status,
-			OrderPaginationView.LatestBookingStatus
+			OrderPaginationView.LatestBookingStatus,
+			OrderStatusList.IsRemovedFromOrderList
 		FROM OrderPaginationView
 		-- Join to get user-specific status information
 		LEFT JOIN #CurrentUserOrdersWithResponsibleInfo as ResponsibleStatus ON ResponsibleStatus.OrderId = OrderPaginationView.OrderId
 		LEFT JOIN #CurrentUserOrdersWithParticipantInfo as CurrentUserParticipantStatus ON CurrentUserParticipantStatus.OrderId = OrderPaginationView.OrderId
+		LEFT JOIN OrderStatusList ON OrderStatusList.Status = OrderPaginationView.Status
 		-- Join to Order table to get Participant field for count calculation
 		LEFT JOIN [Order] o ON o.Id = OrderPaginationView.OrderId
+
+		LEFT JOIN #OrderEquipmentTemp ON #OrderEquipmentTemp.Order_Id = OrderPaginationView.OrderId
+		LEFT JOIN Equipment ON Equipment.Id = #OrderEquipmentTemp.Equipment_Id
+		LEFT JOIN [dbo].EquipmentFabricate EF ON EF.Id = Equipment.Fabricate_Id
+		LEFT JOIN [dbo].EquipmentModel EM ON EM.Id = Equipment.Model_Id
+
 		WHERE
 			(@responsibleid = '' 
 				OR OrderPaginationView.Responsible_Id IN (SELECT value FROM OPENJSON(@responsibleid))
@@ -107,7 +125,7 @@ BEGIN
 							SELECT value FROM OPENJSON(OrderPaginationView.Participant)
 						) AS common_values) > 0)
 			)
-			AND (@equipmentid = 0 OR @equipmentid = OrderPaginationView.Equipment_Id) -- equipment filter
+			AND (@equipmentid = 0 OR @equipmentid = Equipment.Id) -- equipment filter
 			AND (@customerid = 0 OR @customerid = OrderPaginationView.CustomerId) -- customer filter
 			AND (@customerwantservicecontract = 0 OR @customerwantservicecontract = OrderPaginationView.CustomerWantServiceContract)
 			AND (@citiesfilter = '' OR EXISTS(SELECT 1 FROM Customer WHERE Customer.Id = OrderPaginationView.CustomerId AND Customer.City IN (SELECT value FROM OPENJSON(@citiesfilter)))) -- cities filter
@@ -123,7 +141,7 @@ BEGIN
 			AND (@status = '' OR (OrderPaginationView.Status IN (SELECT value FROM OPENJSON(@status)))) -- type filter
 			AND (@havingSupplierInvoicesOnly = 0 or OrderPaginationView.NewSupplierInvoicesCount > 0)
 			AND (@bookingsentconfirmation = 0 OR EXISTS(SELECT 1 FROM OrderHistory WHERE OrderHistory.OrderId = OrderPaginationView.OrderId AND OrderHistory.Comments = 'SentConfirmation'))
-			AND (@showInvoicedStateWithUninvoicedLinesOnly = 0 OR (OrderPaginationView.Status = 5 AND OrderPaginationView.UnInvoicedRowsCount > 0 AND (OrderPaginationView.VismaBusiness_Id is null OR OrderPaginationView.VismaBusiness_Id = '')))
+			AND (@showInvoicedStateWithUninvoicedLinesOnly = 0 OR (OrderPaginationView.Status = 5 AND OrderPaginationView.Total_UninvoicedRows_Count > 0 AND (OrderPaginationView.VismaBusiness_Id is null OR OrderPaginationView.VismaBusiness_Id = '')))
 			AND ((@fromdate = '1950-01-01 00:00:00' AND @tilldate = '9999-01-01 00:00:00') OR (OrderPaginationView.StartDate >= CONVERT(DATETIME, @fromdate, 102) AND OrderPaginationView.StartDate <= CONVERT(DATETIME, @tilldate, 102))) -- date filter
 			AND (@zipfrom = 0 AND @zipto = 0 OR (
 				(@zipfrom = 0 AND @zipto = 0) 
@@ -144,9 +162,9 @@ BEGIN
 				OR OrderPaginationView.Heading LIKE '%'+@search+'%'
 				OR OrderPaginationView.Standard LIKE '%'+@search+'%'
 				OR OrderPaginationView.ResponsibleName LIKE '%'+@search+'%'
-				OR OrderPaginationView.Equipment_Serial_Number LIKE '%'+@search+'%'
-				OR OrderPaginationView.Equipment_Fabricate_Name LIKE '%'+@search+'%'
-				OR OrderPaginationView.Equipment_Model_Name LIKE '%'+@search+'%'
+				OR Equipment.Serial_Number LIKE '%'+@search+'%'
+				OR EF.Name LIKE '%'+@search+'%'
+				OR EM.Name LIKE '%'+@search+'%'
 				OR OrderPaginationView.ProjectLead_Name LIKE '%'+@search+'%'
 				OR OrderPaginationView.Type LIKE '%'+@search+'%'
 				OR OrderPaginationView.Your_Reference LIKE '%'+@search+'%'
@@ -184,6 +202,7 @@ BEGIN
 				)
 			)
 			AND (@latestbookingstatus = '' OR (OrderPaginationView.LatestBookingStatus in (SELECT value FROM OPENJSON(@latestbookingstatus))))  -- booking status filter (multiple)
+			AND (OrderStatusList.IsRemovedFromOrderList IS NULL OR OrderStatusList.IsRemovedFromOrderList = 0)
 		) AS OrderRecords
 		
 

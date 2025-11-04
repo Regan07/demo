@@ -62,7 +62,8 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             // Prevent path traversal / ensure only file name part is used
-            fileName = Path.GetFileName(fileName);
+            // Commented out to solve this issue: #26875
+            // fileName = Path.GetFileName(fileName);
 
             string basePath = CommonHelper.GetTempFolderPath();
             if (!string.IsNullOrEmpty(folder) && !string.IsNullOrEmpty(domain))
@@ -206,7 +207,7 @@ namespace Avalia.Urdal.API.Controllers
                 attachments.AddRange(await documentManagementServices.GetModuleAttachmentFiles(share.ModuleId ?? 0, share.RecordId ?? 0));
             }
 
-            var mailId = await mailServices.SendMail(_smtpConfiguration, fromUser, share.To, share.Cc, share.Bcc, share.Subject, body, attachments, true);
+            var mailId = await mailServices.SendMail(_smtpConfiguration, fromUser, share.To, share.Cc, share.Bcc, share.Subject, body, attachments, true, share.ModuleId ?? 0, share.RecordId ?? 0);
 
             if (share.ModuleId != null && share.ModuleId > 0 && share.RecordId != null && share.RecordId > 0)
             {

@@ -20,6 +20,8 @@ using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.API.Services.Production;
 using Avalia.Urdal.API.Services.Ticketing;
 using Avalia.Urdal.API.Services.Ticketing.Interfaces;
+using Avalia.Urdal.BLL;
+using Avalia.Urdal.BLL.Interfaces;
 using Avalia.Urdal.Cache;
 using Avalia.Urdal.Cache.Interfaces;
 using Avalia.Urdal.DAL;
@@ -42,7 +44,7 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddTransient<IBookingRecurringJobServices, BookingRecurringJobServices>();
             services.AddTransient<IOrderRecurringJobServices, OrderRecurringJobServices>();
             services.AddTransient<IEquipmentRecurringHangfireServices, EquipmentRecurringHangfireServices>();
-            services.AddTransient<IInspectionRecurringHangfireServices, InspectionRecurringHangfireServices>();
+            services.AddTransient<IDailyNotificationRecurringHangfireServices, DailyNotificationRecurringHangfireServices>();
             services.AddTransient<ITimerRecurringJobServices, TimerRecurringJobServices>();
             services.AddTransient<IVismaSignRecurringJobServices, VismaSignRecurringJobServices>();
             services.AddTransient<IUnimicroTokenServices, UnimicroTokenServices>();
@@ -53,6 +55,7 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             //DB background actions services
             services.AddScoped<IDBBackgroundActionsManager, DBBackgroundActionsManager>();
             services.AddScoped<IEquipmentDBActionsServices, EquipmentDBActionsServices>();
+            services.AddScoped<ITurnoverSummaryDBActionsServices, TurnoverSummaryDBActionsServices>();
 
             //cache service
             services.AddSingleton<IRedisConnectionManager, RedisConnectionManager>();
@@ -205,6 +208,7 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IAppointmentBackgroundServices, AppointmentBackgroundServices>();
             services.AddScoped<IProductHangfireServices, ProductHangfireServices>();
             services.AddScoped<ITripletexHangfireServices, TripletexHangfireServices>();
+            services.AddScoped<IDuettHangfireServices, DuettHangfireServices>();
             services.AddScoped<IMailHistoryHangfireServices, MailHistoryHangfireServices>();
             services.AddScoped<IOutlookHangfireServices, OutlookHangfireServices>();
             services.AddScoped<INotificationHangfireServices, NotificationHangfireServices>();
@@ -220,6 +224,7 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IXledgerServices, XledgerServices>();
             services.AddScoped<IChecklistBackgroundJobHangfireServices, ChecklistBackgroundJobHangfireServices>();
             services.AddScoped<IProductsToBePickedHangfireServices, ProductsToBePickedHangfireServices>();
+            services.AddScoped<ICurrencyHangfireServices, CurrencyHangfireServices>();
 
             services.AddScoped<IShopifyHelperServices, ShopifyHelperServices>();
             services.AddScoped<IShopifyIncomingCustomerServices, ShopifyIncomingCustomerServices>();
@@ -249,6 +254,8 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<ILocalStorageFallback, LocalStorageFallback>();
             services.AddScoped<IAzureStorageFailureTracker, AzureStorageFailureTracker>();
             services.AddScoped<IClickSendServices, ClickSendServices>();
+
+            services.AddScoped<IGLNService, GLNService>();
         }
     }
 }

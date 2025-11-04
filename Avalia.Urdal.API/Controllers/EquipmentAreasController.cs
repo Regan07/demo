@@ -298,7 +298,7 @@ namespace Avalia.Urdal.API.Controllers
                     existingObj.IsActive = item.IsActive;
                     existingObj.IsDefault = item.IsDefault;
 
-                    if (existingObj == null)
+                    if (existingObj.Id == 0)
                     {
                         var newObj = await _services.Add(existingObj);
                     }

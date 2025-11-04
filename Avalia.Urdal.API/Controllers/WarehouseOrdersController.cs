@@ -50,6 +50,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<User> _userRepository;
         private readonly IDBRepository<CommonSetting> _settingsRepository;
         private readonly IDBRepository<Translation> _translationRepository;
+        private readonly IDBRepository<DeliveryTerm> _deliveryTermRepository;
         private readonly IDBProcedureRepository _dBProcedureRepository;
         private readonly IConfiguration _configuration;
         private readonly IAuthServices _authServices;
@@ -71,6 +72,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<Translation> translationRepository,
             IDBRepository<CommonSetting> settingsRepository,
             IDBRepository<User> userRepository,
+            IDBRepository<DeliveryTerm> deliveryTermRepository,
             IDBProcedureRepository dBProcedureRepository,
             IConfiguration configuration, 
             IAuthServices authServices,
@@ -98,6 +100,7 @@ namespace Avalia.Urdal.API.Controllers
             _documentManagementServices = documentManagementServices;
             _warehouseRepository = warehouseRepository;
             _warehouseLocationRepository = warehouseLocationRepository;
+            _deliveryTermRepository = deliveryTermRepository;
             _stockServices = stockServices;
             _mapper = mapper;
         }
@@ -472,8 +475,22 @@ namespace Avalia.Urdal.API.Controllers
             string action = $"Status Changed from '{oldStatus}' to '{newStatus}'";
             string actionFor = "Created";
             await _warehouseServices.AddWarehouseOrderTrackingActivity(newObj.Id, action, null, actionFor, newStatusTranslation);
-
             return newObj;
+        }
+
+        [HttpPost]
+        [Route("auto_add_products/{orderId}")]
+        public async Task<ActionResult<bool>> AutoAddProductsToOrder(int orderId, [FromServices] IWarehouseServices warehouseServices)
+        {
+            try
+            {
+                await warehouseServices.AddAutoAddProductsToOrder(orderId);
+                return true;
+            }
+            catch
+            {
+                return false;
+            }
         }
 
         [HttpPost]
@@ -549,6 +566,17 @@ namespace Avalia.Urdal.API.Controllers
 
                     var orderItems = await stockServices.UpdateStockAndAddItems(newObj.Id, warehouseOrderItems, false, false);
                     orderItemsResult.AddRange(orderItems);
+
+                    // Auto-add products marked for automatic addition to supplier orders
+                    try
+                    {
+                        await warehouseServices.AddAutoAddProductsToOrder(newObj.Id);
+                    }
+                    catch
+                    {
+                        // Log error but continue processing
+                        // Auto-add is a convenience feature and shouldn't break order creation
+                    }
                 }
 
                 if (model.CreateAndSendMail)
@@ -1111,13 +1139,15 @@ namespace Avalia.Urdal.API.Controllers
             headerString = headerString.Replace("{{lang_purchaseOrder}}", TranslationHelper.GetTextByTranslationKey("message.norflo.purchaseOrder", lang, translations));
             headerString = headerString.Replace("{{lang_supplierOrderNr}}", TranslationHelper.GetTextByTranslationKey("message.whOrder.supplierOrderNr", lang, translations));
             headerString = headerString.Replace("{{lang_orderNumber}}", TranslationHelper.GetTextByTranslationKey("message.report.orderNumber", lang, translations));
-            headerString = headerString.Replace("{{lang_orderDate}}", TranslationHelper.GetTextByTranslationKey("message.report.orderDate", lang, translations));
+            headerString = headerString.Replace("{{lang_orderDate}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.date", lang, translations));
+            headerString = headerString.Replace("{{lang_requestedDelieveryDate}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.requestedDelieveryDate", lang, translations));
             headerString = headerString.Replace("{{lang_purchaseNo}}", TranslationHelper.GetTextByTranslationKey("message.norflo.purchaseNo", lang, translations));
             headerString = headerString.Replace("{{lang_supplierNo}}", TranslationHelper.GetTextByTranslationKey("message.norflo.supplierNo", lang, translations));
             headerString = headerString.Replace("{{lang_theirRef}}", TranslationHelper.GetTextByTranslationKey("message.norflo.theirRef", lang, translations));
-            headerString = headerString.Replace("{{lang_ourReference}}", TranslationHelper.GetTextByTranslationKey("message.invoice.ourReference", lang, translations));
+            headerString = headerString.Replace("{{lang_ourReference}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.ourRef", lang, translations));
             headerString = headerString.Replace("{{lang_otherRef}}", TranslationHelper.GetTextByTranslationKey("message.norflo.otherRef", lang, translations));
-            headerString = headerString.Replace("{{lang_deliveryTerms}}", TranslationHelper.GetTextByTranslationKey("message.confirmationReport.deliveryTerms", lang, translations));
+            headerString = headerString.Replace("{{lang_deliveryTerms}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.deliveryTerms", lang, translations));
+            headerString = headerString.Replace("{{lang_norflo_customerRef}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.customerRef", lang, translations));
 
             // Replace company/settings data
             headerString = headerString.Replace("{{companydetail_report_logo}}", commonSetting?.Report_Logo ?? "");
@@ -1169,6 +1199,12 @@ namespace Avalia.Urdal.API.Controllers
                 }
             }
 
+            DeliveryTerm deliveryTerm = null;
+            if (warehouseOrder?.DeliveryTermId != null && warehouseOrder.DeliveryTermId > 0)
+            {
+                deliveryTerm = await _deliveryTermRepository.GetById(warehouseOrder.DeliveryTermId ?? 0);
+            }
+
             // Replace payload data
             headerString = headerString.Replace("{{payload_supplier_name}}", supplier?.Name ?? "");
             headerString = headerString.Replace("{{payload_supplier_address_address1}}", supplierAddress?.Address1 ?? ""); // These would need customer address data
@@ -1179,11 +1215,18 @@ namespace Avalia.Urdal.API.Controllers
             headerString = headerString.Replace("{{payload_comments}}", warehouseOrder?.Comments ?? "");
             headerString = headerString.Replace("{{payload_number}}", warehouseOrder?.Number ?? "");
             headerString = headerString.Replace("{{payload_orderdate}}", warehouseOrder?.OrderDate.ToString("dd.MM.yyyy") ?? "");
+            headerString = headerString.Replace("{{payload_estimated_date}}", warehouseOrder?.Estimated_Date != null ? warehouseOrder?.Estimated_Date.Value.ToString("dd.MM.yyyy") ?? "" : "");
             headerString = headerString.Replace("{{payload_customer_custom_number}}", supplier?.Custom_Number?.ToString() ?? "");
             headerString = headerString.Replace("{{payload_suppliercontactname}}", supplierName);
             headerString = headerString.Replace("{{payload_responsible_name}}", responsibleUser?.Name ?? ""); // This would need user data
             headerString = headerString.Replace("{{payload_otherref}}", warehouseOrder?.OtherRef ?? "");
-            headerString = headerString.Replace("{{payload_deliveryterm}}", warehouseOrder?.DeliveryTerm ?? "");
+            headerString = headerString.Replace("{{payload_deliveryterm}}", deliveryTerm?.Name ?? "");
+            string saleReference = string.Empty;
+            if (!string.IsNullOrEmpty(warehouseOrder?.SalesReference))
+            {
+                saleReference = $"- {warehouseOrder.SalesReference}";
+            }
+            headerString = headerString.Replace("{{payload_salesreference}}", saleReference ?? "");
             return headerString;
         }
 
@@ -1403,7 +1446,7 @@ namespace Avalia.Urdal.API.Controllers
                 fromUser = _smtpConfiguration.From;
             }
 
-            var mailId = await mailServices.SendMail(_smtpConfiguration, fromUser, share.To, share.Cc, share.Bcc, share.Subject, body, attachments, true);
+            var mailId = await mailServices.SendMail(_smtpConfiguration, fromUser, share.To, share.Cc, share.Bcc, share.Subject, body, attachments, true, (int)share.ModuleId, (int)share.RecordId);
             if (share.ModuleId != null && share.ModuleId > 0 && share.RecordId != null && share.RecordId > 0)
             {
                 //log the mail sent history

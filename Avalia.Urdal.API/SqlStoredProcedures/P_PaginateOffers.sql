@@ -1,6 +1,6 @@
 ﻿CREATE OR ALTER PROCEDURE [dbo].[P_PaginateOffers]  
     -- Add the parameters for the stored procedure here  
-    @offset int,  
+	@offset int,  
     @limit int,  
     @search varchar(255),  
     @sortcolumn NVARCHAR(MAX),  
@@ -13,7 +13,8 @@
 	@projectLeadIds varchar(max),
 	@ourreferenceids varchar(max),
 	@createdOnTill datetime,
-	@servicecontractid int
+	@servicecontractid int,
+	@showonlyhavingorder int
 AS  
 BEGIN  
     -- SET NOCOUNT ON added to prevent extra result sets from  
@@ -63,7 +64,7 @@ BEGIN
 					(SELECT  
 						CONCAT(OfferPaginationView.Number, '' - '', OfferPaginationView.Name) As OfferNameNumber,
 						OfferPaginationView.OfferId as Id,  
-						OfferPaginationView.Number,  
+						TRY_CAST(OfferPaginationView.Number AS INT) as Number,
 						OfferPaginationView.Name,  
 						OfferPaginationView.StartDate,  
 						OfferPaginationView.EndDate,  
@@ -112,6 +113,7 @@ BEGIN
 						AND (@ourreferenceids = '''' OR (OfferPaginationView.OurReference_Id IN (SELECT value FROM OPENJSON(@ourreferenceids))))
 						AND (@createdOnFrom IS NULL OR OfferPaginationView.Created_On >= @createdOnFrom)
 						AND (@createdOnTill IS NULL OR OfferPaginationView.Created_On <= @createdOnTill)
+						AND (@showonlyhavingorder = 0 OR (@showonlyhavingorder = 1 AND OfferPaginationView.ChildOrderId IS NOT NULL AND OfferPaginationView.ChildOrderId > 0))
 					)) as Results_2
 					' + @CommonSearchQuery +') as Results_3
 					LEFT JOIN (
@@ -124,8 +126,8 @@ BEGIN
 					ORDER BY RowNum
 					';
 
- EXEC sp_executesql @SqlQuery, N'@offset INT, @limit INT, @search varchar(255), @sortcolumn NVARCHAR(MAX), @sortOrder NVARCHAR(MAX), @customerid int, @leadId int, @typeId int, @servicecontractid int, @status varchar(MAX), @createdOnFrom datetime, @createdOnTill datetime, @projectLeadIds varchar(max), @ourreferenceids varchar(max)',
-                                @offset, @limit, @search, @sortcolumn, @sortOrder, @customerid, @leadId, @typeId, @servicecontractid, @status, @createdOnFrom, @createdOnTill, @projectLeadIds, @ourreferenceids
+ EXEC sp_executesql @SqlQuery, N'@offset INT, @limit INT, @search varchar(255), @sortcolumn NVARCHAR(MAX), @sortOrder NVARCHAR(MAX), @customerid int, @leadId int, @typeId int, @servicecontractid int, @status varchar(MAX), @createdOnFrom datetime, @createdOnTill datetime, @projectLeadIds varchar(max), @ourreferenceids varchar(max), @showonlyhavingorder int',
+                                @offset, @limit, @search, @sortcolumn, @sortOrder, @customerid, @leadId, @typeId, @servicecontractid, @status, @createdOnFrom, @createdOnTill, @projectLeadIds, @ourreferenceids, @showonlyhavingorder
 
 EXEC sp_recompile P_PaginateOffers
 

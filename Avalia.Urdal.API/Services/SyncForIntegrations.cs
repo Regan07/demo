@@ -460,7 +460,7 @@ namespace Avalia.Urdal.API.Services
             return customer;
         }
 
-        public async Task<Customer> On_CustomerUpdate(Customer customer)
+        public async Task<Customer> On_CustomerUpdate(Customer customer, bool dontTriggerBackgroundActions = false)
         {
             //#23364 - if the "Dont sync to ERP" flag is true, then dont sync it to any ERP
             if (customer.Priority != null)
@@ -891,7 +891,7 @@ namespace Avalia.Urdal.API.Services
             if (updateNeeded)
             {
                 customer.IntegrationErrorMessage = JsonConvert.SerializeObject(integrationErrors);
-                customer = await _customersRepository.Update(customer);
+                customer = await _customersRepository.Update(customer, dontTriggerBackgroundActions);
             }
 
             return customer;
@@ -920,7 +920,7 @@ namespace Avalia.Urdal.API.Services
         }
 
 
-        public async Task<CustomerAddress> On_CustomerAddressUpdate(Customer customer, CustomerAddress customerAddress)
+        public async Task<CustomerAddress> On_CustomerAddressUpdate(Customer customer, CustomerAddress customerAddress, bool dontTriggerBackgroundActions = false)
         {
             //#23364 - if the "Dont sync to ERP" flag is true, then dont sync it to any ERP
             if (customer.Priority != null)
@@ -960,21 +960,21 @@ namespace Avalia.Urdal.API.Services
                             {
                                 customer.Tripletex_Id = customerObj.id.ToString();
                                 customer.Tripletex_Url = customerObj.url;
-                                customer = await _customersRepository.Update(customer);
+                                customer = await _customersRepository.Update(customer, dontTriggerBackgroundActions);
                             }
 
                             if (string.IsNullOrEmpty(customerAddress.Tripletex_Id) && customerAddress.Type == Constants.CUSTOMER_VISITING_ADDRESS && customerObj.physicalAddress != null)
                             {
                                 customerAddress.Tripletex_Id = customerObj.physicalAddress.id.ToString();
                                 customerAddress.Tripletex_Url = customerObj.physicalAddress.url;
-                                await _customerAddressRepository.Update(customerAddress);
+                                await _customerAddressRepository.Update(customerAddress, dontTriggerBackgroundActions);
                             }
 
                             if (string.IsNullOrEmpty(customerAddress.Tripletex_Id) && customerAddress.Type == Constants.CUSTOMER_POSTAL_ADDRESS && customerObj.postalAddress != null)
                             {
                                 customerAddress.Tripletex_Id = customerObj.postalAddress.id.ToString();
                                 customerAddress.Tripletex_Url = customerObj.postalAddress.url;
-                                await _customerAddressRepository.Update(customerAddress);
+                                await _customerAddressRepository.Update(customerAddress, dontTriggerBackgroundActions);
                             }
 
                             if (customerObj.id > 0)
@@ -1102,7 +1102,7 @@ namespace Avalia.Urdal.API.Services
             if (updateNeeded)
             {
                 customer.IntegrationErrorMessage = JsonConvert.SerializeObject(integrationErrors);
-                await _customersRepository.Update(customer);
+                await _customersRepository.Update(customer, dontTriggerBackgroundActions);
             }
 
             return customerAddress;
@@ -2293,6 +2293,10 @@ namespace Avalia.Urdal.API.Services
         #region Order
         public async Task<Order> On_OrderCreate(Order order, bool syncManually = false)
         {
+            if(order == null)
+            {
+                return order;
+            }
             var _enabledIntegrations = await GetEnabledIntegrations();
             if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
             {
@@ -2342,6 +2346,10 @@ namespace Avalia.Urdal.API.Services
                     // sync order lines
                     await _vismaLakksServices.SyncOrderLines(order);
                 }
+            }
+            if(_enabledIntegrations.Contains(Integrations.DUETT))
+            {
+                await _duettServices.SyncOrder(order);
             }
 
             return order;
@@ -2398,6 +2406,11 @@ namespace Avalia.Urdal.API.Services
                     await _vismaLakksServices.SyncOrderLines(order);
                 }
             }
+            
+            if(_enabledIntegrations.Contains(Integrations.DUETT))
+            {
+                await _duettServices.SyncOrder(order);
+            }
 
             return order;
         }
@@ -2417,6 +2430,11 @@ namespace Avalia.Urdal.API.Services
             if (_enabledIntegrations.Contains(Integrations.UNIMICRO))
             {
                 await _uniMicroServices.DeleteProject(new Project() { UniMicro_Id = order.UniMicro_Id });
+            }
+
+            if (_enabledIntegrations.Contains(Integrations.DUETT))
+            {
+                await _duettServices.DeleteOrder(order);
             }
 
             return order;
@@ -2441,6 +2459,13 @@ namespace Avalia.Urdal.API.Services
                 foreach (var order in orders)
                 {
                     await _uniMicroServices.DeleteProject(new Project() { UniMicro_Id = order.UniMicro_Id });
+                }
+            }
+            if (_enabledIntegrations.Contains(Integrations.DUETT))
+            {
+                foreach (var order in orders)
+                {
+                    await _duettServices.DeleteOrder(order);
                 }
             }
             return orders;
@@ -2476,6 +2501,11 @@ namespace Avalia.Urdal.API.Services
                     // sync order lines
                     await _vismaLakksServices.SyncOrderLines(order);
                 }
+            }
+
+            if(_enabledIntegrations.Contains(Integrations.DUETT))
+            {
+                await _duettServices.SyncOrder(order);
             }
         }
 
@@ -2852,37 +2882,41 @@ namespace Avalia.Urdal.API.Services
 
         public async Task SyncTheApprovedHour(List<Hour> hours)
         {
-            //if (hours != null && hours.Any())
-            //{
-            //    var _enabledIntegrations = await GetEnabledIntegrations();
-            //    if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
-            //    {
-            //        var tripletexConfiguration = await _tripletexServices.getTripletexConfiguration();
-            //        if (tripletexConfiguration != null && tripletexConfiguration.SyncApprovedHoursToTripletex == true)
-            //        {
-            //            foreach(var hour in hours)
-            //            {
-            //                if (string.IsNullOrEmpty(hour.Tripletex_Id))
-            //                {
-            //                    var hoursResult = await _tripletexServices.SyncTimeEntry(hour);
-            //                    if (hoursResult != null)
-            //                    {
-            //                        hour.Tripletex_Id = hoursResult.id.ToString();
-            //                        hour.Tripletex_Url = hoursResult.url;
-            //                        await _hoursRepository.Update(hour);
-            //                    }
-            //                }
-            //            }
-            //        }
-            //    }
-            //}
+            if (hours != null && hours.Any())
+            {
+                var _enabledIntegrations = await GetEnabledIntegrations();
+                //    if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
+                //    {
+                //        var tripletexConfiguration = await _tripletexServices.getTripletexConfiguration();
+                //        if (tripletexConfiguration != null && tripletexConfiguration.SyncApprovedHoursToTripletex == true)
+                //        {
+                //            foreach(var hour in hours)
+                //            {
+                //                if (string.IsNullOrEmpty(hour.Tripletex_Id))
+                //                {
+                //                    var hoursResult = await _tripletexServices.SyncTimeEntry(hour);
+                //                    if (hoursResult != null)
+                //                    {
+                //                        hour.Tripletex_Id = hoursResult.id.ToString();
+                //                        hour.Tripletex_Url = hoursResult.url;
+                //                        await _hoursRepository.Update(hour);
+                //                    }
+                //                }
+                //            }
+                //        }
+                //    }
+                if (await checkPowerofficeSyncEnabled(_enabledIntegrations))
+                {
+                    await _powerOfficeServices.SyncHoursToPowerOffice(hours);
+                }
+            }
         }
 
         public async Task RemoveTheHourEntry(List<Hour> hours)
         {
-            //var _enabledIntegrations = await GetEnabledIntegrations();
-            //if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
-            //{
+            var _enabledIntegrations = await GetEnabledIntegrations();
+            // if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
+            // {
             //    foreach (var hour in hours)
             //    {
             //        if (!string.IsNullOrEmpty(hour.Tripletex_Id))
@@ -2893,7 +2927,11 @@ namespace Avalia.Urdal.API.Services
             //            await _hoursRepository.Update(hour);
             //        }
             //    }
-            //}
+            // }
+            if (await checkPowerofficeSyncEnabled(_enabledIntegrations))
+            {
+                await _powerOfficeServices.RemoveHoursFromPowerOffice(hours);
+            }
         }
 
         #endregion

@@ -32,6 +32,8 @@ namespace Avalia.Urdal.DTO
         public string OrderAddress { get; set; }
         public int Order_CustomerId { get; set; }
         public int? Order_Status { get; set; }
+        public int? OrderStatus { get; set; }
+        public bool? OrderStatus_IsLocked { get; set; }
         public int? ProjectLead_Id { get; set; }
         public string OrderDescription { get; set; }
         public string WorkTypeName { get; set; }

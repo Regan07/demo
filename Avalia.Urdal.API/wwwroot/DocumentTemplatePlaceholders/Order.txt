@@ -43,5 +43,7 @@
 {"title":"Faktura nummer","name":"Invoice_Number"},
 {"title":"Building address","name":"building_address"},
 {"title":"Building city","name":"building_city"},
-{"title":"Building zip","name":"building_zip"}
+{"title":"Building zip","name":"building_zip"},
+{"title":"Notification url","name":"NotificationUrl"},
+{"title":"Created by name","name":"CreatedByName"}
 ]

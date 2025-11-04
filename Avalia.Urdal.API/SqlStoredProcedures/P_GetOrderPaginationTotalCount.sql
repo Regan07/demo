@@ -34,12 +34,41 @@
 	@showInvoicedStateWithUninvoicedLinesOnly int,
 	@latestbookingstatus NVARCHAR(MAX),
 	@citiesfilter varchar(MAX) = '',
-	@customerwantservicecontract int
+	@customerwantservicecontract int,
+	@enoughStockForPacking int = 0
 AS
 BEGIN
 	-- SET NOCOUNT ON added to prevent extra result sets from
 	-- interfering with SELECT statements.
 	SET NOCOUNT ON;
+
+	-- Step 1: Precompute order-to-equipment mapping into a temp table (only when equipment filter is applied)
+	IF OBJECT_ID('tempdb..#OrderEquipmentTemp') IS NOT NULL DROP TABLE #OrderEquipmentTemp;
+	IF OBJECT_ID('tempdb..#EquipmentInfo') IS NOT NULL DROP TABLE #EquipmentInfo;
+	
+	CREATE TABLE #EquipmentInfo (EquipmentId INT, [Fabricate_Id] INT, [Model_Id] INT, [Fabricate_Name] varchar(250), [Model_Name] varchar(250), [Serial_Number] varchar(250));
+	CREATE TABLE #OrderEquipmentTemp (EquipmentId INT, Order_Id INT);
+
+	IF (@equipmentid != 0)
+	BEGIN
+		INSERT INTO #OrderEquipmentTemp (Order_Id, EquipmentId)
+		SELECT Order_Id, @equipmentid AS EquipmentId
+		FROM OrderEquipment
+		WHERE Equipment_Id = @equipmentid
+		GROUP BY Order_Id;
+
+		-- Include equipment details for the specific equipment being filtered
+		INSERT INTO #EquipmentInfo (EquipmentId, [Fabricate_Id], [Model_Id], [Fabricate_Name], [Model_Name], [Serial_Number])
+		SELECT 
+			epv.EquipmentId,
+			epv.Fabricate_Id,
+			epv.Model_Id,
+			epv.Fabricate_Name,
+			epv.Model_Name,
+			epv.Serial_Number
+		FROM EquipmentPaginationView epv 
+		WHERE epv.EquipmentId = @equipmentid;
+	END
 
 	-- Create temporary tables for user-specific data
 	IF OBJECT_ID('tempdb..#CurrentUserOrdersWithParticipantInfo') IS NOT NULL DROP TABLE #CurrentUserOrdersWithParticipantInfo;
@@ -90,13 +119,19 @@ BEGIN
 			(select COUNT(*) FROM SplitString(SUBSTRING(o.Participant, 2, LEN(o.Participant) - 2), ',')) AS ParticipantCount,
 			OrderPaginationView.ResponsibleFilter,
 			OrderPaginationView.Status,
-			OrderPaginationView.LatestBookingStatus
+			OrderPaginationView.LatestBookingStatus,
+			OrderStatusList.IsRemovedFromOrderList
 		FROM OrderPaginationView
 		-- Join to get user-specific status information
 		LEFT JOIN #CurrentUserOrdersWithResponsibleInfo as ResponsibleStatus ON ResponsibleStatus.OrderId = OrderPaginationView.OrderId
 		LEFT JOIN #CurrentUserOrdersWithParticipantInfo as CurrentUserParticipantStatus ON CurrentUserParticipantStatus.OrderId = OrderPaginationView.OrderId
+		LEFT JOIN OrderStatusList ON OrderStatusList.Status = OrderPaginationView.Status
 		-- Join to Order table to get Participant field for count calculation
 		LEFT JOIN [Order] o ON o.Id = OrderPaginationView.OrderId
+
+		LEFT JOIN #OrderEquipmentTemp ON #OrderEquipmentTemp.Order_Id = OrderPaginationView.OrderId
+		LEFT JOIN #EquipmentInfo AS EquipmentInfo ON EquipmentInfo.EquipmentId = #OrderEquipmentTemp.EquipmentId
+
 		WHERE
 			(@responsibleid = '' 
 				OR OrderPaginationView.Responsible_Id IN (SELECT value FROM OPENJSON(@responsibleid))
@@ -107,7 +142,7 @@ BEGIN
 							SELECT value FROM OPENJSON(OrderPaginationView.Participant)
 						) AS common_values) > 0)
 			)
-			AND (@equipmentid = 0 OR @equipmentid = OrderPaginationView.Equipment_Id) -- equipment filter
+			AND (@equipmentid = 0 OR (@equipmentid != 0 AND #OrderEquipmentTemp.Order_Id IS NOT NULL)) -- equipment filter
 			AND (@customerid = 0 OR @customerid = OrderPaginationView.CustomerId) -- customer filter
 			AND (@customerwantservicecontract = 0 OR @customerwantservicecontract = OrderPaginationView.CustomerWantServiceContract)
 			AND (@citiesfilter = '' OR EXISTS(SELECT 1 FROM Customer WHERE Customer.Id = OrderPaginationView.CustomerId AND Customer.City IN (SELECT value FROM OPENJSON(@citiesfilter)))) -- cities filter
@@ -123,7 +158,7 @@ BEGIN
 			AND (@status = '' OR (OrderPaginationView.Status IN (SELECT value FROM OPENJSON(@status)))) -- type filter
 			AND (@havingSupplierInvoicesOnly = 0 or OrderPaginationView.NewSupplierInvoicesCount > 0)
 			AND (@bookingsentconfirmation = 0 OR EXISTS(SELECT 1 FROM OrderHistory WHERE OrderHistory.OrderId = OrderPaginationView.OrderId AND OrderHistory.Comments = 'SentConfirmation'))
-			AND (@showInvoicedStateWithUninvoicedLinesOnly = 0 OR (OrderPaginationView.Status = 5 AND OrderPaginationView.UnInvoicedRowsCount > 0 AND (OrderPaginationView.VismaBusiness_Id is null OR OrderPaginationView.VismaBusiness_Id = '')))
+			AND (@showInvoicedStateWithUninvoicedLinesOnly = 0 OR (OrderPaginationView.Status = 5 AND OrderPaginationView.Total_UninvoicedRows_Count > 0 AND (OrderPaginationView.VismaBusiness_Id is null OR OrderPaginationView.VismaBusiness_Id = '')))
 			AND ((@fromdate = '1950-01-01 00:00:00' AND @tilldate = '9999-01-01 00:00:00') OR (OrderPaginationView.StartDate >= CONVERT(DATETIME, @fromdate, 102) AND OrderPaginationView.StartDate <= CONVERT(DATETIME, @tilldate, 102))) -- date filter
 			AND (@zipfrom = 0 AND @zipto = 0 OR (
 				(@zipfrom = 0 AND @zipto = 0) 
@@ -144,9 +179,9 @@ BEGIN
 				OR OrderPaginationView.Heading LIKE '%'+@search+'%'
 				OR OrderPaginationView.Standard LIKE '%'+@search+'%'
 				OR OrderPaginationView.ResponsibleName LIKE '%'+@search+'%'
-				OR OrderPaginationView.Equipment_Serial_Number LIKE '%'+@search+'%'
-				OR OrderPaginationView.Equipment_Fabricate_Name LIKE '%'+@search+'%'
-				OR OrderPaginationView.Equipment_Model_Name LIKE '%'+@search+'%'
+				OR (CASE WHEN @equipmentid != 0 THEN EquipmentInfo.Serial_Number ELSE OrderPaginationView.Equipment_Serial_Number END) LIKE '%'+@search+'%'
+				OR (CASE WHEN @equipmentid != 0 THEN EquipmentInfo.Fabricate_Name ELSE OrderPaginationView.Equipment_Fabricate_Name END) LIKE '%'+@search+'%'
+				OR (CASE WHEN @equipmentid != 0 THEN EquipmentInfo.Model_Name ELSE OrderPaginationView.Equipment_Model_Name END) LIKE '%'+@search+'%'
 				OR OrderPaginationView.ProjectLead_Name LIKE '%'+@search+'%'
 				OR OrderPaginationView.Type LIKE '%'+@search+'%'
 				OR OrderPaginationView.Your_Reference LIKE '%'+@search+'%'
@@ -164,6 +199,73 @@ BEGIN
 				OR (OrderPaginationView.OrderId IN (Select OrderEquipment.Order_Id from OrderEquipment WHERE OrderEquipment.Equipment_Id IN
 							(Select Equipment.Id from Equipment WHERE Equipment.Number LIKE '%'+@search+'%' OR Equipment.Serial_Number LIKE '%'+@search+'%' OR Equipment.Barcode LIKE '%'+@search+'%')))
 			)
+			-- Optimized stock availability filter - same logic as P_PaginateOrders
+			AND (@enoughStockForPacking = 0 OR (@enoughStockForPacking = 1 AND (
+				CASE
+					WHEN OrderPaginationView.Status = 5 THEN 0
+					WHEN EXISTS (SELECT 1 FROM OrderStatusList osl WHERE osl.Status = OrderPaginationView.Status AND osl.IsClosed = 1) THEN 0
+					-- First check: Are there any unpacked products at all?
+					WHEN NOT EXISTS (
+						SELECT 1
+						FROM [OrderOverview] oo
+						INNER JOIN [Product] p ON p.Id = oo.Product_Id
+						WHERE oo.Order_Id = OrderPaginationView.OrderId
+							AND oo.Entry_Type IN (1, 4)
+							AND p.StockItem = 1
+							AND (oo.Is_Excluded IS NULL OR oo.Is_Excluded = 0)
+							AND (oo.Is_Excluded_From_Invoice IS NULL OR oo.Is_Excluded_From_Invoice = 0)
+							AND oo.Invoice_Id IS NULL
+							AND oo.Qty > 0
+							AND (oo.IsPackedAndStockAdjusted IS NULL OR oo.IsPackedAndStockAdjusted = 0)
+					) THEN 0  -- No unpacked products = not ready for packing
+					-- Second check: Do any unpacked products have insufficient stock?
+					WHEN EXISTS (
+						SELECT 1
+						FROM [OrderOverview] oo
+						INNER JOIN [Product] p ON p.Id = oo.Product_Id
+						LEFT JOIN (
+							SELECT
+								ProductId,
+								WarehouseId,
+								LocationId,
+								BatchNumber,
+								SUM(ReceivedQty + ISNULL(AdjustedQty, 0)) as AvailableStock
+							FROM [WarehouseReceivedOrder]
+							GROUP BY ProductId, WarehouseId, LocationId, BatchNumber
+						) stock ON stock.ProductId = oo.Product_Id
+							AND stock.WarehouseId = oo.WarehouseId 
+							AND stock.LocationId = oo.LocationId
+							AND (
+								p.BatchRequired = 0
+								OR (
+									p.BatchRequired = 1
+									AND oo.BatchNumber IS NOT NULL
+									AND LTRIM(RTRIM(oo.BatchNumber)) <> ''
+									AND ISJSON(oo.BatchNumber) = 1
+									AND JSON_VALUE(oo.BatchNumber, '$[0]') IS NOT NULL
+									AND EXISTS (
+										SELECT 1
+										FROM (
+											SELECT TRY_CONVERT(nvarchar(max), oo.BatchNumber) AS raw
+										) AS temp
+										CROSS APPLY OPENJSON(temp.raw) AS j
+										WHERE LTRIM(RTRIM(j.[value])) = stock.BatchNumber
+									)
+								)
+							)
+						WHERE oo.Order_Id = OrderPaginationView.OrderId
+							AND oo.Entry_Type IN (1, 4)
+							AND p.StockItem = 1
+							AND (oo.Is_Excluded IS NULL OR oo.Is_Excluded = 0)
+							AND (oo.Is_Excluded_From_Invoice IS NULL OR oo.Is_Excluded_From_Invoice = 0)
+							AND oo.Invoice_Id IS NULL
+							AND oo.Qty > 0
+							AND (oo.IsPackedAndStockAdjusted IS NULL OR oo.IsPackedAndStockAdjusted = 0)
+							AND oo.Qty > ISNULL(stock.AvailableStock, 0)
+					) THEN 0  -- Has unpacked products with insufficient stock = not enough
+					ELSE 1    -- Has unpacked products AND all have sufficient stock = enough
+				END
+			) = 1))
 			-- Move the filtering conditions that reference OrderPaginationView columns here
 			AND (@orderlistType != 'user' OR (@orderlistType = 'user' AND ((@user_id = OrderPaginationView.Responsible_Id)
 				OR (@user_id = OrderPaginationView.ProjectLead_Id)
@@ -184,6 +286,7 @@ BEGIN
 				)
 			)
 			AND (@latestbookingstatus = '' OR (OrderPaginationView.LatestBookingStatus in (SELECT value FROM OPENJSON(@latestbookingstatus))))  -- booking status filter (multiple)
+			AND (OrderStatusList.IsRemovedFromOrderList IS NULL OR OrderStatusList.IsRemovedFromOrderList = 0)
 		) AS OrderRecords
 		
 
@@ -192,4 +295,4 @@ BEGIN
 	IF OBJECT_ID('tempdb..#CurrentUserOrdersWithResponsibleInfo') IS NOT NULL DROP TABLE #CurrentUserOrdersWithResponsibleInfo;
 
 	EXEC sp_recompile P_GetOrderPaginationTotalCount
-END
+END;

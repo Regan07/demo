@@ -8,6 +8,7 @@ using Microsoft.Extensions.Configuration;
 using System;
 using System.Data;
 using System.Data.SqlClient;
+using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 
@@ -65,34 +66,6 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
             }
         }
 
-        [AutomaticRetry(Attempts = 1)]
-        public async Task UpdateUnInvoicedRowsCountWhenOrderOverviewModified(string dbName, string connectionStringId, int orderId)
-        {
-            string connString = _connectionStringProvider.GetConnectionString(connectionStringId);
-            connString = string.Format(connString, dbName);
-
-            using (var _con = new SqlConnection(connString))
-            {
-                _con.Open();
-
-                string queryToSelectOrderMeta = @"Update [Order] Set UnInvoicedRowsCount = (SELECT COUNT(*) FROM  [OrderOverview] 
-					                                    WHERE 
-						                                    Order_Id = [Order].Id
-						                                    AND ([OrderOverview].Invoice_Id is null OR [OrderOverview].Invoice_Id = 0)
-			                                                AND ([OrderOverview].Is_Excluded is null OR [OrderOverview].Is_Excluded = 0)
-			                                                AND ([OrderOverview].Is_Excluded_From_Invoice is null OR [OrderOverview].Is_Excluded_From_Invoice = 0)
-			                                                AND ([OrderOverview].PackageId is null OR [OrderOverview].PackageId = 0)
-			                                                AND ([OrderOverview].MainPackageId is null OR [OrderOverview].MainPackageId = 0)
-			                                                AND ([OrderOverview].Parent_Row is null OR [OrderOverview].Parent_Row = 0)
-					                                ) 
-                                                    WHERE Id = @orderId";
-                DynamicParameters parameters = new DynamicParameters();
-                parameters.Add("@orderId", orderId);
-
-                await _con.ExecuteAsync(queryToSelectOrderMeta, parameters, commandType: CommandType.Text);
-            }
-        }
-
         [AutomaticRetry(Attempts = 2)]
         public async Task UpdateWRepOrderTotals(string dbName, string connectionStringId, int orderId)
         {
@@ -107,48 +80,116 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
             }
         }
 
-        [AutomaticRetry(Attempts = 1)]
-        public async Task OrderPaginate_InsertChangeLogAndTriggerUpdateProcedure(int recordId, string tableName, char dbOperationType, string connectionStringId, string dbName)
+        /// <summary>
+        /// Inserts a single changelog entry for OrderPagination processing.
+        /// Does NOT call the stored procedure - that happens in background job for batching.
+        /// </summary>
+        public async Task InsertOrderPaginationChangelog(
+            int recordId, 
+            string tableName, 
+            char dbOperationType, 
+            string connectionStringId, 
+            string dbName)
         {
             string connString = _connectionStringProvider.GetConnectionString(connectionStringId);
             connString = string.Format(connString, dbName);
 
-            if(dbOperationType == DBOperationTypeEnum.INSERT)
-            {
-                //if it is insert , set it to update, since that is what is handled in the procedure
-                dbOperationType = DBOperationTypeEnum.UPDATE;
-            }
-
-            ChangeLog changeLog = new ChangeLog();
-            changeLog.PrimaryKeyValue = recordId;
-            changeLog.TableName = tableName;
-
-            //Check if dboperationtype is "I", and change it to "U"
-            if(dbOperationType == DBOperationTypeEnum.INSERT)
+            // If it is insert, set it to update, since that is what is handled in the procedure
+            if (dbOperationType == DBOperationTypeEnum.INSERT)
             {
                 dbOperationType = DBOperationTypeEnum.UPDATE;
             }
 
-            changeLog.OperationType = dbOperationType;
-            changeLog.ChangeTimestamp = DateTime.Now;
-            changeLog.Processed = false;
-            changeLog.Purpose = DBChangeLogPurpose.ORDER_PAGINATION;
+            ChangeLog changeLog = new ChangeLog
+            {
+                PrimaryKeyValue = recordId,
+                TableName = tableName,
+                OperationType = dbOperationType,
+                ChangeTimestamp = DateTime.Now,
+                Processed = false,
+                Purpose = DBChangeLogPurpose.ORDER_PAGINATION
+            };
 
             using (var _con = new SqlConnection(connString))
             {
-                _con.Open();
-
-                //insert the ChangeLog
+                await _con.OpenAsync();
+                
                 string insertQuery = @"
-                INSERT INTO ChangeLog (TableName, OperationType, PrimaryKeyValue, ChangeTimestamp, Processed, Purpose)
-                VALUES (@TableName, @OperationType, @PrimaryKeyValue, @ChangeTimestamp, @Processed, @Purpose);";
-
+                    INSERT INTO ChangeLog (TableName, OperationType, PrimaryKeyValue, ChangeTimestamp, Processed, Purpose)
+                    VALUES (@TableName, @OperationType, @PrimaryKeyValue, @ChangeTimestamp, @Processed, @Purpose);";
+                
                 await _con.ExecuteAsync(insertQuery, changeLog);
-
-                //trigger the procedure to update view table
-                await _con.QueryAsync($"P_UpdateOrderPaginationView", commandType: CommandType.StoredProcedure);
             }
         }
+
+        /// <summary>
+        /// Processes all unprocessed OrderPagination changelogs by calling the stored procedure.
+        /// The stored procedure reads from ChangeLog table where Processed = 0 and Purpose = ORDER_PAGINATION.
+        /// </summary>
+        [AutomaticRetry(Attempts = 2)]
+        public async Task ProcessOrderPaginationChangelogs(string connectionStringId, string dbName)
+        {
+           // Log($"ProcessOrderPaginationChangelogs CALLED for DB: {dbName}");
+            
+            string connString = _connectionStringProvider.GetConnectionString(connectionStringId);
+            connString = string.Format(connString, dbName);
+
+            using (var _con = new SqlConnection(connString))
+            {
+                await _con.OpenAsync();
+                
+               // Log($"Calling P_UpdateOrderPaginationView for DB: {dbName}");
+                
+                // Stored procedure should process all unprocessed changelogs and mark them as processed
+                await _con.QueryAsync("P_UpdateOrderPaginationView", commandType: CommandType.StoredProcedure, commandTimeout: 300);
+                
+              //  Log($"P_UpdateOrderPaginationView COMPLETED for DB: {dbName}");
+            }
+        }
+
+        /// <summary>
+        /// Returns the count of unprocessed OrderPagination changelogs.
+        /// Used to determine if more work exists after processing a batch.
+        /// </summary>
+        public async Task<long> GetPendingChangeLogCount(string connectionStringId, string dbName)
+        {
+            string connString = _connectionStringProvider.GetConnectionString(connectionStringId);
+            connString = string.Format(connString, dbName);
+
+            using (var _con = new SqlConnection(connString))
+            {
+                await _con.OpenAsync();
+                
+                var count = await _con.ExecuteScalarAsync<long>(
+                    "SELECT COUNT(1) FROM ChangeLog WHERE Processed = 0 AND Purpose = @Purpose",
+                    new { Purpose = DBChangeLogPurpose.ORDER_PAGINATION });
+                
+                //Log($"GetPendingChangeLogCount for DB: {dbName} - Count: {count}");
+                
+                return count;
+            }
+        }
+
+        // private void Log(string message)
+        // {
+        //     try
+        //     {
+        //         string logDirectory = @"C:\tfs\TempLakkspesialisten\DebugLogs";
+        //         if (!Directory.Exists(logDirectory))
+        //         {
+        //             Directory.CreateDirectory(logDirectory);
+        //         }
+
+        //         string logFile = Path.Combine(logDirectory, $"OrderPaginationProcessor_{DateTime.Now:yyyy-MM-dd}.log");
+        //         string logEntry = $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff}] {message}{Environment.NewLine}";
+                
+        //         File.AppendAllText(logFile, logEntry);
+        //     }
+        //     catch
+        //     {
+        //         // Ignore logging errors - don't let logging break the application
+        //     }
+        // }
 
         public class OrderMetaModel
         {

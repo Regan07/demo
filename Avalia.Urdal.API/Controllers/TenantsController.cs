@@ -448,12 +448,12 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     ClientId = clientId,
                     ClientSecret = clientSecret, // Return plain text only once
-                    Message = "API credentials generated successfully. Store the client secret securely as it won't be shown again."
+                    Message = $"Tenant - {tenant.Name}"
                 });
             }
-            catch(Exception ex)
+            catch (Exception ex)
             {
-                return StatusCode(500, $"Error generating API credentials: {ex.ToString()}" );
+                return StatusCode(500, $"Error generating API credentials: {ex.ToString()}");
             }
         }
 
@@ -461,7 +461,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("api_credentials")]
         public async Task<ActionResult<IEnumerable<object>>> GetApiCredentials(
             [FromServices] IAuthServices authServices,
-            [FromServices] IDBRepository<TenantApiCredential> apiCredentialsRepository)
+            [FromServices] IAdminDBRepository<TenantApiCredential> apiCredentialsRepository)
         {
             makeSureSuperAdmin();
             try
@@ -486,7 +486,8 @@ namespace Avalia.Urdal.API.Controllers
                     c.LastUsedAt,
                     c.UsageCount,
                     c.RateLimitPerHour,
-                    c.ExpiresAt
+                    c.ExpiresAt,
+                    Tenant = tenant.Name
                 });
 
                 return Ok(result);
@@ -517,15 +518,15 @@ namespace Avalia.Urdal.API.Controllers
         {
             UserServices userServices = new UserServices(_configuration, _backgroundActionsManager, _mapper, _redisConnectionManager, _connectionStringProvider, tenant);
             IDBRepository<User> _usersRepository = new DBRepository<User>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-                 
+
             var systemUserEmail = _apiConfig.SystemUser.Email;
-            
+
             // Check if system user already exists
-            var existingUser = await _usersRepository.GetSingle(x => x.Email == systemUserEmail );
+            var existingUser = await _usersRepository.GetSingle(x => x.Email == systemUserEmail);
 
             if (existingUser == null)
             {
-                    // Create new system user
+                // Create new system user
                 var systemUserobj = new User
                 {
                     Email = _apiConfig.SystemUser.Email,
@@ -564,5 +565,32 @@ namespace Avalia.Urdal.API.Controllers
 
             return existingUser;
         }
+
+        [HttpGet]
+        [Route("get_all_system_users")]
+        public async Task<ActionResult<IEnumerable<object>>> GetAllSystemUsers()
+        {
+            makeSureSuperAdmin();
+            
+            var systemUsers = await _systemUserRepository.GetAll();
+            
+            var result = systemUsers.Select(user => new
+            {
+                Id = user.Id,
+                Name = user.Name,
+                UserName = user.UserName,
+                Phone = user.Phone,
+                Email = user.Email,
+                IsSharePointUser = user.IsSharePointUser,
+                AuthenticationMethod = user.AuthenticationMethod,
+                Tenants = user.Tenants,
+                IsCustomerUser = user.IsCustomerUser,
+                SendMailWithO365 = user.SendMailWithO365
+            }).ToList();
+
+            return Ok(result);
+        }
+        
+
     }
 }

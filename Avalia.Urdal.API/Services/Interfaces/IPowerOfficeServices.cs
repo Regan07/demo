@@ -1,5 +1,6 @@
 ﻿using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 
@@ -41,10 +42,18 @@ namespace Avalia.Urdal.API.Services.Interfaces
 
         Task<int> GetLastInvoiceNumber(int lastInvoiceNumberInDigitool);
 
-        Task<string> DownloadSupplierInoiceImage(long voucherNo, string filePath);
+        Task<List<string>> DownloadSupplierInoiceImage(long voucherNo, string baseFolderPath);
         Task<string> PrepareHourReportHLTFile(List<HourReportsByEmployee> hours);
         Task<string> PrepareHourReportEXCELFile(List<HourReportsByEmployee> hours);
 
         Task<Invoice> BulkSync_CreateOutgoingInvoiceAndReverse(Invoice invoiceObj);
+
+        // Manual Journal Entry
+        Task<bool> CreateManualJournalEntry(Order orderObj, IEnumerable<OrderOverviewForERPSync> orderLines);
+        Task<bool> ReverseManualJournalEntry(Order orderObj, List<int> orderLinesIds);
+
+        // Hour synchronization methods
+        Task<List<int>> SyncHoursToPowerOffice(List<Hour> hours);
+        Task<List<int>> RemoveHoursFromPowerOffice(List<Hour> hours);
     }
 }
