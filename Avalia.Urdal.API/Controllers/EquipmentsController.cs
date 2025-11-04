@@ -1776,6 +1776,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpDelete("{id}")]
         public async Task<ActionResult<bool>> Delete(
             [FromServices] IDBRepository<OrderEquipment> orderEquipmentRepo,
+            [FromServices] IDBProcedureRepository dBProcedureRepository,
             int id)
         {
             var orderEquipment = await orderEquipmentRepo.GetSingle(x => x.Equipment_Id == id);
@@ -1787,7 +1788,11 @@ namespace Avalia.Urdal.API.Controllers
             var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
-                return await _dBRepository.Delete(obj);
+                var result = await _dBRepository.Delete(obj, true);
+
+                await dBProcedureRepository.DeleteEquipmentFromPaginationView(obj.Id);
+
+                return result;
             }
             else
             {
@@ -1799,6 +1804,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("delete_multiple")]
         public async Task<ActionResult<bool>> DeleteMultiple(
             [FromServices] IDBRepository<OrderEquipment> orderEquipmentRepo,
+            [FromServices] IDBProcedureRepository dBProcedureRepository,
             MultipleIntIds ids)
         {
             if (ids != null && ids.ids != null)
@@ -1814,7 +1820,8 @@ namespace Avalia.Urdal.API.Controllers
                         throw new Exception($"Cannot delete! Equipment {equipmentRef}is used in Orders.");
                     }
 
-                    await _dBRepository.Delete(obj);
+                    await _dBRepository.Delete(obj, true);
+                    await dBProcedureRepository.DeleteEquipmentFromPaginationView(obj.Id);
                 }
                 return true;
             }
