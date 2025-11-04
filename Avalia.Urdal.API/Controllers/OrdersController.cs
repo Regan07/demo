@@ -1446,7 +1446,7 @@ namespace Avalia.Urdal.API.Controllers
                     order.CompletedOn = DateTime.Now;
                 }
 
-                var newObj = await _dBRepository.Update(order);
+                var newObj = await _dBRepository.Update(order, true);
 
                 if (order.OrderBudgetType == 2) // 2 = Per employee
                 {
