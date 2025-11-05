@@ -56,6 +56,7 @@ namespace Avalia.Urdal.BLL.Models
         public string OrderOverview_Number { get; set; }
         public string OrderOverview_Comments { get; set; }
         public int? OrderOverview_UnitId { get; set; }
+        public int? OrderOverview_OrderIndex { get; set; }
         public int PackinglistId { get; set; }
         public bool IsPackage { get; set; }
         public int? PackageId { get; set; }
