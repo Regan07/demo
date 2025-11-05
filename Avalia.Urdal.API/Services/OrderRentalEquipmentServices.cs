@@ -131,6 +131,7 @@ namespace Avalia.Urdal.API.Services
                 {
                     obj.RentalPeriod = Constants.RENTAL_PRICE_PERIOD_DAY;
                 }
+                obj.SkipWeekends = 0;
 
                 var newObj = await _rentalEquipmentsRepository.Add(obj);
 
