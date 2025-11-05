@@ -1617,6 +1617,8 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<bool> CreateSupplierOrderFromSaleOrder(List<OverviewBackOrder> orderlines, bool includeComments = false, bool isFromBackOrder = false)
         {
+            var userId = _authServices.GetUserId();
+
             List<int> orderItemIds = orderlines.Select(x => x.OrderItemId).ToList();
 
             var allSaleOrderIds = orderlines.Select(x => x.OrderId).Distinct().ToList();
@@ -1756,6 +1758,10 @@ namespace Avalia.Urdal.API.Services
                             if (supplierOrderFormOurContactFieldObj.DefaultValue == "our_reference_from_sale_order")
                             {
                                 warehouseOrder.Responsible = saleOrderObjForWarehouseOrder?.Our_Reference ?? 0;
+                            } 
+                            else if (supplierOrderFormOurContactFieldObj.DefaultValue == "logged_in_user")
+                            {
+                                warehouseOrder.Responsible = userId;
                             }
                         }
 
