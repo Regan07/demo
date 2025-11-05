@@ -236,7 +236,7 @@ namespace Avalia.Urdal.API.Controllers
                 if (string.IsNullOrEmpty(obj.SharePoint_Id))
                 {
                     obj = await _moduleFolderServices.SyncOrderFolder(obj);
-                    await _dBRepository.Update(obj);
+                    await _dBRepository.Update(obj, true);
                 }
 
             }
@@ -1424,7 +1424,7 @@ namespace Avalia.Urdal.API.Controllers
                     order.CompletedOn = DateTime.Now;
                 }
 
-                var newObj = await _dBRepository.Update(order);
+                var newObj = await _dBRepository.Update(order, true);
 
                 if (order.OrderBudgetType == 2) // 2 = Per employee
                 {
@@ -2108,6 +2108,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<OrderRentalEquipmentProduct> orderRentalEquipmentProductRepo,
             [FromServices] IDBRepository<OrderRentalApproval> orderRentalApprovalRepo,
             [FromServices] IDBRepository<OrderIntegrationReference> orderIntegrationReferenceRepo,
+            [FromServices] IDBProcedureRepository dBProcedureRepository,
             int id)
         {
             var obj = await _dBRepository.GetById(id);
@@ -2119,7 +2120,10 @@ namespace Avalia.Urdal.API.Controllers
                     throw new Exception("Order has invoices and cannot be deleted!");
                 }
 
-                await _dBRepository.Delete(obj);
+                await _dBRepository.Delete(obj, true);
+
+                // Delete from OrderPaginationView table
+                await dBProcedureRepository.DeleteOrderFromPaginationView(obj.Id);
 
                 //delete all orderlines
                 await _orderOverviewRepository.DeleteMultiple(x => x.Order_Id == obj.Id);
@@ -2174,6 +2178,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<OrderRentalEquipmentProduct> orderRentalEquipmentProductRepo,
             [FromServices] IDBRepository<OrderRentalApproval> orderRentalApprovalRepo,
             [FromServices] IDBRepository<OrderIntegrationReference> orderIntegrationReferenceRepo,
+            [FromServices] IDBProcedureRepository dBProcedureRepository,
             MultipleIntIds ids)
         {
             if (ids != null && ids.ids != null)
@@ -2194,7 +2199,9 @@ namespace Avalia.Urdal.API.Controllers
 
                     await _syncForIntegrations.On_OrderDelete(obj);
 
-                    await _dBRepository.Delete(obj);
+                    await _dBRepository.Delete(obj, true);
+
+                    await dBProcedureRepository.DeleteOrderFromPaginationView(obj.Id);
 
                     //delete all orderlines
                     await _orderOverviewRepository.DeleteMultiple(x => x.Order_Id == obj.Id);
@@ -3588,19 +3595,14 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<OrderIntegrationReference> orderIntegrationReferenceRepo,
             int orderNumber)
         {
-            try
+            var integrationRef = await orderIntegrationReferenceRepo.GetSingle(x => x.OrderNumber == orderNumber);
+            
+            if (integrationRef != null)
             {
-                var integrationRef = await orderIntegrationReferenceRepo.GetSingle(x => x.OrderNumber == orderNumber);
-                if (integrationRef != null)
-                {
-                    return Ok(integrationRef);
-                }
-                return NotFound();
+                return Ok(integrationRef);
             }
-            catch (Exception ex)
-            {
-                return StatusCode(500, $"Error retrieving integration reference: {ex.Message}");
-            }
+
+            return null;
         }
 
         public class PricingChangeInfo

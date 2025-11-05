@@ -5112,6 +5112,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsDefault { get; set; }
         public virtual int? DefaultDeliveryTermId { get; set; }
         public virtual int? DuePeriod { get; set; }
+        public virtual int? OrderTypeId_OnOrderCreationFromOffer { get; set; }
 
     }
 
@@ -7350,6 +7351,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsNegativeStockNotAllowed { get; set; }
         public virtual string ProductVariantName { get; set; }
         public virtual bool? IsForRent { get; set; }
+        public virtual bool? AutoAddToSupplierOrder { get; set; }
     }
 
     /// <summary>

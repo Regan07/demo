@@ -711,7 +711,9 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpDelete("{id}")]
-        public async Task<ActionResult<bool>> Delete(int id)
+        public async Task<ActionResult<bool>> Delete(
+            [FromServices] IDBProcedureRepository dBProcedureRepository,
+            int id)
         {
             var obj = await _dBRepository.GetById(id);
             if (obj != null)
@@ -721,7 +723,9 @@ namespace Avalia.Urdal.API.Controllers
                 bool canDelete = await canDeleteProduct(obj);
 
                 await _syncForIntegrations.On_ProductDelete(obj);
-                var result = await _dBRepository.Delete(obj);
+                var result = await _dBRepository.Delete(obj, true);
+
+                await dBProcedureRepository.DeleteProductFromPaginationView(obj.Id);
 
                 return result;
             }
@@ -733,7 +737,9 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpDelete]
         [Route("delete_multiple")]
-        public async Task<ActionResult<bool>> DeleteMultiple(MultipleIntIds ids)
+        public async Task<ActionResult<bool>> DeleteMultiple(
+            [FromServices] IDBProcedureRepository dBProcedureRepository,
+            MultipleIntIds ids)
         {
             if (ids != null && ids.ids != null)
             {
@@ -752,8 +758,8 @@ namespace Avalia.Urdal.API.Controllers
 
                     foreach (var item in products)
                     {
-                        await _dBRepository.Delete(item);
-
+                        await _dBRepository.Delete(item, true);
+                        await dBProcedureRepository.DeleteProductFromPaginationView(item.Id);
                     }
 
                     return true;
