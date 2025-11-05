@@ -124,11 +124,9 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
                         if (!string.IsNullOrEmpty(phone) || !string.IsNullOrEmpty(email))
                         {
-                            string body = smsSettingObj.SmsContent;
-                            string subject = smsSettingObj.MailSubject;
-                            if (string.IsNullOrEmpty(body)) body = string.Empty;
-                            if (string.IsNullOrEmpty(subject)) subject = string.Empty;
-
+                            string smsContent = smsSettingObj.SmsContent ?? string.Empty;
+                            string mailBody = smsSettingObj.MailBody ?? string.Empty;
+                            string subject = smsSettingObj.MailSubject ?? string.Empty;
 
                             var userId = 0;
                             IModuleServices moduleServices = new ModuleServices(dbName, _configuration, _backgroundActionsManager, _connectionStringProvider, _loggerManager);
@@ -136,8 +134,11 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                 
                             foreach (var item in moduleFieldValues)
                             {
-                                body = body.Replace("{" + item.Key + "}", item.Value != null ? item.Value.ToString() : string.Empty);
+                                mailBody = mailBody.Replace("{" + item.Key + "}", item.Value != null ? item.Value.ToString() : string.Empty);
                                 subject = subject.Replace("{" + item.Key + "}", item.Value != null ? item.Value.ToString() : string.Empty);
+
+                                //
+                                smsContent = smsContent.Replace("{" + item.Key + "}", item.Value != null ? item.Value.ToString() : string.Empty);
                             }
 
                             if (string.IsNullOrEmpty(smsSettingObj.NotifyBy))
@@ -152,7 +153,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                 SmsSendModel smsSendModel = new SmsSendModel()
                                 {
                                     PhoneNumbers = new List<string>() { phone },
-                                    SmsContent = body,
+                                    SmsContent = smsContent,
                                     ModuleId = (int)ModuleIdConstants.ORDER,
                                     RecordId = orderObj.Id
                                 };
@@ -165,12 +166,12 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                 && (smsSettingObj.NotifyBy == Constants.SMS_SETTING_NOTIFY_BY_EMAIL || smsSettingObj.NotifyBy == Constants.SMS_SETTING_NOTIFY_BY_SMS_AND_EMAIL))
                             {
                                 var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
-                                var mailId = await MailSender.SendMailByApiKey(_smtpConfiguration, _smtpConfiguration.From, new List<string>() { email }, null, null, subject, body, new List<AttachmentModel>());
+                                var mailId = await MailSender.SendMailByApiKey(_smtpConfiguration, _smtpConfiguration.From, new List<string>() { email }, null, null, subject, mailBody, new List<AttachmentModel>());
 
                                 IMailHistoryTrackingServices mailHistoryTrackingServices = new MailHistoryTrackingServices(_configuration, _connectionStringProvider, _backgroundActionsManager, tenantObj);
 
                                 //log the mail sent history
-                                await mailHistoryTrackingServices.LogTracking((int)ModuleIdConstants.ORDER, orderObj.Id, _smtpConfiguration.From, new List<string>() { email }, null, null, subject, body, mailId, 0);
+                                await mailHistoryTrackingServices.LogTracking((int)ModuleIdConstants.ORDER, orderObj.Id, _smtpConfiguration.From, new List<string>() { email }, null, null, subject, mailBody, mailId, 0);
                             }
 
                             var automatedSmsSentEntryObj = new AutomatedSmsEntry() { OrderId = orderObj.Id, NotifiedTime = DateTime.Now, SmsSettingId = smsSettingObj.Id };

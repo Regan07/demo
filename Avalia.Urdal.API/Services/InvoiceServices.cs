@@ -3583,20 +3583,27 @@ namespace Avalia.Urdal.API.Services
 
                 if (!string.IsNullOrEmpty(reportLogoUrl))
                 {
-                    var imagePath = await CommonHelper.SaveImageFromUrl(reportLogoUrl);
-                    if (System.IO.File.Exists(imagePath))
+                    try
                     {
-                        var fileInfo = new FileInfo(imagePath);
-                        Image img = Image.FromFile(imagePath);
+                        var imagePath = await CommonHelper.SaveImageFromUrl(reportLogoUrl);
+                        if (System.IO.File.Exists(imagePath))
+                        {
+                            var fileInfo = new FileInfo(imagePath);
+                            Image img = Image.FromFile(imagePath);
 
-                        decimal height = 100;
-                        decimal width = (img.Width / img.Height) * height;
-                        ExcelPicture pic = worksheet.Drawings.AddPicture("img", fileInfo);
+                            decimal height = 100;
+                            decimal width = (img.Width / img.Height) * height;
+                            ExcelPicture pic = worksheet.Drawings.AddPicture("img", fileInfo);
 
-                        pic.AdjustPositionAndSize();
-                        pic.SetPosition(1, 1);
-                        pic.SetSize((int)width, (int)height);
-                        row = 5;
+                            pic.AdjustPositionAndSize();
+                            pic.SetPosition(1, 1);
+                            pic.SetSize((int)width, (int)height);
+                            row = 5;
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        row = 0;
                     }
                 }
 
@@ -3688,6 +3695,14 @@ namespace Avalia.Urdal.API.Services
                 columnIndex = columnIndex + 1;
 
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.status", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex = columnIndex + 1;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.invoice.ourReference", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex = columnIndex + 1;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.invoice.yourReference", lang, translations);
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex = columnIndex + 1;
 
@@ -3849,6 +3864,12 @@ namespace Avalia.Urdal.API.Services
                             break;
                     }
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = statusText; // completion type
+
+                    columnIndex += 1;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.OurReferenceName;
+
+                    columnIndex += 1;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Your_Reference;
                 }
 
                 row++;

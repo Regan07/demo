@@ -619,6 +619,23 @@ namespace Avalia.Urdal.API.Services
                             moduleFieldValues["building_zip"] = buildingZip;
                             moduleFieldValues["building_city"] = buildingCity;
 
+                            // user
+                            string createdByName = string.Empty;
+                            if (obj.Created_By > 0)
+                            {
+                                var createdByObj = await _userRepository.GetById(obj.Created_By ?? 0);
+                                if (createdByObj != null)
+                                {
+                                    if (!string.IsNullOrEmpty(createdByObj.Name)) createdByName = createdByObj.Name;
+                                }
+                            }
+                            moduleFieldValues["CreatedByName"] = createdByName;
+
+                            // Notification url
+                            string webUrl = _configuration["WebUrl"];
+                            string notificationUrl = $"{webUrl}orders/{obj.Id}/detail";
+                            moduleFieldValues["NotificationUrl"] = notificationUrl;
+
                         }
                     }
                     break;
@@ -1774,15 +1791,23 @@ namespace Avalia.Urdal.API.Services
             //sender info
             var senderName = string.Empty;
             var senderEmail = string.Empty;
+            var senderMobile = string.Empty;
             var userObj = await _userRepository.GetById(userId);
             if (userObj != null)
             {
                 if (!string.IsNullOrEmpty(userObj.Name)) senderName = userObj.Name;
                 if (!string.IsNullOrEmpty(userObj.Email)) senderEmail = userObj.Email;
+                if (!string.IsNullOrEmpty(userObj.Mobile)) senderMobile = userObj.Mobile;
+
+                if (!string.IsNullOrEmpty(userObj.Phone_Dialcode) && !string.IsNullOrEmpty(senderMobile))
+                {
+                    senderMobile = $"{userObj.Phone_Dialcode} {senderMobile}";
+                }
             }
 
             moduleFieldValues["SenderEmail"] = senderEmail;
             moduleFieldValues["SenderName"] = senderName;
+            moduleFieldValues["SenderMobile"] = senderMobile;
             moduleFieldValues["DateTime"] = DateTime.Now.ToString("dd.MM.yyyy HH:mm");
 
             // logged in user info

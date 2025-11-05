@@ -1542,22 +1542,24 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             string downloadDir = null)
         {
             var filePath = string.Empty;
-
-            if (dmsType == Constants.DMS_TYPE_SHAREPOINT)
+            try
             {
-                if (!string.IsNullOrEmpty(sharepointId))
+                if (dmsType == Constants.DMS_TYPE_SHAREPOINT && !string.IsNullOrEmpty(sharepointId))
                 {
                     var sharepointAccessToken = await _secondarySharePointGraphServices.GeSystemUser_SharePointAccessToken(sharePointSetting, _sharePointSettingRepository);
+                    //
                     filePath = await _secondarySharePointGraphServices.DownloadFile(sharepointId, sharepointAccessToken, sharePointSetting, downloadDir);
                 }
-            }
-            else if (dmsType == Constants.DMS_TYPE_AZURE_SHARE)
-            {
-                if (!string.IsNullOrEmpty(azureFilePath))
+                else if (dmsType == Constants.DMS_TYPE_AZURE_SHARE && !string.IsNullOrEmpty(azureFilePath))
                 {
                     filePath = await azureStorageServices.DownloadFileWithOptionalDownloadPath(tenant.Domain, azureFilePath, downloadDir);
                 }
+            } 
+            catch (Exception ex)
+            {
+                // File might be deleted from DMS, so just log and continue
             }
+
 
             return filePath;
         }

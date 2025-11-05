@@ -1,4 +1,4 @@
-﻿CREATE OR ALTER PROCEDURE [dbo].[P_GetOrderOverviewsForStockListPage]
+﻿﻿CREATE OR ALTER PROCEDURE [dbo].[P_GetOrderOverviewsForStockListPage]
 	-- Add the parameters for the stored procedure here
 	@productIds varchar(max),
 	@warehouseIds varchar(max),

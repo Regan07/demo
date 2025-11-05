@@ -192,6 +192,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsActive { get; set; }
         public virtual string NotifyBy { get; set; }
         public virtual string MailSubject { get; set; }
+        public virtual string MailBody { get; set; }
         public virtual string OrderStatusIds { get; set; }
     }
 
@@ -560,6 +561,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string CalendarNameChoices { get; set; }
         public virtual bool? EnableSkipWeekends { get; set; }
         public virtual bool? EnableSkipHolidays { get; set; }
+        public virtual bool? AddQtyToDescription { get; set; }
     }
 
 
@@ -877,6 +879,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? SyncApprovedHoursToTripletex { get; set; }
         public virtual bool? DontSetEanOnProduct { get; set; }
         public bool? SyncOrderAsProject { get; set; }
+        public bool? DontSyncProject { get; set; }
 
     }
 
@@ -993,7 +996,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? SendMailNotification { get; set; }
         public virtual bool? EquipmentSaveAsPrivateView { get; set; }
         public virtual string? ImageUrl { get; set; }
-
+        public virtual string Position { get; set; }
 
     }
 
@@ -1312,6 +1315,20 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Attendees { get; set; }
         public virtual string MeetingUrl { get; set; }
         public virtual string ICalUId { get; set; }
+    }
+
+    [Table("OutlookSyncErrorLog")]
+    public class OutlookSyncErrorLog
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+
+        public virtual int Id { get; set; }
+        public virtual int ModuleId { get; set; }
+        public virtual int RecordId { get; set; }
+        public virtual string OrganizerUsername { get; set; }
+        public virtual string ErrorMessage { get; set; }
+        public virtual DateTime ErrorOccurredAt { get; set; }
     }
 
     /// <summary>
@@ -3316,6 +3333,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? ModifiedBy { get; set; }
         public virtual DateTime? ModifiedOn { get; set; }
         public virtual string SupplierArticleNumber { get; set; }
+        public virtual int? OrderIndex { get; set; }
     }
 
     /// <summary>
@@ -3647,6 +3665,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? Longitude { get; set; }
         public virtual string IntegrationErrorMessage { get; set; }
         public virtual long? ShopifyId { get; set; }
+        public virtual string GLN { get; set; }
     }
 
     /// <summary>
@@ -5092,6 +5111,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsDefault { get; set; }
         public virtual int? DefaultDeliveryTermId { get; set; }
         public virtual int? DuePeriod { get; set; }
+        public virtual int? OrderTypeId_OnOrderCreationFromOffer { get; set; }
 
     }
 
@@ -6675,6 +6695,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string RoundingValueAccountCode { get; set; }
         public virtual bool? CreateOrdersInsteadOfInvoices { get; set; }
         public virtual int? StatusToSyncFinancialData { get; set; }
+        public virtual string StatusToSetOnOrderCreation { get; set; }
     }
 
     /// <summary>
@@ -6916,6 +6937,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsCancelled { get; set; }
         public virtual bool? IsRemovedFromOrderList { get; set; }
         public virtual bool Release_Reserved_Stock { get; set; }
+        public virtual bool? SetStatusOnAccept { get; set; }
+        public virtual bool? SetStatusOnDecline { get; set; }
     }
 
     /// <summary>
@@ -7327,6 +7350,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsNonStockableItem { get; set; }
         public virtual bool? IsNegativeStockNotAllowed { get; set; }
         public virtual string ProductVariantName { get; set; }
+        public virtual bool? IsForRent { get; set; }
+        public virtual bool? AutoAddToSupplierOrder { get; set; }
     }
 
     /// <summary>
@@ -8210,6 +8235,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string AzurePath { get; set; }
         public virtual bool? ShowInCustomerPortal { get; set; }
         public virtual bool? ShowInPublic { get; set; }
+        public virtual DateTime? ShowInCustomerPortalUpdatedAt { get; set; }
+        public virtual DateTime? ShowInPublicUpdatedAt { get; set; }
     }
 
     /// <summary>

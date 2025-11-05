@@ -66,6 +66,11 @@ namespace Avalia.Urdal.DAL.Interfaces
         Task UpdateProductPaginationView();
         Task UpdateOrderPaginationView();
         Task UpdateCustomerPaginationView();
+        Task DeleteOrderFromPaginationView(int orderId);
+        Task DeleteCustomerFromPaginationView(int customerId);
+        Task DeleteProductFromPaginationView(int productId);
+        Task DeleteEquipmentFromPaginationView(int equipmentId);
+        Task DeleteOfferFromPaginationView(int offerId);
         Task<int> GetPaginateEquipmentsCount(DynamicParameters parameters);
         // Task<IEnumerable<EquipmentPaginationModel>> PaginateCustomerEquipments(DynamicParameters parameters);
         Task<IEnumerable<InternalEquipmentViewModel>> PaginateInternalEquipments(DynamicParameters parameters);
