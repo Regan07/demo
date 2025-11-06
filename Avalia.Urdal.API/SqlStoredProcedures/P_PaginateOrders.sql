@@ -348,6 +348,7 @@ BEGIN
 			OrderPaginationView.UpcomoingTaskDueDate,
 			OrderPaginationView.LastSmsSent,
 			OrderPaginationView.LastMailSent,
+			OrderPaginationView.DuettOrderNumber,
 			OrderPaginationView.CustomerWantServiceContract,
 			OrderPaginationView.ServiceContractMonth,
 			OrderStatusList.IsRemovedFromOrderList AS Status_IsRemovedFromOrderList,
@@ -418,6 +419,7 @@ BEGIN
 					OR OrderPaginationView.ProjectNumber LIKE ''%''+@search+''%''
 					OR OrderPaginationView.ProjectName LIKE ''%''+@search+''%''
 					OR OrderPaginationView.ProjectAddress_Info LIKE ''%''+@search+''%''
+					OR OrderPaginationView.DuettOrderNumber LIKE ''%''+@search+''%''
 
 					OR (OrderPaginationView.OrderId IN (Select OrderEquipment.Order_Id from OrderEquipment WHERE OrderEquipment.Equipment_Id IN
 								(Select Equipment.Id from Equipment WHERE Equipment.Number LIKE ''%''+@search+''%'' OR Equipment.Serial_Number LIKE ''%''+@search+''%'' OR Equipment.Barcode LIKE ''%''+@search+''%'')))

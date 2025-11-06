@@ -163,6 +163,7 @@ namespace Avalia.Urdal.API.Controllers
                     OrderOverview_Batchnumber = material.BatchNumber,
                     OrderOverview_Comments = material.Comments,
                     OrderOverview_UnitId = material.Unit_Id,
+                    OrderOverview_OrderIndex = material.Order_Index,
                     PackinglistId = packedObj.Id,
                     PackageId = material.PackageId,
                     IsPackage = material.IsPackage ?? false,
@@ -214,12 +215,13 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         var allPackedIds = relatedPacked.Select(x => x.Id).Distinct().ToList();
                         var orderPackedItems = await packingListItemRepository.GetMultiple(x => allPackedIds.Contains(x.PackingListId));
-                        return getOnlyPackagesOutOfPacked(list, allMaterials.ToList(), productList.ToList(), allUnits.ToList(), orderPackedItems.ToList(), relatedPacked.ToList());
+                        var result = getOnlyPackagesOutOfPacked(list, allMaterials.ToList(), productList.ToList(), allUnits.ToList(), orderPackedItems.ToList(), relatedPacked.ToList());
+                        return result.OrderBy(x => x.OrderOverview_OrderIndex).ToList();
                     }
                 }
             }
 
-            return list;
+            return list.OrderBy(x => x.OrderOverview_OrderIndex).ToList();
         }
 
         private List<PackingListItemReportModel> getOnlyPackagesOutOfPacked(List<PackingListItemReportModel> list, List<OrderOverview> materialList, List<DTO_ProductSimplifiedModelWithUnit> productList,
@@ -246,7 +248,7 @@ namespace Avalia.Urdal.API.Controllers
                     if (materialItem != null)
                     {
                         // including the packed parent package!
-                        topListProducts.Add(new PackingListItemReportModel() { OrderOverviewId = materialItem.Id, OrderOverview_Number = materialItem.Number, OrderOverview_Description = materialItem.Description, Qty = materialItem.Qty ?? 0, PackageId = materialItem.PackageId, MainPackageId = materialItem.MainPackageId, IsPackage = materialItem.IsPackage ?? false, OrderOverview_Comments = materialItem.Comments, Packinglist_DateOn = package.Packinglist_DateOn, OrderOverview_UnitId = materialItem.Unit_Id });
+                        topListProducts.Add(new PackingListItemReportModel() { OrderOverviewId = materialItem.Id, OrderOverview_Number = materialItem.Number, OrderOverview_Description = materialItem.Description, Qty = materialItem.Qty ?? 0, PackageId = materialItem.PackageId, MainPackageId = materialItem.MainPackageId, IsPackage = materialItem.IsPackage ?? false, OrderOverview_Comments = materialItem.Comments, Packinglist_DateOn = package.Packinglist_DateOn, OrderOverview_UnitId = materialItem.Unit_Id, OrderOverview_OrderIndex = materialItem.Order_Index });
                     }
                 }
             }
@@ -271,7 +273,7 @@ namespace Avalia.Urdal.API.Controllers
                         packedQty = totalPacked;
                         packedObj = packingList.FirstOrDefault(x => x.Id == packedItemObj.PackingListId);
                     }
-                    convertedMaterialList.Add(new PackingListItemReportModel() { OrderOverviewId = item.Id, PackedQty = packedQty, OrderOverview_Number = item.Number, OrderOverview_Description = item.Description, Qty = item.Qty ?? 0, PackageId = item.PackageId, MainPackageId = item.MainPackageId, IsPackage = item.IsPackage ?? false, OrderOverview_Comments = item.Comments, Packinglist_DateOn = packedObj != null ? packedObj.DateOn : null, OrderOverview_UnitId = item.Unit_Id });
+                    convertedMaterialList.Add(new PackingListItemReportModel() { OrderOverviewId = item.Id, PackedQty = packedQty, OrderOverview_Number = item.Number, OrderOverview_Description = item.Description, Qty = item.Qty ?? 0, PackageId = item.PackageId, MainPackageId = item.MainPackageId, IsPackage = item.IsPackage ?? false, OrderOverview_Comments = item.Comments, Packinglist_DateOn = packedObj != null ? packedObj.DateOn : null, OrderOverview_UnitId = item.Unit_Id, OrderOverview_OrderIndex = item.Order_Index });
                 }
             }
 
