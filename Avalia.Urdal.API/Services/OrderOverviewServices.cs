@@ -444,19 +444,29 @@ namespace Avalia.Urdal.API.Services
                                 }
                                 OrderIndexReference orderIndexObj = new OrderIndexReference();
 
-                                var indexData = 0;
-                                if (currentPackageChildren.Any())
+                                // Only auto-calculate OrderIndex if not provided from frontend
+                                if (orderProduct.OrderIndex == null || orderProduct.OrderIndex == 0)
                                 {
-                                    indexData = currentPackageChildren.Max(x => (x.Order_Index ?? 0));
+                                    var indexData = 0;
+                                    if (currentPackageChildren.Any())
+                                    {
+                                        indexData = currentPackageChildren.Max(x => (x.Order_Index ?? 0));
+                                    }
+                                    else
+                                    {
+                                        indexData = getLastOrderIndexOnThisPackage(orderObj.Id, orderOverviews);
+                                    }
+
+                                    int orderIndex = indexData;
+                                    orderIndex = orderIndex + 1;
+                                    orderIndexObj.order_index = orderIndex;
                                 }
                                 else
                                 {
-                                    indexData = getLastOrderIndexOnThisPackage(orderObj.Id, orderOverviews);
+                                    // Use OrderIndex from frontend
+                                    orderIndexObj.order_index = orderProduct.OrderIndex.Value;
                                 }
-
-                                int orderIndex = indexData;
-                                orderIndex = orderIndex + 1;
-                                orderIndexObj.order_index = orderIndex;
+                                
                                 await insertAllPackageContentIntoOrderOverview(orderProduct, parentRow, orderOverviews, orderObj, defaultUnit, defaultVat, defaultSaleAccount, defaultCostAccount, customerSaleTypeObj, fixedSalePriceItems,
                                      allProductWarehouseLocations, allWarehouses, allWarehouseLocations, exchangeRate, fromVismaLakksSync, results, paddingIndex, orderIndexObj, userFieldOfExpertiseId, hoseModel);
 
@@ -515,19 +525,24 @@ namespace Avalia.Urdal.API.Services
                             var parentRow = await _orderOverviewRepository.GetById((int)orderProduct.PackageId);
                             var currentPackageChildren = orderOverviews.Where(x => x.IsFixedPriceRow != true && (x.PackageId != null && x.PackageId == parentRow.Id) || (x.MainPackageId != null && x.MainPackageId == parentRow.Id)).ToList();
 
-                            var indexData = 0;
-                            if (currentPackageChildren.Any())
+                            // Only auto-calculate OrderIndex if not provided from frontend
+                            if (orderProduct.OrderIndex == null || orderProduct.OrderIndex == 0)
                             {
-                                indexData = currentPackageChildren.Max(x => (x.Order_Index ?? 0));
-                            }
-                            else
-                            {
-                                indexData = getLastOrderIndexOnThisPackage(orderObj.Id, orderOverviews);
-                            }
+                                var indexData = 0;
+                                if (currentPackageChildren.Any())
+                                {
+                                    indexData = currentPackageChildren.Max(x => (x.Order_Index ?? 0));
+                                }
+                                else
+                                {
+                                    indexData = getLastOrderIndexOnThisPackage(orderObj.Id, orderOverviews);
+                                }
 
-                            int orderIndex = indexData;
-                            orderIndex = orderIndex + 1;
-                            orderProduct.OrderIndex = orderIndex;
+                                int orderIndex = indexData;
+                                orderIndex = orderIndex + 1;
+                                orderProduct.OrderIndex = orderIndex;
+                            }
+                            
                             var newProduct = await constructProductFromOrderOverview(orderOverviews, orderProduct, orderObj, defaultUnit, defaultVat, defaultSaleAccount, defaultCostAccount, customerSaleTypeObj, fixedSalePriceItems,
                                                                     allProductWarehouseLocations, allWarehouses, allWarehouseLocations, exchangeRate, fromVismaLakksSync, results, false, userFieldOfExpertiseId);
                             if (newProduct != null)
@@ -964,6 +979,46 @@ namespace Avalia.Urdal.API.Services
             return queryToGetResults;
         }
 
+        /// <summary>
+        /// Shifts Order_Index values of existing rows to make room for a new product being inserted at a specific position.
+        /// All rows with Order_Index >= insertPosition will be incremented by 1.
+        /// Uses bulk SQL update for performance.
+        /// IMPORTANT: This should only be called for NEW products (Id == 0) with explicit OrderIndex from frontend.
+        /// </summary>
+        /// <param name="orderId">The order ID</param>
+        /// <param name="insertPosition">The position where the new product will be inserted</param>
+        private async Task ShiftOrderIndicesForInsertion(int orderId, int insertPosition)
+        {
+            if (_dBProcedureRepository != null)
+            {
+                // Use bulk SQL update for better performance
+                // This shifts ALL existing rows with Order_Index >= insertPosition by +1
+                var parameters = new DynamicParameters();
+                parameters.Add("@OrderId", orderId);
+                parameters.Add("@InsertPosition", insertPosition);
+
+                string query = @"UPDATE OrderOverview 
+                                SET Order_Index = Order_Index + 1  
+                                WHERE Order_Id = @OrderId 
+                                AND Order_Index >= @InsertPosition";
+                
+                await _dBProcedureRepository.ExecuteCustomScript<bool>(query, parameters);
+            }
+            else
+            {
+                // Fallback to individual updates if procedure repository not available
+                var rowsToShift = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderId && x.Order_Index >= insertPosition);
+                if (rowsToShift != null && rowsToShift.Any())
+                {
+                    foreach (var row in rowsToShift)
+                    {
+                        row.Order_Index = (row.Order_Index ?? 0) + 1;
+                        await _orderOverviewRepository.Update(row);
+                    }
+                }
+            }
+        }
+
         private async Task<bool> insertAllPackageContentIntoOrderOverview(OrderProduct orderProduct,
                                                                         OrderOverview parentRow,
                                                                         List<OrderOverview> orderOverviews,
@@ -1044,7 +1099,11 @@ namespace Avalia.Urdal.API.Services
                     // Insert all the contents along with package!
                     if (parentRow == null)
                     {
-                        orderProduct.OrderIndex = getLastOrderIndexOnThisPackage(orderObj.Id, orderOverviews) + 1;
+                        // Only auto-calculate OrderIndex if not provided from frontend
+                        if (orderProduct.OrderIndex == null || orderProduct.OrderIndex == 0)
+                        {
+                            orderProduct.OrderIndex = getLastOrderIndexOnThisPackage(orderObj.Id, orderOverviews) + 1;
+                        }
                         orderIndexObj.order_index = (orderProduct.OrderIndex ?? 0);
                     }
                     var addedContent = await constructProductFromOrderOverview(orderOverviews, orderProduct, orderObj, defaultUnit, defaultVat, defaultSaleAccount, defaultCostAccount, customerSaleType, fixesSalePriceItems,
@@ -1652,6 +1711,9 @@ namespace Avalia.Urdal.API.Services
                 if (orderProduct.OrderIndex != null && orderProduct.OrderIndex != 0)
                 {
                     orderOverview.Order_Index = orderProduct.OrderIndex;
+                    
+                    // Shift existing rows to make room for the new product at the specified position
+                    await ShiftOrderIndicesForInsertion(orderObj.Id, orderProduct.OrderIndex.Value);
                 }
 
                 if (orderHasFixedPriceRowsEnabled(orderObj))
