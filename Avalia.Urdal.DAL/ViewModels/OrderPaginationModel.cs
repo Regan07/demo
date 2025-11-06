@@ -79,6 +79,8 @@ namespace Avalia.Urdal.DAL.ViewModels
         public decimal? Total_InclVAT_NOK { get; set; }
 
         public bool? EnoughStockForPacking { get; set; }
+
+        public string DuettOrderNumber { get; set; }
     }
 
     public class OrderPaginationModelWithCompleted : OrderPaginationModel
