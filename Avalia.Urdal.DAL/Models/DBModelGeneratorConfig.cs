@@ -5444,6 +5444,10 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? OpenInvoiceLinkId { get; set; }
         public virtual DateTime? UpdatedOn { get; set; }
         public virtual string ErrorMessage { get; set; }
+        public virtual bool? StralforsSent { get; set; }
+        public virtual int? StralforsTrackFileId { get; set; }
+        public virtual string StralforsChannelName { get; set; }
+        public virtual string StralforsStatus { get; set; }
     }
 
     /// <summary>
