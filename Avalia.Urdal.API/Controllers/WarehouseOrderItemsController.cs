@@ -514,12 +514,13 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("bulk_save/{id}")]
-        public async Task<ActionResult<List<WarehouseOrderItem>>> BulkSave(int id, WarehouseOrderItemBulkSave objs, bool orderItemCostUpdated = false)
+        public async Task<ActionResult<List<WarehouseOrderItem>>> BulkSave(int id, WarehouseOrderItemBulkSave objs, bool orderItemCostUpdated = false,
+            bool isNewProduct = false)
         {
             List<WarehouseOrderItem> result = new List<WarehouseOrderItem>();
             if (objs != null && objs.Items != null)
             {
-                result = await _stockServices.UpdateStockAndAddItems(id, objs.Items, false, false, orderItemCostUpdated);
+                result = await _stockServices.UpdateStockAndAddItems(id, objs.Items, false, isNewProduct, orderItemCostUpdated);
             }
 
             return result;

@@ -1628,7 +1628,7 @@ namespace Avalia.Urdal.API.Services
             return invoice;
         }
 
-        public async Task AddInvoiceSendActivity(Invoice invoiceObj, int type, string subject, List<string> recipients, string pdfName, string mailId = null, int openInvoiceLinkObjId = 0, string status = null)
+        public async Task<InvoiceActivity> AddInvoiceSendActivity(Invoice invoiceObj, int type, string subject, List<string> recipients, string pdfName, string mailId = null, int openInvoiceLinkObjId = 0, string status = null)
         {
             InvoiceActivity invoiceActivity = new InvoiceActivity();
             invoiceActivity.MailId = mailId;
@@ -1669,7 +1669,7 @@ namespace Avalia.Urdal.API.Services
                 invoiceActivity.MailStatus = status;
             }
 
-            await _invoiceActivitiesRepository.Add(invoiceActivity);
+            return await _invoiceActivitiesRepository.Add(invoiceActivity);
         }
 
         #region Invoice_POST_PUT_Methods
