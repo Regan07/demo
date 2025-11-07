@@ -6,7 +6,7 @@ using System.Linq;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using AutoMapper;
-using Avalia.Urdal.DTO.Projections;
+using Avalia.Urdal.DTO;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -19,7 +19,7 @@ namespace Avalia.Urdal.API.Services
         }
 
         #region FIFO_USED_UNDER_CCSHEET
-        public FIFOStockValue CalculateWeightedAvgCost(List<WarehouseReceivedOrder> list, bool considerReserved, List<DTO_OrderOverviewSimplifiedModelForStockListPage> reservedList)
+        public FIFOStockValue CalculateWeightedAvgCost(List<WarehouseReceivedOrder> list, bool considerReserved, List<OrderOverviewSimplifiedModelForStockListPage> reservedList)
         {
             var warehouseReceivedOrders = _mapper.Map<List<WarehouseReceivedOrderWrapperForCost>>(list);
 
@@ -27,7 +27,7 @@ namespace Avalia.Urdal.API.Services
             if (considerReserved && reservedList.Any())
             {
                 // Calculate unpacked quantity only: Qty - PackedQty (handles partial packing)
-                reservedQty = reservedList.Sum(x => (x.Qty ?? 0));
+                reservedQty = reservedList.Sum(x => (x.Qty ?? 0) - (x.PackedQty ?? 0));
             }
 
             FIFOStockValue fIFOStockValue = new FIFOStockValue();
