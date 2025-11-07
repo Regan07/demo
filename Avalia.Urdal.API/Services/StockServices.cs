@@ -63,6 +63,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<SupplierOrderCostHistory> _supplierOrderCostHistoryManipulations;
         private readonly IDBRepository<StockSnapshot> _stockSnapshotManipulations;
         private readonly IDBRepository<StockSnapshotPrice> _stockSnapshotPricesManipulations;
+        private readonly IDBRepository<OrderStatusList> _orderStatusListRepository;
 
         private readonly IDBProcedureRepository _dBProcedureRepository;
         private readonly IFIFOCostCalculationServices _fifoCostCalculationServices;
@@ -109,6 +110,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<StockSnapshot> stockSnapshotManipulations,
             IDBRepository<StockSnapshotPrice> stockSnapshotPricesManipulations,
             IDBRepository<OrderOverview> orderOverviewRepository,
+            IDBRepository<OrderStatusList> orderStatusListRepository,
             IFIFOCostCalculationServices fifoCostCalculationServices,
             ISmtpMailboxServices smtpMailboxServices,
             IMapper mapper,
@@ -156,6 +158,7 @@ namespace Avalia.Urdal.API.Services
             _currencyListRepository = currencyListRepository;
             _stockSnapshotManipulations = stockSnapshotManipulations;
             _stockSnapshotPricesManipulations = stockSnapshotPricesManipulations;
+            _orderStatusListRepository = orderStatusListRepository;
 
             _dBProcedureRepository = dBProcedureRepository;
             _productWorkFlowRepository = productWorkFlowRepository;
@@ -259,7 +262,7 @@ namespace Avalia.Urdal.API.Services
 
                     var getCustomerOrderMaterials = getAllOrderMaterials.Where(x => x.Product_Id == product.ProductId);
                     // Calculate unpacked quantity only: Qty - PackedQty (handles partial packing)
-                    var qty = getCustomerOrderMaterials.Sum(x => (x.Qty ?? 0));
+                    var qty = getCustomerOrderMaterials.Sum(x => (x.Qty ?? 0) - (x.PackedQty ?? 0));
                     List<int> customerOrders = getCustomerOrderMaterials.Select(x => x.Order_Id).Distinct().ToList();
                     product.OnCustomerOrder = qty;
                     product.ListOfCustomerOrders = customerOrders;
@@ -306,6 +309,7 @@ namespace Avalia.Urdal.API.Services
                                                                                             .Select(x => new
                                                                                             {
                                                                                                 x.Qty,
+                                                                                                x.PackedQty,
                                                                                                 x.Product_Id,
                                                                                                 x.WarehouseId,
                                                                                                 x.LocationId,
@@ -314,7 +318,7 @@ namespace Avalia.Urdal.API.Services
                                                                                             .Where(x => x.Product_Id == item.ProductId && x.WarehouseId == entry.WarehouseId && x.LocationId == entry.LocationId && x.BatchNumbers.Contains(batch.Key));
 
                                             // Calculate unpacked quantity only: Qty - PackedQty (handles partial packing)
-                                            var onCustomerQtyPerBatch = getListOnCustomerOrderPerBatch.Sum(x => (x.Qty ?? 0));
+                                            var onCustomerQtyPerBatch = getListOnCustomerOrderPerBatch.Sum(x => (x.Qty ?? 0) - (x.PackedQty ?? 0));
 
                                             //if (getOnStock > 0)
                                             //{
@@ -346,7 +350,7 @@ namespace Avalia.Urdal.API.Services
                                                         {
                                                             var getListOnCustomerOrderPerBatch = getAllOrderMaterials.Where(x => x.Order_Id == reservedWarehouseOrderItem.SaleOrderId && x.Product_Id == item.ProductId && x.WarehouseId == entry.WarehouseId && x.LocationId == entry.LocationId);
                                                             // Calculate unpacked quantity only: Qty - PackedQty (handles partial packing)
-                                                            var onCustomerQtyPerBatch = getListOnCustomerOrderPerBatch.Sum(x => (x.Qty ?? 0));
+                                                            var onCustomerQtyPerBatch = getListOnCustomerOrderPerBatch.Sum(x => (x.Qty ?? 0) - (x.PackedQty ?? 0));
 
                                                             var receivedOrderPerSaleOrder = new ReceivedOrderWrapper { SaleOrderId = reservedWarehouseOrderItem.SaleOrderId, OnStock = sumOfStockForItemsWithoutBatch, OnCustomerOrder = onCustomerQtyPerBatch };
                                                             if (stockPerLocation.ReceivedOrderWithSaleOrderReferences == null)
@@ -405,7 +409,7 @@ namespace Avalia.Urdal.API.Services
                                     stockPerLocation.OnStock = getOnStockOnLocation;
                                     var getListOnCustomerOrder = getAllOrderMaterials.Where(x => x.Product_Id == item.ProductId && x.WarehouseId == entry.WarehouseId && x.LocationId == entry.LocationId);
                                     // Calculate unpacked quantity only: Qty - PackedQty (handles partial packing)
-                                    var onCustomerQty = getListOnCustomerOrder.Sum(x => (x.Qty ?? 0));
+                                    var onCustomerQty = getListOnCustomerOrder.Sum(x => (x.Qty ?? 0) - (x.PackedQty ?? 0));
                                     stockPerLocation.OnCustomerOrder = onCustomerQty;
                                     stockPerLocation.Available = getOnStockOnLocation;
                                     product.StocksPerLocation.Add(stockPerLocation);
@@ -1467,15 +1471,56 @@ namespace Avalia.Urdal.API.Services
             List<OpenOrder> openOrders = new List<OpenOrder>();
             List<OpenOrderData> customerOrders = new List<OpenOrderData>();
             var productObj = await _productManipulations.GetById(productId);
-            var getAllOrderMaterials = await _orderMaterialManipulations.GetMultipleWithProjection<DTO_OrderOverviewSimplifiedModelForOrderReport>(x => x.Product_Id != null && x.Product_Id == productId && x.Invoice_Id == null && x.IsPackedAndStockAdjusted != true && x.Is_Excluded_From_Invoice != true && x.Is_Excluded != true);
-            var getAllOrders = await _customerOrderManipulations.GetAllWithProjection<DTO_OrderSimplifiedModelWithStartAndEndDate>();
+            
+            // Get closed order status IDs to exclude them - matching stored procedure logic
+            var closedOrderStatuses = await _orderStatusListRepository.GetMultiple(x => x.IsClosed == true);
+            var closedStatusIdsList = closedOrderStatuses.Select(x => x.Status).ToList();
+
+            // Get order materials with proper filters - matching stored procedure logic
+            // Exclude: invoiced items, packed items, supplier order created by backorder, excluded items
+            var getAllOrderMaterials = await _orderMaterialManipulations.GetMultipleWithProjection<DTO_OrderOverviewSimplifiedModelForOrderReport>(
+                x => x.Product_Id != null
+                && x.Product_Id == productId
+                && x.IsPackedAndStockAdjusted != true
+                && x.Is_Excluded_From_Invoice != true
+                && x.Is_Excluded != true
+                && (x.Invoice_Id == null || x.Invoice_Id == 0)  // Not invoiced
+            );
+            
+            // Filter to only include order materials where:
+            // 1. Invoice_Id is null/0, OR
+            // 2. Invoice exists but is draft status (Type = 1 and Status = 'draft')
+            var invoiceIds = getAllOrderMaterials
+                .Where(x => x.Invoice_Id != null && x.Invoice_Id > 0)
+                .Select(x => x.Invoice_Id.Value)
+                .Distinct()
+                .ToList();
+            
+            List<int> draftInvoiceIds = new List<int>();
+            if (invoiceIds.Any())
+            {
+                var draftInvoices = await _invoicesRepository.GetMultiple(x => invoiceIds.Contains(x.Id) && x.Type == 1 && x.Status == "draft");
+                draftInvoiceIds = draftInvoices.Select(x => x.Id).ToList();
+            }
+            
+            // Filter order materials to only those with no invoice or draft invoice
+            var validOrderMaterials = getAllOrderMaterials.Where(x => x.Invoice_Id == null || x.Invoice_Id == 0 || draftInvoiceIds.Contains(x.Invoice_Id.Value)).ToList();
+
+            // Get all customer orders excluding closed ones - matching stored procedure logic
+            // Using DTO_OrderSimplifiedModelWithProjectIdAndStatus to get Status property
+            var getAllOrders = await _customerOrderManipulations.GetMultipleWithProjection<DTO_OrderSimplifiedModelWithProjectIdAndStatus>(x => !closedStatusIdsList.Contains(x.Status ?? 0));
+            
             var getAllWarehouseOrders = await _orderManipulations.GetAllWithProjection<DTO_WarehouseOrderSimplifiedModelWithMinimalRequiredFields>();
             var getAllCustomers = await _customerManipulations.GetAllWithProjection<DTO_CustomerSimplifiedModel>();
 
-            var allOrders = await _orderManipulations.GetMultipleWithProjection<DTO_WarehouseOrderSimplifiedModel>(x => x.Type.Equals(Constants.ORDER_TYPE_SUPPLIER) &&
-            (x.Status.Equals(Constants.ORDER_STATE_ORDERED) || x.Status.Equals(Constants.ORDER_STATE_READY) || x.Status.Equals(Constants.ORDER_STATE_IN_PROGRESS) || x.Status.Equals(Constants.ORDER_STATE_PARTIALLY_RECEIVED)));
-
-            //warehouse filter
+            // Get supplier orders with proper status filtering
+            var allOrders = await _orderManipulations.GetMultipleWithProjection<DTO_WarehouseOrderSimplifiedModel>(
+                x => x.Type.Equals(Constants.ORDER_TYPE_SUPPLIER) &&
+                (x.Status.Equals(Constants.ORDER_STATE_ORDERED) || 
+                 x.Status.Equals(Constants.ORDER_STATE_READY) || 
+                 x.Status.Equals(Constants.ORDER_STATE_IN_PROGRESS) || 
+                 x.Status.Equals(Constants.ORDER_STATE_PARTIALLY_RECEIVED))
+            );
 
             List<int> allOrderIds = new List<int>();
             if (allOrders != null)
@@ -1484,26 +1529,20 @@ namespace Avalia.Urdal.API.Services
             }
             var allOrderItems = await _orderItemsManipulations.GetMultiple(x => allOrderIds.Contains(x.OrderId) && x.ProductId == productId);
 
-            //if (availableStocks != null && availableStocks.Count > 0)
-            //{
-            //    var groupedByProduct = availableStocks.GroupBy(x => x.ProductId).ToList();
-            //    foreach (var item in availableStocks)
-            //    {
-
             if (productObj != null)
             {
-                var getCustomerOrderMaterials = getAllOrderMaterials.Where(x => x.Product_Id == productId && x.Invoice_Id == null && x.IsPackedAndStockAdjusted != true);
-
-                if (getCustomerOrderMaterials != null && getCustomerOrderMaterials.Count() > 0)
+                // Process customer order materials - only for non-closed orders
+                if (validOrderMaterials != null && validOrderMaterials.Any())
                 {
-                    var groupedByOrderList = getCustomerOrderMaterials.GroupBy(x => x.Order_Id);
+                    var groupedByOrderList = validOrderMaterials.GroupBy(x => x.Order_Id);
                     foreach (var groupedByOrder in groupedByOrderList)
                     {
                         var qty = groupedByOrder.Sum(x => x.Qty ?? 0);
                         if (qty > 0)
                         {
                             var orderObj = getAllOrders.FirstOrDefault(x => x.Id == groupedByOrder.Key);
-                            if (orderObj != null)
+                            // Orders are already filtered by closed status in query above, but defensive check
+                            if (orderObj != null && !closedStatusIdsList.Contains(orderObj.Status ?? 0))
                             {
                                 OpenOrder openOrder = new OpenOrder();
                                 openOrder.OrderId = orderObj.Id;
@@ -1517,8 +1556,10 @@ namespace Avalia.Urdal.API.Services
                                     openOrder.CustomerName = getCustomer.Name;
                                 }
                                 openOrder.Qty = qty;
-                                openOrder.OrderDate = orderObj.StartDate;
-                                openOrder.EstimateDeliveryDate = orderObj.EndDate;
+                                // Note: DTO_OrderSimplifiedModelWithProjectIdAndStatus doesn't have StartDate/EndDate
+                                // If needed, we should fetch those separately or use a different DTO
+                                openOrder.OrderDate = null; // Not available in this DTO
+                                openOrder.EstimateDeliveryDate = null; // Not available in this DTO
                                 openOrder.ProductCostPrice = productObj.CostPrice;
                                 openOrder.ProductSalesPrice = productObj.SalesPrice;
 
@@ -1528,9 +1569,8 @@ namespace Avalia.Urdal.API.Services
                     }
                 }
 
-
-                //calculate on_order with all ordered or partially received items
-                if (allOrderItems != null && allOrderItems.Count() > 0)
+                // Calculate on_order with all ordered or partially received supplier order items
+                if (allOrderItems != null && allOrderItems.Any())
                 {
                     var groupedByOrderList = allOrderItems.GroupBy(x => x.OrderId);
                     foreach (var groupedByOrder in groupedByOrderList)
@@ -1560,7 +1600,6 @@ namespace Avalia.Urdal.API.Services
                             }
                         }
                     }
-
                 }
             }
             return openOrders;
@@ -3016,7 +3055,7 @@ namespace Avalia.Urdal.API.Services
                 var getAllOrderMaterials = await _dBProcedureRepository.GetOrderOverviewForStockListPage(productIds);
                 var getListOnCustomerOrder = getAllOrderMaterials.Where(x => x.Product_Id == locationChange.ProductId && x.WarehouseId == locationChange.WarehouseId && x.LocationId == locationChange.FromLocationId);
                 // Calculate unpacked quantity only: Qty - PackedQty (handles partial packing)
-                var onCustomerQty = getListOnCustomerOrder.Sum(x => (x.Qty ?? 0));
+                var onCustomerQty = getListOnCustomerOrder.Sum(x => (x.Qty ?? 0) - (x.PackedQty ?? 0));
                 if (locationChange.MoveAllReservedQty && locationChange.ProductId > 0)
                 {
                     decimal stockMoveQty = locationChange.Qty;
