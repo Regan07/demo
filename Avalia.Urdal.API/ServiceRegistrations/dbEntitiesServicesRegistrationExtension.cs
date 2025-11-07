@@ -739,6 +739,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IDBRepository<WarehouseOrderSegment>, DBRepository<WarehouseOrderSegment>>();
             services.AddScoped<IPDOData<WarehouseOrderSegment>, PDOData<WarehouseOrderSegment>>();
 
+            services.AddScoped<IDBRepository<WarehouseOrderType>, DBRepository<WarehouseOrderType>>();
+            services.AddScoped<IPDOData<WarehouseOrderType>, PDOData<WarehouseOrderType>>();
+
             services.AddScoped<IDBRepository<Warehouse>, DBRepository<Warehouse>>();
             services.AddScoped<IPDOData<Warehouse>, PDOData<Warehouse>>();
 
