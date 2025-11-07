@@ -31,5 +31,5 @@ GO
 
 INSERT INTO [dbo].[FieldCustomization] ([Module], [FieldName], [Label], [OrderIndex], [IsVisible], [IsRequired], [Type], [IsVisibleInPwa], [ShowInsidePanelOnPwa])
 VALUES 
-    ('supplierorder', 'warehouseordertypeid', 'message.common.type', 21, 0, 0, 'field', 0, 0);
+    ('supplierorder', 'typeid', 'message.common.type', 21, 0, 0, 'field', 0, 0);
 GO

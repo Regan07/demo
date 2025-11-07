@@ -2972,6 +2972,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int FacilityAddress { get; set; }
         public virtual int? FacilityBuildingAddress { get; set; }
         public virtual int? SegmentId { get; set; }
+        public virtual int? TypeId { get; set; }
         public virtual int? CurrencyId { get; set; }
         public virtual string SaleOrderIds { get; set; }
         public virtual decimal? CurrencyExchangeRate { get; set; }
