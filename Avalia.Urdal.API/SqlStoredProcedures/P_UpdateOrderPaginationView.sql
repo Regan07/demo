@@ -40,6 +40,7 @@ BEGIN
         OR TableName = 'Building'
         OR TableName = 'OrderBuilding'
         OR TableName = 'TripletexSupplierInvoice'
+        OR TableName = 'OrderIntegrationReference'
         OR TableName = 'SystemConfiguration'
         );
 
@@ -273,6 +274,12 @@ BEGIN
             WHERE msh.RecordId = [Order].Id AND msh.ModuleId = 1
             ORDER BY msh.Id DESC) AS LastMailSent,
             
+            -- Duett Order Number (first match from OrderIntegrationReference)
+            (SELECT TOP(1) oir.Duett_Order_Reference
+            FROM OrderIntegrationReference oir
+            WHERE oir.OrderNumber = [Order].Number
+            ORDER BY oir.Id ASC) AS DuettOrderNumber,
+            
             cl.OperationType,
             [Order].Created_On,
             [Order].CustomerWantServiceContract,
@@ -401,6 +408,7 @@ BEGIN
             Target.UpcomoingTaskDueDate = Source.UpcomoingTaskDueDate,
             Target.LastSmsSent = Source.LastSmsSent,
             Target.LastMailSent = Source.LastMailSent,
+            Target.DuettOrderNumber = Source.DuettOrderNumber,
             Target.UpdatedAt = GETDATE(),
             Target.CustomerWantServiceContract = Source.CustomerWantServiceContract,
             Target.ServiceContractMonth = Source.ServiceContractMonth
@@ -421,7 +429,7 @@ BEGIN
             StatusFilter, BookingId, CustomerBookingId, LatestBookingStatus, 
             Total_UninvoicedRows_Count, Total_Ex_Vat, Total_DB, Total_Incl_Vat, Total_Cost, 
             Total_Invoiced_Cost, Total_DG, Buildings, UpcomoingTaskId, UpcomoingTaskDueDate, 
-            LastSmsSent, LastMailSent, CreatedAt, UpdatedAt, CustomerWantServiceContract, ServiceContractMonth
+            LastSmsSent, LastMailSent, DuettOrderNumber, CreatedAt, UpdatedAt, CustomerWantServiceContract, ServiceContractMonth
         )
         VALUES (
             Source.OrderId, Source.Number, Source.Name, Source.CustomerId, Source.CustomerName,
@@ -445,7 +453,7 @@ BEGIN
             Source.Total_UninvoicedRows_Count, Source.Total_Ex_Vat, Source.Total_DB, Source.Total_Incl_Vat, 
             Source.Total_Cost, Source.Total_Invoiced_Cost, Source.Total_DG, Source.Buildings, 
             Source.UpcomoingTaskId, Source.UpcomoingTaskDueDate, Source.LastSmsSent, Source.LastMailSent,
-            Source.Created_On, GETDATE(), Source.CustomerWantServiceContract, Source.ServiceContractMonth
+            Source.DuettOrderNumber, Source.Created_On, GETDATE(), Source.CustomerWantServiceContract, Source.ServiceContractMonth
         );
 
     -- Handle Order deletions
@@ -1042,6 +1050,25 @@ BEGIN
                SELECT oe2.Id FROM OrderEquipment oe2 WHERE oe2.Order_Id = opv.OrderId
            )
      );
+
+    -- Update DuettOrderNumber when OrderIntegrationReference changes
+    UPDATE opv
+    SET 
+        DuettOrderNumber = oir_data.Duett_Order_Reference,
+        UpdatedAt = GETDATE()
+    FROM OrderPaginationView opv
+    INNER JOIN (
+        SELECT 
+            oir.OrderNumber,
+            oir.Duett_Order_Reference,
+            ROW_NUMBER() OVER (PARTITION BY oir.OrderNumber ORDER BY oir.Id ASC) as rn
+        FROM OrderIntegrationReference oir
+        WHERE EXISTS (
+            SELECT 1 FROM @UpdateChanges uc 
+            WHERE uc.TableName = 'OrderIntegrationReference' 
+              AND uc.PrimaryKeyValue = oir.Id
+        )
+    ) oir_data ON TRY_CAST(opv.Number AS INT) = oir_data.OrderNumber AND oir_data.rn = 1;
 
     -- Clean up processed changes older than 5 minutes
     DELETE FROM ChangeLog WHERE ChangeTimestamp < DATEADD(MINUTE, -5, GETDATE()) AND Processed = 1;
