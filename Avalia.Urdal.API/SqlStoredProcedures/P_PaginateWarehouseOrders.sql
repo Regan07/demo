@@ -7,6 +7,7 @@
     @sortOrder NVARCHAR(MAX),  
 	@status varchar(MAX),
 	@type varchar(MAX),
+	@typeIds varchar(MAX),
 	@ids varchar(MAX),
 	@warehouseIds varchar(max)
 AS
@@ -59,6 +60,7 @@ BEGIN
 			[WarehouseOrder].*,
 
 			[User].Name as Responsible_Name,
+			WOT.Name as TypeName,
 
 			IIF([WarehouseOrder].Type = ''adjustment'', '+ @adjustmentOrderTotal +', '+ @supplierOrderTotal +')  as WarehouseOrderTotalSum,
 
@@ -110,6 +112,7 @@ BEGIN
 			LEFT JOIN Building as [FA] ON [WarehouseOrder].FacilityAddress = [FA].Id
 			LEFT JOIN BuildingAddress ON [WarehouseOrder].FacilityBuildingAddress = BuildingAddress.Id
 			LEFT JOIN Contact AS SupplierContact ON [WarehouseOrder].SupplierContactId = SupplierContact.Id
+			LEFT JOIN WarehouseOrderType AS WOT ON WOT.Id = [WarehouseOrder].TypeId
 
 			LEFT JOIN Customer AS DeliverToCustomer ON [WarehouseOrder].DeliverTo = DeliverToCustomer.Id
 
@@ -122,6 +125,7 @@ BEGIN
 				AND  (@ids = '''' OR ([WarehouseOrder].Id IN (SELECT value FROM OPENJSON(@ids))))
 				AND (@status = '''' OR ([WarehouseOrder].[Status] IN (SELECT value FROM OPENJSON(@status))))
 				AND (@type = '''' OR ([WarehouseOrder].[Type] IN (SELECT value FROM OPENJSON(@type))))
+				AND (@typeIds = '''' OR ([WarehouseOrder].[TypeId] IN (SELECT value FROM OPENJSON(@typeIds))))
 				AND (
 				([WarehouseOrder].[Type] = ''transfer'' AND (WarehouseId IN (SELECT value FROM OPENJSON(@warehouseIds)) OR DestinationWarehouseId IN (SELECT value FROM OPENJSON(@warehouseIds))))
 					OR

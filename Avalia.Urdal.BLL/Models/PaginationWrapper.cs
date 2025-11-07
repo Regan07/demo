@@ -417,6 +417,8 @@ namespace Avalia.Urdal.BLL.Models
         public List<string> status { get; set; }
         public List<int> products { get; set; }
         public List<int> ids { get; set; }
+        // New: filter by WarehouseOrderType IDs (matches stored proc @type JSON int array)
+        public List<int> typeIds { get; set; }
     }
 
     public class CCSheetPaginationRequest : PaginationRequest
