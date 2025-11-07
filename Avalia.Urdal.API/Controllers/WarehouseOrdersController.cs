@@ -296,6 +296,15 @@ namespace Avalia.Urdal.API.Controllers
 
             parameters.Add("@type", typeFilter);
 
+
+            var typeIdsFilter = string.Empty;
+            if (paginationRequest.typeIds != null && paginationRequest.typeIds.Any())
+            {
+                typeIdsFilter = JsonConvert.SerializeObject(paginationRequest.typeIds);
+            }
+            parameters.Add("@typeIds", typeIdsFilter);
+
+
             string ids = string.Empty;
             if (paginationRequest.ids != null && paginationRequest.ids.Any())
             {

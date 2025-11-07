@@ -2983,6 +2983,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int FacilityAddress { get; set; }
         public virtual int? FacilityBuildingAddress { get; set; }
         public virtual int? SegmentId { get; set; }
+        public virtual int? TypeId { get; set; }
         public virtual int? CurrencyId { get; set; }
         public virtual string SaleOrderIds { get; set; }
         public virtual decimal? CurrencyExchangeRate { get; set; }
@@ -6030,6 +6031,20 @@ namespace Avalia.Urdal.DAL.Models
     /// </summary>
     [Table("WarehouseOrderSegment", Schema = "dbo")]
     public partial class WarehouseOrderSegment
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual bool? IsActive { get; set; }
+        public virtual bool? IsDefault { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the WarehouseOrderType table.
+    /// </summary>
+    [Table("WarehouseOrderType", Schema = "dbo")]
+    public partial class WarehouseOrderType
     {
         [Key]
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
