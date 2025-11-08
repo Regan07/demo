@@ -962,5 +962,54 @@ namespace Avalia.Urdal.BLL.Models
         public bool Color { get; set; }
     }
 
+    public class StralforsTrackDocuments
+    {
+        // fields matching the JSON sample
+        public List<StralforsTrackDocument> Documents { get; set; }
+        public bool LastDocuments { get; set; }
+    }
 
+    public class StralforsTrackDocument
+    {
+        // fields matching the JSON sample
+        public int FileId { get; set; }
+        public int DocumentKeyId { get; set; }
+        public string DocumentId { get; set; }
+        public string ExtDocumentId { get; set; }
+        public string SubCustomerId { get; set; }
+        public string InvoiceNumber { get; set; }
+        public string CustomerNumber { get; set; }
+        public string ReceiverName { get; set; }
+        public string ReceiverAddress { get; set; }
+        public string ReceiverPostOffice { get; set; }
+        public string ReceiverPostalCode { get; set; }
+        public string ReceiverCountryCode { get; set; }
+        public string EAddress { get; set; }
+        public DateTime? LastChange { get; set; }
+
+        public List<StralforsTrackDocumentChannel> Channels { get; set; }
+    }
+
+    public class StralforsTrackDocumentChannel
+    {
+        public int ChannelId { get; set; }
+        public string ChannelName { get; set; }
+        public string Status { get; set; }
+        public int Documents { get; set; }
+        public int Pages { get; set; }
+        public string DeliveryTime { get; set; }
+        public string StatusComments { get; set; }
+
+        // additionalDatas can be arbitrary JSON — keep as object so it accepts any shape
+        public object AdditionalDatas { get; set; }
+    }
+
+    public class StralforsTrackFile
+    {
+        public DateTime? ArrivalTime { get; set; }
+        public int Documents { get; set; }
+        public int Pages { get; set; }
+        public string Status { get; set; }
+        public DateTime? DeliveredTime { get; set; }
+    }
 }
