@@ -1324,7 +1324,6 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                         existingObj = await _productRepository.Update(existingObj, dontTriggerBackgroundActions);
                     }
 
-                    var productHistoryAddedAlreadyFromSupplier = false;
                     //
                     importedProducts.Add(existingObj);
 
@@ -1432,41 +1431,26 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                             {
                                 existingObj = await _productRepository.Update(existingObj, dontTriggerBackgroundActions);
                             }
-
-                            //need to update the price history
-                            var isPriceUpdateHistoryAddedFromProductUpdate = await productPriceHistoryServices.HandlePriceHistoryUpdateOnProductOrSupplierUpdate(tenant, updatedProductFromSupplier, existingObj, Constants.PRODUCT_PRICE_IMPORT_BY_IMPORT, userId);
-
-                            productHistoryAddedAlreadyFromSupplier = isPriceUpdateHistoryAddedFromMainSupplier || isPriceUpdateHistoryAddedFromProductUpdate;
-                            //productPriceHistory.CostPrice = existingObj.CostPrice;
-                            //productPriceHistory.GrosMargin = existingObj.GrosMargin;
-                            //productPriceHistory.SalePrice = existingObj.SalesPrice;
-                            //productPriceHistory.SalesPriceIncVat = existingObj.SalesPriceIncVat;
-                            //   }
                         }
 
                     }
 
-
-                    if (!productHistoryAddedAlreadyFromSupplier)
+                    //
+                    var priceModifiedAndHistoryAdded = await productPriceHistoryServices.HandlePriceHistoryUpdateOnProductOrSupplierUpdate(tenant, productObjBeforeImport, existingObj, Constants.PRODUCT_PRICE_IMPORT_BY_IMPORT, userId);
+                    
+                    if (!priceModifiedAndHistoryAdded)
                     {
-                        //
-                        var priceModifiedAndHistoryAdded = await productPriceHistoryServices.HandlePriceHistoryUpdateOnProductOrSupplierUpdate(tenant, productObjBeforeImport, existingObj, Constants.PRODUCT_PRICE_IMPORT_BY_IMPORT, userId);
-                        
-                        if (!priceModifiedAndHistoryAdded)
+                        ProductHistory historyObj = new ProductHistory()
                         {
-                            ProductHistory historyObj = new ProductHistory()
-                            {
-                                ProductId = existingObj.Id,
-                                WayOfUpdate = Constants.PRODUCT_UPDATE_BY_IMPORT,
-                                CreatedOn = DateTime.Now,
-                                CreatedBy = userId,
-                                Comments = productObjBeforeImport.Id == 0 ? "product.productCreated" : "product.productUpdated"
-                            };
+                            ProductId = existingObj.Id,
+                            WayOfUpdate = Constants.PRODUCT_UPDATE_BY_IMPORT,
+                            CreatedOn = DateTime.Now,
+                            CreatedBy = userId,
+                            Comments = productObjBeforeImport.Id == 0 ? "product.productCreated" : "product.productUpdated"
+                        };
 
-                            await _productHistoryRepository.Add(historyObj);
-                        }
+                        await _productHistoryRepository.Add(historyObj);
                     }
-
 
                     ////add productprice history , if only pricevalidfrom value is set
                     //if (productPriceHistory.PriceValidFrom != DateTime.MinValue)
