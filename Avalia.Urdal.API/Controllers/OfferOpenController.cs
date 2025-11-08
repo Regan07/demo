@@ -8,6 +8,7 @@ using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Humanizer;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
@@ -313,7 +314,12 @@ namespace Avalia.Urdal.API.Controllers
                 }
 
                 var from = _smtpConfiguration.From;
-                var mailId = await _mailServices.SendMail(_smtpConfiguration, from, new List<string>() { userObj.Email }, null, null, subject, body, null, true, (int)ModuleIdConstants.ORDER, offer.Id);
+                var to = new List<string>() { userObj.Email };
+                var mailId = await _mailServices.SendMail(_smtpConfiguration, from, to, null, null, subject, body, null, true, (int)ModuleIdConstants.ORDER, offer.Id);
+
+                //log the mail sent history
+                IMailHistoryTrackingServices mailHistoryTrackingServices = new MailHistoryTrackingServices(_configuration, _connectionStringProvider, _backgroundActionsManager, tenant);
+                await mailHistoryTrackingServices.LogTracking((int)ModuleIdConstants.ORDER, offer.Id, from, to, null, null, subject, body, mailId, 0);
             }
         }
 
@@ -351,7 +357,12 @@ namespace Avalia.Urdal.API.Controllers
                 }
 
                 var from = _smtpConfiguration.From;
+                var to = new List<string>() { userObj.Email };
                 var mailId = await _mailServices.SendMail(_smtpConfiguration, from, new List<string>() { userObj.Email }, null, null, subject, body, null, true, (int)ModuleIdConstants.OFFER, offer.Id);
+
+                //log the mail sent history
+                IMailHistoryTrackingServices mailHistoryTrackingServices = new MailHistoryTrackingServices(_configuration, _connectionStringProvider, _backgroundActionsManager, tenant);
+                await mailHistoryTrackingServices.LogTracking((int)ModuleIdConstants.OFFER, offer.Id, from, to, null, null, subject, body, mailId, 0);
             }
         }
 
