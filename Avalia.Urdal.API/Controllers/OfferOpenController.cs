@@ -315,11 +315,15 @@ namespace Avalia.Urdal.API.Controllers
 
                 var from = _smtpConfiguration.From;
                 var to = new List<string>() { userObj.Email };
-                var mailId = await _mailServices.SendMail(_smtpConfiguration, from, to, null, null, subject, body, null, true, (int)ModuleIdConstants.ORDER, offer.Id);
+                
+                ISmtpMailboxServices _smtpMailboxServices = new SmtpMailboxServices(_smtpConfiguration, _configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                IMailHistoryTrackingServices mailHistoryTrackingServices = new MailHistoryTrackingServices(_configuration, _connectionStringProvider, _backgroundActionsManager, tenant);
+
+                var smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
+                var mailId = await _mailServices.SendMail(smtpConfiguration, smtpConfiguration.From, to, null, null, subject, body, null, true, (int)ModuleIdConstants.ORDER, offer.Id);
 
                 //log the mail sent history
-                IMailHistoryTrackingServices mailHistoryTrackingServices = new MailHistoryTrackingServices(_configuration, _connectionStringProvider, _backgroundActionsManager, tenant);
-                await mailHistoryTrackingServices.LogTracking((int)ModuleIdConstants.ORDER, offer.Id, from, to, null, null, subject, body, mailId, 0);
+                await mailHistoryTrackingServices.LogTracking((int)ModuleIdConstants.ORDER, offer.Id, smtpConfiguration.From, to, null, null, subject, body, mailId, 0);
             }
         }
 
@@ -356,13 +360,16 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
 
-                var from = _smtpConfiguration.From;
                 var to = new List<string>() { userObj.Email };
-                var mailId = await _mailServices.SendMail(_smtpConfiguration, from, new List<string>() { userObj.Email }, null, null, subject, body, null, true, (int)ModuleIdConstants.OFFER, offer.Id);
+                
+                ISmtpMailboxServices _smtpMailboxServices = new SmtpMailboxServices(_smtpConfiguration, _configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                IMailHistoryTrackingServices mailHistoryTrackingServices = new MailHistoryTrackingServices(_configuration, _connectionStringProvider, _backgroundActionsManager, tenant);
+
+                var smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
+                var mailId = await _mailServices.SendMail(smtpConfiguration, smtpConfiguration.From, new List<string>() { userObj.Email }, null, null, subject, body, null, true, (int)ModuleIdConstants.OFFER, offer.Id);
 
                 //log the mail sent history
-                IMailHistoryTrackingServices mailHistoryTrackingServices = new MailHistoryTrackingServices(_configuration, _connectionStringProvider, _backgroundActionsManager, tenant);
-                await mailHistoryTrackingServices.LogTracking((int)ModuleIdConstants.OFFER, offer.Id, from, to, null, null, subject, body, mailId, 0);
+                await mailHistoryTrackingServices.LogTracking((int)ModuleIdConstants.OFFER, offer.Id, smtpConfiguration.From, to, null, null, subject, body, mailId, 0);
             }
         }
 
