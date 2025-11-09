@@ -128,7 +128,7 @@ namespace Avalia.Urdal.API.Services
             return result.Documents;
         }
 
-        public async Task<StralforsTrackFile> GetTrackFile(int fileId)
+        public async Task<StralforsTrackFile> GetTrackFile(long fileId)
         {
             string url = $"outputmanagement/tracktrace/v1/file/{fileId}/fileinfo";
 
