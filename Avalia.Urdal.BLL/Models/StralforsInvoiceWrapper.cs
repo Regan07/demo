@@ -972,8 +972,8 @@ namespace Avalia.Urdal.BLL.Models
     public class StralforsTrackDocument
     {
         // fields matching the JSON sample
-        public int FileId { get; set; }
-        public int DocumentKeyId { get; set; }
+        public long FileId { get; set; }
+        public long DocumentKeyId { get; set; }
         public string DocumentId { get; set; }
         public string ExtDocumentId { get; set; }
         public string SubCustomerId { get; set; }
