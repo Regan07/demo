@@ -247,11 +247,13 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
 
-                    MailContentGetModel mailContentGetModel = new MailContentGetModel();
-                    mailContentGetModel.RecordId = obj.Id;
-                    mailContentGetModel.UserId = UserId;
-                    mailContentGetModel.Action = "task_created_new";
-                    mailContentGetModel.Module = (int)ModuleIdConstants.TASK;
+                    var lang = _authServices.GetSystemLang();
+                    var mailContent = await _defaultMailContentServices.GetMailContentWithTranslation(
+                        "task_created_new",
+                        lang,
+                        (int)ModuleIdConstants.TASK,
+                        obj.Id,
+                        UserId);
 
                     var from = _smtpConfiguration.From;
 
@@ -261,8 +263,8 @@ namespace Avalia.Urdal.API.Controllers
                         from = assignedByUser.Email;
                     }
 
-                    var subject = await _defaultMailContentServices.GetMailSubjectContent(mailContentGetModel);
-                    var body = await _defaultMailContentServices.GetBodyContent(mailContentGetModel);
+                    var subject = mailContent?.PlaceHoldersReplacedSubject ?? string.Empty;
+                    var body = mailContent?.PlaceHoldersReplacedContent ?? string.Empty;
 
                     var mailId = await _mailServices.SendMail(_smtpConfiguration, from, new List<string>() { userObj.Email }, null, null, subject, body, null);
 

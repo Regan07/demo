@@ -568,14 +568,11 @@ namespace Avalia.Urdal.API.Controllers
             var userId = authServices.GetUserId();
             var lang = authServices.GetSystemLang();
 
-            MailContentGetModel mailContentGetModel = new MailContentGetModel();
-            mailContentGetModel.RecordId = 0;
-            mailContentGetModel.Action = Constants.EXPENSE_SENDPDF_NOTIFICATION;
-            mailContentGetModel.Module = (int)ModuleIdConstants.EXPENSE;
+            var mailContent = await _defaultMailContentServices.GetMailContentWithTranslation(Constants.EXPENSE_SENDPDF_NOTIFICATION, lang, (int)ModuleIdConstants.EXPENSE, 0, userId);
 
             MsgFileInfo message = new MsgFileInfo();
-            message.Subject = await _defaultMailContentServices.GetMailSubjectContent(mailContentGetModel);
-            message.Body = await _defaultMailContentServices.GetBodyContent(mailContentGetModel);
+            message.Subject = mailContent?.PlaceHoldersReplacedSubject ?? string.Empty;
+            message.Body = mailContent?.PlaceHoldersReplacedContent ?? string.Empty;
 
             new Hangfire.BackgroundJobClient().Create(
                 Hangfire.Common.Job.FromExpression(() => _expenseHangfireServices.CreateExpenseReportPdfAndSend(dbName, userId, lang, model, message)),

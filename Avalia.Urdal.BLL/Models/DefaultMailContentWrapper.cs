@@ -8,6 +8,7 @@ namespace Avalia.Urdal.BLL.Models
         public int Module { get; set; }
         public string Action { get; set; }
         public int UserId { get; set; }
+        public string Lang { get; set; } // Language code: en, no, po, sw
     }
 
     public class DefaultMailContentViewModel : DefaultMailContent

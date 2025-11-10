@@ -6314,6 +6314,27 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? ModifiedOn { get; set; }
         public virtual string Subject { get; set; }
         public virtual string DefaultRecepients { get; set; }
+        public virtual int? ModifiedBy { get; set; }
+        public virtual int? ModuleId { get; set; }
+        public virtual string Title { get; set; }
+        public virtual bool? AllowSubjectToEdit { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the DefaultMailContentTranslation table.
+    /// </summary>
+    [Table("DefaultMailContentTranslation", Schema = "dbo")]
+    public partial class DefaultMailContentTranslation
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Action { get; set; }
+        public virtual string Language { get; set; }
+        public virtual string Subject { get; set; }
+        public virtual string Content { get; set; }
+        public virtual DateTime? ModifiedOn { get; set; }
+        public virtual int? ModifiedBy { get; set; }
     }
 
     /// <summary>
