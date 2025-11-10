@@ -40,25 +40,41 @@ namespace Avalia.Urdal.API.Controllers
 
         }
 
+       
         [HttpGet]
-        public async Task<IEnumerable<DefaultMailContent>> Get()
+        [Route("get_with_translation")]
+        public async Task<ActionResult<DefaultMailContentTranslationDto>> GetWithTranslations(string action, string language)
         {
-            var result = await _commonManipulations.GetAll();
-            return result;
-        }
+            var template = await _commonManipulations.GetSingle(x => x.Action.Equals(action));
+            if (template == null)
+            {
+                return NotFound($"Template with action '{action}' not found");
+            }
 
-        [HttpGet("{action}")]
-        public async Task<ActionResult<DefaultMailContent>> Get(string action)
-        {
-            var obj = await _commonManipulations.GetSingle(x => x.Action.Equals(action));
-            if (obj != null)
+            var translation = await _translationRepository.GetSingle(t => t.Action == action && t.Language == language);
+
+            if (translation == null)
             {
-                return obj;
+                return NotFound($"Translation not found for action '{action}' and language '{language}'");
             }
-            else
+
+            var result = new DefaultMailContentTranslationDto
             {
-                return NotFound();
-            }
+                Id = translation.Id,
+                Action = translation.Action,
+                Language = translation.Language,
+                Subject = translation.Subject,
+                Content = translation.Content,
+                ModifiedOn = translation.ModifiedOn,
+                ModifiedBy = translation.ModifiedBy,
+                TemplateId = template.Id,
+                ModuleId = template.ModuleId,
+                Title = template.Title,
+                AllowSubjectToEdit = template.AllowSubjectToEdit,
+                DefaultRecepients = template.DefaultRecepients
+            };
+
+            return Ok(result);
         }
 
         [HttpPost]
@@ -193,56 +209,12 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         /// <summary>
-        /// Get a specific template with translation by action and language
-        /// Used for getting specific translation to update
-        /// Returns flattened record combining template and translation data
-        /// </summary>
-        [HttpGet]
-        [Route("get_with_translations/{action}/{language}")]
-        public async Task<ActionResult<DefaultMailContentTranslationDto>> GetWithTranslations(
-            string action,
-            string language
-        )
-        {
-            var template = await _commonManipulations.GetSingle(x => x.Action.Equals(action));
-            if (template == null)
-            {
-                return NotFound($"Template with action '{action}' not found");
-            }
-
-            var translation = await _translationRepository.GetSingle(
-                t => t.Action == action && t.Language == language);
-
-            if (translation == null)
-            {
-                return NotFound($"Translation not found for action '{action}' and language '{language}'");
-            }
-
-            var result = new DefaultMailContentTranslationDto
-            {
-                Id = translation.Id,
-                Action = translation.Action,
-                Language = translation.Language,
-                Subject = translation.Subject,
-                Content = translation.Content,
-                ModifiedOn = translation.ModifiedOn,
-                ModifiedBy = translation.ModifiedBy,
-                TemplateId = template.Id,
-                ModuleId = template.ModuleId,
-                Title = template.Title,
-                AllowSubjectToEdit = template.AllowSubjectToEdit,
-                DefaultRecepients = template.DefaultRecepients
-            };
-
-            return Ok(result);
-        }
-
-        /// <summary>
         /// Update template metadata and its translations
         /// </summary>
         [HttpPut]
         [Route("update_with_translations")]
         public async Task<ActionResult<bool>> UpdateWithTranslations(
+            [FromServices] IAuthServices authServices,
             DefaultMailContentWithTranslationsDto dto)
         {
             if (dto == null || string.IsNullOrEmpty(dto.Action))
@@ -257,37 +229,22 @@ namespace Avalia.Urdal.API.Controllers
                 return NotFound($"Template with action '{dto.Action}' not found");
             }
 
-            existingTemplate.ModuleId = dto.ModuleId;
-            existingTemplate.Title = dto.Title;
-            existingTemplate.AllowSubjectToEdit = dto.AllowSubjectToEdit;
-            existingTemplate.DefaultRecepients = dto.DefaultRecepients;
-            existingTemplate.ModifiedOn = DateTime.UtcNow;
-            existingTemplate.ModifiedBy = dto.ModifiedBy;
+            var existingTranslation = await _translationRepository.GetSingle(t => t.Action == existingTemplate.Action && t.Language == dto.Language);
 
-            await _commonManipulations.Update(existingTemplate);
-
-            // Update translations (translations are created only by migrations, never by API)
-            if (dto.Translations != null && dto.Translations.Any())
+            if (existingTranslation != null)
             {
-                foreach (var translationDto in dto.Translations)
-                {
-                    var existingTranslation = await _translationRepository.GetSingle(
-                        t => t.Action == dto.Action && t.Language == translationDto.Language);
+                // Update existing translation
+                existingTranslation.Subject = dto.Subject;
+                existingTranslation.Content = dto.Content;
 
-                    if (existingTranslation != null)
-                    {
-                        // Update existing translation
-                        existingTranslation.Subject = translationDto.Subject;
-                        existingTranslation.Content = translationDto.Content;
-                        existingTranslation.ModifiedOn = DateTime.UtcNow;
-                        existingTranslation.ModifiedBy = translationDto.ModifiedBy;
-                        await _translationRepository.Update(existingTranslation);
-                    }
-                    else
-                    {
-                        return BadRequest($"Translation not found for action '{dto.Action}' and language '{translationDto.Language}'. Translations can only be created by migrations.");
-                    }
-                }
+                existingTranslation.ModifiedOn = DateTime.Now;
+                existingTranslation.ModifiedBy = authServices.GetUserId();
+
+                await _translationRepository.Update(existingTranslation);
+            }
+            else
+            {
+                return BadRequest($"Translation not found for action '{dto.Action}' and language '{dto.Language}'. Translations can only be created by migrations.");
             }
 
             return Ok(true);

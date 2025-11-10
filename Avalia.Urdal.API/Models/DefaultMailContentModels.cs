@@ -19,7 +19,11 @@ namespace Avalia.Urdal.API.Models
         public string DefaultRecepients { get; set; }
         public DateTime? ModifiedOn { get; set; }
         public int? ModifiedBy { get; set; }
-        public List<DefaultMailContentTranslationDto> Translations { get; set; }
+        //
+        public string Subject { get; set; }
+        public string Content { get; set; }
+
+        public string Language { get; set; }
     }
 
     public class DefaultMailContentTranslationDto
