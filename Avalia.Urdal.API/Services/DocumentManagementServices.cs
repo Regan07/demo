@@ -1,15 +1,17 @@
-﻿using Avalia.Urdal.BLL.Models;
+﻿using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO;
+using Microsoft.IdentityModel.Tokens;
+using Spire.Doc;
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Threading.Tasks;
-using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.DTO;
 using System.Linq;
-using Avalia.Urdal.DAL.Models;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -51,11 +53,12 @@ namespace Avalia.Urdal.API.Services
                     {
                         FileId = item.FilePath,
                         FileName = item.FileName,
-                        Position = item.Position ?? 0
+                        Position = item.Position ?? 0,
+                        Source = item.Storage_Types == 3 ? "image" : "document"
                     });
                 }
             }
-            else
+            else if (moduleId == (int)ModuleIdConstants.ORDER)
             {
                 var _datas = await _moduleAttachmentFileRepository.GetMultiple(x => x.Record_Id == record && x.Module_Id == moduleId);
                 var _data = _datas.OrderBy(x => x.Position);
@@ -65,7 +68,8 @@ namespace Avalia.Urdal.API.Services
                     {
                         FileId = item.FilePath,
                         FileName = item.FileName,
-                        Position = item.Position ?? 0
+                        Position = item.Position ?? 0,
+                        Source = item.Storage_Types == 3 ? "image" : "document"
                     });
                 }
             }
@@ -76,23 +80,41 @@ namespace Avalia.Urdal.API.Services
                 var tempPath = CommonHelper.GetTempFolderPath();
                 foreach (var item in _attachmentFiles)
                 {
-                    if (!string.IsNullOrEmpty(item.FileId))
+                    var filePath = string.Empty;
+                    if (item.Source == "image")
                     {
-                        try
+                        if (item.FileId.StartsWith("https://"))
                         {
-                            var downloadDir = Path.Combine(tempPath, Guid.NewGuid().ToString());
-
-                            var filePath = await DownloadFile(item.FileId, item.FileId, downloadDir);
-                            if (File.Exists(filePath))
+                            filePath = await CommonHelper.SaveImageFromUrl(item.FileId); // it should be azure blob url
+                        } 
+                        else
+                        {
+                            //
+                        }
+                    } 
+                    else
+                    {
+                        if (!string.IsNullOrEmpty(item.FileId))
+                        {
+                            try
                             {
-                                AttachmentModel spAttachment = new AttachmentModel() { OriginalFileName = Path.GetFileName(filePath), PhysicalPath = filePath };
-                                attachments.Add(spAttachment);
+                                var downloadDir = Path.Combine(tempPath, Guid.NewGuid().ToString());
+                                filePath = await DownloadFile(item.FileId, item.FileId, downloadDir);
+                            }
+                            catch (Exception ex)
+                            {
+                                // file might be deleted
                             }
                         }
-                        catch (Exception ex)
-                        {
-                            // file might be deleted
-                        }
+                    }
+
+                    if (!string.IsNullOrEmpty(filePath) && File.Exists(filePath))
+                    {
+                        var attachment = new AttachmentModel() { 
+                            OriginalFileName = Path.GetFileName(filePath),
+                            PhysicalPath = filePath 
+                        };
+                        attachments.Add(attachment);
                     }
                 }
             }
@@ -100,6 +122,38 @@ namespace Avalia.Urdal.API.Services
             return attachments;
         }
 
+        public async Task<List<AttachmentModel>> GetDocumentAttachment(string document)
+        {
+            var attachments = new List<AttachmentModel>();
+
+            var filePath = string.Empty;
+            var tempPath = CommonHelper.GetTempFolderPath();
+
+            if (!string.IsNullOrEmpty(document))
+            {
+                try
+                {
+                    var downloadDir = Path.Combine(tempPath, Guid.NewGuid().ToString());
+                    filePath = await DownloadFile(document, document, downloadDir);
+                }
+                catch (Exception ex)
+                {
+                    // file might be deleted
+                }
+            }
+
+            if (!string.IsNullOrEmpty(filePath) && File.Exists(filePath))
+            {
+                var attachment = new AttachmentModel()
+                {
+                    OriginalFileName = Path.GetFileName(filePath),
+                    PhysicalPath = filePath
+                };
+                attachments.Add(attachment);
+            }
+
+            return attachments;
+        }
 
         public async Task<int> getDMSType()
         {

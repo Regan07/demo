@@ -14,6 +14,7 @@ using System.Net.Http.Headers;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Configuration;
 using System.Collections.Generic;
+using Avalia.Urdal.DAL;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -77,6 +78,21 @@ namespace Avalia.Urdal.API.Controllers
                 model.Id = record.Id;
                 return await _dbRepository.Update(model);
             }
+        }
+
+        [HttpPost]
+        [Route("partial_update")]
+        public async Task<ActionResult<SystemConfiguration>> Patch([FromBody] Dictionary<string, object> parameters)
+        {
+            var obj = await _dbRepository.GetSingle(x => x.Id != 0);
+
+            if (obj == null)
+            {
+                return NotFound();
+            }
+
+            var newObj = await _dbRepository.Update(obj, parameters);
+            return newObj;
         }
 
         [HttpPost, DisableRequestSizeLimit]

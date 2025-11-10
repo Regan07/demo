@@ -10,5 +10,8 @@ namespace Avalia.Urdal.API.Services.Interfaces
     {
         Task<List<string>> GetInvoiceChannels();
         Task<StralforsResponse> GenerateInvoiceDTO(InvoiceResultEHF getInvoice, InvoiceParams invoiceParams);
+        Task<List<StralforsTrackDocument>> GetTrackDocuments(string customerName, int invoiceNumber);
+        Task<StralforsTrackFile> GetTrackFile(int fileId);
+        Task<bool> UpdateInvoiceStatus(int id);
     }
 }

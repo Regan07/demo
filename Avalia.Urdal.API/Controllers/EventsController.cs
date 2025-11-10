@@ -245,6 +245,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<bool>> ShareReport(
             [FromServices] IEventServices deviationServices,
             [FromServices] ISmtpMailboxServices smtpMailboxServices,
+            [FromServices] IMailServices mailServices,
             ShareEventReportModel model)
         {
             List<AttachmentModel> attachments = new List<AttachmentModel>();
@@ -276,7 +277,7 @@ namespace Avalia.Urdal.API.Controllers
 
                 string body = model.Body;
                 string subject = $"{_configuration["SystemName"]} Event Rapport";
-                MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, model.To, null, null, subject, body, attachments);
+                await mailServices.SendMail(_smtpConfiguration, _smtpConfiguration.From, model.To, null, null, subject, body, attachments);
             }
             return true;
         }
@@ -459,6 +460,7 @@ namespace Avalia.Urdal.API.Controllers
                 var eventCategories = await _eventCategoryRepository.GetAll();
                 var eventTypes = await _eventTypeRepository.GetAll();
                 var statusList = await _eventStatusListRepository.GetAll();
+                var userList = await _userRepository.GetAll();
                 allEventsList.ForEach(x =>
                 {
                     EventViewModel eventView = JsonConvert.DeserializeObject<EventViewModel>(JsonConvert.SerializeObject(x));
@@ -467,6 +469,7 @@ namespace Avalia.Urdal.API.Controllers
                     eventView.Status_Name = x.Status != null && x.Status > 0 ? statusList.FirstOrDefault(y => y.Id == x.Status)?.Name : string.Empty;
                     eventView.Category_Name = x.CategoryId != null && x.CategoryId > 0 ? eventCategories.FirstOrDefault(y => y.Id == x.CategoryId)?.Name : string.Empty;
                     eventView.Location_Name = x.LocationId != null && x.LocationId > 0 ? eventLocations.FirstOrDefault(y => y.Id == x.LocationId)?.Name : string.Empty;
+                    eventView.ResponsibleName = x.Responsible != null && x.Responsible > 0 ? userList.FirstOrDefault(y => y.Id == x.Responsible)?.Name : string.Empty;
                     result.Add(eventView);
                 });
             }
@@ -479,6 +482,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<Event>> Post(
                                         [FromServices] IDBRepository<OrderBuilding> orderBuildingRepository,
                                         [FromServices] IModuleFolderServices sharePointFolderServices,
+                                        [FromServices] IMailServices mailServices,
                                         Event obj)
         {
             //set auto-incre number
@@ -559,7 +563,7 @@ namespace Avalia.Urdal.API.Controllers
 
                     if (to != null && to.Any())
                     {
-                        var mailId = await MailSender.SendMailByApiKey(_smtpConfiguration, _smtpConfiguration.From, to, null, null, subject, bodyContent, null);
+                        var mailId = await mailServices.SendMail(_smtpConfiguration, _smtpConfiguration.From, to, null, null, subject, bodyContent, null, true);
                         //log the mail sent history
                         await _mailHistoryTrackingServices.LogTracking((int)ModuleIdConstants.EVENT, obj.Id, _smtpConfiguration.From, to, null, null, subject, bodyContent, mailId, 0);
                     }
@@ -653,7 +657,7 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             Type type = typeof(T);
-            PropertyInfo[] properties = type.GetProperties();
+            PropertyInfo[] properties = Avalia.Urdal.DAL.Infrastructure.TypeMetadataCache.GetProperties(type);
 
             foreach (PropertyInfo property in properties)
             {

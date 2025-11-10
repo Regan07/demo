@@ -15,6 +15,7 @@ using System.Net.Http.Headers;
 using System.Text;
 using System.Threading.Tasks;
 using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
+using Avalia.Urdal.API.Helpers;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -52,43 +53,66 @@ namespace Avalia.Urdal.API.Services
         // Documentation link
         // https://boligmappa.stoplight.io/docs/proff-api/44bc01dcfdf34-get-all-plants
 
+        // https://boligmappa.stoplight.io/docs/professional-apis/024df6b0fbe78-post-create-plant
+
         private async Task<BoligmappaConfiguration> getBoligmappaConfiguration()
         {
             var config = await _boligmappaConfigRepository.GetSingle(x => x.Id != 0);
 
-            if (config == null)
+            if (config == null || string.IsNullOrEmpty(config.Username) || string.IsNullOrEmpty(config.Password))
             {
                 throw new Exception("Boligmappa Configuration not found");
             }
-            config = await GetAccessTokenFromRefreshToken(config);
+
+            if (string.IsNullOrEmpty(config.AccessToken) || config.ExpiresIn == null || config.ExpiresIn < DateTime.Now)
+            {
+                var boligmappaTokenServices = new BoligmappaTokenServices(_boligmappaAPIConfiguration, _configuration, _connectionStringProvider, _backgroundActionsManager, _loggerManager);
+                var tokenResponse = await boligmappaTokenServices.GetNewTokenUsingCredentials(config);
+
+                config = boligmappaTokenServices.MapTokenToConfigurationModel(tokenResponse, config);
+
+                config = await _boligmappaConfigRepository.Update(config);
+            }
 
             return config;
         }
 
-        public async Task<BoligmappaConfiguration> GetAccessTokenFromCode(BoligmappaConfiguration model, string code)
+
+        public async Task<BoligmappaConfiguration> SaveTokensUsingCredentials(BoligmappaConfiguration model)
         {
 
             var boligmappaTokenServices = new BoligmappaTokenServices(_boligmappaAPIConfiguration, _configuration, _connectionStringProvider, _backgroundActionsManager, _loggerManager);
-            var tokenResponse = await boligmappaTokenServices.GetAccessTokenFromCode(model, code);
+            var tokenResponse = await boligmappaTokenServices.GetNewTokenUsingCredentials(model);
 
             model = boligmappaTokenServices.MapTokenToConfigurationModel(tokenResponse, model);
 
             return model;
         }
 
-        public async Task<BoligmappaConfiguration> GetAccessTokenFromRefreshToken(BoligmappaConfiguration model)
-        {
-            if (model.ExpiresIn < DateTime.Now)
-            {
-                var boligmappaTokenServices = new BoligmappaTokenServices(_boligmappaAPIConfiguration, _configuration, _connectionStringProvider, _backgroundActionsManager, _loggerManager);
-                var tokenResponse = await boligmappaTokenServices.GetAccessTokenFromRefreshToken(model);
+        //public async Task<BoligmappaConfiguration> GetAccessTokenFromCode(BoligmappaConfiguration model, string code)
+        //{
 
-                model = boligmappaTokenServices.MapTokenToConfigurationModel(tokenResponse, model);
+        //    var boligmappaTokenServices = new BoligmappaTokenServices(_boligmappaAPIConfiguration, _configuration, _connectionStringProvider, _backgroundActionsManager, _loggerManager);
+        //    var tokenResponse = await boligmappaTokenServices.GetAccessTokenFromCode(model, code);
 
-                model = await _boligmappaConfigRepository.Update(model);
-            }
-            return model;
-        }
+        //    model = boligmappaTokenServices.MapTokenToConfigurationModel(tokenResponse, model);
+
+        //    return model;
+        //}
+
+        //public async Task<BoligmappaConfiguration> GetAccessTokenFromRefreshToken(BoligmappaConfiguration model)
+        //{
+        //    if (model.ExpiresIn < DateTime.Now)
+        //    {
+        //        var boligmappaTokenServices = new BoligmappaTokenServices(_boligmappaAPIConfiguration, _configuration, _connectionStringProvider, _backgroundActionsManager, _loggerManager);
+        //        var tokenResponse = await boligmappaTokenServices.GetNewTokenUsingCredentials(model);
+
+        //        model = boligmappaTokenServices.MapTokenToConfigurationModel(tokenResponse, model);
+
+        //        model = await _boligmappaConfigRepository.Update(model);
+        //    }
+        //    return model;
+        //}
 
         public async Task<List<BoligmappaPlant>> GetPlants()
         {
@@ -191,6 +215,87 @@ namespace Avalia.Urdal.API.Services
             }
 
             return 0;
+        }
+
+        public async Task<List<BoligmappaFile>> GetFiles(string boligmappaNumber)
+        {
+            var result = new List<BoligmappaFile>();
+
+            if (!string.IsNullOrEmpty(boligmappaNumber))
+            {
+                var response = await MakeAPIRequest("GET", $"plants/{boligmappaNumber}/files?pageSize={_fetchRecordsCount}", null);
+                if (!string.IsNullOrEmpty(response))
+                {
+                    // Get the response content
+                    var boligmappaResponse = JsonConvert.DeserializeObject<BoligmappaResponse<List<BoligmappaFile>>>(response);
+                    if (boligmappaResponse != null && boligmappaResponse.response != null)
+                    {
+                        result = boligmappaResponse.response;
+                    }
+                }
+            }
+
+            return result;
+        }
+
+        public async Task<bool> DeleteFile(string boligmappaNumber, int fileId)
+        {
+            try
+            {
+                if (string.IsNullOrEmpty(boligmappaNumber) || fileId <= 0)
+                {
+                    return false;
+                }
+
+                var response = await MakeAPIRequest("DELETE", $"plants/{boligmappaNumber}/files/{fileId}", null);
+                
+                // If we get here without exception, the delete was successful
+                return true;
+            }
+            catch (Exception)
+            {
+                // If any exception occurs during deletion, return false
+                return false;
+            }
+        }
+
+        public async Task<string> DownloadFile(int fileId, string fileName)
+        {
+            try
+            {
+                // Get configuration for authentication
+                var boligmappaConfig = await getBoligmappaConfiguration();
+                if (string.IsNullOrEmpty(boligmappaConfig.AccessToken))
+                {
+                    throw new Exception("Boligmappa access token is missing...");
+                }
+
+                // Use the proper API endpoint to get document byte stream
+                using (var httpClient = new HttpClient())
+                {
+                    httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", boligmappaConfig.AccessToken);
+                    
+                    string baseUrl = _boligmappaAPIConfiguration.ApiUrl;
+                    string apiEndpoint = $"{baseUrl}documents/{fileId}/download";
+                    
+                    var response = await httpClient.GetAsync(apiEndpoint);
+                    response.EnsureSuccessStatusCode();
+
+                    var fileBytes = await response.Content.ReadAsByteArrayAsync();
+                    
+                    // Store file in temp storage like other reports
+                    string tempDir = CommonHelper.GetTempFolderPath();
+                    string filePath = Path.Combine(tempDir, $"{fileName}_{DateTime.Now.ToString("dd.MM.yyyy_HH.mm.ss")}");
+                    
+                    await File.WriteAllBytesAsync(filePath, fileBytes);
+                    
+                    return fileName;
+                }
+            }
+            catch (Exception ex)
+            {
+                throw new Exception($"Error downloading file {fileId} for boligmappa: {ex.Message}");
+            }
         }
 
         public async Task<List<BoligmappaStreet>> SearchStreetsByName(string streetName)

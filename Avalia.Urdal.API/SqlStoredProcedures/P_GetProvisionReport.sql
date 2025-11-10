@@ -20,8 +20,6 @@ BEGIN
 		, [Order].DepartmentId AS OrderDepartmentId
 		, OrderDepartment.Name AS OrderDepartment
 		, [Order].Created_On
-		, [Invoice].Id AS InvoiceId
-		, [Invoice].Number AS InvoiceNumber
 		, [User].Id AS EmployeeId
 		, [User].Name AS EmployeeName
 		, EmployeeDepartment.Name AS EmployeeDepartment
@@ -33,7 +31,6 @@ BEGIN
 		, [OrderOverview].EmployeeKickback
 	FROM [Order]
 	JOIN [OrderOverview] ON [OrderOverview].Order_Id = [Order].Id
-	JOIN [Invoice] ON [Invoice].Id = [OrderOverview].Invoice_Id
 	LEFT JOIN [User] ON [User].Id = [OrderOverview].Created_By
 	LEFT JOIN [Department] AS OrderDepartment ON OrderDepartment.Id = [Order].DepartmentId
 	LEFT JOIN [Department] AS EmployeeDepartment ON EmployeeDepartment.Id= [User].Employee_DepartmentId

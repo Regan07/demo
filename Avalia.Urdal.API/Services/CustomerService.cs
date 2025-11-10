@@ -1,19 +1,20 @@
 ﻿using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.BLL.Models;
+using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
 using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.BLL.Models;
+using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DAL.ViewModels;
 using Avalia.Urdal.DTO.Projections;
 using Newtonsoft.Json;
 using OfficeOpenXml;
+using Spire.Xls;
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
-using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
-using Avalia.Urdal.DAL.ViewModels;
-using Spire.Xls;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -27,6 +28,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<CustomerBuilding> _customerBuildingsRepository;
         private readonly IDBRepository<Contact> _contactRepository;
         private readonly IDBRepository<User> _userRepository;
+        private readonly IDBRepository<ChangeLog> _changeLogRepository;
         private readonly IDBRepository<CustomerPriority> _customerPriortyRepository;
         private readonly IDBRepository<DiscountGroup> _productDiscountEarningRepository;
         private readonly IDBRepository<HourWorktypeDiscountEarning> _hourDiscountEarningRepository;
@@ -36,6 +38,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IModuleFolderServices _sharePointFolderServices;
         private readonly IAuthServices _authServices;
         private readonly ICustomerHangfireServices _customerHangfireServices;
+        private readonly IDBProcedureRepository _dBProcedureRepository;
 
         public CustomerService(IDBRepository<Customer> customerRepository,
             IDBRepository<CustomerAddress> customerAddressRepository,
@@ -45,6 +48,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<CustomerPriority> customerPriortyRepository,
             IDBRepository<AutoGenerateNumber> autoGenerateNumberRepository,
             IDBRepository<User> userRepository,
+            IDBRepository<ChangeLog> changeLogRepository,
             ISyncForIntegrations syncForIntegrations,
             IModuleFolderServices sharePointFolderServices,
             IDBRepository<Contact> contactRepository,
@@ -53,7 +57,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<CustomerEearningAndDiscount> customerEarningAndDiscountRepository,
             IDBRepository<ListConfiguration> listConfigurationRepository,
             IAuthServices authServices,
-            ICustomerHangfireServices customerHangfireServices)
+            ICustomerHangfireServices customerHangfireServices,
+            IDBProcedureRepository dBProcedureRepository)
         {
             _customerRepository = customerRepository;
             _customerAddressRepository = customerAddressRepository;
@@ -63,6 +68,7 @@ namespace Avalia.Urdal.API.Services
             _syncForIntegrations = syncForIntegrations;
             _customerPriortyRepository = customerPriortyRepository;
             _userRepository = userRepository;
+            _changeLogRepository = changeLogRepository;
             _autoGenerateNumberRepository = autoGenerateNumberRepository;
             _contactRepository = contactRepository;
             _productDiscountEarningRepository = productDiscountEarningRepository;
@@ -72,9 +78,10 @@ namespace Avalia.Urdal.API.Services
             _sharePointFolderServices = sharePointFolderServices;
             _authServices = authServices;
             _customerHangfireServices = customerHangfireServices;
+            _dBProcedureRepository = dBProcedureRepository;
         }
 
-        public async Task<Customer> CreateAsync(Customer obj, bool isFromImport = false, bool createBuiliding = false)
+        public async Task<Customer> CreateAsync(Customer obj, bool isFromImport = false, bool createBuiliding = false, bool dontTriggerBackgroundActions = false) 
         {
             //sync to sharepoint
             if (obj.Custom_Number == null || obj.Custom_Number == 0)
@@ -89,7 +96,7 @@ namespace Avalia.Urdal.API.Services
             obj.UpdatedAt = DateTime.Now;
             obj.UpdatedBy = userId;
 
-            var newObj = await _customerRepository.Add(obj);
+            var newObj = await _customerRepository.Add(obj, dontTriggerBackgroundActions);
 
             // sync to integrations
             newObj = await _syncForIntegrations.On_CustomerCreate(newObj);
@@ -106,14 +113,14 @@ namespace Avalia.Urdal.API.Services
                 newObj = await _sharePointFolderServices.SyncCustomerFolder(newObj);
             }
 
-            newObj = await _customerRepository.Update(newObj);
+            newObj = await _customerRepository.Update(newObj, dontTriggerBackgroundActions);
             
             //
             await UpdateLastCustomerNumberOnAutoGenerateNumberTable(newObj.Custom_Number ?? 0);
 
             createBuiliding = createBuiliding || newObj.CustomerType == "private" || newObj.IsPrivateCustomer == true; // #25291
 
-            await CreateMainAddressAndFacilityAddress(newObj, createBuiliding);
+            await CreateMainAddressAndFacilityAddress(newObj, createBuiliding, dontTriggerBackgroundActions);
 
             //if the customer is a private customer, create a contact for the customer with same name as mentioned in the task #19528
             if (newObj.IsPrivateCustomer == true)
@@ -132,13 +139,13 @@ namespace Avalia.Urdal.API.Services
                 contact.MobilePhone = newObj.Phone;
                 contact.IsActive = true;
                 contact.IsMain = true;
-                await _contactRepository.Add(contact);
+                await _contactRepository.Add(contact, dontTriggerBackgroundActions);
             }
 
             return await _customerRepository.GetById(newObj.Id);
         }
 
-        public async Task CreateMainAddressAndFacilityAddress(Customer customer, bool createBuiliding = false)
+        public async Task CreateMainAddressAndFacilityAddress(Customer customer, bool createBuiliding = false, bool dontTriggerBackgroundActions = false)
         {
             if (!string.IsNullOrEmpty(customer.Address))
             {
@@ -153,7 +160,7 @@ namespace Avalia.Urdal.API.Services
                 customerAddress.Customer_Id = customer.Id;
                 customerAddress.UniMicro_Id = customer.UniMicro_Id;
                 customerAddress.Type = Constants.CUSTOMER_POSTAL_ADDRESS;
-                customerAddress = await _customerAddressRepository.Add(customerAddress);
+                customerAddress = await _customerAddressRepository.Add(customerAddress, dontTriggerBackgroundActions);
 
 
                 //sync to po
@@ -169,7 +176,7 @@ namespace Avalia.Urdal.API.Services
                         Zip = customerAddress.PostCode,
                         CustomerAddressId = customerAddress.Id
                     };
-                    building = await _buildingsRepository.Add(building);
+                    building = await _buildingsRepository.Add(building, dontTriggerBackgroundActions);
 
                     CustomerBuilding customerBuilding = new CustomerBuilding
                     {
@@ -177,7 +184,7 @@ namespace Avalia.Urdal.API.Services
                         Building_Id = building.Id,
                         IsMainBuilding = true
                     };
-                    await _customerBuildingsRepository.Add(customerBuilding);
+                    await _customerBuildingsRepository.Add(customerBuilding, dontTriggerBackgroundActions);
                 }
             }
         }
@@ -185,173 +192,55 @@ namespace Avalia.Urdal.API.Services
 
         public async Task ImportCustomers(string filePath, bool importOnlyNew)
         {
-            var existingCustomers = await _customerRepository.GetAll();
-
-            var customers = await ExtractDataFromXlsx(filePath, existingCustomers);
-            await importCustomers(customers, existingCustomers, importOnlyNew);
+            var dbName = _authServices.GetDbName();
+            var customers = await _customerHangfireServices.ExtractDataFromXlsx(dbName, filePath);
+            
+            await importCustomers(customers, importOnlyNew);
         }
-
-        private async Task<List<CustomerPaginationModel>> ExtractDataFromXlsx(string filePath, IEnumerable<Customer> allCustomers)
+        public async Task Hangfire_InsertChangeLogAndRunProcedureToUpdateCustomerPaginationView(List<int> customerIds)
         {
-            List<CustomerPaginationModel> models = new List<CustomerPaginationModel>();
-            FileInfo file = new FileInfo(filePath);
-
-            var listConfigObj = await _listConfigurationRepository.GetSingle(x => x.Module == "crm_list_custom");
-            if (listConfigObj == null)
+            if (customerIds == null || customerIds.Count == 0)
             {
-                listConfigObj = await _listConfigurationRepository.GetSingle(x => x.Module == "crm_list");
-            }
-            var listColumns = listConfigObj != null ? JsonConvert.DeserializeObject<List<string>>(listConfigObj.VisibleColumns) : null;
-
-            using (ExcelPackage package = new ExcelPackage(file))
-            {
-                var workSheet = package.Workbook.Worksheets[0];
-                var cells = workSheet.Cells;
-                bool read = true;
-                int row = 1;//start from the 2nd row
-
-
-                while (read)
+                var allEqs = await _customerRepository.GetAllWithProjection<DTO_CustomerSimplifiedModel>();
+                if (allEqs != null)
                 {
-                    row++;
-                    string name = cells[$"B{row}"].Text;
-                    if (!string.IsNullOrEmpty(name))
-                    {
-                        CustomerPaginationModel model = new CustomerPaginationModel();
-                        int columnIndex = 0;
-
-                        model.Id = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
-                        columnIndex++;
-
-                        model.Name = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
-                        columnIndex++;
-
-                        model.OrganizationNumber = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
-                        columnIndex++;
-
-                        model.Custom_Number = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
-                        columnIndex++;
-
-                        model.Agreement_Number = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
-                        columnIndex++;
-
-                        model.Industry = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
-                        columnIndex++;
-
-                        model.ResponsibleName = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
-                        columnIndex++;
-
-                        model.PriorityName = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
-                        columnIndex++;
-
-                        var phoneWithDialCode = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
-                        columnIndex++;
-
-                        var phoneNumberModel = CommonHelper.SplitPhoneNumber(phoneWithDialCode);
-
-                        if (phoneNumberModel != null)
-                        {
-                            model.Phone_Dialcode = phoneNumberModel.DialCode;
-                            model.Phone = phoneNumberModel.PhoneNumber;
-
-                        } else
-                        {
-                            model.Phone = phoneWithDialCode;
-                        }
-
-                        model.Email = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
-                        columnIndex++;
-
-                        model.Website = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
-                        columnIndex++;
-
-                        // Customer
-                        var companyName = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
-                        columnIndex++;
-                        if (!string.IsNullOrEmpty(companyName))
-                        {
-                            var companyObj = allCustomers.FirstOrDefault(x => x.Name == companyName);
-                            model.Company_Id = companyObj != null ? companyObj.Id : 0;
-                        }
-
-                        model.Invoice_Email = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
-                        columnIndex++;
-
-                        model.PaymentMethod = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
-                        columnIndex++;
-
-                        model.PaymentTerm = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
-                        columnIndex++;
-
-                        model.Description = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
-                        columnIndex++;
-
-                        model.Hours_Discount_Rate = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
-                        columnIndex++;
-
-                        model.IsSupplier = CommonHelper.ParseStringToBoolean(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
-                        columnIndex++;
-
-                        model.IsCustomer = CommonHelper.ParseStringToBoolean(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
-                        columnIndex++;
-
-                        model.IsPrivateCustomer = CommonHelper.ParseStringToBoolean(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
-                        columnIndex++;
-
-                        model.IsActive = CommonHelper.ParseStringToBoolean(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
-                        columnIndex++;
-
-                        model.Address = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
-                        columnIndex++;
-
-                        model.PostCode = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
-                        columnIndex++;
-
-                        model.City = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
-                        columnIndex++;
-
-                        model.Country = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
-                        columnIndex++;
-
-                        model.CustomerClub = CommonHelper.ParseStringToBoolean(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
-                        columnIndex++;
-
-                        if (listColumns != null && listColumns.Contains("lastinvoicedate")) columnIndex++; // Last Invoice Date
-
-                        if (listColumns != null && listColumns.Contains("lastservicedate"))
-                        {
-                            model.LastServiceDate = CommonHelper.ParseStringToDate(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
-                            columnIndex++;
-                        }
-
-                        if (listColumns != null && listColumns.Contains("nextservicedate"))
-                        {
-                            model.NextServiceDate = CommonHelper.ParseStringToDate(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
-                            columnIndex++;
-                        }
-
-                        if (listColumns != null && listColumns.Contains("latestbookingstatus"))  columnIndex++; // Booking Status
-
-                        models.Add(model);
-                    }
-                    else
-                    {
-                        read = false;
-                    }
+                    customerIds = allEqs.Select(x => x.Id).ToList();
                 }
             }
-            return models;
+
+            if (customerIds != null && customerIds.Any())
+            {
+                foreach (var id in customerIds)
+                {
+                    ChangeLog changeLog = new ChangeLog();
+                    changeLog.PrimaryKeyValue = id;
+                    changeLog.TableName = "Customer";
+                    changeLog.OperationType = 'U';
+                    changeLog.ChangeTimestamp = DateTime.Now;
+                    changeLog.Processed = false;
+                    changeLog.Purpose = "customer_pagination";
+                    await _changeLogRepository.Add(changeLog);
+                }
+
+                await _dBProcedureRepository.UpdateCustomerPaginationView();
+            }
         }
 
-        private async Task importCustomers(List<CustomerPaginationModel> customers, IEnumerable<Customer> existingCustomers, bool importOnlyNew)
+        private async Task importCustomers(List<CustomerPaginationModel> customers, bool importOnlyNew)
         {
+            var userId = _authServices.GetUserId();
             var lastCustomNumber = await GetNextCustomerNumber();
+            var existingCustomers = await _customerRepository.GetAll();
+            var allUsers = await _userRepository.GetAll();
+            
             var allPriorites = await _customerPriortyRepository.GetAll();
             var allPrioritesList = allPriorites.ToList();
-            var allUsers = await _userRepository.GetAll();
+
+            bool dontTriggerBackgroundActions = true;
+            var customerIds = new List<int>();
+
             foreach (var item in customers)
             {
-
                 try
                 {
                     var existingObj = existingCustomers.FirstOrDefault(x => x.Id == item.Id);
@@ -377,35 +266,11 @@ namespace Avalia.Urdal.API.Services
                         existingObj.Custom_Number = item.Custom_Number;
                     }
 
-                    if (!string.IsNullOrEmpty(item.PriorityName))
-                    {
-                        var priorityObj = allPrioritesList.FirstOrDefault(x => !string.IsNullOrEmpty(x.Name) && x.Name.ToLower() == item.PriorityName.ToLower());
-                        if (priorityObj == null)
-                        {
-                            priorityObj = new CustomerPriority()
-                            {
-                                Name = item.PriorityName,
-                                IsActive = true,
-                            };
-
-                            priorityObj = await _customerPriortyRepository.Add(priorityObj);
-                            allPrioritesList.Add(priorityObj);
-                        }
-
-                        existingObj.Priority = priorityObj.Id;
-                    }
-
-                    if (!string.IsNullOrEmpty(item.ResponsibleName))
-                    {
-                        var responsibleObj = allUsers.FirstOrDefault(x => !string.IsNullOrEmpty(x.Name) && x.Name.ToLower() == item.ResponsibleName.ToLower());
-                        if (responsibleObj != null)
-                        {
-                            existingObj.ResponsibleId = responsibleObj.Id;
-                        }
-
-                    }
+                    existingObj.ResponsibleId = item.ResponsibleId;
+                    existingObj.SecondaryResponsibleId = item.SecondaryResponsibleId;
 
                     existingObj.Agreement_Number = item.Agreement_Number;
+                    
                     existingObj.Industry = item.Industry;
                     
                     existingObj.Phone_Dialcode = string.IsNullOrEmpty(item.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : item.Phone_Dialcode;
@@ -426,22 +291,45 @@ namespace Avalia.Urdal.API.Services
                     existingObj.Invoice_Email = item.Invoice_Email;
                     existingObj.Website = item.Website;
                     existingObj.Company_Id = item.Company_Id;
+
                     existingObj.PaymentMethod = item.PaymentMethod;
+                    existingObj.PaymentMethod1 = item.PaymentMethod1;
                     existingObj.PaymentTerm = item.PaymentTerm;
+                    existingObj.CurrencyId = item.CurrencyId;
+
                     existingObj.Description = item.Description;
                     existingObj.Hours_Discount_Rate = item.Hours_Discount_Rate;
+                    
                     existingObj.IsCustomer = item.IsCustomer;
                     existingObj.IsSupplier = item.IsSupplier;
                     existingObj.IsPrivateCustomer = item.IsPrivateCustomer;
+
                     existingObj.IsActive = item.IsActive;
+                    existingObj.IsFavourite = item.IsFavourite;
+                    existingObj.IsBlacklisted = item.IsBlacklisted;
+                    existingObj.CustomerClub = item.CustomerClub;
+
                     existingObj.Address = item.Address;
                     existingObj.PostCode = item.PostCode;
                     existingObj.City = item.City;
+                    existingObj.Country = item.Country;
+                    
                     existingObj.LastServiceDate = item.LastServiceDate;
                     existingObj.NextServiceDate = item.NextServiceDate;
 
-                    existingObj.Country = item.Country;
-                    existingObj.CustomerClub = item.CustomerClub;
+
+                    existingObj.SaleTypeId = item.SaleTypeId;
+                    existingObj.Priority = item.Priority;
+                    existingObj.Customer_Industry = item.Customer_Industry;
+                    existingObj.ShipmentId = item.ShipmentId;
+
+                    existingObj.State = item.State;
+                    existingObj.Language = item.Language;
+                    existingObj.RentalInvoicePeriod = item.RentalInvoicePeriod;
+                    existingObj.NoOfEmployees = item.NoOfEmployees;
+
+                    existingObj.Location = item.Location;
+                    existingObj.Leadtime = item.Leadtime;
 
                     existingObj.CustomerType = Constants.CUSTOMER_BUSINESS;
 
@@ -453,24 +341,23 @@ namespace Avalia.Urdal.API.Services
 
                     if (existingObj.Id == 0)
                     {
-                        existingObj = await CreateAsync(existingObj, false, true);
-
+                        existingObj = await CreateAsync(existingObj, isFromImport: false, createBuiliding: true, dontTriggerBackgroundActions);
                     }
                     else
                     {
                         existingObj.UpdatedAt = DateTime.Now;
-                        existingObj.UpdatedBy = _authServices.GetUserId();
+                        existingObj.UpdatedBy = userId;
 
-                        existingObj = await _customerRepository.Update(existingObj);
+                        existingObj = await _customerRepository.Update(existingObj, dontTriggerBackgroundActions);
                     }
                     //sync to integrations
                     try
                     {
-                        await _syncForIntegrations.On_CustomerUpdate(existingObj);
+                        await _syncForIntegrations.On_CustomerUpdate(existingObj, dontTriggerBackgroundActions);
                     }
                     catch { }
 
-
+                    customerIds.Add(existingObj.Id);
                     var _address = await _customerAddressRepository.GetSingle(x => x.Address1 == item.Address && x.PostCode == item.PostCode && x.Customer_Id == existingObj.Id);
 
                     _address ??= new CustomerAddress();
@@ -484,54 +371,28 @@ namespace Avalia.Urdal.API.Services
                     if (_address.Id == 0)
                     {
                         _address.Type = 1;
-                        _address = await _customerAddressRepository.Add(_address);
+                        _address = await _customerAddressRepository.Add(_address, dontTriggerBackgroundActions);
 
                     }
                     else
                     {
-                        await _customerAddressRepository.Update(_address);
+                        await _customerAddressRepository.Update(_address, dontTriggerBackgroundActions);
                     }
                     //sync to integrations
                     try
                     {
-                        await _syncForIntegrations.On_CustomerAddressUpdate(existingObj, _address);
+                        await _syncForIntegrations.On_CustomerAddressUpdate(existingObj, _address, dontTriggerBackgroundActions);
                     }
                     catch { }
-
-
-
-                    /* var _contact= _contactRepository.GetMultiple(x => x.FirstName == item.ContactFirstName && x.LastName == item.ContactLastName && x.Email == item.Email && x.Customer_Id == existingObj.Id).FirstOrDefault();
-
-                     if (_contact ==null) _contact = new Contact();
-                     _contact.FirstName = item.ContactFirstName;
-                     _contact.LastName = item.ContactLastName;
-                     _contact.Email = item.Email;
-                     _contact.MobilePhone = item.Phone;
-                     _contact.Telephone = item.ContactPhone;
-                     _contact.Customer_Id = existingObj.Id;
-
-                     if (_contact.Id == 0)
-                     {
-                         _contact = _contactRepository.Add(_contact);
-                     } else
-                     {
-                         _contactRepository.Update(_contact);
-                     }
-                     // sync to integrations
-                     try
-                     {
-                         _syncForIntegrations.On_ContactUpdate(_contact);
-                     }
-                     catch { }*/
-
-
-
                 }
                 catch (Exception ex)
                 {
                     throw new Exception(ex.Message);
                 }
             }
+
+
+            await Hangfire_InsertChangeLogAndRunProcedureToUpdateCustomerPaginationView(customerIds);
         }
 
         public async Task<int> GetNextCustomerNumber()
@@ -578,7 +439,10 @@ namespace Avalia.Urdal.API.Services
         public void UpdateDiscountAndEarning(string moduleType)
         {
             var dbName = _authServices.GetDbName();
-            Hangfire.BackgroundJob.Enqueue(() => _customerHangfireServices.UpdateDiscountAndEarningWithHangfire(dbName, moduleType));
+            new Hangfire.BackgroundJobClient().Create(
+                Hangfire.Common.Job.FromExpression(() => _customerHangfireServices.UpdateDiscountAndEarningWithHangfire(dbName, moduleType)),
+                new Hangfire.States.EnqueuedState("critical")
+            );
         }
 
         

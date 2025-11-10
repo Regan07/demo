@@ -1,5 +1,7 @@
 ﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
+using Avalia.Urdal.API.Interfaces;
+using Avalia.Urdal.API.Services;
 using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.BLL.Models;
@@ -26,37 +28,41 @@ namespace Avalia.Urdal.API.Controllers
     [ApiController]
     public class TaskAssigneeController : ControllerBase
     {
-        private readonly IDBRepository<TaskAssignee> _commonManipulations;
-        private readonly ISmtpMailboxServices _smtpMailboxServices;
         private readonly IDBRepository<User> _userRepo;
-        private readonly IDBRepository<Notification> _notificationRepository;
-        private readonly IDefaultMailContentServices _defaultMailContentServices;
         private readonly IDBRepository<ToDo> _toDoList;
+        private readonly IDBRepository<TaskAssignee> _commonManipulations;
+        private readonly IDBRepository<Notification> _notificationRepository;
         private readonly IDBRepository<ToDoStatusType> _toDoStatusType;
-        private readonly IAuthServices _authServices;
-        private readonly INotificationHangfireServices _notificationHangfireServices;
 
+        private readonly IAuthServices _authServices;
+        private readonly IMailServices _mailServices;
+        private readonly ISmtpMailboxServices _smtpMailboxServices;
+        private readonly IMailHistoryTrackingServices _mailHistoryTrackingServices;
+        private readonly IDefaultMailContentServices _defaultMailContentServices;
 
         public TaskAssigneeController(IDBRepository<TaskAssignee> commonManipulations,
-            ISmtpMailboxServices smtpMailboxServices,
-            IDBRepository<User> userRepo,
-            IDBRepository<Notification> notificationRepository,
-            IDefaultMailContentServices defaultMailContentServices,
-            IDBRepository<ToDo> toDoList,
-            IDBRepository<ToDoStatusType> toDoStatusType,
-            IAuthServices authServices,
-            INotificationHangfireServices notificationHangfireServices
-            )
+                                        IDBRepository<User> userRepo,
+                                        IDBRepository<ToDo> toDoList,
+                                        IDBRepository<ToDoStatusType> toDoStatusType,
+                                        IDBRepository<Notification> notificationRepository,
+
+                                        IMailServices mailServices,
+                                        IAuthServices authServices,
+                                        ISmtpMailboxServices smtpMailboxServices,
+                                        IMailHistoryTrackingServices mailHistoryTrackingServices,
+                                        IDefaultMailContentServices defaultMailContentServices)
         {
             _commonManipulations = commonManipulations;
-            _smtpMailboxServices = smtpMailboxServices;
             _userRepo = userRepo;
-            _notificationRepository = notificationRepository;
-            _defaultMailContentServices = defaultMailContentServices;
             _toDoList = toDoList;
             _toDoStatusType = toDoStatusType;
+            _notificationRepository = notificationRepository;
+
             _authServices = authServices;
-            _notificationHangfireServices = notificationHangfireServices;
+            _mailServices = mailServices;
+            _smtpMailboxServices = smtpMailboxServices;
+            _mailHistoryTrackingServices = mailHistoryTrackingServices;
+            _defaultMailContentServices = defaultMailContentServices;
         }
 
         [HttpGet]
@@ -172,7 +178,8 @@ namespace Avalia.Urdal.API.Controllers
                 }
 
                 var dbName = _authServices.GetDbName();
-                await _notificationHangfireServices.CreateJobForTodoReminder(dbName, taskObj.Id);
+                
+                // await _notificationHangfireServices.CreateJobForTodoReminder(dbName, taskObj.Id);
 
                 if (taskObj.SendNotificationAtCreation == true && newTaskAssignees != null && newTaskAssignees.Any())
                 {
@@ -182,7 +189,7 @@ namespace Avalia.Urdal.API.Controllers
                         foreach (var newAssignee in  newAssingeeIds)
                         {
                             await addNotification($"You are assigned to task '{taskObj.Title}'", taskObj.Id, newAssignee);
-                            await sendNotificationMail(taskObj, newAssignee, "task_created_new");
+                            await sendNotificationMail(taskObj, newAssignee);
                         }
                     }
                 }
@@ -230,7 +237,7 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
-        private async Task sendNotificationMail(ToDo obj, int UserId, string action)
+        private async Task sendNotificationMail(ToDo obj, int UserId)
         {
             // send mail to assigned user
             if (UserId > 0)
@@ -243,7 +250,7 @@ namespace Avalia.Urdal.API.Controllers
                     MailContentGetModel mailContentGetModel = new MailContentGetModel();
                     mailContentGetModel.RecordId = obj.Id;
                     mailContentGetModel.UserId = UserId;
-                    mailContentGetModel.Action = action;
+                    mailContentGetModel.Action = "task_created_new";
                     mailContentGetModel.Module = (int)ModuleIdConstants.TASK;
 
                     var from = _smtpConfiguration.From;
@@ -257,7 +264,10 @@ namespace Avalia.Urdal.API.Controllers
                     var subject = await _defaultMailContentServices.GetMailSubjectContent(mailContentGetModel);
                     var body = await _defaultMailContentServices.GetBodyContent(mailContentGetModel);
 
-                    MailSender.SendMailAsync(_smtpConfiguration, from, new List<string>() { userObj.Email }, null, null, subject, body, null);
+                    var mailId = await _mailServices.SendMail(_smtpConfiguration, from, new List<string>() { userObj.Email }, null, null, subject, body, null);
+
+                    //log the mail sent history
+                    await _mailHistoryTrackingServices.LogTracking((int)ModuleIdConstants.TASK, obj.Id, from, new List<string>() { userObj.Email }, null, null, subject, body, mailId, 0);
                 }
             }
         }

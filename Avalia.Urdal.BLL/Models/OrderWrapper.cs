@@ -161,4 +161,25 @@ namespace Avalia.Urdal.BLL.Models
         public string UnitName { get; set; }
         public List<LocationWithQty> Locations { get; set; }
     }
+
+    public class OrderComparisonResult
+    {
+        public bool IsCustomerSame { get; set; }
+        public bool IsCurrencySame { get; set; }
+        public bool IsSaleTypeSame { get; set; }
+        public bool IsSaleTypeVATSame { get; set; }
+        public string OldCurrencyName { get; set; }
+        public string NewCurrencyName { get; set; }
+        public string OldSaleTypeName { get; set; }
+        public string NewSaleTypeName { get; set; }
+        public decimal? OldSaleTypeVAT { get; set; }
+        public decimal? NewSaleTypeVAT { get; set; }
+    }
+
+    public class OrderComparisonRequestModel
+    {
+        public int OrderId { get; set; }
+        public int OldCustomerId { get; set; }
+        public int NewCustomerId { get; set; }
+    }
 }

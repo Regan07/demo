@@ -14,7 +14,9 @@ using System.Data;
 using System.Data.SqlClient;
 using System.Linq;
 using System.Reflection;
+using Avalia.Urdal.DAL.Infrastructure;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Threading.Channels;
 using System.Threading.Tasks;
 
@@ -74,31 +76,29 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
             {
                 List<DBAuditLog> changes = new List<DBAuditLog>();
 
-                var properties = typeof(T).GetProperties(BindingFlags.Public | BindingFlags.Instance);
+                var properties = TypeMetadataCache.GetProperties(typeof(T));
                 var tableName = typeof(T).Name;
 
                 var propertiesTobePreventedFromAudit = getPropertiesTobePreventedFromAudit(tableName);
 
                 foreach (var property in properties)
                 {
-                    
                     if (propertiesTobePreventedFromAudit.Any(x => x == property.Name))
-                    {
                         continue;
-                    }
-                    
                     if (!property.CanRead || !property.CanWrite)
-                    {
                         continue;
-                    }
 
-                    // Handle DateTime properties with consistent formatting
-                    var oldValue = GetConsistentStringValue(property.GetValue(oldObj));
-                    var newValue = GetConsistentStringValue(property.GetValue(newObj));
+                    // Original values as strings (normalized for datetime / numeric)
+                    var oldValueRaw = GetConsistentStringValue(property.GetValue(oldObj));
+                    var newValueRaw = GetConsistentStringValue(property.GetValue(newObj));
+
+                    // Sanitize (replace only base64/image segments, preserve other text) BEFORE comparison
+                    const string placeholder = "Image here";
+                    var (oldValue, _) = Sanitize(oldValueRaw, placeholder, _rawBase64Regex, _dataUriImageStrictRegex, _imgTagDataUriRegex, 128);
+                    var (newValue, _) = Sanitize(newValueRaw, placeholder, _rawBase64Regex, _dataUriImageStrictRegex, _imgTagDataUriRegex, 128);
 
                     if (!Equals(oldValue, newValue))
                     {
-                        // Dynamically resolve display names for specific properties
                         string oldValueName = null, newValueName = null;
                         (oldValueName, newValueName) = ResolveDisplayNames(connectionStringId, dbName, tableName, property.Name, oldValue, newValue);
 
@@ -140,6 +140,47 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
             }
         }
 
+        // Regexes & helpers for base64 / data URI sanitization
+        private static readonly Regex _rawBase64Regex = new Regex("^[A-Za-z0-9+/=\r\n]+$", RegexOptions.Compiled);
+        private static readonly Regex _dataUriImageStrictRegex = new Regex("data:image\\/[a-zA-Z0-9.+\\-]+;base64,[A-Za-z0-9+/=]+", RegexOptions.Compiled | RegexOptions.CultureInvariant);
+        private static readonly Regex _imgTagDataUriRegex = new Regex("<img[^>]*?src=\\\"data:image\\/[a-zA-Z0-9.+\\-]+;base64,[A-Za-z0-9+/=]+\\\"[^>]*?>", RegexOptions.Compiled | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+        private (string newValue, bool changed) ReplaceRawIfBase64(string value, string ph, Regex rawRegex, int min)
+        {
+            if (string.IsNullOrEmpty(value) || value.Length < min) return (value, false);
+            var trimmed = value.Trim(); if (trimmed.Length < min) return (value, false);
+            if (trimmed.Length % 4 != 0 && !trimmed.EndsWith("=")) return (value, false);
+            if (!rawRegex.IsMatch(trimmed)) return (value, false);
+            int groups = 0; if (trimmed.Any(char.IsUpper)) groups++; if (trimmed.Any(char.IsLower)) groups++; if (trimmed.Any(char.IsDigit)) groups++;
+            if (groups < 2) return (value, false);
+            return (ph, true);
+        }
+
+        private (string newValue, bool changed) Sanitize(string value, string ph, Regex rawRegex, Regex dataUriRx, Regex imgTagRx, int min)
+        {
+            if (string.IsNullOrEmpty(value) || value.Length < min) return (value, false);
+            bool anyChange = false;
+            // Replace entire <img ... data:image/...> tags
+            if (value.IndexOf("<img", StringComparison.OrdinalIgnoreCase) >= 0 && value.IndexOf("data:image/", StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                var replacedImg = imgTagRx.Replace(value, m => $"<p><i> ({ph})</i> </p>");
+                if (!ReferenceEquals(replacedImg, value)) { value = replacedImg; anyChange = true; }
+            }
+            // Remaining standalone data URIs
+            if (value.IndexOf("data:image/", StringComparison.OrdinalIgnoreCase) >= 0 && value.IndexOf(";base64,", StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                var replaced = dataUriRx.Replace(value, ph, int.MaxValue);
+                if (!ReferenceEquals(replaced, value)) { value = replaced; anyChange = true; }
+            }
+            // Raw blob fallback
+            if (!anyChange)
+            {
+                var rawRes = ReplaceRawIfBase64(value, ph, rawRegex, min);
+                if (rawRes.changed) { value = rawRes.newValue; anyChange = true; }
+            }
+            return (value, anyChange);
+        }
+
         private (string OldValueName, string NewValueName) ResolveDisplayNames(string connectionStringId, string dbName, string tableName, string propertyName, string oldValue, string newValue)
         {
             string oldValueName = null, newValueName = null;
@@ -158,7 +199,7 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
                     oldValueName = _con.QueryAsync<string>($"P_GetModulePropertyValueForHistory", parameters, commandType: CommandType.StoredProcedure).Result.FirstOrDefault();
                     if (oldValueName == null) oldValueName = oldValue;
                 }
-                catch (Exception ex)
+                catch (Exception)
                 {
                     oldValueName = oldValue;
                 }
@@ -172,7 +213,7 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
                     newValueName = _con.QueryAsync<string>($"P_GetModulePropertyValueForHistory", parameters, commandType: CommandType.StoredProcedure).Result.FirstOrDefault();
                     if (newValueName == null) newValueName = newValue;
                 }
-                catch (Exception ex) 
+                catch (Exception) 
                 {
                     newValueName = newValue;
                 }

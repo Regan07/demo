@@ -1,0 +1,41 @@
+﻿<!DOCTYPE html>
+<html>
+    <head>
+        <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+        <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/3.4.1/css/bootstrap.min.css">
+        <script>
+        function setHeader() {
+          var vars = {};
+          var x = document.location.search.substring(1).split('&');
+          for (var i in x) { 
+              var z = x[i].split('=', 2); 
+              vars[z[0]] = unescape(z[1]); 
+          }
+          var x = ['frompage', 'topage', 'page', 'webpage', 'section', 'subsection', 'subsubsection'];
+          for (var i in x) {
+            var y = document.getElementsByClassName(x[i]);
+            for (var j = 0; j < y.length; ++j) y[j].textContent = vars[x[i]];
+          }
+        }
+        </script>
+    </head>
+    <body onload="setHeader()">
+        <div class="container-fluid" id="otherPage">
+            <div class="row">
+                <div class="col-xs-12" style="margin-top: 1%;">
+                    <div style="margin-left: -2%;">
+                        <img class="img-responsive pull-left" width="125" height="65" src="{{Report_Logo}}">
+                        <div class="pull-right">
+                          Side <span class="page"></span> (<span class="topage"></span>)
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="row">
+                <div class="col-xs-12">
+                    <hr />
+                </div>
+            </div>
+        </div>
+    </body>
+</html>

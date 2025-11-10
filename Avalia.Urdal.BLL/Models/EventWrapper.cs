@@ -31,6 +31,7 @@ namespace Avalia.Urdal.BLL.Models
 
         public int? OfferNumber { get; set; }
         public string OfferName { get; set; }
+        public string ResponsibleName { get; set; }
     }
     public class EventFilterWrapper
     {

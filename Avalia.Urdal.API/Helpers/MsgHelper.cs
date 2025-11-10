@@ -91,38 +91,76 @@ namespace Avalia.Urdal.API.Helpers
                 {
                     var message = new Storage.Message(msgFilePath);
 
-                    var result = new MsgFileInfo();
-                    result.Attachments = new List<string>();
-                    result.Subject = message.Subject;
-                    result.SenderEmail = message.Sender.Email;
-                    result.SenderName = message.Sender.DisplayName;
-                    result.To = message.GetEmailRecipients(RecipientType.To, false, false).Split(",").ToList().Where(x => !string.IsNullOrEmpty(x)).ToList();
-                    result.Cc = message.GetEmailRecipients(RecipientType.Cc, false, false).Split(",").ToList().Where(x => !string.IsNullOrEmpty(x)).ToList();
-                    result.Bcc = message.GetEmailRecipients(RecipientType.Bcc, false, false).Split(",").ToList().Where(x => !string.IsNullOrEmpty(x)).ToList();
+                    var result = new MsgFileInfo
+                    {
+                        Attachments = new List<string>(),
+                        Subject = message.Subject,
+                        SenderEmail = message.Sender?.Email,
+                        SenderName = message.Sender?.DisplayName,
+                        To = message.GetEmailRecipients(RecipientType.To, false, false)
+                                   .Split(",").Where(x => !string.IsNullOrEmpty(x)).ToList(),
+                        Cc = message.GetEmailRecipients(RecipientType.Cc, false, false)
+                                   .Split(",").Where(x => !string.IsNullOrEmpty(x)).ToList(),
+                        Bcc = message.GetEmailRecipients(RecipientType.Bcc, false, false)
+                                   .Split(",").Where(x => !string.IsNullOrEmpty(x)).ToList()
+                    };
 
+                    string bodyHtml = !string.IsNullOrWhiteSpace(message.BodyHtml)
+                        ? message.BodyHtml
+                        : message.BodyText;
+
+                    // Handle attachments (including inline images)
                     if (message.Attachments != null && message.Attachments.Any())
                     {
-                        var attachments = JsonConvert.DeserializeObject<List<MsgFileAttachments>>(JsonConvert.SerializeObject(message.Attachments));
-
-                        foreach (var attachment in attachments)
+                        foreach (var attachment in message.Attachments)
                         {
-                            result.Attachments.Add(attachment.FileName);
+                            bool isLineAttachment = false;
+
+                            if (attachment is Storage.Attachment msgAttachmentFile 
+                                    && !string.IsNullOrEmpty(msgAttachmentFile.ContentId)
+                                    && msgAttachmentFile.IsInline && msgAttachmentFile.Data != null)
+                            {
+                                // Only process inline images (not normal docs/pdfs)
+                                var bytes = msgAttachmentFile.Data;
+                                var base64 = Convert.ToBase64String(bytes);
+
+                                // Guess MIME type from filename if not available
+                                string mime = "application/octet-stream";
+                                if (!string.IsNullOrEmpty(msgAttachmentFile.FileName))
+                                {
+                                    var ext = Path.GetExtension(msgAttachmentFile.FileName).ToLower();
+                                    mime = ext switch
+                                    {
+                                        ".jpg" or ".jpeg" => "image/jpeg",
+                                        ".png" => "image/png",
+                                        ".gif" => "image/gif",
+                                        ".bmp" => "image/bmp",
+                                        ".tiff" or ".tif" => "image/tiff",
+                                        ".webp" => "image/webp",
+                                        ".svg" => "image/svg+xml",
+                                        _ => "application/octet-stream"
+                                    };
+                                }
+
+                                isLineAttachment = true;
+
+                                // Replace cid reference in body HTML
+                                bodyHtml = bodyHtml.Replace($"cid:{msgAttachmentFile.ContentId}", $"data:{mime};base64,{base64}");
+                            }
+
+                            if (!isLineAttachment)
+                            {
+                                var attachmentCloned = JsonConvert.DeserializeObject<MsgFileAttachments>(JsonConvert.SerializeObject(attachment));
+                                result.Attachments.Add(attachmentCloned.FileName);
+                            }
                         }
                     }
 
-                    if (!string.IsNullOrWhiteSpace(message.BodyHtml))
-                    {
-                        result.Body = message.BodyHtml;
-                    }
-                    else
-                    {
-                        result.Body = message.BodyText; // Fallback to plain text body
-
-                    }
-
+                    result.Body = bodyHtml;
                     return result;
                 }
-            } catch
+            }
+            catch
             {
             }
 

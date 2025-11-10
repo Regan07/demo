@@ -17,6 +17,8 @@ using System.Threading.Tasks;
 using Avalia.Urdal.DAL;
 using Microsoft.CodeAnalysis;
 using Microsoft.Extensions.DependencyInjection;
+using Constants = Avalia.Urdal.BLL.Models.Constants;
+using Microsoft.Extensions.Configuration;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -34,6 +36,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<ModuleAttachmentFile> _moduleAttachmentFileRepository;
         private readonly IDBRepository<InvoiceAttachmentFile> _invoiceAttachmentFileRepository;
         private readonly IServiceScopeFactory _serviceScopeFactory;
+        private readonly IConfiguration _configuration;
 
 
         private string _field_Name = "FileLeafRef";
@@ -49,7 +52,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<OfferAttachmentFile> offerAttachmentFileRepository,
             IDBRepository<ModuleAttachmentFile> moduleAttachmentFileRepository,
             IDBRepository<InvoiceAttachmentFile> invoiceAttachmentFileRepository,
-            IServiceScopeFactory serviceScopeFactory
+            IServiceScopeFactory serviceScopeFactory,
+            IConfiguration configuration
             )
         {
             _logger = logger;
@@ -64,6 +68,7 @@ namespace Avalia.Urdal.API.Services
             _moduleAttachmentFileRepository = moduleAttachmentFileRepository;
             _invoiceAttachmentFileRepository = invoiceAttachmentFileRepository;
             _serviceScopeFactory = serviceScopeFactory;
+            _configuration = configuration;
         }
 
         private async Task<SharePointInitializeModel> initialize()
@@ -522,6 +527,33 @@ namespace Avalia.Urdal.API.Services
             return sharePointDocuments;
         }
 
+        public async Task<List<SharePointFolderItems>> GetMultipleFoldersItems(List<string> folderIds, string sortColumn, string sortOrder, bool fromCustomerPortal)
+        {
+            var init = await initialize();
+            var multipleFolderItems = new List<SharePointFolderItems>();
+            foreach (var folderId in folderIds)
+            {
+                try
+                {
+                    var item = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[folderId].Request().GetAsync();
+                    if (item != null)
+                    {
+                        SharePointFolderItems sharePointFolderItems = new SharePointFolderItems();
+                        sharePointFolderItems.Folder_Id = item.Id;
+                        sharePointFolderItems.Folder_Name = item.Name;
+                        sharePointFolderItems.Items = await GetFolderItems(item.Id, null, null, fromCustomerPortal);
+                        multipleFolderItems.Add(sharePointFolderItems);
+                    }
+                }
+                catch
+                {
+                    // child item deleted
+                }
+
+            }
+            return multipleFolderItems;
+        }
+
         public async Task<SharePointMultiFolderItems> GetMultiFoldersItems(string id, List<string> childrenIds, string sortColumn, string sortOrder, bool fromCustomerPortal)
         {
             var init = await initialize();
@@ -931,6 +963,16 @@ namespace Avalia.Urdal.API.Services
 
             }
             return sharePointDocuments;
+        }
+
+        public string GetAttachmentsTempLocation()
+        {
+            string storagePath = Path.Combine(_configuration["FilesStorageLocation"], _authServices.GetDomain(), Constants.ATTACHMENT_SHAREPOINT);
+            if (!System.IO.Directory.Exists(storagePath))
+            {
+                System.IO.Directory.CreateDirectory(storagePath);
+            }
+            return storagePath;
         }
 
         private async Task<DriveItem> uploadSmallFile(string parent_id, string filePath)

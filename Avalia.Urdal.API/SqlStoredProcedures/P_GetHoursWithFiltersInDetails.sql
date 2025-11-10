@@ -86,6 +86,8 @@ BEGIN
 	[Order].Number AS OrderNumber,  
     [Order].Name AS OrderName,  
 	[Order].Description AS OrderDescription,  
+    [Order].Status AS OrderStatus,
+    [OrderStatusList].IsLocked AS OrderStatus_IsLocked,
     WorkType.Name AS WorkTypeName,  
 	WorkType.Number as WorkTypeNumber,  
 	WorkType.IsOvertime,   
@@ -93,21 +95,21 @@ BEGIN
     [dbo].[User].Name AS EmployeeName,  
 	Customer.Name AS CustomerName,  
     Customer.Id AS CustomerId,  
-	 Records.InvoiceSetAt,  
-	 Records.InvoiceSetBy,  
-	 InvoiceUser.Name as InvoiceSetByName,  
-	 InvoiceUser.Initial AS InvoiceSetByInitial,  
-	 CreatedByUser.Initial AS CreatedByInitial,  
-	 UpdatedByUser.Initial AS UpdatedByInitial,  
-	 Records.Updated_By,  
-	 Records.CreatedBy,  
-	 Records.Salary_Hours_State,
-	 Records.Approved_At,  
-	 UserRole.[Name] as Emp_Role,    
-	 [Project].Id as OrderProjectId,
-	 [Project].Name as OrderProjectName,
-	 [Project].Number as OrderProjectNumber,
-	 ApprovedByUser.[Name] as ApprovedByName,  
+	Records.InvoiceSetAt,  
+	Records.InvoiceSetBy,  
+	InvoiceUser.Name as InvoiceSetByName,  
+	InvoiceUser.Initial AS InvoiceSetByInitial,  
+	CreatedByUser.Initial AS CreatedByInitial,  
+	UpdatedByUser.Initial AS UpdatedByInitial,  
+	Records.Updated_By,  
+	Records.CreatedBy,  
+	Records.Salary_Hours_State,
+	Records.Approved_At,  
+	UserRole.[Name] as Emp_Role,    
+	[Project].Id as OrderProjectId,
+	[Project].Name as OrderProjectName,
+	[Project].Number as OrderProjectNumber,
+	ApprovedByUser.[Name] as ApprovedByName,  
     CASE   
         WHEN Records.State = 'not_delivered' THEN 'Ikke levert'  
         WHEN Records.State = 'delivered' THEN 'levert'  
@@ -120,6 +122,7 @@ BEGIN
     From  
     Records  
 	LEFT JOIN [Order] ON Records.Order_Id = [Order].Id  
+	LEFT JOIN [OrderStatusList] ON [OrderStatusList].Status = [Order].Status  
 	LEFT JOIN [Customer] ON Customer.Id = [Order].CustomerId  
 	LEFT JOIN [Project] ON Project.Id = [Order].Project_Id  
 	LEFT JOIN AbsenceType ON Records.AbsenceType_Id = AbsenceType.Id  
