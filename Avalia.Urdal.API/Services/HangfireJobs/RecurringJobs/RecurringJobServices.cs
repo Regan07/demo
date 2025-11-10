@@ -17,6 +17,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
         private readonly ITimerRecurringJobServices _timerRecurringJobServices;
         private readonly IVismaSignRecurringJobServices _vismaSignRecurringJobServices;
         private readonly IUnimicroTokenServices _unimicroTokenServices;
+        private readonly IExpenseHangfireServices _expenseHangfireServices;
 
         public RecurringJobServices(IBoligmappaTokenServices boligmappaTokenServices, 
                                     ISharepointTokenRenewalServices sharepointTokenRenewalServices,
@@ -29,6 +30,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                     ITimerRecurringJobServices timerRecurringJobServices,
                                     IVismaSignRecurringJobServices vismaSignRecurringJobServices,
                                     IUnimicroTokenServices unimicroTokenServices,
+                                    IExpenseHangfireServices expenseHangfireServices,
                                     ICurrencyHangfireServices currencyHangfireServices)
         {
             _boligmappaTokenServices = boligmappaTokenServices;
@@ -42,15 +44,11 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             _timerRecurringJobServices = timerRecurringJobServices;
             _vismaSignRecurringJobServices = vismaSignRecurringJobServices;
             _unimicroTokenServices = unimicroTokenServices;
+            _expenseHangfireServices = expenseHangfireServices;
             _currencyHangfireServices = currencyHangfireServices;
         }
 
-        // This method will be called by Hangfire at the specified interval
-        //public void RenewAllTenantBoligmappaTokensUsingHangfire()
-        //{
-        //    // Call the RenewTokensUsingHangfire method with the necessary parameters
-        //    _boligmappaTokenServices.RenewAllTenantTokensUsingHangfire();
-        //}
+        
 
         // This method will be called by Hangfire at the specified interval
         public void RenewAllTenantUniMicroTokensUsingHangfire()
@@ -83,6 +81,11 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
         public void UploadVismaSignedDocumentsToDms()
         {
             _vismaSignRecurringJobServices.UploadAllSignedDocumentToDms();
+        }
+
+        public void SendMonthlyExpenseReportSummary()
+        {
+            _expenseHangfireServices.SendMonthlyExpenseReportPerEmployeeForAllTenants();
         }
 
         public void SendEquipmentInspecitonSummary()
