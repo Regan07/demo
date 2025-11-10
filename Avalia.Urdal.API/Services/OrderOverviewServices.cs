@@ -956,10 +956,14 @@ namespace Avalia.Urdal.API.Services
                             var product = await _productsRepository.GetById((int)orderOverview.Product_Id);
                             if (product != null && product.CalculateDistanceOnOrder == true && !(bool)product.StockItem && !string.IsNullOrEmpty(product.UseAddress) && orderOverview.CalculatedDistance == null)
                             {
-                                orderOverview.CalculatedDistance = await _googleServices.GetDistanceInKilometers(tenantAddress, product.UseAddress == "customer" ? customerAddress : projectAddress);
+                                var calculatedDistance = await _googleServices.GetDistanceInKilometers(tenantAddress, product.UseAddress == "customer" ? customerAddress : projectAddress);
+                                orderOverview.CalculatedDistance = Math.Round(calculatedDistance, 2, MidpointRounding.AwayFromZero);
+
                                 orderOverview.Qty = orderOverview.CalculatedDistance;
                                 orderOverview.To_Invoice = orderOverview.CalculatedDistance;
-                                await _orderOverviewRepository.Update(orderOverview);
+
+                                var newOrderOverview = DoAllSummingForOrderOverview(orderOverview);
+                                await _orderOverviewRepository.Update(newOrderOverview);
                             }
                         }
                     }
