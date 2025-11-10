@@ -43,7 +43,11 @@ END;
 GO
 
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'product' AND [Key] = 'calculateDistanceInfo')
-BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'product', N'calculateDistanceInfo', N'Distance is always calculated to the company address when product is added to order.', N'Avstanden beregnes til selskapets adresse. Når produktet legges til ordre.')
-END;
+    BEGIN
+        INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'product', N'calculateDistanceInfo', N'Distance is always calculated to the company address when product is added to order.', N'Avstanden beregnes til selskapets adresse. N' + NCHAR(229) + N'r produktet legges til ordre.')
+    END;
+ELSE 
+    BEGIN
+        UPDATE [dbo].[Translation] SET [En_Value] = N'Distance is always calculated to the company address when product is added to order.', [No_Value] = N'Avstanden beregnes til selskapets adresse. N' + NCHAR(229) + N'r produktet legges til ordre.' WHERE [SectionKey] = 'product' AND [Key] = 'calculateDistanceInfo'
+    END;
 GO

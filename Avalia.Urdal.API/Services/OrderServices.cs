@@ -3277,7 +3277,7 @@ namespace Avalia.Urdal.API.Services
 
                 await _orderOverviewServices.AutoAddProductsToOrderOnCreation(newObj, buildingObj);
             }
-            await _orderOverviewServices.AutoAddKilometerProductsToOrderOnCreation(newObj);
+            // await _orderOverviewServices.AutoAddKilometerProductsToOrderOnCreation(newObj);
 
             var equipmentIds = new List<int>();
             if (equipment_id > 0 && clonedorder == 0)
