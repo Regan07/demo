@@ -39,6 +39,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         DynamicParameters GetCustomerOrderOverviewProcedureParams(int customerId, OrderOverviewGetViewFilter filter);
         Task<bool> CopyOrderOverviewsToNewOrder(Order parentOrder, Order newOrder);
         Task<bool> AutoAddProductsToOrderOnCreation(Order order, Building building, bool setCostAsZero = false);
+        Task<bool> AutoAddKilometerProductsToOrderOnCreation(Order order);
         Task AddOrUpdateFromDeviation(Event deviationObj, bool isDelete = false);
         OrderOverview DoAllSummingForOrderOverview(OrderOverview orderOverview, decimal previousCurrencyExchangeRate = 0, decimal activeCurrencyExchangeRate = 0);
 
@@ -85,5 +86,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<List<OrderOverview>> BulkAddOrUpdateOrderOverview(int order_id, List<OrderOverview> items, bool singleRecordUpdate);
         Task<bool> DoCurrencyRecalculation(int orderId, Dictionary<string, object> parameters);
         Task<int> GetNextPackingListNumber();
+        Task UpdateProductKilometer(int orderId);
     }
 }
