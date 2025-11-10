@@ -191,6 +191,9 @@ namespace Avalia.Urdal.API.Services
             result.PlaceHoldersReplacedContent = await ReplacePlaceHoldersValues(processedContent, module, recordId, userId);
             result.PlaceHoldersReplacedSubject = await ReplacePlaceHoldersValues(processedSubject, module, recordId, userId);
 
+            result.PlaceHoldersReplacedSubject = result.PlaceHoldersReplacedSubject.Trim();
+            result.PlaceHoldersReplacedContent = result.PlaceHoldersReplacedContent.Trim();
+
             return result;
         }
     }
