@@ -60,6 +60,11 @@ namespace Avalia.Urdal.API.Services
             string validatedOrigin = await ValidateAndFormatAddressAsync(originAddress);
             string validatedDestination = await ValidateAndFormatAddressAsync(destinationAddress);
 
+            if (validatedOrigin == "INVALID_ADDRESS" || validatedDestination == "INVALID_ADDRESS")
+            {
+                return 0;
+            }
+
             // Geocode both addresses to get coordinates
             (decimal originLat, decimal originLng) = await GeocodeAsync(validatedOrigin);
             (decimal destLat, decimal destLng) = await GeocodeAsync(validatedDestination);
@@ -147,7 +152,8 @@ namespace Avalia.Urdal.API.Services
                     if (validationGranularity == "GRANULARITY_UNSPECIFIED" ||
                         validationGranularity == "OTHER")
                     {
-                        throw new Exception($"Address validation failed: Address is too vague or invalid - '{address}'");
+                        return "INVALID_ADDRESS";
+                        // throw new Exception($"Address validation failed: Address is too vague or invalid - '{address}'");
                     }
 
                     // Warn but continue if address has minor issues
