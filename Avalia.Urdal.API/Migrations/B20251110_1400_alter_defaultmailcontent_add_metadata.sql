@@ -51,8 +51,6 @@ UPDATE DefaultMailContent SET ModuleId = 1, Title = 'message.order.proformaInvoi
 UPDATE DefaultMailContent SET ModuleId = 1, Title = 'message.order.checklistsEmail', AllowSubjectToEdit = 1 WHERE action = 'order_checklists_email';
 UPDATE DefaultMailContent SET ModuleId = 1, Title = 'message.order.orderNotification', AllowSubjectToEdit = 1 WHERE action = 'order_order_notification';
 UPDATE DefaultMailContent SET ModuleId = 1, Title = 'message.offer.offerPdf', AllowSubjectToEdit = 1 WHERE action = 'order_offer_pdf';
-UPDATE DefaultMailContent SET ModuleId = 1, Title = 'message.offer.asOfferCreationNotification', AllowSubjectToEdit = 1 WHERE action = 'order_as_offer_creation_notification';
-UPDATE DefaultMailContent SET ModuleId = 1, Title = 'message.offer.asOfferCustomerStatusChangeNotification', AllowSubjectToEdit = 1 WHERE action = 'order_as_offer_customer_status_change_notification';
 
 -- Customers (Module 2)
 UPDATE DefaultMailContent SET ModuleId = 2, Title = 'message.order.checklistsEmail', AllowSubjectToEdit = 1 WHERE action = 'customer_checklists_email';
@@ -113,5 +111,9 @@ UPDATE DefaultMailContent SET ModuleId = 999, Title = 'message.settings.standard
 GO
 
 -- ========================================
+
+GO
+
+UPDATE DefaultMailContent SET Subject = 'Kontrollrapporter' WHERE action = 'mass_inspection_send';
 
 GO
