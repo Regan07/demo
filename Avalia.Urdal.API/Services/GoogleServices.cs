@@ -1,5 +1,5 @@
 ﻿using AutoMapper;
-using Avalia.Urdal.API.Models; // Adjust the namespace as needed
+using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL;
@@ -28,7 +28,7 @@ namespace Avalia.Urdal.API.Services
         private GoogleConfiguration _config;
         private string _apiKey;
 
-        public GoogleServices (IDBRepository<GoogleConfiguration> googleConfigRepository)
+        public GoogleServices(IDBRepository<GoogleConfiguration> googleConfigRepository)
         {
             _googleConfigRepository = googleConfigRepository;
         }
@@ -56,68 +56,271 @@ namespace Avalia.Urdal.API.Services
             if (string.IsNullOrWhiteSpace(destinationAddress))
                 throw new ArgumentException("Destination address cannot be null or empty", nameof(destinationAddress));
 
+            // Validate addresses first
+            string validatedOrigin = await ValidateAndFormatAddressAsync(originAddress);
+            string validatedDestination = await ValidateAndFormatAddressAsync(destinationAddress);
+
             // Geocode both addresses to get coordinates
-            (decimal originLat, decimal originLng) = await GeocodeAsync(originAddress);
-            (decimal destLat, decimal destLng) = await GeocodeAsync(destinationAddress);
+            (decimal originLat, decimal originLng) = await GeocodeAsync(validatedOrigin);
+            (decimal destLat, decimal destLng) = await GeocodeAsync(validatedDestination);
 
-            // Calculate distance using Google's spherical geometry calculation
-            decimal distanceInKm = await ComputeDistanceBetweenAsync(originLat, originLng, destLat, destLng);
+            // Try Routes API first (most accurate)
+            decimal? distanceInKm = await TryGetDistanceFromRoutesApiAsync(originLat, originLng, destLat, destLng);
+            if (distanceInKm.HasValue)
+            {
+                return distanceInKm.Value;
+            }
 
-            return distanceInKm;
+            // Fall back to Distance Matrix API
+            distanceInKm = await TryGetDistanceFromDistanceMatrixAsync(originLat, originLng, destLat, destLng);
+            if (distanceInKm.HasValue)
+            {
+                return distanceInKm.Value;
+            }
+
+            // Final fallback: Haversine calculation
+            return CalculateHaversineDistance(originLat, originLng, destLat, destLng);
         }
 
         /// <summary>
-        /// Uses Google Maps Geometry API to compute the distance between two coordinates
-        /// This uses Google's spherical geometry calculations (similar to their JavaScript library)
-        /// Returns distance in kilometers
+        /// Validates and formats an address using Google Address Validation API
+        /// Returns the formatted address if valid, throws exception if invalid
         /// </summary>
-        private async Task<decimal> ComputeDistanceBetweenAsync(decimal lat1, decimal lon1, decimal lat2, decimal lon2)
+        private async Task<string> ValidateAndFormatAddressAsync(string address)
         {
-            string url = $"https://maps.googleapis.com/maps/api/distancematrix/json?origins={lat1},{lon1}&destinations={lat2},{lon2}&mode=walking&key={_apiKey}";
-
-            HttpResponseMessage response = await _httpClient.GetAsync(url);
-            response.EnsureSuccessStatusCode();
-
-            string jsonResponse = await response.Content.ReadAsStringAsync();
-            using JsonDocument doc = JsonDocument.Parse(jsonResponse);
-
-            JsonElement root = doc.RootElement;
-            string status = root.GetProperty("status").GetString();
-
-            if (status != "OK")
+            try
             {
-                // Fallback to Haversine if API fails (already in kilometers)
-                return CalculateHaversineDistance(lat1, lon1, lat2, lon2);
-            }
+                string url = "https://addressvalidation.googleapis.com/v1:validateAddress";
 
-            JsonElement rows = root.GetProperty("rows");
-            if (rows.GetArrayLength() == 0)
+                var requestBody = new
+                {
+                    address = new
+                    {
+                        addressLines = new[] { address }
+                    },
+                    enableUspsCass = false
+                };
+
+                string jsonContent = System.Text.Json.JsonSerializer.Serialize(requestBody);
+                var content = new StringContent(jsonContent, Encoding.UTF8, "application/json");
+
+                var request = new HttpRequestMessage(HttpMethod.Post, url);
+                request.Content = content;
+                request.Headers.Add("X-Goog-Api-Key", _apiKey);
+
+                HttpResponseMessage response = await _httpClient.SendAsync(request);
+
+                if (!response.IsSuccessStatusCode)
+                {
+                    // If validation fails, return original address
+                    return address;
+                }
+
+                string jsonResponse = await response.Content.ReadAsStringAsync();
+                using JsonDocument doc = JsonDocument.Parse(jsonResponse);
+
+                JsonElement root = doc.RootElement;
+
+                // Check if result exists
+                if (!root.TryGetProperty("result", out JsonElement result))
+                {
+                    return address;
+                }
+
+                // Check verdict
+                if (result.TryGetProperty("verdict", out JsonElement verdict))
+                {
+                    // Check if address is complete and valid
+                    bool hasUnconfirmedComponents = verdict.TryGetProperty("hasUnconfirmedComponents", out JsonElement unconfirmed)
+                        && unconfirmed.GetBoolean();
+                    bool hasInferredComponents = verdict.TryGetProperty("hasInferredComponents", out JsonElement inferred)
+                        && inferred.GetBoolean();
+                    bool hasReplacedComponents = verdict.TryGetProperty("hasReplacedComponents", out JsonElement replaced)
+                        && replaced.GetBoolean();
+
+                    // Get validation granularity
+                    string validationGranularity = verdict.TryGetProperty("validationGranularity", out JsonElement granularity)
+                        ? granularity.GetString()
+                        : "GRANULARITY_UNSPECIFIED";
+
+                    // If address has serious issues, throw exception
+                    if (validationGranularity == "GRANULARITY_UNSPECIFIED" ||
+                        validationGranularity == "OTHER")
+                    {
+                        throw new Exception($"Address validation failed: Address is too vague or invalid - '{address}'");
+                    }
+
+                    // Warn but continue if address has minor issues
+                    if (hasUnconfirmedComponents || hasInferredComponents || hasReplacedComponents)
+                    {
+                        // Log warning but continue with formatted address
+                        Console.WriteLine($"Warning: Address has unconfirmed/inferred components: '{address}'");
+                    }
+                }
+
+                // Get formatted address
+                if (result.TryGetProperty("address", out JsonElement addressResult))
+                {
+                    if (addressResult.TryGetProperty("formattedAddress", out JsonElement formattedAddress))
+                    {
+                        return formattedAddress.GetString();
+                    }
+                }
+
+                // If no formatted address found, return original
+                return address;
+            }
+            catch (Exception ex)
             {
-                return CalculateHaversineDistance(lat1, lon1, lat2, lon2);
+                // If validation API fails completely, throw exception
+                throw new Exception($"Address validation error for '{address}': {ex.Message}", ex);
             }
+        }
 
-            JsonElement elements = rows[0].GetProperty("elements");
-            if (elements.GetArrayLength() == 0)
+        /// <summary>
+        /// Attempts to get distance using Google Routes API (v2)
+        /// Returns null if the API call fails or returns an error
+        /// </summary>
+        private async Task<decimal?> TryGetDistanceFromRoutesApiAsync(decimal originLat, decimal originLng, decimal destLat, decimal destLng)
+        {
+            try
             {
-                return CalculateHaversineDistance(lat1, lon1, lat2, lon2);
+                string url = "https://routes.googleapis.com/directions/v2:computeRoutes";
+
+                var requestBody = new
+                {
+                    origin = new
+                    {
+                        location = new
+                        {
+                            latLng = new
+                            {
+                                latitude = originLat,
+                                longitude = originLng
+                            }
+                        }
+                    },
+                    destination = new
+                    {
+                        location = new
+                        {
+                            latLng = new
+                            {
+                                latitude = destLat,
+                                longitude = destLng
+                            }
+                        }
+                    },
+                    travelMode = "DRIVE",
+                    routingPreference = "ROUTING_PREFERENCE_UNSPECIFIED",
+                    computeAlternativeRoutes = false,
+                    languageCode = "en-US",
+                    units = "METRIC"
+                };
+
+                string jsonContent = System.Text.Json.JsonSerializer.Serialize(requestBody);
+                var content = new StringContent(jsonContent, Encoding.UTF8, "application/json");
+
+                var request = new HttpRequestMessage(HttpMethod.Post, url);
+                request.Content = content;
+                request.Headers.Add("X-Goog-Api-Key", _apiKey);
+                request.Headers.Add("X-Goog-FieldMask", "routes.distanceMeters,routes.duration");
+
+                HttpResponseMessage response = await _httpClient.SendAsync(request);
+
+                if (!response.IsSuccessStatusCode)
+                {
+                    return null;
+                }
+
+                string jsonResponse = await response.Content.ReadAsStringAsync();
+                using JsonDocument doc = JsonDocument.Parse(jsonResponse);
+
+                JsonElement root = doc.RootElement;
+
+                if (!root.TryGetProperty("routes", out JsonElement routes) || routes.GetArrayLength() == 0)
+                {
+                    return null;
+                }
+
+                JsonElement firstRoute = routes[0];
+                if (!firstRoute.TryGetProperty("distanceMeters", out JsonElement distanceMeters))
+                {
+                    return null;
+                }
+
+                decimal distanceInMeters = distanceMeters.GetDecimal();
+                return distanceInMeters / 1000m; // Convert to kilometers
             }
-
-            JsonElement element = elements[0];
-            string elementStatus = element.GetProperty("status").GetString();
-
-            if (elementStatus != "OK")
+            catch (Exception)
             {
-                return CalculateHaversineDistance(lat1, lon1, lat2, lon2);
+                // If Routes API fails, return null to trigger fallback
+                return null;
             }
+        }
 
-            JsonElement distance = element.GetProperty("distance");
-            decimal distanceInMeters = distance.GetProperty("value").GetDecimal();
-            return distanceInMeters / 1000m; // Convert meters to kilometers
+        /// <summary>
+        /// Attempts to get distance using Google Distance Matrix API
+        /// Returns null if the API call fails or returns an error
+        /// </summary>
+        private async Task<decimal?> TryGetDistanceFromDistanceMatrixAsync(decimal originLat, decimal originLng, decimal destLat, decimal destLng)
+        {
+            try
+            {
+                string url = $"https://maps.googleapis.com/maps/api/distancematrix/json?origins={originLat},{originLng}&destinations={destLat},{destLng}&mode=walking&key={_apiKey}";
+
+                HttpResponseMessage response = await _httpClient.GetAsync(url);
+
+                if (!response.IsSuccessStatusCode)
+                {
+                    return null;
+                }
+
+                string jsonResponse = await response.Content.ReadAsStringAsync();
+                using JsonDocument doc = JsonDocument.Parse(jsonResponse);
+
+                JsonElement root = doc.RootElement;
+                string status = root.GetProperty("status").GetString();
+
+                if (status != "OK")
+                {
+                    return null;
+                }
+
+                JsonElement rows = root.GetProperty("rows");
+                if (rows.GetArrayLength() == 0)
+                {
+                    return null;
+                }
+
+                JsonElement elements = rows[0].GetProperty("elements");
+                if (elements.GetArrayLength() == 0)
+                {
+                    return null;
+                }
+
+                JsonElement element = elements[0];
+                string elementStatus = element.GetProperty("status").GetString();
+
+                if (elementStatus != "OK")
+                {
+                    return null;
+                }
+
+                JsonElement distance = element.GetProperty("distance");
+                decimal distanceInMeters = distance.GetProperty("value").GetDecimal();
+                return distanceInMeters / 1000m; // Convert meters to kilometers
+            }
+            catch (Exception)
+            {
+                // If Distance Matrix API fails, return null to trigger fallback
+                return null;
+            }
         }
 
         /// <summary>
         /// Fallback: Calculates the distance using Haversine formula (straight-line distance)
-        /// This is used if the Google API call fails
+        /// This is used if both Google APIs fail
         /// </summary>
         private decimal CalculateHaversineDistance(decimal lat1, decimal lon1, decimal lat2, decimal lon2)
         {
