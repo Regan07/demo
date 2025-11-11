@@ -2558,6 +2558,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? EquipmentIdForPO { get; set; }
         public virtual int? DepartmentIdForPO { get; set; }
 
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? CalculatedDistance { get; set; }
     }
 
     /// <summary>
@@ -7356,6 +7358,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string ProductVariantName { get; set; }
         public virtual bool? IsForRent { get; set; }
         public virtual bool? AutoAddToSupplierOrder { get; set; }
+        public virtual bool? CalculateDistanceOnOrder { get; set; }
+        public virtual string UseAddress { get; set; }
     }
 
     /// <summary>
@@ -10260,5 +10264,17 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Id { get; set; }
         public virtual string MainWorkHourStart { get; set; }
         public virtual string MainWorkHourEnd { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the AvaliaTransparencyConfiguration table.
+    /// </summary>
+    [Table("GoogleConfiguration", Schema = "dbo")]
+    public partial class GoogleConfiguration
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string ApiKey { get; set; }
     }
 }

@@ -62,6 +62,9 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string PO_Department_Code { get; set; }
         public string PO_Department_Name { get; set; }
         public bool IsPostedToPowerOffice { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public decimal CalculatedDistance { get; set; }
     }
 
     public class CustomerOverviewModel : OrderOverviewViewModel
