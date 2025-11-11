@@ -12,8 +12,8 @@ INSERT INTO [dbo].[WebPage]
                ,[Is_Setting_Page]
                ,[TranslationKey])
          VALUES
-               ('Warehouse order types'
-               ,'Warehouse order types'
+               ('Order types'
+               ,'Ordretyper'
                ,1
                ,'/wh_order_types'
                ,null
