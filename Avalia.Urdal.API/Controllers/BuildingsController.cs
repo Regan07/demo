@@ -319,7 +319,7 @@ namespace Avalia.Urdal.API.Controllers
             return newObj;
         }
 
-        public async Task<Building> findBuildingByAddress(string address, string city, string zip)
+        private async Task<Building> findBuildingByAddress(string address, string city, string zip)
         {
             var buildingObj = await _dBRepository.GetSingle(x => x.Address != null && x.Address.ToLower() == address
                                                                    && x.Zip != null && x.Zip.ToLower() == zip

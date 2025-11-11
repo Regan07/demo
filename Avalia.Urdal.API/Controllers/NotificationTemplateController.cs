@@ -124,7 +124,7 @@ namespace Avalia.Urdal.API.Controllers
                     break;
                 case "Employee_Monthly_Expense_Report_Share":
                     {
-                        placeholders = new List<string>() { "{EmployeeName}", "{Date}", "{standard_footer}" };
+                        placeholders = new List<string>() { "{EmployeeName}", "{Date}" };
                     }
                     break;
             }
