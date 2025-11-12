@@ -3895,6 +3895,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual decimal? MinNumericValue { get; set; }
         public virtual decimal? MaxNumericValue { get; set; }
         public virtual string Options { get; set; }
+        public virtual bool? IsRentalCalendarFilter { get; set; }
     }
 
     /// <summary>
