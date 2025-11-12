@@ -852,6 +852,7 @@ namespace Avalia.Urdal.API.Services
                 _customer = new GoApi.Party.Customer();
             }
             _customer.Name = customerFromDb.Name ?? "";
+            _customer.IsActive = customerFromDb.IsActive;
 
             var tenantDomain = _authServices.GetDomain();
             if (tenantDomain == "scanlift" || tenantDomain == "scanliftmaskin_no")
@@ -944,6 +945,7 @@ namespace Avalia.Urdal.API.Services
         {
             Supplier _supplier = supplier != null ? supplier : new Supplier();
             _supplier.Name = (supplierFromDb.Name ?? "");
+            _supplier.IsActive = supplierFromDb.IsActive;
             var contactAddresses = await _customerAddressManipulations.GetMultiple(x => x.Customer_Id == supplierFromDb.Id);
             if (contactAddresses != null && contactAddresses.Count() > 0)
             {
