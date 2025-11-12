@@ -920,31 +920,50 @@ namespace Avalia.Urdal.API.Controllers.Ticketing
         [Route("bulk_update")]
         public async Task<ActionResult<List<Ticket>>> BulkStatusUpdate(BulkTicketUpdate bulkTicketUpdate)
         {
-            var modifiedByVariable = nameof(Ticket.ModifiedBy);
             var userId = _authServices.GetUserId();
+            var updatedTickets = new List<Ticket>();
 
-            if (!bulkTicketUpdate.Parameters.ContainsKey(modifiedByVariable))
+            // Fetch all tickets once
+            var tickets = (await _ticketsManipulations.GetMultiple(x => bulkTicketUpdate.Ids.Contains(x.Id))).ToList();
+
+            // Process each ticket
+            foreach (var ticket in tickets)
             {
-                bulkTicketUpdate.Parameters.Add(modifiedByVariable, userId);
-            }
-            else
-            {
-                bulkTicketUpdate.Parameters[modifiedByVariable] = userId;
+                // Clone original ticket for history tracking
+                var originalTicket = CommonHelper.Clone(ticket);
+
+                // Apply updates for allowed properties only
+                foreach (var param in bulkTicketUpdate.Parameters)
+                {
+                    var propertyName = param.Key.ToLower();
+                    
+                    if (propertyName == nameof(Ticket.AssignedTo).ToLower())
+                    {
+                        ticket.AssignedTo = Convert.ToInt32(param.Value);
+                    }
+                    else if (propertyName == nameof(Ticket.Status).ToLower())
+                    {
+                        ticket.Status = Convert.ToInt32(param.Value);
+                    }
+                    else if (propertyName == nameof(Ticket.Priority).ToLower())
+                    {
+                        ticket.Priority = Convert.ToInt32(param.Value);
+                    }
+                }
+
+                // Set audit fields
+                ticket.ModifiedBy = userId;
+                ticket.Modified_At = DateTime.Now;
+
+                // Update ticket
+                var updatedTicket = await _ticketsManipulations.Update(ticket);
+                updatedTickets.Add(updatedTicket);
+
+                // Save timeline for this ticket
+                await _ticketHistoryService.SaveTimelinesForTickets(originalTicket, updatedTicket);
             }
 
-            // Fetch original tickets before update
-            var originalTickets = (await _ticketsManipulations.GetMultiple(x => bulkTicketUpdate.Ids.Contains(x.Id))).ToList();
-
-            // Perform update operation
-            var ticketObjs = (await _ticketsManipulations.GetMultiple(x => bulkTicketUpdate.Ids.Contains(x.Id))).ToList();
-            var updatedTickets = await _ticketsManipulations.UpdateMultiple(ticketObjs, bulkTicketUpdate.Parameters);
-
-            // Iterate through each original ticket and updated ticket to save the ticket history
-            for (int i = 0; i < originalTickets.Count(); i++)
-            {
-                await _ticketHistoryService.SaveTimelinesForTickets(originalTickets[i], updatedTickets[i]);
-            }
-            return updatedTickets.ToList();
+            return updatedTickets;
         }
 
         [HttpDelete]
