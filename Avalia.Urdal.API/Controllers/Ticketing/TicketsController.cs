@@ -220,7 +220,7 @@ namespace Avalia.Urdal.API.Controllers.Ticketing
             parameters.Add("@assignedTo", paginationRequest.assignedto ?? 0);
             parameters.Add("@priority", paginationRequest.priority ?? 0);
             parameters.Add("@categoryId", paginationRequest.category ?? 0);
-            parameters.Add("@unread", paginationRequest.unread ?? false);
+            parameters.Add("@unread", paginationRequest.unread == true ? 1 : 0);
             parameters.Add("@type", paginationRequest.type);
             var customerIds = string.Empty;
             if (paginationRequest.customerids != null && paginationRequest.customerids.Count > 0)
@@ -923,8 +923,9 @@ namespace Avalia.Urdal.API.Controllers.Ticketing
             var userId = _authServices.GetUserId();
             var updatedTickets = new List<Ticket>();
 
-            // Fetch all tickets once
-            var tickets = (await _ticketsManipulations.GetMultiple(x => bulkTicketUpdate.Ids.Contains(x.Id))).ToList();
+            // Ensure Ids are integers and fetch all tickets once
+            var ticketIds = bulkTicketUpdate.Ids.Select(id => Convert.ToInt32(id)).ToList();
+            var tickets = await _ticketsManipulations.GetMultiple(x => ticketIds.Contains(x.Id));
 
             // Process each ticket
             foreach (var ticket in tickets)
@@ -939,15 +940,23 @@ namespace Avalia.Urdal.API.Controllers.Ticketing
                     
                     if (propertyName == nameof(Ticket.AssignedTo).ToLower())
                     {
-                        ticket.AssignedTo = Convert.ToInt32(param.Value);
+                        ticket.AssignedTo = param.Value != null ? TryParseInt(param.Value) : (int?)null;
                     }
                     else if (propertyName == nameof(Ticket.Status).ToLower())
                     {
-                        ticket.Status = Convert.ToInt32(param.Value);
+                        ticket.Status = param.Value != null ? TryParseInt(param.Value) : (int?)null;
                     }
                     else if (propertyName == nameof(Ticket.Priority).ToLower())
                     {
-                        ticket.Priority = Convert.ToInt32(param.Value);
+                        ticket.Priority = param.Value != null ? TryParseInt(param.Value) : (int?)null;
+                    }
+                    else if (propertyName == nameof(Ticket.Customer_Id).ToLower())
+                    {
+                        ticket.Customer_Id = param.Value != null ? TryParseInt(param.Value) : (int?)null;
+                    }
+                    else if (propertyName == nameof(Ticket.Category_Id).ToLower())
+                    {
+                        ticket.Category_Id = param.Value != null ? TryParseInt(param.Value) : (int?)null;
                     }
                 }
 
@@ -1131,6 +1140,23 @@ namespace Avalia.Urdal.API.Controllers.Ticketing
 
 
         #region PrivateMethods
+
+        private int? TryParseInt(object value)
+        {
+            if (value == null)
+                return null;
+
+            // Handle if it's already an int
+            if (value is int intValue)
+                return intValue;
+
+            // Try to parse string
+            if (int.TryParse(value.ToString(), out int result))
+                return result;
+
+            // Return null if parsing fails
+            return null;
+        }
 
         private async Task<string> SetUserName(int userid)
         {

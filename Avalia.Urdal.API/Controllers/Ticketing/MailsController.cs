@@ -217,14 +217,14 @@ namespace Avalia.Urdal.API.Controllers.Ticketing
             {
                 ticket.HasUnread = false;
                 await _ticketsManipulations.Update(ticket);
-                if (ticket.FromSupportForm)
+                if (ticket.FromSupportForm == true)
                 {
                     // later apply the below logic
                     // outlookMessages.OrderBy(x => x.recivedDateTime).ToList().RemoveAt(0);
                     // for now
                     outlookMessages.RemoveAt(outlookMessages.Count - 1);
                     // update the specific object
-                    if (ticket != null && ticket.FromSupportForm && outlookMessages.Count() > 0)
+                    if (ticket != null && ticket.FromSupportForm == true && outlookMessages.Count() > 0)
                     {
                         var findFirstMail = outlookMessages[outlookMessages.Count - 1];
                         OutLookRecipients customFromAddressForSupport = new OutLookRecipients();
