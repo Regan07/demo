@@ -1927,6 +1927,44 @@ namespace Avalia.Urdal.API.Controllers
 
                 var newObj = await _dBRepository.Update(obj, parameters);
 
+                // Start: Update status -> code from Order.HttpPut.{id}
+                var statusObj = await _orderStatusListRepository.GetSingle(x => x.Status == newObj.Status && !x.IsResponsibleOrParticipantRequired);
+                if (statusObj != null)
+                {
+                    newObj.Status = statusObj.Status;
+
+                    //eventhough the above condition gets passed, still for to_be_assigned state if the participant or responsible is found, then can change the status to ongoing
+                    if (newObj.Status == Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED || newObj.Status == null)
+                    {
+                        if ((newObj.Responsible_Id != null && newObj.Responsible_Id != 0) || !string.IsNullOrEmpty(newObj.Participant))
+                        {
+                            newObj.Status = Constants.CUSTOMER_ORDER_STATUS_ON_GOING;
+                        }
+                    }
+                }
+                else
+                {
+                    if (newObj.Status == Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED || newObj.Status == null)
+                    {
+                        if ((newObj.Responsible_Id != null && newObj.Responsible_Id != 0) || !string.IsNullOrEmpty(newObj.Participant))
+                        {
+                            newObj.Status = Constants.CUSTOMER_ORDER_STATUS_ON_GOING;
+                        }
+                    }
+
+                    if (newObj.Status != Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED || newObj.Status == null)
+                    {
+                        if ((newObj.Responsible_Id == null || newObj.Responsible_Id == 0) && string.IsNullOrEmpty(newObj.Participant))
+                        {
+                            newObj.Status = Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED;
+                        }
+                    }
+                }
+                var systemObj = await _systemConfigRepository.GetSingle(x => x.Id > 0);
+                bool orderStatusFollowsResponsibleStatus = systemObj != null && systemObj.OrderStatusFollowsResponsibleStatus == true;
+                newObj = await udpateMainStatusByParticipantOrResponsible(obj, newObj, orderStatusFollowsResponsibleStatus);
+                // End: Update status -> code from Order.HttpPut.{id}
+
                 newObj.Updated_By = _authServices.GetUserId();
                 newObj.Updated_On = DateTime.Now;
                 //sync to sharepoint
