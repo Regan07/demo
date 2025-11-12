@@ -1,17 +1,17 @@
 ﻿CREATE OR ALTER PROCEDURE [dbo].[P_PaginateTickets]
-    @mailboxId INT = NULL,
-    @assignedTo INT = NULL,
-    @priority INT = NULL,
-    @status NVARCHAR(1000) = NULL,
-    @categoryId INT = NULL,
+    @mailboxId INT = 0,
+    @assignedTo INT = 0,
+    @priority INT = 0,
+    @status NVARCHAR(1000) = '',
+    @categoryId INT = 0,
     @unread BIT = NULL,
     @type INT = 0,
-    @search NVARCHAR(255) = NULL,
+    @search NVARCHAR(255) = '',
     @sortBy NVARCHAR(50) = 'modified_at',
     @sortOrder INT = 0,
     @offset INT = 0,
     @limit INT = 25,
-    @customerIds NVARCHAR(1000) = NULL
+    @customerIds NVARCHAR(1000) = ''
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -55,21 +55,29 @@ BEGIN
             (@type = 0 OR
              (@type = 1 AND (t.Is_Task IS NULL OR t.Is_Task = 0)) OR
              (@type = 2 AND t.Is_Task = 1))
-            AND (@assignedTo IS NULL OR
-                 (@assignedTo = -1 AND t.AssignedTo IS NULL) OR
-                 t.AssignedTo = @assignedTo)
-            AND (@mailboxId IS NULL OR t.MailboxId = @mailboxId)
-            AND (@priority IS NULL OR t.Priority = @priority)
-            AND (@status = '''' OR (t.Status IN (SELECT value FROM OPENJSON(@status))))
-            AND (@categoryId IS NULL OR t.Category_Id = @categoryId)
-            AND (@unread IS NULL OR t.HasUnread = @unread)
-            AND (
-                @search IS NULL OR
+            
+			AND (@assignedTo = 0 
+				OR (@assignedTo = -1 AND t.AssignedTo IS NULL) 
+				 OR t.AssignedTo = @assignedTo)
+            
+			AND (@mailboxId = 0 OR t.MailboxId = @mailboxId)
+            
+			AND (@priority = 0 OR t.Priority = @priority)
+            
+			AND (@status = '''' OR (t.Status IN (SELECT value FROM OPENJSON(@status))))
+            
+			AND (@categoryId = 0 OR t.Category_Id = @categoryId)
+            
+			AND (@customerIds = '''' OR (t.Customer_Id IN (SELECT value FROM OPENJSON(@customerIds))))
+            
+			AND (@unread IS NULL OR t.HasUnread = @unread)
+            
+			AND (
+                @search = '''' OR @search IS NULL OR
                 (LOWER(t.Subject) LIKE ''%'' + LOWER(@search) + ''%'' OR
                  CAST(t.Number AS NVARCHAR) LIKE ''%'' + @search + ''%'' OR
                  LOWER(t.FromEmail) LIKE ''%'' + LOWER(@search) + ''%'')
             )
-            AND (@customerIds = '''' OR (t.Customer_Id IN (SELECT value FROM OPENJSON(@customerIds))))
     )
     SELECT
         t.Id,

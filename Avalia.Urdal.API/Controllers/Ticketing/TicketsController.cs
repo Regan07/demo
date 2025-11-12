@@ -208,7 +208,7 @@ namespace Avalia.Urdal.API.Controllers.Ticketing
             parameters.Add("@limit", length);
 
             var statusIds = string.Empty;
-            if (paginationRequest.status != null && paginationRequest.status.Count > 0)
+            if (paginationRequest.status != null && paginationRequest.status.Any())
             {
                 statusIds = JsonConvert.SerializeObject(paginationRequest.status);
             }
@@ -216,11 +216,11 @@ namespace Avalia.Urdal.API.Controllers.Ticketing
 
             parameters.Add("@sortBy", paginationRequest.sortBy);
             parameters.Add("@sortOrder", sortOrder);
-            parameters.Add("@mailboxId", paginationRequest.mailbox);
-            parameters.Add("@assignedTo", paginationRequest.assignedto);
-            parameters.Add("@priority", paginationRequest.priority);
-            parameters.Add("@categoryId", paginationRequest.category);
-            parameters.Add("@unread", paginationRequest.unread);
+            parameters.Add("@mailboxId", paginationRequest.mailbox ?? 0);
+            parameters.Add("@assignedTo", paginationRequest.assignedto ?? 0);
+            parameters.Add("@priority", paginationRequest.priority ?? 0);
+            parameters.Add("@categoryId", paginationRequest.category ?? 0);
+            parameters.Add("@unread", paginationRequest.unread ?? false);
             parameters.Add("@type", paginationRequest.type);
             var customerIds = string.Empty;
             if (paginationRequest.customerids != null && paginationRequest.customerids.Count > 0)
