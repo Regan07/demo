@@ -264,6 +264,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<ICacheServices<WarehouseOrderSegment>, CacheServices<WarehouseOrderSegment>>();
             services.AddScoped<IWarehouseOrderSegmentServices, WarehouseOrderSegmentServices>();
+
+            services.AddScoped<ICacheServices<WarehouseOrderType>, CacheServices<WarehouseOrderType>>();
+            services.AddScoped<IWarehouseOrderTypeServices, WarehouseOrderTypeServices>();
             //
 
         }

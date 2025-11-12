@@ -7,6 +7,7 @@
     @sortOrder NVARCHAR(MAX),  
 	@status varchar(MAX),
 	@type varchar(MAX),
+	@typeIds varchar(MAX),
 	@ids varchar(MAX),
 	@warehouseIds varchar(max)
 
@@ -22,10 +23,11 @@ BEGIN
 	 SELECT count(*) 
 		FROM  (SELECT *
 			FROM (
-        SELECT
-			[WarehouseOrder].*,
+			SELECT
+				[WarehouseOrder].*,
+				WOT.Name as TypeName,
 
-			[User].Name as Responsible_Name,
+				[User].Name as Responsible_Name,
 
 			(Select 
 				SUM((WarehouseOrderItem.Qty * WarehouseOrderItem.UnitQty) * IIF(WarehouseOrderItem.Discounted is not null and WarehouseOrderItem.Discounted != 0, WarehouseOrderItem.Discounted, WarehouseOrderItem.CostPrice)) 
@@ -80,6 +82,7 @@ BEGIN
 			LEFT JOIN Building as [FA] ON [WarehouseOrder].FacilityAddress = [FA].Id
 			LEFT JOIN BuildingAddress ON [WarehouseOrder].FacilityBuildingAddress = BuildingAddress.Id
 			LEFT JOIN Contact AS SupplierContact ON [WarehouseOrder].SupplierContactId = SupplierContact.Id
+			LEFT JOIN WarehouseOrderType AS WOT ON WOT.Id = [WarehouseOrder].TypeId
 
 			LEFT JOIN Customer AS DeliverToCustomer ON [WarehouseOrder].DeliverTo = DeliverToCustomer.Id
 
@@ -92,6 +95,7 @@ BEGIN
 				AND  (@ids = '' OR ([WarehouseOrder].Id IN (SELECT value FROM OPENJSON(@ids))))
 				AND (@status = '' OR ([WarehouseOrder].[Status] IN (SELECT value FROM OPENJSON(@status))))
 				AND (@type = '' OR ([WarehouseOrder].[Type] IN (SELECT value FROM OPENJSON(@type))))
+				AND (@typeIds = '' OR ([WarehouseOrder].[TypeId] IN (SELECT value FROM OPENJSON(@typeIds))))
 				AND (
 				([WarehouseOrder].[Type] = 'transfer' AND (WarehouseId IN (SELECT value FROM OPENJSON(@warehouseIds)) OR DestinationWarehouseId IN (SELECT value FROM OPENJSON(@warehouseIds))))
 					OR
