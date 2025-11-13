@@ -135,7 +135,7 @@ namespace Avalia.Urdal.API.Services.Ticketing
                     ticketHistoryInfo.UserId = _userId;
                     ticketHistoryInfo.UserName = _userName;
                     ticketHistoryInfo.Date = DateTime.Now;
-                    ticketHistoryInfo.OldPriorityId = oldTicket.Priority;
+                    ticketHistoryInfo.OldPriorityId = oldTicket.Priority ?? 0;
                     ticketHistoryInfo.PriorityId = newTicket?.Priority ?? 0;
                     histories.Add(ticketHistoryInfo);
                     ticketHistory.Histories = JsonConvert.SerializeObject(histories);
