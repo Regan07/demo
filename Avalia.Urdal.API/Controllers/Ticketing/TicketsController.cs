@@ -208,7 +208,7 @@ namespace Avalia.Urdal.API.Controllers.Ticketing
             parameters.Add("@limit", length);
 
             var statusIds = string.Empty;
-            if (paginationRequest.status != null && paginationRequest.status.Count > 0)
+            if (paginationRequest.status != null && paginationRequest.status.Any())
             {
                 statusIds = JsonConvert.SerializeObject(paginationRequest.status);
             }
@@ -216,11 +216,11 @@ namespace Avalia.Urdal.API.Controllers.Ticketing
 
             parameters.Add("@sortBy", paginationRequest.sortBy);
             parameters.Add("@sortOrder", sortOrder);
-            parameters.Add("@mailboxId", paginationRequest.mailbox);
-            parameters.Add("@assignedTo", paginationRequest.assignedto);
-            parameters.Add("@priority", paginationRequest.priority);
-            parameters.Add("@categoryId", paginationRequest.category);
-            parameters.Add("@unread", paginationRequest.unread);
+            parameters.Add("@mailboxId", paginationRequest.mailbox ?? 0);
+            parameters.Add("@assignedTo", paginationRequest.assignedto ?? 0);
+            parameters.Add("@priority", paginationRequest.priority ?? 0);
+            parameters.Add("@categoryId", paginationRequest.category ?? 0);
+            parameters.Add("@unread", paginationRequest.unread == true ? 1 : 0);
             parameters.Add("@type", paginationRequest.type);
             var customerIds = string.Empty;
             if (paginationRequest.customerids != null && paginationRequest.customerids.Count > 0)
@@ -920,31 +920,59 @@ namespace Avalia.Urdal.API.Controllers.Ticketing
         [Route("bulk_update")]
         public async Task<ActionResult<List<Ticket>>> BulkStatusUpdate(BulkTicketUpdate bulkTicketUpdate)
         {
-            var modifiedByVariable = nameof(Ticket.ModifiedBy);
             var userId = _authServices.GetUserId();
+            var updatedTickets = new List<Ticket>();
 
-            if (!bulkTicketUpdate.Parameters.ContainsKey(modifiedByVariable))
+            // Ensure Ids are integers and fetch all tickets once
+            var ticketIds = bulkTicketUpdate.Ids.Select(id => Convert.ToInt32(id)).ToList();
+            var tickets = await _ticketsManipulations.GetMultiple(x => ticketIds.Contains(x.Id));
+
+            // Process each ticket
+            foreach (var ticket in tickets)
             {
-                bulkTicketUpdate.Parameters.Add(modifiedByVariable, userId);
-            }
-            else
-            {
-                bulkTicketUpdate.Parameters[modifiedByVariable] = userId;
+                // Clone original ticket for history tracking
+                var originalTicket = CommonHelper.Clone(ticket);
+
+                // Apply updates for allowed properties only
+                foreach (var param in bulkTicketUpdate.Parameters)
+                {
+                    var propertyName = param.Key.ToLower();
+                    
+                    if (propertyName == nameof(Ticket.AssignedTo).ToLower())
+                    {
+                        ticket.AssignedTo = param.Value != null ? TryParseInt(param.Value) : (int?)null;
+                    }
+                    else if (propertyName == nameof(Ticket.Status).ToLower())
+                    {
+                        ticket.Status = param.Value != null ? TryParseInt(param.Value) : (int?)null;
+                    }
+                    else if (propertyName == nameof(Ticket.Priority).ToLower())
+                    {
+                        ticket.Priority = param.Value != null ? TryParseInt(param.Value) : (int?)null;
+                    }
+                    else if (propertyName == nameof(Ticket.Customer_Id).ToLower())
+                    {
+                        ticket.Customer_Id = param.Value != null ? TryParseInt(param.Value) : (int?)null;
+                    }
+                    else if (propertyName == nameof(Ticket.Category_Id).ToLower())
+                    {
+                        ticket.Category_Id = param.Value != null ? TryParseInt(param.Value) : (int?)null;
+                    }
+                }
+
+                // Set audit fields
+                ticket.ModifiedBy = userId;
+                ticket.Modified_At = DateTime.Now;
+
+                // Update ticket
+                var updatedTicket = await _ticketsManipulations.Update(ticket);
+                updatedTickets.Add(updatedTicket);
+
+                // Save timeline for this ticket
+                await _ticketHistoryService.SaveTimelinesForTickets(originalTicket, updatedTicket);
             }
 
-            // Fetch original tickets before update
-            var originalTickets = (await _ticketsManipulations.GetMultiple(x => bulkTicketUpdate.Ids.Contains(x.Id))).ToList();
-
-            // Perform update operation
-            var ticketObjs = (await _ticketsManipulations.GetMultiple(x => bulkTicketUpdate.Ids.Contains(x.Id))).ToList();
-            var updatedTickets = await _ticketsManipulations.UpdateMultiple(ticketObjs, bulkTicketUpdate.Parameters);
-
-            // Iterate through each original ticket and updated ticket to save the ticket history
-            for (int i = 0; i < originalTickets.Count(); i++)
-            {
-                await _ticketHistoryService.SaveTimelinesForTickets(originalTickets[i], updatedTickets[i]);
-            }
-            return updatedTickets.ToList();
+            return updatedTickets;
         }
 
         [HttpDelete]
@@ -1112,6 +1140,23 @@ namespace Avalia.Urdal.API.Controllers.Ticketing
 
 
         #region PrivateMethods
+
+        private int? TryParseInt(object value)
+        {
+            if (value == null)
+                return null;
+
+            // Handle if it's already an int
+            if (value is int intValue)
+                return intValue;
+
+            // Try to parse string
+            if (int.TryParse(value.ToString(), out int result))
+                return result;
+
+            // Return null if parsing fails
+            return null;
+        }
 
         private async Task<string> SetUserName(int userid)
         {
