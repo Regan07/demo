@@ -3441,7 +3441,7 @@ namespace Avalia.Urdal.API.Services
                             {
                                 // Map Hour properties to existing TimeTrackingEntry
                                 MapHourToTimeTrackingEntry(hour, existingEntry, userObj, userDepartmentCode, poProjectObj, workTypeObj, hourCostMatrices);
-
+                                _logger.LogInfo($"Updating existing TimeTrackingEntry for hour {hour.Id}: {JsonConvert.SerializeObject(existingEntry)}");
                                 var savedEntry = api.TimeTracking.TimeTrackingEntry.Save(existingEntry);
 
                                 // Update the reference timestamp
@@ -3651,6 +3651,8 @@ namespace Avalia.Urdal.API.Services
         {
             // Required fields
             timeTrackingEntry.EmployeeCode = CommonHelper.ParseStringToLong(userObj.Employee_Number);
+
+            timeTrackingEntry.Hours = null; // Deprecated field in PowerOffice API, So always set to null, as it is creating issue during update
 
             if (hour.Start_Date != null)
             {
