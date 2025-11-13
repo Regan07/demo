@@ -1846,7 +1846,7 @@ INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES 
 GO
 INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'products', N'by_import', N'Import', N'Import')
 GO
-INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'products', N'priceHistory', N'Price history', N'Prishistorie')
+INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'products', N'priceHistory', N'Price history', N'Prishistorikk')
 GO
 INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'products', N'wayOfUpdate', N'Way of update', N'Måte å oppdatere på')
 GO
