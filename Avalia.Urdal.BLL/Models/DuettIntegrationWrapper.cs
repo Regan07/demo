@@ -99,7 +99,7 @@ namespace Avalia.Urdal.BLL.Models
     {
         public string bankAccountNumber { get; set; } // Need to confirm
         public string currencyCode { get; set; }
-        public int payDays { get; set; }
+        public int? payDays { get; set; }
     }
 
     public class DuettCustomerPaymentInfo
