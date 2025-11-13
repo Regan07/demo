@@ -898,10 +898,19 @@ namespace Avalia.Urdal.API.Controllers
            bool showfavorite = false,
            bool doNameOnlySearch = false)
         {
+            // Check if ProductShortName search is enabled
+            bool includeShortName = false;
+            var enableProductShortNameSearch = await _systemConfigV2Repository.GetSingle(x => x.KeyName == SystemConfigurationV2_Constants.ENABLE_PRODUCT_SHORTNAME_SEARCH);
+            if (enableProductShortNameSearch != null && !string.IsNullOrEmpty(enableProductShortNameSearch.Value) && enableProductShortNameSearch.Value == "true")
+            {
+                includeShortName = true;
+            }
+
             DynamicParameters parameters = new DynamicParameters();
             parameters.Add("@supplierId", supplierId);
             parameters.Add("@term", term ?? string.Empty);
             parameters.Add("@productId", product_id);
+            parameters.Add("@includeShortName", includeShortName);
 
             if (orderid > 0)
             {

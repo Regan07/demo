@@ -4,7 +4,8 @@
 	@orderId INT = NULL,
     @offerId INT = NULL,
 	@term varchar(255) = '',
-	@productId int
+	@productId int,
+	@includeShortName BIT = 0
 AS
 BEGIN
 	-- SET NOCOUNT ON added to prevent extra result sets from
@@ -64,6 +65,7 @@ BEGIN
 		SELECT Product.Id,
 		Product.Number,
 		Product.Name,
+		Product.ShortName,
 		UnitId,
 		P_Unit.Name AS UnitName,
 		Product.IsActive,
@@ -120,6 +122,7 @@ BEGIN
 		Records.Number LIKE '%'+@term+'%'
 		OR CONCAT(Records.Number, ' ', Records.Name) LIKE '%'+@term+'%'
 		OR Records.Name LIKE '%'+@term+'%'
+		OR (@includeShortName = 1 AND Records.ShortName LIKE '%'+@term+'%')
 		OR ProductSupplier.ArticleNumber LIKE '%'+@term+'%'
 		OR ProductSupplier.ArticleName LIKE '%'+@term+'%'
 		OR ProductSupplier.AlternativeProductNumber_1 LIKE '%'+@term+'%'
