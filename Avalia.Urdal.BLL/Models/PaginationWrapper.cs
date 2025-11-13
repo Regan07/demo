@@ -96,6 +96,7 @@ namespace Avalia.Urdal.BLL.Models
         public bool? UserCanSeeOthersOrder { get; set; }
         public int? UserId { get; set; }
         public List<string> CitiesFilter { get; set; }
+        public bool? EnoughStockForPacking { get; set; }
         public virtual bool? CustomerWantServiceContract { get; set; }
         // public bool OnlyMyOrders { get; set; }
         // public bool OnlyUnAssignedOrders { get; set; }
@@ -257,6 +258,7 @@ namespace Avalia.Urdal.BLL.Models
         public int? LeadId { get; set; }
         public int TypeId { get; set; }
         public int? ServiceContractId { get; set; }
+        public bool? ShowOnlyHavingOrder { get; set; }
         public DateTime? CreatedOnFrom { get; set; }
         public DateTime? CreatedOnTill { get; set; }
         public List<int> Status { get; set; }
@@ -415,6 +417,8 @@ namespace Avalia.Urdal.BLL.Models
         public List<string> status { get; set; }
         public List<int> products { get; set; }
         public List<int> ids { get; set; }
+        // New: filter by WarehouseOrderType IDs (matches stored proc @type JSON int array)
+        public List<int> typeIds { get; set; }
     }
 
     public class CCSheetPaginationRequest : PaginationRequest
@@ -517,12 +521,26 @@ namespace Avalia.Urdal.BLL.Models
 
         public DateTime? NextInspectionDate_From { get; set; }
         public DateTime? NextInspectionDate_Till { get; set; }
+
+        public DateTime? OrderDate_From { get; set; }
+        public DateTime? OrderDate_Till { get; set; }
+
         public int? TypeId { get; set; }
+        public int? HavingOrderFilter { get; set; }
 
     }
 
     public class BookingPaginationRequest : PaginationRequest
     {
         public int? CustomersAcceptedCount { get; set; }
+    }
+
+    public class SupplierInvoicePaginationRequest : PaginationRequest
+    {
+        public List<int> OrderIds { get; set; }
+        public List<int> ProjectIds { get; set; }
+        public int? IsImported { get; set; }
+        public bool? IsDeleted { get; set; }
+        public int? ClarificationStatus { get; set; }
     }
 }

@@ -6,6 +6,7 @@
         public int RecordId { get; set; }
         public int UserId { get; set; }
         public bool? StoppedBySystem { get; set; }
+        public int? WorkTypeId { get; set; }
     }
 
     public class TimerWithDateTimeNow : DAL.Models.Timer

@@ -59,7 +59,7 @@ namespace Avalia.Urdal.DTO
         public bool? IsInvoiced { get; set; }
         public string RentalPeriod { get; set; }
         public bool SkipHolidays { get; set; }
-        public bool SkipWeekends { get; set; }
+        public int? SkipWeekends { get; set; }
     }
 
     public class OrderEquipmentRentalPaginationRequest : PaginationRequestIntegration

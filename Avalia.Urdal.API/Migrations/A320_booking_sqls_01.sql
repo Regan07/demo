@@ -1,0 +1,1 @@
+﻿INSERT INTO [dbo].[BookingSettings] ([WebpageDescription]) VALUES ('')

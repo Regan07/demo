@@ -85,6 +85,7 @@ namespace Avalia.Urdal.API.Controllers
 
 
                 obj.EmailTemplate = request.EmailTemplate;
+                obj.Subject = request.Subject;
                 obj.SMSTemplate = request.SMSTemplate;
                 obj.Title = request.Title;
                 obj.IsActive = request.IsActive;
@@ -113,12 +114,17 @@ namespace Avalia.Urdal.API.Controllers
                     break;
                 case "Due_Task_Reminder":
                     {
-                        placeholders = new List<string>() { "{Name}", "{Task}", "{DueDate}" };
+                        placeholders = new List<string>() { "{EmployeeName}", "{DueDate}", "{Task_List}", "{standard_footer}" };
                     }
                     break;
                 case "Expertise_Expires_Reminder":
                     {
-                        placeholders = new List<string>() { "{Title}", "{ExpireDate}" };
+                        placeholders = new List<string>() { "{EmployeeName}", "{Expertise_List}", "{standard_footer}" };
+                    }
+                    break;
+                case "Employee_Monthly_Expense_Report_Share":
+                    {
+                        placeholders = new List<string>() { "{EmployeeName}", "{Date}" };
                     }
                     break;
             }

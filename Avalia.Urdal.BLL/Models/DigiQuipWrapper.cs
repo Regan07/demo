@@ -42,7 +42,7 @@ namespace Avalia.Urdal.BLL.Models
     }
 
     [System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
-    public class DigiQuipAssetWithIdentifiers : DigiQuipAsset
+    public class DigiQuipAssetWithIdentifiers : DigiQuipAssetWithAssetType
     {
         public List<DigiQuipIdentifier> identifiers { get; set; }
     }
@@ -92,6 +92,11 @@ namespace Avalia.Urdal.BLL.Models
     public class DigiQuipIdentifierWithExternalContent : DigiQuipIdentifier
     {
         public DigiQuipIdentifierExternalContent external_content { get; set; }
+    }
+
+    public class DigiQuipIdentifierWithExternalContentAndAsset : DigiQuipIdentifierWithExternalContent
+    {
+        public DigiQuipAssetWithAssetType asset { get; set; }
     }
 
     [System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]

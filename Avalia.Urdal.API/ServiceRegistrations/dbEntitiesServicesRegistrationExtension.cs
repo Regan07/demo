@@ -59,7 +59,7 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IDBRepository<ShiftSetting>, DBRepository<ShiftSetting>>();
             services.AddScoped<IPDOData<ShiftSetting>, PDOData<ShiftSetting>>();
-            
+
             services.AddScoped<IDBRepository<AutomatedSmsEntry>, DBRepository<AutomatedSmsEntry>>();
             services.AddScoped<IPDOData<AutomatedSmsEntry>, PDOData<AutomatedSmsEntry>>();
 
@@ -68,6 +68,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IDBRepository<CustomerChecklist>, DBRepository<CustomerChecklist>>();
             services.AddScoped<IPDOData<CustomerChecklist>, PDOData<CustomerChecklist>>();
+
+            services.AddScoped<IDBRepository<ProductHistory>, DBRepository<ProductHistory>>();
+            services.AddScoped<IPDOData<ProductHistory>, PDOData<ProductHistory>>();
 
 
             services.AddScoped<IDBRepository<OpenDocument>, DBRepository<OpenDocument>>();
@@ -102,6 +105,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IDBRepository<BoligmappaConfiguration>, DBRepository<BoligmappaConfiguration>>();
             services.AddScoped<IPDOData<BoligmappaConfiguration>, PDOData<BoligmappaConfiguration>>();
+
+            services.AddScoped<IDBRepository<CustomerBoligmappaProperty>, DBRepository<CustomerBoligmappaProperty>>();
+            services.AddScoped<IPDOData<CustomerBoligmappaProperty>, PDOData<CustomerBoligmappaProperty>>();
 
             services.AddScoped<IDBRepository<VismaBusinessApiConfiguration>, DBRepository<VismaBusinessApiConfiguration>>();
             services.AddScoped<IPDOData<VismaBusinessApiConfiguration>, PDOData<VismaBusinessApiConfiguration>>();
@@ -309,6 +315,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IDBRepository<MonthLock>, DBRepository<MonthLock>>();
             services.AddScoped<IPDOData<MonthLock>, PDOData<MonthLock>>();
+
+            services.AddScoped<IDBRepository<DayLock>, DBRepository<DayLock>>();
+            services.AddScoped<IPDOData<DayLock>, PDOData<DayLock>>();
 
             services.AddScoped<IDBRepository<OrderProduct>, DBRepository<OrderProduct>>();
             services.AddScoped<IPDOData<OrderProduct>, PDOData<OrderProduct>>();
@@ -730,6 +739,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IDBRepository<WarehouseOrderSegment>, DBRepository<WarehouseOrderSegment>>();
             services.AddScoped<IPDOData<WarehouseOrderSegment>, PDOData<WarehouseOrderSegment>>();
 
+            services.AddScoped<IDBRepository<WarehouseOrderType>, DBRepository<WarehouseOrderType>>();
+            services.AddScoped<IPDOData<WarehouseOrderType>, PDOData<WarehouseOrderType>>();
+
             services.AddScoped<IDBRepository<Warehouse>, DBRepository<Warehouse>>();
             services.AddScoped<IPDOData<Warehouse>, PDOData<Warehouse>>();
 
@@ -898,6 +910,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IDBRepository<DAL.Models.OutlookEventReference>, DBRepository<DAL.Models.OutlookEventReference>>();
             services.AddScoped<IPDOData<DAL.Models.OutlookEventReference>, PDOData<DAL.Models.OutlookEventReference>>();
+
+            services.AddScoped<IDBRepository<OutlookSyncErrorLog>, DBRepository<OutlookSyncErrorLog>>();
+            services.AddScoped<IPDOData<OutlookSyncErrorLog>, PDOData<OutlookSyncErrorLog>>();
 
             services.AddScoped<IDBRepository<LeadHistory>, DBRepository<LeadHistory>>();
             services.AddScoped<IPDOData<LeadHistory>, PDOData<LeadHistory>>();
@@ -1237,6 +1252,8 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IDBRepository<ModuleFoldersForDMS>, DBRepository<ModuleFoldersForDMS>>();
             services.AddScoped<IPDOData<ModuleFoldersForDMS>, PDOData<ModuleFoldersForDMS>>();
+
+            services.AddScoped<IDBRepository<RentalInvoiceIssue>, DBRepository<RentalInvoiceIssue>>();
             services.AddScoped<IDBRepository<ProductFavorite>, DBRepository<ProductFavorite>>();
 
             services.AddScoped<IDBRepository<ClickSendOwnNumber>, DBRepository<ClickSendOwnNumber>>();
@@ -1247,6 +1264,18 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IDBRepository<Timer>, DBRepository<Timer>>();
             services.AddScoped<IPDOData<Timer>, PDOData<Timer>>();
+
+            services.AddScoped<IDBRepository<BookingSetting>, DBRepository<BookingSetting>>();
+            services.AddScoped<IPDOData<BookingSetting>, PDOData<BookingSetting>>();
+
+            services.AddScoped<IDBRepository<CalendarSettings>, DBRepository<CalendarSettings>>();
+            services.AddScoped<IPDOData<CalendarSettings>, PDOData<CalendarSettings>>();
+
+            services.AddScoped<IDBRepository<HourIntegrationReference>, DBRepository<HourIntegrationReference>>();
+
+            services.AddScoped<IDBRepository<OrderOverviewIntegrationReference>, DBRepository<OrderOverviewIntegrationReference>>();
+
+            services.AddScoped<IDBRepository<GoogleConfiguration>, DBRepository<GoogleConfiguration>>();
         }
     }
 }

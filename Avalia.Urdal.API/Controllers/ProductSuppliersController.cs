@@ -137,6 +137,33 @@ namespace Avalia.Urdal.API.Controllers
             return result;
         }
 
+        [HttpGet]
+        [Route("get_main_supplier_currency/{product_id}")]
+        public async Task<ActionResult<ProductPricingCurrencyViewModel>> GetMainSupplierCurrency(int product_id,
+            [FromServices] IDBRepository<CurrencyList> currencyListRepository,
+            [FromServices] IDBRepository<SystemConfiguration> systemConfigurationRepository)
+        {
+            ProductPricingCurrencyViewModel result = new ProductPricingCurrencyViewModel();
+            var defaultCurrency = await systemConfigurationRepository.GetSingle(x => x.DefaultCurrency != null && x.DefaultCurrency != "");
+            if (defaultCurrency != null) {
+                var currencyObj = await currencyListRepository.GetSingle(x => x.Name == defaultCurrency.DefaultCurrency);
+                if (currencyObj != null)
+                {
+                    result.DefaultCurrencyId = currencyObj.Id;
+                }
+                var supplier = await _dBRepository.GetSingle(x => x.ProductId != null && x.ProductId == product_id && x.IsMain);
+                if (supplier != null)
+                {
+                    result.MainSupplierRealCost = supplier.RealCost ?? 0;
+                    if (supplier.CurrencyId != null)
+                    {
+                        result.MainSupplierCurrencyId = supplier.CurrencyId ?? 0;
+                    }
+                }
+            }
+            return result;
+        }
+
         [HttpPost]
         public async Task<ActionResult<ProductSupplier>> Post(ProductSupplier obj)
         {

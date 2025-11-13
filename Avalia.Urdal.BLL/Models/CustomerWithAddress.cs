@@ -38,6 +38,13 @@ namespace Avalia.Urdal.BLL.Models
         public string PhoneNumber { get; set; }
     }
 
+    public class GlobalNameAndEmailModel
+    {
+        public string Name { get; set; }
+        public string Email { get; set; }
+        public bool? IsMain { get; set; }
+    }
+
     public class CustomerPhoneNumber : GlobalPhoneNumberModel
     {
         public string Name { get; set; }
@@ -94,6 +101,26 @@ namespace Avalia.Urdal.BLL.Models
 
         // List of related DB audit logs for grouped changes
         public List<DBAuditLog> DBAuditLogs { get; set; }
+    }
+
+    public class ProductHistoryResponse
+    {
+        public string RecordType { get; set; }
+        public string CreatedByName { get; set; }
+        public DateTime? CreatedOn { get; set; }
+        public string WayOfUpdate { get; set; }
+
+        // DetailHistory
+        public virtual string DetailHistory_Comments { get; set; }
+        public virtual string DetailHistory_Type { get; set; }
+
+        // ProductPriceHistory
+        public virtual DateTime? PriceHistory_PriceValidFrom { get; set; }
+        public virtual decimal? PriceHistory_RealCostNOK { get; set; }
+        public virtual decimal? PriceHistory_SalePrice { get; set; }
+        public virtual decimal? PriceHistory_SupplierPrice { get; set; }
+        public virtual int PriceHistory_SupplierId { get; set; }
+        public string PriceHistory_SupplierName { get; set; }
     }
 
     public class AddHistoryForCustomer

@@ -39,48 +39,6 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             _loggerManager = loggerManager;
         }
         
-        [AutomaticRetry(Attempts = 0)]
-        public async Task RenewAllTenantTokensUsingHangfire()
-        {
-            try
-            {
-                IAdminDBRepository<Tenant> adminDBRepository = new AdminDBRepository<Tenant>(_configuration);
-                var allTenants = await adminDBRepository.GetAll();
-
-                if (allTenants.Any())
-                {
-                    foreach (var tenant in allTenants)
-                    {
-                        try
-                        {
-                            IDBRepository<BoligmappaConfiguration> boligmappaConfigRepo = new DBRepository<BoligmappaConfiguration>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-
-                            var model = await boligmappaConfigRepo.GetSingle(x => x.Id != 0);
-
-                            if (model != null)
-                            {
-                                var tokenResponse = await GetAccessTokenFromRefreshToken(model);
-
-                                model = MapTokenToConfigurationModel(tokenResponse, model);
-
-                                model = await boligmappaConfigRepo.Update(model);
-                            }
-
-                        } 
-                        catch (Exception ex)
-                        {
-                            _loggerManager.LogError($"Boligmappa token renewl failed for the tenant {tenant.Name} -> Error: {ex.Message}, {ex.ToString()}");
-                        }
-                    }
-                }
-            } 
-            catch (Exception ex)
-            {
-                _loggerManager.LogError($"BoligmappaTokenRenewalHangfireServices: RenewAllTenantTokensUsingHangfire() -> Error: {ex.Message}, {ex.ToString()}");
-            }
-
-        }
-
         public BoligmappaConfiguration MapTokenToConfigurationModel(BoligmappaAuthTokenResponse tokenResponse, BoligmappaConfiguration model)
         {
             if (tokenResponse != null && !string.IsNullOrEmpty(tokenResponse.access_token))
@@ -137,6 +95,38 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             }
 
             
+        }
+
+
+        public async Task<BoligmappaAuthTokenResponse> GetNewTokenUsingCredentials(BoligmappaConfiguration boligmappaConfiguration)
+        {
+            var client = new HttpClient();
+            var requestUri = new Uri($"{_boligmappaAPIConfiguration.AuthUrl}token");
+
+            var urlencoded = new Dictionary<string, string>();
+            urlencoded.Add("client_id", _boligmappaAPIConfiguration.ClientId);
+            urlencoded.Add("client_secret", _boligmappaAPIConfiguration.ClientSecret);
+            urlencoded.Add("grant_type", "password");
+            urlencoded.Add("username", boligmappaConfiguration.Username);
+            urlencoded.Add("password", boligmappaConfiguration.Password);
+
+            var content = new FormUrlEncodedContent(urlencoded);
+            content.Headers.ContentType = new MediaTypeHeaderValue("application/x-www-form-urlencoded");
+
+            var response = await client.PostAsync(requestUri, content);
+            var result = await response.Content.ReadAsStringAsync();
+            var tokenObj = JsonConvert.DeserializeObject<BoligmappaAuthTokenResponse>(result);
+
+            if (response.IsSuccessStatusCode)
+            {
+                var tokenResponse = JsonConvert.DeserializeObject<BoligmappaAuthTokenResponse>(result);
+
+                return tokenResponse;
+            }
+            else
+            {
+                return null;
+            }
         }
 
         public async Task<BoligmappaAuthTokenResponse> GetAccessTokenFromRefreshToken(BoligmappaConfiguration boligmappaConfiguration)

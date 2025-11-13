@@ -48,6 +48,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBBackgroundActionsManager _backgroundActionsManager;
         private readonly ILoggerManager _loggerManager;
         private readonly IBookingHangfireServices _bookingHangfireService;
+        private readonly IDBRepository<SystemConfiguration> _systemConfigRepository;
         private readonly ISmtpConfiguration _smtpConfiguration;
 
         public BookingServices(
@@ -72,6 +73,7 @@ namespace Avalia.Urdal.API.Services
             IDBBackgroundActionsManager backgroundActionsManager,
             ILoggerManager loggerManager,
             IBookingHangfireServices bookingHangfireService,
+            IDBRepository<SystemConfiguration> systemConfigRepository,
             ISmtpConfiguration smtpConfiguration
         )
         {
@@ -96,6 +98,7 @@ namespace Avalia.Urdal.API.Services
             _backgroundActionsManager = backgroundActionsManager;
             _loggerManager = loggerManager;
             _bookingHangfireService = bookingHangfireService;
+            _systemConfigRepository = systemConfigRepository;
             _smtpConfiguration = smtpConfiguration;
         }
 
@@ -456,7 +459,7 @@ namespace Avalia.Urdal.API.Services
             var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
             List<string> emails = new List<string>();
             emails.Add(notificationView.CustomerEmail);
-            await _mailServices.SendMail(_smtpConfiguration, _smtpConfiguration.From, emails, null, null, notificationView.Subject, notificationView.Body, null);
+            await _mailServices.SendMail(_smtpConfiguration, _smtpConfiguration.From, emails, null, null, notificationView.Subject, notificationView.Body, null, false, (int)ModuleIdConstants.BOOKING, notificationView.CustomerBookingId);
         }
 
         public async Task<BookingNotificationView> SmsForBooking(Booking booking, CustomerBooking customerBooking, Customer customer, string action, int templateId)
@@ -1195,7 +1198,8 @@ namespace Avalia.Urdal.API.Services
         private async Task<int> getOrderNumber(IDBRepository<Order> orderRepository)
         {
             var allRecords = await orderRepository.GetAllWithProjection<DTO_OrderSimplifiedModel>();
-            return OrderHelper.GetNextOrderNumber(allRecords, _authServices.GetDomain());
+            var systemConfig = (await _systemConfigRepository.GetAll()).FirstOrDefault();
+            return OrderHelper.GetNextOrderNumber(allRecords, _authServices.GetDomain(), systemConfig);
         }
 
         private async Task<List<BookingEquipmentModel>> GetEquipmentsByCustomerAddress(string zipStart, string zipEnd, List<int> excludeEquipmentIds = null, int equipmentId = 0)

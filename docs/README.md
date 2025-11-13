@@ -336,6 +336,11 @@ The project uses DbUp for database migrations with a structured approach:
 2. Use descriptive names for database changes
 3. Migration files are executed in alphabetical order
 4. DbUp tracks executed migrations to prevent re-execution
+5. **IMPORTANT**: After creating migrations, update entity models in `DBModelGeneratorConfig.cs`:
+   - Add new columns to existing entity classes
+   - Add new entity classes for new tables
+   - Remove fields/classes for dropped tables/columns
+   - Follow existing patterns (nullable types, JsonConverter attributes, etc.)
 
 📚 **See [Database Migrations Guide](database-migrations.md) for detailed migration patterns and best practices.**
 

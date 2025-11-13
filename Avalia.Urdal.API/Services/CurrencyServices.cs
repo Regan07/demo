@@ -64,7 +64,7 @@ namespace Avalia.Urdal.API.Services
             var currency = await _currencyListRepository.GetSingle(x => x.Name == currencyCode);
             if (currency != null)
             {
-                var currencyObjs = await _currencyRepository.GetMultiple(x => x.Id == currency.Id);
+                var currencyObjs = await _currencyRepository.GetMultiple(x => x.CurrencyId == currency.Id);
                 if (currencyObjs != null && currencyObjs.Any())
                 {
                     var currencyList = currencyObjs.OrderByDescending(x => x.ValidFrom).ToList();
