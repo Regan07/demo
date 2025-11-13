@@ -1534,7 +1534,7 @@ namespace Avalia.Urdal.API.Services
 
             // Get all customer orders excluding closed ones - matching stored procedure logic
             // Using DTO_OrderSimplifiedModelWithProjectIdAndStatus to get Status property
-            var getAllOrders = await _customerOrderManipulations.GetMultipleWithProjection<DTO_OrderSimplifiedModelWithProjectIdAndStatus>(x => !closedStatusIdsList.Contains(x.Status ?? 0));
+            var getAllOrders = await _customerOrderManipulations.GetMultipleWithProjection<DTO_OrderSimplifiedModelWithParticipantsAndSharePointIdAndTypeIdAndStartDate>(x => !closedStatusIdsList.Contains(x.Status ?? 0));
             
             var getAllWarehouseOrders = await _orderManipulations.GetAllWithProjection<DTO_WarehouseOrderSimplifiedModelWithMinimalRequiredFields>();
             var getAllCustomers = await _customerManipulations.GetAllWithProjection<DTO_CustomerSimplifiedModel>();
@@ -1584,8 +1584,8 @@ namespace Avalia.Urdal.API.Services
                                 openOrder.Qty = qty;
                                 // Note: DTO_OrderSimplifiedModelWithProjectIdAndStatus doesn't have StartDate/EndDate
                                 // If needed, we should fetch those separately or use a different DTO
-                                openOrder.OrderDate = null; // Not available in this DTO
-                                openOrder.EstimateDeliveryDate = null; // Not available in this DTO
+                                openOrder.OrderDate = orderObj.StartDate;
+                                openOrder.EstimateDeliveryDate = orderObj.EndDate;
                                 openOrder.ProductCostPrice = productObj.CostPrice;
                                 openOrder.ProductSalesPrice = productObj.SalesPrice;
 

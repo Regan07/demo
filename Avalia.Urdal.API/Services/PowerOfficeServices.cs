@@ -860,6 +860,7 @@ namespace Avalia.Urdal.API.Services
                 _customer = new GoApi.Party.Customer();
             }
             _customer.Name = customerFromDb.Name ?? "";
+            _customer.IsActive = customerFromDb.IsActive;
 
             var tenantDomain = _authServices.GetDomain();
             if (tenantDomain == "scanlift" || tenantDomain == "scanliftmaskin_no")
@@ -952,6 +953,7 @@ namespace Avalia.Urdal.API.Services
         {
             Supplier _supplier = supplier != null ? supplier : new Supplier();
             _supplier.Name = (supplierFromDb.Name ?? "");
+            _supplier.IsActive = supplierFromDb.IsActive;
             var contactAddresses = await _customerAddressManipulations.GetMultiple(x => x.Customer_Id == supplierFromDb.Id);
             if (contactAddresses != null && contactAddresses.Count() > 0)
             {
@@ -3805,11 +3807,11 @@ namespace Avalia.Urdal.API.Services
             // Get lookup data similar to PrepareHourReportEXCELFile
             var powerOfficeDepartments = await _powerOfficeDepartmentCodeRepository.GetAll();
             var allUsers = await _usersRepository.GetAllWithProjection<DTO_UserSimplifiedModelWithPowerOfficeDepartment>();
-            var allOrders = await _ordersRepository.GetAllWithProjection<DTO_OrderSimplifiedModel>();
+            var allOrders = await _ordersRepository.GetAllWithProjection<DTO_OrderSimplifiedModelWithPowerOfficeId>();
             var allCustomers = await _customerManipulations.GetAllWithProjection<DTO_CustomerSimplifiedModelWithExternalId>();
             var allWorkTypes = await _workTypeManipulations.GetAll();
             var hourCostMatrices = await _hourCostMatrixRepository.GetAll();
-            var poCustomersQuery = api.Customer.Get();
+            var poProjectQuery = api.Project.Get();
             try
             {
                 foreach (var hour in hours)
@@ -3839,6 +3841,15 @@ namespace Avalia.Urdal.API.Services
 
                         // Get order and customer information
                         var orderObj = allOrders.FirstOrDefault(x => x.Id == hour.Order_Id);
+                        GoApi.Projects.Project poProjectObj = null;
+                        if (orderObj != null && !string.IsNullOrEmpty(orderObj.PowerOfficeId))
+                        {
+                            var poId = CommonHelper.ParseStringToLong(orderObj.PowerOfficeId);
+                            if (poId != 0)
+                            {
+                                poProjectObj = poProjectQuery.FirstOrDefault(x => x.Id == poId);
+                            }
+                        }
                         // GoApi.Party.Customer poCustomerObj = null;
                         // if (orderObj != null && orderObj.CustomerId != null)
                         // {
@@ -3866,8 +3877,8 @@ namespace Avalia.Urdal.API.Services
                             if (existingEntry != null)
                             {
                                 // Map Hour properties to existing TimeTrackingEntry
-                                MapHourToTimeTrackingEntry(hour, existingEntry, userObj, userDepartmentCode, orderObj, workTypeObj, hourCostMatrices);
-
+                                MapHourToTimeTrackingEntry(hour, existingEntry, userObj, userDepartmentCode, poProjectObj, workTypeObj, hourCostMatrices);
+                                _logger.LogInfo($"Updating existing TimeTrackingEntry for hour {hour.Id}: {JsonConvert.SerializeObject(existingEntry)}");
                                 var savedEntry = api.TimeTracking.TimeTrackingEntry.Save(existingEntry);
 
                                 // Update the reference timestamp
@@ -3884,7 +3895,7 @@ namespace Avalia.Urdal.API.Services
                             var newEntry = new TimeTrackingEntry();
 
                             // Map Hour properties to new TimeTrackingEntry
-                            MapHourToTimeTrackingEntry(hour, newEntry, userObj, userDepartmentCode, orderObj, workTypeObj, hourCostMatrices);
+                            MapHourToTimeTrackingEntry(hour, newEntry, userObj, userDepartmentCode, poProjectObj, workTypeObj, hourCostMatrices);
                             _logger.LogInfo($"Creating new TimeTrackingEntry for hour {hour.Id}: {JsonConvert.SerializeObject(newEntry)}");
                             var savedEntry = api.TimeTracking.TimeTrackingEntry.Save(newEntry);
 
@@ -4073,10 +4084,12 @@ namespace Avalia.Urdal.API.Services
         /// <param name="workTypeObj">Work type information</param>
         private void MapHourToTimeTrackingEntry(Hour hour, TimeTrackingEntry timeTrackingEntry,
             DTO_UserSimplifiedModelWithPowerOfficeDepartment userObj, string departmentCode,
-            DTO_OrderSimplifiedModel orderObj, WorkType workTypeObj, IEnumerable<HourCostMatrix> hourCostMatrices)
+            GoApi.Projects.Project poProjectObj, WorkType workTypeObj, IEnumerable<HourCostMatrix> hourCostMatrices)
         {
             // Required fields
             timeTrackingEntry.EmployeeCode = CommonHelper.ParseStringToLong(userObj.Employee_Number);
+
+            timeTrackingEntry.Hours = null; // Deprecated field in PowerOffice API, So always set to null, as it is creating issue during update
 
             if (hour.Start_Date != null)
             {
@@ -4107,9 +4120,9 @@ namespace Avalia.Urdal.API.Services
           //  }
 
             // Project Code - Order number (similar to PrepareHourReportEXCELFile approach)
-            if (orderObj != null && orderObj.Number.HasValue)
+            if (poProjectObj != null)
             {
-                timeTrackingEntry.ProjectCode = orderObj.Number.Value.ToString();
+                timeTrackingEntry.ProjectCode = poProjectObj.Code;
             }
 
             // Time tracking fields
