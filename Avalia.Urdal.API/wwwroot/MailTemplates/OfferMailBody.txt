@@ -223,40 +223,18 @@
         <td></td>
         <td class="container">
           <div class="content">
-            <table role="presentation" class="main">
-              <tr>
-                <td class="wrapper">
-                  <table role="presentation">
-                    <tr>
-                      <td style="text-align: center;">
-                        <img src="{system_logo}" alt="" style="background-size: contain; background-repeat: no-repeat;" width="50%" />
-                      </td>
-                    </tr>
+            {system_logo}
+            
+            <hr style="margin: 5px 0;"/>
+            
+            {body_content}
 
-                    <tr>
-                      <td><hr style="margin: 5px 0;" /></td>
-                    </tr>
+            {ApprovalButtons}
 
-                    <tr>
-                      <td>
-                        <div style="white-space: pre-wrap;">
-                          {body_content}
-                        </div>
+            <br />
 
-                        {approval_buttons}
-
-                        <br />
-
-                        <p>Med vennlig hilsen</p>
-                        <p>{system_name}</p>
-                      </td>
-                    </tr>
-
-                  </table>
-                </td>
-              </tr>
-            </table>
-
+            <p>Med vennlig hilsen</p>
+            <p>{system_name}</p>
           </div>
         </td>
         <td></td>
