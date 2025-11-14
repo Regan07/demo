@@ -503,7 +503,8 @@ namespace Avalia.Urdal.API.Services
             string approvalButtonsHtml = string.Empty;
             if (forApproval) approvalButtonsHtml = await BuildApprovalButtons(orderOrOfferId, fromOrder);
 
-            templateContent = templateContent.Replace("{ApprovalButtons}", approvalButtonsHtml);
+            templateContent = templateContent.Replace("{ApprovalButtons}", approvalButtonsHtml)
+                                            .Replace("{SystemLogo}", systemLogTagContent);
 
             //
             var commonSetting = await _commonSettingRepository.GetSingle(x => x.Id != 0);
@@ -523,7 +524,7 @@ namespace Avalia.Urdal.API.Services
             bodyContent = bodyContent
                                         // .Replace("{{customer_name}}", customerName) // the placeholder not used
                                         .Replace("{body_content}", templateContent)
-                                        .Replace("{system_logo}", systemLogTagContent)
+                                        .Replace("{SystemLogo}", systemLogTagContent)
                                         // Logo
                                         .Replace("{system_name}", partyName) // Greetings
                                         .Replace("{ApprovalButtons}", approvalButtonsHtml)

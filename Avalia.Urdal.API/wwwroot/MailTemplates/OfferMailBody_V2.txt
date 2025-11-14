@@ -274,17 +274,7 @@
         <td>&nbsp;</td>
         <td class="container">
           <div class="content">
-            {system_logo}
-            
-            <hr style="margin: 5px 0;"/>
-            
             {body_content}
-
-            {ApprovalButtons}
-            
-            <br />
-
-            {standard_footer}
           </div>
         </td>
         <td>&nbsp;</td>

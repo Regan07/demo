@@ -35,5 +35,6 @@
 {"title":"Notification url","name":"NotificationUrl", "group": "common"},
 {"title":"Created by name","name":"CreatedByName", "group": "common"},
 
-{ "title": "Approval buttons", "name": "ApprovalButtons", "group": "OfferMail" }
+{ "title": "Approval buttons", "name": "ApprovalButtons", "group": "OfferMail" },
+{ "title": "System logo", "name": "SystemLogo", "group": "OfferMail" }
 ]

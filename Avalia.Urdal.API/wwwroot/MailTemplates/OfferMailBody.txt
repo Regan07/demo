@@ -223,18 +223,7 @@
         <td></td>
         <td class="container">
           <div class="content">
-            {system_logo}
-            
-            <hr style="margin: 5px 0;"/>
-            
             {body_content}
-
-            {ApprovalButtons}
-
-            <br />
-
-            <p>Med vennlig hilsen</p>
-            <p>{system_name}</p>
           </div>
         </td>
         <td></td>

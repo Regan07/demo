@@ -116,7 +116,7 @@ namespace Avalia.Urdal.API.Services
                         break;
                 }
 
-                var runTimePlaceHolders = new List<string>() { "{ApprovalButtons}" };
+                var runTimePlaceHolders = new List<string>() { "{ApprovalButtons}", "{SystemLogo}" };
 
                 foreach (var moduleField in moduleFields)
                 {
