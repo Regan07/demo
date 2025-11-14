@@ -513,9 +513,7 @@ namespace Avalia.Urdal.API.Services
             bodyContent = bodyContent.Replace("{{system_name}}", commonSetting.PartyName);
 
             // Build and replace approval buttons
-            string approvalButtonsHtml = forApproval
-                ? BuildApprovalButtons(linkAsBase64Str, fromOrder)
-                : string.Empty;
+            string approvalButtonsHtml = forApproval ? BuildApprovalButtons(linkAsBase64Str, fromOrder) : string.Empty;
 
             bodyContent = bodyContent.Replace("{{approval_buttons}}", approvalButtonsHtml);
 
@@ -532,10 +530,10 @@ namespace Avalia.Urdal.API.Services
 
         private string BuildApprovalButtons(string linkAsBase64Str, bool fromOrder)
         {
-            string webUrl = _configuration["WebUrl"];
-
-            var statusActionLink = webUrl + "offermail_status?state={0}&" + $"token={linkAsBase64Str}";
-            if (fromOrder) statusActionLink += "&type=order";
+            var statusActionLink = $"{_configuration["WebUrl"]}offermail_status?state={0}&token={linkAsBase64Str}";
+            if (fromOrder) {
+                statusActionLink += "&type=order";
+            }
 
             string acceptLink = String.Format(statusActionLink, "accepted");
             string declineLink = String.Format(statusActionLink, "declined");
