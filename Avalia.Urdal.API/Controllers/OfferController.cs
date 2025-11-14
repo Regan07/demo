@@ -1097,7 +1097,7 @@ namespace Avalia.Urdal.API.Controllers
                 offerOpenApiLink.OfferId = obj.Id;
                 offerOpenApiLink.SentAt = DateTime.Now;
 
-                var bodyContent = await offerServices.GetOfferMailBody(obj.Number ?? 0, obj.Customer_Id ?? 0, offerOpenApiLink, model.ForApproval, false);
+                var bodyContent = await offerServices.GetOfferMailBody(offerOpenApiLink, model.ForApproval, false);
                 bodyContent = bodyContent.Replace("{body_content}", model.Body);
                 
                 var commonSetting = await _commonSettingRepository.GetSingle(x => x.Id != 0);

@@ -2869,7 +2869,7 @@ namespace Avalia.Urdal.API.Controllers
                     commonSetting = new CommonSetting();
                 }
 
-                var bodyContent = await offerServices.GetOfferMailBody(obj.Number ?? 0, obj.CustomerId, offerOpenApiLink, model.ForApproval, true);
+                var bodyContent = await offerServices.GetOfferMailBody(offerOpenApiLink, model.ForApproval, true);
                 bodyContent = bodyContent.Replace("{body_content}", model.Body);
 
                 string subject = $"Vedlagt tilbud fra  {commonSetting.PartyName}";

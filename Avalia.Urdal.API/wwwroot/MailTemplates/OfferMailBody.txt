@@ -229,7 +229,7 @@
                   <table role="presentation">
                     <tr>
                       <td style="text-align: center;">
-                        <img src="{{system_logo}}" alt="" style="background-size: contain; background-repeat: no-repeat;" width="50%" />
+                        <img src="{system_logo}" alt="" style="background-size: contain; background-repeat: no-repeat;" width="50%" />
                       </td>
                     </tr>
 
@@ -243,12 +243,12 @@
                           {body_content}
                         </div>
 
-                        {{approval_buttons}}
+                        {approval_buttons}
 
                         <br />
 
                         <p>Med vennlig hilsen</p>
-                        <p>{{system_name}}</p>
+                        <p>{system_name}</p>
                       </td>
                     </tr>
 

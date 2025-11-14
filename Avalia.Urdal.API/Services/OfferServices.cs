@@ -466,64 +466,42 @@ namespace Avalia.Urdal.API.Services
             return filePath;
         }
 
-        public async Task<string> GetOfferMailBody (int number, int customerId, OfferOpenApiLink offerOpenApiLink, bool forApproval, bool fromOrder)
+        public async Task<string> GetOfferMailBody (OfferOpenApiLink offerOpenApiLink, bool forApproval, bool fromOrder)
         {
-            var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
-            if (systemConfig == null)
-            {
-                systemConfig = new SystemConfiguration();
-            }
-
-            string linkAsStr = JsonConvert.SerializeObject(offerOpenApiLink);
-            string linkAsBase64Str = CommonHelper.Base64Encode(linkAsStr);
-
-            //generate the pdf
-            string offerNumber = string.Empty;
-            if (number > 0)
-            {
-                offerNumber = number.ToString();
-            }
-
-            var commonSetting = await _commonSettingRepository.GetSingle(x => x.Id != 0);
-            if (commonSetting == null)
-            {
-                commonSetting = new CommonSetting();
-            }
-
-            string customerName = string.Empty;
-            var customerObj = await _customersRepository.GetById(customerId);
-            if (customerObj != null)
-            {
-                customerName = customerObj.Name;
-            }
-
             string templateFileName = "OfferMailBody.txt";
+
+            var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
             if (systemConfig != null && systemConfig.Offer_Acceptance_Template_File_Id == 2)
             {
                 templateFileName = "OfferMailBody_V2.txt";
             }
 
             var mailBodyFilePath = Path.Combine(_hostingEnvironment.WebRootPath, "MailTemplates", templateFileName);
-
-            var bodyContent = System.IO.File.ReadAllText(mailBodyFilePath);
-            bodyContent = bodyContent.Replace("{{customer_name}}", customerName);
-
+            var bodyContent = File.ReadAllText(mailBodyFilePath);
+            
+            // Gettting replacements
             string systemLogo = _configuration["WebAPIUrl"] + systemConfig.Logo;
-            bodyContent = bodyContent.Replace("{{system_logo}}", systemLogo);
-            bodyContent = bodyContent.Replace("{{system_name}}", commonSetting.PartyName);
-
-            // Build and replace approval buttons
+            
+            //
+            string linkAsStr = JsonConvert.SerializeObject(offerOpenApiLink);
+            string linkAsBase64Str = CommonHelper.Base64Encode(linkAsStr);
             string approvalButtonsHtml = forApproval ? BuildApprovalButtons(linkAsBase64Str, fromOrder) : string.Empty;
-
-            bodyContent = bodyContent.Replace("{{approval_buttons}}", approvalButtonsHtml);
-
+            
+            //
+            var commonSetting = await _commonSettingRepository.GetSingle(x => x.Id != 0);
+            var partyName = commonSetting?.PartyName ?? string.Empty;
+            
+            //
             var standardFooterObj = await _defaultMailContentRepository.GetSingle(x => x.Action == "standard_footer");
-            var standardFooter = "";
-            if (standardFooterObj != null)
-            {
-                standardFooter = standardFooterObj.Content;
-            }
-            bodyContent = bodyContent.Replace("{standard_footer}", standardFooter);
+            var standardFooter = standardFooterObj?.Content ?? string.Empty;
+
+            // Replace the placeholders
+            bodyContent = bodyContent
+                                        // .Replace("{{customer_name}}", customerName) // the placeholder not used
+                                        .Replace("{system_logo}", systemLogo) // Logo
+                                        .Replace("{system_name}", commonSetting.PartyName) // Greetings
+                                        .Replace("{approval_buttons}", approvalButtonsHtml)
+                                        .Replace("{standard_footer}", standardFooter);
 
             return bodyContent;
         }
