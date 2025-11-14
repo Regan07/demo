@@ -498,9 +498,9 @@ namespace Avalia.Urdal.API.Services
             // Replace the placeholders
             bodyContent = bodyContent
                                         // .Replace("{{customer_name}}", customerName) // the placeholder not used
-                                        .Replace("{body_content}", bodyContent)
+                                        .Replace("{body_content}", templateContent)
                                         .Replace("{system_logo}", systemLogo) // Logo
-                                        .Replace("{system_name}", commonSetting.PartyName) // Greetings
+                                        .Replace("{system_name}", partyName) // Greetings
                                         .Replace("{approval_buttons}", approvalButtonsHtml)
                                         .Replace("{standard_footer}", standardFooter);
 
