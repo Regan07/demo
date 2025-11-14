@@ -1001,13 +1001,12 @@ namespace Avalia.Urdal.API.Controllers
                         await deleteRespectiveOrderOverviewRecord(newObj);
                     }
                 }
+                //sync to order overview
+                await orderOverviewServices.AdddOrUpdateFromHour(result);
 
                 // sync approved hours, to tripletex!
                 await _syncForIntegrations.SyncTheApprovedHour(approvedHoursToSyncOnTripletex);
                 await _syncForIntegrations.RemoveTheHourEntry(removeHoursFromTripletex);
-
-                //sync to order overview
-                await orderOverviewServices.AdddOrUpdateFromHour(result);
 
                 // sync approved hours in cordel
                 if (enabledIntegrations.Contains(Integrations.CORDEL))
