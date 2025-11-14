@@ -497,7 +497,6 @@ namespace Avalia.Urdal.API.Services
                 customerName = customerObj.Name;
             }
 
-            string webUrl = _configuration["WebUrl"];
             string templateFileName = "OfferMailBody.txt";
             if (systemConfig != null && systemConfig.Offer_Acceptance_Template_File_Id == 2)
             {
@@ -508,26 +507,17 @@ namespace Avalia.Urdal.API.Services
 
             var bodyContent = System.IO.File.ReadAllText(mailBodyFilePath);
             bodyContent = bodyContent.Replace("{{customer_name}}", customerName);
-            
+
             string systemLogo = _configuration["WebAPIUrl"] + systemConfig.Logo;
             bodyContent = bodyContent.Replace("{{system_logo}}", systemLogo);
             bodyContent = bodyContent.Replace("{{system_name}}", commonSetting.PartyName);
 
-            var statusActionLink = webUrl + "offermail_status?state={0}&" + $"token={linkAsBase64Str}";
-            if (fromOrder) statusActionLink += "&type=order";
+            // Build and replace approval buttons
+            string approvalButtonsHtml = forApproval
+                ? BuildApprovalButtons(linkAsBase64Str, fromOrder)
+                : string.Empty;
 
-            bodyContent = bodyContent.Replace("{accept_link}", String.Format(statusActionLink, "accepted"));
-            bodyContent = bodyContent.Replace("{decline_link}", String.Format(statusActionLink, "declined"));
-            bodyContent = bodyContent.Replace("{contact_me_link}", String.Format(statusActionLink, "contact_me"));
-
-            if (forApproval)
-            {
-                bodyContent = bodyContent.Replace("{approval_btn_visibility}", "block");
-            }
-            else
-            {
-                bodyContent = bodyContent.Replace("{approval_btn_visibility}", "none");
-            }
+            bodyContent = bodyContent.Replace("{{approval_buttons}}", approvalButtonsHtml);
 
             var standardFooterObj = await _defaultMailContentRepository.GetSingle(x => x.Action == "standard_footer");
             var standardFooter = "";
@@ -538,6 +528,44 @@ namespace Avalia.Urdal.API.Services
             bodyContent = bodyContent.Replace("{standard_footer}", standardFooter);
 
             return bodyContent;
+        }
+
+        private string BuildApprovalButtons(string linkAsBase64Str, bool fromOrder)
+        {
+            string webUrl = _configuration["WebUrl"];
+
+            var statusActionLink = webUrl + "offermail_status?state={0}&" + $"token={linkAsBase64Str}";
+            if (fromOrder) statusActionLink += "&type=order";
+
+            string acceptLink = String.Format(statusActionLink, "accepted");
+            string declineLink = String.Format(statusActionLink, "declined");
+            string contactMeLink = String.Format(statusActionLink, "contact_me");
+
+            return $@"
+            <table role=""presentation"" border=""0"" cellpadding=""0"" cellspacing=""0"" class=""btn"">
+                <tbody>
+                    <tr>
+                        <td width=""115px"">
+                            <a class=""accept"" href=""{acceptLink}"" target=""_blank"">
+                                <i class=""fa fa-check""></i>
+                                Aksepter
+                            </a> 
+                        </td>
+                        <td width=""140px"">
+                            <a class=""contact_me"" href=""{contactMeLink}"" target=""_blank"">
+                                <i class=""fa fa-weixin""></i>
+                                Kontakt meg
+                            </a> 
+                        </td>
+                        <td> 
+                            <a class=""decline"" href=""{declineLink}"" target=""_blank"">
+                                <i class=""fa fa-close""></i>
+                                Avslå
+                            </a>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>";
         }
 
         public async Task<Order> CreateOrderFromOffer(int offerId, int nextOrderNumber, CopySubModuleRecordsSelect copySubModuleRecordsSelect)
