@@ -1097,16 +1097,12 @@ namespace Avalia.Urdal.API.Controllers
                 offerOpenApiLink.OfferId = obj.Id;
                 offerOpenApiLink.SentAt = DateTime.Now;
 
-                var bodyContent = await offerServices.GetOfferMailBody(offerOpenApiLink, model.ForApproval, false);
-                bodyContent = bodyContent.Replace("{body_content}", model.Body);
+                var bodyContent = await offerServices.GetOfferMailBody(offerOpenApiLink, (model.Body ?? string.Empty), model.ForApproval, false);
                 
                 var commonSetting = await _commonSettingRepository.GetSingle(x => x.Id != 0);
-                if (commonSetting == null)
-                {
-                    commonSetting = new CommonSetting();
-                }
+                var partyName = commonSetting?.PartyName;
 
-                string subject = $"Vedlagt tilbud fra  {commonSetting.PartyName}";
+                string subject = $"Vedlagt tilbud fra  {partyName}";
                 if (!string.IsNullOrEmpty(model.Subject))
                 {
                     subject = model.Subject;

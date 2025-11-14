@@ -466,7 +466,7 @@ namespace Avalia.Urdal.API.Services
             return filePath;
         }
 
-        public async Task<string> GetOfferMailBody (OfferOpenApiLink offerOpenApiLink, bool forApproval, bool fromOrder)
+        public async Task<string> GetOfferMailBody (OfferOpenApiLink offerOpenApiLink, string templateContent, bool forApproval, bool fromOrder)
         {
             string templateFileName = "OfferMailBody.txt";
 
@@ -498,6 +498,7 @@ namespace Avalia.Urdal.API.Services
             // Replace the placeholders
             bodyContent = bodyContent
                                         // .Replace("{{customer_name}}", customerName) // the placeholder not used
+                                        .Replace("{body_content}", bodyContent)
                                         .Replace("{system_logo}", systemLogo) // Logo
                                         .Replace("{system_name}", commonSetting.PartyName) // Greetings
                                         .Replace("{approval_buttons}", approvalButtonsHtml)

@@ -2864,21 +2864,17 @@ namespace Avalia.Urdal.API.Controllers
                 offerOpenApiLink.SentAt = DateTime.Now;
 
                 var commonSetting = await _commonSettingRepository.GetSingle(x => x.Id != 0);
-                if (commonSetting == null)
-                {
-                    commonSetting = new CommonSetting();
-                }
+                var partyName = commonSetting?.PartyName;
 
-                var bodyContent = await offerServices.GetOfferMailBody(offerOpenApiLink, model.ForApproval, true);
-                bodyContent = bodyContent.Replace("{body_content}", model.Body);
+                var bodyContent = await offerServices.GetOfferMailBody(offerOpenApiLink, (model.Body ?? string.Empty), model.ForApproval, true);
 
-                string subject = $"Vedlagt tilbud fra  {commonSetting.PartyName}";
+                string subject = $"Vedlagt tilbud fra  {partyName}";
                 if (!string.IsNullOrEmpty(model.Subject))
                 {
                     subject = model.Subject;
                 }
 
-                bodyContent = bodyContent.Replace("{body_content}", model.Body);
+                // bodyContent = bodyContent.Replace("{body_content}", model.Body);
 
                 var attachments = new List<AttachmentModel>();
                 string pdfPath = await GeneratePdfWithContent(obj, model.HtmlContent);
