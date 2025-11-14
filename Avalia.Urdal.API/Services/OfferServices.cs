@@ -492,13 +492,14 @@ namespace Avalia.Urdal.API.Services
             
             // Gettting replacements
             string systemLogo = _configuration["WebAPIUrl"] + systemConfig.Logo;
-            var systemLogTagContent = @"<div style=""text-align: center;"">
-                                          <img src=""{system_logo}"" 
-                                              style=""background-size: contain; background-repeat: no-repeat;"" width=""50%""/>
-                                        </div>".Replace("{system_logo}", systemLogo);
+            var systemLogTagContent = @$"
+                            <div style=""text-align: center;"">
+                                <img src=""{systemLogo}""
+                                     style=""height: 80px; width: auto; object-fit: contain; background-repeat: no-repeat;""/>
+                            </div>";
             //
 
-            
+
 
             string approvalButtonsHtml = string.Empty;
             if (forApproval) approvalButtonsHtml = await BuildApprovalButtons(orderOrOfferId, fromOrder);
