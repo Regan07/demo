@@ -2558,6 +2558,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? EquipmentIdForPO { get; set; }
         public virtual int? DepartmentIdForPO { get; set; }
 
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? CalculatedDistance { get; set; }
     }
 
     /// <summary>
@@ -2972,6 +2974,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int FacilityAddress { get; set; }
         public virtual int? FacilityBuildingAddress { get; set; }
         public virtual int? SegmentId { get; set; }
+        public virtual int? TypeId { get; set; }
         public virtual int? CurrencyId { get; set; }
         public virtual string SaleOrderIds { get; set; }
         public virtual decimal? CurrencyExchangeRate { get; set; }
@@ -5433,7 +5436,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? UpdatedOn { get; set; }
         public virtual string ErrorMessage { get; set; }
         public virtual bool? StralforsSent { get; set; }
-        public virtual int? StralforsTrackFileId { get; set; }
+        public virtual long? StralforsTrackFileId { get; set; }
         public virtual string StralforsChannelName { get; set; }
         public virtual string StralforsStatus { get; set; }
     }
@@ -6021,6 +6024,20 @@ namespace Avalia.Urdal.DAL.Models
     /// </summary>
     [Table("WarehouseOrderSegment", Schema = "dbo")]
     public partial class WarehouseOrderSegment
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual bool? IsActive { get; set; }
+        public virtual bool? IsDefault { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the WarehouseOrderType table.
+    /// </summary>
+    [Table("WarehouseOrderType", Schema = "dbo")]
+    public partial class WarehouseOrderType
     {
         [Key]
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
@@ -7356,6 +7373,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string ProductVariantName { get; set; }
         public virtual bool? IsForRent { get; set; }
         public virtual bool? AutoAddToSupplierOrder { get; set; }
+        public virtual bool? CalculateDistanceOnOrder { get; set; }
+        public virtual string UseAddress { get; set; }
     }
 
     /// <summary>
@@ -9448,51 +9467,51 @@ namespace Avalia.Urdal.DAL.Models
     /// A class which represents the Ticket table.
     /// </summary>
     [Table("Ticket", Schema = "dbo")]
-    public class Ticket
+    public partial class Ticket
     {
         [Key]
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-        public int Id { get; set; }
-        public int? Number { get; set; }
-        public string MailId { get; set; }
-        public string Subject { get; set; }
-        public string MailBoxEmail { get; set; }
-        public int? MailboxId { get; set; }
-        public int? AssignedTo { get; set; }
-        public int? AssignedTo_Group { get; set; }
-        public int? Customer_Id { get; set; }
-        public int? Status { get; set; }
-        public int Priority { get; set; }
-        public int? Category_Id { get; set; }
-        public string Tags { get; set; }
-        public int? CreatedBy { get; set; }
-        public int? ModifiedBy { get; set; }
-        public bool? HasUnread { get; set; }
-        public bool? LastMailFromCustomer { get; set; }
-        public bool? Is_Task { get; set; }
-        public string BodyPreview { get; set; }
-        public string FromEmail { get; set; }
-        public bool HasAttachments { get; set; }
-        public string MailBody { get; set; }
-        public string OutlookConversationId { get; set; }
-        public string UniqueOutlookConversationId { get; set; }
-        public string ToEmail { get; set; }
-        public DateTime? LastRepliedOn { get; set; }
-        public DateTime? StatusLastChangedAt { get; set; }
-        public DateTime? StatusLastChangedNotifiedAt { get; set; }
-        public bool FromSupportForm { get; set; }
-        public string CustomFieldsData { get; set; }
-        public string LastReceviedMailId { get; set; }
-        public string ModuleRelations { get; set; }
-        public DateTime? Created_At { get; set; }
-        public DateTime? Modified_At { get; set; }
+        public virtual int Id { get; set; }
+        public virtual int? Number { get; set; }
+        public virtual string MailId { get; set; }
+        public virtual string Subject { get; set; }
+        public virtual string MailBoxEmail { get; set; }
+        public virtual int? MailboxId { get; set; }
+        public virtual int? AssignedTo { get; set; }
+        public virtual int? AssignedTo_Group { get; set; }
+        public virtual int? Customer_Id { get; set; }
+        public virtual int? Status { get; set; }
+        public virtual int? Priority { get; set; }
+        public virtual int? Category_Id { get; set; }
+        public virtual string Tags { get; set; }
+        public virtual int? CreatedBy { get; set; }
+        public virtual int? ModifiedBy { get; set; }
+        public virtual bool? HasUnread { get; set; }
+        public virtual bool? LastMailFromCustomer { get; set; }
+        public virtual bool? Is_Task { get; set; }
+        public virtual string BodyPreview { get; set; }
+        public virtual string FromEmail { get; set; }
+        public virtual bool HasAttachments { get; set; }
+        public virtual string MailBody { get; set; }
+        public virtual string OutlookConversationId { get; set; }
+        public virtual string UniqueOutlookConversationId { get; set; }
+        public virtual string ToEmail { get; set; }
+        public virtual DateTime? LastRepliedOn { get; set; }
+        public virtual DateTime? StatusLastChangedAt { get; set; }
+        public virtual DateTime? StatusLastChangedNotifiedAt { get; set; }
+        public virtual bool FromSupportForm { get; set; }
+        public virtual string CustomFieldsData { get; set; }
+        public virtual string LastReceviedMailId { get; set; }
+        public virtual string ModuleRelations { get; set; }
+        public virtual DateTime? Created_At { get; set; }
+        public virtual DateTime? Modified_At { get; set; }
     }
 
     /// <summary>
     /// A class which represents the TicketStatus table.
     /// </summary>
     [Table("TicketStatus", Schema = "dbo")]
-    public class TicketStatus
+    public partial class TicketStatus
     {
         [Key]
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
@@ -9518,7 +9537,7 @@ namespace Avalia.Urdal.DAL.Models
     /// A class which represents the TicketPriority table.
     /// </summary>
     [Table("TicketPriority", Schema = "dbo")]
-    public class TicketPriority
+    public partial class TicketPriority
     {
         [Key]
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
@@ -9536,7 +9555,7 @@ namespace Avalia.Urdal.DAL.Models
     /// A class which represents the TicketCategory table.
     /// </summary>
     [Table("TicketCategory", Schema = "dbo")]
-    public class TicketCategory
+    public partial class TicketCategory
     {
         [Key]
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
@@ -9553,7 +9572,7 @@ namespace Avalia.Urdal.DAL.Models
     /// A class which represents the TicketComment table.
     /// </summary>
     [Table("TicketComment", Schema = "dbo")]
-    public class TicketComment
+    public partial class TicketComment
     {
         [Key]
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
@@ -9570,7 +9589,7 @@ namespace Avalia.Urdal.DAL.Models
     /// A class which represents the TicketNote table.
     /// </summary>
     [Table("TicketNote", Schema = "dbo")]
-    public class TicketNote
+    public partial class TicketNote
     {
         [Key]
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
@@ -10260,5 +10279,17 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Id { get; set; }
         public virtual string MainWorkHourStart { get; set; }
         public virtual string MainWorkHourEnd { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the AvaliaTransparencyConfiguration table.
+    /// </summary>
+    [Table("GoogleConfiguration", Schema = "dbo")]
+    public partial class GoogleConfiguration
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string ApiKey { get; set; }
     }
 }

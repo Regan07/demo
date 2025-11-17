@@ -14,6 +14,11 @@ namespace Avalia.Urdal.DTO.Projections
         public virtual int? Number { get; set; }
     }
 
+    public class DTO_OrderSimplifiedModelWithPowerOfficeId : DTO_OrderSimplifiedModel
+    {
+        public virtual string PowerOfficeId { get; set; }
+    }
+
     public class DTO_OrderSimplifiedModelWithStoreSales : DTO_IdEntity
     {
         public virtual bool? StoreSales { get; set; }

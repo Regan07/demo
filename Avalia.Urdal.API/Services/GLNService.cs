@@ -26,13 +26,14 @@ namespace Avalia.Urdal.API.Services
 
                 int sum = 0;
 
-                // Multiply digits by 3 or 1 alternating from left to right
+                // Multiply digits by 3 or 1 alternating from right to left
                 // Odd positions (1st, 3rd, 5th, etc.) multiply by 3
                 // Even positions (2nd, 4th, 6th, etc.) multiply by 1
-                for (int i = 0; i < gln.Length; i++)
+                for (int i = gln.Length - 1; i >= 0; i--)
                 {
-                    int digit = int.Parse(gln[i].ToString());
-                    int multiplier = (i % 2 == 0) ? 3 : 1;
+                    int digit = gln[i] - '0';
+                    int positionFromRight = gln.Length - i; // 1-based
+                    int multiplier = (positionFromRight % 2 == 0) ? 1 : 3;
                     sum += digit * multiplier;
                 }
 
