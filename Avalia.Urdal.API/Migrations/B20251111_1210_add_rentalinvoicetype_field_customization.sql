@@ -19,7 +19,7 @@ BEGIN
     VALUES (
         'order',
         'rentalinvoicetype',
-        'message.order.rentalinvoicetype',
+        'message.equipment.rentalInvoiceType',
         16,
         1,
         1,
