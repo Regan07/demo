@@ -23,26 +23,83 @@ jobs:
     - name: Deploy to IIS on Avalia .17
       run: |
         $envFile = 'appsettings.NovapDigital.json'
+        $secretFile = 'C:\digitool-secrets\novapdigital-live-env.json'
         $buildPath = '.\Avalia.Urdal.API\bin\Release\net6.0\publish\'
+        $finalAppSettingsPath = "$buildPath\appsettings.json"
+
+        # Load JSON as PSCustomObject to preserve property order
+        $isPwsh7 = $PSVersionTable.PSVersion.Major -ge 7
+        $appsettingsObj = Get-Content "$buildPath\$envFile" -Raw | ConvertFrom-Json
+        if (Test-Path $secretFile) {
+          $secretsObj = Get-Content $secretFile -Raw | ConvertFrom-Json
+        } else {
+          Write-Host "Secret file not found at $secretFile. Proceeding without overlay."
+          $secretsObj = $null
+        }
+
+        # In-place deep merge that preserves original key order (updates existing keys, appends new ones)
+        function Update-JsonObject {
+          param([psobject]$Target, [psobject]$Overlay)
+          if ($null -eq $Overlay) { return }
+          foreach ($p in $Overlay.PSObject.Properties) {
+            $name = $p.Name
+            $ov   = $p.Value
+            $tp   = $Target.PSObject.Properties[$name]
+            if ($tp) {
+              # Recurse if both values are objects (and not arrays)
+              $tpIsObj = ($tp.Value -is [psobject]) -and -not ($tp.Value -is [array])
+              $ovIsObj = ($ov       -is [psobject]) -and -not ($ov       -is [array])
+              if ($tpIsObj -and $ovIsObj) {
+                Update-JsonObject -Target $tp.Value -Overlay $ov
+              } else {
+                $Target.$name = $ov
+              }
+            } else {
+              # New key: add at the end to keep existing order
+              Add-Member -InputObject $Target -NotePropertyName $name -NotePropertyValue $ov
+            }
+          }
+        }
+
+        # Apply secrets overlay
+        Update-JsonObject -Target $appsettingsObj -Overlay $secretsObj
+
+        # Write merged JSON without HTML-escaping special characters in PowerShell 7+
+        if ($isPwsh7) {
+          $appsettingsObj | ConvertTo-Json -Depth 100 -EscapeHandling Default | Out-File $finalAppSettingsPath -Encoding utf8
+        } else {
+          # PowerShell 5.1 lacks -EscapeHandling. Convert then unescape common HTML sequences.
+          $json = $appsettingsObj | ConvertTo-Json -Depth 100
+          # Unescape \u003c (<), \u003e (>), \u0026 (&) to preserve literals in secrets
+          $json = $json.Replace('\u003c','<').Replace('\u003e','>').Replace('\u0026','&')
+          $json | Out-File $finalAppSettingsPath -Encoding utf8
+        }
+
+        # Define paths
         $migrationFilesPath = '.\Avalia.Urdal.API\Migrations\'
         $storedProceduresFilesPath = '.\Avalia.Urdal.API\SqlStoredProcedures\'
         $adminMigrationFilesPath = '.\Avalia.Urdal.API\AdminMigrations\'
         $languageMigrationFilesPath = '.\Avalia.Urdal.API\LanguageMigrations\'
+
         $pathToApp = 'C:\inetpub\wwwroot\novapdigital-live-api'
-        $pathToAppMigrations = 'C:\inetpub\wwwroot\novapdigital-live-api\Migrations'
-        $pathToStoredProcedureMigrations = 'C:\inetpub\wwwroot\novapdigital-live-api\SqlStoredProcedures'
-        $pathToAppAdminMigrations = 'C:\inetpub\wwwroot\novapdigital-live-api\AdminMigrations'
-        $pathToAppLanguageMigrations = 'C:\inetpub\wwwroot\novapdigital-live-api\LanguageMigrations'
-        $exclude = @('*.json','*.config','*.sql')
+        $pathToAppMigrations = "$pathToApp\Migrations"
+        $pathToStoredProcedureMigrations = "$pathToApp\SqlStoredProcedures"
+        $pathToAppAdminMigrations = "$pathToApp\AdminMigrations"
+        $pathToAppLanguageMigrations = "$pathToApp\LanguageMigrations"
+
         Remove-Item -Path $pathToApp\app_offline.htm -ErrorAction Ignore
         New-Item -Path $pathToApp -Name "app_offline.htm" -ItemType "file"
         Start-Sleep -s 10
+
+        $exclude = @('*.json','*.config','*.sql')
         Copy-Item -Path $buildPath\* -Destination $pathToApp -Exclude $exclude -Recurse -Force
         Copy-Item -Path $migrationFilesPath\* -Destination $pathToAppMigrations -Recurse -Force
         Copy-Item -Path $storedProceduresFilesPath\* -Destination $pathToStoredProcedureMigrations -Recurse -Force
         Copy-Item -Path $adminMigrationFilesPath\* -Destination $pathToAppAdminMigrations -Recurse -Force
         Copy-Item -Path $languageMigrationFilesPath\* -Destination $pathToAppLanguageMigrations -Recurse -Force
-        Copy-Item -Path $buildPath\$envFile -Destination $pathToApp\appsettings.json -Recurse -Force
-        Copy-Item -Path $buildPath\Avalia.Urdal.API.runtimeconfig.json -Destination $pathToApp\Avalia.Urdal.API.runtimeconfig.json -Recurse -Force
-        Copy-Item -Path $buildPath\Avalia.Urdal.API.deps.json -Destination $pathToApp\Avalia.Urdal.API.deps.json -Recurse -Force
+
+        Copy-Item -Path $finalAppSettingsPath -Destination "$pathToApp\appsettings.json" -Force
+        Copy-Item -Path "$buildPath\Avalia.Urdal.API.runtimeconfig.json" -Destination "$pathToApp\Avalia.Urdal.API.runtimeconfig.json" -Force
+        Copy-Item -Path "$buildPath\Avalia.Urdal.API.deps.json" -Destination "$pathToApp\Avalia.Urdal.API.deps.json" -Force
+
         Remove-Item -Path $pathToApp\app_offline.htm
