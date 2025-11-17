@@ -163,12 +163,6 @@ namespace Avalia.Urdal.API.Services
             // Get translation by language
             var translation = await _defaultMailContenteTranslationRepository.GetSingle(t => t.Action == action && t.Language == lang);
             
-            // Fallback to Norwegian if translation not found
-            if (translation == null && lang != "no")
-            {
-                translation = await _defaultMailContenteTranslationRepository.GetSingle(t => t.Action == action && t.Language == "no");
-            }
-
             // Create view model with template metadata
             var result = new DefaultMailContentViewModel
             {
@@ -187,8 +181,16 @@ namespace Avalia.Urdal.API.Services
             // Process footer replacement for content
             var processedContent = result.Content ?? string.Empty;
             var processedSubject = result.Subject ?? string.Empty;
-            var standardFooter = await _defaultMailContentManipulations.GetSingle(x => x.Action.Equals(Constants.STANDARD_FOOTER));
-            var standardFooterContent = standardFooter != null ? standardFooter.Content : string.Empty;
+            var standardFooter = await _defaultMailContentManipulations.GetSingle(x => x.Action == Constants.STANDARD_FOOTER);
+            var standardFooterContent = string.Empty;
+            if (standardFooter != null)
+            {
+                var footerTranslation = await _defaultMailContenteTranslationRepository.GetSingle(t => t.Action == Constants.STANDARD_FOOTER && t.Language == lang);
+                if (footerTranslation != null)
+                {
+                    standardFooterContent = footerTranslation.Content;
+                }
+            }
             
             string footerPlaceholder = "{" + Constants.STANDARD_FOOTER + "}";
             if (processedContent.Contains(footerPlaceholder))
