@@ -1,5 +1,6 @@
 ﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
+using Avalia.Urdal.API.Models;
 using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
@@ -25,174 +26,228 @@ namespace Avalia.Urdal.API.Controllers
     public class DefaultMailContentsController : ControllerBase
     {
         private readonly IDBRepository<DefaultMailContent> _commonManipulations;
+        private readonly IDBRepository<DefaultMailContentTranslation> _translationRepository;
         private readonly IDefaultMailContentServices _defaultMailContentServices;
-        private readonly IDBRepository<SystemConfiguration> _systemConfiguration;
-        private readonly IAuthServices _authServices;
+        
         public DefaultMailContentsController(IDBRepository<DefaultMailContent> commonManipulations,
-            IDBRepository<SystemConfiguration> systemConfiguration,
-            IDefaultMailContentServices defaultMailContentServices,
-            IAuthServices authServices
-            )
+            IDBRepository<DefaultMailContentTranslation> translationRepository,
+            IDefaultMailContentServices defaultMailContentServices)
         {
             _commonManipulations = commonManipulations;
+            _translationRepository = translationRepository;
             _defaultMailContentServices = defaultMailContentServices;
-            _authServices = authServices;
-            _systemConfiguration = systemConfiguration;
         }
 
+       
         [HttpGet]
-        public async Task<IEnumerable<DefaultMailContent>> Get()
+        [Route("get_with_translation")]
+        public async Task<ActionResult<DefaultMailContentTranslationDto>> GetWithTranslations(string action, string language)
         {
-            var systemConfig = await _systemConfiguration.GetSingle(x => x.Id != 0);
-            var langs = new List<string>();
-            if (systemConfig != null && !string.IsNullOrEmpty(systemConfig.LanguageOptions))
-            {
-                try
-                {
-                    langs = JsonConvert.DeserializeObject<List<string>>(systemConfig.LanguageOptions);
-                } catch
-                {
-                    langs = new List<string>();
-                }
-            }
-            if (langs != null && langs.Any())
-            {
-                return await _commonManipulations.GetMultiple(x => langs.Contains(x.Language));
-            } 
-            else
-            {
-                return await _commonManipulations.GetAll();
-            }
-        }
 
-        [HttpGet("{id}")]
-        public async Task<ActionResult<DefaultMailContent>> Get(string id)
-        {
-            var obj = await _commonManipulations.GetSingle(x => !string.IsNullOrEmpty(x.Action) && x.Action.Equals(id));
-            if (obj != null)
+            var template = await _commonManipulations.GetSingle(x => x.Action.Equals(action));
+            if (template == null)
             {
-                return obj;
+                return NotFound($"Template with action '{action}' not found");
             }
-            else
-            {
-                return NotFound();
-            }
-        }
 
-        [HttpGet]
-        [Route("{id}/{language}")]
-        public async Task<ActionResult<DefaultMailContent>> GetWithLanguage(string id, string language)
-        {
-            var obj = await _commonManipulations.GetSingle(x => x.Action.Equals(id) && x.Language.Equals(language));
-            if (obj != null)
-            {
-                return obj;
-            }
-            else
-            {
-                return NotFound();
-            }
-        }
+            var translation = await _translationRepository.GetSingle(t => t.Action == action && t.Language == language);
 
-        [HttpPost]
-        [Route("query")]
-        public async Task<ActionResult<dynamic>> Query(
-            [FromServices] ITenantProvider tenantProvider,
-            [FromServices] IPDOData<DefaultMailContent> pDOData, PDOQuery query)//, Query query
-        {
-            var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), tenantProvider.GetConnectionStringId(), query));
-            return result;
-        }
+            if (translation == null)
+            {
+                return NotFound($"Translation not found for action '{action}' and language '{language}'");
+            }
 
-        [HttpPost]
-        public async Task<ActionResult<DefaultMailContent>> Post(DefaultMailContent obj)
-        {
-            var existingObj = await _commonManipulations.GetSingle(x => x.Action.Equals(obj.Action) && x.Language.Equals(obj.Language));
-            if (existingObj != null)
-            {
-                obj.Id = existingObj.Id;
-                obj.ModifiedOn = DateTime.Now;
-                obj.ModifiedBy = _authServices.GetUserId();
-                return await _commonManipulations.Update(obj);
-            }
-            else
-            {
-                var newObj = await _commonManipulations.Add(obj);
-                return newObj;
-            }
-        }
 
-        [HttpPost]
-        [Route("bulk_update")]
-        public async Task<ActionResult<bool>> BulkUpdate(List<DefaultMailContent> defaultMailContents)
-        {
-            var updated = false;
-            if (defaultMailContents != null && defaultMailContents.Any())
+            var result = new DefaultMailContentTranslationDto
             {
-                foreach (var obj in defaultMailContents)
-                {
-                    var existingObj = await _commonManipulations.GetSingle(x => x.Action.Equals(obj.Action));
-                    if (existingObj != null)
-                    {
-                        obj.Id = existingObj.Id;
-                        await _commonManipulations.Update(obj);
-                    }
-                    else
-                    {
-                        var newObj = await _commonManipulations.Add(obj);
-                    }
-                }
-                updated = true;
-            }
-            return updated;
-        }
+                Id = translation.Id,
+                Action = translation.Action,
+                Language = translation.Language,
+                Subject = translation.Subject,
+                Content = translation.Content,
+                ModifiedOn = translation.ModifiedOn,
+                ModifiedBy = translation.ModifiedBy,
+                TemplateId = template.Id,
+                ModuleId = template.ModuleId,
+                Title = template.Title,
+                AllowSubjectToEdit = template.AllowSubjectToEdit,
+                DefaultRecepients = template.DefaultRecepients
+            };
 
-        [HttpPost]
-        [Route("get_body_content")]
-        public async Task<ActionResult<string>> GetBodyContent(MailContentGetModel obj)
-        {
-            if (obj != null)
-            {
-                var bodyContent = await _defaultMailContentServices.GetBodyContent(obj);
-                if (!string.IsNullOrEmpty(bodyContent))
-                {
-                    bool isValidHtmlStructure = CommonHelper.IsContentContainsHtmlStructure(bodyContent);
-                    if (!isValidHtmlStructure)
-                    {
-                        bodyContent = CommonHelper.CreateValidHtmlStructure(bodyContent);
-                        if (CommonHelper.IsHtmlValid(bodyContent))
-                        {
-                            return bodyContent;
-                        } else
-                        {
-                            throw new Exception("Email body is not valid!");
-                        }
-                    }
-                }
-                return bodyContent;
-            }
-            else return NotFound();
+            return Ok(result);
         }
 
         [HttpPost]
         [Route("get_view")]
-        public async Task<ActionResult<DefaultMailContentViewModel>> GetDefaultContent(MailContentGetModel model)
+        public async Task<ActionResult<DefaultMailContentViewModel>> GetDefaultContent(
+            [FromServices] IAuthServices authServices,
+            MailContentGetModel model)
         {
-            var obj = await _commonManipulations.GetSingle(x => x.Action.Equals(model.Action));
-            if (obj != null)
+            if (model == null || string.IsNullOrEmpty(model.Action))
             {
-                var result = JsonConvert.DeserializeObject<DefaultMailContentViewModel>(JsonConvert.SerializeObject(obj));
+                return BadRequest("Invalid request data");
+            }
 
-                result.PlaceHoldersReplacedContent = await _defaultMailContentServices.GetBodyContent(model);
+            if (string.IsNullOrEmpty(model.Lang))
+            {
+                model.Lang = authServices.GetSystemLang();
+            }
 
-                result.PlaceHoldersReplacedSubject = await _defaultMailContentServices.GetMailSubjectContent(model);
+            var result = await _defaultMailContentServices.GetMailContentWithTranslation(
+                model.Action, 
+                model.Lang, 
+                model.Module, 
+                model.RecordId, 
+                authServices.GetUserId());
+            
+            if (result == null)
+            {
+                return NotFound($"Template with action '{model.Action}' not found");
+            }
 
-                return result;
+            return result;
+        }
+
+        /// <summary>
+        /// Get all templates with their translations
+        /// Supports filtering by action (multi-select) and language (multi-select)
+        /// Returns flattened records - one per language translation
+        /// </summary>
+        [HttpPost]
+        [Route("get_all_with_translations")]
+        public async Task<ActionResult<IEnumerable<DefaultMailContentTranslationDto>>> GetAllWithTranslations(
+            [FromServices] IDBRepository<SystemConfiguration> systemConfigurationRepository,
+            [FromBody] DefaultMailContentFilterDto filter
+        )
+        {
+            List<string> _defaultLanguages = Constants.DEFAULT_LANGUAGES;
+
+            // Get all templates
+            var templates = await _commonManipulations.GetAll();
+
+            // Filter by actions if provided
+            if (filter?.ModuleIds != null && filter.ModuleIds.Any())
+            {
+                templates = templates.Where(t => filter.ModuleIds.Contains(t.ModuleId ?? 0)).ToList();
+            }
+
+            var systemConfig = await systemConfigurationRepository.GetSingle(x => x.Id != 0);
+            if (systemConfig != null && !string.IsNullOrEmpty(systemConfig.LanguageOptions))
+            {
+                _defaultLanguages = JsonConvert.DeserializeObject<List<string>>(systemConfig.LanguageOptions);
+            }
+
+            // Get all translations
+            var allTranslations = await _translationRepository.GetAll();
+
+            // Filter translations by language if provided
+            if (_defaultLanguages != null && _defaultLanguages.Any())
+            {
+                allTranslations = allTranslations.Where(t => _defaultLanguages.Contains(t.Language)).ToList();
+            }
+
+            // Filter translations by language if provided
+            if (filter?.Languages != null && filter.Languages.Any())
+            {
+                allTranslations = allTranslations.Where(t => filter.Languages.Contains(t.Language)).ToList();
+            }
+
+
+            List<string> enabledModules = new List<string>();
+            if (systemConfig != null && !string.IsNullOrEmpty(systemConfig.EnabledModules))
+            {
+                enabledModules = JsonConvert.DeserializeObject<List<string>>(systemConfig.EnabledModules);
+            }
+
+            if (!enabledModules.Contains("offers"))
+            {
+                templates = templates.Where(x => x.ModuleId != (int)ModuleIdConstants.OFFER);
+            }
+
+            if (!enabledModules.Contains("orders"))
+            {
+                templates = templates.Where(x => x.ModuleId != (int)ModuleIdConstants.ORDER);
+            }
+
+            if (!enabledModules.Contains("invoice"))
+            {
+                templates = templates.Where(x => x.ModuleId != (int)ModuleIdConstants.INVOICE);
+            }
+
+            if (!enabledModules.Contains("warehouse"))
+            {
+                templates = templates.Where(x => x.ModuleId != (int)ModuleIdConstants.WAREHOUSE_ORDER);
+            }
+
+            if (!enabledModules.Contains("bookings"))
+            {
+                templates = templates.Where(x => x.ModuleId != (int)ModuleIdConstants.BOOKING);
+            }
+
+            // Flatten: return one record per language translation
+            var result = templates
+                .SelectMany(template => allTranslations
+                    .Where(t => t.Action == template.Action)
+                    .Select(t => new DefaultMailContentTranslationDto
+                    {
+                        Id = t.Id,
+                        Action = t.Action,
+                        Language = t.Language,
+                        Subject = t.Subject,
+                        Content = t.Content,
+                        ModifiedOn = t.ModifiedOn,
+                        ModifiedBy = t.ModifiedBy,
+                        TemplateId = template.Id,
+                        ModuleId = template.ModuleId,
+                        Title = template.Title,
+                        AllowSubjectToEdit = template.AllowSubjectToEdit,
+                        DefaultRecepients = template.DefaultRecepients
+                    }))
+                .ToList();
+
+            return Ok(result);
+        }
+
+        /// <summary>
+        /// Update template metadata and its translations
+        /// </summary>
+        [HttpPut]
+        [Route("update_with_translations")]
+        public async Task<ActionResult<bool>> UpdateWithTranslations(
+            [FromServices] IAuthServices authServices,
+            DefaultMailContentWithTranslationsDto dto)
+        {
+            if (dto == null || string.IsNullOrEmpty(dto.Action))
+            {
+                return BadRequest("Invalid data");
+            }
+
+            // Update main template
+            var existingTemplate = await _commonManipulations.GetSingle(x => x.Action.Equals(dto.Action));
+            if (existingTemplate == null)
+            {
+                return NotFound($"Template with action '{dto.Action}' not found");
+            }
+
+            var existingTranslation = await _translationRepository.GetSingle(t => t.Action == existingTemplate.Action && t.Language == dto.Language);
+
+            if (existingTranslation != null)
+            {
+                // Update existing translation
+                existingTranslation.Subject = dto.Subject;
+                existingTranslation.Content = dto.Content;
+
+                existingTranslation.ModifiedOn = DateTime.Now;
+                existingTranslation.ModifiedBy = authServices.GetUserId();
+
+                await _translationRepository.Update(existingTranslation);
             }
             else
             {
-                return NotFound();
+                return BadRequest($"Translation not found for action '{dto.Action}' and language '{dto.Language}'. Translations can only be created by migrations.");
             }
+
+            return Ok(true);
         }
 
     }

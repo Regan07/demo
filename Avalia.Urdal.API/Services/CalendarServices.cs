@@ -123,12 +123,17 @@ namespace Avalia.Urdal.API.Services
         private async Task<AppointmentNotificationView> EmailForAppointment(Appointment appointment, User appointmentForUser, string action)
         {
             AppointmentNotificationView notificationView = new AppointmentNotificationView();
-            MailContentGetModel mailContentGetModel = new MailContentGetModel();
-            mailContentGetModel.RecordId = appointment.Id;
-            mailContentGetModel.Action = action;
-            mailContentGetModel.Module = (int)ModuleIdConstants.APPOINTMENT;
-            var subject = await _defaultMailContentServices.GetMailSubjectContent(mailContentGetModel);
-            var body = await _defaultMailContentServices.GetBodyContent(mailContentGetModel);
+            
+            var lang = _authServices.GetSystemLang();
+            var mailContent = await _defaultMailContentServices.GetMailContentWithTranslation(
+                action,
+                lang,
+                (int)ModuleIdConstants.APPOINTMENT,
+                appointment.Id,
+                0);
+
+            var subject = mailContent?.PlaceHoldersReplacedSubject ?? string.Empty;
+            var body = mailContent?.PlaceHoldersReplacedContent ?? string.Empty;
 
             List<string> attendees = new List<string>();
 

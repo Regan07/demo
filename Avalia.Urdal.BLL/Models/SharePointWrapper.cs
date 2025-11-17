@@ -193,9 +193,6 @@ namespace Avalia.Urdal.BLL.Models
         public bool ReadOnly { get; set; }
         public string Group { get; set; } // for Warehouse Order
         public bool? isHide { get; set; }
-        // For Task Order/project
-        public bool? isOrder { get; set; }
-        public bool? isProject { get; set; }
         public bool? IsReorderable { get; set; }
     }
 

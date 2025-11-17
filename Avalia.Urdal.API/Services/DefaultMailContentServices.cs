@@ -17,6 +17,7 @@ namespace Avalia.Urdal.API.Services
     public class DefaultMailContentServices : IDefaultMailContentServices
     {
         private readonly IDBRepository<DefaultMailContent> _defaultMailContentManipulations;
+        private readonly IDBRepository<DefaultMailContentTranslation> _defaultMailContenteTranslationRepository;
         private readonly IDBRepository<DefaultSmsContent> _defaultSmsContentManipulations;
         private readonly IAdminDBRepository<Tenant> _tenantsRepository;
         private readonly IModuleFolderServices _moduleFolderServices;
@@ -24,6 +25,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IConfiguration _configuration;
         public DefaultMailContentServices(
             IDBRepository<DefaultMailContent> defaultMailContentManipulations,
+            IDBRepository<DefaultMailContentTranslation> translationRepository,
             IDBRepository<DefaultSmsContent> defaultSmsContentManipulations,
             IAdminDBRepository<Tenant> tenantsRepository,
             IModuleFolderServices moduleFolderServices,
@@ -33,64 +35,54 @@ namespace Avalia.Urdal.API.Services
         {
             _defaultSmsContentManipulations = defaultSmsContentManipulations;
             _defaultMailContentManipulations = defaultMailContentManipulations;
+            _defaultMailContenteTranslationRepository = translationRepository;
             _moduleFolderServices = moduleFolderServices;
             _authServices = authServices;
             _configuration = configuration;
             _tenantsRepository = tenantsRepository;
         }
-        public async Task<string> GetBodyContent(MailContentGetModel obj, bool removeFooter = false)
-        {
-            var body = string.Empty;
-            var lang = _authServices.GetSystemLang();
-            if (!string.IsNullOrEmpty(obj.Lang))
-            {
-                lang = obj.Lang;
-            }
-
-            var defaultMailContent = await _defaultMailContentManipulations.GetSingle(x => x.Action.Equals(obj.Action) && x.Language.Equals(lang));
-            var standardFooter = await _defaultMailContentManipulations.GetSingle(x => x.Action.Equals(Constants.STANDARD_FOOTER));
-            var standardFooterContent = standardFooter != null ? standardFooter.Content : string.Empty;
-            if (defaultMailContent != null)
-            {
-                string footerPlaceholder = "{" + Constants.STANDARD_FOOTER + "}";
-                body = defaultMailContent.Content ?? string.Empty;
-                if (obj.Action == "order_service_report_with_checklists")
-                {
-                    var serviceReportWithChecklistDownloadPlaceholeder = "{ServiceReportWithChecklistDownloadLink}";
-                    var serviceReportWithChecklistDownloadHtmlContent = "<a href='{mailPath}'>Klikk for å laste ned fil</a>";
-                    //
-                    if (body.Contains(serviceReportWithChecklistDownloadPlaceholeder))
-                    {
-                        body = body.Replace(serviceReportWithChecklistDownloadPlaceholeder, serviceReportWithChecklistDownloadHtmlContent);
-                    }
-                    else
-                    {
-                        body += serviceReportWithChecklistDownloadHtmlContent;
-                    }
-                }
-                if (body.Contains(footerPlaceholder))
-                {
-                    body = body.Replace(footerPlaceholder, removeFooter ? string.Empty : standardFooterContent);
-                }
-                body = await ReplacePlaceHoldersValues(body, obj.Module, obj.RecordId, obj.UserId);
-            }
-            return body;
-        }
-        public async Task<string> GetMailSubjectContent(MailContentGetModel obj)
-        {
-            var subject = string.Empty;
-            var lang = _authServices.GetSystemLang();
-            if (!string.IsNullOrEmpty(obj.Lang))
-            {
-                lang = obj.Lang;
-            }
-            var defaultMailContent = await _defaultMailContentManipulations.GetSingle(x => x.Action.Equals(obj.Action) && x.Language.Equals(lang));
-            if (defaultMailContent != null && !string.IsNullOrEmpty(defaultMailContent.Subject))
-            {
-                subject = await ReplacePlaceHoldersValues(defaultMailContent.Subject, obj.Module, obj.RecordId);
-            }
-            return subject;
-        }
+        //public async Task<string> GetBodyContent(MailContentGetModel obj, bool removeFooter = false)
+        //{
+        //    var body = string.Empty;
+        //    var defaultMailContent = await _defaultMailContentManipulations.GetSingle(x => x.Action.Equals(obj.Action));
+        //    var standardFooter = await _defaultMailContentManipulations.GetSingle(x => x.Action.Equals(Constants.STANDARD_FOOTER));
+        //    var standardFooterContent = standardFooter != null ? standardFooter.Content : string.Empty;
+        //    if (defaultMailContent != null)
+        //    {
+        //        string footerPlaceholder = "{" + Constants.STANDARD_FOOTER + "}";
+        //        body = defaultMailContent.Content ?? string.Empty;
+        //        if (obj.Action == "order_service_report_with_checklists")
+        //        {
+        //            var serviceReportWithChecklistDownloadPlaceholeder = "{ServiceReportWithChecklistDownloadLink}";
+        //            var serviceReportWithChecklistDownloadHtmlContent = "<a href='{mailPath}'>Klikk for å laste ned fil</a>";
+        //            //
+        //            if (body.Contains(serviceReportWithChecklistDownloadPlaceholeder))
+        //            {
+        //                body = body.Replace(serviceReportWithChecklistDownloadPlaceholeder, serviceReportWithChecklistDownloadHtmlContent);
+        //            }
+        //            else
+        //            {
+        //                body += serviceReportWithChecklistDownloadHtmlContent;
+        //            }
+        //        }
+        //        if (body.Contains(footerPlaceholder))
+        //        {
+        //            body = body.Replace(footerPlaceholder, removeFooter ? string.Empty : standardFooterContent);
+        //        }
+        //        body = await ReplacePlaceHoldersValues(body, obj.Module, obj.RecordId, obj.UserId);
+        //    }
+        //    return body;
+        //}
+        //public async Task<string> GetMailSubjectContent(MailContentGetModel obj)
+        //{
+        //    var subject = string.Empty;
+        //    var defaultMailContent = await _defaultMailContentManipulations.GetSingle(x => x.Action.Equals(obj.Action));
+        //    if (defaultMailContent != null && !string.IsNullOrEmpty(defaultMailContent.Subject))
+        //    {
+        //        subject = await ReplacePlaceHoldersValues(defaultMailContent.Subject, obj.Module, obj.RecordId);
+        //    }
+        //    return subject;
+        //}
 
         public async Task<string> GetSmsBodyContent(MailContentGetModel obj)
         {
@@ -151,6 +143,83 @@ namespace Avalia.Urdal.API.Services
             }
 
             return body;
+        }
+
+        public async Task<DefaultMailContentViewModel> GetMailContentWithTranslation(string action, string lang, int module = 0, int recordId = 0, int userId = 0, bool removeFooter = false)
+        {
+            // Get template metadata
+            var template = await _defaultMailContentManipulations.GetSingle(x => x.Action.Equals(action));
+            if (template == null)
+            {
+                return null;
+            }
+
+            // Get system language, default to "no"
+            if (string.IsNullOrEmpty(lang))
+            {
+                lang = "no";
+            }
+
+            // Get translation by language
+            var translation = await _defaultMailContenteTranslationRepository.GetSingle(t => t.Action == action && t.Language == lang);
+            
+            // Fallback to Norwegian if translation not found
+            if (translation == null && lang != "no")
+            {
+                translation = await _defaultMailContenteTranslationRepository.GetSingle(t => t.Action == action && t.Language == "no");
+            }
+
+            // Create view model with template metadata
+            var result = new DefaultMailContentViewModel
+            {
+                Id = template.Id,
+                Action = template.Action,
+                ModuleId = template.ModuleId,
+                Title = template.Title,
+                AllowSubjectToEdit = template.AllowSubjectToEdit,
+                DefaultRecepients = template.DefaultRecepients,
+                ModifiedOn = template.ModifiedOn,
+                ModifiedBy = template.ModifiedBy,
+                Subject = translation?.Subject ?? template.Subject,
+                Content = translation?.Content ?? template.Content
+            };
+
+            // Process footer replacement for content
+            var processedContent = result.Content ?? string.Empty;
+            var processedSubject = result.Subject ?? string.Empty;
+            var standardFooter = await _defaultMailContentManipulations.GetSingle(x => x.Action.Equals(Constants.STANDARD_FOOTER));
+            var standardFooterContent = standardFooter != null ? standardFooter.Content : string.Empty;
+            
+            string footerPlaceholder = "{" + Constants.STANDARD_FOOTER + "}";
+            if (processedContent.Contains(footerPlaceholder))
+            {
+                processedContent = processedContent.Replace(footerPlaceholder, removeFooter ? string.Empty : standardFooterContent);
+            }
+
+            // Special handling for specific actions
+            if (action == "order_service_report_with_checklists")
+            {
+                var serviceReportWithChecklistDownloadPlaceholder = "{ServiceReportWithChecklistDownloadLink}";
+                var serviceReportWithChecklistDownloadHtmlContent = "<a href='{mailPath}'>Klikk for å laste ned fil</a>";
+                
+                if (processedContent.Contains(serviceReportWithChecklistDownloadPlaceholder))
+                {
+                    processedContent = processedContent.Replace(serviceReportWithChecklistDownloadPlaceholder, serviceReportWithChecklistDownloadHtmlContent);
+                }
+                else
+                {
+                    processedContent += serviceReportWithChecklistDownloadHtmlContent;
+                }
+            }
+
+            // Replace placeholders with actual values if module/recordId provided
+            result.PlaceHoldersReplacedContent = await ReplacePlaceHoldersValues(processedContent, module, recordId, userId);
+            result.PlaceHoldersReplacedSubject = await ReplacePlaceHoldersValues(processedSubject, module, recordId, userId);
+
+            result.PlaceHoldersReplacedSubject = result.PlaceHoldersReplacedSubject.Trim();
+            result.PlaceHoldersReplacedContent = result.PlaceHoldersReplacedContent.Trim();
+
+            return result;
         }
     }
 }

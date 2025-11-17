@@ -644,6 +644,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IDBRepository<DefaultMailContent>, DBRepository<DefaultMailContent>>();
             services.AddScoped<IPDOData<DefaultMailContent>, PDOData<DefaultMailContent>>();
 
+            services.AddScoped<IDBRepository<DefaultMailContentTranslation>, DBRepository<DefaultMailContentTranslation>>();
+            services.AddScoped<IPDOData<DefaultMailContentTranslation>, PDOData<DefaultMailContentTranslation>>();
+
             services.AddScoped<IDBRepository<DefaultSmsContent>, DBRepository<DefaultSmsContent>>();
             services.AddScoped<IPDOData<DefaultSmsContent>, PDOData<DefaultSmsContent>>();
 

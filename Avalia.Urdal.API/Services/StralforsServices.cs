@@ -1419,16 +1419,15 @@ namespace Avalia.Urdal.API.Services
             DEFAULT_BODY = DEFAULT_BODY.Replace("{Due_Date}", invoiceObj.Due_Date != null ? invoiceObj.Due_Date.Value.ToString("dd.MM.yyyy") : "");
 
             // Get email body
-            MailContentGetModel mailBodyModel = new MailContentGetModel();
-            mailBodyModel.RecordId = invoiceObj.Id;
-            mailBodyModel.Action = "invoice_send_invoice";
-            mailBodyModel.Module = (int)ModuleIdConstants.INVOICE;
-            string body = await _defaultMailContentServices.GetBodyContent(mailBodyModel, true);
+            var lang = _authServices.GetSystemLang();
+            var mailContent = await _defaultMailContentServices.GetMailContentWithTranslation("invoice_send_invoice", lang, (int)ModuleIdConstants.INVOICE, invoiceObj.Id, 0, removeFooter: true);
+
+            string body = mailContent?.PlaceHoldersReplacedContent ?? string.Empty;
 
             // Get signature
-            MailContentGetModel mailSignatureModel = new MailContentGetModel();
-            mailSignatureModel.Action = Constants.STANDARD_FOOTER;
-            string signature = await _defaultMailContentServices.GetBodyContent(mailSignatureModel, true);
+            var signatureContent = await _defaultMailContentServices.GetMailContentWithTranslation(Constants.STANDARD_FOOTER, lang, 0, 0, 0, removeFooter: true);
+
+            string signature = signatureContent?.PlaceHoldersReplacedContent ?? string.Empty;
 
             // Process body/signature
             body = !string.IsNullOrWhiteSpace(body) ? ToPlainText(body.Trim()) : ToPlainText(DEFAULT_BODY);

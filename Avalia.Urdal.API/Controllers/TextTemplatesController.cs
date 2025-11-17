@@ -25,14 +25,9 @@ namespace Avalia.Urdal.API.Controllers
     public class TextTemplatesController : ControllerBase
     {
         private readonly IDBRepository<TextTemplate> _commonManipulations;
-        private readonly IDefaultMailContentServices _defaultMailContentServices;
-        public TextTemplatesController(IDBRepository<TextTemplate> commonManipulations,
-            IDefaultMailContentServices defaultMailContentServices
-            )
+        public TextTemplatesController(IDBRepository<TextTemplate> commonManipulations)
         {
             _commonManipulations = commonManipulations;
-            _defaultMailContentServices = defaultMailContentServices;
-
         }
 
         [HttpGet]
@@ -79,77 +74,6 @@ namespace Avalia.Urdal.API.Controllers
             {
                 var newObj = await _commonManipulations.Add(obj);
                 return newObj;
-            }
-        }
-
-        [HttpPost]
-        [Route("bulk_update")]
-        public async Task<ActionResult<bool>> BulkUpdate(List<TextTemplate> defaultMailContents)
-        {
-            var updated = false;
-            if (defaultMailContents != null && defaultMailContents.Count > 0)
-            {
-                foreach (var obj in defaultMailContents)
-                {
-                    var existingObj = await _commonManipulations.GetSingle(x => x.Action.Equals(obj.Action));
-                    if (existingObj != null)
-                    {
-                        obj.Id = existingObj.Id;
-                        await _commonManipulations.Update(obj);
-                    }
-                    else
-                    {
-                        var newObj = await _commonManipulations.Add(obj);
-                    }
-                }
-                updated = true;
-            }
-            return updated;
-        }
-
-        [HttpPost]
-        [Route("get_body_content")]
-        public async Task<ActionResult<string>> GetBodyContent(MailContentGetModel obj)
-        {
-            if (obj != null)
-            {
-                var bodyContent = await _defaultMailContentServices.GetBodyContent(obj);
-                if (!string.IsNullOrEmpty(bodyContent))
-                {
-                    bool isValidHtmlStructure = CommonHelper.IsContentContainsHtmlStructure(bodyContent);
-                    if (!isValidHtmlStructure)
-                    {
-                        bodyContent = CommonHelper.CreateValidHtmlStructure(bodyContent);
-                        if (CommonHelper.IsHtmlValid(bodyContent))
-                        {
-                            return bodyContent;
-                        } else
-                        {
-                            throw new Exception("Email body is not valid!");
-                        }
-                    }
-                }
-                return bodyContent;
-            }
-            else return NotFound();
-        }
-
-        [HttpPost]
-        [Route("get_view")]
-        public async Task<ActionResult<DefaultMailContentViewModel>> GetDefaultContent(MailContentGetModel model)
-        {
-            var obj = await _commonManipulations.GetSingle(x => x.Action.Equals(model.Action));
-            if (obj != null)
-            {
-                var result = JsonConvert.DeserializeObject<DefaultMailContentViewModel>(JsonConvert.SerializeObject(obj));
-
-                result.PlaceHoldersReplacedContent = await _defaultMailContentServices.GetBodyContent(model);
-
-                return result;
-            }
-            else
-            {
-                return NotFound();
             }
         }
 
