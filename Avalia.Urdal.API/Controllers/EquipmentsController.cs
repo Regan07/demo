@@ -1941,6 +1941,14 @@ namespace Avalia.Urdal.API.Controllers
                         {
                             model.CalculatedNextVisitDate = bulkUpdate.CalculatedNextVisitDate;
                         }
+                        else if (bulkUpdate.EditedProperty == "customer_id")
+                        {
+                            model.Customer_Id = bulkUpdate.Customer_Id;
+                        }
+                        else if (bulkUpdate.EditedProperty == "isactive")
+                        {
+                            model.IsActive = bulkUpdate.IsActive;
+                        }
 
                         model.UpdatedBy = userId;
                         var newObj = await _dBRepository.Update(model);
