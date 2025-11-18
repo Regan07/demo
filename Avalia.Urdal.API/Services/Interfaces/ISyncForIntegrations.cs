@@ -15,6 +15,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task On_CustomerPriorityUpdate(long companyId, int oldCustomerPriority, int newCustomerPriority);
 
         Task<CustomerAddress> On_CustomerAddressUpdate(Customer customer, CustomerAddress customerAddress, bool dontTriggerBackgroundActions = false);
+        Task<CustomerAddress> On_CustomerAddressUpdate_OnlyForTripletex(Customer customer, CustomerAddress customerAddress, bool dontTriggerBackgroundActions = false);
         Task<CustomerAddress> On_CustomerAddressDelete(CustomerAddress customerAddress);
 
         Task<Project> On_ProjectCreate(Project project);

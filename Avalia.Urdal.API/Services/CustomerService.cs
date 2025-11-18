@@ -162,6 +162,8 @@ namespace Avalia.Urdal.API.Services
                 customerAddress.Type = Constants.CUSTOMER_POSTAL_ADDRESS;
                 customerAddress = await _customerAddressRepository.Add(customerAddress, dontTriggerBackgroundActions);
 
+                await _syncForIntegrations.On_CustomerAddressUpdate_OnlyForTripletex(customer, customerAddress, dontTriggerBackgroundActions);
+
                 if (createBuiliding)
                 {
                     //need to add main address as facility address   // this is not needed anymore
