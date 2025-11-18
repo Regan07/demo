@@ -13,5 +13,7 @@
 {"title":"Anlegg's Kunde navn","name":"EquipmentCustomerName"},
 {"title":"Anlegg's location","name":"EquipmentLocation"},
 {"title":"Anlegg's adressegate","name":"EquipmentBuildingAddress"},
-{"title":"Anlegg's adressekortnavn","name":"EquipmentBuildingShortName"}
+{"title":"Anlegg's adressekortnavn","name":"EquipmentBuildingShortName"},
+{"title":"Control Type","name":"ControlTypeName"},
+{"title":"Work Type","name":"WorkTypeName"}
 ]

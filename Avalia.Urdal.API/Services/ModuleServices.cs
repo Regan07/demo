@@ -1685,15 +1685,22 @@ namespace Avalia.Urdal.API.Services
 	                                        Equipment.Location As EquipmentLocation,
 	                                        Building.Short_Name As EquipmentBuildingShortName,
 	                                        Building.Address As EquipmentBuildingAddress,
-	                                        EquipmentCustomer.Name As EquipmentCustomerName
+	                                        EquipmentCustomer.Name As EquipmentCustomerName,
+                                            
+                                            [InspectionWorkType].Name as WorkTypeName,
+			                                [InspectionControlType].Name as ControlTypeName
 
                                         From  Inspection 
 
                                         LEFT JOIN Equipment On Equipment.Id = Inspection.EquipmentId
                                         LEFT JOIN Building On Building.Id = Equipment.Building_Id
                                         LEFT JOIN Customer On Customer.Id = Inspection.CustomerId
+
                                         LEFT JOIN Customer As EquipmentCustomer On EquipmentCustomer.Id = Equipment.Customer_Id
                                         LEFT JOIN [User] As InspectedBy On InspectedBy.Id = Inspection.InspectedBy
+                                        LEFT JOIN [InspectionControlType] ON InspectionControlType.Id = Inspection.TypeId
+		                                LEFT JOIN [InspectionWorkType] ON InspectionWorkType.Id = Inspection.WorkTypeId
+
                                         where Inspection.Id = @recordId";
 
                         parameters.Add("@recordId", recordId);
@@ -1872,7 +1879,7 @@ namespace Avalia.Urdal.API.Services
 	                        InspectedBy.Name As Inspection_InspectedbyName,
                             CONCAT(Contact.[Firstname], ' ', Contact.[LastName]) AS Inspection_ContactName,
                             [InspectionWorkType].Name as Inspection_WorkTypeName,
-			                [InspectionControlType].Name as Inspection_WorkTypeName
+			                [InspectionControlType].Name as Inspection_ControlTypeName
                         From  Inspection 
                         LEFT JOIN Customer On Customer.Id = Inspection.CustomerId
                         LEFT JOIN Contact On Contact.Id = Inspection.ContactId

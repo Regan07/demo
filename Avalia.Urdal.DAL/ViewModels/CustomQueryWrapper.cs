@@ -43,6 +43,10 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string EquipmentBuildingAddress { get; set; }
         public string EquipmentCustomerName { get; set; }
         public string StatusText { get; set; }
+
+        //
+        public string ControlTypeName { get; set; }
+        public string WorkTypeName { get; set; }
     }
 
     public class CustomQuery_OrderWithContactInfo
