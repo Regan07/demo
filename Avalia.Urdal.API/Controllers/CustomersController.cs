@@ -603,9 +603,6 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
 
-                //sync to integrations
-                newObj = await _syncForIntegrations.On_CustomerUpdate(newObj);
-
                 //sync to sharepoint
                 newObj = await _moduleFolderServices.SyncCustomerFolder(newObj);
 
@@ -616,6 +613,8 @@ namespace Avalia.Urdal.API.Controllers
                     await _customerServices.CreateMainAddressAndFacilityAddress(newObj);
                 }
 
+                //sync to integrations
+                newObj = await _syncForIntegrations.On_CustomerUpdate(newObj);
 
                 if(newObj.GlobalSettingForMarginAndDiscount == true && oldGlobalSettingForMarginAndDiscount == false)
                 {
