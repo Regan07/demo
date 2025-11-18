@@ -1958,7 +1958,6 @@ namespace Avalia.Urdal.API.Services
                 {
                     // When IsOrderInvoicedOnce is checked on tenant setting, which means if the invoice is completed then, just change the status of the Order to Invoiced or else, just check for CONTROLLED as today!
                     var isOrderInvoicedOnceFlagEnabled = systemConfig != null && systemConfig.IsOrderInvoicedOnce;
-                    orderObj.Status = Constants.CUSTOMER_ORDER_STATUS_CONTROLLED;
                     bool shouldSetOrderToInvoiced = (isOrderInvoicedOnceFlagEnabled || (orderObj.Status == Constants.CUSTOMER_ORDER_STATUS_CONTROLLED))
                                                     && (newObj.Is_Akonto == null || newObj.Is_Akonto == false);
                     bool canStillCreateInvoice = false;
