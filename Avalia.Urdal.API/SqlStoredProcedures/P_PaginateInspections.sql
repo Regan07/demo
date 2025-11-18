@@ -25,7 +25,8 @@
 	@withoutOrderOnly int,
 	@inspectedBy int,
 	@equipmentareaid int,
-	@typeId int
+	@typeId int,
+	@workTypeId int = 0
 AS  
 BEGIN  
     -- SET NOCOUNT ON added to prevent extra result sets from  
@@ -89,6 +90,8 @@ BEGIN
 		AND (@customerId = 0 OR @customerId = [Inspection].CustomerId)
 		AND (@orderId = 0 OR @orderId = [Inspection].OrderId)
 		AND (@typeId = 0 OR @typeId = [Inspection].TypeId)
+
+		AND (@workTypeId = 0 OR @workTypeId = [Inspection].WorkTypeId)
 		
 		AND (@inspectedBy = 0 OR @inspectedBy = [Inspection].InspectedBy)
 		AND (@orderDepartmentIds = '' OR ([Order].DepartmentId IN (SELECT value FROM OPENJSON(@orderDepartmentIds))))
