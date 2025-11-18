@@ -8,9 +8,7 @@ IF NOT EXISTS (
 BEGIN
     INSERT INTO [FieldCustomization] (
         Module, FieldName, Label, 
-        OrderIndex, IsVisible, IsRequired, IsVisibleInPwa,
-        Type
-    )
+        OrderIndex, IsVisible, IsVisibleInPwa, IsRequired, Type)
     VALUES (
         'inspection', 'worktypeid', 'message.inspection.workType',
         3, 1, 1, 0, 'field');
