@@ -476,6 +476,7 @@ namespace Avalia.Urdal.API.Controllers
 
             parameters.Add("@enoughStockForPacking", paginationRequest.EnoughStockForPacking == true ? 1 : 0);
             parameters.Add("@customerwantservicecontract", Convert.ToInt32(paginationRequest.CustomerWantServiceContract));
+            parameters.Add("@rentalinvoicetype", paginationRequest.RentalInvoiceType);
 
             return parameters;
         }
@@ -837,6 +838,23 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
                 return true;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpPost]
+        [Route("update_rental_invoice_type/{id}")]
+        public async Task<ActionResult<bool>> UpdateRentalInvoiceType(int id, [FromQuery] string rentalinvoicetype)
+        {
+            var orderObj = await _dBRepository.GetById(id);
+            if (orderObj != null)
+            {
+                orderObj.RentalInvoiceType = rentalinvoicetype;
+                await _dBRepository.Update(orderObj);
+                return Ok(true);
             }
             else
             {
