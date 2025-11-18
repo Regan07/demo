@@ -527,6 +527,7 @@ namespace Avalia.Urdal.BLL.Models
         public DateTime? OrderDate_Till { get; set; }
 
         public int? TypeId { get; set; }
+        public int? WorkTypeId { get; set; }
         public int? HavingOrderFilter { get; set; }
 
     }

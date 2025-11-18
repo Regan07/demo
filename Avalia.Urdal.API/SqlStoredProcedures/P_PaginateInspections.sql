@@ -25,7 +25,8 @@
 	@withoutOrderOnly int,
 	@inspectedBy int,
 	@equipmentareaid int,
-	@typeId int
+	@typeId int,
+	@workTypeId int = 0
 AS  
 BEGIN  
     -- SET NOCOUNT ON added to prevent extra result sets from  
@@ -67,6 +68,7 @@ BEGIN
 			[Department].Name as Order_DepartmentName,
 			[Order].Number as OrderNumber,
 			Customer.Name as Customer_Name,
+			[InspectionWorkType].Name as WorkTypeName,
 			[InspectionControlType].Name as TypeName
 			FROM [Inspection]
 		LEFT JOIN Equipment ON Equipment.Id = Inspection.EquipmentId
@@ -77,6 +79,7 @@ BEGIN
 		LEFT JOIN [Department] ON [Department].Id = [Order].[DepartmentId]
 		LEFT JOIN [Customer] ON Customer.Id = Inspection.CustomerId
 		LEFT JOIN [InspectionControlType] ON InspectionControlType.Id = Inspection.TypeId
+		LEFT JOIN [InspectionWorkType] ON InspectionWorkType.Id = Inspection.WorkTypeId
 
 		WHERE 
 		(@equipmentId = 0 OR (@equipmentId = [Inspection].EquipmentId))
@@ -87,6 +90,8 @@ BEGIN
 		AND (@customerId = 0 OR @customerId = [Inspection].CustomerId)
 		AND (@orderId = 0 OR @orderId = [Inspection].OrderId)
 		AND (@typeId = 0 OR @typeId = [Inspection].TypeId)
+
+		AND (@workTypeId = 0 OR @workTypeId = [Inspection].WorkTypeId)
 		
 		AND (@inspectedBy = 0 OR @inspectedBy = [Inspection].InspectedBy)
 		AND (@orderDepartmentIds = '' OR ([Order].DepartmentId IN (SELECT value FROM OPENJSON(@orderDepartmentIds))))
@@ -148,6 +153,7 @@ BEGIN
 		OrderStartDate,
 		Order_DepartmentName,
 		Order_DepartmentId,
+		WorkTypeName,
 		TypeName,
 		count(Id) over() as Total
     FROM Records  
@@ -271,7 +277,10 @@ BEGIN
 	CASE WHEN @sortcolumn = 'inspectedby_name' AND @order = 0 THEN InspectedBy_Name END ASC,
     CASE WHEN @sortcolumn = 'inspectedby_name' AND @order = 1 THEN InspectedBy_Name END DESC,
 	CASE WHEN @sortcolumn = 'typename' AND @order = 0 THEN TypeName END ASC,
-    CASE WHEN @sortcolumn = 'typename' AND @order = 1 THEN TypeName END DESC
+    CASE WHEN @sortcolumn = 'typename' AND @order = 1 THEN TypeName END DESC,
+
+	CASE WHEN @sortcolumn = 'worktypename' AND @order = 0 THEN WorkTypeName END ASC,
+    CASE WHEN @sortcolumn = 'worktypename' AND @order = 1 THEN WorkTypeName END DESC
 
 
 	EXEC sp_recompile P_PaginateInspections

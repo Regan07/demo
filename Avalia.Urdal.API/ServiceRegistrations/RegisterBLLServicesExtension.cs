@@ -176,6 +176,10 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<ICacheServices<InspectionControlType>, CacheServices<InspectionControlType>>();
             services.AddScoped<IInspectionControlTypeServices, InspectionControlTypeServices>();
 
+            //inspection work types
+            services.AddScoped<ICacheServices<InspectionWorkType>, CacheServices<InspectionWorkType>>();
+            services.AddScoped<IInspectionWorkTypeServices, InspectionWorkTypeServices>();
+
             //expertise subtypes
             services.AddScoped<ICacheServices<ExpertiseSubtype>, CacheServices<ExpertiseSubtype>>();
             services.AddScoped<IExpertiseSubtypeServices, ExpertiseSubtypeServices>();
