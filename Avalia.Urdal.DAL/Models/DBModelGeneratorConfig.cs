@@ -5119,6 +5119,21 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the OfferType table.
+    /// </summary>
+    [Table("InspectionWorkType", Schema = "dbo")]
+    public partial class InspectionWorkType
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual bool? IsActive { get; set; }
+        public virtual bool? IsDefault { get; set; }
+
+    }
+
+    /// <summary>
     /// A class which represents the TaskType table.
     /// </summary>
     [Table("TaskType", Schema = "dbo")]
@@ -8182,6 +8197,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string RepairedBySignature { get; set; }
         public virtual int? RepairedBy { get; set; }
         public virtual bool? IsHidden { get; set; }
+        public virtual int? WorkTypeId { get; set; }
     }
     /// <summary>
     /// A class which represents the InspectionChecklist table.
@@ -8243,6 +8259,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string StatusFrom { get; set; }
         public virtual string StatusTo { get; set; }
         public virtual string DefectsCount { get; set; }
+        public virtual int? WorkTypeId { get; set; }
     }
 
     /// <summary>

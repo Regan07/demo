@@ -59,5 +59,7 @@ namespace Avalia.Urdal.DAL.ViewModels
         public DateTime? Inspection_Date { get; set; }
         public string Inspection_InspectedbyName { get; set; }
         public string Inspection_ContactName { get; set; }
+        public string Inspection_ControlTypeName { get; set; }
+        public string Inspection_WorkTypeName { get; set; }
     }
 }

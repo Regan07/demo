@@ -67,6 +67,7 @@ BEGIN
 			[Department].Name as Order_DepartmentName,
 			[Order].Number as OrderNumber,
 			Customer.Name as Customer_Name,
+			[InspectionWorkType].Name as WorkTypeName,
 			[InspectionControlType].Name as TypeName
 			FROM [Inspection]
 		LEFT JOIN Equipment ON Equipment.Id = Inspection.EquipmentId
@@ -77,6 +78,7 @@ BEGIN
 		LEFT JOIN [Department] ON [Department].Id = [Order].[DepartmentId]
 		LEFT JOIN [Customer] ON Customer.Id = Inspection.CustomerId
 		LEFT JOIN [InspectionControlType] ON InspectionControlType.Id = Inspection.TypeId
+		LEFT JOIN [InspectionWorkType] ON InspectionWorkType.Id = Inspection.WorkTypeId
 
 		WHERE 
 		(@equipmentId = 0 OR (@equipmentId = [Inspection].EquipmentId))
@@ -148,6 +150,7 @@ BEGIN
 		OrderStartDate,
 		Order_DepartmentName,
 		Order_DepartmentId,
+		WorkTypeName,
 		TypeName,
 		count(Id) over() as Total
     FROM Records  
@@ -271,7 +274,10 @@ BEGIN
 	CASE WHEN @sortcolumn = 'inspectedby_name' AND @order = 0 THEN InspectedBy_Name END ASC,
     CASE WHEN @sortcolumn = 'inspectedby_name' AND @order = 1 THEN InspectedBy_Name END DESC,
 	CASE WHEN @sortcolumn = 'typename' AND @order = 0 THEN TypeName END ASC,
-    CASE WHEN @sortcolumn = 'typename' AND @order = 1 THEN TypeName END DESC
+    CASE WHEN @sortcolumn = 'typename' AND @order = 1 THEN TypeName END DESC,
+
+	CASE WHEN @sortcolumn = 'worktypename' AND @order = 0 THEN WorkTypeName END ASC,
+    CASE WHEN @sortcolumn = 'worktypename' AND @order = 1 THEN WorkTypeName END DESC
 
 
 	EXEC sp_recompile P_PaginateInspections
