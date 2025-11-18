@@ -3834,7 +3834,7 @@ namespace Avalia.Urdal.API.Services
             {
                 costPrice = hourCostMartix.Price;
             }
-            else
+            else if(workTypeObj != null)
             {
                 costPrice = workTypeObj.Sale_Price != null ? (decimal)workTypeObj.Sale_Price : 0;
             }
