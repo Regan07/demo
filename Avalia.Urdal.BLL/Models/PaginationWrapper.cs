@@ -98,6 +98,7 @@ namespace Avalia.Urdal.BLL.Models
         public List<string> CitiesFilter { get; set; }
         public bool? EnoughStockForPacking { get; set; }
         public virtual bool? CustomerWantServiceContract { get; set; }
+        public string RentalInvoiceType { get; set; }
         // public bool OnlyMyOrders { get; set; }
         // public bool OnlyUnAssignedOrders { get; set; }
     }
