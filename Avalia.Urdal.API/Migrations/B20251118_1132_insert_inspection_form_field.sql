@@ -24,7 +24,7 @@ GO
 
 -- Mark the migration as executed
 
-INSERT INTO InspectionWorkType ([Name], [IsActive], [IsDefault]) VALUES ('standard', 1, 1);
+INSERT INTO InspectionWorkType ([Name], [IsActive], [IsDefault]) VALUES ('Standard', 1, 1);
 
 GO
 
