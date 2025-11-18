@@ -888,6 +888,8 @@ namespace Avalia.Urdal.API.Controllers
             headerString = headerString.Replace("{{lang_theirRef}}", TranslationHelper.GetTextByTranslationKey("message.norflo.theirRef", lang, translations));
             headerString = headerString.Replace("{{lang_ourReference}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.ourRef", lang, translations));
             headerString = headerString.Replace("{{lang_confirmationReport_deliveryTerms}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.deliveryTerms", lang, translations));
+            headerString = headerString.Replace("{{lang_confirmationReport_paymentTerms}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.paymentTerms", lang, translations));
+            headerString = headerString.Replace("{{lang_confirmationReport_days}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.days", lang, translations));
             headerString = headerString.Replace("{{lang_whOrder_deliveryDate}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.deliveryDate", lang, translations));
 
             // Additional translations for order header template
@@ -1020,6 +1022,7 @@ namespace Avalia.Urdal.API.Controllers
             headerString = headerString.Replace("{{payload_projectleader_name}}", projectLeader?.Name ?? "");
             headerString = headerString.Replace("{{payload_offer_your_reference}}", order?.Your_Reference ?? "");
             headerString = headerString.Replace("{{payload_deliverytermname}}", deliveryTerm?.Name ?? "");
+            headerString = headerString.Replace("{{payload_paymentterms}}", order?.Payment_Term?.ToString() ?? "");
             headerString = headerString.Replace("{{payload_deliveryterm}}", order?.DeliveryTerm ?? "");
 
             // Additional placeholders for order header template
