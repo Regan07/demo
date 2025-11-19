@@ -27,7 +27,8 @@ BEGIN
 	Product.CostAccount2Id,
 	CostAccountForWarehouse.AccountNumber as WarehouseCostAccountNumber,
 	OO.EquipmentIdForPO as EquipmentIdFromOrderLine,
-	OO.DepartmentIdForPO as DepartmentIdFromOrderLine
+	OO.DepartmentIdForPO as DepartmentIdFromOrderLine,
+	InvoiceItem.IsInformation
 	From InvoiceItem
 	LEFT JOIN SalesAccount ON SalesAccount.Id = InvoiceItem.SaleAccountId
 	LEFT JOIN CostAccount ON CostAccount.Id = InvoiceItem.CostAccountId

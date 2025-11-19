@@ -295,6 +295,7 @@ namespace Avalia.Urdal.API.Services
                                 invoiceItem.Entered_Qty = invoiceItem.Qty;
                                 invoiceItem.Description = item.Description;
                                 invoiceItem.Number = item.Number;
+                                invoiceItem.IsInformation = item.IsInformation;
 
                                 var relatedOrdreOverviewObj = allOrderOverviews.FirstOrDefault(x => x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_INVOICE && x.Entry_Id == item.Id);
                                 if (relatedOrdreOverviewObj != null)
@@ -1149,6 +1150,13 @@ namespace Avalia.Urdal.API.Services
             invoiceItem.SaleAccountId = item.SaleAccountId;
             invoiceItem.CostAccountId = item.CostAccountId;
             invoiceItem.VatCode = item.VatCode;
+            invoiceItem.IsInformation = item.IsInformation;
+
+            // Skip additional processing for information rows
+            if (item.IsInformation == true)
+            {
+                return invoiceItem;
+            }
 
             var unitObj = allUnits.FirstOrDefault(x => x.Id == item.Unit_Id);
             if (unitObj != null)

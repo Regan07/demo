@@ -32,7 +32,8 @@ WHERE Invoice.Id = @invoice_id
 SELECT InvoiceItem.Id as InvoiceItem_Id, InvoiceItem.Product_Id, InvoiceItem.Qty, InvoiceItem.Price, InvoiceItem.Vat, InvoiceItem.Sum_Ex_Vat,
 	InvoiceItem.ProductUnitName as UnitName, InvoiceItem.Description as ProductDescription, InvoiceItem.Comments,
 	IIF(InvoiceItem.Number is null, InvoiceItem.ProductNumber, InvoiceItem.Number) as Number,
-	InvoiceItem.Product_Id as Product_Id FROM InvoiceItem
+	InvoiceItem.Product_Id as Product_Id,
+  InvoiceItem.IsInformation FROM InvoiceItem FROM InvoiceItem
 WHERE InvoiceItem.Invoice_Id = @invoice_id AND (InvoiceItem.Parent_Row is null OR InvoiceItem.Parent_Row = 0)
 
  
