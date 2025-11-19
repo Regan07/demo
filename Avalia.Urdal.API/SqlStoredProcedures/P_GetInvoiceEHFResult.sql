@@ -33,7 +33,7 @@ SELECT InvoiceItem.Id as InvoiceItem_Id, InvoiceItem.Product_Id, InvoiceItem.Qty
 	InvoiceItem.ProductUnitName as UnitName, InvoiceItem.Description as ProductDescription, InvoiceItem.Comments,
 	IIF(InvoiceItem.Number is null, InvoiceItem.ProductNumber, InvoiceItem.Number) as Number,
 	InvoiceItem.Product_Id as Product_Id,
-  InvoiceItem.IsInformation FROM InvoiceItem FROM InvoiceItem
+  InvoiceItem.IsInformation FROM InvoiceItem
 WHERE InvoiceItem.Invoice_Id = @invoice_id AND (InvoiceItem.Parent_Row is null OR InvoiceItem.Parent_Row = 0)
 
  
