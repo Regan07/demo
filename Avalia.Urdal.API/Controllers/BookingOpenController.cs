@@ -93,6 +93,7 @@ namespace Avalia.Urdal.API.Controllers
                         IDBRepository<Customer> customerRepository = new DBRepository<Customer>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                         IDBRepository<Order> orderRepository = new DBRepository<Order>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                         IDBRepository<OrderStatusList> orderStatusListRepository = new DBRepository<OrderStatusList>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                        IDBRepository<CalendarMeetingState> calendatMeetingStateRepository = new DBRepository<CalendarMeetingState>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                         IDBRepository<User> userRepository = new DBRepository<User>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
                         customerBooking = await customerBookingRepository.GetById(openbookinglink.CustomerBookingId);
@@ -131,7 +132,7 @@ namespace Avalia.Urdal.API.Controllers
                                 result.Logo = systemConfig != null ? systemConfig.Logo : "";
                                 result.IsOpen = _bookingServices.IsBookingOpen(booking);
                                 result.CanRespond = _bookingServices.CanRespond(customerBooking);
-                                result.AvailableSlots = await _bookingServices.GetAvailableTimeSlots(booking, customerBookings, userRepository, orderRepository, orderStatusListRepository);
+                                result.AvailableSlots = await _bookingServices.GetAvailableTimeSlots(booking, customerBookings, userRepository, orderRepository, orderStatusListRepository, calendatMeetingStateRepository);
                             }
                         }
                     }
@@ -189,9 +190,13 @@ namespace Avalia.Urdal.API.Controllers
 
                 var smtpMailboxServices = new SmtpMailboxServices(_smtpConfiguration, configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                 var smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
+                IDBRepository<Appointment> appointmentRepository = new DBRepository<Appointment>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+
+                IDBRepository<User> userRepository = new DBRepository<User>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                IDBRepository<CalendarMeetingState> calendarMeetingRepository = new DBRepository<CalendarMeetingState>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
                 model.CustomerBookingId = openbookinglink.CustomerBookingId;
-                var result = await _bookingServices.Respond(model, bookingRepository, customerBookingRepository, orderRepository, orderEquipmentsRepository, orderHistoriesRepository, orderStatusListRepository, customerRepository, smtpConfiguration);
+                var result = await _bookingServices.Respond(model, bookingRepository, customerBookingRepository, orderRepository, orderEquipmentsRepository, orderHistoriesRepository, orderStatusListRepository, customerRepository, smtpConfiguration, appointmentRepository, userRepository, calendarMeetingRepository);
 
                 return result;
             }
