@@ -50,6 +50,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<CalendarMeetingState> _calendarMeetingStateRepository;
         private readonly IDBRepository<Appointment> _appointmentRepository;
         private readonly IDBRepository<User> _userRepository;
+        private readonly IDBRepository<CalendarMeetingState> _calendarMeetingRepository;
         private readonly IDBProcedureRepository _dBProcedureRepository;
         private readonly IBookingServices _bookingServices;
         private readonly IBookingHangfireServices _bookingHangfireService;
@@ -78,6 +79,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<CalendarMeetingState> calendarMeetingStateRepository,
             IDBRepository<Appointment> appointmentRepository,
             IDBRepository<User> userRepository,
+            IDBRepository<CalendarMeetingState> calendarMeetingRepository,
             IDBProcedureRepository dBProcedureRepository,
             IBookingServices bookingServices,
             IBookingHangfireServices bookingHangfireService,
@@ -106,6 +108,7 @@ namespace Avalia.Urdal.API.Controllers
             _calendarMeetingStateRepository = calendarMeetingStateRepository;
             _appointmentRepository = appointmentRepository;
             _userRepository = userRepository;
+            _calendarMeetingRepository = calendarMeetingRepository;
             _dBProcedureRepository = dBProcedureRepository;
             _bookingHangfireService = bookingHangfireService;
             _bookingServices = bookingServices;
