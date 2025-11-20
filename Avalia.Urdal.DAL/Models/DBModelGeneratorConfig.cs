@@ -2569,6 +2569,7 @@ namespace Avalia.Urdal.DAL.Models
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? CalculatedDistance { get; set; }
+        public virtual bool? IsInformation { get; set; }
     }
 
     /// <summary>
@@ -2732,6 +2733,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual long? ShopifyId { get; set; }
         public virtual int? OrderChecklistId { get; set; }
         public virtual int? FieldOfExpertiseId { get; set; }
+        public virtual bool? IsInformation { get; set; }
     }
 
     /// <summary>
@@ -3646,6 +3648,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? OfferChecklistId { get; set; }
         public virtual bool UserEditedCostPrice { get; set; }
         public virtual bool UserEditedSalePrice { get; set; }
+        public virtual bool? IsInformation { get; set; }
 
     }
 
@@ -3806,6 +3809,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? OfferChecklistId { get; set; }
         public virtual string ProductNumber { get; set; }
         public virtual string GeneratedCode { get; set; }
+        public virtual bool? IsInformation { get; set; }
     }
 
     /// <summary>
@@ -6222,6 +6226,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? AkontoInvoiceItemId { get; set; }
         public virtual int? CostAccountId { get; set; }
         public virtual bool? IsCredited { get; set; }
+        public virtual bool? IsInformation { get; set; }
     }
 
     /// <summary>
@@ -6322,6 +6327,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual decimal? Entered_Qty { get; set; }
         public virtual bool? Is_Hour_Or_UsedProduct { get; set; }
         public virtual string Number { get; set; }
+        public virtual bool? IsInformation { get; set; }
     }
 
     /// <summary>
@@ -8779,6 +8785,9 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string OrderDescription { get; set; }
         public virtual DateTime? CreatedOn { get; set; }
         public virtual int? CreatedBy { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? EstimatedHours { get; set; }
     }
 
     /// <summary>

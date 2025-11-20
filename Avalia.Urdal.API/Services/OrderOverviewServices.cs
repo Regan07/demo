@@ -1422,6 +1422,7 @@ namespace Avalia.Urdal.API.Services
             orderOverview.GeneratedCode = orderProduct.GeneratedCode;
             orderOverview.ShopifyId = orderProduct.ShopifyId;
             orderOverview.FieldOfExpertiseId = orderProduct.FieldOfExpertiseId;
+            orderOverview.IsInformation = orderProduct.IsInformation;
 
             if (_domain == Constants.SEABROKERS_DOMAIN)
             {
@@ -1624,55 +1625,91 @@ namespace Avalia.Urdal.API.Services
             }
 
             orderOverview.InternalComments = orderProduct.InternalComments;
-            orderOverview.Qty = orderProduct.Qty;
-            orderOverview.Entered_Qty = orderOverview.Qty;
-            orderOverview.To_Invoice = orderProduct.Qty;
-            orderOverview.OriginalQty = orderOverview.Qty;
-            orderOverview.Net_Price = orderProduct.Cost != null ? orderProduct.Cost : 0;
-            orderOverview.Base_Price = orderProduct.Price != null ? orderProduct.Price : 0;
-
-            //do sale price calculation from cost margin percentage
-            orderOverview.Base_Price = DoSalePriceCalculationWithCostMargin(orderOverview);
-
-            // Apply ProductAdditionalPrice logic similar to P_SearchForProduct stored procedure
-            if (orderOverview.Id == 0 && orderProduct.ProductId != null && orderProduct.ProductId > 0 && orderObj?.InvoiceCurrencyId != null)
+            
+            // Skip calculations for information rows (section separators)
+            if (orderProduct.IsInformation == true)
             {
-                var additionalPrice = await GetProductAdditionalPrice(orderProduct.ProductId.Value, orderObj.InvoiceCurrencyId, exchangeRate);
-                if (additionalPrice.HasValue)
-                {
-                    orderOverview.Base_Price = additionalPrice.Value;
-                }
+                orderOverview.Qty = 1;
+                orderOverview.Entered_Qty = 1;
+                orderOverview.To_Invoice = 1;
+                orderOverview.OriginalQty = 1;
+                orderOverview.Net_Price = 0;
+                orderOverview.Base_Price = 0;
+                orderOverview.Discount = 0;
+                orderOverview.Earning_Percentage = 0;
+                orderOverview.CostEarning_Percentage = 0;
+                orderOverview.Sum_Ex_Vat = 0;
+                orderOverview.Price = 0;
+                orderOverview.Cost = 0;
+                orderOverview.DB = 0;
+                orderOverview.DG = 0;
+                orderOverview.Vat = 0;
             }
-
-            orderOverview.AkontoInclVat = CommonHelper.CalculateAmountInclVat(orderOverview.AkontoExclVat ?? 0, orderOverview.Vat ?? 0);
-
-            if (orderProduct.ProductId != null && orderProduct.ProductId != 0 && (orderObj.HasFixedPrice != null && orderObj.HasFixedPrice == true))// if(orderProduct.ProductId != 0 && (orderObj.IsHourlyBased == null || orderObj.IsHourlyBased == false))
+            else
             {
-                var orderHourPricing = fixedSalePriceItems.FirstOrDefault(x => x.ProductId != null && x.ProductId == orderProduct.ProductId);
-                if (orderHourPricing != null)
+                orderOverview.Qty = orderProduct.Qty;
+                orderOverview.Entered_Qty = orderOverview.Qty;
+                orderOverview.To_Invoice = orderProduct.Qty;
+                orderOverview.OriginalQty = orderOverview.Qty;
+                orderOverview.Net_Price = orderProduct.Cost != null ? orderProduct.Cost : 0;
+                orderOverview.Base_Price = orderProduct.Price != null ? orderProduct.Price : 0;
+
+                //do sale price calculation from cost margin percentage
+                orderOverview.Base_Price = DoSalePriceCalculationWithCostMargin(orderOverview);
+
+                // Apply ProductAdditionalPrice logic similar to P_SearchForProduct stored procedure
+                if (orderOverview.Id == 0 && orderProduct.ProductId != null && orderProduct.ProductId > 0 && orderObj?.InvoiceCurrencyId != null)
                 {
-                    orderOverview.Base_Price = orderHourPricing.SalePrice != null ? (decimal)orderHourPricing.SalePrice : 0;
-                    //when price is set from fixed set the margin and discount to 0 //as said by Vitali
-                    orderOverview.Discount = 0;
-                    orderOverview.CostEarning_Percentage = 0;
-
-                    orderProduct.Discount = 0;
-                    orderProduct.CostEarning_Percentage = 0;
-                    await _orderProductsRepository.Update(orderProduct);
+                    var additionalPrice = await GetProductAdditionalPrice(orderProduct.ProductId.Value, orderObj.InvoiceCurrencyId, exchangeRate);
+                    if (additionalPrice.HasValue)
+                    {
+                        orderOverview.Base_Price = additionalPrice.Value;
+                    }
                 }
-            }
 
-            orderOverview.Discount = orderProduct.Discount ?? 0;//7.6.2022 changed discount setting as per #15053
+                orderOverview.AkontoInclVat = CommonHelper.CalculateAmountInclVat(orderOverview.AkontoExclVat ?? 0, orderOverview.Vat ?? 0);
 
-            //orderride the values by customer sale type
-            if (customerSaleTypeObj != null)
-            {
-                if (customerSaleTypeObj.DefaultVatValue != null)
+                if (orderProduct.ProductId != null && orderProduct.ProductId != 0 && (orderObj.HasFixedPrice != null && orderObj.HasFixedPrice == true))// if(orderProduct.ProductId != 0 && (orderObj.IsHourlyBased == null || orderObj.IsHourlyBased == false))
                 {
-                    orderOverview.Vat = customerSaleTypeObj.DefaultVatValue;
-                    orderOverview.VatCode = customerSaleTypeObj.VatCode;
+                    var orderHourPricing = fixedSalePriceItems.FirstOrDefault(x => x.ProductId != null && x.ProductId == orderProduct.ProductId);
+                    if (orderHourPricing != null)
+                    {
+                        orderOverview.Base_Price = orderHourPricing.SalePrice != null ? (decimal)orderHourPricing.SalePrice : 0;
+                        //when price is set from fixed set the margin and discount to 0 //as said by Vitali
+                        orderOverview.Discount = 0;
+                        orderOverview.CostEarning_Percentage = 0;
+
+                        orderProduct.Discount = 0;
+                        orderProduct.CostEarning_Percentage = 0;
+                        await _orderProductsRepository.Update(orderProduct);
+                    }
                 }
-                if (customerSaleTypeObj.SetSalePriceFromCostPrice != null && (bool)customerSaleTypeObj.SetSalePriceFromCostPrice)
+
+                orderOverview.Discount = orderProduct.Discount ?? 0;//7.6.2022 changed discount setting as per #15053
+
+                //orderride the values by customer sale type
+                if (customerSaleTypeObj != null)
+                {
+                    if (customerSaleTypeObj.DefaultVatValue != null)
+                    {
+                        orderOverview.Vat = customerSaleTypeObj.DefaultVatValue;
+                        orderOverview.VatCode = customerSaleTypeObj.VatCode;
+                    }
+                    if (customerSaleTypeObj.SetSalePriceFromCostPrice != null && (bool)customerSaleTypeObj.SetSalePriceFromCostPrice)
+                    {
+                        orderOverview.Base_Price = orderOverview.Net_Price;
+
+                        //when fixed price is set, set no earning marging and discount
+                        orderOverview.CostEarning_Percentage = 0;
+                        orderOverview.Discount = 0;
+
+                        orderProduct.Discount = 0;
+                        orderProduct.CostEarning_Percentage = 0;
+                        await _orderProductsRepository.Update(orderProduct);
+                    }
+                }
+
+                if (orderOverview.Id == 0 && orderObj != null && orderObj.SetCostPriceToSalePriceAutomatically == true)
                 {
                     orderOverview.Base_Price = orderOverview.Net_Price;
 
@@ -1684,48 +1721,35 @@ namespace Avalia.Urdal.API.Services
                     orderProduct.CostEarning_Percentage = 0;
                     await _orderProductsRepository.Update(orderProduct);
                 }
+
+                bool isNetPriceEnabled = await CheckIfNetPriceOptionIsEnabled();
+                if (isNetPriceEnabled)
+                {
+                    orderOverview = await getSalePriceFromNetPriceUnderCustomer(orderObj, orderOverview, productObj);
+                }
+
+                ////if it is not a rate then set discount #8869
+                //if (orderOverview.Is_Rate == null || !(bool)orderOverview.Is_Rate)
+                //{
+                //    var customerObj = await getInvoiceCustomer(orderOverview.Order_Id);
+                //    if (customerObj.Supply_Discount_Rate != null)
+                //    {
+                //        orderOverview.Discount = (decimal)customerObj.Supply_Discount_Rate;
+                //    }
+                //    else
+                //    {
+                //        orderOverview.Discount = 0;
+                //    }
+                //}
+                //else
+                //{
+                //    orderOverview.Discount = 0;
+                //}
+                orderOverview = DoAllSummingForOrderOverview(orderOverview, 0, (decimal)exchangeRate);
+
+                //calculate the cost earning if it is missing
+                orderOverview.CostEarning_Percentage = GetCostMarginFromCostAndSalePrice(orderOverview);
             }
-
-            if (orderOverview.Id == 0 && orderObj != null && orderObj.SetCostPriceToSalePriceAutomatically == true)
-            {
-                orderOverview.Base_Price = orderOverview.Net_Price;
-
-                //when fixed price is set, set no earning marging and discount
-                orderOverview.CostEarning_Percentage = 0;
-                orderOverview.Discount = 0;
-
-                orderProduct.Discount = 0;
-                orderProduct.CostEarning_Percentage = 0;
-                await _orderProductsRepository.Update(orderProduct);
-            }
-
-            bool isNetPriceEnabled = await CheckIfNetPriceOptionIsEnabled();
-            if (isNetPriceEnabled)
-            {
-                orderOverview = await getSalePriceFromNetPriceUnderCustomer(orderObj, orderOverview, productObj);
-            }
-
-            ////if it is not a rate then set discount #8869
-            //if (orderOverview.Is_Rate == null || !(bool)orderOverview.Is_Rate)
-            //{
-            //    var customerObj = await getInvoiceCustomer(orderOverview.Order_Id);
-            //    if (customerObj.Supply_Discount_Rate != null)
-            //    {
-            //        orderOverview.Discount = (decimal)customerObj.Supply_Discount_Rate;
-            //    }
-            //    else
-            //    {
-            //        orderOverview.Discount = 0;
-            //    }
-            //}
-            //else
-            //{
-            //    orderOverview.Discount = 0;
-            //}
-            orderOverview = DoAllSummingForOrderOverview(orderOverview, 0, (decimal)exchangeRate);
-
-            //calculate the cost earning if it is missing
-            orderOverview.CostEarning_Percentage = GetCostMarginFromCostAndSalePrice(orderOverview);
 
             orderOverview.Created_On = orderProduct.DateUsed == null ? DateTime.Now : orderProduct.DateUsed;
             orderOverview.Created_By = orderProduct.UserId;
@@ -3251,6 +3275,26 @@ namespace Avalia.Urdal.API.Services
 
         public OrderOverview DoAllSummingForOrderOverview(OrderOverview orderOverview, decimal previousCurrencyExchangeRate = 0, decimal activeCurrencyExchangeRate = 0)
         {
+            // Skip all calculations for information rows (section separators)
+            if (orderOverview.IsInformation == true)
+            {
+                orderOverview.Qty = 1;
+                orderOverview.To_Invoice = 1;
+                orderOverview.Net_Price = 0;
+                orderOverview.Base_Price = 0;
+                orderOverview.Cost = 0;
+                orderOverview.Sum_Ex_Vat = 0;
+                orderOverview.Price = 0;
+                orderOverview.DB = 0;
+                orderOverview.DG = 0;
+                orderOverview.Discount = 0;
+                orderOverview.Earning_Percentage = 0;
+                orderOverview.CostEarning_Percentage = 0;
+                orderOverview.Vat = 0;
+                orderOverview.AkontoInclVat = 0;
+                return orderOverview;
+            }
+
             decimal costPrice = orderOverview.Net_Price ?? 0;
 
             decimal salePrice = orderOverview.Base_Price ?? 0;
@@ -4338,6 +4382,7 @@ namespace Avalia.Urdal.API.Services
                 orderProduct.VatCode = item.VatCode;
                 orderProduct.Comments = item.Comments;
                 orderProduct.RelatedInvoice_OrderOverviewId = item.ParentOrderOverviewId;
+                orderProduct.IsInformation = item.IsInformation;
 
                 var orderOverviewRecord = await _orderOverviewRepository.GetSingle(x => x.Id == item.ParentOrderOverviewId);
                 if (orderOverviewRecord != null)
