@@ -770,6 +770,7 @@ namespace Avalia.Urdal.API.Services
                                                 moduleFieldValues["Inspection_Date"] = inspectionObj.Inspection_Date;
                                                 moduleFieldValues["Inspection_InspectedbyName"] = inspectionObj.Inspection_InspectedbyName;
                                                 moduleFieldValues["Inspection_WorkTypeName"] = inspectionObj.Inspection_WorkTypeName;
+                                                moduleFieldValues["Inspection_WorkTypeValue"] = inspectionObj.Inspection_WorkTypeValue;
                                                 moduleFieldValues["Inspection_ControlTypeName"] = inspectionObj.Inspection_ControlTypeName;
                                                 moduleFieldValues["Inspection_ContactName"] = inspectionObj.Inspection_ContactName;
                                             }
@@ -1688,6 +1689,7 @@ namespace Avalia.Urdal.API.Services
 	                                        EquipmentCustomer.Name As EquipmentCustomerName,
                                             
                                             [InspectionWorkType].Name as WorkTypeName,
+                                            [InspectionWorkType].Value as WorkTypeValue,
 			                                [InspectionControlType].Name as ControlTypeName
 
                                         From  Inspection 
@@ -1879,6 +1881,7 @@ namespace Avalia.Urdal.API.Services
 	                        InspectedBy.Name As Inspection_InspectedbyName,
                             CONCAT(Contact.[Firstname], ' ', Contact.[LastName]) AS Inspection_ContactName,
                             [InspectionWorkType].Name as Inspection_WorkTypeName,
+                            [InspectionWorkType].Value as Inspection_WorkTypeValue,
 			                [InspectionControlType].Name as Inspection_ControlTypeName
                         From  Inspection 
                         LEFT JOIN Customer On Customer.Id = Inspection.CustomerId
