@@ -8951,6 +8951,9 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string OrderDescription { get; set; }
         public virtual DateTime? CreatedOn { get; set; }
         public virtual int? CreatedBy { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? EstimatedHours { get; set; }
     }
 
     /// <summary>
