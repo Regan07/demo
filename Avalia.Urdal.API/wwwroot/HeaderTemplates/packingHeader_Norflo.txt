@@ -146,6 +146,13 @@
                 </th>
                 <td width="60%" class="text-left pl-3">{{payload_deliverytermname}}</td>
               </tr>
+              <tr>
+                <th width="40%" class="dashed-border">
+                  <span style="float: right">:</span>
+                  {{lang_confirmationReport_paymentTerms}}
+                </th>
+                <td width="60%" class="text-left pl-3">{{payload_paymentterms}}</td>
+              </tr>
             </table>
           </div>
         </div>
