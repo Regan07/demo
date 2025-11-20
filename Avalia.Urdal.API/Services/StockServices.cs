@@ -1651,33 +1651,51 @@ namespace Avalia.Urdal.API.Services
 
             if (order != null && order.Status != null && order.Type != null)
             {
-                //handle adjustment order
-                if (order.Type.Equals(Constants.ORDER_TYPE_ADJUSTMENT))
+                switch (order.Type)
                 {
-                    if (isFromPWA && order.Status == Constants.ORDER_STATE_DRAFT)
-                    {
-                        order.Status = Constants.ORDER_STATE_IN_PROGRESS;
-                        await _orderManipulations.Update(order, new Dictionary<string, object>());
-                    }
-                    result = await ManageAdjustmentOrder(order, orderItems, isNewProduct, isFromPWA);
-                }
-                else if (order.Type.Equals(Constants.ORDER_TYPE_SUPPLIER))
-                {
-                    result = await ManageSupplierOrder(order, orderItems, isFromPWA, orderItemCostUpdated);
-                    await updateProductsIntoSaleOrder(order, result);
-                }
-                else if (order.Type.Equals(Constants.ORDER_TYPE_RETURN))
-                {
-                    result = await ManageReturnOrder(order, orderItems);
-                }
-                else if (order.Type.Equals(Constants.ORDER_TYPE_TRANSFER))
-                {
-                    if (isFromPWA && order.Status == Constants.ORDER_STATE_REQUEST)
-                    {
-                        order.Status = Constants.ORDER_STATE_IN_PROGRESS;
-                        await _orderManipulations.Update(order, new Dictionary<string, object>());
-                    }
-                    result = await ManageTransferOrder(order, orderItems, isNewProduct);
+                    case Constants.ORDER_TYPE_ADJUSTMENT:
+                        {
+                            //handle adjustment order
+                            if (isFromPWA && order.Status == Constants.ORDER_STATE_DRAFT)
+                            {
+                                order.Status = Constants.ORDER_STATE_IN_PROGRESS;
+                                await _orderManipulations.Update(order, new Dictionary<string, object>());
+                            }
+                            result = await ManageAdjustmentOrder(order, orderItems, isNewProduct, isFromPWA);
+                        }
+                        break;
+                    case Constants.ORDER_TYPE_SUPPLIER:
+                        {
+                            result = await ManageSupplierOrder(order, orderItems, isFromPWA, orderItemCostUpdated);
+                            await updateProductsIntoSaleOrder(order, result);
+                            await UpdateOrderIndexSupplierOrderItems(orderId);
+                        }
+                        break;
+                    case Constants.ORDER_TYPE_RETURN:
+                        {
+                            result = await ManageReturnOrder(order, orderItems);
+                        }
+                        break;
+                    case Constants.ORDER_TYPE_TRANSFER:
+                        {
+                            if (isFromPWA && order.Status == Constants.ORDER_STATE_REQUEST)
+                            {
+                                order.Status = Constants.ORDER_STATE_IN_PROGRESS;
+                                await _orderManipulations.Update(order, new Dictionary<string, object>());
+                            }
+                            result = await ManageTransferOrder(order, orderItems);
+                        }
+                        break;
+                    case Constants.ORDER_TYPE_TRANSFER:
+                        {
+                            if (isFromPWA && order.Status == Constants.ORDER_STATE_REQUEST)
+                            {
+                                order.Status = Constants.ORDER_STATE_IN_PROGRESS;
+                                await _orderManipulations.Update(order, new Dictionary<string, object>());
+                            }
+                            result = await ManageTransferOrder(order, orderItems);
+                        }
+                        break;
                 }
                 await calculateTotalStockOfProduct(orderItems);
             }
@@ -1685,6 +1703,39 @@ namespace Avalia.Urdal.API.Services
         }
 
         #region Private_Methods
+
+        private async Task UpdateOrderIndexSupplierOrderItems(int warehouseOrderId) 
+        {
+            var orderItems = await _orderItemManipulations.GetMultiple(x => x.OrderId == warehouseOrderId);
+            if (orderItems != null && orderItems.Any()) 
+            {
+                // Separate items with and without OrderIndex
+                var itemsWithIndex = orderItems.Where(x => x.OrderIndex.HasValue && x.OrderIndex.Value > 0).ToList();
+                var itemsWithoutIndex = orderItems.Where(x => !x.OrderIndex.HasValue || x.OrderIndex.Value == 0).ToList();
+                
+                // Only process items that don't have an OrderIndex set
+                if (itemsWithoutIndex.Any())
+                {
+                    // Find the highest existing OrderIndex to continue from
+                    int nextIndex = 1;
+                    if (itemsWithIndex.Any())
+                    {
+                        nextIndex = itemsWithIndex.Max(x => x.OrderIndex.Value) + 1;
+                    }
+                    
+                    // Sort items without index by Id to maintain consistent ordering
+                    itemsWithoutIndex = itemsWithoutIndex.OrderBy(x => x.Id).ToList();
+                    
+                    // Assign OrderIndex to items that don't have one
+                    foreach (var item in itemsWithoutIndex)
+                    {
+                        item.OrderIndex = nextIndex;
+                        await _orderItemManipulations.Update(item);
+                        nextIndex++;
+                    }
+                }
+            }
+        }
 
         private async Task updateProductsIntoSaleOrder(WarehouseOrder order, List<WarehouseOrderItem> orderItems)
         {
@@ -1789,7 +1840,7 @@ namespace Avalia.Urdal.API.Services
 
         private async Task calculateTotalStockOfProduct(List<WarehouseOrderItemSaveModel> orderItems)
         {
-            if (orderItems != null)
+            if (orderItems != null && orderItems.Any())
             {
                 foreach (var item in orderItems)
                 {
