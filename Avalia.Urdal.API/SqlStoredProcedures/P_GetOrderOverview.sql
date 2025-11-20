@@ -134,6 +134,7 @@ BEGIN
 	OrderOverview.EquipmentIdForPO,
 	OrderOverview.DepartmentIdForPO,
 	OrderOverview.CalculatedDistance,
+	OrderOverview.IsGroupedHoursParent,
     Invoice.Number AS Invoiced,
     Invoice.Invoice_Date AS InvoiceDate,
     CreatedUser.Initial AS CreatedByInitial,
