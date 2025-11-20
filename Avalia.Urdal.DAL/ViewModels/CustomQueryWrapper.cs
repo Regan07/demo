@@ -47,6 +47,7 @@ namespace Avalia.Urdal.DAL.ViewModels
         //
         public string ControlTypeName { get; set; }
         public string WorkTypeName { get; set; }
+        public string WorkTypeValue { get; set; }
     }
 
     public class CustomQuery_OrderWithContactInfo
@@ -65,5 +66,6 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string Inspection_ContactName { get; set; }
         public string Inspection_ControlTypeName { get; set; }
         public string Inspection_WorkTypeName { get; set; }
+        public string Inspection_WorkTypeValue { get; set; }
     }
 }
