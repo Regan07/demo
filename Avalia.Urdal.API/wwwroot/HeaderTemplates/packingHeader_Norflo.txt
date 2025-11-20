@@ -151,7 +151,7 @@
                   <span style="float: right">:</span>
                   {{lang_confirmationReport_paymentTerms}}
                 </th>
-                <td width="60%" class="text-left pl-3">{{payload_paymentterms}} {{lang_confirmationReport_days}}</td>
+                <td width="60%" class="text-left pl-3">{{payload_paymentterms}}</td>
               </tr>
             </table>
           </div>

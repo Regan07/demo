@@ -10192,7 +10192,6 @@ namespace Avalia.Urdal.API.Services
                 headerString = headerString.Replace("{{lang_norflo_attention}}", TranslationHelper.GetTextByTranslationKey("message.norflo.attention", locale, allTranslations));
                 headerString = headerString.Replace("{{lang_confirmationReport_deliveryTerms}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.deliveryTerms", locale, allTranslations));
                 headerString = headerString.Replace("{{lang_confirmationReport_paymentTerms}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.paymentTerms", locale, allTranslations));
-                headerString = headerString.Replace("{{lang_confirmationReport_days}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.days", locale, allTranslations));
                 headerString = headerString.Replace("{{lang_confirmationReport_offerNumber}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.offerNo", locale, allTranslations));
                 headerString = headerString.Replace("{{lang_norflo_customerRef}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.customerRef", locale, allTranslations));
                 headerString = headerString.Replace("{{lang_norflo_requestId}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.requestId", locale, allTranslations));
@@ -10231,7 +10230,12 @@ namespace Avalia.Urdal.API.Services
                 headerString = headerString.Replace("{{payload_customer_custom_number}}", payload.CustomerObjData?.Custom_Number?.ToString() ?? "");
                 headerString = headerString.Replace("{{payload_projectleader_name}}", payload.ProjectLeadName ?? "");
                 headerString = headerString.Replace("{{payload_deliverytermname}}", payload.DeliveryTerm_Name ?? string.Empty);
-                headerString = headerString.Replace("{{payload_paymentterms}}", payload.Payment_Term?.ToString() ?? "");
+                string paymentTerms = payload.Payment_Term?.ToString() ?? "";
+                if (!string.IsNullOrEmpty(paymentTerms))
+                {
+                    paymentTerms = $"{paymentTerms} {TranslationHelper.GetTextByTranslationKey("message.norfloReport.days", locale, allTranslations)}";
+                }
+                headerString = headerString.Replace("{{payload_paymentterms}}", paymentTerms);
                 headerString = headerString.Replace("{{payload_deliveryterm}}", payload.OrderObj?.DeliveryTerm ?? "");
                 string offerNumber = !string.IsNullOrEmpty(payload.ParentOfferNumber) ? payload.ParentOfferNumber : payload.ChildOfferNumber;
                 headerString = headerString.Replace("{{payload_parent_offernumber}}", offerNumber ?? "");
