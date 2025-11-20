@@ -165,7 +165,7 @@ namespace Avalia.Urdal.API.Services
                                         {
                                             var employeeObj = employees.FirstOrDefault(x => x.Id == (orderPlan.EmployeeId ?? 0));
 
-                                            if (employeeObj != null && !string.IsNullOrEmpty(employeeObj.UserName))
+                                            if (employeeObj != null && !string.IsNullOrEmpty(employeeObj.UserName) && employeeObj.DoNotSyncOutlook == false)
                                             {
                                                 var outlookEvent = await constructEventFromOrderPlan(order, orderPlan, _headerTimeZone);
 
@@ -193,7 +193,7 @@ namespace Avalia.Urdal.API.Services
                                 if (order.Responsible_Id != null && order.Responsible_Id > 0)
                                 {
                                     var responsible = await _userRepository.GetById(order.Responsible_Id ?? 0);
-                                    if (responsible != null && !string.IsNullOrEmpty(responsible.UserName))
+                                    if (responsible != null && !string.IsNullOrEmpty(responsible.UserName) && responsible.DoNotSyncOutlook == false)
                                     {
                                         var outlookEvent = await constructEventFromOrder(order, responsible, _headerTimeZone);
 
@@ -235,7 +235,7 @@ namespace Avalia.Urdal.API.Services
                         {
                             var employeeObj = await _userRepository.GetSingle(x => x.Id == (task.CreatedBy ?? 0));
 
-                            if (employeeObj != null)
+                            if (employeeObj != null && employeeObj.DoNotSyncOutlook == false)
                             {
                                 var assignees = await _taskAssigneeRepository.GetMultiple(x => x.TaskId == task.Id);
 
@@ -693,11 +693,15 @@ namespace Avalia.Urdal.API.Services
                 var relatedAppointmentObj = await _appointmentRepository.GetById(appointmentOccurrence.AppointmentId);
                 if (relatedAppointmentObj != null)
                 {
+                    var responsible = await _userRepository.GetById(relatedAppointmentObj.AppointmentFor ?? 0);
                     var outlookEventRef = await _outlookEventReferenceRepository.GetSingle(x => x.ModuleId == (int)ModuleIdConstants.APPOINTMENT && x.RecordId == relatedAppointmentObj.Id);
                     if (outlookEventRef != null)
                     {
                         // delete the event
-                        await DeleteEventOnOutlook(appointmentOccurrence.OutlookEventId, outlookEventRef.Organizer);
+                        if (responsible != null && responsible.DoNotSyncOutlook == false)
+                        {
+                            await DeleteEventOnOutlook(appointmentOccurrence.OutlookEventId, outlookEventRef.Organizer);
+                        }
                     }
                 }
                 else
@@ -793,6 +797,12 @@ namespace Avalia.Urdal.API.Services
             if (tenantObj != null && tenantObj.HaveOutlookEventSync == true) haveOutlookEventSync = true;
             if (haveOutlookEventSync)
             {
+                var appoinmentfor = await _userRepository.GetById(appointment.AppointmentFor ?? 0);
+                if (appoinmentfor != null && appoinmentfor.DoNotSyncOutlook == true)
+                {
+                    return;
+                }
+
                 bool syncToOutlook = false;
                 var appointmentTypeObj = await _calendarMeetingTypeRepository.GetSingle(x => x.Id == (appointment.Type ?? 0));
                 if (appointmentTypeObj != null)
