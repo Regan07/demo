@@ -1686,16 +1686,6 @@ namespace Avalia.Urdal.API.Services
                             result = await ManageTransferOrder(order, orderItems);
                         }
                         break;
-                    case Constants.ORDER_TYPE_TRANSFER:
-                        {
-                            if (isFromPWA && order.Status == Constants.ORDER_STATE_REQUEST)
-                            {
-                                order.Status = Constants.ORDER_STATE_IN_PROGRESS;
-                                await _orderManipulations.Update(order, new Dictionary<string, object>());
-                            }
-                            result = await ManageTransferOrder(order, orderItems);
-                        }
-                        break;
                 }
                 await calculateTotalStockOfProduct(orderItems);
             }
