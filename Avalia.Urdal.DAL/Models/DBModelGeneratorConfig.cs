@@ -1003,6 +1003,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? EquipmentSaveAsPrivateView { get; set; }
         public virtual string? ImageUrl { get; set; }
         public virtual string Position { get; set; }
+        public virtual bool? DoNotSyncOutlook { get; set; }
 
     }
 
