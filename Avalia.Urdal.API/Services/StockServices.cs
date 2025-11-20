@@ -1696,7 +1696,7 @@ namespace Avalia.Urdal.API.Services
 
         private async Task UpdateOrderIndexSupplierOrderItems(int warehouseOrderId) 
         {
-            var orderItems = await _orderItemManipulations.GetMultiple(x => x.OrderId == warehouseOrderId);
+            var orderItems = await _orderItemsManipulations.GetMultiple(x => x.OrderId == warehouseOrderId);
             if (orderItems != null && orderItems.Any()) 
             {
                 // Separate items with and without OrderIndex
@@ -1720,7 +1720,7 @@ namespace Avalia.Urdal.API.Services
                     foreach (var item in itemsWithoutIndex)
                     {
                         item.OrderIndex = nextIndex;
-                        await _orderItemManipulations.Update(item);
+                        await _orderItemsManipulations.Update(item);
                         nextIndex++;
                     }
                 }
