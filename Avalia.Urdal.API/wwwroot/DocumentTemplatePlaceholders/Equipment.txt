@@ -41,9 +41,9 @@
 {"title":"Kontrollnummer","name":"Inspection_ControlNumber"},
 {"title":"Kontrolldato","name":"Inspection_Date"},
 
-{"title":"Inspection Type","name":"Inspection_ControlTypeName"},
-{"title":"Inspection Work Type","name":"Inspection_WorkTypeName"},
-{"title":"Inspection Work Type Value","name":"Inspection_WorkTypeValue"},
+{"title":"Inspection Type","name":"inspection_controltypename"},
+{"title":"Inspection Work Type","name":"inspection_worktypename"},
+{"title":"Inspection Work Type Value","name":"inspection_worktypevalue"},
 
 {"title":"Kontrollert av","name":"Inspection_InspectedbyName"},
 {"title":"Kontroll contact","name":"Inspection_ContactName"}
