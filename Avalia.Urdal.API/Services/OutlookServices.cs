@@ -165,7 +165,7 @@ namespace Avalia.Urdal.API.Services
                                         {
                                             var employeeObj = employees.FirstOrDefault(x => x.Id == (orderPlan.EmployeeId ?? 0));
 
-                                            if (employeeObj != null && !string.IsNullOrEmpty(employeeObj.UserName) && employeeObj.DoNotSyncOutlook == false)
+                                            if (employeeObj != null && !string.IsNullOrEmpty(employeeObj.UserName) && (employeeObj.DoNotSyncOutlook == false || employeeObj.DoNotSyncOutlook == null))
                                             {
                                                 var outlookEvent = await constructEventFromOrderPlan(order, orderPlan, _headerTimeZone);
 
@@ -193,7 +193,7 @@ namespace Avalia.Urdal.API.Services
                                 if (order.Responsible_Id != null && order.Responsible_Id > 0)
                                 {
                                     var responsible = await _userRepository.GetById(order.Responsible_Id ?? 0);
-                                    if (responsible != null && !string.IsNullOrEmpty(responsible.UserName) && responsible.DoNotSyncOutlook == false)
+                                    if (responsible != null && !string.IsNullOrEmpty(responsible.UserName) && (responsible.DoNotSyncOutlook == false || responsible.DoNotSyncOutlook == null))
                                     {
                                         var outlookEvent = await constructEventFromOrder(order, responsible, _headerTimeZone);
 
@@ -235,7 +235,7 @@ namespace Avalia.Urdal.API.Services
                         {
                             var employeeObj = await _userRepository.GetSingle(x => x.Id == (task.CreatedBy ?? 0));
 
-                            if (employeeObj != null && employeeObj.DoNotSyncOutlook == false)
+                            if (employeeObj != null && (employeeObj.DoNotSyncOutlook == false || employeeObj.DoNotSyncOutlook == null))
                             {
                                 var assignees = await _taskAssigneeRepository.GetMultiple(x => x.TaskId == task.Id);
 
@@ -698,7 +698,7 @@ namespace Avalia.Urdal.API.Services
                     if (outlookEventRef != null)
                     {
                         // delete the event
-                        if (responsible != null && responsible.DoNotSyncOutlook == false)
+                        if (responsible != null && (responsible.DoNotSyncOutlook == false || responsible.DoNotSyncOutlook == null))
                         {
                             await DeleteEventOnOutlook(appointmentOccurrence.OutlookEventId, outlookEventRef.Organizer);
                         }
