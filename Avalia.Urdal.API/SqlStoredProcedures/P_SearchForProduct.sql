@@ -4,7 +4,8 @@
     @offerId INT = NULL,
     @limit INT,
     @excludeProductId INT,
-    @term VARCHAR(255)
+    @term VARCHAR(255),
+	@includeShortName BIT = 0
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -115,6 +116,7 @@ BEGIN
         AND (@excludeProductId = 0 OR Product.Id != @excludeProductId)
         AND (Product.Number LIKE '%' + @term + '%'
             OR Product.Name LIKE '%' + @term + '%'
+            OR (@includeShortName = 1 AND Product.ShortName LIKE '%'+@term+'%')
             OR Product.Barcode LIKE '%' + @term + '%'
             OR RS.SupplierArticleNumber LIKE '%' + @term + '%'
             OR RS.SupplierArticleName LIKE '%' + @term + '%'
