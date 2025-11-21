@@ -1060,7 +1060,20 @@ namespace Avalia.Urdal.API.Services
             var orderOverviewItems = await _orderOverviewRepository.GetMultipleWithProjection<DTO_OrderOverviewForWarehouseProductUsage>(x => x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT
                                                                                                                                               && x.Product_Id != null && x.Product_Id > 0
                                                                                                                                               && x.Created_On != null && x.Created_On >= reportRequestModel.FromDate && x.Created_On <= reportRequestModel.ToDate
-                                                                                                                                              && x.Invoice_Id != null && x.Invoice_Id > 0);
+                                                                                                                                              // && x.Invoice_Id != null && x.Invoice_Id > 0
+                                                                                                                                              );
+
+            if (reportRequestModel.InvoicedFilter != null && reportRequestModel.InvoicedFilter > 0)
+            {
+                if (reportRequestModel.InvoicedFilter == 1) // invoiced only
+                {
+                    orderOverviewItems = orderOverviewItems.Where(x => x.Invoice_Id != null && x.Invoice_Id > 0).ToList();
+                }
+                else if (reportRequestModel.InvoicedFilter == 2)  // uninvoiced only
+                {
+                    orderOverviewItems = orderOverviewItems.Where(x => x.Invoice_Id == null || x.Invoice_Id == 0).ToList();
+                }
+            }
 
 
             var getCustomers = await _customerManipulations.GetAllWithProjection<DTO_CustomerSimplifiedModel>();
@@ -1203,9 +1216,22 @@ namespace Avalia.Urdal.API.Services
                             usage.Total_Cost = totalCost;
                             usage.Total_Sale_Price = totalSalePrice;
 
-                            var model = CommonHelper.Clone(usage);
+                            if (reportRequestModel.InvoicedFilter != null && reportRequestModel.InvoicedFilter > 0)
+                            {
+                                bool productAndUnitExistsInOrderOverviewFilteredList = sameProductInvoicedLines.Any() && sameUnitInvoicedLines.Any();
+                                if (productAndUnitExistsInOrderOverviewFilteredList)
+                                {
+                                    var model = CommonHelper.Clone(usage);
+                                    usageList.Add(model);
+                                }
+                            } 
+                            else
+                            {
+                                var model = CommonHelper.Clone(usage);
+                                usageList.Add(model);
+                            }
 
-                            usageList.Add(model);
+
                         }
                     }
                 }
