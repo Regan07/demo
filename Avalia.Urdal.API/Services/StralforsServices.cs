@@ -772,16 +772,17 @@ namespace Avalia.Urdal.API.Services
                     List<StralforsTaxSubtotal> lts = new List<StralforsTaxSubtotal>();
                     foreach (var taxTag in getGroupedProducts)
                     {
+                        var taxRate = taxTag.Key ?? 0;
                         var getPrice = taxTag.Sum(x => x.Sum_Ex_Vat ?? 0);
                         getPrice = Math.Round((decimal)getPrice, 2, MidpointRounding.AwayFromZero);
                         getPrice = invoiceParams.IsEinvoice ? Math.Abs(getPrice) : getPrice;
 
-                        var getMVAAmount = (getPrice * taxTag.Key) / 100;
+                        var getMVAAmount = (getPrice * taxRate) / 100;
                         getMVAAmount = Math.Round((decimal)getMVAAmount, 2, MidpointRounding.AwayFromZero);
                         getMVAAmount = invoiceParams.IsEinvoice ? Math.Abs((decimal)getMVAAmount) : getMVAAmount;
 
                         string taxCode = "S";
-                        if (taxTag.Key == 0)
+                        if (taxRate == 0)
                         {
                             taxCode = "E";
                         }
@@ -792,7 +793,7 @@ namespace Avalia.Urdal.API.Services
                         ts.TaxCategory = new StralforsTaxCategory()
                         {
                             Id = taxCode,
-                            Percent = (decimal)taxTag.Key,
+                            Percent = (decimal)taxRate,
                             TaxExemptionReason = taxCode == "E" ? "MVA fritt" : null,
                             TaxScheme = new StralforsTaxScheme() { Id = "VAT" }
                         };
@@ -852,7 +853,7 @@ namespace Avalia.Urdal.API.Services
                     lineQty = invoiceParams.IsEinvoice ? Math.Abs(lineQty) : lineQty;
 
                     var baseQty = 1;
-                    var basePrice = Math.Abs(lineSumExVat) / Math.Abs(lineQty);
+                    var basePrice = lineQty != 0 ? Math.Abs(lineSumExVat) / Math.Abs(lineQty) : 0;
                     basePrice = Math.Round(basePrice, 2, MidpointRounding.AwayFromZero);
 
                     // Get discount
