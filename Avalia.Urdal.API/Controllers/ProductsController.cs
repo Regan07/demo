@@ -818,7 +818,7 @@ namespace Avalia.Urdal.API.Controllers
                 includeShortName = true;
             }
 
-            parameters.Add("@includeShortName", includeShortName);
+            parameters.Add("@includeShortName", includeShortName ? 1 : 0);
 
             bool doSimplifiedSearch = false;
             var systemConfigObj = await _systemConfigV2Repository.GetSingle(x => x.KeyName == SystemConfigurationV2_Constants.ENABLE_SIMPLIFIED_PRODUCT_SEARCH);
@@ -920,7 +920,7 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@supplierId", supplierId);
             parameters.Add("@term", term ?? string.Empty);
             parameters.Add("@productId", product_id);
-            parameters.Add("@includeShortName", includeShortName);
+            parameters.Add("@includeShortName", includeShortName ? 1 : 0);
 
             if (orderid > 0)
             {
