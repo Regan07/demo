@@ -4,7 +4,8 @@
     @offerId INT = NULL,
     @limit INT,
     @excludeProductId INT,
-    @term VARCHAR(255) = ''
+    @term VARCHAR(255) = '',
+	@includeShortName BIT = 0
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -47,6 +48,7 @@ BEGIN
         AND (PPV.Number LIKE '%' + @term + '%'
             OR PPV.Name LIKE '%' + @term + '%'
             OR PPV.Barcode LIKE '%' + @term + '%'
+            OR (@includeShortName = 1 AND P.ShortName LIKE '%'+@term+'%')
             OR PPV.SupplierArticleNumber LIKE '%' + @term + '%'
             OR PPV.SupplierArticleName LIKE '%' + @term + '%'
             OR PPV.AlternativeProductNumber_1 LIKE '%' + @term + '%'

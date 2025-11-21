@@ -810,6 +810,16 @@ namespace Avalia.Urdal.API.Controllers
                 parameters.Add("@offerId", string.Empty);
             }
 
+            // Check if ProductShortName search is enabled
+            bool includeShortName = false;
+            var enableProductShortNameSearch = await _systemConfigV2Repository.GetSingle(x => x.KeyName == SystemConfigurationV2_Constants.ENABLE_PRODUCT_SHORTNAME_SEARCH);
+            if (enableProductShortNameSearch != null && !string.IsNullOrEmpty(enableProductShortNameSearch.Value) && enableProductShortNameSearch.Value == "true")
+            {
+                includeShortName = true;
+            }
+
+            parameters.Add("@includeShortName", includeShortName);
+
             bool doSimplifiedSearch = false;
             var systemConfigObj = await _systemConfigV2Repository.GetSingle(x => x.KeyName == SystemConfigurationV2_Constants.ENABLE_SIMPLIFIED_PRODUCT_SEARCH);
             if (systemConfigObj != null && !string.IsNullOrEmpty(systemConfigObj.Value) && systemConfigObj.Value == "true")
