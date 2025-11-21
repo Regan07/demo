@@ -96,6 +96,7 @@ BEGIN
 	Records.Id,
       Number,
       Records.Name,
+	  Records.ShortName,
 	  Equipment,
 	  UnitName,
 	  Records.UnitId,
