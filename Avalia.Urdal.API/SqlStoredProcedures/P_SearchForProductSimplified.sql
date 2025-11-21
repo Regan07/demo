@@ -15,6 +15,7 @@ BEGIN
         PPV.ProductId AS Id,
         PPV.Number,
         PPV.Name,
+		P.ShortName,
         PPV.BatchRequired,
         PPV.UnitId,
         PPV.SaleUnitName AS UnitName,

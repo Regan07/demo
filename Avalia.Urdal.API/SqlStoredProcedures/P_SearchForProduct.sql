@@ -73,6 +73,7 @@ BEGIN
         Product.Number,
         PAP.SalePrice AS ForeignSalePrice,
         Product.Name,
+		Product.ShortName,
         Product.BatchRequired,
         Product.UnitId,
         P_Unit.Name AS UnitName,
