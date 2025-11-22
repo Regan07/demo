@@ -22,6 +22,19 @@ namespace Avalia.Urdal.DAL.ViewModels
         public int Total { get; set; }
     }
 
+    public class ChecklistNameSyncRequestModel
+    {
+        public int ModuleId { get; set; }
+        public int ModuleChecklistId { get; set; }
+    }
+
+    public class ChecklistNameSyncResponseModel
+    {
+        public string Name { get; set; }
+        public bool? NameEdited { get; set; }
+
+    }
+
     public class AllModuleChecklistPagiantionModel
     {
         public int Id { get; set; }
