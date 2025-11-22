@@ -73,34 +73,6 @@ namespace Avalia.Urdal.API.Controllers
             return result;
         }
 
-        [HttpPut]
-        [Route("update_name")]
-        public async Task<ActionResult<HseChecklist>> Post(
-            [FromServices] IAuthServices authServices,
-            OrderEquipmentChecklistRenameModel model)
-        {
-            if (!string.IsNullOrEmpty(model.Name))
-            {
-                var checklistObj = await _dBRepository.GetById(model.Id);
-                if (checklistObj != null)
-                {
-                    checklistObj.Updated_On = DateTime.Now;
-                    checklistObj.NameEdited = model.NameEdited;
-                    checklistObj.Name = model.Name;
-                    checklistObj.Updated_By = authServices.GetUserId();
-                    return await _dBRepository.Update(checklistObj);
-                }
-                else
-                {
-                    return NotFound();
-                }
-            }
-            else
-            {
-                throw new Exception("Name Required");
-            }
-        }
-
         [HttpPost]
         public async Task<ActionResult<HseChecklist>> Post(
             [FromServices] IUserAccessService userAccessServices,

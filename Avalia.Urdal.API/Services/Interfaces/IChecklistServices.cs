@@ -10,6 +10,8 @@ namespace Avalia.Urdal.API.Services.Interfaces
     public interface IChecklistServices
     {
         Task SyncChecklistName(int moduleId, int moduleChecklistId);
+        Task UpdateChecklistName(int moduleId, int moduleChecklistId, string checklistName);
+        
         Task<string> MapChecklistToPdf(string pdfTemplatePath, string destMappedPdfPath, List<ChecklistPdfTemplateFieldDataSet> fields);
         Task<bool> CopyChecklists(List<int> checklistIds, int module);
         Task<List<CheckList>> CopyChecklistsForms(List<int> checklistFormIds);
