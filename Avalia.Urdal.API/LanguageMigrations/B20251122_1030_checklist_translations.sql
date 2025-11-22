@@ -8,12 +8,18 @@ BEGIN
 END;
 
 -- telefon
+IF NOT EXISTS (SELECT [Key] FROM [dbo].[Translation] WHERE [SectionKey] = 'machineCheckListFirstPage' AND [Key] = 'telefonShort')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) 
+    VALUES (N'machineCheckListFirstPage', N'telefonShort', N'TLF', N'TLF', N'TLF', N'TLF')
+END;
+
+-- telefon
 IF NOT EXISTS (SELECT [Key] FROM [dbo].[Translation] WHERE [SectionKey] = 'machineCheckListFirstPage' AND [Key] = 'telefon')
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) 
-    VALUES (N'machineCheckListFirstPage', N'telefon', N'TLF', N'TLF', N'TLF', N'TLF')
+    VALUES (N'machineCheckListFirstPage', N'telefon', N'TELEFON', N'TELEFON', N'TELEFON', N'TELEFON')
 END;
-
 -- email
 IF NOT EXISTS (SELECT [Key] FROM [dbo].[Translation] WHERE [SectionKey] = 'machineCheckListFirstPage' AND [Key] = 'email')
 BEGIN
