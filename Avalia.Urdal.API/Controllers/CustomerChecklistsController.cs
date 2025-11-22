@@ -30,12 +30,15 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<CustomerChecklist> _dBRepository;
         private readonly IDBProcedureRepository _dbRepositoryProcedure;
         private readonly ILoggerManager _logger;
+        private readonly IChecklistServices _checklistServices;
         public CustomerChecklistsController(IDBRepository<CustomerChecklist> dBRepository,
             IDBProcedureRepository dbRepositoryProcedure,
+            IChecklistServices checklistServices,
             ILoggerManager logger)
         {
             _dBRepository = dBRepository;
             _dbRepositoryProcedure = dbRepositoryProcedure;
+            _checklistServices = checklistServices;
             _logger = logger;
         }
 
@@ -110,6 +113,11 @@ namespace Avalia.Urdal.API.Controllers
             obj.Updated_By = userId;
             obj.Created_By_CertificateNumber = await userAccessServices.GetUserCertificateNumber(userId);
             var newObj = await _dBRepository.Add(obj);
+
+            await _checklistServices.SyncChecklistName((int)ModuleIdConstants.CUSTOMER, newObj.Id);
+            
+            newObj = await _dBRepository.GetById(newObj.Id);
+
             return newObj;
         }
 
@@ -138,6 +146,10 @@ namespace Avalia.Urdal.API.Controllers
                 var userId = authServices.GetUserId();
                 obj.Updated_By = userId;
                 var newObj = await _dBRepository.Update(obj);
+
+                await _checklistServices.SyncChecklistName((int)ModuleIdConstants.CUSTOMER, newObj.Id);
+
+                newObj = await _dBRepository.GetById(newObj.Id);
 
                 if (newObj.Status == Constants.CHECKLIST_STATUS_COMPLETED)
                 {

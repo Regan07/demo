@@ -39,6 +39,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly ILoggerManager _logger;
         private readonly IConfiguration _configuration;
         private readonly IAuthServices _authServices;
+        private readonly IChecklistServices _checklistServices;
         public InspectionChecklistsController(IDBRepository<InspectionChecklist> dBRepository,
             ILoggerManager logger,
             IConfiguration configuration,
@@ -46,6 +47,7 @@ namespace Avalia.Urdal.API.Controllers
             IAuthServices authServices,
             IDBRepository<Inspection> inspectionRepository,
             IDBRepository<DefaultMailContent> defaultMailContentRepository,
+            IChecklistServices checklistServices,
             IDBProcedureRepository dbRepositoryProcedure)
         {
             _dBRepository = dBRepository;
@@ -56,6 +58,7 @@ namespace Avalia.Urdal.API.Controllers
             _inspectionRepository = inspectionRepository;
             _defaultMailContentRepository = defaultMailContentRepository;
             _dbRepositoryProcedure = dbRepositoryProcedure;
+            _checklistServices = checklistServices;
         }
 
         [HttpGet]
@@ -207,6 +210,11 @@ namespace Avalia.Urdal.API.Controllers
             obj.Created_By_CertificateNumber = await userAccessServices.GetUserCertificateNumber(userId);
             obj.NameEdited = true; // #23456
             var newObj = await _dBRepository.Add(obj);
+
+            await _checklistServices.SyncChecklistName((int)ModuleIdConstants.INSPECTION, newObj.Id);
+            
+            newObj = await _dBRepository.GetById(newObj.Id);
+
             return newObj;
         }
         [HttpGet]
@@ -367,6 +375,10 @@ namespace Avalia.Urdal.API.Controllers
                 var userId = authServices.GetUserId();
                 obj.Updated_By = userId;
                 var newObj = await _dBRepository.Update(obj);
+
+                await _checklistServices.SyncChecklistName((int)ModuleIdConstants.INSPECTION, newObj.Id);
+
+                newObj = await _dBRepository.GetById(newObj.Id);
 
                 if (newObj.Status == Constants.CHECKLIST_STATUS_COMPLETED)
                 {

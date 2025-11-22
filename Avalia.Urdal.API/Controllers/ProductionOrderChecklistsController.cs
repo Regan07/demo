@@ -30,11 +30,14 @@ namespace Avalia.Urdal.API.Controllers
     {
         private readonly IDBRepository<ProductionOrderChecklist> _dBRepository;
         private readonly ILoggerManager _logger;
+        private readonly IChecklistServices _checklistServices;
         public ProductionOrderChecklistsController(IDBRepository<ProductionOrderChecklist> dBRepository,
+            IChecklistServices checklistServices,
             ILoggerManager logger)
         {
             _dBRepository = dBRepository;
             _logger = logger;
+            _checklistServices = checklistServices;
         }
 
         [HttpGet]
@@ -79,6 +82,11 @@ namespace Avalia.Urdal.API.Controllers
             obj.Updated_By = userId;
             obj.Created_By_CertificateNumber = await userAccessServices.GetUserCertificateNumber(userId);
             var newObj = await _dBRepository.Add(obj);
+
+            await _checklistServices.SyncChecklistName((int)ModuleIdConstants.PRODUCTION_ORDER, newObj.Id);
+            
+            newObj = await _dBRepository.GetById(newObj.Id);
+
             return newObj;
         }
 
@@ -99,6 +107,11 @@ namespace Avalia.Urdal.API.Controllers
                 var userId = authServices.GetUserId();
                 obj.Updated_By = userId;
                 var newObj = await _dBRepository.Update(obj);
+
+                await _checklistServices.SyncChecklistName((int)ModuleIdConstants.PRODUCTION_ORDER, newObj.Id);
+
+                newObj = await _dBRepository.GetById(newObj.Id);
+
                 return newObj;
             }
             else
