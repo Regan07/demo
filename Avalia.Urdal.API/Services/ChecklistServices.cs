@@ -363,6 +363,8 @@ namespace Avalia.Urdal.API.Services
             var userObj = await _userRepository.GetById(userId);
             var updatedByInitial = string.Empty;
 
+            var udpatedDateTime = DateTime.Now.ToString("dd.MM.yyyy HH:mm");
+
             if (userObj != null)
             {
                 if (!string.IsNullOrEmpty(userObj.Initial))
@@ -377,11 +379,11 @@ namespace Avalia.Urdal.API.Services
 
             var newChecklistName = string.Empty;
 
-            string formName = string.Empty;
-
             var checklistForm = await _checklistFormsRepository.GetById(formId);
             if (checklistForm != null)
             {
+                string formName = checklistForm.Name ?? string.Empty;
+
                 if (checklistForm.AllowCustomizedChecklistDownloadName == true && !string.IsNullOrEmpty(checklistForm.CustomizedChecklistDownloadName))
                 {
                     newChecklistName = checklistForm.CustomizedChecklistDownloadName;
@@ -400,6 +402,10 @@ namespace Avalia.Urdal.API.Services
 
                     var moduleFieldValues = await _modulePlaceholderServices.GetModuleRecordPlaceholderValues(moduleId, recordId, userId, new Dictionary<string, string>(), parentModuleId, parentRecordId);
 
+                    moduleFieldValues.Add("checklist_name", formName);
+                    moduleFieldValues.Add("checklist_updatedon", udpatedDateTime);
+                    moduleFieldValues.Add("checklist_updatedby", updatedByInitial);
+
                     foreach (var item in moduleFieldValues)
                     {
                         newChecklistName = newChecklistName.Replace("{" + item.Key + "}", item.Value != null ? item.Value.ToString() : string.Empty);
@@ -417,9 +423,8 @@ namespace Avalia.Urdal.API.Services
                     }
                     else
                     {
-                        formName = checklistForm.Name ?? string.Empty;
 
-                        var nameProps = new List<string>() { DateTime.Now.ToString("dd.MM.yyyy HH:mm"), updatedByInitial, formName }.Where(x => !string.IsNullOrEmpty(x));
+                        var nameProps = new List<string>() { udpatedDateTime, updatedByInitial, formName }.Where(x => !string.IsNullOrEmpty(x));
                         newChecklistName = string.Join(" - ", nameProps);
                     }
                 }
