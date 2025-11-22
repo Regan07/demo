@@ -180,7 +180,6 @@ namespace Avalia.Urdal.API.Controllers
             obj.Updated_On = DateTime.Now;
             obj.Updated_By = userId;
             obj.Created_By_CertificateNumber = await userAccessServices.GetUserCertificateNumber(userId);
-            obj.NameEdited = true; // #23456
             var newObj = await _dBRepository.Add(obj);
 
             await _checklistServices.SyncChecklistName((int)ModuleIdConstants.INSPECTION, newObj.Id);

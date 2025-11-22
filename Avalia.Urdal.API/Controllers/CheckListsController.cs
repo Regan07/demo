@@ -151,7 +151,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             if (!string.IsNullOrEmpty(model.Name))
             {
-                _checklistServices.UpdateChecklistName(model.ModuleId, model.ModuleChecklistId, model.Name);
+                await _checklistServices.UpdateChecklistName(model.ModuleId, model.ModuleChecklistId, model.Name);
                 return Ok();
             }
             else
