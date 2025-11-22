@@ -12,6 +12,7 @@ using Avalia.Urdal.DAL.ViewModels;
 using Dapper;
 using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
 using OfficeOpenXml;
@@ -49,7 +50,9 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<EquipmentRefrigerantDetail> _refrigerantRepository;
         private readonly IDBRepository<InternalEquipmentChecklist> _internalEquipmentChecklistRepository;
         private readonly IDBRepository<InspectionChecklist> _inspectionChecklistRepository;
+        private readonly IDBRepository<ProductionOrderChecklist> _productionOrderChecklistRepository;
         private readonly IDBRepository<CheckList> _checklistFormsRepository;
+        private readonly IDBRepository<User> _userRepository;
         private readonly IDBRepository<ListConfiguration> _listConfigurationRepository;
         private readonly IChecklistApiServices _checklistApiServices;
         private readonly IAuthServices _authServices;
@@ -62,12 +65,14 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<EquipmentFabricate> _equipmentFabricateRepository;
         private readonly IDBRepository<EquipmentModel> _equipmentModelRepository;
         private readonly IDBRepository<Building> _buildingRepository;
+        private readonly IDBRepository<Inspection> _inspectionRepository;
         private readonly ICacheServices<EquipmentCategory> _equipmentCategoryCacheServices;
         private readonly ICacheServices<EquipmentType> _equipmentTypeCacheServices;
         private readonly ICacheServices<EquipmentFabricate> _equipmentFabricateCacheServices;
         private readonly ICacheServices<EquipmentModel> _equipmentModelCacheServices;
 
         private readonly IInspectionServices _inspectionServices;
+        private readonly IModuleServices _modulePlaceholderServices;
 
         private readonly List<string> _excelColumns = new List<string>() { "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z" };
 
@@ -82,6 +87,8 @@ namespace Avalia.Urdal.API.Services
                                         IDBRepository<HseChecklist> hseChecklistRepository,
                                         IDBRepository<EquipmentChecklist> equipmentChecklistRepository,
                                         IDBRepository<InternalEquipmentChecklist> internalEquipmentChecklistRepository,
+                                        IDBRepository<ProductionOrderChecklist> productionOrderChecklistRepository,
+                                        IDBRepository<User> userRepository,
                                         IChecklistApiServices checklistApiServices,
                                         IAuthServices authServices,
                                         IDBRepository<CheckList> checklistFormsRepository,
@@ -96,12 +103,14 @@ namespace Avalia.Urdal.API.Services
                                         IDBRepository<EquipmentFabricate> equipmentFabricateRepository,
                                         IDBRepository<EquipmentModel> equipmentModelRepository,
                                         IDBRepository<Building> buildingRepository,
+                                        IDBRepository<Inspection> inspectionRepository,
                                         ICacheServices<EquipmentCategory> equipmentCategoryCacheServices,
                                         ICacheServices<EquipmentType> equipmentTypeCacheServices,
                                         ICacheServices<EquipmentFabricate> equipmentFabricateCacheServices,
                                         ICacheServices<EquipmentModel> equipmentModelCacheServices,
                                         IDBRepository<EquipmentRefrigerantDetail> refrigerantRepository,
-                                        IInspectionServices inspectionServices)
+                                        IInspectionServices inspectionServices,
+                                        IModuleServices modulePlaceholderServices)
         {
             _hostingEnvironment = hostingEnvironment;
             _logger = logger;
@@ -112,6 +121,8 @@ namespace Avalia.Urdal.API.Services
             _equipmentChecklistRepository = equipmentChecklistRepository;
             _customerChecklistRepository = customerChecklistRepository;
             _internalEquipmentChecklistRepository = internalEquipmentChecklistRepository;
+            _productionOrderChecklistRepository = productionOrderChecklistRepository;
+            _userRepository = userRepository;
             _checklistApiServices = checklistApiServices;
             _authServices = authServices;
             _checklistFormsRepository = checklistFormsRepository;
@@ -126,6 +137,7 @@ namespace Avalia.Urdal.API.Services
             _equipmentFabricateRepository = equipmentFabricateRepository;
             _equipmentModelRepository = equipmentModelRepository;
             _buildingRepository = buildingRepository;
+            _inspectionRepository = inspectionRepository;
             _equipmentCategoryCacheServices = equipmentCategoryCacheServices;
             _equipmentTypeCacheServices = equipmentTypeCacheServices;
             _equipmentFabricateCacheServices = equipmentFabricateCacheServices;
@@ -133,6 +145,292 @@ namespace Avalia.Urdal.API.Services
             _refrigerantRepository = refrigerantRepository;
 
             _inspectionServices = inspectionServices;
+            _modulePlaceholderServices = modulePlaceholderServices;
+        }
+
+        public async Task UpdateChecklistName(int moduleId, int moduleChecklistId, string checklistName)
+        {
+            var userId = _authServices.GetUserId();
+            if (moduleId > 0 && moduleChecklistId > 0)
+            {
+                switch (moduleId)
+                {
+                    case (int)ModuleIdConstants.CUSTOMER:
+                        {
+                            var checklistObj = await _customerChecklistRepository.GetById(moduleChecklistId);
+                            if (checklistObj != null)
+                            {
+                                checklistObj.Name = checklistName;
+                                checklistObj.NameEdited = true;
+                                await _customerChecklistRepository.Update(checklistObj);
+                            }
+                        }
+                        break;
+                    case (int)ModuleIdConstants.ORDER:
+                        {
+                            var checklistObj = await _orderChecklistRepository.GetById(moduleChecklistId);
+                            if (checklistObj != null)
+                            {
+                                checklistObj.Name = checklistName;
+                                checklistObj.NameEdited = true;
+                                await _orderChecklistRepository.Update(checklistObj);
+                            }
+                        }
+                        break;
+                    case (int)ModuleIdConstants.OFFER:
+                        {
+                            var checklistObj = await _offerChecklistRepository.GetById(moduleChecklistId);
+                            if (checklistObj != null)
+                            {
+                                checklistObj.Name = checklistName;
+                                checklistObj.NameEdited = true;
+                                await _offerChecklistRepository.Update(checklistObj);
+                            }
+                        }
+                        break;
+                    case (int)ModuleIdConstants.EQUIPMENT:
+                        {
+                            var checklistObj = await _equipmentChecklistRepository.GetById(moduleChecklistId);
+                            if (checklistObj != null)
+                            {
+                                checklistObj.Name = checklistName;
+                                checklistObj.NameEdited = true;
+                                await _equipmentChecklistRepository.Update(checklistObj);
+                            }
+                        }
+                        break;
+                    case (int)ModuleIdConstants.INTERNAL_EQUIPMENT:
+                        {
+                            var checklistObj = await _internalEquipmentChecklistRepository.GetById(moduleChecklistId);
+                            if (checklistObj != null)
+                            {
+                                checklistObj.Name = checklistName;
+                                checklistObj.NameEdited = true;
+                                await _internalEquipmentChecklistRepository.Update(checklistObj);
+                            }
+                        }
+                        break;
+                    case (int)ModuleIdConstants.HSE:
+                        {
+                            var checklistObj = await _hseChecklistRepository.GetById(moduleChecklistId);
+                            if (checklistObj != null)
+                            {
+                                checklistObj.Name = checklistName;
+                                checklistObj.NameEdited = true;
+                                await _hseChecklistRepository.Update(checklistObj);
+                            }
+                        }
+                        break;
+                    case (int)ModuleIdConstants.PRODUCTION_ORDER:
+                    case (int)ModuleIdConstants.PRODUCTION_ORDER_ITEM:
+                        {
+                            var checklistObj = await _productionOrderChecklistRepository.GetById(moduleChecklistId);
+                            if (checklistObj != null)
+                            {
+                                checklistObj.Name = checklistName;
+                                checklistObj.NameEdited = true;
+                                await _productionOrderChecklistRepository.Update(checklistObj);
+                            }
+                        }
+                        break;
+                    case (int)ModuleIdConstants.INSPECTION:
+                        {
+                            var checklistObj = await _inspectionChecklistRepository.GetById(moduleChecklistId);
+                            if (checklistObj != null)
+                            {
+                                checklistObj.Name = checklistName;
+                                checklistObj.NameEdited = true;
+                                await _inspectionChecklistRepository.Update(checklistObj);
+                            }
+                        }
+                        break;
+                }
+            }
+        }
+
+        public async Task SyncChecklistName(int moduleId, int moduleChecklistId)
+        {
+            var userId = _authServices.GetUserId();
+            if (moduleId > 0 && moduleChecklistId > 0)
+            {
+                switch (moduleId)
+                {
+                    case (int)ModuleIdConstants.CUSTOMER:
+                        {
+                            var checklistObj = await _customerChecklistRepository.GetById(moduleChecklistId);
+                            if (checklistObj != null && (checklistObj.NameEdited == null || checklistObj.NameEdited == false))
+                            {
+                                var checklistName = await getChecklistName(checklistObj.Checklist_Template_Id ?? 0, moduleId, (checklistObj.Customer_Id ?? 0));
+                                
+                                checklistObj.Name = checklistName;
+                                await _customerChecklistRepository.Update(checklistObj);
+                            }
+                        }
+                        break;
+                    case (int)ModuleIdConstants.ORDER:
+                        {
+                            var checklistObj = await _orderChecklistRepository.GetById(moduleChecklistId);
+                            if (checklistObj != null && (checklistObj.NameEdited == null || checklistObj.NameEdited == false))
+                            {
+                                var checklistName = await getChecklistName(checklistObj.Checklist_Template_Id ?? 0, moduleId, checklistObj.Order_Id);
+
+                                checklistObj.Name = checklistName;
+                                await _orderChecklistRepository.Update(checklistObj);
+                            }
+                        }
+                        break;
+                    case (int)ModuleIdConstants.OFFER:
+                        {
+                            var checklistObj = await _offerChecklistRepository.GetById(moduleChecklistId);
+                            if (checklistObj != null && (checklistObj.NameEdited == null || checklistObj.NameEdited == false))
+                            {
+                                var checklistName = await getChecklistName(checklistObj.Checklist_Template_Id ?? 0, moduleId, checklistObj.Offer_Id);
+
+                                checklistObj.Name = checklistName;
+                                await _offerChecklistRepository.Update(checklistObj);
+                            }
+                        }
+                        break;
+                    case (int)ModuleIdConstants.EQUIPMENT:
+                        {
+                            var checklistObj = await _equipmentChecklistRepository.GetById(moduleChecklistId);
+                            if (checklistObj != null && (checklistObj.NameEdited == null || checklistObj.NameEdited == false))
+                            {
+                                var checklistName = await getChecklistName(checklistObj.Checklist_Template_Id ?? 0, moduleId, checklistObj.Equipment_Id);
+
+                                checklistObj.Name = checklistName;
+                                await _equipmentChecklistRepository.Update(checklistObj);
+                            }
+                        }
+                        break;
+                    case (int)ModuleIdConstants.INTERNAL_EQUIPMENT:
+                        {
+                            var checklistObj = await _internalEquipmentChecklistRepository.GetById(moduleChecklistId);
+                            if (checklistObj != null && (checklistObj.NameEdited == null || checklistObj.NameEdited == false))
+                            {
+                                var checklistName = await getChecklistName(checklistObj.Checklist_Template_Id ?? 0, moduleId, checklistObj.InternalEquipment_Id);
+
+                                checklistObj.Name = checklistName;
+                                await _internalEquipmentChecklistRepository.Update(checklistObj);
+                            }
+                        }
+                        break;
+                    case (int)ModuleIdConstants.HSE:
+                        {
+                            var checklistObj = await _hseChecklistRepository.GetById(moduleChecklistId);
+                            if (checklistObj != null && (checklistObj.NameEdited == null || checklistObj.NameEdited == false))
+                            {
+                                var checklistName = await getChecklistName(checklistObj.Checklist_Template_Id ?? 0, moduleId, 0);
+
+                                checklistObj.Name = checklistName;
+                                await _hseChecklistRepository.Update(checklistObj);
+                            }
+                        }
+                        break;
+                    case (int)ModuleIdConstants.PRODUCTION_ORDER:
+                    case (int)ModuleIdConstants.PRODUCTION_ORDER_ITEM:
+                        {
+                            var checklistObj = await _productionOrderChecklistRepository.GetById(moduleChecklistId);
+                            if (checklistObj != null && (checklistObj.NameEdited == null || checklistObj.NameEdited == false))
+                            {
+                                var checklistName = await getChecklistName(checklistObj.Checklist_Template_Id, moduleId, checklistObj.ProductionOrder_Id);
+
+                                checklistObj.Name = checklistName;
+                                await _productionOrderChecklistRepository.Update(checklistObj);
+                            }
+                        }
+                        break;
+                    case (int)ModuleIdConstants.INSPECTION:
+                        {
+                            var checklistObj = await _inspectionChecklistRepository.GetById(moduleChecklistId);
+                            if (checklistObj != null && (checklistObj.NameEdited == null || checklistObj.NameEdited == false))
+                            {
+                                var checklistName = await getChecklistName(checklistObj.Checklist_Template_Id, moduleId, checklistObj.Inspection_Id);
+
+                                checklistObj.Name = checklistName;
+                                await _inspectionChecklistRepository.Update(checklistObj);
+                            }
+                        }
+                        break;
+                }
+            }
+        }
+
+        private async Task<string> getChecklistName(int formId, int moduleId, int recordId, int parentModuleId = 0, int parentRecordId = 0)
+        {
+
+            var userId = _authServices.GetUserId();
+            var userObj = await _userRepository.GetById(userId);
+            var updatedByInitial = string.Empty;
+
+            var udpatedDateTime = DateTime.Now.ToString("dd.MM.yyyy HH:mm");
+
+            if (userObj != null)
+            {
+                if (!string.IsNullOrEmpty(userObj.Initial))
+                {
+                    updatedByInitial = userObj.Initial;
+                } 
+                else
+                {
+                    updatedByInitial = CommonHelper.GetInitialFromName(userObj.Name ?? string.Empty);
+                }
+            }
+
+            var newChecklistName = string.Empty;
+
+            var checklistForm = await _checklistFormsRepository.GetById(formId);
+            if (checklistForm != null)
+            {
+                string formName = checklistForm.Name ?? string.Empty;
+
+                if (checklistForm.AllowCustomizedChecklistDownloadName == true && !string.IsNullOrEmpty(checklistForm.CustomizedChecklistDownloadName))
+                {
+                    newChecklistName = checklistForm.CustomizedChecklistDownloadName;
+                    if (moduleId == (int)ModuleIdConstants.INSPECTION)
+                    {
+                        var inspectionObj = await _inspectionRepository.GetById(recordId);
+                        if (inspectionObj != null)
+                        {
+                            moduleId = (int)ModuleIdConstants.EQUIPMENT;
+                            parentModuleId = (int)ModuleIdConstants.INSPECTION;
+
+                            recordId = inspectionObj.EquipmentId ?? 0;
+                            parentRecordId = inspectionObj.Id;
+                        }
+                    }
+
+                    var moduleFieldValues = await _modulePlaceholderServices.GetModuleRecordPlaceholderValues(moduleId, recordId, userId, new Dictionary<string, string>(), parentModuleId, parentRecordId);
+
+                    moduleFieldValues.Add("checklist_name", formName);
+                    moduleFieldValues.Add("checklist_updatedon", udpatedDateTime);
+                    moduleFieldValues.Add("checklist_updatedby", updatedByInitial);
+
+                    foreach (var item in moduleFieldValues)
+                    {
+                        newChecklistName = newChecklistName.Replace("{" + item.Key + "}", item.Value != null ? item.Value.ToString() : string.Empty);
+                    }
+                }
+                else
+                {
+                    if (moduleId == (int)ModuleIdConstants.INSPECTION)
+                    {
+                        var inspectionObj = await _inspectionRepository.GetById(recordId);
+                        var controllNumber = inspectionObj != null ? inspectionObj.ControlNumber ?? string.Empty : string.Empty;
+
+                        var nameProps = new List<string>() { controllNumber, updatedByInitial, formName }.Where(x => !string.IsNullOrEmpty(x));
+                        newChecklistName = string.Join(" - ", nameProps);
+                    }
+                    else
+                    {
+
+                        var nameProps = new List<string>() { udpatedDateTime, updatedByInitial, formName }.Where(x => !string.IsNullOrEmpty(x));
+                        newChecklistName = string.Join(" - ", nameProps);
+                    }
+                }
+            }
+
+            return newChecklistName;
         }
 
         public async Task<string> MapChecklistToPdf(string pdfTemplatePath,
@@ -142,6 +440,7 @@ namespace Avalia.Urdal.API.Services
         {
             return await Task.Run(() => mapChecklistToPdf(pdfTemplatePath, destMappedPdfPath, fields));
         }
+
         public async Task<bool> CopyChecklists(List<int> checklistIds, int module)
         {
             var UserId = _authServices.GetUserId();

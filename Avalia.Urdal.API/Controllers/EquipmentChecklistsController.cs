@@ -436,35 +436,12 @@ namespace Avalia.Urdal.API.Controllers
             obj.Created_By_CertificateNumber = await userAccessServices.GetUserCertificateNumber(userId);
             obj.CircleCount = circleNo == 0 ? 1 : circleNo;
             var newObj = await _dBRepository.Add(obj);
-            return newObj;
-        }
 
-        [HttpPut]
-        [Route("update_name")]
-        public async Task<ActionResult<EquipmentChecklist>> Post(
-            [FromServices] IAuthServices authServices,
-            [FromBody] OrderEquipmentChecklistRenameModel model)
-        {
-            if (!string.IsNullOrEmpty(model.Name))
-            {
-                var checklistObj = await _dBRepository.GetById(model.Id);
-                if (checklistObj != null)
-                {
-                    checklistObj.Updated_On = DateTime.Now;
-                    checklistObj.NameEdited = model.NameEdited;
-                    checklistObj.Name = model.Name;
-                    checklistObj.Updated_By = authServices.GetUserId();
-                    return await _dBRepository.Update(checklistObj);
-                }
-                else
-                {
-                    return NotFound();
-                }
-            }
-            else
-            {
-                throw new Exception("Name Required");
-            }
+            await _checklistServices.SyncChecklistName((int)ModuleIdConstants.EQUIPMENT, newObj.Id);
+            
+            newObj = await _dBRepository.GetById(newObj.Id);
+
+            return newObj;
         }
 
         [HttpPut("{id}")]
@@ -498,6 +475,10 @@ namespace Avalia.Urdal.API.Controllers
                 var userId = authServices.GetUserId();
                 obj.Updated_By = userId;
                 var newObj = await _dBRepository.Update(obj);
+
+                await _checklistServices.SyncChecklistName((int)ModuleIdConstants.EQUIPMENT, newObj.Id);
+
+                newObj = await _dBRepository.GetById(newObj.Id);
 
                 if (newObj.Status == Constants.CHECKLIST_STATUS_COMPLETED)
                 {

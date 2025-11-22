@@ -1854,6 +1854,7 @@ namespace Avalia.Urdal.API.Services
                     moduleFieldValues[item.Key] = ((DateTime)item.Value).ToString("dd.MM.yyyy");
                 }
             }
+
             return moduleFieldValues;
         }
 
