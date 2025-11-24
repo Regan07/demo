@@ -39,6 +39,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Inspection> _inspectionRepository;
         private readonly IDBRepository<EnabledIntegration> _enabledIntegrationsRepository;
         private readonly IDBProcedureRepository _dbRepositoryProcedure;
+        private readonly IDBRepository<SystemConfiguration> _systemConfigRepository;
 
         public SharePointFolderServices(ISharePointGraphServices sharePointGraphServices,
             ISharePointFolderNames sharePointFolderNames,
@@ -62,7 +63,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<WarehouseOrder> warehouseOrderRepository,
             IDBRepository<Inspection> inspectionRepository,
             IDBRepository<EnabledIntegration> enabledIntegrationsRepository,
-            IDBProcedureRepository dbRepositoryProcedure
+            IDBProcedureRepository dbRepositoryProcedure,
+            IDBRepository<SystemConfiguration> systemConfigRepository
             )
         {
             _sharePointGraphServices = sharePointGraphServices;
@@ -89,11 +91,16 @@ namespace Avalia.Urdal.API.Services
             _inspectionRepository = inspectionRepository;
             _enabledIntegrationsRepository = enabledIntegrationsRepository;
             _dbRepositoryProcedure = dbRepositoryProcedure;
+            _systemConfigRepository = systemConfigRepository;
         }
 
         public async Task<string> GetRecordsSharePoinFoldertId(int module, int recordId)
         {
             string folderId = null;
+
+            var systemConfig = await _systemConfigRepository.GetSingle(x => x.Id != 0);
+            if (systemConfig == null) systemConfig = new SystemConfiguration();
+
             switch (module)
             {
                 case (int)ModuleIdConstants.ORDER:
@@ -203,6 +210,11 @@ namespace Avalia.Urdal.API.Services
                             obj = await SyncExpertiseFolder(obj);
                             await _expertiseRepo.Update(obj);
                             folderId = obj.SharePoint_Id;
+
+                            if (systemConfig.ExpertiseFolderPerUser == true && !string.IsNullOrEmpty(obj.Sub_SharePoint_Id))
+                            {
+                                folderId = obj.Sub_SharePoint_Id;
+                            }
                         }
                     }
                     break;
@@ -1198,6 +1210,16 @@ namespace Avalia.Urdal.API.Services
                 return obj;
             }
 
+            var systemConfig = await _systemConfigRepository.GetSingle(x => x.Id != 0);
+            if (systemConfig == null) systemConfig = new SystemConfiguration();
+
+            string userName = null;
+            var userObj = await _usersRepo.GetById(obj.UserId);
+            if (userObj != null)
+            {
+                userName = userObj.Name;
+            }
+
             string name = ModuleFolderNamingHelper.GetExpertiseFolderName(obj);
 
             if (!string.IsNullOrEmpty(obj.SharePoint_Id))
@@ -1215,10 +1237,40 @@ namespace Avalia.Urdal.API.Services
                             await _expertiseRepo.Update(obj);
                         }
                     }
+
+                    // Create or update sub folder
+                    if (systemConfig.ExpertiseFolderPerUser == true && obj.UserId > 0)
+                    {
+                        if (obj.Sub_SharePoint_Id == null)
+                        {
+                            // Create sub folder
+                            var spFolderObj2 = await _sharePointGraphServices.FindOrCreateFolder(spFolderObj.Id, userName);
+                            if (spFolderObj2 != null)
+                            {
+                                obj.Sub_SharePoint_Link = spFolderObj2.WebUrl;
+                                obj.Sub_SharePoint_Id = spFolderObj2.Id;
+                                obj = await _expertiseRepo.Update(obj);
+                            }
+                        }
+                        else
+                        {
+                            var spFolderObj2 = await _sharePointGraphServices.GetFolder(obj.Sub_SharePoint_Id);
+                            if (spFolderObj2 != null)
+                            {
+                                var updateFolder2 = await syncFolderName(userName, spFolderObj2);
+                                if (updateFolder2 != null)
+                                {
+                                    obj.SharePoint_Link = updateFolder2.WebUrl;
+                                    await _expertiseRepo.Update(obj);
+                                }
+                            }
+                        }
+                    }
                 }
                 else
                 {
                     obj.SharePoint_Id = null;
+                    obj = await _expertiseRepo.Update(obj);
                 }
             }
             if (string.IsNullOrEmpty(obj.SharePoint_Id))
@@ -1229,6 +1281,18 @@ namespace Avalia.Urdal.API.Services
                 {
                     obj.SharePoint_Link = spFolderObj.WebUrl;
                     obj.SharePoint_Id = spFolderObj.Id;
+                    obj = await _expertiseRepo.Update(obj);
+
+                    // Create sub folder
+                    if (systemConfig.ExpertiseFolderPerUser == true && obj.UserId > 0) {
+                        var spFolderObj2 = await _sharePointGraphServices.FindOrCreateFolder(spFolderObj.Id, userName);
+                        if (spFolderObj2 != null)
+                        {
+                            obj.Sub_SharePoint_Link = spFolderObj2.WebUrl;
+                            obj.Sub_SharePoint_Id = spFolderObj2.Id;
+                            obj = await _expertiseRepo.Update(obj);
+                        }
+                    }
                 }
             }
             return obj;

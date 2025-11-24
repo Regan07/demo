@@ -43,6 +43,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<EnabledIntegration> _enabledIntegrationsRepository;
         private readonly IDBRepository<ServiceContract> _serviceContractRepository;
         private readonly IMapper _mapper;
+        private readonly IDBRepository<SystemConfiguration> _systemConfigRepository;
 
         public AzureFolderServices(
             IAzureStorageServices azureStorageServices,
@@ -68,7 +69,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<InspectionHistory> inspectionHistoryRepository,
             IDBRepository<EnabledIntegration> enabledIntegrationsRepository,
             IDBRepository<ServiceContract> serviceContractRepository,
-            IMapper mapper
+            IMapper mapper,
+            IDBRepository<SystemConfiguration> systemConfigRepository
             )
         {
             _azureStorageServices = azureStorageServices;
@@ -96,11 +98,16 @@ namespace Avalia.Urdal.API.Services
             _enabledIntegrationsRepository = enabledIntegrationsRepository;
             _serviceContractRepository = serviceContractRepository;
             _mapper = mapper;
+            _systemConfigRepository = systemConfigRepository;
         }
 
         public async Task<string> GetRecordsFolderPath(int module, int recordId)
         {
             string folderId = null;
+
+            var systemConfig = await _systemConfigRepository.GetSingle(x => x.Id != 0);
+            if (systemConfig == null) systemConfig = new SystemConfiguration();
+
             switch (module)
             {
                 case (int)ModuleIdConstants.ORDER:
@@ -210,6 +217,11 @@ namespace Avalia.Urdal.API.Services
                             obj = await SyncExpertiseFolder(obj);
                             await _expertiseRepo.Update(obj);
                             folderId = obj.AzureSharePath;
+
+                            if (systemConfig.ExpertiseFolderPerUser == true && !string.IsNullOrEmpty(obj.Sub_AzureSharePath))
+                            {
+                                folderId = obj.Sub_AzureSharePath;
+                            }
                         }
                     }
                     break;
@@ -599,6 +611,16 @@ namespace Avalia.Urdal.API.Services
                 return obj;
             }
 
+            var systemConfig = await _systemConfigRepository.GetSingle(x => x.Id != 0);
+            if (systemConfig == null) systemConfig = new SystemConfiguration();
+
+            string userName = null;
+            var userObj = await _usersRepo.GetById(obj.UserId);
+            if (userObj != null)
+            {
+                userName = userObj.Name;
+            }
+
             var setting = await getSetting();
             var hseBaseFolderPath = await FindHseBaseFolderId();
 
@@ -610,7 +632,22 @@ namespace Avalia.Urdal.API.Services
             var sPFolder = await _azureStorageServices.FindOrCreateFolder(moduleFolderPath, name, oldName);
             if(sPFolder != null)
             {
-                obj.AzureSharePath = sPFolder.Path;
+                if (systemConfig.ExpertiseFolderPerUser == true && obj.UserId > 0)
+                {
+                    // Create subfolder
+                    string oldName2 = getOldNameIfItIsDifferent(obj.Sub_AzureSharePath, userName);
+                    var sPFolder2 = await _azureStorageServices.FindOrCreateFolder(sPFolder.Path, userName, oldName2);
+                    if (sPFolder2 != null)
+                    {
+                        obj.Sub_AzureSharePath = sPFolder2.Path;
+                        obj = await _expertiseRepo.Update(obj);
+                    }
+                }
+                else
+                {
+                    obj.AzureSharePath = sPFolder.Path;
+                    obj = await _expertiseRepo.Update(obj);
+                }
             }
             return obj;
         }

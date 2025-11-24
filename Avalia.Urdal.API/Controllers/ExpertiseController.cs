@@ -229,7 +229,7 @@ namespace Avalia.Urdal.API.Controllers
 
                 if (oldTitle != newObj.Title)
                 {
-                    await _documentManagementServices.RenameFolder(newObj.SharePoint_Id, newObj.AzureSharePath, oldTitle, newObj.Title);
+                    //await _documentManagementServices.RenameFolder(newObj.SharePoint_Id, newObj.AzureSharePath, oldTitle, newObj.Title);
                 }
 
                 var newObjClone = CommonHelper.Clone(newObj);
