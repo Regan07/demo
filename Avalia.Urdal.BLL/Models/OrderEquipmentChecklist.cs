@@ -6,7 +6,15 @@ using Avalia.Urdal.DAL.Models;
 namespace Avalia.Urdal.BLL.Models
 {
 
-     public class ChecklistRenameModel
+    public class OrderEquipmentChecklistRenameModel
+    {
+        public int Id { get; set; }
+        public string Name { get; set; }
+        public bool NameEdited { get; set; }
+
+    }
+
+    public class ChecklistRenameModel
     {
         public int ModuleChecklistId { get; set; }
         public int ModuleId { get; set; }
