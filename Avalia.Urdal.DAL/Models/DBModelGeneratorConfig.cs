@@ -1848,6 +1848,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? HideDescriptionInEHF { get; set; }
         public virtual bool? SetWarehouseOrderStatusToDraftOnCreatingFromSaleOrder { get; set; }
         public virtual bool? ShowSendSMSToAllPhoneField { get; set; }
+        public virtual bool? ExpertiseFolderPerUser { get; set; }
     }
 
     /// <summary>
@@ -4156,6 +4157,9 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? ProgressId { get; set; }
         public virtual int? SubtypeId { get; set; }
         public virtual string IssuedBy { get; set; }
+        public virtual string Sub_SharePoint_Link { get; set; }
+        public virtual string Sub_SharePoint_Id { get; set; }
+        public virtual string Sub_AzureSharePath { get; set; }
     }
 
     /// <summary>
