@@ -1661,6 +1661,136 @@ namespace Avalia.Urdal.API.Controllers
             await _orderOverviewServices.DoVatReCalculation(orderId, null);
         }
 
+        private async Task<Order> updateResponsible(int orderId, int userId)
+        {
+            var orderObj = await _dBRepository.GetById(orderId);
+            if (orderObj == null) return null;
+
+            // Quick exit if nothing to change
+            if (orderObj.Responsible_Id == userId)
+            {
+                if (!string.IsNullOrEmpty(orderObj.Responsible_Status))
+                {
+                    try
+                    {
+                        var existing = JsonConvert.DeserializeObject<OrderStateModel>(orderObj.Responsible_Status);
+                        if (existing != null && existing.userid == userId) return orderObj;
+                    }
+                    catch
+                    {
+                        // fall through to rebuild status if deserialization fails
+                    }
+                }
+            }
+
+            orderObj.Responsible_Id = userId;
+
+            OrderStateModel responsibleState = null;
+            if (!string.IsNullOrEmpty(orderObj.Responsible_Status))
+            {
+                try
+                {
+                    responsibleState = JsonConvert.DeserializeObject<OrderStateModel>(orderObj.Responsible_Status);
+                }
+                catch
+                {
+                    responsibleState = null;
+                }
+            }
+
+            if (responsibleState == null)
+            {
+                responsibleState = new OrderStateModel
+                {
+                    userid = userId,
+                    state = Constants.CUSTOMER_ORDER_STATUS_ON_GOING
+                };
+            }
+            else
+            {
+                // update userid and ensure state is meaningful
+                if (responsibleState.userid != userId) responsibleState.userid = userId;
+                if (responsibleState.state == 0 || responsibleState.state == Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED)
+                {
+                    responsibleState.state = Constants.CUSTOMER_ORDER_STATUS_ON_GOING;
+                }
+            }
+
+            orderObj.Responsible_Status = JsonConvert.SerializeObject(responsibleState);
+
+            return orderObj;
+        }
+
+        private async Task<Order> updateParticipant(int orderId, int userId)
+        {
+            var orderObj = await _dBRepository.GetById(orderId);
+            if (orderObj == null) return null;
+
+            // Participants list
+            var currentOrderParticipants = new List<int>();
+            if (!string.IsNullOrEmpty(orderObj.Participant))
+            {
+                try
+                {
+                    currentOrderParticipants = JsonConvert.DeserializeObject<List<int>>(orderObj.Participant) ?? new List<int>();
+                }
+                catch
+                {
+                    currentOrderParticipants = new List<int>();
+                }
+            }
+
+            var participantsChanged = false;
+            if (!currentOrderParticipants.Contains(userId))
+            {
+                currentOrderParticipants.Add(userId);
+                orderObj.Participant = JsonConvert.SerializeObject(currentOrderParticipants);
+                participantsChanged = true;
+            }
+
+            // Participant statuses (list)
+            var participantStatusList = new List<OrderStateModel>();
+            if (!string.IsNullOrEmpty(orderObj.Participant_Status))
+            {
+                try
+                {
+                    participantStatusList = JsonConvert.DeserializeObject<List<OrderStateModel>>(orderObj.Participant_Status) ?? new List<OrderStateModel>();
+                }
+                catch
+                {
+                    participantStatusList = new List<OrderStateModel>();
+                }
+            }
+
+            var existingState = participantStatusList.FirstOrDefault(x => x.userid == userId);
+            if (existingState == null)
+            {
+                participantStatusList.Add(new OrderStateModel { state = Constants.CUSTOMER_ORDER_STATUS_ON_GOING, userid = userId });
+                participantsChanged = true;
+            }
+            else
+            {
+                if (existingState.state == 0 || existingState.state == Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED)
+                {
+                    existingState.state = Constants.CUSTOMER_ORDER_STATUS_ON_GOING;
+                    participantsChanged = true;
+                }
+            }
+
+            // Deduplicate by userid just in case
+            participantStatusList = participantStatusList
+                .GroupBy(x => x.userid)
+                .Select(g => g.First())
+                .ToList();
+
+            if (participantsChanged || string.IsNullOrEmpty(orderObj.Participant_Status))
+            {
+                orderObj.Participant_Status = JsonConvert.SerializeObject(participantStatusList);
+            }
+
+            return orderObj;
+        }
+
         private async Task<Order> updatePriceSettingForSelectedCustomer(Order newObj, int customerId)
         {
             var customerObj = await _customerRepository.GetById(customerId);
@@ -1774,15 +1904,73 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
 
+                if (parameters.ContainsKey(nameof(Order.Responsible_Id).ToLower()))
+                {
+                    var responsibleId = CommonHelper.ParseStringToInt(parameters[nameof(Order.Responsible_Id).ToLower()].ToString());
+                    var respOrderObj = await updateResponsible(id, responsibleId);
+                    if (respOrderObj != null)
+                    {
+                        parameters.Add("Responsible_Status", respOrderObj.Responsible_Status);
+                    }
+                }
+
+                if (parameters.ContainsKey(nameof(Order.Participant).ToLower()))
+                {
+                    var participantId = CommonHelper.ParseStringToInt(parameters[nameof(Order.Participant).ToLower()].ToString());
+                    var respOrderObj = await updateParticipant(id, participantId);
+                    if (respOrderObj != null)
+                    {
+                        parameters[nameof(Order.Participant).ToLower()] = respOrderObj.Participant;
+                        parameters.Add("Participant_Status", respOrderObj.Participant_Status);
+                    }
+                }
 
                 var newObj = await _dBRepository.Update(obj, parameters);
+
+                // Start: Update status -> code from Order.HttpPut.{id}
+                var statusObj = await _orderStatusListRepository.GetSingle(x => x.Status == newObj.Status && !x.IsResponsibleOrParticipantRequired);
+                if (statusObj != null)
+                {
+                    newObj.Status = statusObj.Status;
+
+                    //eventhough the above condition gets passed, still for to_be_assigned state if the participant or responsible is found, then can change the status to ongoing
+                    if (newObj.Status == Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED || newObj.Status == null)
+                    {
+                        if ((newObj.Responsible_Id != null && newObj.Responsible_Id != 0) || !string.IsNullOrEmpty(newObj.Participant))
+                        {
+                            newObj.Status = Constants.CUSTOMER_ORDER_STATUS_ON_GOING;
+                        }
+                    }
+                }
+                else
+                {
+                    if (newObj.Status == Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED || newObj.Status == null)
+                    {
+                        if ((newObj.Responsible_Id != null && newObj.Responsible_Id != 0) || !string.IsNullOrEmpty(newObj.Participant))
+                        {
+                            newObj.Status = Constants.CUSTOMER_ORDER_STATUS_ON_GOING;
+                        }
+                    }
+
+                    if (newObj.Status != Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED || newObj.Status == null)
+                    {
+                        if ((newObj.Responsible_Id == null || newObj.Responsible_Id == 0) && string.IsNullOrEmpty(newObj.Participant))
+                        {
+                            newObj.Status = Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED;
+                        }
+                    }
+                }
+                var systemObj = await _systemConfigRepository.GetSingle(x => x.Id > 0);
+                bool orderStatusFollowsResponsibleStatus = systemObj != null && systemObj.OrderStatusFollowsResponsibleStatus == true;
+                newObj = await udpateMainStatusByParticipantOrResponsible(obj, newObj, orderStatusFollowsResponsibleStatus);
+                // End: Update status -> code from Order.HttpPut.{id}
 
                 newObj.Updated_By = _authServices.GetUserId();
                 newObj.Updated_On = DateTime.Now;
                 //sync to sharepoint
                 newObj = await sharePointFolderServices.SyncOrderFolder(newObj);
                 newObj = await _dBRepository.Update(newObj);
-
+                await _orderServices.SyncOrderResourcePlannings(newObj);
 
                 //add history
                 await _orderServices.AddHistory(newObj);
