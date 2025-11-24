@@ -1153,7 +1153,30 @@ namespace Avalia.Urdal.API.Controllers
 
                     if (System.IO.File.Exists(pdfPath))
                     {
+
                         fileName = Path.GetFileName(pdfPath);
+                        // 
+                        if (pdfGenerateModel.IsPdfForPrint == true) 
+                        {
+                            // var domain = _authServices.GetDomain();
+                            var invoidePdfpreviewFilePath = $"{_configuration["FilesStorageLocation"]}ChecklistPreview/{domain}/";
+
+                            // Delete 2 days before created files
+                            CommonHelper.DeleteTempFiles(invoidePdfpreviewFilePath, DateTime.Now.AddDays(-2), null);
+
+                            if (!Directory.Exists(invoidePdfpreviewFilePath))
+                            {
+                                Directory.CreateDirectory(invoidePdfpreviewFilePath);
+                            }
+                            invoidePdfpreviewFilePath = invoidePdfpreviewFilePath + fileName;
+
+                            if (System.IO.File.Exists(invoidePdfpreviewFilePath))
+                            {
+                                System.IO.File.Delete(invoidePdfpreviewFilePath);
+                            }
+
+                            System.IO.File.Copy(pdfPath, invoidePdfpreviewFilePath, true);
+                        }
 
                         await CreateInspectionHistory(pdfGenerateModel.InspectionHistoryStatusModel, pdfPath);
                     }
