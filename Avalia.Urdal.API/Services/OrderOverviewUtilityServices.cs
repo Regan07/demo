@@ -75,6 +75,23 @@ namespace Avalia.Urdal.API.Services
 
         public InvoiceItem DoAllSummingForInvoiceItem(InvoiceItem invoiceItem, decimal previousCurrencyExchangeRate = 0, decimal activeCurrencyExchangeRate = 0)
         {
+            // Skip all calculations for information rows
+            if (invoiceItem.IsInformation == true)
+            {
+                invoiceItem.Qty = 1;
+                invoiceItem.Entered_Qty = 1;
+                invoiceItem.Base_Price = 0;
+                invoiceItem.Net_Price = 0;
+                invoiceItem.Price = 0;
+                invoiceItem.Sum_Ex_Vat = 0;
+                invoiceItem.Cost = 0;
+                invoiceItem.DB = 0;
+                invoiceItem.DG = 0;
+                invoiceItem.Discount = 0;
+                invoiceItem.Vat = 0;
+                return invoiceItem;
+            }
+
             decimal costPrice = invoiceItem.Net_Price ?? 0;
 
             decimal salePrice = invoiceItem.Base_Price ?? 0;
