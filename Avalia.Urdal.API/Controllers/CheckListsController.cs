@@ -145,6 +145,21 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
+        [HttpPut]
+        [Route("update_name")]
+        public async Task<ActionResult<HseChecklist>> Post([FromBody] ChecklistRenameModel model)
+        {
+            if (!string.IsNullOrEmpty(model.Name))
+            {
+                await _checklistServices.UpdateChecklistName(model.ModuleId, model.ModuleChecklistId, model.Name);
+                return Ok();
+            }
+            else
+            {
+                throw new Exception("Name Required");
+            }
+        }
+
         [HttpPost]
         [Route("query")]
         public async Task<ActionResult<dynamic>> Query(
