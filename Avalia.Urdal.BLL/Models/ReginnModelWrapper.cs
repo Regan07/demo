@@ -51,4 +51,11 @@ namespace Avalia.Urdal.BLL.Models
     {
         public int modelName { get; set; }
     }
+
+    public class ReginnModelCreate_Data
+    {
+        public string modelName { get; set; }
+        public int manufacturerId { get; set; }
+        public int categoryId { get; set; }
+    }
 }

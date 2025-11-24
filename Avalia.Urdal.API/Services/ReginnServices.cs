@@ -37,6 +37,7 @@ namespace Avalia.Urdal.API.Services
     {
         private readonly IReginnAPIConfiguration _reginnConfiguration;
         private readonly IAdminDBRepository<Tenant> _tenantsRepository;
+        private readonly IDBRepository<Customer> _customerRepository;
         private readonly IDBRepository<Equipment> _equipmentRepository;
         private readonly IDBRepository<EquipmentModel> _equipmentModelRepository;
         private readonly IDBRepository<EquipmentFabricate> _equipmentFabricateRepository;
@@ -60,6 +61,7 @@ namespace Avalia.Urdal.API.Services
         public ReginnServices(
             IReginnAPIConfiguration reginnConfiguration,
             IAdminDBRepository<Tenant> tenantsRepository,
+            IDBRepository<Customer> customerRepository,
             IDBRepository<Equipment> equipmentRepository,
             IDBRepository<EquipmentModel> equipmentModelRepository,
             IDBRepository<EquipmentFabricate> equipmentFabricateRepository,
@@ -78,6 +80,7 @@ namespace Avalia.Urdal.API.Services
         {
             _reginnConfiguration = reginnConfiguration;
             _tenantsRepository = tenantsRepository;
+            _customerRepository = customerRepository;
             _equipmentRepository = equipmentRepository;
             _equipmentModelRepository = equipmentModelRepository;
             _equipmentFabricateRepository = equipmentFabricateRepository;
@@ -131,7 +134,30 @@ namespace Avalia.Urdal.API.Services
             _mreg = null;
         }
 
-        public async Task<List<ReginnManufacturer_Manufacturer_Result>> GetManufacturers(string manufacturerName)
+        public async Task<List<ReginnManufacturer_Manufacturer_Result>> GetManufacturers()
+        {
+            string url = $"mreg/manufacturers/list";
+            var response = await MakeAPIRequest("POST", $"{url}", null);
+
+            if (response.IsSuccess)
+            {
+                var data = new ReginnManufacturer_Response();
+                data = JsonConvert.DeserializeObject<ReginnManufacturer_Response>(response.Data);
+
+                if (data != null && data.Result != null && data.Result.Result_Data != null)
+                {
+                    var records = data.Result.Result_Data.Manufacturers_Results;
+                    return records;
+                }
+                return null;
+            }
+            else
+            {
+                return null;
+            }
+        }
+
+        public async Task<ReginnManufacturer_Manufacturer_Result> FindManufacturer(string manufacturerName)
         {
             object formData = new
             {
@@ -150,12 +176,12 @@ namespace Avalia.Urdal.API.Services
                 if (data != null && data.Result != null && data.Result.Result_Data != null)
                 {
                     records = data.Result.Result_Data.Manufacturers_Results;
+                    if (records.Any() && records.Count > 0) return records.First();
                 }
-                return records;
+                return null;
             } else
             {
-                //throw new Exception(response.Data);
-                return null;
+                throw new Exception(response.Data);
             }
         }
 
@@ -355,7 +381,14 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<ReginnModel_Model_Result> FindModel(string modelName)
         {
+            var categoryGroups = await GetCategoryGroups();
+            var categoryGroupIds = categoryGroups.Select(x => x.Category_Group_Id).ToList();
+
+            var categories = await GetCategories(categoryGroupIds);
+            var categoryIds = categories.Select(x => x.Category_Id).ToList();
+
             object formData = new {
+                categoryIds = categoryIds,
                 modelName = modelName
             };
 
@@ -377,6 +410,30 @@ namespace Avalia.Urdal.API.Services
             else
             {
                 return null;
+            }
+        }
+
+        public async Task<ReginnModel_Model_Result> CreateModel(ReginnModelCreate_Data machineData)
+        {
+            string url = $"mreg/models/create";
+            var response = await MakeAPIRequest("POST", $"{url}", machineData);
+
+            if (response.IsSuccess)
+            {
+                var data = new ReginnModel_Response();
+                data = JsonConvert.DeserializeObject<ReginnModel_Response>(response.Data);
+
+                if (data != null && data.Result != null && data.Result.Result_Data != null)
+                {
+                    var records = data.Result.Result_Data.Model_Results;
+                    if (records.Any() && records.Count > 0) return records.First();
+                }
+
+                return null;
+            }
+            else
+            {
+                throw new Exception(response.Data);
             }
         }
 
@@ -420,7 +477,8 @@ namespace Avalia.Urdal.API.Services
             object formData = new
             {
                 machineId = machineId,
-                machineOwnershipVatId = machineOwnershipVatId
+                machineOwnershipVatId = machineOwnershipVatId,
+                machineUsershipVatId = machineOwnershipVatId,
             };
 
             string url = $"mreg/ownership/update";
@@ -514,9 +572,54 @@ namespace Avalia.Urdal.API.Services
             }
             else
             {
-                // throw new Exception(response.Data);
-                return null;
+                throw new Exception(response.Data);
             }
+        }
+
+        public async Task<ReginnMachine_Machine_Result> CreateMachineFromEquipment(int id, string barcode, string serialNumber, string modelName, string fabricateName)
+        {
+            var equipmentObj = await _equipmentRepository.GetById(id);
+            if (equipmentObj != null)
+            {
+                var customerObj = await _customerRepository.GetById((int)equipmentObj.Customer_Id);
+
+                EquipmentModel equipmentModel = null;
+                if (equipmentObj.Model_Id != null && equipmentObj.Model_Id != 0)
+                {
+                    equipmentModel = await _equipmentModelRepository.GetById((int)equipmentObj.Model_Id);
+                }
+
+                EquipmentFabricate fabricateModel = null;
+                if (equipmentObj.Fabricate_Id != null && equipmentObj.Fabricate_Id != 0)
+                {
+                    fabricateModel = await _equipmentFabricateRepository.GetById((int)equipmentObj.Fabricate_Id);
+                }
+
+                if (equipmentModel != null && fabricateModel != null)
+                {
+                    var reginnModel = await FindModel(equipmentModel.Name.ToLower());
+                    if (reginnModel == null)
+                    {
+                        var machineData = new ReginnMachineCreate_MachineData();
+                        machineData.srRegistrationTag = barcode;
+                        machineData.serialNumber = serialNumber;
+                        machineData.resellerOrgNr = customerObj.OrganizationNumber ?? null;
+                        machineData.manufactoryData = new ReginnMachineCreate_ManufactoryData()
+                        {
+                            model_data = new ReginnMachineCreate_ModelData()
+                            {
+                                id = reginnModel.Model_Id
+                            }
+                        };
+                        machineData.hourCounter = 1;
+                        var machineObj = await CreateMachine(machineData);
+
+                        return machineObj;
+                    }
+                }  
+            }
+
+            return null;
         }
 
         public async Task<ReginnMachine_Machine_Result> CreateMachine(ReginnMachineCreate_MachineData machineData)
@@ -543,7 +646,7 @@ namespace Avalia.Urdal.API.Services
             }
             else
             {
-                return null;
+                throw new Exception(response.Data);
             }
         }
 
@@ -594,7 +697,7 @@ namespace Avalia.Urdal.API.Services
 
                 if (data != null && data.result != null && data.result.result_data != null)
                 {
-                    records = data.result.result_data.inspection_result;
+                    records = data.result.result_data.inspection_list;
                 }
                 return records;
             }
@@ -621,7 +724,7 @@ namespace Avalia.Urdal.API.Services
 
                 if (data != null && data.result != null && data.result.result_data != null)
                 {
-                    var records = data.result.result_data.inspection_result;
+                    var records = data.result.result_data.inspection_list;
                     if (records.Any() && records.Count > 0) return records.First();
                 }
                 return null;
@@ -650,7 +753,7 @@ namespace Avalia.Urdal.API.Services
 
                 if (data != null && data.result != null && data.result.result_data != null)
                 {
-                    var records = data.result.result_data.inspection_result;
+                    var records = data.result.result_data.inspection_list;
                     if (records.Any() && records.Count > 0) return records.First();
                 }
 
@@ -680,7 +783,7 @@ namespace Avalia.Urdal.API.Services
 
                 if (data != null && data.result != null && data.result.result_data != null)
                 {
-                    var records = data.result.result_data.inspection_result;
+                    var records = data.result.result_data.inspection_list;
                     if (records.Any() && records.Count > 0) return records.First();
                 }
 
@@ -813,8 +916,8 @@ namespace Avalia.Urdal.API.Services
                     reginnInspectionModel.machineHourCounter = 1;
                     reginnInspectionModel.odometerCounter = 1;
 
-                    reginnInspectionModel.inspectionCreatedTimeTS = inspection.CreatedAt.Value.ToString("yyyy-MM-ddTHH:mm:ss");
-                    reginnInspectionModel.inspectionFinalizedTimeTS = inspectionHistory?.CreatedAt.Value.ToString("yyyy-MM-ddTHH:mm:ss");
+                    reginnInspectionModel.inspectionCreatedTimeTS = inspection.CreatedAt.Value.ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ss");
+                    reginnInspectionModel.inspectionFinalizedTimeTS = DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ss");
                     reginnInspectionModel.nextInspectionTS = inspection.NextInspection.Value.ToString("yyyy-MM-ddTHH:mm:ss");
                     reginnInspectionModel.inspectorFirstName = firstName ?? "NA";
                     reginnInspectionModel.inspectorLastName = lastName ?? "NA";
@@ -861,7 +964,6 @@ namespace Avalia.Urdal.API.Services
         public async Task<Equipment> SyncEquipment(string tenantDomain, Equipment equipment, EquipmentModel model, EquipmentFabricate fabricateObj)
         {
             string barcodeValue = equipment.Barcode;
-
             if (string.IsNullOrEmpty(barcodeValue) || string.IsNullOrWhiteSpace(barcodeValue))
             {
                 //if the barcode is empty, then don't sync the equipment to digiquip
@@ -875,7 +977,6 @@ namespace Avalia.Urdal.API.Services
             }
 
             string modelValue = string.Empty;
-
             if (model != null)
             {
                 modelValue = model.Name;
@@ -902,9 +1003,13 @@ namespace Avalia.Urdal.API.Services
             {
                 reginnMachine = await GetMachine((int)equipment.ReginnId);
             }
-            else
+            if (reginnMachine == null)
             {
                 reginnMachine = await FindMachine(barcodeValue, serialNumber);
+            }
+            if (reginnMachine == null)
+            {
+                reginnMachine = await CreateMachineFromEquipment(equipment.Id, barcodeValue, serialNumber, modelValue, fabricateValue);
             }
 
             if (reginnMachine != null)

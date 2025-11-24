@@ -21,7 +21,7 @@ namespace Avalia.Urdal.BLL.Models
     {
         public string result_data_source_total { get; set; }
         public string inspection_result_total { get; set; }
-        public List<ReginnInspection_Inspection_Result> inspection_result { get; set; }
+        public List<ReginnInspection_Inspection_Result> inspection_list { get; set; }
     }
 
     public class ReginnInspection_Inspection_Result
