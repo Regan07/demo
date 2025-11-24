@@ -31,15 +31,18 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IConfiguration _configuration;
         private readonly IDBRepository<DrainFill> _drainFillRepository;
         private readonly IDBProcedureRepository _dbRepositoryProcedure;
+        private readonly IChecklistServices _checklistServices;
         public InternalEquipmentChecklistsController(IDBRepository<InternalEquipmentChecklist> dBRepository,
             IConfiguration configuration,
             IDBRepository<DrainFill> drainFillRepository,
+            IChecklistServices checklistServices,
             IDBProcedureRepository dbRepositoryProcedure)
         {
             _dBRepository = dBRepository;
             _configuration = configuration;
             _drainFillRepository = drainFillRepository;
             _dbRepositoryProcedure = dbRepositoryProcedure;
+            _checklistServices = checklistServices;
         }
 
         [HttpGet]
@@ -182,35 +185,12 @@ namespace Avalia.Urdal.API.Controllers
             obj.Updated_By = userId;
             obj.Created_By_CertificateNumber = await userAccessServices.GetUserCertificateNumber(userId);
             var newObj = await _dBRepository.Add(obj);
-            return newObj;
-        }
 
-        [HttpPut]
-        [Route("update_name")]
-        public async Task<ActionResult<InternalEquipmentChecklist>> Post(
-            [FromServices] IAuthServices authServices,
-            OrderEquipmentChecklistRenameModel model)
-        {
-            if (!string.IsNullOrEmpty(model.Name))
-            {
-                var checklistObj = await _dBRepository.GetSingle(x => x.Id == model.Id);
-                if (checklistObj != null)
-                {
-                    checklistObj.Updated_On = DateTime.Now;
-                    checklistObj.NameEdited = model.NameEdited;
-                    checklistObj.Name = model.Name;
-                    checklistObj.Updated_By = authServices.GetUserId();
-                    return await _dBRepository.Update(checklistObj);
-                }
-                else
-                {
-                    return NotFound();
-                }
-            }
-            else
-            {
-                throw new Exception("Name Required");
-            }
+            await _checklistServices.SyncChecklistName((int)ModuleIdConstants.INTERNAL_EQUIPMENT, newObj.Id);
+            
+            newObj = await _dBRepository.GetById(newObj.Id);
+
+            return newObj;
         }
 
         [HttpPut("{id}")]
@@ -239,6 +219,10 @@ namespace Avalia.Urdal.API.Controllers
                 var userId = authServices.GetUserId();
                 obj.Updated_By = userId;
                 var newObj = await _dBRepository.Update(obj);
+
+                await _checklistServices.SyncChecklistName((int)ModuleIdConstants.INTERNAL_EQUIPMENT, newObj.Id);
+
+                newObj = await _dBRepository.GetById(newObj.Id);
 
                 if (newObj.Status == Constants.CHECKLIST_STATUS_COMPLETED)
                 {

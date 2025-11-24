@@ -67,6 +67,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 InspectionHistory inspectionHistory = new InspectionHistory();
                 inspectionHistory.Inspection_Id = inspectionObj.Id;
+                inspectionHistory.WorkTypeId = inspectionObj.WorkTypeId;
                 inspectionHistory.FileName= Path.GetFileNameWithoutExtension(pdf_file_name);
                 inspectionHistory.Type = Constants.INSPECTION_HISTORY_TYPE_ARCHIVE;
                 inspectionHistory.CreatedBy = _authServices.GetUserId();
