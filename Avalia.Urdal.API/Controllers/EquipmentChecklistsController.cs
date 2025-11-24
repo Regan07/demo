@@ -471,8 +471,6 @@ namespace Avalia.Urdal.API.Controllers
             {
                 throw new Exception("Name Required");
             }
-
-            return newObj;
         }
 
         [HttpPut("{id}")]
