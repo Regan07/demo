@@ -5090,6 +5090,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string QrCodeSource { get; set; }
         public virtual bool? SyncToPO { get; set; }
         public virtual string PowerOfficeProjectId { get; set; }
+        public virtual int? NotifyEmailContactId { get; set; }
+        public virtual int? NotifySMSContactId { get; set; }
     }
 
     /// <summary>
