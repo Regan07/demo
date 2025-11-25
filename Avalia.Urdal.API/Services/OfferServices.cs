@@ -97,6 +97,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IOrderOverviewServices _orderOverviewServices;
         private readonly IDBRepository<TextTemplate> _textTemplateRepository;
         private readonly IModuleFolderServices _sharePointFolderServices;
+        private readonly IDBRepository<DocumentFileName> _documentFileNameRepository;
 
         private int userId = 0;
 
@@ -157,7 +158,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<TextTemplate> textTemplateRepository,
             IDBRepository<DefaultMailContent> defaultMailContentRepository,
             IDBRepository<FieldCustomization> fieldCustomizationRepository,
-            IModuleFolderServices sharePointFolderServices)
+            IModuleFolderServices sharePointFolderServices,
+            IDBRepository<DocumentFileName> documentFileNameRepository)
         {
             _mapper = mapper;
             _offersRepository = offersRepository;
@@ -231,6 +233,7 @@ namespace Avalia.Urdal.API.Services
             userId = _authServices.GetUserId();
             _textTemplateRepository = textTemplateRepository;
             _sharePointFolderServices = sharePointFolderServices;
+            _documentFileNameRepository = documentFileNameRepository;
         }
 
         public async Task<string> GenerateOfferPdfWithContent(Offer obj, string htmlContent)
@@ -405,7 +408,7 @@ namespace Avalia.Urdal.API.Services
             footerText = footerText.Replace("{{organization_number_postfix}}", generalSetting.OrganizationNumberPostFix ?? string.Empty);
             footerText = footerText.Replace("{{company_logo}}", generalSetting.Report_Logo ?? string.Empty);
 
-            if (systemConfig.Offer_Report_Pdf_Template_File_Id == 7)
+            if (systemConfig != null && systemConfig.Offer_Report_Pdf_Template_File_Id == 7)
             {
                 footerText = footerText.Replace("{{organization_number}}", $"{generalSetting.OrganizationNumber} {generalSetting.OrganizationNumberPostFix}");
             }
@@ -428,7 +431,12 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
-            string fileName = $"{TranslationHelper.GetTextByTranslationKey("message.file.offer", lang, translations)}_{offerNumber}.pdf";
+            // Apply DocumentFileName and tenant name to the filename
+            string fileName = await appendTenantNameToOfferFileName(offerNumber);
+            if (string.IsNullOrEmpty(fileName))
+            {
+                fileName = $"{TranslationHelper.GetTextByTranslationKey("message.file.offer", lang, translations)}_{offerNumber}.pdf";
+            }
 
             // Apply appropriate margins for Norflo templates to show complete header
             PdfPageMargins margins = null;
@@ -438,6 +446,21 @@ namespace Avalia.Urdal.API.Services
             }
 
             return GeneratePdfReport(htmlContent, fileName, headerString, footerText, margins);
+        }
+
+        private async Task<string> appendTenantNameToOfferFileName(string offerNumber)
+        {
+            string fileName = string.Empty;
+            var offerDocumentObj = await _documentFileNameRepository.GetSingle(x => x.Type == 14); // for Offer!
+            if (offerDocumentObj != null && !string.IsNullOrEmpty(offerDocumentObj.DocumentName))
+            {
+                fileName = $"{offerDocumentObj.DocumentName}_{offerNumber}";
+            }
+            if (!string.IsNullOrEmpty(fileName) && !fileName.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase))
+            {
+                fileName += ".pdf";
+            }
+            return fileName;
         }
 
         private string GeneratePdfReport(string content, string fileName, string headerString = "", string footerHtml = "", PdfPageMargins margins = null)
