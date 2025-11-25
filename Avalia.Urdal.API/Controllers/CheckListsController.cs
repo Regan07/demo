@@ -29,6 +29,8 @@ using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Threading.Tasks;
 using System.Web;
+using PuppeteerSharp;
+using PuppeteerSharp.Media;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -1138,7 +1140,7 @@ namespace Avalia.Urdal.API.Controllers
                         } 
                         else
                         {
-                            ConvertHtmlContentToPDF(htmlContent, filesLocation);
+                            await ConvertHtmlContentToPDF(htmlContent, filesLocation);
                         }
                     }
                     var checklistName = CommonHelper.getSafeName(pdfGenerateModel.FileName);
@@ -1238,36 +1240,99 @@ namespace Avalia.Urdal.API.Controllers
                 }
             }
         }
-        private void ConvertHtmlContentToPDF(HtmlContent htmlContent, string filesLocation)
+        private async Task ConvertHtmlContentToPDF(HtmlContent htmlContent, string filesLocation)
         {
             try
             {
-                string header = htmlContent.Pdf_Header ?? string.Empty;
-                string footer = htmlContent.Pdf_Footer ?? string.Empty;
+                bool usePuppeteerSharpPackage = true;
+                if (usePuppeteerSharpPackage) {
+                    string header = htmlContent.Pdf_Header ?? string.Empty;
+                    string footer = htmlContent.Pdf_Footer ?? string.Empty;
 
-                string fileName = "report_" + DateTime.Now.ToFileTime() + ".pdf";
+                    string fileName = "report_" + DateTime.Now.ToFileTime() + ".pdf";
+                    string filePath = Path.Combine(filesLocation, fileName);
+                    string rawhtmlContent = CommonHelper.Base64Decode(htmlContent.Content);
 
-                string filePath = Path.Combine(filesLocation, fileName);
-                string rawhtmlContent = CommonHelper.Base64Decode(htmlContent.Content);
-                var pdfSettings = new PdfConversionSettings
-                {
-                    Content = rawhtmlContent,
-                    OutputPath = filePath,
-                    PdfToolPath = _configuration["WkHtmlExePath"]
-                };
-                if (!string.IsNullOrEmpty(header))
-                {
-                    pdfSettings.PageHeaderHtml = CommonHelper.Base64Decode(header);
+                    // Download browser if not already downloaded
+                    var browserFetcher = new BrowserFetcher();
+                    await browserFetcher.DownloadAsync();
+
+                    // Launch browser
+                    await using var browser = await Puppeteer.LaunchAsync(new LaunchOptions
+                    {
+                        Headless = true,
+                        Args = new[] { "--no-sandbox", "--disable-setuid-sandbox" }
+                    });
+
+                    await using var page = await browser.NewPageAsync();
+                    await page.SetContentAsync(rawhtmlContent);
+
+                    // Configure PDF options
+                    var pdfOptions = new PdfOptions
+                    {
+                        Path = filePath,
+                        Format = PaperFormat.A4,
+                        PrintBackground = true,
+                        Landscape = htmlContent.IsLandscape
+                    };
+
+                    // Add header if provided
+                    if (!string.IsNullOrEmpty(header))
+                    {
+                        pdfOptions.HeaderTemplate = CommonHelper.Base64Decode(header);
+                        pdfOptions.DisplayHeaderFooter = true;
+                    }
+
+                    // Add footer if provided
+                    if (!string.IsNullOrEmpty(footer))
+                    {
+                        pdfOptions.FooterTemplate = CommonHelper.Base64Decode(footer);
+                        pdfOptions.DisplayHeaderFooter = true;
+                    }
+
+                    // Set margins if header/footer is used
+                    if (pdfOptions.DisplayHeaderFooter)
+                    {
+                        pdfOptions.MarginOptions = new MarginOptions
+                        {
+                            Top = "100px",
+                            Bottom = "100px",
+                            Left = "50px",
+                            Right = "50px"
+                        };
+                    }
+
+                    // Generate PDF
+                    await page.PdfAsync(pdfOptions);
+                } else {
+                    
+                    string header = htmlContent.Pdf_Header ?? string.Empty;
+                    string footer = htmlContent.Pdf_Footer ?? string.Empty;
+
+                    string fileName = "report_" + DateTime.Now.ToFileTime() + ".pdf";
+
+                    string filePath = Path.Combine(filesLocation, fileName);
+                    string rawhtmlContent = CommonHelper.Base64Decode(htmlContent.Content);
+                    var pdfSettings = new PdfConversionSettings
+                    {
+                        Content = rawhtmlContent,
+                        OutputPath = filePath,
+                        PdfToolPath = _configuration["WkHtmlExePath"]
+                    };
+                    if (!string.IsNullOrEmpty(header))
+                    {
+                        pdfSettings.PageHeaderHtml = CommonHelper.Base64Decode(header);
+                    }
+                    if (!string.IsNullOrEmpty(footer))
+                    {
+                        pdfSettings.PageFooterHtml = CommonHelper.Base64Decode(footer);
+                    }
+                    if (htmlContent.IsLandscape)
+                    {
+                        pdfSettings.Orientation = Shark.PdfConvert.PdfPageOrientation.Landscape;
+                    }
+                    PdfConvert.Convert(pdfSettings);
                 }
-                if (!string.IsNullOrEmpty(footer))
-                {
-                    pdfSettings.PageFooterHtml = CommonHelper.Base64Decode(footer);
-                }
-                if (htmlContent.IsLandscape)
-                {
-                    pdfSettings.Orientation = Shark.PdfConvert.PdfPageOrientation.Landscape;
-                }
-                PdfConvert.Convert(pdfSettings);
             } catch (Exception) {}
         }
 
