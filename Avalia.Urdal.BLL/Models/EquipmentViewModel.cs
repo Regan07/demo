@@ -25,6 +25,7 @@ namespace Avalia.Urdal.BLL.Models
         public List<int> EquipmentIds { get; set; }
         public bool? IncludeProducts { get; set; }
         public int? OrderTypeId { get; set; }
+        public int? WorkTypeId { get; set; }
         public bool? CreateInspection { get; set; }
         public bool? CreateOneOrderPerCustomer { get; set; }
         public DateTime? OrderStartDate { get; set; }

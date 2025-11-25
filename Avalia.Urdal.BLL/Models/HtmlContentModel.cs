@@ -41,5 +41,6 @@ namespace Avalia.Urdal.BLL.Models
         public string FileName { get; set; }
         public List<HtmlContent> HtmlContents { get; set; }
         public InspectionHistoryStatusModel InspectionHistoryStatusModel { get; set; }
+        public bool IsPdfForPrint { get; set; }
     }
 }
