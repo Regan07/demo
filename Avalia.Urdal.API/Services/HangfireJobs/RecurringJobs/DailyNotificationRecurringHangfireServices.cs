@@ -16,6 +16,7 @@ using Hangfire;
 using Humanizer;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.IdentityModel.Tokens;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
@@ -254,39 +255,77 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                             ISmsServices _smsServices = new SmsServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _loggerManager, tenant);
                                             
                                             DBRepository<ClickSendConfiguration> clickSendConfigurationRepository = new DBRepository<ClickSendConfiguration>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                                            DBRepository<Contact> contactRepository = new DBRepository<Contact>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                                             var clickSendConfiguration = await clickSendConfigurationRepository.GetSingle(x => x.Id != 0);
                                             bool hasClickSendConfig = clickSendConfiguration != null && !string.IsNullOrEmpty(clickSendConfiguration.UserName) && !string.IsNullOrEmpty(clickSendConfiguration.Password);
 
 
                                             // sms send logic
-                                            if (hasClickSendConfig && !string.IsNullOrEmpty(customerObj.Phone) && !string.IsNullOrEmpty(smsContent))
+                                            if (hasClickSendConfig && !string.IsNullOrEmpty(smsContent))
                                             {
-                                                var dialCode = string.IsNullOrEmpty(customerObj.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : customerObj.Phone_Dialcode;
-                                                var phoneWithDialCode = $"{dialCode}{customerObj.Phone}";
+                                                var dialCode = string.Empty;
+                                                var phoneWithDialCode = string.Empty;
 
-                                                SmsSendModel smsSendModel = new SmsSendModel()
+                                                if (!string.IsNullOrEmpty(customerObj.Phone))
                                                 {
-                                                    PhoneNumbers = new List<string>() { phoneWithDialCode },
-                                                    SmsContent = smsContent,
-                                                    ModuleId = (int)ModuleIdConstants.EQUIPMENT,
-                                                    RecordId = equipment.Id
-                                                };
+                                                    dialCode = string.IsNullOrEmpty(customerObj.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : customerObj.Phone_Dialcode;
+                                                    phoneWithDialCode = $"{dialCode}{customerObj.Phone}";
+                                                }
 
-                                                await _smsServices.SendMessage(new List<SmsSendModel>() { smsSendModel });
+                                                if (equipment.NotifySMSContactId > 0)
+                                                {
+                                                    var contact = await contactRepository.GetById((int)equipment.NotifySMSContactId);
+                                                    if (contact != null && !string.IsNullOrEmpty(contact.MobilePhone))
+                                                    {
+                                                        dialCode = string.IsNullOrEmpty(contact.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : contact.Phone_Dialcode;
+                                                        phoneWithDialCode = $"{dialCode}{contact.MobilePhone}";
+                                                    }
+                                                }
+
+                                                if (!string.IsNullOrEmpty(phoneWithDialCode))
+                                                {
+                                                    SmsSendModel smsSendModel = new SmsSendModel()
+                                                    {
+                                                        PhoneNumbers = new List<string>() { phoneWithDialCode },
+                                                        SmsContent = smsContent,
+                                                        ModuleId = (int)ModuleIdConstants.EQUIPMENT,
+                                                        RecordId = equipment.Id
+                                                    };
+
+                                                    await _smsServices.SendMessage(new List<SmsSendModel>() { smsSendModel });
+                                                }
                                             }
 
                                             // email sending
                                             ISmtpMailboxServices _smtpMailboxServices = new SmtpMailboxServices(_smtpConfiguration, _configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-                                            if (!string.IsNullOrEmpty(emailContent) && !string.IsNullOrEmpty(customerObj.Email))
+                                            if (!string.IsNullOrEmpty(emailContent))
                                             {
-                                                var toAddress = new List<string>() { customerObj.Email };
-                                                var smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
-                                                var mailId = await MailSender.SendMailByApiKey(smtpConfiguration, smtpConfiguration.From, toAddress, null, null, subject, emailContent, new List<AttachmentModel>());
+                                                var customerEmail = string.Empty;
 
-                                                IMailHistoryTrackingServices mailHistoryTrackingServices = new MailHistoryTrackingServices(_configuration, _connectionStringProvider, _backgroundActionsManager, tenant);
+                                                if (!string.IsNullOrEmpty(customerObj.Email)) {
+                                                    customerEmail = customerObj.Email;
+                                                }
 
-                                                //log the mail sent history
-                                                await mailHistoryTrackingServices.LogTracking((int)ModuleIdConstants.EQUIPMENT, equipment.Id, smtpConfiguration.From, toAddress, null, null, subject, emailContent, mailId, 0);
+                                                if (equipment.NotifyEmailContactId > 0)
+                                                {
+                                                    var contact = await contactRepository.GetById((int)equipment.NotifyEmailContactId);
+                                                    if (contact != null && !string.IsNullOrEmpty(contact.Email))
+                                                    {
+                                                        customerEmail = contact.Email;
+                                                    }
+                                                }
+
+                                                if (!string.IsNullOrEmpty(customerEmail))
+                                                {
+                                                    var toAddress = new List<string>() { customerEmail };
+                                                    var smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
+                                                    var mailId = await MailSender.SendMailByApiKey(smtpConfiguration, smtpConfiguration.From, toAddress, null, null, subject, emailContent, new List<AttachmentModel>());
+
+                                                    IMailHistoryTrackingServices mailHistoryTrackingServices = new MailHistoryTrackingServices(_configuration, _connectionStringProvider, _backgroundActionsManager, tenant);
+
+                                                    //log the mail sent history
+                                                    await mailHistoryTrackingServices.LogTracking((int)ModuleIdConstants.EQUIPMENT, equipment.Id, smtpConfiguration.From, toAddress, null, null, subject, emailContent, mailId, 0);
+                                                }
                                             }
                                         }
                                     }
