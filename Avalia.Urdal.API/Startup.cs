@@ -401,7 +401,7 @@ namespace Avalia.Urdal.API
             // For hangfiredashboard
             app.UseHangfireDashboard("/hangfire", new DashboardOptions()
             {
-                Authorization = new[] { new HangFireCustomAuthorizationFilter() }
+                Authorization = new[] { new HangFireCustomAuthorizationFilter(Configuration) }
             });
 
             // Register the recurring jobs (defaulted to 'low' queue)
