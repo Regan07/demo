@@ -155,6 +155,7 @@ namespace Avalia.Urdal.API.Controllers
             _mapper = mapper;
         }
 
+        [PublicEndpoint]
         [HttpGet]
         public async Task<IEnumerable<Offer>> Get()
         {
@@ -162,6 +163,7 @@ namespace Avalia.Urdal.API.Controllers
             return result.OrderBy(x => x.Name);
         }
 
+        [PublicEndpoint]
         [HttpGet("{id}")]
         public async Task<ActionResult<Offer>> Get(
             int id)
@@ -334,6 +336,7 @@ namespace Avalia.Urdal.API.Controllers
             return result;
         }
 
+        [PublicEndpoint]
         [HttpPost]
         [Route("paginate_filter")]
         public async Task<ActionResult<PaginationResponse<OfferPaginationModel>>> PaginateAndFilter(
@@ -534,6 +537,7 @@ namespace Avalia.Urdal.API.Controllers
             return parameters;
         }
 
+        [PublicEndpoint]
         [HttpPost]
         public async Task<ActionResult<Offer>> Post(
             [FromServices] IDBRepository<BuildingHourPricing> buildingHourPricingRepo,
@@ -723,6 +727,7 @@ namespace Avalia.Urdal.API.Controllers
             return numStarts;
         }
 
+        [PublicEndpoint]
         [HttpPut("{id}")]
         public async Task<ActionResult<Offer>> Put(int id, Offer obj)
         {
@@ -838,6 +843,7 @@ namespace Avalia.Urdal.API.Controllers
             return result;
         }
 
+        [PublicEndpoint]
         [HttpPost]
         [Route("copy_offers")]
         public async Task<ActionResult<bool>> CopyOffers(
@@ -851,6 +857,7 @@ namespace Avalia.Urdal.API.Controllers
             return true;
         }
 
+        [PublicEndpoint]
         [HttpGet]
         [Route("get_offer_in_detail/{id}")]
         public async Task<ActionResult<OfferDetailViewModel>> GetOfferDetail(
@@ -1073,6 +1080,7 @@ namespace Avalia.Urdal.API.Controllers
             return description;
         }
 
+        [PublicEndpoint]
         [HttpPost]
         [Route("send_the_offer")]
         public async Task<ActionResult<bool>> SendTheOffer(
@@ -1503,11 +1511,7 @@ namespace Avalia.Urdal.API.Controllers
             return result;
         }
 
-        private async Task SaveInvoiceAttachments(List<ModuleAttachments> invoiceAttachments, int offerId)
-        {
-            
-        }
-
+        [PublicEndpoint]
         [HttpDelete("{id}")]
         public async Task<ActionResult<bool>> Delete(
             [FromServices] IDBProcedureRepository dBProcedureRepository,
@@ -1529,6 +1533,7 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
+        [PublicEndpoint]
         [HttpDelete]
         [Route("delete_multiple")]
         public async Task<ActionResult<bool>> DeleteMultiple(

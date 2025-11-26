@@ -1575,12 +1575,11 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
                 }
+                //sync to tripletex
+                invoiceObj = await _syncForIntegrations.SyncInvoice(invoiceObj);
 
                 //sync to orderoverview
                 await _orderOverviewServices.AddFromInvoiceItems(invoiceObj, result);
-
-                //sync to tripletex
-                invoiceObj = await _syncForIntegrations.SyncInvoice(invoiceObj);
 
                 if (invoiceObj.Status == Constants.INVOICE_STATUS_COMPLETED)
                 {

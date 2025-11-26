@@ -233,15 +233,11 @@ namespace Avalia.Urdal.API.Services
                 {
                     try
                     {
-                        //call this if only customer has no address, because it will be called again when you create address in next from customerscontroller
-                        if (string.IsNullOrEmpty(customer.Address))
+                        var newContactObj = await _tripletexServices.SyncCustomer(customer);
+                        if (newContactObj != null)
                         {
-                            var newContactObj = await _tripletexServices.SyncCustomer(customer);
-                            if (newContactObj != null)
-                            {
-                                customer.Tripletex_Id = newContactObj.id.ToString();
-                                customer.Tripletex_Url = newContactObj.url;
-                            }
+                            customer.Tripletex_Id = newContactObj.id.ToString();
+                            customer.Tripletex_Url = newContactObj.url;
                         }
                     }
                     catch (Exception ex)
