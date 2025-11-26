@@ -2573,6 +2573,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual decimal? CalculatedDistance { get; set; }
         public virtual bool? IsInformation { get; set; }
         public virtual bool? IsGroupedHoursParent { get; set; }
+        public virtual bool? IsWorkshopMaterial { get; set; }
     }
 
     /// <summary>
@@ -2737,6 +2738,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? OrderChecklistId { get; set; }
         public virtual int? FieldOfExpertiseId { get; set; }
         public virtual bool? IsInformation { get; set; }
+        public virtual bool? IsWorkshopMaterial { get; set; }
     }
 
     /// <summary>
@@ -7448,6 +7450,13 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? AutoAddToSupplierOrder { get; set; }
         public virtual bool? CalculateDistanceOnOrder { get; set; }
         public virtual string UseAddress { get; set; }
+        public virtual string SurchargeType { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? SurchargeValue { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? SurchargeLimit { get; set; }
     }
 
     /// <summary>

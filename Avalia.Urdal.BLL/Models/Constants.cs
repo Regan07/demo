@@ -302,6 +302,11 @@ namespace Avalia.Urdal.BLL.Models
         public const string PRODUCT_TYPE_PRODUCT = "product";
         public const string PRODUCT_TYPE_WORK = "work";
         public const string PRODUCT_TYPE_GAS = "gas";
+        public const string PRODUCT_TYPE_VERKSTEDMATERIELL = "verkstedmateriell";
+
+        // product surcharge type
+        public const string SURCHARGE_TYPE_FIXED = "fixed";
+        public const string SURCHARGE_TYPE_PERCENTAGE = "percentage";
 
         //public static string CUSTOMER_ORDER_TYPE_REST_ORDER = "rest_order";
 
