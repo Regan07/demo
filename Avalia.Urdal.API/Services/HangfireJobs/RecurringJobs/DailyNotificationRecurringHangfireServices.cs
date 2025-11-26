@@ -310,9 +310,9 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
                                                 equipmentListHtml += "<table style='border-collapse: collapse; width: 100%;'>";
                                                 equipmentListHtml += "<tr>";
-                                                equipmentListHtml += "<td style='border: 1px solid #ddd; padding: 8px; font-weight: bold;'>" + transSerialNumber + "</td>";
-                                                equipmentListHtml += "<td style='border: 1px solid #ddd; padding: 8px; font-weight: bold;'>" + transNumber + "</td>";
-                                                equipmentListHtml += "<td style='border: 1px solid #ddd; padding: 8px; font-weight: bold;'>" + transFabricate + " " + transModel + "</td>";
+                                                equipmentListHtml += "<td style='border: 1px solid #ddd; padding: 8px; font-weight: bold; width: 30%;'>" + transSerialNumber + "</td>";
+                                                equipmentListHtml += "<td style='border: 1px solid #ddd; padding: 8px; font-weight: bold; width: 20%;'>" + transNumber + "</td>";
+                                                equipmentListHtml += "<td style='border: 1px solid #ddd; padding: 8px; font-weight: bold; width: 50%;'>" + transFabricate + " " + transModel + "</td>";
                                                 equipmentListHtml += "</tr>";
                                                 foreach (var equipment in equipmentList)
                                                 {
