@@ -1221,80 +1221,65 @@ namespace Avalia.Urdal.API.Services
             }
 
             string name = ModuleFolderNamingHelper.GetExpertiseFolderName(obj);
+            var moduleFolderId = await getExpertiseFolder();
+            var spFolderId = moduleFolderId;
 
-            if (!string.IsNullOrEmpty(obj.SharePoint_Id))
+            // Create/update parent folder
+            if (systemConfig.ExpertiseFolderPerUser == true && obj.UserId > 0)
             {
-                var spFolderObj = await _sharePointGraphServices.GetFolder(obj.SharePoint_Id);
-                if (spFolderObj != null)
+                var spFolderObj2 = await _sharePointGraphServices.FindFolder(moduleFolderId, userName);
+                if (string.IsNullOrEmpty(obj.Sub_SharePoint_Link) || spFolderObj2 == null)
                 {
-                    // check and rename 
-                    if (obj.Id > 0)
+                    spFolderObj2 = await _sharePointGraphServices.CreateFolder(moduleFolderId, userName);
+                    if (spFolderObj2 != null)
                     {
-                        var updateFolder = await syncFolderName(name, spFolderObj);
-                        if (updateFolder != null)
-                        {
-                            obj.SharePoint_Link = updateFolder.WebUrl;
-                            await _expertiseRepo.Update(obj);
-                        }
-                    }
+                        obj.Sub_SharePoint_Link = spFolderObj2.WebUrl;
+                        obj.Sub_SharePoint_Id = spFolderObj2.Id;
+                        obj = await _expertiseRepo.Update(obj);
 
-                    // Create or update sub folder
-                    if (systemConfig.ExpertiseFolderPerUser == true && obj.UserId > 0)
-                    {
-                        if (obj.Sub_SharePoint_Id == null)
-                        {
-                            // Create sub folder
-                            var spFolderObj2 = await _sharePointGraphServices.FindOrCreateFolder(spFolderObj.Id, userName);
-                            if (spFolderObj2 != null)
-                            {
-                                obj.Sub_SharePoint_Link = spFolderObj2.WebUrl;
-                                obj.Sub_SharePoint_Id = spFolderObj2.Id;
-                                obj = await _expertiseRepo.Update(obj);
-                            }
-                        }
-                        else
-                        {
-                            var spFolderObj2 = await _sharePointGraphServices.GetFolder(obj.Sub_SharePoint_Id);
-                            if (spFolderObj2 != null)
-                            {
-                                var updateFolder2 = await syncFolderName(userName, spFolderObj2);
-                                if (updateFolder2 != null)
-                                {
-                                    obj.SharePoint_Link = updateFolder2.WebUrl;
-                                    await _expertiseRepo.Update(obj);
-                                }
-                            }
-                        }
+                        spFolderId = spFolderObj2.Id;
                     }
                 }
-                else
+
+                if (spFolderObj2 != null)
                 {
-                    obj.SharePoint_Id = null;
-                    obj = await _expertiseRepo.Update(obj);
+                    var updateFolder2 = await syncFolderName(userName, spFolderObj2);
+                    if (updateFolder2 != null)
+                    {
+                        obj.SharePoint_Link = updateFolder2.WebUrl;
+                        await _expertiseRepo.Update(obj);
+
+                        spFolderId = obj.Sub_SharePoint_Id;
+                    }
                 }
             }
-            if (string.IsNullOrEmpty(obj.SharePoint_Id))
+
+            // Create/update expertise folder
+            var spFolderObj = await _sharePointGraphServices.FindFolder(spFolderId, name);
+            if (string.IsNullOrEmpty(obj.SharePoint_Id) || spFolderObj == null)
             {
-                var moduleFolderId = await getExpertiseFolder();
-                var spFolderObj = await _sharePointGraphServices.FindOrCreateFolder(moduleFolderId, name);
+                spFolderObj = await _sharePointGraphServices.CreateFolder(spFolderId, name);
                 if (spFolderObj != null)
                 {
                     obj.SharePoint_Link = spFolderObj.WebUrl;
                     obj.SharePoint_Id = spFolderObj.Id;
                     obj = await _expertiseRepo.Update(obj);
-
-                    // Create sub folder
-                    if (systemConfig.ExpertiseFolderPerUser == true && obj.UserId > 0) {
-                        var spFolderObj2 = await _sharePointGraphServices.FindOrCreateFolder(spFolderObj.Id, userName);
-                        if (spFolderObj2 != null)
-                        {
-                            obj.Sub_SharePoint_Link = spFolderObj2.WebUrl;
-                            obj.Sub_SharePoint_Id = spFolderObj2.Id;
-                            obj = await _expertiseRepo.Update(obj);
-                        }
+                }
+            }
+            if (spFolderObj != null)
+            {
+                // check and rename 
+                if (obj.Id > 0)
+                {
+                    var updateFolder = await syncFolderName(name, spFolderObj);
+                    if (updateFolder != null)
+                    {
+                        obj.SharePoint_Link = updateFolder.WebUrl;
+                        await _expertiseRepo.Update(obj);
                     }
                 }
             }
+
             return obj;
         }
 

@@ -638,28 +638,29 @@ namespace Avalia.Urdal.API.Services
 
             var eventsFolder = await _azureStorageServices.FindOrCreateFolder(hseBaseFolderPath, setting.SharePointFolderNames.ExpertiseFolder, null);//create order folder inside of customer folder and create current order folder
             var moduleFolderPath = eventsFolder.Path;
+            var spFolderPath = moduleFolderPath;
+
+            if (systemConfig.ExpertiseFolderPerUser == true && obj.UserId > 0)
+            {
+                // Create parent folder
+                string oldName2 = getOldNameIfItIsDifferent(moduleFolderPath, userName);
+                var sPFolder2 = await _azureStorageServices.FindOrCreateFolder(moduleFolderPath, userName, oldName2);
+                if (sPFolder2 != null)
+                {
+                    obj.Sub_AzureSharePath = sPFolder2.Path;
+                    obj = await _expertiseRepo.Update(obj);
+
+                    spFolderPath = sPFolder2.Path;
+                }
+            }
 
             string name = ModuleFolderNamingHelper.GetExpertiseFolderName(obj);
             string oldName = getOldNameIfItIsDifferent(obj.AzureSharePath, name);
-            var sPFolder = await _azureStorageServices.FindOrCreateFolder(moduleFolderPath, name, oldName);
+            var sPFolder = await _azureStorageServices.FindOrCreateFolder(spFolderPath, name, oldName);
             if(sPFolder != null)
             {
-                if (systemConfig.ExpertiseFolderPerUser == true && obj.UserId > 0)
-                {
-                    // Create subfolder
-                    string oldName2 = getOldNameIfItIsDifferent(obj.Sub_AzureSharePath, userName);
-                    var sPFolder2 = await _azureStorageServices.FindOrCreateFolder(sPFolder.Path, userName, oldName2);
-                    if (sPFolder2 != null)
-                    {
-                        obj.Sub_AzureSharePath = sPFolder2.Path;
-                        obj = await _expertiseRepo.Update(obj);
-                    }
-                }
-                else
-                {
-                    obj.AzureSharePath = sPFolder.Path;
-                    obj = await _expertiseRepo.Update(obj);
-                }
+                obj.AzureSharePath = sPFolder.Path;
+                obj = await _expertiseRepo.Update(obj);
             }
             return obj;
         }
