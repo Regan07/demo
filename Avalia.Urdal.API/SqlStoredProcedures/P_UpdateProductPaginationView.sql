@@ -118,7 +118,7 @@ BEGIN
             ProductSupplier.ArticleNumber AS SupplierArticleNumber,
             ProductSupplier.ArticleName AS SupplierArticleName,
             ProductSupplier.SupplierPrice,
-            ProductSupplier.Id AS ProductSupplierId,
+            ProductSupplier.SupplierId AS ProductSupplierId,
             SalesAccount.AccountNumber AS SalesAccountNumber,
             SalesAccount.Name AS SalesAccountName,
             Product.CostAccountId,
@@ -403,7 +403,7 @@ BEGIN
             ps.ArticleNumber AS SupplierArticleNumber,
             ps.ArticleName AS SupplierArticleName,
             ps.SupplierPrice,
-            ps.Id AS ProductSupplierId,
+            ps.SupplierId AS ProductSupplierId,
             ps.ProductId,
             ROW_NUMBER() OVER (PARTITION BY ps.ProductId ORDER BY ps.IsMain DESC, ps.Id ASC) AS RowNum
         FROM ProductSupplier ps

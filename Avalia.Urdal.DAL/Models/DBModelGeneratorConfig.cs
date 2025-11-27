@@ -997,6 +997,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? EquipmentSaveAsPrivateView { get; set; }
         public virtual string? ImageUrl { get; set; }
         public virtual string Position { get; set; }
+        public virtual bool? DoNotSyncOutlook { get; set; }
 
     }
 
@@ -2560,6 +2561,7 @@ namespace Avalia.Urdal.DAL.Models
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? CalculatedDistance { get; set; }
+        public virtual bool? IsInformation { get; set; }
     }
 
     /// <summary>
@@ -2723,6 +2725,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual long? ShopifyId { get; set; }
         public virtual int? OrderChecklistId { get; set; }
         public virtual int? FieldOfExpertiseId { get; set; }
+        public virtual bool? IsInformation { get; set; }
     }
 
     /// <summary>
@@ -3637,6 +3640,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? OfferChecklistId { get; set; }
         public virtual bool UserEditedCostPrice { get; set; }
         public virtual bool UserEditedSalePrice { get; set; }
+        public virtual bool? IsInformation { get; set; }
 
     }
 
@@ -3797,6 +3801,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? OfferChecklistId { get; set; }
         public virtual string ProductNumber { get; set; }
         public virtual string GeneratedCode { get; set; }
+        public virtual bool? IsInformation { get; set; }
     }
 
     /// <summary>
@@ -5119,6 +5124,22 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the OfferType table.
+    /// </summary>
+    [Table("InspectionWorkType", Schema = "dbo")]
+    public partial class InspectionWorkType
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual string Value { get; set; }
+        public virtual bool? IsActive { get; set; }
+        public virtual bool? IsDefault { get; set; }
+
+    }
+
+    /// <summary>
     /// A class which represents the TaskType table.
     /// </summary>
     [Table("TaskType", Schema = "dbo")]
@@ -6195,6 +6216,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? AkontoInvoiceItemId { get; set; }
         public virtual int? CostAccountId { get; set; }
         public virtual bool? IsCredited { get; set; }
+        public virtual bool? IsInformation { get; set; }
     }
 
     /// <summary>
@@ -6295,6 +6317,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual decimal? Entered_Qty { get; set; }
         public virtual bool? Is_Hour_Or_UsedProduct { get; set; }
         public virtual string Number { get; set; }
+        public virtual bool? IsInformation { get; set; }
     }
 
     /// <summary>
@@ -8182,6 +8205,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string RepairedBySignature { get; set; }
         public virtual int? RepairedBy { get; set; }
         public virtual bool? IsHidden { get; set; }
+        public virtual int? WorkTypeId { get; set; }
     }
     /// <summary>
     /// A class which represents the InspectionChecklist table.
@@ -8243,6 +8267,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string StatusFrom { get; set; }
         public virtual string StatusTo { get; set; }
         public virtual string DefectsCount { get; set; }
+        public virtual int? WorkTypeId { get; set; }
     }
 
     /// <summary>
@@ -8951,6 +8976,9 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string OrderDescription { get; set; }
         public virtual DateTime? CreatedOn { get; set; }
         public virtual int? CreatedBy { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? EstimatedHours { get; set; }
     }
 
     /// <summary>

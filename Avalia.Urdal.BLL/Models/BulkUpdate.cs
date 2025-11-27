@@ -28,6 +28,8 @@ namespace Avalia.Urdal.BLL.Models
         public List<int> RecordIds { get; set; }
         public string EditedProperty { get; set; }
         public virtual DateTime? CalculatedNextVisitDate { get; set; }
+        public virtual int? Customer_Id { get; set; }
+        public virtual bool? IsActive { get; set; }
     }
 
     public class BulkUpdateOnProperty
