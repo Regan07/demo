@@ -504,7 +504,7 @@ namespace Avalia.Urdal.API.Services
         {
             string templateFileName = "OfferMailBody.txt";
 
-            // var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
+            var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
             // if (systemConfig != null && systemConfig.Offer_Acceptance_Template_File_Id == 2)
             // {
             //     templateFileName = "OfferMailBody_V2.txt";
