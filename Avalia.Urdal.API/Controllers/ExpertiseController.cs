@@ -90,6 +90,7 @@ namespace Avalia.Urdal.API.Controllers
             var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
+                obj = await _sharePointFolderServices.SyncExpertiseFolder(obj); // 27074 - This is to constantly check if the flag for expertise sub folder is checked, and then sync
                 return obj;
             }
             else
@@ -229,7 +230,7 @@ namespace Avalia.Urdal.API.Controllers
 
                 if (oldTitle != newObj.Title)
                 {
-                    await _documentManagementServices.RenameFolder(newObj.SharePoint_Id, newObj.AzureSharePath, oldTitle, newObj.Title);
+                    //await _documentManagementServices.RenameFolder(newObj.SharePoint_Id, newObj.AzureSharePath, oldTitle, newObj.Title);
                 }
 
                 var newObjClone = CommonHelper.Clone(newObj);
