@@ -3040,33 +3040,16 @@ namespace Avalia.Urdal.API.Controllers
             var obj = await _dBRepository.GetById(model.OfferId);
             if (obj != null)
             {
-                //implement the logic to send the offer pdf mail
-                OfferOpenApiLink offerOpenApiLink = new OfferOpenApiLink();
-                var tenantObj = await tenantsRepository.GetSingle(x => x.Domain == _authServices.GetDomain());
-                if (tenantObj == null)
-                {
-                    throw new Exception("Critital: No tenant is found! Please contact support.");
-                }
-                offerOpenApiLink.TenantId = tenantObj.Id;
-                offerOpenApiLink.OfferId = obj.Id;
-                offerOpenApiLink.SentAt = DateTime.Now;
-
                 var commonSetting = await _commonSettingRepository.GetSingle(x => x.Id != 0);
-                if (commonSetting == null)
-                {
-                    commonSetting = new CommonSetting();
-                }
+                var partyName = commonSetting?.PartyName;
 
-                var bodyContent = await offerServices.GetOfferMailBody(obj.Number ?? 0, obj.CustomerId, offerOpenApiLink, model.ForApproval, true);
-                bodyContent = bodyContent.Replace("{body_content}", model.Body);
+                var bodyContent = await offerServices.GetOfferMailBody(obj.Id, (model.Body ?? string.Empty), model.ForApproval, true);
 
-                string subject = $"Vedlagt tilbud fra  {commonSetting.PartyName}";
+                string subject = $"Vedlagt tilbud fra  {partyName}";
                 if (!string.IsNullOrEmpty(model.Subject))
                 {
                     subject = model.Subject;
                 }
-
-                bodyContent = bodyContent.Replace("{body_content}", model.Body);
 
                 var attachments = new List<AttachmentModel>();
                 string pdfPath = await GeneratePdfWithContent(obj, model.HtmlContent);

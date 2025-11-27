@@ -22,6 +22,7 @@ using Newtonsoft.Json;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
 using Shark.PdfConvert;
+using Spire.Doc;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -1094,27 +1095,14 @@ namespace Avalia.Urdal.API.Controllers
             var obj = await _offerRepository.GetById(model.OfferId);
             if (obj != null)
             {
-                //implement the logic to send the offer pdf mail
-                OfferOpenApiLink offerOpenApiLink = new OfferOpenApiLink();
-                var tenantObj = await tenantsRepository.GetSingle(x => x.Domain == _authServices.GetDomain());
-                if (tenantObj == null)
-                {
-                    throw new Exception("Critital: No tenant is found! Please contact support.");
-                }
-                offerOpenApiLink.TenantId = tenantObj.Id;
-                offerOpenApiLink.OfferId = obj.Id;
-                offerOpenApiLink.SentAt = DateTime.Now;
+               
 
-                var bodyContent = await offerServices.GetOfferMailBody(obj.Number ?? 0, obj.Customer_Id ?? 0, offerOpenApiLink, model.ForApproval, false);
-                bodyContent = bodyContent.Replace("{body_content}", model.Body);
+                var bodyContent = await offerServices.GetOfferMailBody(obj.Id, (model.Body ?? string.Empty), model.ForApproval, false);
                 
                 var commonSetting = await _commonSettingRepository.GetSingle(x => x.Id != 0);
-                if (commonSetting == null)
-                {
-                    commonSetting = new CommonSetting();
-                }
+                var partyName = commonSetting?.PartyName;
 
-                string subject = $"Vedlagt tilbud fra  {commonSetting.PartyName}";
+                string subject = $"Vedlagt tilbud fra  {partyName}";
                 if (!string.IsNullOrEmpty(model.Subject))
                 {
                     subject = model.Subject;
