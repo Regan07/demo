@@ -459,7 +459,7 @@ namespace Avalia.Urdal.API.ReportServices
                     worksheet.Cells[$"C{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(getFinalHours - record.TotalWorkingHours);
                     row++;
                     worksheet.Cells[$"A{row}"].Value = "Diff. I dager";
-                    worksheet.Cells[$"C{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat((getTotalHours - record.TotalWorkingHours) / (decimal)7.5M);
+                    worksheet.Cells[$"C{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat((getFinalHours - record.TotalWorkingHours) / (decimal)7.5M);
 
                     //rates
                     {
