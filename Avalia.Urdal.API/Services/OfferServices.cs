@@ -515,15 +515,10 @@ namespace Avalia.Urdal.API.Services
             
             // Gettting replacements
             string systemLogo = _configuration["WebAPIUrl"] + systemConfig.Logo;
-            var systemLogTagContent = @$"
-                            <div style=""text-align: center;"">
-                                <img src=""{systemLogo}""
-                                     style=""height: 80px; width: auto; object-fit: contain; background-repeat: no-repeat;""/>
-                            </div>";
+            var systemLogTagContent = @$"<div style=""text-align: center;"">
+                                            <img src=""{systemLogo}"" style=""max-height: 100px; width: auto; height: auto; object-fit: contain;""/>
+                                        </div>";
             //
-
-
-
             string approvalButtonsHtml = string.Empty;
             if (forApproval) approvalButtonsHtml = await BuildApprovalButtons(orderOrOfferId, fromOrder);
 
@@ -583,23 +578,23 @@ namespace Avalia.Urdal.API.Services
             string contactMeLink = String.Format(statusActionLink, "contact_me");
 
             return $@"
-            <table role=""presentation"" border=""0"" cellpadding=""0"" cellspacing=""0"" class=""btn"">
+            <table role=""presentation"" border=""0"" cellpadding=""0"" cellspacing=""0"" class=""btn"" style=""width: 100%; box-sizing: border-box; border-collapse: separate; mso-table-lspace: 0pt; mso-table-rspace: 0pt;"">
                 <tbody>
                     <tr>
-                        <td width=""115px"">
-                            <a class=""accept"" href=""{acceptLink}"" target=""_blank"">
+                        <td width=""115"" style=""width: 115px; vertical-align: top; padding-right: 10px; text-align: center;"">
+                            <a class=""accept"" href=""{acceptLink}"" target=""_blank"" style=""border: solid 1px #2d922a; border-radius: 5px; color: #2d922a; padding: 12px 14px; font-weight: bold; display: inline-block; text-decoration: none; background-color: #ffffff;"">
                                 <i class=""fa fa-check""></i>
                                 Aksepter
                             </a> 
                         </td>
-                        <td width=""140px"">
-                            <a class=""contact_me"" href=""{contactMeLink}"" target=""_blank"">
+                        <td width=""140"" style=""width: 140px; vertical-align: top; padding-right: 10px; text-align: center;"">
+                            <a class=""contact_me"" href=""{contactMeLink}"" target=""_blank"" style=""border: solid 1px #2070e9; border-radius: 5px; color: #2070e9; padding: 12px 14px; font-weight: bold; display: inline-block; text-decoration: none; background-color: #ffffff;"">
                                 <i class=""fa fa-weixin""></i>
                                 Kontakt meg
                             </a> 
                         </td>
-                        <td> 
-                            <a class=""decline"" href=""{declineLink}"" target=""_blank"">
+                        <td style=""vertical-align: top; text-align: left;""> 
+                            <a class=""decline"" href=""{declineLink}"" target=""_blank"" style=""border: solid 1px #e2172f; border-radius: 5px; color: #e2172f; padding: 12px 14px; font-weight: bold; display: inline-block; text-decoration: none; background-color: #ffffff;"">
                                 <i class=""fa fa-close""></i>
                                 Avslå
                             </a>
