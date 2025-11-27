@@ -215,6 +215,16 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
 
+                if (orderObj.Our_Reference != null && orderObj.Our_Reference > 0)
+                {
+                    var ourReference = await _usersRepository.GetById(orderObj.Our_Reference ?? 0);
+                    if (ourReference != null)
+                    {
+                        reportInfo.OurReference = ourReference;
+                        reportInfo.OurReferenceName = ourReference?.Name;
+                    }
+                }
+
                 if (orderObj.Project_Id != null)
                 {
                     var projectObj = await _projectsRepository.GetById(orderObj.Project_Id ?? 0);

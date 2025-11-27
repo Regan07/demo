@@ -16,6 +16,8 @@ namespace Avalia.Urdal.BLL.Models
         public CustomerAddress Customer_Address { get; set; }
         public CustomerAddress Delivery_Address { get; set; }
         public User ProjectLeader { get; set; }
+        public User OurReference { get; set; }
+        public string OurReferenceName { get; set; }
         public Project OrderProject { get; set; }
         public List<Building> Order_Buildings { get; set; }
         public OrderType Order_Type { get; set; }
