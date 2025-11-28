@@ -54,6 +54,7 @@
 
       .container {
         display: block;
+        background-color: #ffffff;
         margin: 0 auto !important;
         max-width: 580px;
         padding: 10px;
@@ -174,7 +175,7 @@
     <table role="presentation" class="body">
       <tr>
         <td></td>
-        <td class="container">
+        <td class="container" style="background-color: #ffffff;">
           <div class="content">
             {body_content}
           </div>
