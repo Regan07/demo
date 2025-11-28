@@ -567,11 +567,10 @@ namespace Avalia.Urdal.API.Services
 
             string linkAsStr = JsonConvert.SerializeObject(offerOpenApiLink);
             string linkAsBase64Str = CommonHelper.Base64Encode(linkAsStr);
-
-            var statusActionLink = $"{_configuration["WebUrl"]}offermail_status?state={0}&token={linkAsBase64Str}";
-            if (fromOrder) {
-                statusActionLink += "&type=order";
-            }
+            
+            var webUrl = _configuration["WebUrl"];
+            var statusActionLink = webUrl + "offermail_status?state={0}&" + $"token={linkAsBase64Str}";
+            if (fromOrder) statusActionLink += "&type=order";
 
             string acceptLink = String.Format(statusActionLink, "accepted");
             string declineLink = String.Format(statusActionLink, "declined");
