@@ -61,6 +61,8 @@ namespace Avalia.Urdal.API.Services
         private readonly IWebHostEnvironment _hostingEnvironment;
         private readonly IModuleServices _modulePlaceholderServices;
 
+        private readonly IDBRepository<SystemConfiguration> _systemConfigRepository;
+
         private int userId = 0;
 
         public ModuleFolderServices(ISharePointFolderServices sharePointFolderServices,
@@ -120,7 +122,8 @@ namespace Avalia.Urdal.API.Services
             IDBProcedureRepository dbProcedureRepository,
             IConfiguration configuration,
             IWebHostEnvironment hostingEnvironment,
-            IModuleServices modulePlaceholderServices
+            IModuleServices modulePlaceholderServices,
+            IDBRepository<SystemConfiguration> systemConfigRepository
             )
         {
             _sharePointFolderServices = sharePointFolderServices;
@@ -156,13 +159,18 @@ namespace Avalia.Urdal.API.Services
             _dbProcedureRepository = dbProcedureRepository;
             _hostingEnvironment = hostingEnvironment;
             _configuration = configuration;
-            
+
+            _systemConfigRepository = systemConfigRepository;
             userId = _authServices.GetUserId();
         }
 
         public async Task<string> GetRecordsSharePoinFoldertId(int module, int recordId)
         {
             string folderId = null;
+
+            var systemConfig = await _systemConfigRepository.GetSingle(x => x.Id != 0);
+            if (systemConfig == null) systemConfig = new SystemConfiguration();
+
             switch (module)
             {
                 case (int)ModuleIdConstants.ORDER:
@@ -272,6 +280,11 @@ namespace Avalia.Urdal.API.Services
                             obj = await SyncExpertiseFolder(obj);
                             await _expertiseRepo.Update(obj);
                             folderId = obj.SharePoint_Id;
+
+                            if (systemConfig.ExpertiseFolderPerUser == true && !string.IsNullOrEmpty(obj.Sub_SharePoint_Id))
+                            {
+                                folderId = obj.Sub_SharePoint_Id;
+                            }
                         }
                     }
                     break;

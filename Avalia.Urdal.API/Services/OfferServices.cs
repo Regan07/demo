@@ -1,7 +1,8 @@
 ﻿using AutoMapper;
 using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.BLL.Models;
+using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DAL.ViewModels;
@@ -14,16 +15,18 @@ using Newtonsoft.Json;
 using OfficeOpenXml;
 using OfficeOpenXml.FormulaParsing.Excel.Functions.RefAndLookup;
 using OfficeOpenXml.Style;
+using RtfPipe.Tokens;
+using Shark.PdfConvert;
+using Spire.Doc;
 using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
 using System.Linq;
-using System.Threading.Tasks;
-using Spire.Doc;
 using System.Text;
-using Shark.PdfConvert;
 using System.Text.RegularExpressions;
+using System.Threading.Tasks;
+using Translation = Avalia.Urdal.DAL.Models.Translation;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -81,11 +84,14 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<DeliveryTerm> _deliveryTermsRepository;
         private readonly IDBRepository<FieldCustomization> _fieldCustomizationRepository;
 
+        private readonly IAdminDBRepository<Tenant> _tenantsRepository;
+
         private readonly ICurrencyServices _currencyServices;
         private readonly IChecklistServices _checklistServices;
         private readonly IDBProcedureRepository _dBProcedureRepository;
 
         private readonly IModuleFolderServices _moduleFolderServices;
+        private readonly IModuleServices _moduleServices;
         private readonly IAzureBlobServices _azureBlobServices;
         private readonly IDocumentManagementServices _documentManagementServices;
         private readonly IMapper _mapper;
@@ -148,12 +154,15 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<CurrencyList> currencyListRepository,
             IDBRepository<OfferStatusList> offerStatusListRepository,
             IDBRepository<Translation> translationRepository,
+
+            IAdminDBRepository<Tenant> tenantsRepository,
             ICurrencyServices currencyServices,
             IAzureBlobServices azureBlobServices,
             IWebHostEnvironment hostingEnvironment,
             IChecklistServices checklistServices,
             IWarehouseServices warehouseServices,
             IOrderServices orderServices,
+            IModuleServices moduleServices,
             IDBRepository<OfferHistory> offerHistoryRepo,
             IDBRepository<TextTemplate> textTemplateRepository,
             IDBRepository<DefaultMailContent> defaultMailContentRepository,
@@ -216,12 +225,14 @@ namespace Avalia.Urdal.API.Services
             _customerSaleTypeRepository = customerSaleTypeRepository;
 
             _translationRepository = translationRepository;
+            _tenantsRepository = tenantsRepository;
 
             _currencyServices = currencyServices;
 
             _authServices = authServices;
             _warehouseServices = warehouseServices;
             _orderOverviewServices = orderOverviewServices;
+            _moduleServices = moduleServices;
 
             _configuration = configuration;
             _azureBlobServices = azureBlobServices;
@@ -489,78 +500,108 @@ namespace Avalia.Urdal.API.Services
             return filePath;
         }
 
-        public async Task<string> GetOfferMailBody (int number, int customerId, OfferOpenApiLink offerOpenApiLink, bool forApproval, bool fromOrder)
+        public async Task<string> GetOfferMailBody (int orderOrOfferId, string templateContent, bool forApproval, bool fromOrder)
         {
+            string templateFileName = "OfferMailBody.txt";
+
             var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
-            if (systemConfig == null)
+            // if (systemConfig != null && systemConfig.Offer_Acceptance_Template_File_Id == 2)
+            // {
+            //     templateFileName = "OfferMailBody_V2.txt";
+            // }
+
+            var mailBodyFilePath = Path.Combine(_hostingEnvironment.WebRootPath, "MailTemplates", templateFileName);
+            var bodyContent = File.ReadAllText(mailBodyFilePath);
+            
+            // Gettting replacements
+            string systemLogo = _configuration["WebAPIUrl"] + systemConfig.Logo;
+            var systemLogTagContent = @$"<div style=""text-align: center;"">
+                                            <img src=""{systemLogo}"" style=""max-height: 100px; width: auto; height: auto; object-fit: contain;""/>
+                                        </div>";
+            //
+            string approvalButtonsHtml = string.Empty;
+            if (forApproval) approvalButtonsHtml = await BuildApprovalButtons(orderOrOfferId, fromOrder);
+
+            templateContent = templateContent.Replace("{ApprovalButtons}", approvalButtonsHtml)
+                                            .Replace("{SystemLogo}", systemLogTagContent);
+
+            //
+            var commonSetting = await _commonSettingRepository.GetSingle(x => x.Id != 0);
+            var partyName = commonSetting?.PartyName ?? string.Empty;
+            
+            //
+            var standardFooterObj = await _defaultMailContentRepository.GetSingle(x => x.Action == "standard_footer");
+            var standardFooter = standardFooterObj?.Content ?? string.Empty;
+            var userId = _authServices.GetUserId();
+            var moduleFieldValues = await _moduleServices.GetModuleRecordPlaceholderValues((int)ModuleIdConstants.FOOTER, 0, userId, new Dictionary<string, string>());
+            foreach (var item in moduleFieldValues)
             {
-                systemConfig = new SystemConfiguration();
+                standardFooter = standardFooter.Replace("{" + item.Key + "}", item.Value != null ? item.Value.ToString() : string.Empty);
             }
+
+            // Replace the placeholders
+            bodyContent = bodyContent
+                                        // .Replace("{{customer_name}}", customerName) // the placeholder not used
+                                        .Replace("{body_content}", templateContent)
+                                        .Replace("{SystemLogo}", systemLogTagContent)
+                                        // Logo
+                                        .Replace("{system_name}", partyName) // Greetings
+                                        .Replace("{ApprovalButtons}", approvalButtonsHtml)
+                                        .Replace("{standard_footer}", standardFooter);
+
+            return bodyContent;
+        }
+
+        private async Task<string> BuildApprovalButtons(int orderOrOfferId, bool fromOrder)
+        {
+            //implement the logic to send the offer pdf mail
+            OfferOpenApiLink offerOpenApiLink = new OfferOpenApiLink();
+            var tenantObj = await _tenantsRepository.GetSingle(x => x.Domain == _authServices.GetDomain());
+            if (tenantObj == null)
+            {
+                throw new Exception("Critital: No tenant is found! Please contact support.");
+            }
+            offerOpenApiLink.TenantId = tenantObj.Id;
+            offerOpenApiLink.OfferId = orderOrOfferId;
+            offerOpenApiLink.SentAt = DateTime.Now;
 
             string linkAsStr = JsonConvert.SerializeObject(offerOpenApiLink);
             string linkAsBase64Str = CommonHelper.Base64Encode(linkAsStr);
 
-            //generate the pdf
-            string offerNumber = string.Empty;
-            if (number > 0)
-            {
-                offerNumber = number.ToString();
+            var statusActionLink = $"{_configuration["WebUrl"]}offermail_status?state={0}&token={linkAsBase64Str}";
+            if (fromOrder) {
+                statusActionLink += "&type=order";
             }
 
-            var commonSetting = await _commonSettingRepository.GetSingle(x => x.Id != 0);
-            if (commonSetting == null)
-            {
-                commonSetting = new CommonSetting();
-            }
+            string acceptLink = String.Format(statusActionLink, "accepted");
+            string declineLink = String.Format(statusActionLink, "declined");
+            string contactMeLink = String.Format(statusActionLink, "contact_me");
 
-            string customerName = string.Empty;
-            var customerObj = await _customersRepository.GetById(customerId);
-            if (customerObj != null)
-            {
-                customerName = customerObj.Name;
-            }
-
-            string webUrl = _configuration["WebUrl"];
-            string templateFileName = "OfferMailBody.txt";
-            if (systemConfig != null && systemConfig.Offer_Acceptance_Template_File_Id == 2)
-            {
-                templateFileName = "OfferMailBody_V2.txt";
-            }
-
-            var mailBodyFilePath = Path.Combine(_hostingEnvironment.WebRootPath, "MailTemplates", templateFileName);
-
-            var bodyContent = System.IO.File.ReadAllText(mailBodyFilePath);
-            bodyContent = bodyContent.Replace("{{customer_name}}", customerName);
-            
-            string systemLogo = _configuration["WebAPIUrl"] + systemConfig.Logo;
-            bodyContent = bodyContent.Replace("{{system_logo}}", systemLogo);
-            bodyContent = bodyContent.Replace("{{system_name}}", commonSetting.PartyName);
-
-            var statusActionLink = webUrl + "offermail_status?state={0}&" + $"token={linkAsBase64Str}";
-            if (fromOrder) statusActionLink += "&type=order";
-
-            bodyContent = bodyContent.Replace("{accept_link}", String.Format(statusActionLink, "accepted"));
-            bodyContent = bodyContent.Replace("{decline_link}", String.Format(statusActionLink, "declined"));
-            bodyContent = bodyContent.Replace("{contact_me_link}", String.Format(statusActionLink, "contact_me"));
-
-            if (forApproval)
-            {
-                bodyContent = bodyContent.Replace("{approval_btn_visibility}", "block");
-            }
-            else
-            {
-                bodyContent = bodyContent.Replace("{approval_btn_visibility}", "none");
-            }
-
-            var standardFooterObj = await _defaultMailContentRepository.GetSingle(x => x.Action == "standard_footer");
-            var standardFooter = "";
-            if (standardFooterObj != null)
-            {
-                standardFooter = standardFooterObj.Content;
-            }
-            bodyContent = bodyContent.Replace("{standard_footer}", standardFooter);
-
-            return bodyContent;
+            return $@"
+            <table role=""presentation"" border=""0"" cellpadding=""0"" cellspacing=""0"" class=""btn"" style=""width: 100%; box-sizing: border-box; border-collapse: separate; mso-table-lspace: 0pt; mso-table-rspace: 0pt;"">
+                <tbody>
+                    <tr>
+                        <td width=""115"" style=""width: 115px; vertical-align: top; padding-right: 10px; text-align: center;"">
+                            <a class=""accept"" href=""{acceptLink}"" target=""_blank"" style=""border: solid 1px #2d922a; border-radius: 5px; color: #2d922a; padding: 12px 14px; font-weight: bold; display: inline-block; text-decoration: none; background-color: #ffffff;"">
+                                <i class=""fa fa-check""></i>
+                                Aksepter
+                            </a> 
+                        </td>
+                        <td width=""140"" style=""width: 140px; vertical-align: top; padding-right: 10px; text-align: center;"">
+                            <a class=""contact_me"" href=""{contactMeLink}"" target=""_blank"" style=""border: solid 1px #2070e9; border-radius: 5px; color: #2070e9; padding: 12px 14px; font-weight: bold; display: inline-block; text-decoration: none; background-color: #ffffff;"">
+                                <i class=""fa fa-weixin""></i>
+                                Kontakt meg
+                            </a> 
+                        </td>
+                        <td style=""vertical-align: top; text-align: left;""> 
+                            <a class=""decline"" href=""{declineLink}"" target=""_blank"" style=""border: solid 1px #e2172f; border-radius: 5px; color: #e2172f; padding: 12px 14px; font-weight: bold; display: inline-block; text-decoration: none; background-color: #ffffff;"">
+                                <i class=""fa fa-close""></i>
+                                Avslå
+                            </a>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>";
         }
 
         public async Task<Order> CreateOrderFromOffer(int offerId, int nextOrderNumber, CopySubModuleRecordsSelect copySubModuleRecordsSelect)
