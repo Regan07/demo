@@ -5,7 +5,6 @@ using Avalia.Urdal.DTO.DashbaordCalender;
 using Avalia.Urdal.DTO.Production;
 using Avalia.Urdal.DTO.Project;
 using Avalia.Urdal.DTO.Projections;
-using Avalia.Urdal.DTO.ToDo;
 using Dapper;
 using System;
 using System.Collections.Generic;
@@ -72,6 +71,7 @@ namespace Avalia.Urdal.DAL.Interfaces
         Task DeleteEquipmentFromPaginationView(int equipmentId);
         Task DeleteOfferFromPaginationView(int offerId);
         Task<int> GetPaginateEquipmentsCount(DynamicParameters parameters);
+        Task<IEnumerable<EquipmentSelectSearchResult>> SearchEquipments(DynamicParameters parameters);
         // Task<IEnumerable<EquipmentPaginationModel>> PaginateCustomerEquipments(DynamicParameters parameters);
         Task<IEnumerable<InternalEquipmentViewModel>> PaginateInternalEquipments(DynamicParameters parameters);
 

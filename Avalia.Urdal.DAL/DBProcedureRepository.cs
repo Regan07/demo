@@ -7,7 +7,6 @@ using Avalia.Urdal.DTO.DashbaordCalender;
 using Avalia.Urdal.DTO.Production;
 using Avalia.Urdal.DTO.Project;
 using Avalia.Urdal.DTO.Projections;
-using Avalia.Urdal.DTO.ToDo;
 using Dapper;
 using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
@@ -445,6 +444,15 @@ namespace Avalia.Urdal.DAL
             }
         }
 
+
+        public async Task<IEnumerable<EquipmentSelectSearchResult>> SearchEquipments(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                await _con.OpenAsync();
+                return await _con.QueryAsync<EquipmentSelectSearchResult>("P_SearchEquipments", parameters, commandType: CommandType.StoredProcedure);
+            }
+        }
 
         public async Task UpdateEquipmentLastVisitFromInspection(int equipmentId)
         {

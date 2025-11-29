@@ -2324,5 +2324,18 @@ namespace Avalia.Urdal.API.Controllers
             );
             return true;
         }
+
+        [HttpPost]
+        [Route("search")]
+        public async Task<ActionResult<IEnumerable<EquipmentSelectSearchResult>>> SearchEquipments([FromBody] EquipmentSearchRequest request)
+        {
+            var parameters = new DynamicParameters();
+            parameters.Add("@searchTerm", request?.SearchTerm ?? "");
+            parameters.Add("@customerId", request?.CustomerId ?? 0);
+            parameters.Add("@limit", request?.Limit ?? 50);
+
+            var results = await _dBProcedureRepository.SearchEquipments(parameters);
+            return Ok(results);
+        }
     }
 }
