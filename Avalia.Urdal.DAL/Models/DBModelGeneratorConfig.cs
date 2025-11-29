@@ -2563,6 +2563,7 @@ namespace Avalia.Urdal.DAL.Models
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? CalculatedDistance { get; set; }
         public virtual bool? IsInformation { get; set; }
+        public virtual bool? IsGroupedHoursParent { get; set; }
     }
 
     /// <summary>
@@ -3067,6 +3068,11 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? Show_All_Files_To_CustomerPortal { get; set; }
         public virtual string EmailBounceNotificationType { get; set; }
         public virtual string EmailBounceDefaultReceivers { get; set; }
+        public virtual bool? Group_Logged_Hours_On_Orders { get; set; }
+        public virtual string Hours_Default_Description { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? Hours_Default_Salesprice { get; set; }
     }
 
     /// <summary>
@@ -6650,6 +6656,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? ServiceContractMonth { get; set; }
         public virtual int? PriceFromByCustomerId { get; set; }
         public virtual string CustomComment { get; set; }
+        public virtual bool? IsGroupHours { get; set; }
     }
 
     /// <summary>
