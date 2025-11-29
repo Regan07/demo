@@ -249,6 +249,11 @@ namespace Avalia.Urdal.API.Controllers
             }
             var newObj = await _dBRepository.Add(obj);
             newObj = await _syncForIntegrations.On_ContactCreate(newObj);
+
+            if (!string.IsNullOrEmpty(newObj.Phone)) {
+                newObj.Phone = newObj.Phone.Replace(" ", "");
+            }
+
             newObj = await _dBRepository.Update(newObj);
 
             if (newObj.AllowCustomerPortalAccess != null && (bool)newObj.AllowCustomerPortalAccess)
@@ -268,6 +273,11 @@ namespace Avalia.Urdal.API.Controllers
             var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
+
+                if (!string.IsNullOrEmpty(contactObj.Phone)) {
+                    contactObj.Phone = contactObj.Phone.Replace(" ", "");
+                }
+
                 var newObj = await _dBRepository.Update(contactObj);
 
                 await _contactServices.UpdateDefaultListItem(newObj);
