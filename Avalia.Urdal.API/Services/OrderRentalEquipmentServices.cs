@@ -131,6 +131,7 @@ namespace Avalia.Urdal.API.Services
                 {
                     obj.RentalPeriod = Constants.RENTAL_PRICE_PERIOD_DAY;
                 }
+                obj.SkipWeekends = 0;
 
                 var newObj = await _rentalEquipmentsRepository.Add(obj);
 
@@ -205,8 +206,8 @@ namespace Avalia.Urdal.API.Services
             var productObj = allProducts.FirstOrDefault(x => x.Id == product.ProductId);
             if (productObj != null)
             {
-                rentalProduct.ProductNumber = productObj.Number;
-                rentalProduct.ProductName = productObj.Name;
+                rentalProduct.ProductNumber = string.IsNullOrEmpty(rentalProduct.ProductNumber) ? productObj.Number : rentalProduct.ProductNumber;
+                rentalProduct.ProductName = string.IsNullOrEmpty(rentalProduct.ProductName) ? productObj.Name : rentalProduct.ProductName;
 
                 if (productObj.SalesPrice != null)
                 {
