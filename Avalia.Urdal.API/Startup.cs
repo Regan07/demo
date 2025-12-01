@@ -265,6 +265,7 @@ namespace Avalia.Urdal.API
             services.AddSingleton<IMicrosoftIMAPConfig>(Configuration.GetSection("MicrosoftIMAPConfig").Get<MicrosoftIMAPConfig>());
             services.Configure<ApiAuthenticationConfig>(Configuration.GetSection("ApiAuthentication"));
             services.AddScoped<StaticTokenAuthFilter>();
+            services.AddSingleton<IReginnAPIConfiguration>(Configuration.GetSection("ReginnAPIConfiguration").Get<ReginnAPIConfiguration>());
 
 
             services.AddScoped<IConnectionStringProvider, ConnectionStringProvider>();
