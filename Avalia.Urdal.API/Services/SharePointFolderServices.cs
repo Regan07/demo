@@ -39,6 +39,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Inspection> _inspectionRepository;
         private readonly IDBRepository<EnabledIntegration> _enabledIntegrationsRepository;
         private readonly IDBProcedureRepository _dbRepositoryProcedure;
+        private readonly IDBRepository<SystemConfiguration> _systemConfigRepository;
 
         public SharePointFolderServices(ISharePointGraphServices sharePointGraphServices,
             ISharePointFolderNames sharePointFolderNames,
@@ -62,7 +63,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<WarehouseOrder> warehouseOrderRepository,
             IDBRepository<Inspection> inspectionRepository,
             IDBRepository<EnabledIntegration> enabledIntegrationsRepository,
-            IDBProcedureRepository dbRepositoryProcedure
+            IDBProcedureRepository dbRepositoryProcedure,
+            IDBRepository<SystemConfiguration> systemConfigRepository
             )
         {
             _sharePointGraphServices = sharePointGraphServices;
@@ -89,11 +91,16 @@ namespace Avalia.Urdal.API.Services
             _inspectionRepository = inspectionRepository;
             _enabledIntegrationsRepository = enabledIntegrationsRepository;
             _dbRepositoryProcedure = dbRepositoryProcedure;
+            _systemConfigRepository = systemConfigRepository;
         }
 
         public async Task<string> GetRecordsSharePoinFoldertId(int module, int recordId)
         {
             string folderId = null;
+
+            var systemConfig = await _systemConfigRepository.GetSingle(x => x.Id != 0);
+            if (systemConfig == null) systemConfig = new SystemConfiguration();
+
             switch (module)
             {
                 case (int)ModuleIdConstants.ORDER:
@@ -203,6 +210,11 @@ namespace Avalia.Urdal.API.Services
                             obj = await SyncExpertiseFolder(obj);
                             await _expertiseRepo.Update(obj);
                             folderId = obj.SharePoint_Id;
+
+                            if (systemConfig.ExpertiseFolderPerUser == true && !string.IsNullOrEmpty(obj.Sub_SharePoint_Id))
+                            {
+                                folderId = obj.Sub_SharePoint_Id;
+                            }
                         }
                     }
                     break;
@@ -1198,39 +1210,76 @@ namespace Avalia.Urdal.API.Services
                 return obj;
             }
 
-            string name = ModuleFolderNamingHelper.GetExpertiseFolderName(obj);
+            var systemConfig = await _systemConfigRepository.GetSingle(x => x.Id != 0);
+            if (systemConfig == null) systemConfig = new SystemConfiguration();
 
-            if (!string.IsNullOrEmpty(obj.SharePoint_Id))
+            string userName = null;
+            var userObj = await _usersRepo.GetById(obj.UserId);
+            if (userObj != null)
             {
-                var spFolderObj = await _sharePointGraphServices.GetFolder(obj.SharePoint_Id);
-                if (spFolderObj != null)
+                userName = userObj.Name;
+            }
+
+            string name = ModuleFolderNamingHelper.GetExpertiseFolderName(obj);
+            var moduleFolderId = await getExpertiseFolder();
+            var spFolderId = moduleFolderId;
+
+            // Create/update parent folder
+            if (systemConfig.ExpertiseFolderPerUser == true && obj.UserId > 0)
+            {
+                var spFolderObj2 = await _sharePointGraphServices.FindFolder(moduleFolderId, userName);
+                if (string.IsNullOrEmpty(obj.Sub_SharePoint_Link) || spFolderObj2 == null)
                 {
-                    // check and rename 
-                    if (obj.Id > 0)
+                    spFolderObj2 = await _sharePointGraphServices.CreateFolder(moduleFolderId, userName);
+                    if (spFolderObj2 != null)
                     {
-                        var updateFolder = await syncFolderName(name, spFolderObj);
-                        if (updateFolder != null)
-                        {
-                            obj.SharePoint_Link = updateFolder.WebUrl;
-                            await _expertiseRepo.Update(obj);
-                        }
+                        obj.Sub_SharePoint_Link = spFolderObj2.WebUrl;
+                        obj.Sub_SharePoint_Id = spFolderObj2.Id;
+                        obj = await _expertiseRepo.Update(obj);
+
+                        spFolderId = spFolderObj2.Id;
                     }
                 }
-                else
+
+                if (spFolderObj2 != null)
                 {
-                    obj.SharePoint_Id = null;
+                    var updateFolder2 = await syncFolderName(userName, spFolderObj2);
+                    if (updateFolder2 != null)
+                    {
+                        obj.SharePoint_Link = updateFolder2.WebUrl;
+                        await _expertiseRepo.Update(obj);
+
+                        spFolderId = obj.Sub_SharePoint_Id;
+                    }
                 }
             }
-            if (string.IsNullOrEmpty(obj.SharePoint_Id))
+
+            // Create/update expertise folder
+            var spFolderObj = await _sharePointGraphServices.FindFolder(spFolderId, name);
+            if (string.IsNullOrEmpty(obj.SharePoint_Id) || spFolderObj == null)
             {
-                var moduleFolderId = await getExpertiseFolder();
-                var spFolderObj = await _sharePointGraphServices.FindOrCreateFolder(moduleFolderId, name);
+                spFolderObj = await _sharePointGraphServices.CreateFolder(spFolderId, name);
                 if (spFolderObj != null)
                 {
                     obj.SharePoint_Link = spFolderObj.WebUrl;
                     obj.SharePoint_Id = spFolderObj.Id;
+                    obj = await _expertiseRepo.Update(obj);
                 }
             }
+            if (spFolderObj != null)
+            {
+                // check and rename 
+                if (obj.Id > 0)
+                {
+                    var updateFolder = await syncFolderName(name, spFolderObj);
+                    if (updateFolder != null)
+                    {
+                        obj.SharePoint_Link = updateFolder.WebUrl;
+                        await _expertiseRepo.Update(obj);
+                    }
+                }
+            }
+
             return obj;
         }
 

@@ -31,5 +31,6 @@ namespace Avalia.Urdal.BLL.Models
 
         public const string SHOW_CHECKLIST_IMAGES_IN_MODULE_IMAGES_TAB = "Show_checklist_images_in_module_images_tab";
         public const string ACTIVATE_REST_ORDER = "ActivateRestOrder";
+        public const string ENABLE_PRODUCT_SHORTNAME_SEARCH = "EnableProductShortNameSearch";
     }
 }

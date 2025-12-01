@@ -9,6 +9,7 @@ namespace Avalia.Urdal.DTO
         public int Id { get; set; }
         public string Number { get; set; }
         public string Name { get; set; }
+        public string ShortName { get; set; }
         public int UnitId { get; set; }
         public int? Group_Id { get; set; }
         public string UnitName { get; set; }

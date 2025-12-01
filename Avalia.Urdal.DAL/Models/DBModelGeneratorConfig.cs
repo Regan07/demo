@@ -1097,6 +1097,9 @@ namespace Avalia.Urdal.DAL.Models
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? InsuranceValue { get; set; }
         public virtual int? ParentId { get; set; }
+
+        public virtual string ProductNumber { get; set; }
+        public virtual string ProductName { get; set; }
     }
 
     /// <summary>
@@ -1839,6 +1842,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? HideDescriptionInEHF { get; set; }
         public virtual bool? SetWarehouseOrderStatusToDraftOnCreatingFromSaleOrder { get; set; }
         public virtual bool? ShowSendSMSToAllPhoneField { get; set; }
+        public virtual bool? ExpertiseFolderPerUser { get; set; }
     }
 
     /// <summary>
@@ -2563,6 +2567,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual decimal? CalculatedDistance { get; set; }
         public virtual bool? IsInformation { get; set; }
         public virtual bool? IsWorkshopMaterial { get; set; }
+        public virtual bool? IsGroupedHoursParent { get; set; }
     }
 
     /// <summary>
@@ -3068,6 +3073,11 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? Show_All_Files_To_CustomerPortal { get; set; }
         public virtual string EmailBounceNotificationType { get; set; }
         public virtual string EmailBounceDefaultReceivers { get; set; }
+        public virtual bool? Group_Logged_Hours_On_Orders { get; set; }
+        public virtual string Hours_Default_Description { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? Hours_Default_Salesprice { get; set; }
     }
 
     /// <summary>
@@ -4142,6 +4152,9 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? ProgressId { get; set; }
         public virtual int? SubtypeId { get; set; }
         public virtual string IssuedBy { get; set; }
+        public virtual string Sub_SharePoint_Link { get; set; }
+        public virtual string Sub_SharePoint_Id { get; set; }
+        public virtual string Sub_AzureSharePath { get; set; }
     }
 
     /// <summary>
@@ -5072,6 +5085,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string QrCodeSource { get; set; }
         public virtual bool? SyncToPO { get; set; }
         public virtual string PowerOfficeProjectId { get; set; }
+        public virtual int? NotifyEmailContactId { get; set; }
+        public virtual int? NotifySMSContactId { get; set; }
     }
 
     /// <summary>
@@ -6648,6 +6663,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? ServiceContractMonth { get; set; }
         public virtual int? PriceFromByCustomerId { get; set; }
         public virtual string CustomComment { get; set; }
+        public virtual string RentalInvoiceType { get; set; }
+        public virtual bool? IsGroupHours { get; set; }
     }
 
     /// <summary>
@@ -8985,6 +9002,9 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string OrderDescription { get; set; }
         public virtual DateTime? CreatedOn { get; set; }
         public virtual int? CreatedBy { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? EstimatedHours { get; set; }
     }
 
     /// <summary>

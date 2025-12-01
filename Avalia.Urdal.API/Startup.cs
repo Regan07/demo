@@ -401,7 +401,7 @@ namespace Avalia.Urdal.API
             // For hangfiredashboard
             app.UseHangfireDashboard("/hangfire", new DashboardOptions()
             {
-                Authorization = new[] { new HangFireCustomAuthorizationFilter() }
+                Authorization = new[] { new HangFireCustomAuthorizationFilter(Configuration) }
             });
 
             // Register the recurring jobs (defaulted to 'low' queue)
@@ -423,7 +423,6 @@ namespace Avalia.Urdal.API
 
             // runs daily at 2:00 AM
             RecurringJob.AddOrUpdate<RecurringJobServices>("Send_Equipment_Inspection_Summary_On_Every_Month", x => x.SendEquipmentInspecitonSummary(), "0 2 * * *", lowQueueOptions);
-            RecurringJob.AddOrUpdate<RecurringJobServices>("Send_Equipment_Due_Date_Reminder_To_Customer", x => x.SendEquipmentDueDateReminderToCustomer(), "0 2 * * *", lowQueueOptions);
 
             RecurringJob.AddOrUpdate<RecurringJobServices>("Send_Daily_Reminder_To_Employee", x => x.SendDailyNotificationReminder(), "0 2 * * *", lowQueueOptions);
             RecurringJob.AddOrUpdate<RecurringJobServices>("Send_Monthly_Expense_Report_To_Employee", x => x.SendMonthlyExpenseReportSummary(), "0 2 * * *", lowQueueOptions);
@@ -431,7 +430,10 @@ namespace Avalia.Urdal.API
             // runs daily at 3:00 AM
             RecurringJob.AddOrUpdate<RecurringJobServices>("Upload_Visma_signed_pdf_to_dms", x => x.UploadVismaSignedDocumentsToDms(), "0 3 * * *", lowQueueOptions);
             RecurringJob.AddOrUpdate<RecurringJobServices>("UpdateWrepOrderTotals", x => x.UpdateWrepOrderTotals(1), "30 0 * * *", lowQueueOptions); // daily at 12:30 AM
-            
+
+            // runs daily at 8:00 AM
+            RecurringJob.AddOrUpdate<RecurringJobServices>("Send_Equipment_Due_Date_Reminder_To_Customer", x => x.SendEquipmentDueDateReminderToCustomer(), "0 8 * * *", lowQueueOptions);
+
             app.UseEndpoints(endpoints =>
             {
                // endpoints.MapHub<DigitoolHub>("/digitoolhub"); //Signal R implementation

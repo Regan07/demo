@@ -60,6 +60,7 @@ namespace Avalia.Urdal.DTO
         public string RentalPeriod { get; set; }
         public bool SkipHolidays { get; set; }
         public int? SkipWeekends { get; set; }
+        public string RentalInvoiceType { get; set; }
     }
 
     public class OrderEquipmentRentalPaginationRequest : PaginationRequestIntegration
@@ -69,5 +70,6 @@ namespace Avalia.Urdal.DTO
         public DateTime? RentStart_Till {get; set; }
         public DateTime? RentEnd_From {get; set; }
         public DateTime? RentEnd_Till {get; set; }
+        public string RentalInvoiceType { get; set; }
     }
 }
