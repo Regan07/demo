@@ -1336,7 +1336,7 @@ namespace Avalia.Urdal.API.Controllers
                                 x.NumericValue >= detailFilter.EquipmentDetailNumericValueFrom.Value);
                         }
 
-                        if (detailFilter.EquipmentDetailNumericValueTill.HasValue)
+                        if (detailFilter.EquipmentDetailNumericValueTill.HasValue && detailFilter.EquipmentDetailNumericValueTill.Value > 0)
                         {
                             matchingDetailTypeIds = matchingDetailTypeIds.Where(x =>
                                 x.NumericValue.HasValue &&
