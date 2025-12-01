@@ -954,17 +954,20 @@ namespace Avalia.Urdal.API.Services
                         var orderOverviews = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderId);
                         foreach (var orderOverview in orderOverviews)
                         {
-                            var product = await _productsRepository.GetById((int)orderOverview.Product_Id);
-                            if (product != null && product.CalculateDistanceOnOrder == true && !(bool)product.StockItem && !string.IsNullOrEmpty(product.UseAddress) && orderOverview.CalculatedDistance == null)
+                            if (orderOverview.Product_Id > 0)
                             {
-                                var calculatedDistance = await _googleServices.GetDistanceInKilometers(tenantAddress, product.UseAddress == "customer" ? customerAddress : projectAddress);
-                                orderOverview.CalculatedDistance = Math.Round(calculatedDistance, 2, MidpointRounding.AwayFromZero);
+                                var product = await _productsRepository.GetById((int)orderOverview.Product_Id);
+                                if (product != null && product.CalculateDistanceOnOrder == true && !(bool)product.StockItem && !string.IsNullOrEmpty(product.UseAddress) && orderOverview.CalculatedDistance == null)
+                                {
+                                    var calculatedDistance = await _googleServices.GetDistanceInKilometers(tenantAddress, product.UseAddress == "customer" ? customerAddress : projectAddress);
+                                    orderOverview.CalculatedDistance = Math.Round(calculatedDistance, 2, MidpointRounding.AwayFromZero);
 
-                                orderOverview.Qty = orderOverview.CalculatedDistance;
-                                orderOverview.To_Invoice = orderOverview.CalculatedDistance;
+                                    orderOverview.Qty = orderOverview.CalculatedDistance;
+                                    orderOverview.To_Invoice = orderOverview.CalculatedDistance;
 
-                                var newOrderOverview = DoAllSummingForOrderOverview(orderOverview);
-                                await _orderOverviewRepository.Update(newOrderOverview);
+                                    var newOrderOverview = DoAllSummingForOrderOverview(orderOverview);
+                                    await _orderOverviewRepository.Update(newOrderOverview);
+                                }
                             }
                         }
                     }
