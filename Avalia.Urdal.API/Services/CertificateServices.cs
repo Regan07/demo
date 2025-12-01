@@ -465,7 +465,7 @@ namespace Avalia.Urdal.API.Services
                                 </div>
                                 <div class=""col-xs-12"">
                                     <p class=""pr-10"" style=""padding-top:2px"">
-                                    {TranslationHelper.GetTextByTranslationKey("message.orders.certificateGeneratedBy", locale, allTranslations)} {commonSetting.Company_Information}.<br/>
+                                    {TranslationHelper.GetTextByTranslationKey("message.orders.certificateGeneratedBy", locale, allTranslations)} {commonSetting.PartyName}.<br/>
                                     {sytemCertificateObj.Certificate_Info}<br/>
                                     </p>
                                     <p class=""mt-3"">
