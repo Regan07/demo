@@ -51,7 +51,7 @@ namespace Avalia.Urdal.BLL.Models
     {
         public string highestFault { get; set; }
         public bool inspectionStatus { get; set; }
-        public string inspectionCreatedTimeTS { get; set; }
+        public string inspectionStartedTimeTS { get; set; }
         public string inspectionFinalizedTimeTS { get; set; }
         public string nextInspectionTS { get; set; }
         public int machineHourCounter { get; set; }
@@ -60,6 +60,7 @@ namespace Avalia.Urdal.BLL.Models
         public string odometerCounterTS { get; set; }
         public string inspectorFirstName { get; set; }
         public string inspectorLastName { get; set; }
+        public string inspectionType { get; set; }
     }
 
     public class ReginnInspection_Update_Data

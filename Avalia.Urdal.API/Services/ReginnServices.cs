@@ -47,6 +47,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<InspectionHistory> _inspectionHistoryRepository;
         private readonly IDBRepository<SharePointSetting> _sharePointSettingRepository;
         private readonly IDBRepository<ReginnConfiguration> _reginnConfigurationRepository;
+        private readonly IDBRepository<CommonSetting> _commonSettingRepository;
         private readonly ISecondarySharePointGraphServices _secondarySharePointServices;
         private readonly IAzureStorageServices _azureStorageServices;
         private readonly ILoggerManager _logger;
@@ -71,6 +72,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<InspectionHistory> inspectionHistoryRepository,
             IDBRepository<SharePointSetting> sharePointSettingRepository,
             IDBRepository<ReginnConfiguration> reginnConfigurationRepository,
+            IDBRepository<CommonSetting> commonSettingRepository,
             ISecondarySharePointGraphServices secondarySharePointServices,
             IAzureStorageServices azureStorageServices,
             ILoggerManager logger,
@@ -92,6 +94,7 @@ namespace Avalia.Urdal.API.Services
             _reginnConfigurationRepository = reginnConfigurationRepository;
             _secondarySharePointServices = secondarySharePointServices;
             _azureStorageServices = azureStorageServices;
+            _commonSettingRepository = commonSettingRepository;
             _logger = logger;
             _mapper = mapper;
             _httpClientFactory = httpClientFactory;
@@ -115,6 +118,7 @@ namespace Avalia.Urdal.API.Services
             _reginnConfiguration = reginnConfiguration;
             _configuration = configuration;
             _tenantsRepository = new AdminDBRepository<Tenant>(configuration);
+            _customerRepository = new DBRepository<Customer>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
             _equipmentModelRepository = new DBRepository<EquipmentModel>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
             _equipmentRepository = new DBRepository<Equipment>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
             _equipmentFabricateRepository = new DBRepository<EquipmentFabricate>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
@@ -124,6 +128,7 @@ namespace Avalia.Urdal.API.Services
             _inspectionHistoryRepository = new DBRepository<InspectionHistory>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
             _sharePointSettingRepository = new DBRepository<SharePointSetting>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
             _reginnConfigurationRepository = new DBRepository<ReginnConfiguration>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
+            _commonSettingRepository = new DBRepository<CommonSetting>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
             _secondarySharePointServices = secondarySharePointGraphServices;
             _azureStorageServices = azureStorageServices;
             _logger = logger;
@@ -181,7 +186,8 @@ namespace Avalia.Urdal.API.Services
                 return null;
             } else
             {
-                throw new Exception(response.Data);
+                return null;
+                //throw new Exception(response.Data);
             }
         }
 
@@ -290,7 +296,8 @@ namespace Avalia.Urdal.API.Services
             }
             else
             {
-                throw new Exception(response.Data);
+                return null;
+                //throw new Exception(response.Data);
             }
         }
 
@@ -347,7 +354,8 @@ namespace Avalia.Urdal.API.Services
             }
             else
             {
-                throw new Exception(response.Data);
+                return null;
+                //throw new Exception(response.Data);
             }
         }
 
@@ -433,7 +441,8 @@ namespace Avalia.Urdal.API.Services
             }
             else
             {
-                throw new Exception(response.Data);
+                return null;
+                //throw new Exception(response.Data);
             }
         }
 
@@ -468,7 +477,8 @@ namespace Avalia.Urdal.API.Services
             }
             else
             {
-                throw new Exception(response.Data);
+                return null;
+                //throw new Exception(response.Data);
             }
         }
 
@@ -516,7 +526,8 @@ namespace Avalia.Urdal.API.Services
             }
             else
             {
-                throw new Exception(response.Data);
+                return null;
+                //throw new Exception(response.Data);
             }
         }
 
@@ -544,7 +555,8 @@ namespace Avalia.Urdal.API.Services
             }
             else
             {
-                throw new Exception(response.Data);
+                return null;
+                //throw new Exception(response.Data);
             }
         }
 
@@ -572,7 +584,8 @@ namespace Avalia.Urdal.API.Services
             }
             else
             {
-                throw new Exception(response.Data);
+                return null;
+                //throw new Exception(response.Data);
             }
         }
 
@@ -581,6 +594,7 @@ namespace Avalia.Urdal.API.Services
             var equipmentObj = await _equipmentRepository.GetById(id);
             if (equipmentObj != null)
             {
+                var commonSetting = await _commonSettingRepository.GetSingle(x => x.Id != 0);
                 var customerObj = await _customerRepository.GetById((int)equipmentObj.Customer_Id);
 
                 EquipmentModel equipmentModel = null;
@@ -598,12 +612,12 @@ namespace Avalia.Urdal.API.Services
                 if (equipmentModel != null && fabricateModel != null)
                 {
                     var reginnModel = await FindModel(equipmentModel.Name.ToLower());
-                    if (reginnModel == null)
+                    if (reginnModel != null)
                     {
                         var machineData = new ReginnMachineCreate_MachineData();
                         machineData.srRegistrationTag = barcode;
                         machineData.serialNumber = serialNumber;
-                        machineData.resellerOrgNr = customerObj.OrganizationNumber ?? null;
+                        machineData.emissionStage = "EL";
                         machineData.manufactoryData = new ReginnMachineCreate_ManufactoryData()
                         {
                             model_data = new ReginnMachineCreate_ModelData()
@@ -613,7 +627,10 @@ namespace Avalia.Urdal.API.Services
                         };
                         machineData.hourCounter = 1;
                         var machineObj = await CreateMachine(machineData);
-
+                        if (machineObj != null)
+                        {
+                            await UpdateOwnership(machineObj.Machine_Id, commonSetting.OrganizationNumber ?? null);
+                        }
                         return machineObj;
                     }
                 }  
@@ -675,7 +692,7 @@ namespace Avalia.Urdal.API.Services
             }
             else
             {
-                return null;
+                throw new Exception(response.Data);
             }
         }
 
@@ -761,7 +778,7 @@ namespace Avalia.Urdal.API.Services
             }
             else
             {
-                return null;
+                throw new Exception(response.Data);
             }
         }
 
@@ -791,7 +808,7 @@ namespace Avalia.Urdal.API.Services
             }
             else
             {
-                return null;
+                throw new Exception(response.Data);
             }
         }
 
@@ -843,7 +860,7 @@ namespace Avalia.Urdal.API.Services
             }
             else
             {
-                return null;
+                throw new Exception(response.Data);
             }
         }
 
@@ -882,7 +899,7 @@ namespace Avalia.Urdal.API.Services
                     throw new Exception("Respective equipment is not found!");
                 }
 
-                if (string.IsNullOrEmpty(equipment.DigiQuipId))
+                if (equipment.ReginnId == null || equipment.ReginnId == 0)
                 {
                     EquipmentModel equipmentModel = null;
                     if (equipment.Model_Id != null && equipment.Model_Id != 0)
@@ -916,12 +933,13 @@ namespace Avalia.Urdal.API.Services
                     reginnInspectionModel.machineHourCounter = 1;
                     reginnInspectionModel.odometerCounter = 1;
 
-                    reginnInspectionModel.inspectionCreatedTimeTS = inspection.CreatedAt.Value.ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ss");
-                    reginnInspectionModel.inspectionFinalizedTimeTS = DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ss");
-                    reginnInspectionModel.nextInspectionTS = inspection.NextInspection.Value.ToString("yyyy-MM-ddTHH:mm:ss");
+                    reginnInspectionModel.inspectionStartedTimeTS = inspection.CreatedAt.Value.ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ss.fffZ");
+                    reginnInspectionModel.inspectionFinalizedTimeTS = DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ss.fffZ");
+                    reginnInspectionModel.nextInspectionTS = inspection.NextInspection.Value.ToString("yyyy-MM-ddTHH:mm:ss.fffZ");
                     reginnInspectionModel.inspectorFirstName = firstName ?? "NA";
                     reginnInspectionModel.inspectorLastName = lastName ?? "NA";
                     reginnInspectionModel.inspectionStatus = true;
+                    reginnInspectionModel.inspectionType = "1";
 
                     if (inspection.Status == Constants.INSPECTION_STATUS_NOT_APPROVED)
                     {
@@ -966,7 +984,7 @@ namespace Avalia.Urdal.API.Services
             string barcodeValue = equipment.Barcode;
             if (string.IsNullOrEmpty(barcodeValue) || string.IsNullOrWhiteSpace(barcodeValue))
             {
-                //if the barcode is empty, then don't sync the equipment to digiquip
+                //if the barcode is empty, then don't sync the equipment to reginn
                 return equipment;
             }
 
@@ -1017,6 +1035,8 @@ namespace Avalia.Urdal.API.Services
                 equipment.ReginnId = reginnMachine.Machine_Id;
                 equipment.IntegrationErrorMessage = null;
                 await _equipmentRepository.Update(equipment);
+
+                //var inspection = await CreateInspection
             }
 
             return equipment;
