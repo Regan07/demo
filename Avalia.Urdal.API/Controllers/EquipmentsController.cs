@@ -1941,6 +1941,14 @@ namespace Avalia.Urdal.API.Controllers
                         {
                             model.CalculatedNextVisitDate = bulkUpdate.CalculatedNextVisitDate;
                         }
+                        else if (bulkUpdate.EditedProperty == "customer_id")
+                        {
+                            model.Customer_Id = bulkUpdate.Customer_Id;
+                        }
+                        else if (bulkUpdate.EditedProperty == "isactive")
+                        {
+                            model.IsActive = bulkUpdate.IsActive;
+                        }
 
                         model.UpdatedBy = userId;
                         var newObj = await _dBRepository.Update(model);
@@ -2315,6 +2323,19 @@ namespace Avalia.Urdal.API.Controllers
                 new Hangfire.States.EnqueuedState("critical")
             );
             return true;
+        }
+
+        [HttpPost]
+        [Route("search")]
+        public async Task<ActionResult<IEnumerable<EquipmentSelectSearchResult>>> SearchEquipments([FromBody] EquipmentSearchRequest request)
+        {
+            var parameters = new DynamicParameters();
+            parameters.Add("@searchTerm", request?.SearchTerm ?? "");
+            parameters.Add("@customerId", request?.CustomerId ?? 0);
+            parameters.Add("@limit", request?.Limit ?? 50);
+
+            var results = await _dBProcedureRepository.SearchEquipments(parameters);
+            return Ok(results);
         }
     }
 }

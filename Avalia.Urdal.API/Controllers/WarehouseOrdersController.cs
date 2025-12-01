@@ -296,6 +296,15 @@ namespace Avalia.Urdal.API.Controllers
 
             parameters.Add("@type", typeFilter);
 
+
+            var typeIdsFilter = string.Empty;
+            if (paginationRequest.typeIds != null && paginationRequest.typeIds.Any())
+            {
+                typeIdsFilter = JsonConvert.SerializeObject(paginationRequest.typeIds);
+            }
+            parameters.Add("@typeIds", typeIdsFilter);
+
+
             string ids = string.Empty;
             if (paginationRequest.ids != null && paginationRequest.ids.Any())
             {
@@ -462,6 +471,21 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<WarehouseOrder>> Post(WarehouseOrder obj,
             [FromServices] IWarehouseServices warehouseServices)
         {
+            // Validate supplier has a currency set for supplier orders
+            if (obj.Type == Constants.ORDER_TYPE_SUPPLIER && obj.SupplierId > 0)
+            {
+                var supplier = await _customersRepository.GetById(obj.SupplierId);
+                if (supplier == null || supplier.CurrencyId == null || supplier.CurrencyId == 0)
+                {
+                    throw new Exception($"Cannot create supplier order. Supplier does not have a currency set. Please set a currency on the supplier before creating a supplier order.");
+                }
+                // Set the currency from supplier if not already set
+                if (obj.CurrencyId == null || obj.CurrencyId == 0)
+                {
+                    obj.CurrencyId = supplier.CurrencyId;
+                }
+            }
+
             obj.UpdatedBy = _authServices.GetUserId();
             obj.UpdatedOn = DateTime.Now;
             obj.Number = await warehouseServices.GetOrderNumber();
@@ -525,6 +549,31 @@ namespace Avalia.Urdal.API.Controllers
                 }
 
                 var groupedBySupplierList = model.Items.OrderBy(x => x.ProductNumber).ThenBy(x => x.ProductText).GroupBy(x => x.SupplierId);
+                
+                // VALIDATE ALL SUPPLIERS FIRST - Before creating any orders
+                var suppliersWithoutCurrency = new List<string>();
+                foreach (var groupedBySupplier in groupedBySupplierList)
+                {
+                    var supplierObj = suppliers.FirstOrDefault(x => x.Id == groupedBySupplier.Key);
+                    
+                    // Check if currency needs to be set from supplier
+                    var needsCurrencyFromSupplier = model.WarehouseOrder.CurrencyId == null || model.WarehouseOrder.CurrencyId == 0;
+                    
+                    if (needsCurrencyFromSupplier && (supplierObj == null || supplierObj.CurrencyId == null || supplierObj.CurrencyId == 0))
+                    {
+                        var supplierIdentifier = supplierObj != null ? $"{supplierObj.Id}" : $"{groupedBySupplier.Key}";
+                        suppliersWithoutCurrency.Add(supplierIdentifier);
+                    }
+                }
+
+                // If any suppliers are missing currency, fail the entire operation before creating any orders
+                if (suppliersWithoutCurrency.Any())
+                {
+                    var supplierList = string.Join(", ", suppliersWithoutCurrency);
+                    throw new Exception($"Cannot create supplier orders. The following supplier(s) do not have a currency set: {supplierList}. Please set a currency on all suppliers before creating supplier orders.");
+                }
+
+                // All suppliers are valid - proceed with order creation
                 foreach (var groupedBySupplier in groupedBySupplierList)
                 {
                     WarehouseOrder obj = new WarehouseOrder();
@@ -539,14 +588,8 @@ namespace Avalia.Urdal.API.Controllers
                     if(obj.CurrencyId == null || obj.CurrencyId == 0)
                     {
                         var supplierObj = suppliers.FirstOrDefault(x => x.Id == obj.SupplierId);
-                        if(supplierObj != null && supplierObj.CurrencyId != null && supplierObj.CurrencyId != 0)
-                        {
-                            obj.CurrencyId = supplierObj.CurrencyId;
-                        }
-                        else
-                        {
-                            obj.CurrencyId = defaultCurrencyId;
-                        }
+                        // Currency is guaranteed to exist due to validation above
+                        obj.CurrencyId = supplierObj.CurrencyId;
                     }
 
                     obj = await SetCurrencyRateAndCodeOnWarehouseOrder(obj);

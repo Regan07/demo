@@ -145,6 +145,21 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
+        [HttpPut]
+        [Route("update_name")]
+        public async Task<ActionResult<HseChecklist>> Post([FromBody] ChecklistRenameModel model)
+        {
+            if (!string.IsNullOrEmpty(model.Name))
+            {
+                await _checklistServices.UpdateChecklistName(model.ModuleId, model.ModuleChecklistId, model.Name);
+                return Ok();
+            }
+            else
+            {
+                throw new Exception("Name Required");
+            }
+        }
+
         [HttpPost]
         [Route("query")]
         public async Task<ActionResult<dynamic>> Query(
@@ -1138,7 +1153,30 @@ namespace Avalia.Urdal.API.Controllers
 
                     if (System.IO.File.Exists(pdfPath))
                     {
+
                         fileName = Path.GetFileName(pdfPath);
+                        // 
+                        if (pdfGenerateModel.IsPdfForPrint == true) 
+                        {
+                            // var domain = _authServices.GetDomain();
+                            var invoidePdfpreviewFilePath = $"{_configuration["FilesStorageLocation"]}ChecklistPreview/{domain}/";
+
+                            // Delete 2 days before created files
+                            CommonHelper.DeleteTempFiles(invoidePdfpreviewFilePath, DateTime.Now.AddDays(-2), null);
+
+                            if (!Directory.Exists(invoidePdfpreviewFilePath))
+                            {
+                                Directory.CreateDirectory(invoidePdfpreviewFilePath);
+                            }
+                            invoidePdfpreviewFilePath = invoidePdfpreviewFilePath + fileName;
+
+                            if (System.IO.File.Exists(invoidePdfpreviewFilePath))
+                            {
+                                System.IO.File.Delete(invoidePdfpreviewFilePath);
+                            }
+
+                            System.IO.File.Copy(pdfPath, invoidePdfpreviewFilePath, true);
+                        }
 
                         await CreateInspectionHistory(pdfGenerateModel.InspectionHistoryStatusModel, pdfPath);
                     }
@@ -1165,6 +1203,7 @@ namespace Avalia.Urdal.API.Controllers
 
                 InspectionHistory inspectionHistory = new InspectionHistory();
                 inspectionHistory.Inspection_Id = inspectionObj.Id;
+                inspectionHistory.WorkTypeId = inspectionObj.WorkTypeId;
                 inspectionHistory.FileName = Path.GetFileNameWithoutExtension(fileName);
                 inspectionHistory.Type = Constants.INSPECTION_HISTORY_TYPE_ARCHIVE;
                 inspectionHistory.CreatedBy = _authServices.GetUserId();

@@ -852,6 +852,14 @@ namespace Avalia.Urdal.API.Services
                 _customer = new GoApi.Party.Customer();
             }
             _customer.Name = customerFromDb.Name ?? "";
+            if (customerFromDb.IsActive != null && (bool)customerFromDb.IsActive == true)
+            {
+                _customer.IsArchived = false;
+            }
+            else
+            {
+                _customer.IsArchived = true;
+            }
 
             var tenantDomain = _authServices.GetDomain();
             if (tenantDomain == "scanlift" || tenantDomain == "scanliftmaskin_no")
@@ -906,17 +914,17 @@ namespace Avalia.Urdal.API.Services
             _customer.PhoneNumber = customerFromDb.Phone;
             _customer.PaymentTerms = customerFromDb.PaymentTerm;
 
-            //if(customerFromDb.PaymentMethod != null && customerFromDb.PaymentMethod != 0)
-            //{
-            //    if(customerFromDb.PaymentMethod == Constants.CUSTOMER_PAYMENT_METHOD_EMAIL)
-            //    {
-            //        _customer.InvoiceDeliveryType = InvoiceDeliveryType.PdfByEmail;
-            //    }
-            //    else if(customerFromDb.PaymentMethod == Constants.CUSTOMER_PAYMENT_METHOD_EHF)
-            //    {
-            //        _customer.InvoiceDeliveryType = InvoiceDeliveryType.EHF;
-            //    }
-            //}
+            if(customerFromDb.PaymentMethod != null && customerFromDb.PaymentMethod != 0)
+            {
+               if(customerFromDb.PaymentMethod == Constants.CUSTOMER_PAYMENT_METHOD_EMAIL)
+               {
+                   _customer.InvoiceDeliveryType = InvoiceDeliveryType.PdfByEmail;
+               }
+               else if(customerFromDb.PaymentMethod == Constants.CUSTOMER_PAYMENT_METHOD_EHF)
+               {
+                   _customer.InvoiceDeliveryType = InvoiceDeliveryType.EHF;
+               }
+            }
 
             _customer.VatNumber = customerFromDb.OrganizationNumber;
             if (customerFromDb.IsPrivateCustomer != null && (bool)customerFromDb.IsPrivateCustomer)
@@ -944,6 +952,14 @@ namespace Avalia.Urdal.API.Services
         {
             Supplier _supplier = supplier != null ? supplier : new Supplier();
             _supplier.Name = (supplierFromDb.Name ?? "");
+            if (supplierFromDb.IsActive != null && (bool)supplierFromDb.IsActive == true)
+            {
+                _supplier.IsArchived = false;
+            }
+            else
+            {
+                _supplier.IsArchived = true;
+            }
             var contactAddresses = await _customerAddressManipulations.GetMultiple(x => x.Customer_Id == supplierFromDb.Id);
             if (contactAddresses != null && contactAddresses.Count() > 0)
             {
@@ -3363,6 +3379,7 @@ namespace Avalia.Urdal.API.Services
 
             var successfulSyncIds = new List<int>();
             var syncErrors = new List<string>();
+            var hasLockedPeriodError = false;
             var api = await Authenticate();
 
             // Get lookup data similar to PrepareHourReportEXCELFile
@@ -3439,7 +3456,7 @@ namespace Avalia.Urdal.API.Services
                             {
                                 // Map Hour properties to existing TimeTrackingEntry
                                 MapHourToTimeTrackingEntry(hour, existingEntry, userObj, userDepartmentCode, poProjectObj, workTypeObj, hourCostMatrices);
-
+                                _logger.LogInfo($"Updating existing TimeTrackingEntry for hour {hour.Id}: {JsonConvert.SerializeObject(existingEntry)}");
                                 var savedEntry = api.TimeTracking.TimeTrackingEntry.Save(existingEntry);
 
                                 // Update the reference timestamp
@@ -3484,15 +3501,35 @@ namespace Avalia.Urdal.API.Services
                     }
                     catch(GoApi.Core.ApiValidationException goEx)
                     {
-                        var errorMsg = $"PowerOffice API error while syncing hour {hour.Id}: {goEx.Message}";
-                        _logger.LogError($"{errorMsg}, fullstack: {goEx.ToString()}");
-                        syncErrors.Add(errorMsg);
+                        // Check if the error is about locked period
+                        if (goEx.Message != null && goEx.Message.Contains("This day is locked") && 
+                            (goEx.Message.Contains("submitted") || goEx.Message.Contains("approved")))
+                        {
+                            hasLockedPeriodError = true;
+                            _logger.LogError($"Hour {hour.Id} failed due to locked period in PowerOffice: {goEx.Message}");
+                        }
+                        else
+                        {
+                            var errorMsg = $"PowerOffice API error while syncing hour {hour.Id}: {goEx.Message}";
+                            _logger.LogError($"{errorMsg}, fullstack: {goEx.ToString()}");
+                            syncErrors.Add(errorMsg);
+                        }
                     }
                     catch (Exception ex)
                     {
-                        var errorMsg = $"Failed to sync hour {hour.Id} to PowerOffice: {ex.Message}";
-                        _logger.LogError($"Failed to sync hour {hour.Id} to PowerOffice: {ex.ToString()}");
-                        syncErrors.Add(errorMsg);
+                        // Check if the error is about locked period
+                        if (ex.Message != null && ex.Message.Contains("This day is locked") && 
+                            (ex.Message.Contains("submitted") || ex.Message.Contains("approved")))
+                        {
+                            hasLockedPeriodError = true;
+                            _logger.LogError($"Hour {hour.Id} failed due to locked period in PowerOffice: {ex.Message}");
+                        }
+                        else
+                        {
+                            var errorMsg = $"Failed to sync hour {hour.Id} to PowerOffice: {ex.Message}";
+                            _logger.LogError($"Failed to sync hour {hour.Id} to PowerOffice: {ex.ToString()}");
+                            syncErrors.Add(errorMsg);
+                        }
                     }
                 }
             }
@@ -3504,19 +3541,37 @@ namespace Avalia.Urdal.API.Services
             }
 
             // Check if we have any errors and throw an exception with detailed information
-            if (syncErrors.Any())
+            if (hasLockedPeriodError || syncErrors.Any())
             {
-                var totalHours = hours.Count;
-                var successfulHours = successfulSyncIds.Count;
-                var failedHours = totalHours - successfulHours;
-                
-                var errorSummary = $"PowerOffice Hours Sync completed with {failedHours} errors out of {totalHours} hours. " +
-                                 $"Successfully synced: {successfulHours}, Failed: {failedHours}. " +
-                                 $"Failed hour IDs: [{string.Join(", ", hours.Where(h => !successfulSyncIds.Contains(h.Id)).Select(h => h.Id))}]. " +
-                                 $"Errors: {string.Join("; ", syncErrors)}";
-                
-                _logger.LogError(errorSummary);
-                throw new Exception(errorSummary);
+                // If we have locked period error, show only that simple message
+                if (hasLockedPeriodError && !syncErrors.Any())
+                {
+                    var errorMessage = "Noen timer ble ikke synkronisert til POGO. Periode er låst i POGO.";
+                    _logger.LogError(errorMessage);
+                    throw new Exception(errorMessage);
+                }
+                // If we have only other errors (no locked period error), show detailed message
+                else if (!hasLockedPeriodError && syncErrors.Any())
+                {
+                    var totalHours = hours.Count;
+                    var successfulHours = successfulSyncIds.Count;
+                    var failedHours = totalHours - successfulHours;
+                    
+                    var errorSummary = $"PowerOffice Hours Sync completed with {failedHours} errors out of {totalHours} hours. " +
+                                     $"Successfully synced: {successfulHours}, Failed: {failedHours}. " +
+                                     $"Failed hour IDs: [{string.Join(", ", hours.Where(h => !successfulSyncIds.Contains(h.Id)).Select(h => h.Id))}]. " +
+                                     $"Errors: {string.Join("; ", syncErrors)}";
+                    
+                    _logger.LogError(errorSummary);
+                    throw new Exception(errorSummary);
+                }
+                // If we have both locked period error and other errors, show simple locked period message
+                else
+                {
+                    var errorMessage = "Noen timer ble ikke synkronisert til POGO. Periode er låst i POGO.";
+                    _logger.LogError(errorMessage);
+                    throw new Exception(errorMessage);
+                }
             }
 
             return successfulSyncIds;
@@ -3545,6 +3600,7 @@ namespace Avalia.Urdal.API.Services
 
             var successfulRemovalIds = new List<int>();
             var removalErrors = new List<string>();
+            var hasLockedPeriodError = false;
             var api = await Authenticate();
 
             try
@@ -3601,9 +3657,19 @@ namespace Avalia.Urdal.API.Services
                     }
                     catch (Exception ex)
                     {
-                        var errorMsg = $"Failed to remove hour {hour.Id} from PowerOffice: {ex.Message}";
-                        _logger.LogError(errorMsg);
-                        removalErrors.Add(errorMsg);
+                        // Check if the error is about locked period
+                        if (ex.Message != null && ex.Message.Contains("This day is locked") && 
+                            (ex.Message.Contains("submitted") || ex.Message.Contains("approved")))
+                        {
+                            hasLockedPeriodError = true;
+                            _logger.LogError($"Hour {hour.Id} failed to remove due to locked period in PowerOffice: {ex.Message}");
+                        }
+                        else
+                        {
+                            var errorMsg = $"Failed to remove hour {hour.Id} from PowerOffice: {ex.Message}";
+                            _logger.LogError(errorMsg);
+                            removalErrors.Add(errorMsg);
+                        }
                     }
                 }
             }
@@ -3615,19 +3681,37 @@ namespace Avalia.Urdal.API.Services
             }
 
             // Check if we have any errors and throw an exception with detailed information
-            if (removalErrors.Any())
+            if (hasLockedPeriodError || removalErrors.Any())
             {
-                var totalHours = hours.Count;
-                var successfulHours = successfulRemovalIds.Count;
-                var failedHours = totalHours - successfulHours;
-                
-                var errorSummary = $"PowerOffice Hours Removal completed with {failedHours} errors out of {totalHours} hours. " +
-                                 $"Successfully removed: {successfulHours}, Failed: {failedHours}. " +
-                                 $"Failed hour IDs: [{string.Join(", ", hours.Where(h => !successfulRemovalIds.Contains(h.Id)).Select(h => h.Id))}]. " +
-                                 $"Errors: {string.Join("; ", removalErrors)}";
-                
-                _logger.LogError(errorSummary);
-                throw new Exception(errorSummary);
+                // If we have locked period error, show only that simple message
+                if (hasLockedPeriodError && !removalErrors.Any())
+                {
+                    var errorMessage = "Noen timer ble ikke fjernet fra POGO. Periode er låst i POGO.";
+                    _logger.LogError(errorMessage);
+                    throw new Exception(errorMessage);
+                }
+                // If we have only other errors (no locked period error), show detailed message
+                else if (!hasLockedPeriodError && removalErrors.Any())
+                {
+                    var totalHours = hours.Count;
+                    var successfulHours = successfulRemovalIds.Count;
+                    var failedHours = totalHours - successfulHours;
+                    
+                    var errorSummary = $"PowerOffice Hours Removal completed with {failedHours} errors out of {totalHours} hours. " +
+                                     $"Successfully removed: {successfulHours}, Failed: {failedHours}. " +
+                                     $"Failed hour IDs: [{string.Join(", ", hours.Where(h => !successfulRemovalIds.Contains(h.Id)).Select(h => h.Id))}]. " +
+                                     $"Errors: {string.Join("; ", removalErrors)}";
+                    
+                    _logger.LogError(errorSummary);
+                    throw new Exception(errorSummary);
+                }
+                // If we have both locked period error and other errors, show simple locked period message
+                else
+                {
+                    var errorMessage = "Noen timer ble ikke fjernet fra POGO. Periode er låst i POGO.";
+                    _logger.LogError(errorMessage);
+                    throw new Exception(errorMessage);
+                }
             }
 
             return successfulRemovalIds;
@@ -3649,6 +3733,8 @@ namespace Avalia.Urdal.API.Services
         {
             // Required fields
             timeTrackingEntry.EmployeeCode = CommonHelper.ParseStringToLong(userObj.Employee_Number);
+
+            timeTrackingEntry.Hours = null; // Deprecated field in PowerOffice API, So always set to null, as it is creating issue during update
 
             if (hour.Start_Date != null)
             {
@@ -3748,7 +3834,7 @@ namespace Avalia.Urdal.API.Services
             {
                 costPrice = hourCostMartix.Price;
             }
-            else
+            else if(workTypeObj != null)
             {
                 costPrice = workTypeObj.Sale_Price != null ? (decimal)workTypeObj.Sale_Price : 0;
             }

@@ -436,8 +436,14 @@ namespace Avalia.Urdal.API.Controllers
             obj.Created_By_CertificateNumber = await userAccessServices.GetUserCertificateNumber(userId);
             obj.CircleCount = circleNo == 0 ? 1 : circleNo;
             var newObj = await _dBRepository.Add(obj);
+
+            await _checklistServices.SyncChecklistName((int)ModuleIdConstants.EQUIPMENT, newObj.Id);
+            
+            newObj = await _dBRepository.GetById(newObj.Id);
+
             return newObj;
         }
+
 
         [HttpPut]
         [Route("update_name")]
@@ -498,6 +504,10 @@ namespace Avalia.Urdal.API.Controllers
                 var userId = authServices.GetUserId();
                 obj.Updated_By = userId;
                 var newObj = await _dBRepository.Update(obj);
+
+                await _checklistServices.SyncChecklistName((int)ModuleIdConstants.EQUIPMENT, newObj.Id);
+
+                newObj = await _dBRepository.GetById(newObj.Id);
 
                 if (newObj.Status == Constants.CHECKLIST_STATUS_COMPLETED)
                 {
