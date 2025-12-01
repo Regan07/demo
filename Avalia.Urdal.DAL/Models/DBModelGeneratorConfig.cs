@@ -6659,6 +6659,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? ServiceContractMonth { get; set; }
         public virtual int? PriceFromByCustomerId { get; set; }
         public virtual string CustomComment { get; set; }
+        public virtual string RentalInvoiceType { get; set; }
         public virtual bool? IsGroupHours { get; set; }
     }
 

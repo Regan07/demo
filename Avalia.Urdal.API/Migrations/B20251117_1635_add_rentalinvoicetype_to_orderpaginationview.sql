@@ -1,0 +1,5 @@
+IF NOT EXISTS (SELECT * FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = 'OrderPaginationView' AND COLUMN_NAME = 'RentalInvoiceType')
+BEGIN
+    ALTER TABLE OrderPaginationView ADD RentalInvoiceType varchar(30) NULL
+END
+GO

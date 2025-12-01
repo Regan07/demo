@@ -284,6 +284,7 @@ BEGIN
             [Order].Created_On,
             [Order].CustomerWantServiceContract,
             [Order].ServiceContractMonth,
+            [Order].RentalInvoiceType,
             
             ROW_NUMBER() OVER (PARTITION BY [Order].Id ORDER BY cl.ChangeTimestamp DESC) AS RowNum
         FROM [Order]
@@ -411,7 +412,8 @@ BEGIN
             Target.DuettOrderNumber = Source.DuettOrderNumber,
             Target.UpdatedAt = GETDATE(),
             Target.CustomerWantServiceContract = Source.CustomerWantServiceContract,
-            Target.ServiceContractMonth = Source.ServiceContractMonth
+            Target.ServiceContractMonth = Source.ServiceContractMonth,
+            Target.RentalInvoiceType = Source.RentalInvoiceType
     WHEN NOT MATCHED BY TARGET AND Source.OperationType IN ('U', 'I')
         THEN INSERT (
             OrderId, Number, Name, CustomerId, CustomerName, Contact_FirstName, Contact_LastName,
@@ -429,7 +431,7 @@ BEGIN
             StatusFilter, BookingId, CustomerBookingId, LatestBookingStatus, 
             Total_UninvoicedRows_Count, Total_Ex_Vat, Total_DB, Total_Incl_Vat, Total_Cost, 
             Total_Invoiced_Cost, Total_DG, Buildings, UpcomoingTaskId, UpcomoingTaskDueDate, 
-            LastSmsSent, LastMailSent, DuettOrderNumber, CreatedAt, UpdatedAt, CustomerWantServiceContract, ServiceContractMonth
+            LastSmsSent, LastMailSent, DuettOrderNumber, CreatedAt, UpdatedAt, CustomerWantServiceContract, ServiceContractMonth, RentalInvoiceType
         )
         VALUES (
             Source.OrderId, Source.Number, Source.Name, Source.CustomerId, Source.CustomerName,
@@ -453,7 +455,7 @@ BEGIN
             Source.Total_UninvoicedRows_Count, Source.Total_Ex_Vat, Source.Total_DB, Source.Total_Incl_Vat, 
             Source.Total_Cost, Source.Total_Invoiced_Cost, Source.Total_DG, Source.Buildings, 
             Source.UpcomoingTaskId, Source.UpcomoingTaskDueDate, Source.LastSmsSent, Source.LastMailSent,
-            Source.DuettOrderNumber, Source.Created_On, GETDATE(), Source.CustomerWantServiceContract, Source.ServiceContractMonth
+            Source.DuettOrderNumber, Source.Created_On, GETDATE(), Source.CustomerWantServiceContract, Source.ServiceContractMonth, Source.RentalInvoiceType
         );
 
     -- Handle Order deletions
