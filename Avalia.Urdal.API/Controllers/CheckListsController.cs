@@ -1395,6 +1395,20 @@ namespace Avalia.Urdal.API.Controllers
             return statusColor;
         }
 
+        private int getDynamicFontSize(string text)
+        {
+            int maxFont = 100;
+            int minFont = 40;
+
+            int length = text?.Length ?? 0;
+
+            // Reduce 1 font-size per 2 characters after 20 characters
+            int dynamicSize = maxFont - Math.Max(0, (length - 20) / 2);
+
+            return Math.Max(minFont, dynamicSize);
+        }
+
+
         /// <summary>
         /// Applies watermark to PDF based on order status and business rules
         /// </summary>
@@ -1408,7 +1422,7 @@ namespace Avalia.Urdal.API.Controllers
 
             var options = new WatermarkOptions
             {
-                FontSize = 150,
+                FontSize = getDynamicFontSize(waterMarkText),
                 FontFamily = "Arial",
                 Opacity = 51,
                 RotationAngle = -45,
