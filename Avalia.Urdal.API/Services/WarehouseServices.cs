@@ -1721,7 +1721,7 @@ namespace Avalia.Urdal.API.Services
                     if (suppliersWithoutCurrency.Any())
                     {
                         var supplierList = string.Join(", ", suppliersWithoutCurrency);
-                        throw new Exception($"Cannot create supplier orders. The following supplier(s) do not have a currency set: {supplierList}. Please set a currency on all suppliers before creating supplier orders.");
+                        throw new Exception($"Kan ikke opprette leverandørordre. Følgende leverandør(er) mangler valutainnstilling: {supplierList}. Vennligst sett valuta på alle leverandører før du oppretter leverandørordre.");
                     }
 
                     // Get system configuration to determine warehouse order status
