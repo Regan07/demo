@@ -40,7 +40,6 @@
     <PackageReference Include="NLog.Extensions.Logging" Version="5.3.4" />
     <PackageReference Include="PdfSharp" Version="1.50.5147" />
     <PackageReference Include="PowerOfficeGoSdk" Version="2.58.0" />
-    <PackageReference Include="PuppeteerSharp" Version="20.2.4" />
     <PackageReference Include="Sentry.AspNetCore" Version="3.39.1" />
     <PackageReference Include="Shark.PdfConvert" Version="1.0.5" />
     <PackageReference Include="ShopifySharp" Version="6.20.0" />
