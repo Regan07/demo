@@ -1256,33 +1256,24 @@ namespace Avalia.Urdal.API.Controllers
                 bool usePuppeteerSharpPackage = true;
                 if (usePuppeteerSharpPackage) {
 
-                    // Save HTML to temporary file
-                    string tempHtmlFile = Path.Combine(Path.GetTempPath(), $"temp_{DateTime.Now.Ticks}.html");
-                    // string processedHtml = PreprocessHtml(rawhtmlContent);
-                    await System.IO.File.WriteAllTextAsync(tempHtmlFile, rawhtmlContent);
-
-                    try
+                    await using var browser = await Puppeteer.LaunchAsync(new LaunchOptions
                     {
-                        var browserFetcher = new BrowserFetcher();
-                        await browserFetcher.DownloadAsync();
-
-                        await using var browser = await Puppeteer.LaunchAsync(new LaunchOptions
-                        {
-                            Headless = true,
-                            Args = new[] {
-                        "--no-sandbox",
-                        "--disable-setuid-sandbox",
-                        "--disable-dev-shm-usage"
-                    }
-                        });
+                        Headless = true,
+                            Args = new[]
+                            {
+                                "--no-sandbox",
+                                "--disable-setuid-sandbox",
+                                "--allow-file-access-from-files",
+                                "--disable-web-security"
+                            }
+                                            });
 
                         await using var page = await browser.NewPageAsync();
 
-                        // Navigate to file:// URL instead of SetContentAsync
-                        await page.GoToAsync($"file:///{tempHtmlFile.Replace("\\", "/")}", new NavigationOptions
+                        // Load HTML directly (better rendering)
+                        await page.SetContentAsync(rawhtmlContent, new NavigationOptions
                         {
-                            WaitUntil = new[] { WaitUntilNavigation.Networkidle0 },
-                            Timeout = 90000
+                            WaitUntil = new[] { WaitUntilNavigation.Networkidle0 }
                         });
 
                         await page.EvaluateFunctionAsync("() => document.fonts.ready");
@@ -1294,36 +1285,30 @@ namespace Avalia.Urdal.API.Controllers
                             Format = PaperFormat.A4,
                             PrintBackground = true,
                             Landscape = htmlContent.IsLandscape,
-                            PreferCSSPageSize = false,
-                            Scale = 1.0m
+                            Scale = 0.9m
                         };
 
                         if (!string.IsNullOrEmpty(header))
                         {
-                            pdfOptions.HeaderTemplate = CommonHelper.Base64Decode(header);
                             pdfOptions.DisplayHeaderFooter = true;
+                            pdfOptions.HeaderTemplate = CommonHelper.Base64Decode(header);
                         }
 
                         if (!string.IsNullOrEmpty(footer))
                         {
-                            pdfOptions.FooterTemplate = CommonHelper.Base64Decode(footer);
                             pdfOptions.DisplayHeaderFooter = true;
+                            pdfOptions.FooterTemplate = CommonHelper.Base64Decode(footer);
                         }
 
-                        pdfOptions.MarginOptions = pdfOptions.DisplayHeaderFooter
-                            ? new MarginOptions { Top = "120px", Bottom = "120px", Left = "40px", Right = "40px" }
-                            : new MarginOptions { Top = "40px", Bottom = "40px", Left = "40px", Right = "40px" };
+                        pdfOptions.MarginOptions = new MarginOptions
+                        {
+                            Top = pdfOptions.DisplayHeaderFooter ? "100px" : "40px",
+                            Bottom = pdfOptions.DisplayHeaderFooter ? "100px" : "40px",
+                            Left = "40px",
+                            Right = "40px"
+                        };
 
                         await page.PdfAsync(filePath, pdfOptions);
-                    }
-                    finally
-                    {
-                        // Clean up temp file
-                        if (System.IO.File.Exists(tempHtmlFile))
-                        {
-                            System.IO.File.Delete(tempHtmlFile);
-                        }
-                    }
                 }
                 else 
                 {
