@@ -954,17 +954,20 @@ namespace Avalia.Urdal.API.Services
                         var orderOverviews = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderId);
                         foreach (var orderOverview in orderOverviews)
                         {
-                            var product = await _productsRepository.GetById((int)orderOverview.Product_Id);
-                            if (product != null && product.CalculateDistanceOnOrder == true && !(bool)product.StockItem && !string.IsNullOrEmpty(product.UseAddress) && orderOverview.CalculatedDistance == null)
+                            if (orderOverview.Product_Id > 0)
                             {
-                                var calculatedDistance = await _googleServices.GetDistanceInKilometers(tenantAddress, product.UseAddress == "customer" ? customerAddress : projectAddress);
-                                orderOverview.CalculatedDistance = Math.Round(calculatedDistance, 2, MidpointRounding.AwayFromZero);
+                                var product = await _productsRepository.GetById((int)orderOverview.Product_Id);
+                                if (product != null && product.CalculateDistanceOnOrder == true && !(bool)product.StockItem && !string.IsNullOrEmpty(product.UseAddress) && orderOverview.CalculatedDistance == null)
+                                {
+                                    var calculatedDistance = await _googleServices.GetDistanceInKilometers(tenantAddress, product.UseAddress == "customer" ? customerAddress : projectAddress);
+                                    orderOverview.CalculatedDistance = Math.Round(calculatedDistance, 2, MidpointRounding.AwayFromZero);
 
-                                orderOverview.Qty = orderOverview.CalculatedDistance;
-                                orderOverview.To_Invoice = orderOverview.CalculatedDistance;
+                                    orderOverview.Qty = orderOverview.CalculatedDistance;
+                                    orderOverview.To_Invoice = orderOverview.CalculatedDistance;
 
-                                var newOrderOverview = DoAllSummingForOrderOverview(orderOverview);
-                                await _orderOverviewRepository.Update(newOrderOverview);
+                                    var newOrderOverview = DoAllSummingForOrderOverview(orderOverview);
+                                    await _orderOverviewRepository.Update(newOrderOverview);
+                                }
                             }
                         }
                     }
@@ -1371,6 +1374,13 @@ namespace Avalia.Urdal.API.Services
             orderOverview.ShopifyId = orderProduct.ShopifyId;
             orderOverview.FieldOfExpertiseId = orderProduct.FieldOfExpertiseId;
             orderOverview.IsInformation = orderProduct.IsInformation;
+            orderOverview.IsWorkshopMaterial = orderProduct.IsWorkshopMaterial;
+
+            // Set IsVerkstedmateriell from product if not already set
+            if (orderOverview.IsWorkshopMaterial != true && productObj != null && !string.IsNullOrEmpty(productObj.Type) && productObj.Type.Equals(Constants.PRODUCT_TYPE_VERKSTEDMATERIELL, StringComparison.OrdinalIgnoreCase))
+            {
+                orderOverview.IsWorkshopMaterial = true;
+            }
 
             if (_domain == Constants.SEABROKERS_DOMAIN)
             {
@@ -1601,6 +1611,15 @@ namespace Avalia.Urdal.API.Services
                 orderOverview.OriginalQty = orderOverview.Qty;
                 orderOverview.Net_Price = orderProduct.Cost != null ? orderProduct.Cost : 0;
                 orderOverview.Base_Price = orderProduct.Price != null ? orderProduct.Price : 0;
+
+                // Handle surcharge type for verkstedmateriell products
+                if (productObj != null && !string.IsNullOrEmpty(productObj.Type) && productObj.Type.Equals(Constants.PRODUCT_TYPE_VERKSTEDMATERIELL, StringComparison.OrdinalIgnoreCase) &&
+                    !string.IsNullOrEmpty(productObj.SurchargeType) &&
+                    productObj.SurchargeType.Equals(Constants.SURCHARGE_TYPE_FIXED, StringComparison.OrdinalIgnoreCase))
+                {
+                    orderOverview.Net_Price = productObj.SurchargeValue ?? 0;
+                    orderOverview.Base_Price = productObj.SurchargeValue ?? 0;
+                }
 
                 //do sale price calculation from cost margin percentage
                 orderOverview.Base_Price = DoSalePriceCalculationWithCostMargin(orderOverview);
@@ -2329,7 +2348,21 @@ namespace Avalia.Urdal.API.Services
                         OrderProduct orderProduct = new OrderProduct();
                         orderProduct.ProductId = item.Id;
                         orderProduct.Cost = setCostAsZero == true ? 0 : (item.CostPrice ?? 0);
-                        orderProduct.Price = item.SalesPrice ?? 0;
+                        // Set IsWorkshopMaterial flag
+                        if (!string.IsNullOrEmpty(item.Type) && item.Type.Equals(Constants.PRODUCT_TYPE_VERKSTEDMATERIELL, StringComparison.OrdinalIgnoreCase))
+                        {
+                            orderProduct.IsWorkshopMaterial = true;
+                        }
+
+                        // Handle surcharge type for verkstedmateriell products
+                        if (!string.IsNullOrEmpty(item.Type) && 
+                            item.Type.Equals(Constants.PRODUCT_TYPE_VERKSTEDMATERIELL, StringComparison.OrdinalIgnoreCase) && 
+                            !string.IsNullOrEmpty(item.SurchargeType) && 
+                            item.SurchargeType.Equals(Constants.SURCHARGE_TYPE_FIXED, StringComparison.OrdinalIgnoreCase))
+                        {
+                            orderProduct.Price = item.SurchargeValue ?? 0;
+                        }
+
                         orderProduct.Qty = 1;
                         orderProduct.ProductNumber = item.Number;
                         orderProduct.Product_Text = item.Name;
@@ -4202,17 +4235,104 @@ namespace Avalia.Urdal.API.Services
                         }
 
                     }
-                    
+
                     // **HOUR GROUPING: Update parent row with aggregated values after all hours are processed**
                     if (isGroupingEnabled && groupedHoursParentRow != null)
                     {
                         var hoursFromParent = await _orderOverviewRepository.GetMultiple(x => x.Parent_Row == groupedHoursParentRow.Id);
                         await updateGroupedHoursParentRow(groupedHoursParentRow, hoursFromParent.ToList());
                     }
-                    
+
+                    // Apply percentage surcharge to verkstedmateriell product based on total hours
+                    await applySurchargeToVerkstedmateriellProduct(orderId);
+
                     //set order index
                     //SetOrderIndex(orderOverviews);
                 }
+            }
+        }
+
+        private async Task applySurchargeToVerkstedmateriellProduct(int orderId)
+        {
+            // Get all order overview entries for this order
+            var allOrderOverviews = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderId);
+            if (allOrderOverviews == null || !allOrderOverviews.Any())
+            {
+                return;
+            }
+
+            var orderOverviewList = allOrderOverviews.ToList();
+
+            // Find all verkstedmateriell products using the flag (uninvoiced only)
+            var workshopProducts = orderOverviewList
+                .Where(x => x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT && x.Product_Id != null && x.IsWorkshopMaterial == true && (x.Invoice_Id == null || x.Invoice_Id == 0))
+                .ToList();
+
+            if (!workshopProducts.Any())
+            {
+                return;
+            }
+
+            // Determine if hour grouping is enabled by checking for grouped hours parent rows
+            var groupedHoursParentRows = orderOverviewList.Where(x => x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_HOUR && x.IsGroupedHoursParent == true && (x.Invoice_Id == null || x.Invoice_Id == 0)).ToList();
+            decimal totalHoursAmount = 0;
+            if (groupedHoursParentRows.Any())
+            {
+                // Hour grouping is enabled - sum all grouped hours parent rows
+                // Use Qty × Base_Price from each parent row (which already contains aggregated values)
+                totalHoursAmount = groupedHoursParentRows.Sum(x => (x.Qty ?? 0) * (x.Base_Price ?? 0));
+            }
+            else
+            {
+                // No hour grouping - sum all direct hour entries
+                // Exclude any child rows (rows with Parent_Row set) to avoid double counting
+                var directHourEntries = orderOverviewList.Where(x => x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_HOUR && (x.Parent_Row == null || x.Parent_Row == 0) && (x.Invoice_Id == null || x.Invoice_Id == 0)).ToList();
+                if (directHourEntries.Any())
+                {
+                    totalHoursAmount = directHourEntries.Sum(x => (x.Qty ?? 0) * (x.Base_Price ?? 0));
+                }
+            }
+
+            // If no hours amount calculated, exit early
+            if (totalHoursAmount == 0)
+            {
+                return;
+            }
+
+            // Get all product IDs to fetch products in one batch
+            var productIds = workshopProducts.Select(x => x.Product_Id.Value).Distinct().ToList();
+            var products = await _productsRepository.GetMultiple(x => productIds.Contains(x.Id));
+            var productsList = products.ToList();
+
+            // Process each verkstedmateriell product
+            foreach (var verkstedmateriellProduct in workshopProducts)
+            {
+                // Get the product to check surcharge settings
+                var product = productsList.FirstOrDefault(x => x.Id == verkstedmateriellProduct.Product_Id);
+                if (product == null || string.IsNullOrEmpty(product.SurchargeType) || !product.SurchargeType.Equals(Constants.SURCHARGE_TYPE_PERCENTAGE, StringComparison.OrdinalIgnoreCase))
+                {
+                    continue; // Skip this product if no percentage surcharge configured
+                }
+
+                // Calculate surcharge amount based on total hours amount
+                var surchargePercentage = product.SurchargeValue ?? 0;
+                var calculatedSurcharge = totalHoursAmount * (surchargePercentage / 100);
+
+                // Apply surcharge limit if set and exceeded
+                if (product.SurchargeLimit != null && product.SurchargeLimit > 0 && calculatedSurcharge > product.SurchargeLimit)
+                {
+                    calculatedSurcharge = product.SurchargeLimit.Value;
+                }
+
+                // Update the Base_Price of the verkstedmateriell product
+                verkstedmateriellProduct.Net_Price = calculatedSurcharge;
+                verkstedmateriellProduct.Base_Price = calculatedSurcharge;
+
+                // Recalculate all summing fields for the product row
+                var updatedProduct = DoAllSummingForOrderOverview(verkstedmateriellProduct);
+
+                // Save the updated product row
+                await _orderOverviewRepository.Update(updatedProduct);
             }
         }
 
