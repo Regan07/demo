@@ -1244,75 +1244,90 @@ namespace Avalia.Urdal.API.Controllers
         {
             try
             {
+                string header = htmlContent.Pdf_Header ?? string.Empty;
+                string footer = htmlContent.Pdf_Footer ?? string.Empty;
+
+                string fileName = "report_" + DateTime.Now.ToFileTime() + ".pdf";
+
+                string filePath = Path.Combine(filesLocation, fileName);
+
+                string rawhtmlContent = CommonHelper.Base64Decode(htmlContent.Content);
+
                 bool usePuppeteerSharpPackage = true;
                 if (usePuppeteerSharpPackage) {
-                    string header = htmlContent.Pdf_Header ?? string.Empty;
-                    string footer = htmlContent.Pdf_Footer ?? string.Empty;
 
-                    string fileName = "report_" + DateTime.Now.ToFileTime() + ".pdf";
-                    string filePath = Path.Combine(filesLocation, fileName);
-                    string rawhtmlContent = CommonHelper.Base64Decode(htmlContent.Content);
+                    // Save HTML to temporary file
+                    string tempHtmlFile = Path.Combine(Path.GetTempPath(), $"temp_{DateTime.Now.Ticks}.html");
+                    // string processedHtml = PreprocessHtml(rawhtmlContent);
+                    await System.IO.File.WriteAllTextAsync(tempHtmlFile, rawhtmlContent);
 
-                    // Download browser if not already downloaded
-                    var browserFetcher = new BrowserFetcher();
-                    await browserFetcher.DownloadAsync();
-
-                    // Launch browser
-                    await using var browser = await Puppeteer.LaunchAsync(new LaunchOptions
+                    try
                     {
-                        Headless = true,
-                        Args = new[] { "--no-sandbox", "--disable-setuid-sandbox" }
-                    });
+                        var browserFetcher = new BrowserFetcher();
+                        await browserFetcher.DownloadAsync();
 
-                    await using var page = await browser.NewPageAsync();
-                    await page.SetContentAsync(rawhtmlContent);
-
-                    // Configure PDF options
-                    var pdfOptions = new PdfOptions
-                    {
-                        Path = filePath,
-                        Format = PaperFormat.A4,
-                        PrintBackground = true,
-                        Landscape = htmlContent.IsLandscape
-                    };
-
-                    // Add header if provided
-                    if (!string.IsNullOrEmpty(header))
-                    {
-                        pdfOptions.HeaderTemplate = CommonHelper.Base64Decode(header);
-                        pdfOptions.DisplayHeaderFooter = true;
-                    }
-
-                    // Add footer if provided
-                    if (!string.IsNullOrEmpty(footer))
-                    {
-                        pdfOptions.FooterTemplate = CommonHelper.Base64Decode(footer);
-                        pdfOptions.DisplayHeaderFooter = true;
-                    }
-
-                    // Set margins if header/footer is used
-                    if (pdfOptions.DisplayHeaderFooter)
-                    {
-                        pdfOptions.MarginOptions = new MarginOptions
+                        await using var browser = await Puppeteer.LaunchAsync(new LaunchOptions
                         {
-                            Top = "100px",
-                            Bottom = "100px",
-                            Left = "50px",
-                            Right = "50px"
-                        };
+                            Headless = true,
+                            Args = new[] {
+                        "--no-sandbox",
+                        "--disable-setuid-sandbox",
+                        "--disable-dev-shm-usage"
                     }
+                        });
 
-                    // Generate PDF
-                    await page.PdfAsync(pdfOptions);
-                } else {
+                        await using var page = await browser.NewPageAsync();
+
+                        // Navigate to file:// URL instead of SetContentAsync
+                        await page.GoToAsync($"file:///{tempHtmlFile.Replace("\\", "/")}", new NavigationOptions
+                        {
+                            WaitUntil = new[] { WaitUntilNavigation.Networkidle0 },
+                            Timeout = 90000
+                        });
+
+                        await page.EvaluateFunctionAsync("() => document.fonts.ready");
+                        await Task.Delay(3000);
+                        await page.EmulateMediaTypeAsync(MediaType.Print);
+
+                        var pdfOptions = new PdfOptions
+                        {
+                            Format = PaperFormat.A4,
+                            PrintBackground = true,
+                            Landscape = htmlContent.IsLandscape,
+                            PreferCSSPageSize = false,
+                            Scale = 1.0m
+                        };
+
+                        if (!string.IsNullOrEmpty(header))
+                        {
+                            pdfOptions.HeaderTemplate = CommonHelper.Base64Decode(header);
+                            pdfOptions.DisplayHeaderFooter = true;
+                        }
+
+                        if (!string.IsNullOrEmpty(footer))
+                        {
+                            pdfOptions.FooterTemplate = CommonHelper.Base64Decode(footer);
+                            pdfOptions.DisplayHeaderFooter = true;
+                        }
+
+                        pdfOptions.MarginOptions = pdfOptions.DisplayHeaderFooter
+                            ? new MarginOptions { Top = "120px", Bottom = "120px", Left = "40px", Right = "40px" }
+                            : new MarginOptions { Top = "40px", Bottom = "40px", Left = "40px", Right = "40px" };
+
+                        await page.PdfAsync(filePath, pdfOptions);
+                    }
+                    finally
+                    {
+                        // Clean up temp file
+                        if (System.IO.File.Exists(tempHtmlFile))
+                        {
+                            System.IO.File.Delete(tempHtmlFile);
+                        }
+                    }
+                }
+                else 
+                {
                     
-                    string header = htmlContent.Pdf_Header ?? string.Empty;
-                    string footer = htmlContent.Pdf_Footer ?? string.Empty;
-
-                    string fileName = "report_" + DateTime.Now.ToFileTime() + ".pdf";
-
-                    string filePath = Path.Combine(filesLocation, fileName);
-                    string rawhtmlContent = CommonHelper.Base64Decode(htmlContent.Content);
                     var pdfSettings = new PdfConversionSettings
                     {
                         Content = rawhtmlContent,
