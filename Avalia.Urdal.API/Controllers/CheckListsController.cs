@@ -54,6 +54,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<InternalEquipmentChecklist> _internalEquipmentChecklistRepository;
         private readonly IDBRepository<ProductionOrderChecklist> _productionOrderChecklistRepository;
         private readonly IDBRepository<Inspection> _inspectionRepository;
+        private readonly IDBRepository<Translation> _translationRepository;
         private readonly IDBRepository<InspectionHistory> _inspectionHistoryRepository;
 
         private readonly IConfiguration _configuration;
@@ -78,6 +79,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<InternalEquipmentChecklist> internalEquipmentChecklistRepository,
             IDBRepository<ProductionOrderChecklist> productionOrderChecklistRepository,
             IDBRepository<Inspection> inspectionRepository,
+            IDBRepository<Translation> translationRepository,
             IDBRepository<InspectionHistory> inspectionHistoryRepository,
 
             IChecklistApiConfiguration checklistApiConfiguration,
@@ -103,6 +105,7 @@ namespace Avalia.Urdal.API.Controllers
             _internalEquipmentChecklistRepository = internalEquipmentChecklistRepository;
             _productionOrderChecklistRepository = productionOrderChecklistRepository;
             _inspectionRepository = inspectionRepository;
+            _translationRepository = translationRepository;
             _inspectionHistoryRepository = inspectionHistoryRepository;
 
             _configuration = configuration;
@@ -1090,6 +1093,9 @@ namespace Avalia.Urdal.API.Controllers
 
         private async Task<string> GeneratePdfForMultipleHtmlContents(MachineServiceMultipleChecklist pdfGenerateModel, IPdfMergerServices pdfMergerServices)
         {
+            var lang = _authServices.GetSystemLang();
+            var translations = await _translationRepository.GetAll();
+            
             var fileName = string.Empty;
             if (pdfGenerateModel != null)
             {
@@ -1105,6 +1111,19 @@ namespace Avalia.Urdal.API.Controllers
 
                     foreach (var htmlContent in pdfGenerateModel.HtmlContents)
                     {
+                        string waterMarkText = string.Empty;
+                        string waterMarkColor = string.Empty;
+                        if (htmlContent.InspectionId != null && htmlContent.InspectionId > 0)
+                        {
+                            var inspectionObj = await _inspectionRepository.GetById(htmlContent.InspectionId ?? 0);
+                            if (inspectionObj != null && !string.IsNullOrEmpty(inspectionObj.Status))
+                            {
+                                waterMarkText = getInspectionStatusTextById(inspectionObj.Status, lang, translations);
+                                waterMarkColor = getInspectionStatusColorById(inspectionObj.Status);
+                            }
+                        }
+
+
                         if (!string.IsNullOrEmpty(htmlContent.PdfTemplatePath))
                         {
                             var checklistModuleInfo = await getChecklistInfo(htmlContent.ModuleName, htmlContent.ModuleChecklistId);
@@ -1142,7 +1161,7 @@ namespace Avalia.Urdal.API.Controllers
                         } 
                         else
                         {
-                            await ConvertHtmlContentToPDF(htmlContent, filesLocation);
+                            await ConvertHtmlContentToPDF(htmlContent, filesLocation, waterMarkText, waterMarkColor);
                         }
                     }
                     var checklistName = CommonHelper.getSafeName(pdfGenerateModel.FileName);
@@ -1242,7 +1261,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
             }
         }
-        private async Task ConvertHtmlContentToPDF(HtmlContent htmlContent, string filesLocation)
+        private async Task ConvertHtmlContentToPDF(HtmlContent htmlContent, string filesLocation, string waterMarkText, string waterMarkColor)
         {
             try
             {
@@ -1275,12 +1294,14 @@ namespace Avalia.Urdal.API.Controllers
 
                 PdfConvert.Convert(pdfSettings);
 
-                await ApplyOrderWatermarkIfNeeded(filePath, htmlContent.InspectionId ?? 0);
+                await ApplyOrderWatermarkIfNeeded(filePath, waterMarkText, waterMarkColor);
 
             } catch (Exception) {}
         }
 
-        private string getInspectionStatusTextById(string status)
+
+
+        private string getInspectionStatusTextById(string status, string lang, IEnumerable<Translation> translations)
         {
             var statusText = "";
             if (!string.IsNullOrEmpty(status))
@@ -1289,32 +1310,37 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     case "not_controlled":
                         {
-                            statusText = "Ikke kontrollert";
+                            statusText = TranslationHelper.GetTextByTranslationKey("message.common.notControlled", lang, translations);
                             break;
                         }
                     case "not_approved":
                         {
-                            statusText = "Ikke godkjent";
+                            statusText = TranslationHelper.GetTextByTranslationKey("message.common.notApproved", lang, translations);
                             break;
                         }
                     case "approved":
                         {
-                            statusText = "Godkjent";
+                            statusText = TranslationHelper.GetTextByTranslationKey("message.common.approved", lang, translations);
+                            break;
+                        }
+                    case "approved_with_remarks":
+                        {
+                            statusText = TranslationHelper.GetTextByTranslationKey("message.common.approvedWithRemarks", lang, translations);
                             break;
                         }
                     case "repaired_approved":
                         {
-                            statusText = "Repaired approved";
+                            statusText = TranslationHelper.GetTextByTranslationKey("message.common.repairedApproved", lang, translations);
                             break;
                         }
                     case "repaired_approved_with_remarks":
                         {
-                            statusText = "Godkjent med unntak";
+                            statusText = TranslationHelper.GetTextByTranslationKey("message.common.repairedApprovedWithRemarks", lang, translations);
                             break;
                         }
                     case "overdue":
                         {
-                            statusText = "Passert";
+                            statusText = TranslationHelper.GetTextByTranslationKey("message.common.Overdue", lang, translations);
                             break;
                         }
                 }
@@ -1322,49 +1348,82 @@ namespace Avalia.Urdal.API.Controllers
             return statusText;
         }
 
+        private string getInspectionStatusColorById(string status)
+        {
+            var statusColor = "";
+            if (!string.IsNullOrEmpty(status))
+            {
+                switch (status)
+                {
+                    case "not_controlled":
+                        {
+                            statusColor = "#CCCCCC";
+                            break;
+                        }
+                    case "not_approved":
+                        {
+                            statusColor = "#FF0000";
+                            break;
+                        }
+                    case "approved":
+                        {
+                            statusColor = "#00FF00";
+                            break;
+                        }
+                    case "approved_with_remarks":
+                        {
+                            statusColor = "#00FF00";
+                            break;
+                        }
+                    case "repaired_approved":
+                        {
+                            statusColor = "#00FF00";
+                            break;
+                        }
+                    case "repaired_approved_with_remarks":
+                        {
+                            statusColor = "#00FF00";
+                            break;
+                        }
+                    case "overdue":
+                        {
+                            statusColor = "#FF4500";
+                            break;
+                        }
+                }
+            }
+            return statusColor;
+        }
+
         /// <summary>
         /// Applies watermark to PDF based on order status and business rules
         /// </summary>
-        private async Task ApplyOrderWatermarkIfNeeded(string pdfPath, int inspectionId)
+        private async Task ApplyOrderWatermarkIfNeeded(string pdfPath, string waterMarkText, string waterMarkColor)
         {
-            if (inspectionId == 0)
+            // Apply watermark if any rule matched
+            if (string.IsNullOrEmpty(waterMarkText))
             {
                 return;
             }
 
-            var inspectionObj = await _inspectionRepository.GetById(inspectionId);
-            if (inspectionObj != null && !string.IsNullOrEmpty(inspectionObj.Status)) 
+            var options = new WatermarkOptions
             {
-                
+                FontSize = 80,
+                Opacity = 51,
+                RotationAngle = 45,
+                Position = WatermarkPosition.Center,
+                Bold = true,
+                Color = waterMarkColor
+            };
 
-                string watermarkText = null;
-                var options = new WatermarkOptions
-                {
-                    FontSize = 80,
-                    Opacity = 51,
-                    RotationAngle = 45,
-                    Position = WatermarkPosition.Center,
-                    Bold = true,
-                    Color = "#00FF00"
-                };
-
-                // Business rules for when to add watermarks
-                watermarkText = getInspectionStatusTextById(inspectionObj.Status);
-
-                // Apply watermark if any rule matched
-                if (!string.IsNullOrEmpty(watermarkText))
-                {
-                    try
-                    {
-                        _pdfWatermarkService.AddWatermark(pdfPath, watermarkText, options);
-                    }
-                    catch (Exception ex)
-                    {
-                    
-                    }
-                }
+            try
+            {
+                _pdfWatermarkService.AddWatermark(pdfPath, waterMarkText, options);
             }
+            catch (Exception ex)
+            {
 
+            }
         }
 
         private string GeneratePdfReport(HtmlContentModel htmlContent)
