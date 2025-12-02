@@ -33,7 +33,7 @@ namespace Avalia.Urdal.API.Services
                 PdfDocument document = PdfReader.Open(sourcePdfPath, PdfDocumentOpenMode.Modify);
 
                 // Create font and brush for watermark
-                XFont font = CreateFont();
+                XFont font = CreateFont(options);
                 XBrush brush = CreateBrush(options.Color);
 
                 // Add watermark to each page
@@ -142,14 +142,12 @@ namespace Avalia.Urdal.API.Services
             return (x, y);
         }
 
-        private XFont CreateFont()
+        private XFont CreateFont(WatermarkOptions options)
         {
 
-            var fontWeight = XFontStyle.Bold;
-            var fontSize = 60;
-            var fontFamily = "Arial";
+            var fontWeight = options.Bold == true ? XFontStyle.Bold : XFontStyle.Regular;
 
-            return new XFont(fontFamily, fontSize, fontWeight);
+            return new XFont(options.FontFamily, options.FontSize, fontWeight);
         }
 
         private XColor ParseHexColor(string hex)

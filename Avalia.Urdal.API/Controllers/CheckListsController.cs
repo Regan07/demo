@@ -1408,9 +1408,10 @@ namespace Avalia.Urdal.API.Controllers
 
             var options = new WatermarkOptions
             {
-                FontSize = 80,
+                FontSize = 150,
+                FontFamily = "Arial",
                 Opacity = 51,
-                RotationAngle = 45,
+                RotationAngle = -45,
                 Position = WatermarkPosition.Center,
                 Bold = true,
                 Color = waterMarkColor
