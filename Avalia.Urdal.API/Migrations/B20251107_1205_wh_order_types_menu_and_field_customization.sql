@@ -29,7 +29,7 @@ GO
 Update WebPage Set Parent_Id = (Select WebPage.Parent_Id FROM WebPage WHERE [Path] = '/wh_segments' and Is_Setting_Page = 1) where Path = '/wh_order_types';
 GO
 
-INSERT INTO [dbo].[FieldCustomization] ([Module], [FieldName], [Label], [OrderIndex], [IsVisible], [IsRequired], [Type], [IsVisibleInPwa], [ShowInsidePanelOnPwa])
+INSERT INTO [dbo].[FieldCustomization] ([Module], [FieldName], [Label], [OrderIndex], [IsVisible], [IsRequired], [Type], [IsVisibleInPwa])
 VALUES 
-    ('supplierorder', 'typeid', 'message.common.type', 21, 0, 0, 'field', 0, 0);
+    ('supplierorder', 'typeid', 'message.common.type', 21, 0, 0, 'field', 0);
 GO

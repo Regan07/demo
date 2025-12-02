@@ -2572,8 +2572,8 @@ namespace Avalia.Urdal.DAL.Models
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? CalculatedDistance { get; set; }
         public virtual bool? IsInformation { get; set; }
-        public virtual bool? IsGroupedHoursParent { get; set; }
         public virtual bool? IsWorkshopMaterial { get; set; }
+        public virtual bool? IsGroupedHoursParent { get; set; }
     }
 
     /// <summary>

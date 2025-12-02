@@ -66,6 +66,8 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<ISmtpMailboxServices, SmtpMailboxServices>();
             services.AddScoped<IPasswordResetServices, PasswordResetServices>();
 
+            services.AddScoped<IPdfWatermarkServices, PdfWatermarkServices>();
+
             services.AddScoped<IAllChartsProcedureRepository, AllChartsProcedureRepository>();
             services.AddScoped<IProductionProcedureRepository, ProductionProcedureRepository>();
 

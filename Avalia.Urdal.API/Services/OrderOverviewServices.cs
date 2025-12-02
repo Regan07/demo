@@ -963,17 +963,20 @@ namespace Avalia.Urdal.API.Services
                         var orderOverviews = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderId);
                         foreach (var orderOverview in orderOverviews)
                         {
-                            var product = await _productsRepository.GetById((int)orderOverview.Product_Id);
-                            if (product != null && product.CalculateDistanceOnOrder == true && !(bool)product.StockItem && !string.IsNullOrEmpty(product.UseAddress) && orderOverview.CalculatedDistance == null)
+                            if (orderOverview.Product_Id > 0)
                             {
-                                var calculatedDistance = await _googleServices.GetDistanceInKilometers(tenantAddress, product.UseAddress == "customer" ? customerAddress : projectAddress);
-                                orderOverview.CalculatedDistance = Math.Round(calculatedDistance, 2, MidpointRounding.AwayFromZero);
+                                var product = await _productsRepository.GetById((int)orderOverview.Product_Id);
+                                if (product != null && product.CalculateDistanceOnOrder == true && !(bool)product.StockItem && !string.IsNullOrEmpty(product.UseAddress) && orderOverview.CalculatedDistance == null)
+                                {
+                                    var calculatedDistance = await _googleServices.GetDistanceInKilometers(tenantAddress, product.UseAddress == "customer" ? customerAddress : projectAddress);
+                                    orderOverview.CalculatedDistance = Math.Round(calculatedDistance, 2, MidpointRounding.AwayFromZero);
 
-                                orderOverview.Qty = orderOverview.CalculatedDistance;
-                                orderOverview.To_Invoice = orderOverview.CalculatedDistance;
+                                    orderOverview.Qty = orderOverview.CalculatedDistance;
+                                    orderOverview.To_Invoice = orderOverview.CalculatedDistance;
 
-                                var newOrderOverview = DoAllSummingForOrderOverview(orderOverview);
-                                await _orderOverviewRepository.Update(newOrderOverview);
+                                    var newOrderOverview = DoAllSummingForOrderOverview(orderOverview);
+                                    await _orderOverviewRepository.Update(newOrderOverview);
+                                }
                             }
                         }
                     }
@@ -4324,16 +4327,31 @@ namespace Avalia.Urdal.API.Services
                 return;
             }
 
-            // Get all hours entries and calculate total amount: Σ(Qty × Base_Price)
-            var hourEntries = orderOverviewList.Where(x => x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_HOUR).ToList();
+            // Determine if hour grouping is enabled by checking for grouped hours parent rows
+            var groupedHoursParentRows = orderOverviewList.Where(x => x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_HOUR && x.IsGroupedHoursParent == true && (x.Invoice_Id == null || x.Invoice_Id == 0)).ToList();
+            decimal totalHoursAmount = 0;
+            if (groupedHoursParentRows.Any())
+            {
+                // Hour grouping is enabled - sum all grouped hours parent rows
+                // Use Qty × Base_Price from each parent row (which already contains aggregated values)
+                totalHoursAmount = groupedHoursParentRows.Sum(x => (x.Qty ?? 0) * (x.Base_Price ?? 0));
+            }
+            else
+            {
+                // No hour grouping - sum all direct hour entries
+                // Exclude any child rows (rows with Parent_Row set) to avoid double counting
+                var directHourEntries = orderOverviewList.Where(x => x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_HOUR && (x.Parent_Row == null || x.Parent_Row == 0) && (x.Invoice_Id == null || x.Invoice_Id == 0)).ToList();
+                if (directHourEntries.Any())
+                {
+                    totalHoursAmount = directHourEntries.Sum(x => (x.Qty ?? 0) * (x.Base_Price ?? 0));
+                }
+            }
 
-            if (!hourEntries.Any())
+            // If no hours amount calculated, exit early
+            if (totalHoursAmount == 0)
             {
                 return;
             }
-
-            // Calculate total hours amount from Base_Price (which already has the correct sale price)
-            var totalHoursAmount = hourEntries.Sum(x => (x.Qty ?? 0) * (x.Base_Price ?? 0));
 
             // Get all product IDs to fetch products in one batch
             var productIds = workshopProducts.Select(x => x.Product_Id.Value).Distinct().ToList();
@@ -4350,7 +4368,7 @@ namespace Avalia.Urdal.API.Services
                     continue; // Skip this product if no percentage surcharge configured
                 }
 
-                // Calculate surcharge amount
+                // Calculate surcharge amount based on total hours amount
                 var surchargePercentage = product.SurchargeValue ?? 0;
                 var calculatedSurcharge = totalHoursAmount * (surchargePercentage / 100);
 
