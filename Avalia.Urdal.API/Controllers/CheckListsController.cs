@@ -11,12 +11,9 @@ using Avalia.Urdal.DTO;
 using Dapper;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
-using Microsoft.SqlServer.Management.HadrModel;
 using Newtonsoft.Json;
-using NuGet.Packaging.Signing;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
 using Shark.PdfConvert;
@@ -29,8 +26,6 @@ using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Threading.Tasks;
 using System.Web;
-using PuppeteerSharp;
-using PuppeteerSharp.Media;
 
 namespace Avalia.Urdal.API.Controllers
 {
