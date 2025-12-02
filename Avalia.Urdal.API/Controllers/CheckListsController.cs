@@ -59,7 +59,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IConfiguration _configuration;
         private readonly IAuthServices _authServices;
         private readonly IChecklistApiServices _checklistApiServices;
-        
+        private readonly IPdfWatermarkServices _pdfWatermarkService;
 
         private readonly IPdfMergerServices _pdfMergerServices;
         private readonly IModuleFolderServices _moduleFolderServices;
@@ -84,6 +84,7 @@ namespace Avalia.Urdal.API.Controllers
             IConfiguration configuration,
             IAuthServices authServices,
             IChecklistApiServices checklistApiServices,
+            IPdfWatermarkServices pdfWatermarkService,
             IPdfMergerServices pdfMergerServices,
             IModuleFolderServices moduleFolderServices,
             IChecklistServices checklistServices,
@@ -106,6 +107,7 @@ namespace Avalia.Urdal.API.Controllers
 
             _configuration = configuration;
             _authServices = authServices;
+            _pdfWatermarkService = pdfWatermarkService;
             _pdfMergerServices = pdfMergerServices;
             _moduleFolderServices = moduleFolderServices;
             _checklistServices = checklistServices;
@@ -1252,88 +1254,117 @@ namespace Avalia.Urdal.API.Controllers
                 string filePath = Path.Combine(filesLocation, fileName);
 
                 string rawhtmlContent = CommonHelper.Base64Decode(htmlContent.Content);
-
-                bool usePuppeteerSharpPackage = true;
-                if (usePuppeteerSharpPackage) {
-
-                    await using var browser = await Puppeteer.LaunchAsync(new LaunchOptions
-                    {
-                        Headless = true,
-                            Args = new[]
-                            {
-                                "--no-sandbox",
-                                "--disable-setuid-sandbox",
-                                "--allow-file-access-from-files",
-                                "--disable-web-security"
-                            }
-                                            });
-
-                        await using var page = await browser.NewPageAsync();
-
-                        // Load HTML directly (better rendering)
-                        await page.SetContentAsync(rawhtmlContent, new NavigationOptions
-                        {
-                            WaitUntil = new[] { WaitUntilNavigation.Networkidle0 }
-                        });
-
-                        await page.EvaluateFunctionAsync("() => document.fonts.ready");
-                        await Task.Delay(3000);
-                        await page.EmulateMediaTypeAsync(MediaType.Print);
-
-                        var pdfOptions = new PdfOptions
-                        {
-                            Format = PaperFormat.A4,
-                            PrintBackground = true,
-                            Landscape = htmlContent.IsLandscape,
-                            Scale = 0.9m
-                        };
-
-                        if (!string.IsNullOrEmpty(header))
-                        {
-                            pdfOptions.DisplayHeaderFooter = true;
-                            pdfOptions.HeaderTemplate = CommonHelper.Base64Decode(header);
-                        }
-
-                        if (!string.IsNullOrEmpty(footer))
-                        {
-                            pdfOptions.DisplayHeaderFooter = true;
-                            pdfOptions.FooterTemplate = CommonHelper.Base64Decode(footer);
-                        }
-
-                        pdfOptions.MarginOptions = new MarginOptions
-                        {
-                            Top = pdfOptions.DisplayHeaderFooter ? "100px" : "40px",
-                            Bottom = pdfOptions.DisplayHeaderFooter ? "100px" : "40px",
-                            Left = "40px",
-                            Right = "40px"
-                        };
-
-                        await page.PdfAsync(filePath, pdfOptions);
-                }
-                else 
+                var pdfSettings = new PdfConversionSettings
                 {
-                    
-                    var pdfSettings = new PdfConversionSettings
-                    {
-                        Content = rawhtmlContent,
-                        OutputPath = filePath,
-                        PdfToolPath = _configuration["WkHtmlExePath"]
-                    };
-                    if (!string.IsNullOrEmpty(header))
-                    {
-                        pdfSettings.PageHeaderHtml = CommonHelper.Base64Decode(header);
-                    }
-                    if (!string.IsNullOrEmpty(footer))
-                    {
-                        pdfSettings.PageFooterHtml = CommonHelper.Base64Decode(footer);
-                    }
-                    if (htmlContent.IsLandscape)
-                    {
-                        pdfSettings.Orientation = Shark.PdfConvert.PdfPageOrientation.Landscape;
-                    }
-                    PdfConvert.Convert(pdfSettings);
+                    Content = rawhtmlContent,
+                    OutputPath = filePath,
+                    PdfToolPath = _configuration["WkHtmlExePath"]
+                };
+                if (!string.IsNullOrEmpty(header))
+                {
+                    pdfSettings.PageHeaderHtml = CommonHelper.Base64Decode(header);
                 }
+                if (!string.IsNullOrEmpty(footer))
+                {
+                    pdfSettings.PageFooterHtml = CommonHelper.Base64Decode(footer);
+                }
+                if (htmlContent.IsLandscape)
+                {
+                    pdfSettings.Orientation = Shark.PdfConvert.PdfPageOrientation.Landscape;
+                }
+
+                PdfConvert.Convert(pdfSettings);
+
+                await ApplyOrderWatermarkIfNeeded(filePath, htmlContent.InspectionId ?? 0);
+
             } catch (Exception) {}
+        }
+
+        private string getInspectionStatusTextById(string status)
+        {
+            var statusText = "";
+            if (!string.IsNullOrEmpty(status))
+            {
+                switch (status)
+                {
+                    case "not_controlled":
+                        {
+                            statusText = "Ikke kontrollert";
+                            break;
+                        }
+                    case "not_approved":
+                        {
+                            statusText = "Ikke godkjent";
+                            break;
+                        }
+                    case "approved":
+                        {
+                            statusText = "Godkjent";
+                            break;
+                        }
+                    case "repaired_approved":
+                        {
+                            statusText = "Repaired approved";
+                            break;
+                        }
+                    case "repaired_approved_with_remarks":
+                        {
+                            statusText = "Godkjent med unntak";
+                            break;
+                        }
+                    case "overdue":
+                        {
+                            statusText = "Passert";
+                            break;
+                        }
+                }
+            }
+            return statusText;
+        }
+
+        /// <summary>
+        /// Applies watermark to PDF based on order status and business rules
+        /// </summary>
+        private async Task ApplyOrderWatermarkIfNeeded(string pdfPath, int inspectionId)
+        {
+            if (inspectionId == 0)
+            {
+                return;
+            }
+
+            var inspectionObj = await _inspectionRepository.GetById(inspectionId);
+            if (inspectionObj != null && !string.IsNullOrEmpty(inspectionObj.Status)) 
+            {
+                
+
+                string watermarkText = null;
+                var options = new WatermarkOptions
+                {
+                    FontSize = 80,
+                    Opacity = 51,
+                    RotationAngle = 45,
+                    Position = WatermarkPosition.Center,
+                    Bold = true,
+                    Color = "#00FF00"
+                };
+
+                // Business rules for when to add watermarks
+                watermarkText = getInspectionStatusTextById(inspectionObj.Status);
+
+                // Apply watermark if any rule matched
+                if (!string.IsNullOrEmpty(watermarkText))
+                {
+                    try
+                    {
+                        _pdfWatermarkService.AddWatermark(pdfPath, watermarkText, options);
+                    }
+                    catch (Exception ex)
+                    {
+                    
+                    }
+                }
+            }
+
         }
 
         private string GeneratePdfReport(HtmlContentModel htmlContent)
