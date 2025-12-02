@@ -53,6 +53,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<InspectionChecklist> _inspectionChecklistRepository;
         private readonly IDBRepository<InternalEquipmentChecklist> _internalEquipmentChecklistRepository;
         private readonly IDBRepository<ProductionOrderChecklist> _productionOrderChecklistRepository;
+        private readonly IDBRepository<SystemConfiguration_V2> _systemConfigV2Repository;
         private readonly IDBRepository<Inspection> _inspectionRepository;
         private readonly IDBRepository<Translation> _translationRepository;
         private readonly IDBRepository<InspectionHistory> _inspectionHistoryRepository;
@@ -80,6 +81,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<ProductionOrderChecklist> productionOrderChecklistRepository,
             IDBRepository<Inspection> inspectionRepository,
             IDBRepository<Translation> translationRepository,
+            IDBRepository<SystemConfiguration_V2> systemConfigV2Repository,
             IDBRepository<InspectionHistory> inspectionHistoryRepository,
 
             IChecklistApiConfiguration checklistApiConfiguration,
@@ -105,6 +107,7 @@ namespace Avalia.Urdal.API.Controllers
             _internalEquipmentChecklistRepository = internalEquipmentChecklistRepository;
             _productionOrderChecklistRepository = productionOrderChecklistRepository;
             _inspectionRepository = inspectionRepository;
+            _systemConfigV2Repository = systemConfigV2Repository;
             _translationRepository = translationRepository;
             _inspectionHistoryRepository = inspectionHistoryRepository;
 
@@ -1109,11 +1112,14 @@ namespace Avalia.Urdal.API.Controllers
                         Directory.CreateDirectory(filesLocation);
                     }
 
+                    var watermarkOnPdfActivated = await _systemConfigV2Repository.GetSingle(x => x.KeyName == SystemConfigurationV2_Constants.SHOW_INSPECTION_STATUS_PDF_WATERMARK);
+                    bool showWaterMark = watermarkOnPdfActivated != null && !string.IsNullOrEmpty(watermarkOnPdfActivated.Value) && watermarkOnPdfActivated.Value == "true";
+
                     foreach (var htmlContent in pdfGenerateModel.HtmlContents)
                     {
                         string waterMarkText = string.Empty;
                         string waterMarkColor = string.Empty;
-                        if (htmlContent.InspectionId != null && htmlContent.InspectionId > 0)
+                        if (showWaterMark && htmlContent.InspectionId != null && htmlContent.InspectionId > 0)
                         {
                             var inspectionObj = await _inspectionRepository.GetById(htmlContent.InspectionId ?? 0);
                             if (inspectionObj != null && !string.IsNullOrEmpty(inspectionObj.Status))
@@ -1157,6 +1163,8 @@ namespace Avalia.Urdal.API.Controllers
                                 }
 
                                 destMappedPdfPath = await _checklistServices.MapChecklistToPdf(filePath, destMappedPdfPath, htmlContent.Fields);
+
+                                await ApplyOrderWatermarkIfNeeded(destMappedPdfPath, waterMarkText, waterMarkColor);
                             }
                         } 
                         else
