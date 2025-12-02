@@ -6,7 +6,7 @@ SET
         -- If next_30th_day is enabled
         WHEN ISNULL(TRY_CAST(sc.setorderenddate_next30thday AS BIT), 0) = 1 THEN 'next_30th_day'
         -- Default to 'today' if neither is set
-        ELSE 'today'
+        ELSE 'on_order_start_date'
     END
 FROM FieldCustomization fc
 CROSS JOIN (
