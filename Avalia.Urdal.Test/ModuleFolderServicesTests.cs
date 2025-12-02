@@ -51,6 +51,7 @@ namespace Avalia.Urdal.Test
         private readonly Mock<IConfiguration> _configuration = new();
         private readonly Mock<IWebHostEnvironment> _hostingEnvironment = new();
         private readonly Mock<IModuleServices> _modulePlaceholderServices = new();
+        private readonly Mock<IDBRepository<SystemConfiguration>> _systemConfigRepository = new();
 
         private ModuleFolderServices CreateService(int dmsType = 1)
         {
@@ -118,7 +119,8 @@ namespace Avalia.Urdal.Test
                 _dbProcedureRepository.Object,
                 _configuration.Object,
                 _hostingEnvironment.Object,
-                _modulePlaceholderServices.Object
+                _modulePlaceholderServices.Object,
+                _systemConfigRepository.Object
             );
         }
 

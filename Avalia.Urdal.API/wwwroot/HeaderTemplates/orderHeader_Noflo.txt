@@ -63,8 +63,7 @@
           <hr style="margin-top: 0px;"/>
           <span style="white-space: pre-wrap;">{{payload_comments}}</span>
         </div>
-        <div class="col-xs-6">
-          <h4><b>{{lang_confirmationReport_orderConfirmation}} {{payload_order_number}}</b></h4>
+        <div class="col-xs-6" style="padding-top: 39px;">
           <hr style="margin-top: 0px;"/>
           <div style="padding-left: 0px;" class="col-xs-12">
             <table style="width: 100%">

@@ -329,6 +329,7 @@ namespace Avalia.Urdal.API.Services
             _deviationsRepository = new DBRepository<Event>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _orderEquipmentRepository = new DBRepository<OrderEquipment>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _productAdditionalPriceRepository = new DBRepository<ProductAdditionalPrice>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _commonRepository = new DBRepository<CommonSetting>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
         }
 
         public async Task<IEnumerable<OrderOverview>> GetOverView(int order_id)
@@ -953,17 +954,20 @@ namespace Avalia.Urdal.API.Services
                         var orderOverviews = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderId);
                         foreach (var orderOverview in orderOverviews)
                         {
-                            var product = await _productsRepository.GetById((int)orderOverview.Product_Id);
-                            if (product != null && product.CalculateDistanceOnOrder == true && !(bool)product.StockItem && !string.IsNullOrEmpty(product.UseAddress) && orderOverview.CalculatedDistance == null)
+                            if (orderOverview.Product_Id > 0)
                             {
-                                var calculatedDistance = await _googleServices.GetDistanceInKilometers(tenantAddress, product.UseAddress == "customer" ? customerAddress : projectAddress);
-                                orderOverview.CalculatedDistance = Math.Round(calculatedDistance, 2, MidpointRounding.AwayFromZero);
+                                var product = await _productsRepository.GetById((int)orderOverview.Product_Id);
+                                if (product != null && product.CalculateDistanceOnOrder == true && !(bool)product.StockItem && !string.IsNullOrEmpty(product.UseAddress) && orderOverview.CalculatedDistance == null)
+                                {
+                                    var calculatedDistance = await _googleServices.GetDistanceInKilometers(tenantAddress, product.UseAddress == "customer" ? customerAddress : projectAddress);
+                                    orderOverview.CalculatedDistance = Math.Round(calculatedDistance, 2, MidpointRounding.AwayFromZero);
 
-                                orderOverview.Qty = orderOverview.CalculatedDistance;
-                                orderOverview.To_Invoice = orderOverview.CalculatedDistance;
+                                    orderOverview.Qty = orderOverview.CalculatedDistance;
+                                    orderOverview.To_Invoice = orderOverview.CalculatedDistance;
 
-                                var newOrderOverview = DoAllSummingForOrderOverview(orderOverview);
-                                await _orderOverviewRepository.Update(newOrderOverview);
+                                    var newOrderOverview = DoAllSummingForOrderOverview(orderOverview);
+                                    await _orderOverviewRepository.Update(newOrderOverview);
+                                }
                             }
                         }
                     }
@@ -1370,6 +1374,13 @@ namespace Avalia.Urdal.API.Services
             orderOverview.ShopifyId = orderProduct.ShopifyId;
             orderOverview.FieldOfExpertiseId = orderProduct.FieldOfExpertiseId;
             orderOverview.IsInformation = orderProduct.IsInformation;
+            orderOverview.IsWorkshopMaterial = orderProduct.IsWorkshopMaterial;
+
+            // Set IsVerkstedmateriell from product if not already set
+            if (orderOverview.IsWorkshopMaterial != true && productObj != null && !string.IsNullOrEmpty(productObj.Type) && productObj.Type.Equals(Constants.PRODUCT_TYPE_VERKSTEDMATERIELL, StringComparison.OrdinalIgnoreCase))
+            {
+                orderOverview.IsWorkshopMaterial = true;
+            }
 
             if (_domain == Constants.SEABROKERS_DOMAIN)
             {
@@ -1600,6 +1611,15 @@ namespace Avalia.Urdal.API.Services
                 orderOverview.OriginalQty = orderOverview.Qty;
                 orderOverview.Net_Price = orderProduct.Cost != null ? orderProduct.Cost : 0;
                 orderOverview.Base_Price = orderProduct.Price != null ? orderProduct.Price : 0;
+
+                // Handle surcharge type for verkstedmateriell products
+                if (productObj != null && !string.IsNullOrEmpty(productObj.Type) && productObj.Type.Equals(Constants.PRODUCT_TYPE_VERKSTEDMATERIELL, StringComparison.OrdinalIgnoreCase) &&
+                    !string.IsNullOrEmpty(productObj.SurchargeType) &&
+                    productObj.SurchargeType.Equals(Constants.SURCHARGE_TYPE_FIXED, StringComparison.OrdinalIgnoreCase))
+                {
+                    orderOverview.Net_Price = productObj.SurchargeValue ?? 0;
+                    orderOverview.Base_Price = productObj.SurchargeValue ?? 0;
+                }
 
                 //do sale price calculation from cost margin percentage
                 orderOverview.Base_Price = DoSalePriceCalculationWithCostMargin(orderOverview);
@@ -2328,7 +2348,21 @@ namespace Avalia.Urdal.API.Services
                         OrderProduct orderProduct = new OrderProduct();
                         orderProduct.ProductId = item.Id;
                         orderProduct.Cost = setCostAsZero == true ? 0 : (item.CostPrice ?? 0);
-                        orderProduct.Price = item.SalesPrice ?? 0;
+                        // Set IsWorkshopMaterial flag
+                        if (!string.IsNullOrEmpty(item.Type) && item.Type.Equals(Constants.PRODUCT_TYPE_VERKSTEDMATERIELL, StringComparison.OrdinalIgnoreCase))
+                        {
+                            orderProduct.IsWorkshopMaterial = true;
+                        }
+
+                        // Handle surcharge type for verkstedmateriell products
+                        if (!string.IsNullOrEmpty(item.Type) && 
+                            item.Type.Equals(Constants.PRODUCT_TYPE_VERKSTEDMATERIELL, StringComparison.OrdinalIgnoreCase) && 
+                            !string.IsNullOrEmpty(item.SurchargeType) && 
+                            item.SurchargeType.Equals(Constants.SURCHARGE_TYPE_FIXED, StringComparison.OrdinalIgnoreCase))
+                        {
+                            orderProduct.Price = item.SurchargeValue ?? 0;
+                        }
+
                         orderProduct.Qty = 1;
                         orderProduct.ProductNumber = item.Number;
                         orderProduct.Product_Text = item.Name;
@@ -3870,6 +3904,30 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
 
+                    // **HOUR GROUPING LOGIC START**
+                    // Check if hour grouping is enabled for this order
+                    bool isGroupingEnabled = await isHourGroupingEnabled(order);
+                    CommonSetting commonSetting = null;
+                    OrderOverview groupedHoursParentRow = null;
+                    List<OrderOverview> groupedChildRows = new List<OrderOverview>();
+
+                    if (isGroupingEnabled)
+                    {
+                        // Get common settings for default description and price
+                        commonSetting = await _commonRepository.GetSingle(x => x.Id > 0);
+                        
+                        // Find or create the parent row for grouped hours
+                        groupedHoursParentRow = await findOrCreateGroupedHoursParentRow(
+                            orderId, 
+                            orderOverviews, 
+                            commonSetting, 
+                            defaultGroupId, 
+                            hourUnitId, 
+                            exchangeRate,
+                            order);
+                    }
+                    // **HOUR GROUPING LOGIC END**
+
                     foreach (var hour in hoursGrouped)
                     {
                         OrderOverview orderOverview = orderOverviews.FirstOrDefault(x => x.Order_Id == hour.Order_Id && x.Entry_Id == hour.Id && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_HOUR);
@@ -4121,6 +4179,13 @@ namespace Avalia.Urdal.API.Services
 
                                 orderOverview = await _orderOverviewRepository.Add(orderOverview);
 
+                                // **HOUR GROUPING: Link to parent row if grouping is enabled**
+                                if (isGroupingEnabled && groupedHoursParentRow != null)
+                                {
+                                    linkHourEntryToParentRow(orderOverview, groupedHoursParentRow);
+                                    orderOverview = await _orderOverviewRepository.Update(orderOverview);
+                                    groupedChildRows.Add(orderOverview);
+                                }
                                 //set order
                                 await SetOrderIndexForNewRows(orderOverview);
 
@@ -4133,6 +4198,11 @@ namespace Avalia.Urdal.API.Services
                             {
                                 await _orderOverviewRepository.Delete(orderOverview);
                                 orderOverviews.Remove(orderOverview);
+                                // **HOUR GROUPING: Remove from grouped children if it was grouped**
+                                if (isGroupingEnabled && orderOverview.Parent_Row != null)
+                                {
+                                    groupedChildRows.Remove(orderOverview);
+                                }
                             }
                             else if (hour.IsAddedToOverview != null && (bool)hour.IsAddedToOverview)
                             {
@@ -4146,6 +4216,12 @@ namespace Avalia.Urdal.API.Services
 
                                 orderOverview = DoAllSummingForOrderOverview(orderOverview);
                                 await _orderOverviewRepository.Update(orderOverview);
+                                
+                                // **HOUR GROUPING: Track this child for parent row update**
+                                if (isGroupingEnabled && orderOverview.Parent_Row != null && !groupedChildRows.Contains(orderOverview))
+                                {
+                                    groupedChildRows.Add(orderOverview);
+                                }
                             }
                         }
 
@@ -4159,9 +4235,104 @@ namespace Avalia.Urdal.API.Services
                         }
 
                     }
+
+                    // **HOUR GROUPING: Update parent row with aggregated values after all hours are processed**
+                    if (isGroupingEnabled && groupedHoursParentRow != null)
+                    {
+                        var hoursFromParent = await _orderOverviewRepository.GetMultiple(x => x.Parent_Row == groupedHoursParentRow.Id);
+                        await updateGroupedHoursParentRow(groupedHoursParentRow, hoursFromParent.ToList());
+                    }
+
+                    // Apply percentage surcharge to verkstedmateriell product based on total hours
+                    await applySurchargeToVerkstedmateriellProduct(orderId);
+
                     //set order index
                     //SetOrderIndex(orderOverviews);
                 }
+            }
+        }
+
+        private async Task applySurchargeToVerkstedmateriellProduct(int orderId)
+        {
+            // Get all order overview entries for this order
+            var allOrderOverviews = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderId);
+            if (allOrderOverviews == null || !allOrderOverviews.Any())
+            {
+                return;
+            }
+
+            var orderOverviewList = allOrderOverviews.ToList();
+
+            // Find all verkstedmateriell products using the flag (uninvoiced only)
+            var workshopProducts = orderOverviewList
+                .Where(x => x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT && x.Product_Id != null && x.IsWorkshopMaterial == true && (x.Invoice_Id == null || x.Invoice_Id == 0))
+                .ToList();
+
+            if (!workshopProducts.Any())
+            {
+                return;
+            }
+
+            // Determine if hour grouping is enabled by checking for grouped hours parent rows
+            var groupedHoursParentRows = orderOverviewList.Where(x => x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_HOUR && x.IsGroupedHoursParent == true && (x.Invoice_Id == null || x.Invoice_Id == 0)).ToList();
+            decimal totalHoursAmount = 0;
+            if (groupedHoursParentRows.Any())
+            {
+                // Hour grouping is enabled - sum all grouped hours parent rows
+                // Use Qty × Base_Price from each parent row (which already contains aggregated values)
+                totalHoursAmount = groupedHoursParentRows.Sum(x => (x.Qty ?? 0) * (x.Base_Price ?? 0));
+            }
+            else
+            {
+                // No hour grouping - sum all direct hour entries
+                // Exclude any child rows (rows with Parent_Row set) to avoid double counting
+                var directHourEntries = orderOverviewList.Where(x => x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_HOUR && (x.Parent_Row == null || x.Parent_Row == 0) && (x.Invoice_Id == null || x.Invoice_Id == 0)).ToList();
+                if (directHourEntries.Any())
+                {
+                    totalHoursAmount = directHourEntries.Sum(x => (x.Qty ?? 0) * (x.Base_Price ?? 0));
+                }
+            }
+
+            // If no hours amount calculated, exit early
+            if (totalHoursAmount == 0)
+            {
+                return;
+            }
+
+            // Get all product IDs to fetch products in one batch
+            var productIds = workshopProducts.Select(x => x.Product_Id.Value).Distinct().ToList();
+            var products = await _productsRepository.GetMultiple(x => productIds.Contains(x.Id));
+            var productsList = products.ToList();
+
+            // Process each verkstedmateriell product
+            foreach (var verkstedmateriellProduct in workshopProducts)
+            {
+                // Get the product to check surcharge settings
+                var product = productsList.FirstOrDefault(x => x.Id == verkstedmateriellProduct.Product_Id);
+                if (product == null || string.IsNullOrEmpty(product.SurchargeType) || !product.SurchargeType.Equals(Constants.SURCHARGE_TYPE_PERCENTAGE, StringComparison.OrdinalIgnoreCase))
+                {
+                    continue; // Skip this product if no percentage surcharge configured
+                }
+
+                // Calculate surcharge amount based on total hours amount
+                var surchargePercentage = product.SurchargeValue ?? 0;
+                var calculatedSurcharge = totalHoursAmount * (surchargePercentage / 100);
+
+                // Apply surcharge limit if set and exceeded
+                if (product.SurchargeLimit != null && product.SurchargeLimit > 0 && calculatedSurcharge > product.SurchargeLimit)
+                {
+                    calculatedSurcharge = product.SurchargeLimit.Value;
+                }
+
+                // Update the Base_Price of the verkstedmateriell product
+                verkstedmateriellProduct.Net_Price = calculatedSurcharge;
+                verkstedmateriellProduct.Base_Price = calculatedSurcharge;
+
+                // Recalculate all summing fields for the product row
+                var updatedProduct = DoAllSummingForOrderOverview(verkstedmateriellProduct);
+
+                // Save the updated product row
+                await _orderOverviewRepository.Update(updatedProduct);
             }
         }
 
@@ -4610,8 +4781,8 @@ namespace Avalia.Urdal.API.Services
                             {
                                 orderProduct.Qty = (decimal)((orderObj.EndDate.Value.Date - orderObj.StartDate.Value.Date).TotalDays + 1);
 
-                                orderProduct.ProductNumber = productObj.Number;
-                                orderProduct.Product_Text = $"({orderObj.StartDate.Value.ToString("dd.MM")}-{orderObj.EndDate.Value.ToString("dd.MM")}) {productObj.Name}";
+                                orderProduct.ProductNumber = equipmentProduct.ProductNumber ?? productObj.Number;
+                                orderProduct.Product_Text = $"({orderObj.StartDate.Value.ToString("dd.MM")}-{orderObj.EndDate.Value.ToString("dd.MM")}) {equipmentProduct.ProductName ?? productObj.Name}";
                             }
                             if (productObj.InsuranceRate != null && productObj.InsuranceRate > 0)
                             {
@@ -4626,6 +4797,8 @@ namespace Avalia.Urdal.API.Services
                         else
                         {
                             orderProduct.Qty = equipmentProduct.Qty ?? 0;
+                            orderProduct.ProductNumber = equipmentProduct.ProductNumber ?? productObj.Number;
+                            orderProduct.Product_Text = equipmentProduct.ProductName ?? productObj.Name;
                         }
 
                         orderProduct.Comments = equipmentProduct.Comments;
@@ -7772,6 +7945,231 @@ namespace Avalia.Urdal.API.Services
                 }
             }
         }
+
+        #region Hour Grouping Helper Methods
+
+        /// <summary>
+        /// Generates a random color for package grouping (similar to frontend randomcolor library)
+        /// Uses red, orange, yellow, or green hues with light luminosity and 0.5 alpha
+        /// </summary>
+        private string GenerateRandomPackageColor()
+        {
+            var random = new Random();
+            var hueNames = new[] { "red", "orange", "yellow", "green" };
+            var hue = hueNames[random.Next(hueNames.Length)];
+
+            // Define HSL ranges for each hue (light luminosity)
+            int h, s, l;
+            switch (hue)
+            {
+                case "red":
+                    h = random.Next(0, 20); // Red hue range
+                    break;
+                case "orange":
+                    h = random.Next(20, 45); // Orange hue range
+                    break;
+                case "yellow":
+                    h = random.Next(45, 65); // Yellow hue range
+                    break;
+                case "green":
+                    h = random.Next(65, 170); // Green hue range
+                    break;
+                default:
+                    h = random.Next(0, 360);
+                    break;
+            }
+
+            // Light luminosity: 60-90%
+            l = random.Next(60, 91);
+            
+            // Saturation: 40-80% for vibrant but not too intense colors
+            s = random.Next(40, 81);
+
+            // Convert HSL to RGB
+            var rgb = HslToRgb(h, s / 100.0, l / 100.0);
+            
+            // Return as rgba format with 0.5 alpha
+            return $"rgba({rgb.r},{rgb.g},{rgb.b},0.5)";
+        }
+
+        /// <summary>
+        /// Converts HSL color values to RGB
+        /// </summary>
+        private (int r, int g, int b) HslToRgb(double h, double s, double l)
+        {
+            h = h / 360.0;
+            double r, g, b;
+
+            if (s == 0)
+            {
+                r = g = b = l; // Achromatic
+            }
+            else
+            {
+                double q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+                double p = 2 * l - q;
+                r = HueToRgb(p, q, h + 1.0 / 3.0);
+                g = HueToRgb(p, q, h);
+                b = HueToRgb(p, q, h - 1.0 / 3.0);
+            }
+
+            return ((int)Math.Round(r * 255), (int)Math.Round(g * 255), (int)Math.Round(b * 255));
+        }
+
+        /// <summary>
+        /// Helper method for HSL to RGB conversion
+        /// </summary>
+        private double HueToRgb(double p, double q, double t)
+        {
+            if (t < 0) t += 1;
+            if (t > 1) t -= 1;
+            if (t < 1.0 / 6.0) return p + (q - p) * 6 * t;
+            if (t < 1.0 / 2.0) return q;
+            if (t < 2.0 / 3.0) return p + (q - p) * (2.0 / 3.0 - t) * 6;
+            return p;
+        }
+
+        /// <summary>
+        /// Checks if hour grouping is enabled for a specific order
+        /// </summary>
+        private async Task<bool> isHourGroupingEnabled(Order order)
+        {
+            if (order == null) return false;
+
+            // Check if Order.IsGroupHours is explicitly set to false
+            if (order.IsGroupHours == false) return false;
+
+            // Get CommonSetting to check global flag
+            var commonSetting = await _commonRepository.GetSingle(x => x.Id > 0);
+            if (commonSetting == null || commonSetting.Group_Logged_Hours_On_Orders != true)
+                return false;
+
+            return true;
+        }
+
+        /// <summary>
+        /// Finds or creates the parent row for grouped hours
+        /// Only uninvoiced parent rows are reused. Once a parent is invoiced, a new parent is created.
+        /// </summary>
+        private async Task<OrderOverview> findOrCreateGroupedHoursParentRow(
+            int orderId,
+            List<OrderOverview> existingOrderOverviews,
+            CommonSetting commonSetting,
+            int? defaultGroupId,
+            int? hourUnitId,
+            decimal exchangeRate,
+            Order order)
+        {
+            // Try to find existing UNINVOICED parent row for grouped hours
+            // Once a parent row is invoiced, we create a new parent for subsequent hours
+            var parentRow = existingOrderOverviews.FirstOrDefault(x => x.Order_Id == orderId && x.IsGroupedHoursParent == true && (x.Invoice_Id == null || x.Invoice_Id == 0));
+
+            if (parentRow != null) return parentRow;
+
+            // Generate random color for this package group
+            string packageColor = GenerateRandomPackageColor();
+
+            // Create new parent row
+            parentRow = new OrderOverview
+            {
+                Order_Id = orderId,
+                Entry_Type = Constants.ORDER_OVERVIEW_ENTRY_TYPE_HOUR,
+                Entry_Id = 0, // Parent row has no specific entry
+                Is_Parent_Row = true,
+                IsGroupedHoursParent = true, // Mark as grouped hours parent
+                Is_Hour_Or_UsedProduct = true,
+                Description = commonSetting.Hours_Default_Description ?? "Grouped Hours",
+                Number = string.Empty,
+                Color = packageColor, // Set package color
+                
+                // Set default pricing
+                Base_Price = commonSetting.Hours_Default_Salesprice ?? 0,
+                Net_Price = 0,
+                
+                // Initialize quantities
+                Qty = 0,
+                Entered_Qty = 0,
+                To_Invoice = 0,
+                
+                // Set unit
+                Unit_Id = hourUnitId,
+                
+                // Set product group
+                ProductGroupId = defaultGroupId,
+                
+                // Initialize financial fields
+                Discount = order.Hours_Discount ?? 0,
+                Earning_Percentage = order.Hours_Earning_Percentage ?? 0,
+                Vat = 25, // Default VAT, will be updated based on sale account
+                Cost = 0,
+                Sum_Ex_Vat = 0,
+                Price = 0,
+                DB = 0,
+                DG = 0,
+                
+                // Set order index to appear at top
+                Order_Index = 1,
+                
+                // Set timestamps
+                Created_On = DateTime.Now,
+                Created_By = null,
+                Modified_On = DateTime.Now,
+                Modified_By = null,
+                
+                // Exclude from invoice initially (will be included when children are added)
+                Is_Excluded = false
+            };
+
+            // Apply exchange rate if needed
+            if (exchangeRate != 1 && exchangeRate != 0)
+            {
+                decimal salePrice = parentRow.Base_Price ?? 0;
+                salePrice /= exchangeRate;
+                salePrice = Math.Round(salePrice, 2, MidpointRounding.AwayFromZero);
+                parentRow.Base_Price = salePrice;
+            }
+
+            parentRow = await _orderOverviewRepository.Add(parentRow);
+            existingOrderOverviews.Add(parentRow);
+            return parentRow;
+        }
+
+        /// <summary>
+        /// Updates the parent row with aggregated values from all child hour entries
+        /// </summary>
+        private async Task updateGroupedHoursParentRow(OrderOverview parentRow, List<OrderOverview> childRows)
+        {
+            if (parentRow == null || childRows == null || !childRows.Any())
+                return;
+
+            // Aggregate quantities
+            parentRow.Qty = childRows.Sum(x => x.Qty ?? 0);
+            parentRow.Entered_Qty = childRows.Sum(x => x.Entered_Qty ?? 0);
+            parentRow.To_Invoice = childRows.Sum(x => x.To_Invoice ?? 0);
+            parentRow.OriginalQty = childRows.Sum(x => x.OriginalQty ?? 0);
+            // Aggregate costs
+            parentRow.Net_Price = 0;
+
+            // Recalculate financial summary
+            parentRow = DoAllSummingForOrderOverview(parentRow);
+            // Update modified timestamp
+            parentRow.Modified_On = DateTime.Now;
+            await _orderOverviewRepository.Update(parentRow);
+        }
+
+        /// <summary>
+        /// Links a child hour entry to the parent grouped hours row and applies the same color
+        /// </summary>
+        private void linkHourEntryToParentRow(OrderOverview childRow, OrderOverview parentRow)
+        {
+            if (childRow == null || parentRow == null)
+                return;
+
+            childRow.Parent_Row = parentRow.Id;
+            childRow.Color = parentRow.Color; // Apply same color as parent package
+        }
+
+        #endregion
 
         public async Task SyncDeviationEntries(List<OrderOverview> items)
         {
