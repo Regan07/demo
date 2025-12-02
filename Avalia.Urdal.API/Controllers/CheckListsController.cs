@@ -68,7 +68,6 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IChecklistServices _checklistServices;
         private readonly ISyncForIntegrations _syncForIntegrationService;
 
-        private readonly IPdfMergerServices _pdfMergerServices;
 
         public CheckListsController(IDBRepository<CheckList> dBRepository,
 
@@ -93,7 +92,6 @@ namespace Avalia.Urdal.API.Controllers
             IPdfWatermarkServices pdfWatermarkService,
             IPdfMergerServices pdfMergerServices,
             IModuleFolderServices moduleFolderServices,
-            IPdfMergerServices pdfMergerServices,
             IChecklistServices checklistServices,
             IInspectionServices inspectionServices,
             ISyncForIntegrations syncForIntegrationService)
