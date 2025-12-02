@@ -38,8 +38,9 @@ namespace Avalia.Urdal.API.Services
         private readonly IShopifyProductServices _shopifyProductServices;
         private readonly IDigiQuipServices _digiQuipServices;
         private readonly IHubspotServices _hubspotServices;
-        private readonly IShopifyStockHangfireServices _shopifyStockServices;
+        private readonly IReginnServices _reginnServices;
         private readonly IAvaliaTransparencyServices _avaliaTransparencyServices;
+        private readonly IShopifyStockHangfireServices _shopifyStockServices;
 
         private readonly IDBRepository<SystemConfiguration> _systemConfigRepository;
         private readonly IDBRepository<EnabledIntegration> _enabledIntegrationsRepository;
@@ -87,6 +88,7 @@ namespace Avalia.Urdal.API.Services
 
             IDigiQuipServices digiQuipServices,
             IHubspotServices hubspotServices,
+            IReginnServices reginnServices,
             IAuthServices authServices,
 
             IDBRepository<SystemConfiguration> systemConfigRepository,
@@ -134,6 +136,7 @@ namespace Avalia.Urdal.API.Services
             _shopifyProductServices = shopifyProductServices;
             _digiQuipServices = digiQuipServices;
             _hubspotServices = hubspotServices;
+            _reginnServices = reginnServices;
             _avaliaTransparencyServices = avaliaTransparencyServices;
 
             _systemConfigRepository = systemConfigRepository;
@@ -3020,6 +3023,16 @@ namespace Avalia.Urdal.API.Services
             if (enabledIntegrations.Contains(Integrations.DIGIQUIP))
             {
                 await _digiQuipServices.CreateActionAndActionDocument(tenantDomain, inspectionHistoryId, inspection, filePath);
+            }
+        }
+
+        public async Task SyncInspectionToReginn(int inspectionHistoryId, Inspection inspection, string filePath, string tenantDomain)
+        {
+            var enabledIntegrations = await GetEnabledIntegrations();
+
+            if (enabledIntegrations.Contains(Integrations.REGINN))
+            {
+                await _reginnServices.CreateInspectionAndReport(tenantDomain, inspectionHistoryId, inspection, filePath);
             }
         }
 

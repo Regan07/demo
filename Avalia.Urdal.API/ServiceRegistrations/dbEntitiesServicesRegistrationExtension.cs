@@ -1181,6 +1181,13 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IDBRepository<OrderEmployeeBudget>, DBRepository<OrderEmployeeBudget>>();
             services.AddScoped<IPDOData<OrderEmployeeBudget>, PDOData<OrderEmployeeBudget>>();
             services.AddScoped<IDBRepository<InspectionDigiQuip>, DBRepository<InspectionDigiQuip>>();
+            services.AddScoped<IPDOData<InspectionDigiQuip>, PDOData<InspectionDigiQuip>>();
+
+            services.AddScoped<IDBRepository<InspectionReginn>, DBRepository<InspectionReginn>>();
+            services.AddScoped<IPDOData<InspectionReginn>, PDOData<InspectionReginn>>();
+
+            services.AddScoped<IDBRepository<ReginnConfiguration>, DBRepository<ReginnConfiguration>>();
+            services.AddScoped<IPDOData<ReginnConfiguration>, PDOData<ReginnConfiguration>>();
 
             services.AddScoped<IDBRepository<CommercialInvoice>, DBRepository<CommercialInvoice>>();
             services.AddScoped<IPDOData<CommercialInvoice>, PDOData<CommercialInvoice>>();
