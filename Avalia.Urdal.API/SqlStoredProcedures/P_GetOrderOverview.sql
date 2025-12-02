@@ -135,6 +135,7 @@ BEGIN
 	OrderOverview.DepartmentIdForPO,
 	OrderOverview.CalculatedDistance,
 	OrderOverview.IsInformation,
+	OrderOverview.IsWorkshopMaterial,
 	OrderOverview.IsGroupedHoursParent,
     Invoice.Number AS Invoiced,
     Invoice.Invoice_Date AS InvoiceDate,
