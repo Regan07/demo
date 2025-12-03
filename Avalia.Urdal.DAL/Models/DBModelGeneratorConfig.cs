@@ -6771,6 +6771,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? SetProjectStatus { get; set; }
         public virtual int? ProjectStatusId { get; set; }
         public virtual bool? SetWhenPartiallyPicked { get; set; }
+        public virtual bool? IsCancelled { get; set; }
     }
 
     /// <summary>

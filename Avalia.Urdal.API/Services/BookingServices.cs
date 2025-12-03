@@ -657,7 +657,7 @@ namespace Avalia.Urdal.API.Services
 
             var allUsers = await userRepository.GetAll();
             var allOrderStatus = await orderStatusListRepository.GetAll();
-            List<int> closedOrderStatus = allOrderStatus.Where(x => x.IsClosed == true).Select(x => x.Id).ToList();
+            List<int> closedOrderStatus = allOrderStatus.Where(x => x.IsClosed == true || x.IsCancelled == true).Select(x => x.Id).ToList();
 
             var allAppointmentStatus = await calendarMeetingRepository.GetAll();
             List<int> closedAppointmentStatus = allAppointmentStatus.Where(x => x.IsClosed == true).Select(x => x.Id).ToList();
