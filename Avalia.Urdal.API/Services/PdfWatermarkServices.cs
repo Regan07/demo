@@ -64,7 +64,7 @@ namespace Avalia.Urdal.API.Services
 
         private void AddWatermarkToPage(PdfPage page, string watermarkText, XFont font, XBrush brush, WatermarkOptions options)
         {
-            // Get XGraphics object for drawing on the page (Append draws on top with opacity)
+            // Get XGraphics object for drawing on the page (Prepend draws behind existing content)
             using (XGraphics gfx = XGraphics.FromPdfPage(page, XGraphicsPdfPageOptions.Append))
             {
                 // Save the graphics state
@@ -78,6 +78,9 @@ namespace Avalia.Urdal.API.Services
                 // set default values
                 options.FontSize = fontSize;
                 options.FontFamily = "Arial";
+
+                // Recreate font with updated size
+                font = CreateFont(options);
 
                 // Calculate the position for the watermark
                 var (x, y) = CalculatePosition(page, watermarkText, font, options);
@@ -93,11 +96,16 @@ namespace Avalia.Urdal.API.Services
                 format.Alignment = XStringAlignment.Center;
                 format.LineAlignment = XLineAlignment.Center;
 
+                // Create a semi-transparent brush using alpha channel
+                // This is the most reliable way to achieve opacity in PdfSharp
+                XColor transparentColor = ParseHexColor(options.Color, options.Opacity);
+                XBrush transparentBrush = new XSolidBrush(transparentColor);
+
                 // Draw the watermark text (centered at origin after translation)
                 gfx.DrawString(
                     watermarkText,
                     font,
-                    brush,
+                    transparentBrush,
                     0, // X position (centered due to format)
                     0, // Y position (centered due to format)
                     format
@@ -105,27 +113,6 @@ namespace Avalia.Urdal.API.Services
 
                 // Restore the graphics state
                 gfx.Restore(state);
-            }
-        }
-
-        public (double Width, double Height) GetPageSize(string size)
-        {
-            switch (size?.ToUpper())
-            {
-                case "A3":
-                    return (842, 1191);       // Portrait
-
-                case "A3-L":
-                case "A3-LANDSCAPE":
-                    return (1191, 842);       // Landscape
-
-                case "A4-L":
-                case "A4-LANDSCAPE":
-                    return (842, 595);        // Landscape
-
-                case "A4":
-                default:
-                    return (595, 842);        // Portrait (default)
             }
         }
 
