@@ -1370,7 +1370,7 @@ namespace Avalia.Urdal.API.Controllers
                     case "repaired_approved":
                     case "repaired_approved_with_remarks":
                         {
-                            return "#CCFFCC"; // #00FF00 @20% on white
+                            return "#00FF00"; //  @20% on white
                         }
                     case "overdue":
                         {

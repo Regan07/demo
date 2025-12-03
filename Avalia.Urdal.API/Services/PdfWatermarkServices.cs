@@ -64,8 +64,8 @@ namespace Avalia.Urdal.API.Services
 
         private void AddWatermarkToPage(PdfPage page, string watermarkText, XFont font, XBrush brush, WatermarkOptions options)
         {
-            // Get XGraphics object for drawing on the page (Prepend draws behind content)
-            using (XGraphics gfx = XGraphics.FromPdfPage(page, XGraphicsPdfPageOptions.Prepend))
+            // Get XGraphics object for drawing on the page (Append draws on top with opacity)
+            using (XGraphics gfx = XGraphics.FromPdfPage(page, XGraphicsPdfPageOptions.Append))
             {
                 // Save the graphics state
                 XGraphicsState state = gfx.Save();
@@ -206,7 +206,7 @@ namespace Avalia.Urdal.API.Services
 
         private XColor ParseHexColor(string hex, double opacity)
         {
-            byte alpha = (byte)(1 * 255);
+            byte alpha = (byte)(opacity * 255);
             hex = hex.Replace("#", "").Trim();
 
             if (hex.Length == 6)
