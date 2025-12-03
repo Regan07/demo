@@ -33,14 +33,10 @@ namespace Avalia.Urdal.API.Services
                 // Open the existing PDF document
                 PdfDocument document = PdfReader.Open(sourcePdfPath, PdfDocumentOpenMode.Modify);
 
-                // Create font and brush for watermark
-                XFont font = CreateFont(options);
-                XBrush brush = CreateBrush(options.Color, options);
-
                 // Add watermark to each page
                 foreach (PdfPage page in document.Pages)
                 {
-                    AddWatermarkToPage(page, watermarkText, font, brush, options);
+                    AddWatermarkToPage(page, watermarkText, options);
                 }
 
                 // Ensure output directory exists
@@ -62,7 +58,7 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        private void AddWatermarkToPage(PdfPage page, string watermarkText, XFont font, XBrush brush, WatermarkOptions options)
+        private void AddWatermarkToPage(PdfPage page, string watermarkText, WatermarkOptions options)
         {
             // Get XGraphics object for drawing on the page (Prepend draws behind existing content)
             using (XGraphics gfx = XGraphics.FromPdfPage(page, XGraphicsPdfPageOptions.Append))
@@ -80,7 +76,7 @@ namespace Avalia.Urdal.API.Services
                 options.FontFamily = "Arial";
 
                 // Recreate font with updated size
-                font = CreateFont(options);
+                XFont font = CreateFont(options);
 
                 // Calculate the position for the watermark
                 var (x, y) = CalculatePosition(page, watermarkText, font, options);
