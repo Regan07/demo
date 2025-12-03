@@ -138,8 +138,6 @@ BEGIN
 					OR OrderPaginationView.ProjectNumber LIKE ''%''+@search+''%''
 					OR OrderPaginationView.ProjectName LIKE ''%''+@search+''%''
 					OR OrderPaginationView.ProjectAddress_Info LIKE ''%''+@search+''%''
-					OR (OrderPaginationView.OrderId IN (Select OrderEquipment.Order_Id from OrderEquipment WHERE OrderEquipment.Equipment_Id IN
-								(Select Equipment.Id from Equipment WHERE Equipment.Number LIKE ''%''+@search+''%'' OR Equipment.Serial_Number LIKE ''%''+@search+''%'' OR Equipment.Barcode LIKE ''%''+@search+''%'')))	
 				)
 	'
 
@@ -198,11 +196,14 @@ BEGIN
 			OrderPaginationView.Participant,
 			OrderPaginationView.Status_Color,
 			-- Calculate user-specific fields at runtime using @user_id parameter
+
 			IIF((@user_id = OrderPaginationView.Responsible_Id)
 						OR (@user_id = OrderPaginationView.ProjectLead_Id)
 						OR (@user_id = CurrentUserParticipantStatus.UserId), 1, 0) As IsUserIncluded,
-			IIF((@user_id = OrderPaginationView.Responsible_Id AND ResponsibleStatus.UserState = 2)
-						OR (@user_id = CurrentUserParticipantStatus.UserId AND CurrentUserParticipantStatus.UserState = 2), 1, 0) As IsMyOrder,
+
+			IIF((@user_id = OrderPaginationView.Responsible_Id
+						OR @user_id = CurrentUserParticipantStatus.UserId), 1, 0) As IsMyOrder,
+
 			IIF(OrderPaginationView.Status = 1, 1, 0) AS Is_UnAssigned, -- 1 To_be_Assigned 
 			Booking.Id As BookingId,
 			LastCustomerBooking.Id As CustomerBookingId,
