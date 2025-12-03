@@ -326,11 +326,14 @@ BEGIN
 			OrderPaginationView.ProjectNumber,
 			OrderPaginationView.ProjectName,
 			-- Calculate user-specific flags at runtime
+
 			IIF((@user_id = OrderPaginationView.Responsible_Id)
 						OR (@user_id = OrderPaginationView.ProjectLead_Id)
 						OR (@user_id = CurrentUserParticipantStatus.UserId), 1, 0) As IsUserIncluded,
-			IIF((@user_id = OrderPaginationView.Responsible_Id AND ResponsibleStatus.UserState = 2)
-						OR (@user_id = CurrentUserParticipantStatus.UserId AND CurrentUserParticipantStatus.UserState = 2), 1, 0) As IsMyOrder,
+
+			IIF((@user_id = OrderPaginationView.Responsible_Id
+						OR @user_id = CurrentUserParticipantStatus.UserId), 1, 0) As IsMyOrder,
+
 			OrderPaginationView.Is_UnAssigned,
 			OrderPaginationView.StatusFilter,
 			OrderPaginationView.BookingId,
@@ -423,9 +426,6 @@ BEGIN
 					OR OrderPaginationView.ProjectName LIKE ''%''+@search+''%''
 					OR OrderPaginationView.ProjectAddress_Info LIKE ''%''+@search+''%''
 					OR OrderPaginationView.DuettOrderNumber LIKE ''%''+@search+''%''
-
-					OR (OrderPaginationView.OrderId IN (Select OrderEquipment.Order_Id from OrderEquipment WHERE OrderEquipment.Equipment_Id IN
-								(Select Equipment.Id from Equipment WHERE Equipment.Number LIKE ''%''+@search+''%'' OR Equipment.Serial_Number LIKE ''%''+@search+''%'' OR Equipment.Barcode LIKE ''%''+@search+''%'')))
 				)
 			
 			) AS OrderRecords --just adding some content here
