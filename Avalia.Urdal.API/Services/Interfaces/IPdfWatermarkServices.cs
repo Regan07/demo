@@ -11,9 +11,10 @@ namespace Avalia.Urdal.API.Services.Interfaces
     public class WatermarkOptions
     {
         public double FontSize { get; set; } = 60;
+        public string PageSize { get; set; } = "A4";
         public string FontFamily { get; set; } = "Arial";
-        public double Opacity { get; set; } = 0.3;
-        public double RotationAngle { get; set; } = 45;
+        public double Opacity { get; set; } = 0.2;
+        public double RotationAngle { get; set; } = -45;
         public string Color { get; set; } = "";
         public WatermarkPosition Position { get; set; } = WatermarkPosition.Center;
         public bool Bold { get; set; } = true;
