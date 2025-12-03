@@ -4,6 +4,7 @@ using PdfSharp.Pdf;
 using PdfSharp.Pdf.IO;
 using System;
 using System.IO;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -63,11 +64,19 @@ namespace Avalia.Urdal.API.Services
 
         private void AddWatermarkToPage(PdfPage page, string watermarkText, XFont font, XBrush brush, WatermarkOptions options)
         {
-            // Get XGraphics object for drawing on the page (Append draws on top of content)
-            using (XGraphics gfx = XGraphics.FromPdfPage(page, XGraphicsPdfPageOptions.Append))
+            // Get XGraphics object for drawing on the page (Prepend draws behind content)
+            using (XGraphics gfx = XGraphics.FromPdfPage(page, XGraphicsPdfPageOptions.Prepend))
             {
                 // Save the graphics state
                 XGraphicsState state = gfx.Save();
+
+                var (pageWidth, pageHeight) = GetPageSize(options.PageSize); // "A4", "A3", "A4-L", etc.
+
+                int fontSize = GetDynamicFontSizeForWatermark(watermarkText, pageWidth, pageHeight);
+
+                // set default values
+                options.FontSize = fontSize;
+                options.FontFamily = "Arial";
 
                 // Calculate the position for the watermark
                 var (x, y) = CalculatePosition(page, watermarkText, font, options);
@@ -96,6 +105,51 @@ namespace Avalia.Urdal.API.Services
                 // Restore the graphics state
                 gfx.Restore(state);
             }
+        }
+
+        public (double Width, double Height) GetPageSize(string size)
+        {
+            switch (size?.ToUpper())
+            {
+                case "A3":
+                    return (842, 1191);       // Portrait
+
+                case "A3-L":
+                case "A3-LANDSCAPE":
+                    return (1191, 842);       // Landscape
+
+                case "A4-L":
+                case "A4-LANDSCAPE":
+                    return (842, 595);        // Landscape
+
+                case "A4":
+                default:
+                    return (595, 842);        // Portrait (default)
+            }
+        }
+
+        private int GetDynamicFontSizeForWatermark(string text, double pageWidth, double pageHeight)
+        {
+            if (string.IsNullOrEmpty(text)) 
+            {
+                return 40;
+            }
+
+            // Diagonal of the page — watermark spans it
+            double diagonal = Math.Sqrt(pageWidth * pageWidth + pageHeight * pageHeight);
+
+            // Watermark should use about 70% of the diagonal
+            double targetLength = diagonal * 0.70;
+
+            // Average width of Arial Bold per character compared to font size
+            double factor = 0.55;
+
+            double estimatedFont = targetLength / (text.Length * factor);
+
+            int minFont = 30;
+            int maxFont = 120;
+
+            return (int)Math.Clamp(estimatedFont, minFont, maxFont);
         }
 
         private (double x, double y) CalculatePosition(PdfPage page, string watermarkText, XFont font, WatermarkOptions options)
@@ -152,7 +206,7 @@ namespace Avalia.Urdal.API.Services
 
         private XColor ParseHexColor(string hex, double opacity)
         {
-            byte alpha = (byte)(opacity * 255);
+            byte alpha = (byte)(1 * 255);
             hex = hex.Replace("#", "").Trim();
 
             if (hex.Length == 6)
