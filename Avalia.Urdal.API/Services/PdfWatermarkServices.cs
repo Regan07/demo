@@ -206,7 +206,7 @@ namespace Avalia.Urdal.API.Services
 
         private XColor ParseHexColor(string hex, double opacity)
         {
-            byte alpha = (byte)(opacity * 255);
+            byte alpha = (byte)(1 * 255);
             hex = hex.Replace("#", "").Trim();
 
             if (hex.Length == 6)
