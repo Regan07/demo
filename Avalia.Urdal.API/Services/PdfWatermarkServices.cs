@@ -33,14 +33,10 @@ namespace Avalia.Urdal.API.Services
                 // Open the existing PDF document
                 PdfDocument document = PdfReader.Open(sourcePdfPath, PdfDocumentOpenMode.Modify);
 
-                // Create font and brush for watermark
-                XFont font = CreateFont(options);
-                XBrush brush = CreateBrush(options.Color, options);
-
                 // Add watermark to each page
                 foreach (PdfPage page in document.Pages)
                 {
-                    AddWatermarkToPage(page, watermarkText, font, brush, options);
+                    AddWatermarkToPage(page, watermarkText, options);
                 }
 
                 // Ensure output directory exists
@@ -62,7 +58,7 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        private void AddWatermarkToPage(PdfPage page, string watermarkText, XFont font, XBrush brush, WatermarkOptions options)
+        private void AddWatermarkToPage(PdfPage page, string watermarkText, WatermarkOptions options)
         {
             // Get XGraphics object for drawing on the page (Prepend draws behind existing content)
             using (XGraphics gfx = XGraphics.FromPdfPage(page, XGraphicsPdfPageOptions.Append))
@@ -80,10 +76,11 @@ namespace Avalia.Urdal.API.Services
                 options.FontFamily = "Arial";
 
                 // Recreate font with updated size
-                font = CreateFont(options);
+                var fontWeight = options.Bold == true ? XFontStyle.Bold : XFontStyle.Regular;
+                XFont font = new XFont(options.FontFamily, options.FontSize, fontWeight);
 
                 // Calculate the position for the watermark
-                var (x, y) = CalculatePosition(page, watermarkText, font, options);
+                var (x, y) = CalculatePosition(page, options);
 
                 // Translate to the center for rotation
                 gfx.TranslateTransform(x, y);
@@ -140,7 +137,7 @@ namespace Avalia.Urdal.API.Services
             return (int)Math.Clamp(estimatedFont, minFont, maxFont);
         }
 
-        private (double x, double y) CalculatePosition(PdfPage page, string watermarkText, XFont font, WatermarkOptions options)
+        private (double x, double y) CalculatePosition(PdfPage page, WatermarkOptions options)
         {
             double pageWidth = page.Width;
             double pageHeight = page.Height;
@@ -184,14 +181,6 @@ namespace Avalia.Urdal.API.Services
             return (x, y);
         }
 
-        private XFont CreateFont(WatermarkOptions options)
-        {
-
-            var fontWeight = options.Bold == true ? XFontStyle.Bold : XFontStyle.Regular;
-
-            return new XFont(options.FontFamily, options.FontSize, fontWeight);
-        }
-
         private XColor ParseHexColor(string hex, double opacity)
         {
             byte alpha = (byte)(opacity * 255);
@@ -217,12 +206,5 @@ namespace Avalia.Urdal.API.Services
 
             throw null;
         }
-
-        private XBrush CreateBrush(string hex, WatermarkOptions options)
-        {
-            XColor transparentColor = ParseHexColor(hex, options.Opacity);
-
-            return new XSolidBrush(transparentColor);
-        }
     }
-    }
+}
