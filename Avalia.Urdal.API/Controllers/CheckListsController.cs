@@ -1359,11 +1359,11 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     case "not_controlled":
                         {
-                            return "#E5E5E5"; // #CCCCCC @20% opacity blended on white
+                            return "#CCCCCC"; // #CCCCCC @20% opacity blended on white
                         }
                     case "not_approved":
                         {
-                            return "#FFCCCC"; // #FF0000 @20% on white
+                            return "#FF0000"; // #FF0000 @20% on white
                         }
                     case "approved":
                     case "approved_with_remarks":
@@ -1374,7 +1374,7 @@ namespace Avalia.Urdal.API.Controllers
                         }
                     case "overdue":
                         {
-                            return "#FFDAC6"; // #FF4500 @20% on white
+                            return "#FF4500"; // #FF4500 @20% on white
                         }
                 }
             }
