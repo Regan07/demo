@@ -64,8 +64,8 @@ namespace Avalia.Urdal.API.Services
 
         private void AddWatermarkToPage(PdfPage page, string watermarkText, XFont font, XBrush brush, WatermarkOptions options)
         {
-            // Get XGraphics object for drawing on the page (Append draws on top of content)
-            using (XGraphics gfx = XGraphics.FromPdfPage(page, XGraphicsPdfPageOptions.Append))
+            // Get XGraphics object for drawing on the page (Prepend draws behind content)
+            using (XGraphics gfx = XGraphics.FromPdfPage(page, XGraphicsPdfPageOptions.Prepend))
             {
                 // Save the graphics state
                 XGraphicsState state = gfx.Save();
