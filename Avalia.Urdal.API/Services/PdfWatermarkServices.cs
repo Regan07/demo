@@ -70,7 +70,7 @@ namespace Avalia.Urdal.API.Services
                 // Save the graphics state
                 XGraphicsState state = gfx.Save();
 
-                 double pageWidth = page.Width;
+                double pageWidth = page.Width;
                 double pageHeight = page.Height;
 
                 int fontSize = GetDynamicFontSizeForWatermark(watermarkText, pageWidth, pageHeight);
@@ -105,27 +105,6 @@ namespace Avalia.Urdal.API.Services
 
                 // Restore the graphics state
                 gfx.Restore(state);
-            }
-        }
-
-        public (double Width, double Height) GetPageSize(string size)
-        {
-            switch (size?.ToUpper())
-            {
-                case "A3":
-                    return (842, 1191);       // Portrait
-
-                case "A3-L":
-                case "A3-LANDSCAPE":
-                    return (1191, 842);       // Landscape
-
-                case "A4-L":
-                case "A4-LANDSCAPE":
-                    return (842, 595);        // Landscape
-
-                case "A4":
-                default:
-                    return (595, 842);        // Portrait (default)
             }
         }
 
