@@ -1353,49 +1353,32 @@ namespace Avalia.Urdal.API.Controllers
 
         private string getInspectionStatusColorById(string status)
         {
-            var statusColor = "";
             if (!string.IsNullOrEmpty(status))
             {
                 switch (status)
                 {
                     case "not_controlled":
                         {
-                            statusColor = "#CCCCCC";
-                            break;
+                            return "#E5E5E5"; // #CCCCCC @20% opacity blended on white
                         }
                     case "not_approved":
                         {
-                            statusColor = "#FF0000";
-                            break;
+                            return "#FFCCCC"; // #FF0000 @20% on white
                         }
                     case "approved":
-                        {
-                            statusColor = "#00FF00";
-                            break;
-                        }
                     case "approved_with_remarks":
-                        {
-                            statusColor = "#00FF00";
-                            break;
-                        }
                     case "repaired_approved":
-                        {
-                            statusColor = "#00FF00";
-                            break;
-                        }
                     case "repaired_approved_with_remarks":
                         {
-                            statusColor = "#00FF00";
-                            break;
+                            return "#CCFFCC"; // #00FF00 @20% on white
                         }
                     case "overdue":
                         {
-                            statusColor = "#FF4500";
-                            break;
+                            return "#FFDAC6"; // #FF4500 @20% on white
                         }
                 }
             }
-            return statusColor;
+            return "";
         }
 
         private int getDynamicFontSize(string text)
