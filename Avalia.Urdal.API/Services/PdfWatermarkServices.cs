@@ -70,7 +70,8 @@ namespace Avalia.Urdal.API.Services
                 // Save the graphics state
                 XGraphicsState state = gfx.Save();
 
-                var (pageWidth, pageHeight) = GetPageSize(options.PageSize); // "A4", "A3", "A4-L", etc.
+                 double pageWidth = page.Width;
+                double pageHeight = page.Height;
 
                 int fontSize = GetDynamicFontSizeForWatermark(watermarkText, pageWidth, pageHeight);
 
