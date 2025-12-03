@@ -38,6 +38,7 @@ namespace Avalia.Urdal.BLL.Models
         public UserMobileAppMenusResponse MobileAppMenus { get; set; }
         public ChecklistApiSetting ChecklistApiConfig { get; set; }
         public Dictionary<string, string> SystemConfiguration_V2 { get; set; }
+        public bool? EnabledQuarterlyInvoicing { get; set; }
     }
 
     public class AuthUserInfoRequestModel

@@ -220,10 +220,14 @@ namespace Avalia.Urdal.API.Helpers
             if (rentalPeriodType == Constants.RENTAL_PRICE_PERIOD_MONTH)
             {
                 avgDaysInPeriod = 21;
-            }
-            else if (rentalPeriodType == Constants.RENTAL_PRICE_PERIOD_WEEK)
+
+            } else if (rentalPeriodType == Constants.RENTAL_PRICE_PERIOD_WEEK)
             {
                 avgDaysInPeriod = 5;
+
+            } else if (rentalPeriodType == Constants.RENTAL_PRICE_PERIOD_QUARTER)
+            {
+                avgDaysInPeriod = 63; // 21 working days per month * 3 months
             }
 
             decimal result = 0;
@@ -237,7 +241,9 @@ namespace Avalia.Urdal.API.Helpers
             {
                 var periodStart = dateStart;
 
-                var nextPeriodDateStart = rentalPeriodType == Constants.RENTAL_PRICE_PERIOD_MONTH ? dateStart.AddMonths(1) : dateStart.AddDays(7);
+                var nextPeriodDateStart = rentalPeriodType == Constants.RENTAL_PRICE_PERIOD_MONTH ? dateStart.AddMonths(1) : 
+                                         rentalPeriodType == Constants.RENTAL_PRICE_PERIOD_QUARTER ? dateStart.AddMonths(3) : 
+                                         dateStart.AddDays(7);
 
                 var periodEnd = nextPeriodDateStart.AddDays(-1);
 
@@ -270,6 +276,13 @@ namespace Avalia.Urdal.API.Helpers
 
                     decimal workingDaysCountBetweenPeriod = workingDaysBetweenPeriod.Count();
 
+                    // For MONTH and QUARTER: cap working days at avgDaysInPeriod to avoid exceeding 1.0 for periods with more working days
+                    if ((rentalPeriodType == Constants.RENTAL_PRICE_PERIOD_MONTH || rentalPeriodType == Constants.RENTAL_PRICE_PERIOD_QUARTER) 
+                        && workingDaysCountBetweenPeriod > avgDaysInPeriod)
+                    {
+                        workingDaysCountBetweenPeriod = avgDaysInPeriod;
+                    }
+
                     result = result + (workingDaysCountBetweenPeriod / avgDaysInPeriod);
 
                 } 
@@ -297,7 +310,14 @@ namespace Avalia.Urdal.API.Helpers
                         
                         var activeDates = datesBetweenPeriod.Except(pausedDatesInPeriod).ToList();
                         var activeWorkingDays = activeDates.Where(d => d.DayOfWeek != DayOfWeek.Saturday && d.DayOfWeek != DayOfWeek.Sunday).Count();
-                        
+
+                        // For MONTH and QUARTER: cap working days at avgDaysInPeriod to avoid exceeding 1.0 for periods with more working days
+                        if ((rentalPeriodType == Constants.RENTAL_PRICE_PERIOD_MONTH || rentalPeriodType == Constants.RENTAL_PRICE_PERIOD_QUARTER) 
+                            && activeWorkingDays > avgDaysInPeriod)
+                        {
+                            activeWorkingDays = avgDaysInPeriod;
+                        }
+
                         periodMultiplier = (decimal)activeWorkingDays / avgDaysInPeriod;
                     }
                     
@@ -310,9 +330,9 @@ namespace Avalia.Urdal.API.Helpers
 
             result = Math.Round(result, 2, MidpointRounding.AwayFromZero);
 
-            return result;
+           return result;
         }
-
+        
         public static T Clone<T>(this T source)
         {
             var serialized = JsonConvert.SerializeObject(source);

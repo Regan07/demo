@@ -492,6 +492,59 @@ namespace Avalia.Urdal.API.Controllers
                                 actualStartDate = currentStartDate;
                                 actualEndDate = currentEndDate;
                             }
+                            else if(item.PricePeriod == Constants.RENTAL_PRICE_PERIOD_QUARTER)
+                            {
+                                decimal totalQuarters = CommonHelper.GetQtyForRental(currentStartDate, currentEndDate, Constants.RENTAL_PRICE_PERIOD_QUARTER, pausePeriods);
+                                if (totalQuarters == 0)
+                                {
+                                    totalQuarters = 1;
+                                }
+                                decimal currentProductTotalQuarters = totalQuarters;
+
+                                if (item.FromDate != null || item.UntilDate != null)
+                                {
+                                    if (item.FromDate != null && item.FromDate.Value.Date >= currentStartDate)
+                                    {
+                                        currentStartDate = item.FromDate.Value.Date;
+                                    }
+                                    if (item.UntilDate != null && item.UntilDate.Value.Date <= currentEndDate)
+                                    {
+                                        currentEndDate = item.UntilDate.Value.Date;
+                                    }
+
+                                    // Calculate pause periods within the product's date range
+                                    var productPausePeriods = new List<(DateTime pauseStart, DateTime pauseEnd)>();
+                                    foreach (var pausePeriod in pausePeriods)
+                                    {
+                                        var productEffectivePauseStart = pausePeriod.pauseStart > currentStartDate ? pausePeriod.pauseStart : currentStartDate;
+                                        var productEffectivePauseEnd = pausePeriod.pauseEnd < currentEndDate ? pausePeriod.pauseEnd : currentEndDate;
+
+                                        if (productEffectivePauseStart <= productEffectivePauseEnd && pausePeriod.pauseStart <= currentEndDate && pausePeriod.pauseEnd >= currentStartDate)
+                                        {
+                                            productPausePeriods.Add((productEffectivePauseStart, productEffectivePauseEnd));
+                                        }
+                                    }
+
+                                    currentProductTotalQuarters = CommonHelper.GetQtyForRental(currentStartDate, currentEndDate, Constants.RENTAL_PRICE_PERIOD_QUARTER, productPausePeriods);
+                                    if (currentProductTotalQuarters == 0)
+                                    {
+                                        currentProductTotalQuarters = 1;
+                                    }
+                                }
+
+                                decimal actualQty = item.Qty ?? 0;
+                                decimal price = item.PriceExVat ?? 0;
+                                price = price * actualQty;
+
+                                orderProduct.Cost = price;
+                                orderProduct.Price = price;
+
+                                //then set values from days qty
+                                orderProduct.Qty = currentProductTotalQuarters;
+
+                                actualStartDate = currentStartDate;
+                                actualEndDate = currentEndDate;
+                            }
 
                             if (!string.IsNullOrEmpty(equipmentInfo))
                             {

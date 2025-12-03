@@ -21,9 +21,13 @@ namespace Avalia.Urdal.API.Controllers
     public class RentalSettingsController : ControllerBase
     {
         private readonly IDBRepository<RentalSetting> _commonManipulations;
-        public RentalSettingsController(IDBRepository<RentalSetting> commonManipulations)
+        private readonly IDBRepository<PricePeriodForRental> _pricePeriodRepository;
+        public RentalSettingsController(
+            IDBRepository<RentalSetting> commonManipulations,
+            IDBRepository<PricePeriodForRental> pricePeriodRepository)
         {
             _commonManipulations = commonManipulations;
+            _pricePeriodRepository = pricePeriodRepository;
         }
 
         [HttpGet]
@@ -61,6 +65,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<RentalSetting>> Post(RentalSetting obj)
         {
             var newObj = await _commonManipulations.Add(obj);
+            await ManageQuarterlyPeriod(newObj.EnabledQuarterlyInvoicing);
             return newObj;
         }
 
@@ -71,6 +76,7 @@ namespace Avalia.Urdal.API.Controllers
             if (obj != null)
             {
                 var newObj = await _commonManipulations.Update(obj, parameters);
+                await ManageQuarterlyPeriod(newObj.EnabledQuarterlyInvoicing);
                 return newObj;
             }
             else
@@ -106,5 +112,39 @@ namespace Avalia.Urdal.API.Controllers
                 return NotFound();
             }
         }
+
+        private async Task ManageQuarterlyPeriod(bool? enabledQuarterlyInvoicing)
+        {
+            var quarterlyPeriod = await _pricePeriodRepository.GetSingle(x => x.Value == "quarter");
+
+            if (enabledQuarterlyInvoicing == true)
+            {
+                // Enable quarterly period - create if doesn't exist, activate if exists
+                if (quarterlyPeriod == null)
+                {
+                    // Create new quarterly period
+                    var newPeriod = new PricePeriodForRental
+                    {
+                        Name = "Quarterly",
+                        Value = "quarterly",
+                        IsActive = true
+                    };
+                    await _pricePeriodRepository.Add(newPeriod);
+                }
+                else if (quarterlyPeriod.IsActive != true)
+                {
+                    quarterlyPeriod.IsActive = true;
+                    await _pricePeriodRepository.Update(quarterlyPeriod);
+                }
+            }
+            else if (enabledQuarterlyInvoicing == false && quarterlyPeriod != null)
+            {
+                // Disable quarterly period if it exists
+                quarterlyPeriod.IsActive = false;
+                await _pricePeriodRepository.Update(quarterlyPeriod);
+            }
+        }
+
+        
     }
 }

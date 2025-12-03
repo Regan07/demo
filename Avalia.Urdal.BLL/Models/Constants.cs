@@ -383,6 +383,7 @@ namespace Avalia.Urdal.BLL.Models
         public const string RENTAL_PRICE_PERIOD_DAY = "day";
         public const string RENTAL_PRICE_PERIOD_WEEK = "week";
         public const string RENTAL_PRICE_PERIOD_MONTH = "month";
+        public const string RENTAL_PRICE_PERIOD_QUARTER = "quarter";
 
         public const string RENTAL_INVOICE_TYPE_ADVANCE = "advance_invoicing";
         public const string RENTAL_INVOICE_TYPE_POST_PAYMENT = "post_payment_invoicing";
