@@ -34,7 +34,7 @@ namespace Avalia.Urdal.API.Services
 
                 // Create font and brush for watermark
                 XFont font = CreateFont(options);
-                XBrush brush = CreateBrush(options.Color);
+                XBrush brush = CreateBrush(options.Color, options);
 
                 // Add watermark to each page
                 foreach (PdfPage page in document.Pages)
@@ -150,9 +150,9 @@ namespace Avalia.Urdal.API.Services
             return new XFont(options.FontFamily, options.FontSize, fontWeight);
         }
 
-        private XColor ParseHexColor(string hex)
+        private XColor ParseHexColor(string hex, double opacity)
         {
-            byte alpha = (byte)(0.20 * 255); // = 51
+            byte alpha = (byte)(opacity * 255);
             hex = hex.Replace("#", "").Trim();
 
             if (hex.Length == 6)
@@ -176,9 +176,9 @@ namespace Avalia.Urdal.API.Services
             throw null;
         }
 
-        private XBrush CreateBrush(string hex)
+        private XBrush CreateBrush(string hex, WatermarkOptions options)
         {
-            XColor transparentColor = ParseHexColor(hex);
+            XColor transparentColor = ParseHexColor(hex, options.Opacity);
 
             return new XSolidBrush(transparentColor);
         }

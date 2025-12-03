@@ -1427,7 +1427,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 FontSize = getDynamicFontSize(waterMarkText),
                 FontFamily = "Arial",
-                Opacity = 51,
+                Opacity = 0.2,
                 RotationAngle = -45,
                 Position = WatermarkPosition.Center,
                 Bold = true,
