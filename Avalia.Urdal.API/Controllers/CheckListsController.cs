@@ -1244,7 +1244,7 @@ namespace Avalia.Urdal.API.Controllers
             return fileName;
         }
 
-        private void ConvertHtmlContentToPDF(HtmlContent htmlContent, string filesLocation)
+        private async Task ConvertHtmlContentToPDF(HtmlContent htmlContent, string filesLocation, string waterMarkText, string waterMarkColor)
         {
             try
             {
