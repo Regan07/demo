@@ -59,7 +59,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("add_to_history/{inspection_id}")]
         public async Task<ActionResult<bool>> AddDownloadLog(
             [FromServices] IInspectionServices inspectionServices,
-            [FromBody] InspectionHistoryStatusModel inspectionHistoryStatusModel
+            [FromBody] InspectionHistoryStatusModel inspectionHistoryStatusModel,
             int inspection_id, string pdf_file_name)
         {
             if (inspectionHistoryStatusModel == null)

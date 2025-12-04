@@ -2,6 +2,14 @@
 
 namespace Avalia.Urdal.DAL.ViewModels
 {
+
+    public class InspectionStatusUpdateModel
+    {
+        public Inspection Inspection { get; set; }
+
+        public int InspectionHistoryId { get; set; }
+    }
+
     public class InspectionDetailViewModel : Inspection
     {
         public string Contact_Email { get; set; }
