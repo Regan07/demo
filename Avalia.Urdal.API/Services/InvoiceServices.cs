@@ -1295,263 +1295,6 @@ namespace Avalia.Urdal.API.Services
             return result;
         }
 
-        //public List<InvoiceCompleteActionResult> SaveBulkInvoices()
-        //{
-        //    List<InvoiceCompleteActionResult> invoiceCompleteActions = new List<InvoiceCompleteActionResult>();
-        //    var allOrders = _ordersRepository.GetAll();
-        //    int userId = authServices.GetUserId();
-        //    string loggedInUserEmail = string.Empty;
-        //    var userObj = usersRepository.GetById(userId);
-        //    if (userObj != null)
-        //    {
-        //        loggedInUserEmail = userObj.Email;
-        //    }
-        //    List<Invoice> savedInvoices = new List<Invoice>();
-        //    foreach (var model in models)
-        //    {
-        //        var invoiceObj = _dBRepository.GetById(model.InvoiceId);
-        //        if (invoiceObj != null)
-        //        {
-        //            InvoiceCompleteActionResult completeActionResult = new InvoiceCompleteActionResult();
-        //            completeActionResult.InvoiceId = invoiceObj.Id;
-        //            var orderObj = invoiceObj.OrderData != null ? JsonConvert.DeserializeObject<Order>(invoiceObj.OrderData) : null;
-        //            if (orderObj != null)
-        //            {
-        //                invoiceObj.Modified_On = DateTime.Now;
-        //                invoiceObj.Modified_By = authServices.GetUserId();
-        //                invoiceObj.Status = Constants.INVOICE_STATUS_COMPLETED;
-        //                invoiceObj.Number = GetInvoiceOrCreditNoteNumber();
-        //                string invoiceNumber = string.Empty;
-        //                if (invoiceObj.Number != null)
-        //                {
-        //                    invoiceNumber = invoiceObj.Number.ToString();
-        //                }
-        //                invoiceObj.KidNumber = _invoiceServices.CreateInvoiceKIDNumber(invoiceObj.Id, invoiceNumber);
-        //                invoiceObj.Completed_Date = orderObj.DeliveryDate;
-        //                if (userObj != null)
-        //                {
-        //                    invoiceObj.ModifiedByName = $"{userObj.FirstName} {userObj.LastName}";
-        //                }
-        //                invoiceObj = _dBRepository.Update(invoiceObj);
-
-
-        //                //when invoice is created, if order is in controlled state, then change it to invoiced
-        //                if (invoiceObj.Type == Constants.INVOICE_TYPE_INVOICE && invoiceObj.Status == Constants.INVOICE_STATUS_COMPLETED)
-        //                {
-        //                    if (orderObj != null && noUnInvoicedMaterialsAvailable(orderObj.Id))
-        //                    {
-        //                        orderObj.State = Constants.CUSTOMER_ORDER_STATUS_INVOICED;
-        //                        // store it in the order history
-        //                        _orderhistoryManipulations.Add(new OrderHistory
-        //                        {
-        //                            CreatedOn = DateTime.Now,
-        //                            CreatedBy = userId,
-        //                            Status = orderObj.State,
-        //                            OrderId = orderObj.Id,
-        //                            Comments = string.Empty,
-        //                        });
-        //                        _ordersRepository.Update(orderObj);
-        //                    }
-        //                }
-        //            }
-        //            var getSettingsData = settingsRepository.GetSingle(x => x.Id != 0);
-        //            string fileName = $"Faktura_{invoiceObj.Number}.pdf";
-        //            var filePath = Path.Combine(CommonHelper.GetTempFolderPath(), fileName);
-        //            string pdfPath = GeneratePdfReport(invoiceObj, model.InvoiceHtml, fileName, getSettingsData);
-
-        //            if (orderObj.PaymentMethod2 == Constants.PAYMENTMETHOD1_SAVE_AND_EHF)
-        //            {
-        //                //send EHF
-        //                string webRootPath = _hostingEnvironment.WebRootPath;
-        //                InvoiceParams invoiceParams = new InvoiceParams();
-        //                invoiceParams.Id = invoiceObj.Id;
-        //                invoiceParams.Type = invoiceObj.Type;
-        //                invoiceParams.Attachment_FileName = fileName;
-
-        //                var parameters = new DynamicParameters();
-        //                int invoice_id = invoiceParams.Id;
-        //                parameters.Add("@invoice_id", invoice_id);
-        //                if (System.IO.File.Exists(pdfPath))
-        //                {
-        //                    invoiceParams.AttachmentContent = CommonHelper.ConvertFileToBase64(pdfPath);
-        //                }
-
-        //                var recordsCount = procedureRepo.GetInvoiceEHFResult(parameters);
-
-        //                if (recordsCount != null)
-        //                {
-        //                    var ehfResult = iEHFServices.GenerateEHFInvoiceReport(webRootPath, recordsCount, invoiceParams);
-        //                    if (ehfResult)
-        //                    {
-        //                        completeActionResult.Status = 200;
-        //                    }
-        //                    else
-        //                    {
-        //                        completeActionResult.Status = 500;
-        //                    }
-        //                    //update ehf count in invoice
-        //                    if (invoiceObj.EHFSentCount == null)
-        //                    {
-        //                        invoiceObj.EHFSentCount = 0;
-        //                    }
-        //                    invoiceObj.EHFSentCount++;
-        //                    invoiceObj.EHFSentOn = DateTime.Now;
-        //                    invoiceObj.EHFSentBy = authServices.GetUserId();
-        //                    if (userObj != null)
-        //                    {
-        //                        invoiceObj.EHFSentByName = $"{userObj.FirstName} {userObj.LastName}";
-        //                    }
-        //                    invoiceObj.Completion_Type = Constants.INVOICE_COMPLETION_TYPE_SAVE_AND_EHF;
-        //                    _orderhistoryManipulations.Add(new OrderHistory
-        //                    {
-        //                        CreatedOn = DateTime.Now,
-        //                        CreatedBy = authServices.GetUserId(),
-        //                        Status = $"EHF Faktura {invoiceObj.Number}",
-        //                        OrderId = orderObj.Id,
-        //                        Comments = string.Empty,
-        //                    });
-        //                }
-        //            }
-        //            else
-        //            {
-        //                //share pdf
-        //                //merge the terms file if exists
-        //                var commonSettingObj = commonSettingsRepository.GetSingle(x => x.Id != 0);
-        //                if (commonSettingObj != null && !string.IsNullOrEmpty(commonSettingObj.StandardSaleTermFile))
-        //                {
-        //                    string storagePath = _configuration["FilesStorageLocation"];
-        //                    string termsFilePath = Path.Combine(storagePath, commonSettingObj.StandardSaleTermFile);
-        //                    if (System.IO.File.Exists(termsFilePath))
-        //                    {
-        //                        var tempPath = CommonHelper.GetTempFolderPath();
-        //                        string filesLocation = tempPath + $"report_{new Random().Next()}/";
-        //                        if (!Directory.Exists(filesLocation))
-        //                        {
-        //                            Directory.CreateDirectory(filesLocation);
-        //                        }
-        //                        if (System.IO.File.Exists(Path.Combine(filesLocation, Path.GetFileName(termsFilePath))))
-        //                        {
-        //                            System.IO.File.Delete(Path.Combine(filesLocation, Path.GetFileName(termsFilePath)));
-        //                        }
-        //                        System.IO.File.Copy(termsFilePath, Path.Combine(filesLocation, Path.GetFileName(termsFilePath)));
-
-        //                        if (System.IO.File.Exists(Path.Combine(filesLocation, Path.GetFileName(pdfPath))))
-        //                        {
-        //                            System.IO.File.Delete(Path.Combine(filesLocation, Path.GetFileName(pdfPath)));
-        //                        }
-        //                        System.IO.File.Copy(pdfPath, Path.Combine(filesLocation, Path.GetFileName(pdfPath)));
-
-        //                        pdfPath = pdfMergerServices.MergeDocuments(filesLocation, Path.GetFileName(pdfPath));
-        //                    }
-        //                }
-        //                List<string> toAddress = new List<string>();
-        //                List<string> ccAddress = new List<string>();
-        //                var invoiceTo = _customerRepository.GetById((int)orderObj.InvoiceTo);
-        //                if (invoiceTo != null && !string.IsNullOrEmpty(invoiceTo.InvoiceEmail))
-        //                {
-        //                    toAddress.Add(invoiceTo.InvoiceEmail);
-        //                    if (!string.IsNullOrEmpty(loggedInUserEmail))
-        //                    {
-        //                        ccAddress.Add(loggedInUserEmail);
-        //                    }
-        //                }
-        //                else if (!string.IsNullOrEmpty(loggedInUserEmail))
-        //                {
-        //                    toAddress.Add(invoiceTo.InvoiceEmail);
-        //                }
-        //                if (toAddress.Count > 0)
-        //                {
-        //                    List<AttachmentModel> attachments = new List<AttachmentModel>();
-        //                    AttachmentModel attachment = new AttachmentModel();
-        //                    attachment.OriginalFileName = Path.GetFileName(filePath);
-
-        //                    attachment.PhysicalPath = filePath;
-        //                    attachments.Add(attachment);
-        //                    string subject = "";
-        //                    string body = string.Empty;
-        //                    var fromAddress = _authService.GetUserEmail();
-        //                    if (string.IsNullOrEmpty(fromAddress))
-        //                    {
-        //                        fromAddress = _smtpConfiguration.From;
-        //                    }
-        //                    var settingObj = invoiceSettingRepository.GetSingle(x => x.Id != 0);
-        //                    if (settingObj != null)
-        //                    {
-
-        //                        if (!string.IsNullOrEmpty(settingObj.Mail_Subject))
-        //                        {
-        //                            subject = settingObj.Mail_Subject;
-        //                        }
-        //                        if (!string.IsNullOrEmpty(settingObj.Mail_Body))
-        //                        {
-        //                            body = settingObj.Mail_Body ?? string.Empty;
-        //                            body = Regex.Replace(body, @"\r\n?|\n", "<br />");
-        //                        }
-        //                        if (!string.IsNullOrEmpty(settingObj.Mail_Signature))
-        //                        {
-        //                            var sign = string.Empty;
-        //                            if (!string.IsNullOrEmpty(settingObj.Mail_Signature))
-        //                            {
-        //                                sign = Regex.Replace(settingObj.Mail_Signature, @"\r\n?|\n", "<br />");
-        //                            }
-        //                            body = $"{body} <br/> {sign}";
-        //                        }
-        //                    }
-        //                    if (string.IsNullOrEmpty(subject))
-        //                    {
-        //                        subject = "Kilab";
-        //                    }
-        //                    subject = $"{subject} {invoiceObj.Number}";
-        //                    try
-        //                    {
-        //                        _secondarySharePointGraphServices.SendMail(fromAddress, toAddress, ccAddress, null, subject, body, attachments);
-        //                        completeActionResult.Status = 200;
-        //                    }
-        //                    catch (Exception ex)
-        //                    {
-        //                        completeActionResult.Status = 500;
-        //                        completeActionResult.ErrorMessage = ex.Message;
-        //                    }
-        //                }
-        //                else
-        //                {
-        //                    completeActionResult.Status = 500;
-        //                    completeActionResult.ErrorMessage = "No 'To' recipients found!";
-        //                }
-        //                invoiceObj.InvoiceEmailedOn = DateTime.Now;
-        //                invoiceObj.InvoiceEmailedBy = authServices.GetUserId();
-        //                if (userObj != null)
-        //                {
-        //                    invoiceObj.InvoiceEmailedByName = $"{userObj.FirstName} {userObj.LastName}";
-        //                }
-        //                invoiceObj.Completion_Type = Constants.INVOICE_COMPLETION_TYPE_SAVE_AND_SEND;
-
-        //                _orderhistoryManipulations.Add(new OrderHistory
-        //                {
-        //                    CreatedOn = DateTime.Now,
-        //                    CreatedBy = userId,
-        //                    Status = $"Faktura {invoiceObj.Number} sendt til {string.Join(",", toAddress.ToArray())}",
-        //                    OrderId = orderObj.Id,
-        //                    Comments = string.Empty,
-        //                });
-        //            }
-
-        //            invoiceObj = _dBRepository.Update(invoiceObj);
-
-        //            completeActionResult.InvoiceAction = invoiceObj.Completion_Type ?? 0;
-        //            completeActionResult.InvoiceNumber = invoiceObj.Number ?? 0;
-        //            completeActionResult.OrderNumber = orderObj.Number;
-        //            completeActionResult.OrderId = orderObj.Id;
-        //            invoiceCompleteActions.Add(completeActionResult);
-
-        //            savedInvoices.Add(invoiceObj);
-        //        }
-
-        //    }
-
-        //    return invoiceCompleteActions;
-        //}
-
         public async Task<InvoiceAndInvoiceItems> AddOrUpdateInvoiceItems(int invoiceId,
             InvoiceItemBulkSave items)
         {
@@ -1725,6 +1468,7 @@ namespace Avalia.Urdal.API.Services
                 try
                 {
                     newObj.Number = await getInvoiceOrCreditNoteNumber();
+                    newObj = await _invoiceRepository.Update(newObj);
                 }
                 catch (Exception ex)
                 {
@@ -1928,6 +1672,7 @@ namespace Avalia.Urdal.API.Services
                 try
                 {
                     newObj.Number = await getInvoiceOrCreditNoteNumber();
+                    newObj = await _invoiceRepository.Update(newObj);
                 }
                 catch (Exception ex)
                 {
@@ -3211,14 +2956,7 @@ namespace Avalia.Urdal.API.Services
             {
                 invoice.OrderCustomerData = JsonConvert.SerializeObject(customerObj);
                 invoice.OrderCustomerName = customerObj.Name;
-                /*if (order.Ask_Customer_During_Invoice != null && (bool)order.Ask_Customer_During_Invoice && customerId != 0)
-                {
-                    customerObj = _companyRepository.GetById(customerId);
-                }
-                else if (customerObj.Company_Id != null && customerObj.Company_Id != 0)
-                {
-                    customerObj = _companyRepository.GetById(customerObj.Company_Id ?? 0);
-                }*/
+                
                 if (order.InvoiceTo > 0)
                 {
                     customerObj = await _companyRepository.GetById(order.InvoiceTo);
