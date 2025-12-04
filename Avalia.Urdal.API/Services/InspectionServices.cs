@@ -912,54 +912,76 @@ namespace Avalia.Urdal.API.Services
             }
             return filePath;
         }
-        public async Task CreateInspectionHistory(InspectionHistoryStatusModel inspectionHistoryStatusModel, string pdfPath)
+        public async Task<int> CreateInspectionHistory(InspectionHistoryStatusModel inspectionHistoryStatusModel, string pdfPath)
         {
             if (inspectionHistoryStatusModel == null || inspectionHistoryStatusModel.InspectionId == 0)
             {
-                return;
+                return 0;
             }
 
             var inspectionObj = await _inspectionRepository.GetById(inspectionHistoryStatusModel.InspectionId);
             if (inspectionObj != null)
             {
-                string fileName = Path.GetFileName(pdfPath);
+                InspectionHistory inspectionHistory = null;
+                if (inspectionHistoryStatusModel.InspectionHistoryId != null && inspectionHistoryStatusModel.InspectionHistoryId > 0)
+                {
+                    inspectionHistory = await _inspectionHistoryRepository.GetById(inspectionHistoryStatusModel.InspectionHistoryId.Value);
+                }
 
-                InspectionHistory inspectionHistory = new InspectionHistory();
+                if (inspectionHistory == null)
+                {
+                    inspectionHistory = new InspectionHistory();
+                }
+
                 inspectionHistory.Inspection_Id = inspectionObj.Id;
                 inspectionHistory.WorkTypeId = inspectionObj.WorkTypeId;
-                inspectionHistory.FileName = Path.GetFileNameWithoutExtension(fileName);
                 inspectionHistory.Type = Constants.INSPECTION_HISTORY_TYPE_ARCHIVE;
                 inspectionHistory.CreatedBy = _authServices.GetUserId();
                 inspectionHistory.CreatedAt = DateTime.Now;
                 inspectionHistory.Subject = String.Empty;
-                if (inspectionHistoryStatusModel != null)
+                inspectionHistory.FileName = String.Empty;
+                inspectionHistory.StatusFrom = inspectionHistoryStatusModel.StatusFrom;
+                inspectionHistory.StatusTo = inspectionHistoryStatusModel.StatusTo;
+
+                if (!string.IsNullOrEmpty(pdfPath))
                 {
-                    inspectionHistory.StatusFrom = inspectionHistoryStatusModel.StatusFrom;
-                    inspectionHistory.StatusTo = inspectionHistoryStatusModel.StatusTo;
+                    string fileName = Path.GetFileName(pdfPath);
+                    inspectionHistory.FileName = Path.GetFileNameWithoutExtension(fileName);
+
+                    //upload the invoice pdf to sharepoint 
+                    var docUploadResult = await UploadInspectionHistoryPdfToDMS(inspectionObj, fileName);
+                    if (docUploadResult != null)
+                    {
+                        if (!string.IsNullOrEmpty(docUploadResult.SharePointId))
+                        {
+                            inspectionHistory.SharePointId = docUploadResult.SharePointId;
+                        }
+                        else if (!string.IsNullOrEmpty(docUploadResult.AzurePath))
+                        {
+                            inspectionHistory.AzurePath = docUploadResult.AzurePath;
+                        }
+                    }
                 }
 
-                //upload the invoice pdf to sharepoint 
-                var docUploadResult = await UploadInspectionHistoryPdfToDMS(inspectionObj, fileName);
-                if (docUploadResult != null)
+                if (inspectionHistory.Id > 0)
                 {
-                    if (!string.IsNullOrEmpty(docUploadResult.SharePointId))
-                    {
-                        inspectionHistory.SharePointId = docUploadResult.SharePointId;
-                    }
-                    else if (!string.IsNullOrEmpty(docUploadResult.AzurePath))
-                    {
-                        inspectionHistory.AzurePath = docUploadResult.AzurePath;
-                    }
+                    inspectionHistory = await _inspectionHistoryRepository.Update(inspectionHistory);
                 }
-                inspectionHistory = await _inspectionHistoryRepository.Add(inspectionHistory);
+                else
+                {
+                    inspectionHistory = await _inspectionHistoryRepository.Add(inspectionHistory);
+                }
 
                 //add action & action documents on DigiQuip
                 var tenantDomain = _authServices.GetDomain();
-                if (System.IO.File.Exists(pdfPath))
+                if (!string.IsNullOrEmpty(pdfPath) && System.IO.File.Exists(pdfPath))
                 {
                     await _syncForIntegrationService.SyncInspectionToDigiQuip(inspectionHistory.Id, inspectionObj, pdfPath, tenantDomain);
                 }
+
+                return inspectionHistory.Id;
             }
+            return 0;
         }
     }
 }
