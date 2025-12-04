@@ -514,7 +514,10 @@ namespace Avalia.Urdal.API.Controllers
 
             if (newObj.IsCorrectedInspection == true && !string.IsNullOrEmpty(newObj.Status) && newObj.Status != Constants.INSPECTION_STATUS_NOT_CONTROLLED)
             {
-                newObj = await updateInspectionStatusAsFinanlized(newObj, newObj.Status);
+                var detailViewModel = await updateInspectionStatusAsFinanlized(newObj, newObj.Status);
+
+                // To get the latest obj
+                newObj = detailViewModel.Inspection;
             }
 
             // create checklist if selected
@@ -665,7 +668,10 @@ namespace Avalia.Urdal.API.Controllers
 
                 if (newObj.IsCorrectedInspection == true && !string.IsNullOrEmpty(newObj.Status) && newObj.Status != Constants.INSPECTION_STATUS_NOT_CONTROLLED)
                 {
-                    newObj = await updateInspectionStatusAsFinanlized(newObj, newObj.Status);
+                    var detailViewModel = await updateInspectionStatusAsFinanlized(newObj, newObj.Status);
+
+                    // To get the latest obj
+                    newObj = detailViewModel.Inspection;
                 }
 
                 await _inspectionServices.UpdateOrderEquipmentRelation(newObj);
@@ -695,13 +701,20 @@ namespace Avalia.Urdal.API.Controllers
             var existingObj = await _dbRepository.GetById(id);
             if (existingObj != null)
             {
+                // To get the latest obj
+                var inspectionId = existingObj.Id;
+
                 if (existingObj.IsCorrectedInspection == true)
                 {
-                    var newObj = await updateInspectionStatusAsFinanlized(existingObj, overwriteStatus);
+                    var detailViewModel = await updateInspectionStatusAsFinanlized(existingObj, overwriteStatus);
 
                     DynamicParameters parameters = new DynamicParameters();
-                    parameters.Add("@id", newObj.Id);
-                    return await dBProcedureRepository.GetInspectionDetailView(parameters);
+                    parameters.Add("@id", inspectionId);
+                    
+                    var inspectionDetailView = await dBProcedureRepository.GetInspectionDetailView(parameters);
+                    inspectionDetailView.InspectionHistoryId = detailViewModel.InspectionHistoryId;
+                    
+                    return inspectionDetailView;
                 }
 
 
@@ -817,12 +830,16 @@ namespace Avalia.Urdal.API.Controllers
                         }
                     }
 
-                    await _inspectionServices.UpdateInspectionToFlexibleChecklist(existingObj);
+                    var detailViewModel = await updateInspectionStatusAsFinanlized(existingObj, inspectionStatus);
 
-                    var newObj = await updateInspectionStatusAsFinanlized(existingObj, inspectionStatus);
                     DynamicParameters parameters = new DynamicParameters();
-                    parameters.Add("@id", newObj.Id);
-                    return await dBProcedureRepository.GetInspectionDetailView(parameters);
+                    parameters.Add("@id", inspectionId);
+
+                    var inspectionDetailView = await dBProcedureRepository.GetInspectionDetailView(parameters);
+                    inspectionDetailView.InspectionHistoryId = detailViewModel.InspectionHistoryId;
+
+                    return inspectionDetailView;
+
                 }
                 else
                 {
@@ -835,10 +852,12 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
-        private async Task<Inspection> updateInspectionStatusAsFinanlized(Inspection existingObj, string inspectionStatus)
+        private async Task<InspectionStatusUpdateModel> updateInspectionStatusAsFinanlized(Inspection existingObj, string inspectionStatus)
         {
             var userId = _authServices.GetUserId();
 
+            string statusFrom = existingObj.Status;
+            
             existingObj.Status = inspectionStatus;
 
             if (existingObj.Status == Constants.INSPECTION_STATUS_APPROVED || existingObj.Status == Constants.INSPECTION_STATUS_REPAIRED_APPROVED)
@@ -858,7 +877,22 @@ namespace Avalia.Urdal.API.Controllers
 
             var newObj = await _dbRepository.Update(existingObj);
 
-            return newObj;
+
+            // Create inspection history
+            var inspectionHistoryStatusModel = new InspectionHistoryStatusModel
+            {
+                InspectionId = newObj.Id,
+                StatusFrom = statusFrom,
+                StatusTo = newObj.Status
+            };
+
+            int inspectionHistoryId = await _inspectionServices.CreateInspectionHistory(inspectionHistoryStatusModel, null);
+            //
+            var result = new InspectionStatusUpdateModel();
+            result.Inspection = newObj;
+            result.InspectionHistoryId = inspectionHistoryId;
+
+            return result;
         }
 
         [HttpPut("update_by_property/{id}")]

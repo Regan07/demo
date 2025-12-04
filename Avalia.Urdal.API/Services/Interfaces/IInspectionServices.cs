@@ -38,5 +38,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task UpdateInspectionToFlexibleChecklist(Inspection inspectionObj);
         Task<IEnumerable<InspectionReportResult>> GetInspectionReport(InspectionReportFilter filter);
         Task<string> GetInspectionReportsAsXlsx(IEnumerable<InspectionReportResult> records);
+        Task<int> CreateInspectionHistory(InspectionHistoryStatusModel inspectionHistoryStatusModel, string pdfPath);
     }
 }
