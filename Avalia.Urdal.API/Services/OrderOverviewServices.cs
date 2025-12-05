@@ -2348,6 +2348,8 @@ namespace Avalia.Urdal.API.Services
                         OrderProduct orderProduct = new OrderProduct();
                         orderProduct.ProductId = item.Id;
                         orderProduct.Cost = setCostAsZero == true ? 0 : (item.CostPrice ?? 0);
+                        orderProduct.Price = item.SalesPrice ?? 0;
+
                         // Set IsWorkshopMaterial flag
                         if (!string.IsNullOrEmpty(item.Type) && item.Type.Equals(Constants.PRODUCT_TYPE_VERKSTEDMATERIELL, StringComparison.OrdinalIgnoreCase))
                         {
