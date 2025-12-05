@@ -1,0 +1,1 @@
+Insert into SystemConfiguration_V2  ([KeyName],[Value]) values ('show_inspection_status_as_watermark', 'false');
