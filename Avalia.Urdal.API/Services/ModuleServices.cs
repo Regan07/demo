@@ -1809,22 +1809,30 @@ namespace Avalia.Urdal.API.Services
             var senderName = string.Empty;
             var senderEmail = string.Empty;
             var senderMobile = string.Empty;
+            var senderWorkPhone = string.Empty;
             var userObj = await _userRepository.GetById(userId);
             if (userObj != null)
             {
                 if (!string.IsNullOrEmpty(userObj.Name)) senderName = userObj.Name;
                 if (!string.IsNullOrEmpty(userObj.Email)) senderEmail = userObj.Email;
                 if (!string.IsNullOrEmpty(userObj.Mobile)) senderMobile = userObj.Mobile;
+                if (!string.IsNullOrEmpty(userObj.WorkPhone)) senderWorkPhone = userObj.WorkPhone;
 
                 if (!string.IsNullOrEmpty(userObj.Phone_Dialcode) && !string.IsNullOrEmpty(senderMobile))
                 {
                     senderMobile = $"{userObj.Phone_Dialcode} {senderMobile}";
+                }
+
+                if (!string.IsNullOrEmpty(userObj.WorkPhone_Dialcode) && !string.IsNullOrEmpty(senderWorkPhone))
+                {
+                    senderWorkPhone = $"{userObj.WorkPhone_Dialcode} {senderWorkPhone}";
                 }
             }
 
             moduleFieldValues["SenderEmail"] = senderEmail;
             moduleFieldValues["SenderName"] = senderName;
             moduleFieldValues["SenderMobile"] = senderMobile;
+            moduleFieldValues["SenderWorkMobile"] = senderWorkPhone;
             moduleFieldValues["DateTime"] = DateTime.Now.ToString("dd.MM.yyyy HH:mm");
 
             // logged in user info
