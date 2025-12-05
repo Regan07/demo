@@ -5086,6 +5086,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string QrCodeSource { get; set; }
         public virtual bool? SyncToPO { get; set; }
         public virtual string PowerOfficeProjectId { get; set; }
+        public virtual int? ReginnId { get; set; }
         public virtual int? NotifyEmailContactId { get; set; }
         public virtual int? NotifySMSContactId { get; set; }
     }
@@ -10334,6 +10335,33 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Id { get; set; }
         public virtual string MainWorkHourStart { get; set; }
         public virtual string MainWorkHourEnd { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the InspectionReginn table.
+    /// </summary>
+    [Table("InspectionReginn", Schema = "dbo")]
+    public partial class InspectionReginn
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int InspectionId { get; set; }
+        public virtual string ReginnInspectionId { get; set; }
+        public virtual string ReginnInspectionReportId { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the ReginnConfiguration table.
+    /// </summary>
+    [Table("ReginnConfiguration", Schema = "dbo")]
+    public partial class ReginnConfiguration
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string ApiKey { get; set; }
+        public virtual string ApiSecret { get; set; }
     }
 
     /// <summary>

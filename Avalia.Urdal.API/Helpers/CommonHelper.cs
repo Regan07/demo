@@ -602,6 +602,21 @@ namespace Avalia.Urdal.API.Helpers
             string base64Representation = Convert.ToBase64String(imageArray);
             return base64Representation;
         }
+
+        public static string GetFileSha1(string filePath)
+        {
+            using (FileStream stream = File.OpenRead(filePath))
+            using (SHA1 sha1 = SHA1.Create())
+            {
+                byte[] hashBytes = sha1.ComputeHash(stream);
+                StringBuilder sb = new StringBuilder();
+                foreach (byte b in hashBytes)
+                {
+                    sb.Append(b.ToString("x2")); // convert to hex
+                }
+                return sb.ToString();
+            }
+        }
         public static async Task<string> ConvertFileToBase64FromUrl(string url)
         {
             using (var client = new HttpClient())

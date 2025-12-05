@@ -68,6 +68,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task MakeSureEquipmentExtraDimension(Equipment equipment);
 
         Task SyncInspectionToDigiQuip(int inspectionHistoryId, Inspection inspection, string filePath, string tenantDomain);
+        Task SyncInspectionToReginn(int inspectionHistoryId, Inspection inspection, string filePath, string tenantDomain);
 
         Task SyncAllCustomerPriorityAsCatalogs();
         Task On_DiscountGroupsDiscountUpdate(List<DiscountGroup> discountGroups);

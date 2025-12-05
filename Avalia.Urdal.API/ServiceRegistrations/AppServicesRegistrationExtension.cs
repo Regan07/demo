@@ -119,6 +119,7 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<ISmsServices, SmsServices>();
             services.AddScoped<IOutlookServices, OutlookServices>();
             services.AddScoped<IDnbCurrencyServices, DnbCurrencyServices>();
+            services.AddScoped<IReginnServices, ReginnServices>();
 
             services.AddScoped<IAvaliaTransparencyServices, AvaliaTransparencyServices>();
             services.AddScoped<INorgesBankCurrencyServices, NorgesBankCurrencyServices>();
