@@ -26,7 +26,7 @@ BEGIN
     WHERE
         (@status = 0 OR (@status = 1 AND ProductPaginationView.IsActive = 1) OR (@status = 2 AND ProductPaginationView.IsActive != 1))
         AND (@groupId = 0 OR (@groupId = ProductPaginationView.Group_Id))
-        AND (@isfavorite = 0 OR (@isfavorite = 1 AND ProductPaginationView.IsFavorite > 0))
+        AND (@isfavorite = 0 OR (@isfavorite = 1 AND ProductFavorite.ProductId > 0))
         AND (@supplierId = 0 OR (@supplierId = ProductPaginationView.ProductSupplierId AND @isMainSupplier = 1) OR (@supplierId IN (SELECT ProductSupplier.SupplierId FROM ProductSupplier WHERE ProductSupplier.ProductId = ProductPaginationView.ProductId AND ProductSupplier.SupplierId = @supplierId AND ProductSupplier.IsMain = @isMainSupplier)))
         AND (@whatToShow = 0 OR (@whatToShow = 1 AND ProductPaginationView.IsPackage = 1) OR (@whatToShow = 2 AND ProductPaginationView.IsPackage != 1))
         AND 
@@ -110,9 +110,10 @@ BEGIN
                   ProductPaginationView.CostAccountId,
                   ProductPaginationView.CostAccountNumber,
                   ProductPaginationView.CostAccountName,
-                  ProductPaginationView.IsFavorite,
+                  ProductFavorite.ProductId AS IsFavorite,
                   0 AS Total
               FROM ProductPaginationView
+              LEFT JOIN ProductFavorite ON ProductFavorite.ProductId = ProductPaginationView.ProductId
                 ' + @CommonSearchQuery + '
                    -- Add additional fields as needed
             ) AS ProductsWithRowNumbers) AS ProductsWithRowNumbers_2

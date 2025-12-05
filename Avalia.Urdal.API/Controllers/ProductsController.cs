@@ -855,7 +855,8 @@ namespace Avalia.Urdal.API.Controllers
             {
                 productSearchModels = await setOrderEarningAndDiscountsForProducts(orderid, offerid, productSearchModels);
             }
-            
+
+            var productIds = productSearchModels.Select(x => x.Id).ToArray();
             if (showfavorite)
             {
                 var currentUserId = _authServices.GetUserId();
@@ -864,6 +865,19 @@ namespace Avalia.Urdal.API.Controllers
                 if (favoriteProductIds != null && favoriteProductIds.Any())
                 {
                     productSearchModels = productSearchModels.Where(x => favoriteProductIds.Contains(x.Id)).ToList();
+                }
+            } else
+            {
+                var currentUserId = _authServices.GetUserId();
+                var favoriteProducts = await _productFavoriteRepository.GetMultiple(x => x.UserId == currentUserId && productIds.Contains(x.ProductId));
+                var favoriteProductIds = favoriteProducts != null && favoriteProducts.Any()
+                    ? favoriteProducts.Select(x => x.ProductId).ToArray()
+                    : Array.Empty<int>();
+
+                if (favoriteProductIds.Any())
+                {
+                    var favSet = new HashSet<int>(favoriteProductIds);
+                    productSearchModels = productSearchModels.OrderByDescending(x => favSet.Contains(x.Id)).ToList();
                 }
             }
 
