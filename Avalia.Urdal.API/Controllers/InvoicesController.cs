@@ -1,9 +1,12 @@
+using AutoMapper;
 using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.BLL.Models;
+using Avalia.Urdal.API.Interfaces;
 using Avalia.Urdal.API.Services;
 using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
 using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.BLL.Interfaces;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.Interfaces;
@@ -30,10 +33,6 @@ using System.Net.Http.Headers;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
-using Avalia.Urdal.API.Interfaces;
-using AutoMapper;
-using Avalia.Urdal.BLL.Interfaces;
-using Microsoft.AspNetCore.Http;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -1159,6 +1158,14 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
+        [Route("refresh_stralfors_status/{invoice_id}")]
+        public async Task<bool> RefreshStralforsStatus(int invoice_id)
+        {
+            await _stralforsServices.UpdateInvoiceStatus(invoice_id);
+            return true;
+        }
+
+        [HttpPost]
         [Route("generate_ehf")]
         public async Task<ActionResult<InvoiceCompleteActionResult>> GenerateEHF([FromServices] IDBProcedureRepository procedureRepo,
             [FromServices] IEHFServices iEHFServices,
@@ -1230,14 +1237,12 @@ namespace Avalia.Urdal.API.Controllers
                         type = invoiceParams.Print ? Constants.INVOICE_COMPLETION_TYPE_STRALFORS_WEMAILNO : (invoiceParams.IsEinvoice ? Constants.INVOICE_COMPLETION_TYPE_STRALFORS_EFAKTURA : Constants.INVOICE_COMPLETION_TYPE_STRALFORS_EHF);
                     }
 
-                    var ehfStatus = string.Empty;
-                    if (type == Constants.INVOICE_COMPLETION_TYPE_STRALFORS_EFAKTURA || type == Constants.INVOICE_COMPLETION_TYPE_STRALFORS_EHF || type == Constants.INVOICE_COMPLETION_TYPE_STRALFORS_WEMAILNO)
+                    var invoiceActivity = await _invoiceServices.AddInvoiceSendActivity(invoiceObj, type, subject, null, Path.GetFileName(pdfPath), null, 0);
+                    if (invoiceActivity != null && useStralforsApi)
                     {
-                        if (ehfResult) ehfStatus = "EHF Sent";
-                        else ehfStatus = "EHF Failed";
+                        invoiceActivity.StralforsSent = ehfResult;
+                        await _invoiceActivitiesRepository.Update(invoiceActivity);
                     }
-
-                    await _invoiceServices.AddInvoiceSendActivity(invoiceObj, type, subject, null, Path.GetFileName(pdfPath), null, 0, ehfStatus);
                 }
 
                 if (invoiceObj != null)

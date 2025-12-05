@@ -3275,6 +3275,8 @@ namespace Avalia.Urdal.API.Services
 
                 await _orderOverviewServices.AutoAddProductsToOrderOnCreation(newObj, buildingObj);
             }
+            // await _orderOverviewServices.AutoAddKilometerProductsToOrderOnCreation(newObj);
+
             if (equipment_id > 0 && clonedorder == 0)
             {
                 var equipment = await _equipmentRepository.GetSingle(x => x.Id == equipment_id);
@@ -3333,6 +3335,9 @@ namespace Avalia.Urdal.API.Services
 
                 await CopyOrder(copyModel, newObj);
             }
+
+            //add kilometer product
+            await _orderOverviewServices.UpdateProductKilometer(newObj.Id);
 
             //add history
             await AddHistory(newObj, "Created");
@@ -5543,7 +5548,7 @@ namespace Avalia.Urdal.API.Services
                                     model.InspectionDate = equipmentInspectionDetail.CalculatedNextVisitDate;
                                 }
                             }
-                            await _inspectionServices.CreateInspectionsFromOrder(new List<Order>() { newObj }, model.ControlTypeId ?? 0, model.InspectionDate, model.InspectionBy);
+                            await _inspectionServices.CreateInspectionsFromOrder(new List<Order>() { newObj }, model.ControlTypeId ?? 0, model.InspectionDate, model.InspectionBy, (model.WorkTypeId ?? 0));
                         }
                     }
                 }

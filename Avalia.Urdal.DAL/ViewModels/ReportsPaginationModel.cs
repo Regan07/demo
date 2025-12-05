@@ -43,6 +43,7 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string Equipment_Fabricate { get; set; }
         public string Order_Name { get; set; }
         public int? Order_Number { get; set; }
+        public string RentalInvoiceType { get; set; }
         public string Customer_Name { get; set; }
         public DateTime? ReportStartDate { get; set; }
         public DateTime? ReportEndDate { get; set; }

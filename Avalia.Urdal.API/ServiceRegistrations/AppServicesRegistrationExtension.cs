@@ -40,11 +40,14 @@ namespace Avalia.Urdal.API.ServiceRegistrations
         {
             services.AddTransient<IBoligmappaTokenServices, BoligmappaTokenServices>();
             services.AddTransient<IMailShareHangfireServices, MailShareHangfireServices>();
+            services.AddTransient<IExpenseHangfireServices, ExpenseHangfireServices>();
             services.AddTransient<ISharepointTokenRenewalServices, SharepointTokenRenewalServices>();
+
             services.AddTransient<IBookingRecurringJobServices, BookingRecurringJobServices>();
             services.AddTransient<IOrderRecurringJobServices, OrderRecurringJobServices>();
             services.AddTransient<IEquipmentRecurringHangfireServices, EquipmentRecurringHangfireServices>();
             services.AddTransient<IDailyNotificationRecurringHangfireServices, DailyNotificationRecurringHangfireServices>();
+            
             services.AddTransient<ITimerRecurringJobServices, TimerRecurringJobServices>();
             services.AddTransient<IVismaSignRecurringJobServices, VismaSignRecurringJobServices>();
             services.AddTransient<IUnimicroTokenServices, UnimicroTokenServices>();
@@ -127,6 +130,7 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IVismaSignServices, VismaSignServices>();
             services.AddScoped<IVismaEAccountingServices, VismaEAccountingServices>();
             services.AddScoped<IProcessDiagramApiServices, ProcessDiagramApiServices>();
+            services.AddScoped<IGoogleServices, GoogleServices>();
 
 
             //document management related

@@ -292,6 +292,7 @@ namespace Avalia.Urdal.API.Services
                                 invoiceItem.Entered_Qty = invoiceItem.Qty;
                                 invoiceItem.Description = item.Description;
                                 invoiceItem.Number = item.Number;
+                                invoiceItem.IsInformation = item.IsInformation;
 
                                 var relatedOrdreOverviewObj = allOrderOverviews.FirstOrDefault(x => x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_INVOICE && x.Entry_Id == item.Id);
                                 if (relatedOrdreOverviewObj != null)
@@ -1146,6 +1147,13 @@ namespace Avalia.Urdal.API.Services
             invoiceItem.SaleAccountId = item.SaleAccountId;
             invoiceItem.CostAccountId = item.CostAccountId;
             invoiceItem.VatCode = item.VatCode;
+            invoiceItem.IsInformation = item.IsInformation;
+
+            // Skip additional processing for information rows
+            if (item.IsInformation == true)
+            {
+                return invoiceItem;
+            }
 
             var unitObj = allUnits.FirstOrDefault(x => x.Id == item.Unit_Id);
             if (unitObj != null)
@@ -1564,12 +1572,11 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
                 }
+                //sync to tripletex
+                invoiceObj = await _syncForIntegrations.SyncInvoice(invoiceObj);
 
                 //sync to orderoverview
                 await _orderOverviewServices.AddFromInvoiceItems(invoiceObj, result);
-
-                //sync to tripletex
-                invoiceObj = await _syncForIntegrations.SyncInvoice(invoiceObj);
 
                 if (invoiceObj.Status == Constants.INVOICE_STATUS_COMPLETED)
                 {
@@ -1625,7 +1632,7 @@ namespace Avalia.Urdal.API.Services
             return invoice;
         }
 
-        public async Task AddInvoiceSendActivity(Invoice invoiceObj, int type, string subject, List<string> recipients, string pdfName, string mailId = null, int openInvoiceLinkObjId = 0, string status = null)
+        public async Task<InvoiceActivity> AddInvoiceSendActivity(Invoice invoiceObj, int type, string subject, List<string> recipients, string pdfName, string mailId = null, int openInvoiceLinkObjId = 0, string status = null)
         {
             InvoiceActivity invoiceActivity = new InvoiceActivity();
             invoiceActivity.MailId = mailId;
@@ -1666,7 +1673,7 @@ namespace Avalia.Urdal.API.Services
                 invoiceActivity.MailStatus = status;
             }
 
-            await _invoiceActivitiesRepository.Add(invoiceActivity);
+            return await _invoiceActivitiesRepository.Add(invoiceActivity);
         }
 
         #region Invoice_POST_PUT_Methods
@@ -1958,9 +1965,8 @@ namespace Avalia.Urdal.API.Services
                 {
                     // When IsOrderInvoicedOnce is checked on tenant setting, which means if the invoice is completed then, just change the status of the Order to Invoiced or else, just check for CONTROLLED as today!
                     var isOrderInvoicedOnceFlagEnabled = systemConfig != null && systemConfig.IsOrderInvoicedOnce;
-                    orderObj.Status = Constants.CUSTOMER_ORDER_STATUS_CONTROLLED;
-                    bool shouldSetOrderToInvoiced = (isOrderInvoicedOnceFlagEnabled || (orderObj.Status == Constants.CUSTOMER_ORDER_STATUS_CONTROLLED))
-                                                    && (newObj.Is_Akonto == null || newObj.Is_Akonto == false);
+                    
+                    bool shouldSetOrderToInvoiced = (isOrderInvoicedOnceFlagEnabled || (orderObj.Status == Constants.CUSTOMER_ORDER_STATUS_CONTROLLED)) && (newObj.Is_Akonto == null || newObj.Is_Akonto == false);
                     bool canStillCreateInvoice = false;
                     if (!shouldSetOrderToInvoiced)
                     {

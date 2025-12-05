@@ -98,6 +98,7 @@ namespace Avalia.Urdal.BLL.Models
         public List<string> CitiesFilter { get; set; }
         public bool? EnoughStockForPacking { get; set; }
         public virtual bool? CustomerWantServiceContract { get; set; }
+        public string RentalInvoiceType { get; set; }
         // public bool OnlyMyOrders { get; set; }
         // public bool OnlyUnAssignedOrders { get; set; }
     }
@@ -417,6 +418,8 @@ namespace Avalia.Urdal.BLL.Models
         public List<string> status { get; set; }
         public List<int> products { get; set; }
         public List<int> ids { get; set; }
+        // New: filter by WarehouseOrderType IDs (matches stored proc @type JSON int array)
+        public List<int> typeIds { get; set; }
     }
 
     public class CCSheetPaginationRequest : PaginationRequest
@@ -524,6 +527,7 @@ namespace Avalia.Urdal.BLL.Models
         public DateTime? OrderDate_Till { get; set; }
 
         public int? TypeId { get; set; }
+        public int? WorkTypeId { get; set; }
         public int? HavingOrderFilter { get; set; }
 
     }

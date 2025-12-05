@@ -1,5 +1,7 @@
 ﻿using Avalia.Urdal.API.Helpers;
+using Avalia.Urdal.API.Interfaces;
 using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO.Projections;
@@ -17,18 +19,21 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<AbsenceType> _absencesRepository;
         private readonly ISmtpMailboxServices _smtpMailboxServices;
         private readonly IMailServices _mailServices;
+        private readonly IMailHistoryTrackingServices _mailHistorTrackingServices;
 
         public TimeAndLeaveServices(IDBRepository<User> usersRepository,
             IDBRepository<Translation> translationsRepository,
             IDBRepository<AbsenceType> absencesRepository,
             ISmtpMailboxServices smtpMailboxServices,
-            IMailServices mailServices)
+            IMailServices mailServices,
+            IMailHistoryTrackingServices mailHistorTrackingServices)
         {
             _usersRepository = usersRepository;
             _translationsRepository = translationsRepository;
             _absencesRepository = absencesRepository;
             _smtpMailboxServices = smtpMailboxServices;
             _mailServices = mailServices;
+            _mailHistorTrackingServices = mailHistorTrackingServices;
         }
 
         public async Task NotifyOnLeaveApply(Hour hourObj)
@@ -76,9 +81,13 @@ namespace Avalia.Urdal.API.Services
                         type = absenceTypeObj.Name;
                     }
                 }
+
                 body = string.Format(body, userName, startDate, endDate, type, hourObj.Comments ?? string.Empty);
                 var smtpConfig = await _smtpMailboxServices.GetSmtpConfiguration();
-                await _mailServices.SendMail(smtpConfig, smtpConfig.From, hrEmails, null, null, subject, body, null);
+                var mailId = await _mailServices.SendMail(smtpConfig, smtpConfig.From, hrEmails, null, null, subject, body, null);
+
+                //log the mail sent history
+                await _mailHistorTrackingServices.LogTracking((int)ModuleIdConstants.HOUR, hourObj.Id, smtpConfig.From, hrEmails, null, null, subject, body, mailId, 0);
             }
         }
 
@@ -90,7 +99,8 @@ namespace Avalia.Urdal.API.Services
                 var userIds = JsonConvert.DeserializeObject<List<int>>(userObj.HR_ResponsibleIds);
                 if (userIds != null && userIds.Count > 0)
                 {
-                    var users = await _usersRepository.GetMultipleWithProjection<DTO_UserSimplifiedModelWithUserNameAndEmail>(x => userIds.Contains(x.Id));
+                    // HR responsible users must be active users
+                    var users = await _usersRepository.GetMultipleWithProjection<DTO_UserSimplifiedModelWithUserNameAndEmail>(x => userIds.Contains(x.Id) && x.Is_Active == true);
                     foreach (var hrUserObj in users)
                     {
                         if (!string.IsNullOrEmpty(hrUserObj.Email))

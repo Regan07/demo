@@ -18,6 +18,7 @@ BEGIN
 			RentalProduct.PricePerRental,
 			[Order].Name As Order_Name,
 			[Order].Number As Order_Number,
+			[Order].RentalInvoiceType As RentalInvoiceType,
 			[Customer].Name As Customer_Name,
 			Equipment.Id AS Equipment_Id,
 			Equipment.Machine AS Equipment_Machine,

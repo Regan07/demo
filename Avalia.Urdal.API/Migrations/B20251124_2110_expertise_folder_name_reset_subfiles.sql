@@ -1,0 +1,1 @@
+UPDATE Expertise SET Sub_SharePoint_Link = NULL, Sub_SharePoint_Id = NULL, Sub_AzureSharePath = NULL;

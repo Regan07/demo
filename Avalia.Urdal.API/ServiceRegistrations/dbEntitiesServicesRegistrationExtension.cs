@@ -739,6 +739,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IDBRepository<WarehouseOrderSegment>, DBRepository<WarehouseOrderSegment>>();
             services.AddScoped<IPDOData<WarehouseOrderSegment>, PDOData<WarehouseOrderSegment>>();
 
+            services.AddScoped<IDBRepository<WarehouseOrderType>, DBRepository<WarehouseOrderType>>();
+            services.AddScoped<IPDOData<WarehouseOrderType>, PDOData<WarehouseOrderType>>();
+
             services.AddScoped<IDBRepository<Warehouse>, DBRepository<Warehouse>>();
             services.AddScoped<IPDOData<Warehouse>, PDOData<Warehouse>>();
 
@@ -1046,6 +1049,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IDBRepository<InspectionControlType>, DBRepository<InspectionControlType>>();
             services.AddScoped<IPDOData<InspectionControlType>, PDOData<InspectionControlType>>();
 
+            services.AddScoped<IDBRepository<InspectionWorkType>, DBRepository<InspectionWorkType>>();
+            services.AddScoped<IPDOData<InspectionWorkType>, PDOData<InspectionWorkType>>();
+
             services.AddScoped<IDBRepository<EquipmentInspectionDetail>, DBRepository<EquipmentInspectionDetail>>();
             services.AddScoped<IPDOData<EquipmentInspectionDetail>, PDOData<EquipmentInspectionDetail>>();
 
@@ -1278,6 +1284,8 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IDBRepository<HourIntegrationReference>, DBRepository<HourIntegrationReference>>();
 
             services.AddScoped<IDBRepository<OrderOverviewIntegrationReference>, DBRepository<OrderOverviewIntegrationReference>>();
+
+            services.AddScoped<IDBRepository<GoogleConfiguration>, DBRepository<GoogleConfiguration>>();
         }
     }
 }

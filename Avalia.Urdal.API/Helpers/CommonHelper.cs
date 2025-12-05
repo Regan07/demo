@@ -34,6 +34,24 @@ namespace Avalia.Urdal.API.Helpers
             return type;
         }
 
+        public static string GetSystemLogoForHeaderContent(string systemLogo)
+        {
+            // FIXED: Outlook-compatible image without object-fit
+            string systemLogTagContent = $@"
+                <table width=""100%"" cellpadding=""0"" cellspacing=""0"" border=""0"" style=""margin:0; padding:0;"">
+                    <tr>
+                        <td align=""center"" valign=""top"" style=""text-align:center; padding:20px 0;"">
+                            <img src=""{systemLogo}""
+                                    alt=""Company Logo""
+                                    height=""100""
+                                    style=""display:block; height:100px; width:auto; border:0; outline:none; text-decoration:none; -ms-interpolation-mode:bicubic; margin:0 auto;"" />
+                        </td>
+                    </tr>
+                </table>";
+            //
+            return systemLogTagContent;
+        }
+
         public static GlobalPhoneNumberModel SplitPhoneNumber(string phoneNumber)
         {
             var match = Regex.Match(phoneNumber, @"^\+(\d{1,3})[-\s]?(.+)$");

@@ -233,15 +233,11 @@ namespace Avalia.Urdal.API.Services
                 {
                     try
                     {
-                        //call this if only customer has no address, because it will be called again when you create address in next from customerscontroller
-                        if (string.IsNullOrEmpty(customer.Address))
+                        var newContactObj = await _tripletexServices.SyncCustomer(customer);
+                        if (newContactObj != null)
                         {
-                            var newContactObj = await _tripletexServices.SyncCustomer(customer);
-                            if (newContactObj != null)
-                            {
-                                customer.Tripletex_Id = newContactObj.id.ToString();
-                                customer.Tripletex_Url = newContactObj.url;
-                            }
+                            customer.Tripletex_Id = newContactObj.id.ToString();
+                            customer.Tripletex_Url = newContactObj.url;
                         }
                     }
                     catch (Exception ex)
@@ -1007,7 +1003,15 @@ namespace Avalia.Urdal.API.Services
                         var customerObj = await _powerOfficeServices.UpdateCustomer(customer);
                         if (customer.Id > 0)
                         {
-                            updateNeeded = true;
+                            if (customerObj != null && !string.IsNullOrEmpty(customerObj.Id) && string.IsNullOrEmpty(customer.External_Id))
+                            {
+                                customer.External_Id = customerObj.Id;
+                                if (customerObj.Code != null)
+                                {
+                                    customer.Custom_Number = (int)customerObj.Code;
+                                }
+                                updateNeeded = true;
+                            }
                             if (integrationErrors.ContainsKey(Integrations.POWEROFFICE)) integrationErrors.Remove(Integrations.POWEROFFICE);
                         }
                     }
@@ -1110,6 +1114,7 @@ namespace Avalia.Urdal.API.Services
 
             return customerAddress;
         }
+
         public async Task<CustomerAddress> On_CustomerAddressDelete(CustomerAddress customerAddress)
         {
             //#23364 - if the "Dont sync to ERP" flag is true, then dont sync it to any ERP
