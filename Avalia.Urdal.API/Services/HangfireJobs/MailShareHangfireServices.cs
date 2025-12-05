@@ -772,6 +772,18 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
             body = body.Replace("{mailPath}", downloadUrl);
 
+            IDBRepository<SystemConfiguration> systemConfigurationRepository = new DBRepository<SystemConfiguration>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            var systemConfig = await systemConfigurationRepository.GetSingle(x => x.Id != 0);
+
+            // Gettting replacements
+            string systemLogo = _configuration["WebAPIUrl"] + systemConfig.Logo;
+            var systemLogTagContent = @$"<div style=""text-align: center;"">
+                                            <img src=""{systemLogo}"" style=""max-height: 100px; width: auto; height: auto; object-fit: contain;""/>
+                                        </div>";
+
+            body = body.Replace("{ApprovalButtons}", string.Empty)  // offer_pdf, send from order module without accpetance
+                                            .Replace("{SystemLogo}", systemLogTagContent);
+
             IAdminDBRepository<SystemUser> systemUserRepository = new AdminDBRepository<SystemUser>(_configuration);
             IAdminDBRepository<SharePointCredential> sharePointCredentialRepository = new AdminDBRepository<SharePointCredential>(_configuration);
             MailServices mailServices = new MailServices(tenant, _configuration, _loggerManager, _connectionStringProvider, _backgroundActionsManager, _graphAPIConfiguration, systemUserRepository, sharePointCredentialRepository);
