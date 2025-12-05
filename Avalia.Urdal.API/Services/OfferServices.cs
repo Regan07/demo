@@ -515,9 +515,7 @@ namespace Avalia.Urdal.API.Services
             
             // Gettting replacements
             string systemLogo = _configuration["WebAPIUrl"] + systemConfig.Logo;
-            var systemLogTagContent = @$"<div style=""text-align: center;"">
-                                            <img src=""{systemLogo}"" style=""max-height: 100px; width: auto; height: auto; object-fit: contain;""/>
-                                        </div>";
+            var systemLogTagContent = CommonHelper.GetSystemLogoForHeaderContent(systemLogo);
             //
             string approvalButtonsHtml = string.Empty;
             if (forApproval) approvalButtonsHtml = await BuildApprovalButtons(orderOrOfferId, fromOrder);
