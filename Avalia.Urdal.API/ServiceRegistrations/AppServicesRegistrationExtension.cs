@@ -66,6 +66,8 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<ISmtpMailboxServices, SmtpMailboxServices>();
             services.AddScoped<IPasswordResetServices, PasswordResetServices>();
 
+            services.AddScoped<IPdfWatermarkServices, PdfWatermarkServices>();
+
             services.AddScoped<IAllChartsProcedureRepository, AllChartsProcedureRepository>();
             services.AddScoped<IProductionProcedureRepository, ProductionProcedureRepository>();
 
@@ -117,6 +119,7 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<ISmsServices, SmsServices>();
             services.AddScoped<IOutlookServices, OutlookServices>();
             services.AddScoped<IDnbCurrencyServices, DnbCurrencyServices>();
+            services.AddScoped<IReginnServices, ReginnServices>();
 
             services.AddScoped<IAvaliaTransparencyServices, AvaliaTransparencyServices>();
             services.AddScoped<INorgesBankCurrencyServices, NorgesBankCurrencyServices>();

@@ -777,9 +777,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
             // Gettting replacements
             string systemLogo = _configuration["WebAPIUrl"] + systemConfig.Logo;
-            var systemLogTagContent = @$"<div style=""text-align: center;"">
-                                            <img src=""{systemLogo}"" style=""max-height: 100px; width: auto; height: auto; object-fit: contain;""/>
-                                        </div>";
+            var systemLogTagContent = CommonHelper.GetSystemLogoForHeaderContent(systemLogo);
 
             body = body.Replace("{ApprovalButtons}", string.Empty)  // offer_pdf, send from order module without accpetance
                                             .Replace("{SystemLogo}", systemLogTagContent);
