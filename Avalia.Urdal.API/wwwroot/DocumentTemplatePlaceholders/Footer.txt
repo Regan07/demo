@@ -2,5 +2,6 @@
 {"title":"Sender name","name":"SenderName"},
 {"title":"Sender email","name":"SenderEmail"},
 {"title":"Sender mobile","name":"SenderMobile"},
+{"title":"Sender work phone","name":"SenderWorkMobile"},
 {"title":"Organization name","name":"OrganizationName"}
 ]
