@@ -6761,6 +6761,10 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? CreateOrdersInsteadOfInvoices { get; set; }
         public virtual int? StatusToSyncFinancialData { get; set; }
         public virtual string StatusToSetOnOrderCreation { get; set; }
+        public virtual long? CustomerLastRowVersion { get; set; }
+        public virtual long? SupplierLastRowVersion { get; set; }
+        public virtual long? ArticleLastRowVersion { get; set; }
+        public virtual long? ProjectLastRowVersion { get; set; }
     }
 
     /// <summary>
@@ -9007,6 +9011,7 @@ namespace Avalia.Urdal.DAL.Models
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? EstimatedHours { get; set; }
+        public virtual long? Duett_Id { get; set; }
     }
 
     /// <summary>
