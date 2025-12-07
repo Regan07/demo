@@ -487,7 +487,7 @@ namespace Avalia.Urdal.API.Controllers
         [PublicEndpoint]
         [HttpPost]
         public async Task<ActionResult<Customer>> Post(
-            [FromBody] Customer obj, bool createBuiliding = false)
+            [FromBody] Customer obj, bool createBuiliding = false, bool from2WaySync = false)
         {
 
             if (obj.IsPrivateCustomer != null && obj.IsPrivateCustomer == true)
@@ -506,14 +506,14 @@ namespace Avalia.Urdal.API.Controllers
                 sObj.IsSupplier = true;
                 sObj.IsCustomer = false;
 
-                var supplierObj = await _customerServices.CreateAsync(sObj, isFromImport: false, createBuiliding);
+                var supplierObj = await _customerServices.CreateAsync(sObj, isFromImport: false, createBuiliding, from2WaySync);
                 await AddCustomerHistory(supplierObj.Id, Constants.CUSTOMER_CREATED);
 
                 obj.IsSupplier = false;
                 obj.IsCustomer = true;
             }
 
-            var customerObj = await _customerServices.CreateAsync(obj, isFromImport: false, createBuiliding);
+            var customerObj = await _customerServices.CreateAsync(obj, isFromImport: false, createBuiliding, from2WaySync);
             await AddCustomerHistory(customerObj.Id, Constants.CUSTOMER_CREATED);
             return customerObj;
         }
@@ -524,7 +524,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<Customer>> Put(
             [FromServices] IDBRepository<Contact> contactRepo,
             [FromServices] IDBRepository<Equipment> equipmentRepo,
-            [FromBody] Dictionary<string, object> parameters, int id, bool deacitvateEqupments)
+            [FromBody] Dictionary<string, object> parameters, int id, bool deacitvateEqupments, bool from2WaySync = false)
         {
             var obj = await _dBRepository.GetById(id);
             var oldObj = CommonHelper.Clone<Customer>(obj);
@@ -614,7 +614,11 @@ namespace Avalia.Urdal.API.Controllers
                 }
 
                 //sync to integrations
-                newObj = await _syncForIntegrations.On_CustomerUpdate(newObj);
+                if(!from2WaySync)
+                {
+                    //sync to integrations
+                    newObj = await _syncForIntegrations.On_CustomerUpdate(newObj);
+                }
 
                 if (newObj.GlobalSettingForMarginAndDiscount == true && oldGlobalSettingForMarginAndDiscount == false)
                 {
@@ -625,18 +629,21 @@ namespace Avalia.Urdal.API.Controllers
                 await findCustomerAddressAndMakeItAsDefault(newObj);
                 await AddCustomerHistory(newObj.Id, Constants.CUSTOMER_UPDATED);
 
-                // check if the ProductEarningGroup is modified, if yes then consider to update it on Shopify discount sync!
-                var oldPriorityId = oldObj.Priority;
-                var newPriorityId = newObj.Priority;
-                if (oldPriorityId != newPriorityId)
+                if(!from2WaySync)
                 {
-                    if (oldPriorityId != null && oldPriorityId != 0)
+                    // check if the ProductEarningGroup is modified, if yes then consider to update it on Shopify discount sync!
+                    var oldPriorityId = oldObj.Priority;
+                    var newPriorityId = newObj.Priority;
+                    if (oldPriorityId != newPriorityId)
                     {
-                        await _syncForIntegrations.On_CustomerPriorityUpdate(newObj.ShopifyId ?? 0, oldPriorityId ?? 0, newPriorityId ?? 0);
-                    }
-                    else
-                    {
-                        await _syncForIntegrations.On_CustomerPriorityUpdate(newObj.ShopifyId ?? 0, 0, newPriorityId ?? 0);
+                        if (oldPriorityId != null && oldPriorityId != 0)
+                        {
+                            await _syncForIntegrations.On_CustomerPriorityUpdate(newObj.ShopifyId ?? 0, oldPriorityId ?? 0, newPriorityId ?? 0);
+                        }
+                        else
+                        {
+                            await _syncForIntegrations.On_CustomerPriorityUpdate(newObj.ShopifyId ?? 0, 0, newPriorityId ?? 0);
+                        }
                     }
                 }
 
