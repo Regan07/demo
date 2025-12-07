@@ -42,6 +42,8 @@ namespace Avalia.Urdal.API.Services
         private readonly IAuthServices _authServices;
         private readonly IDBRepository<Translation> _translationRepository;
         private readonly IDBRepository<CommonSetting> _commonSettingsRepository;
+        private readonly IDBRepository<InspectionHistory> _inspectionHistoryRepository;
+        private readonly ISyncForIntegrations _syncForIntegrationService;
 
         private readonly IModuleFolderServices _sharePointFolderServices;
         private readonly IChecklistApiServices _checklistApiServices;
@@ -65,6 +67,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<UserSignature> userSignatureRepository,
             IDBRepository<Translation> translationRepository,
             IDBRepository<CommonSetting> commonSettingsRepository,
+            IDBRepository<InspectionHistory> inspectionHistoryRepository,
+            ISyncForIntegrations syncForIntegrationService,
 
             IAzureBlobServices azureBlobServices,
             IAuthServices authServices,
@@ -102,6 +106,8 @@ namespace Avalia.Urdal.API.Services
             _authServices = authServices;
             _translationRepository = translationRepository;
             _commonSettingsRepository = commonSettingsRepository;
+            _inspectionHistoryRepository = inspectionHistoryRepository;
+            _syncForIntegrationService = syncForIntegrationService;
         }
 
         public DynamicParameters GetPaginationParams(InspectionSearchRequest paginationRequest)
@@ -798,6 +804,7 @@ namespace Avalia.Urdal.API.Services
 
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.category", lang, translations);
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+
                 columnIndex = columnIndex + 1;
 
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.type", lang, translations);
@@ -904,6 +911,78 @@ namespace Avalia.Urdal.API.Services
                 package.Save();
             }
             return filePath;
+        }
+        public async Task<int> CreateInspectionHistory(InspectionHistoryStatusModel inspectionHistoryStatusModel, string pdfPath)
+        {
+            if (inspectionHistoryStatusModel == null || inspectionHistoryStatusModel.InspectionId == 0)
+            {
+                return 0;
+            }
+
+            var inspectionObj = await _inspectionRepository.GetById(inspectionHistoryStatusModel.InspectionId);
+            if (inspectionObj != null)
+            {
+                InspectionHistory inspectionHistory = null;
+                if (inspectionHistoryStatusModel.InspectionHistoryId != null && inspectionHistoryStatusModel.InspectionHistoryId > 0)
+                {
+                    inspectionHistory = await _inspectionHistoryRepository.GetById(inspectionHistoryStatusModel.InspectionHistoryId.Value);
+                }
+
+                if (inspectionHistory == null)
+                {
+                    inspectionHistory = new InspectionHistory();
+                }
+
+                inspectionHistory.Inspection_Id = inspectionObj.Id;
+                inspectionHistory.WorkTypeId = inspectionObj.WorkTypeId;
+                inspectionHistory.Type = Constants.INSPECTION_HISTORY_TYPE_ARCHIVE;
+                inspectionHistory.CreatedBy = _authServices.GetUserId();
+                inspectionHistory.CreatedAt = DateTime.Now;
+                inspectionHistory.Subject = String.Empty;
+                inspectionHistory.FileName = String.Empty;
+                inspectionHistory.StatusFrom = inspectionHistoryStatusModel.StatusFrom;
+                inspectionHistory.StatusTo = inspectionHistoryStatusModel.StatusTo;
+
+                if (!string.IsNullOrEmpty(pdfPath))
+                {
+                    string fileName = Path.GetFileName(pdfPath);
+                    inspectionHistory.FileName = Path.GetFileNameWithoutExtension(fileName);
+
+                    //upload the invoice pdf to sharepoint 
+                    var docUploadResult = await UploadInspectionHistoryPdfToDMS(inspectionObj, fileName);
+                    if (docUploadResult != null)
+                    {
+                        if (!string.IsNullOrEmpty(docUploadResult.SharePointId))
+                        {
+                            inspectionHistory.SharePointId = docUploadResult.SharePointId;
+                        }
+                        else if (!string.IsNullOrEmpty(docUploadResult.AzurePath))
+                        {
+                            inspectionHistory.AzurePath = docUploadResult.AzurePath;
+                        }
+                    }
+                }
+
+                if (inspectionHistory.Id > 0)
+                {
+                    inspectionHistory = await _inspectionHistoryRepository.Update(inspectionHistory);
+                }
+                else
+                {
+                    inspectionHistory = await _inspectionHistoryRepository.Add(inspectionHistory);
+                }
+
+                //add action & action documents on DigiQuip
+                var tenantDomain = _authServices.GetDomain();
+                if (!string.IsNullOrEmpty(pdfPath) && System.IO.File.Exists(pdfPath))
+                {
+                    await _syncForIntegrationService.SyncInspectionToDigiQuip(inspectionHistory.Id, inspectionObj, pdfPath, tenantDomain);
+                    await _syncForIntegrationService.SyncInspectionToReginn(inspectionHistory.Id, inspectionObj, pdfPath, tenantDomain);
+                }
+
+                return inspectionHistory.Id;
+            }
+            return 0;
         }
     }
 }

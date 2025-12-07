@@ -1204,7 +1204,7 @@ namespace Avalia.Urdal.API.Controllers
                             System.IO.File.Copy(pdfPath, invoidePdfpreviewFilePath, true);
                         }
 
-                        await CreateInspectionHistory(pdfGenerateModel.InspectionHistoryStatusModel, pdfPath);
+                        await _inspectionServices.CreateInspectionHistory(pdfGenerateModel.InspectionHistoryStatusModel, pdfPath);
                     }
                     else
                     {
@@ -1215,56 +1215,6 @@ namespace Avalia.Urdal.API.Controllers
             return fileName;
         }
 
-        private async Task CreateInspectionHistory(InspectionHistoryStatusModel inspectionHistoryStatusModel, string pdfPath)
-        {
-            if (inspectionHistoryStatusModel == null || inspectionHistoryStatusModel.InspectionId == 0)
-            {
-                return;
-            }
-
-            var inspectionObj = await _inspectionRepository.GetById(inspectionHistoryStatusModel.InspectionId);
-            if (inspectionObj != null)
-            {
-                string fileName = Path.GetFileName(pdfPath);
-
-                InspectionHistory inspectionHistory = new InspectionHistory();
-                inspectionHistory.Inspection_Id = inspectionObj.Id;
-                inspectionHistory.WorkTypeId = inspectionObj.WorkTypeId;
-                inspectionHistory.FileName = Path.GetFileNameWithoutExtension(fileName);
-                inspectionHistory.Type = Constants.INSPECTION_HISTORY_TYPE_ARCHIVE;
-                inspectionHistory.CreatedBy = _authServices.GetUserId();
-                inspectionHistory.CreatedAt = DateTime.Now;
-                inspectionHistory.Subject = String.Empty;
-                if (inspectionHistoryStatusModel != null)
-                {
-                    inspectionHistory.StatusFrom = inspectionHistoryStatusModel.StatusFrom;
-                    inspectionHistory.StatusTo = inspectionHistoryStatusModel.StatusTo;
-                }
-
-                //upload the invoice pdf to sharepoint 
-                var docUploadResult = await _inspectionServices.UploadInspectionHistoryPdfToDMS(inspectionObj, fileName);
-                if (docUploadResult != null)
-                {
-                    if (!string.IsNullOrEmpty(docUploadResult.SharePointId))
-                    {
-                        inspectionHistory.SharePointId = docUploadResult.SharePointId;
-                    }
-                    else if (!string.IsNullOrEmpty(docUploadResult.AzurePath))
-                    {
-                        inspectionHistory.AzurePath = docUploadResult.AzurePath;
-                    }
-                }
-                inspectionHistory = await _inspectionHistoryRepository.Add(inspectionHistory);
-
-                //add action & action documents on DigiQuip
-                var tenantDomain = _authServices.GetDomain();
-                if (System.IO.File.Exists(pdfPath))
-                {
-                    await _syncForIntegrationService.SyncInspectionToDigiQuip(inspectionHistory.Id, inspectionObj, pdfPath, tenantDomain);
-                    await _syncForIntegrationService.SyncInspectionToReginn(inspectionHistory.Id, inspectionObj, pdfPath, tenantDomain);
-                }
-            }
-        }
         private async Task ConvertHtmlContentToPDF(HtmlContent htmlContent, string filesLocation, string waterMarkText, string waterMarkColor)
         {
             try
