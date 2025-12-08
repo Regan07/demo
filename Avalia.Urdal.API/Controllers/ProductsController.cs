@@ -345,6 +345,8 @@ namespace Avalia.Urdal.API.Controllers
 
         private DynamicParameters constructProductPaginationParams(ProductPaginationRequest paginationRequest)
         {
+            var currentUserId = _authServices.GetUserId();
+
             string searchTerm = string.Empty;
 
             string sortOrder = paginationRequest.descending ? "DESC" : "ASC";//0 - ASC , 1 - DESC
@@ -374,8 +376,6 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@supplierId", supplierId);
             parameters.Add("@isMainSupplier", isMailSupplier);
             parameters.Add("@status", paginationRequest.Status);
-            parameters.Add("@isfavorite", paginationRequest.IsFavorite);
-
             parameters.Add("@search", searchTerm);
 
             if (rowsPerPage <= 0) rowsPerPage = Int32.MaxValue - 1;
@@ -391,6 +391,9 @@ namespace Avalia.Urdal.API.Controllers
 
             parameters.Add("@sortcolumn", paginationRequest.sortBy);
             parameters.Add("@sortOrder", sortOrder);
+
+            parameters.Add("@isfavorite", paginationRequest.IsFavorite);
+            parameters.Add("@userid", currentUserId);
 
             return parameters;
         }

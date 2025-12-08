@@ -10,7 +10,8 @@
 	@limit int,
 	@sortcolumn NVARCHAR(MAX),  
     @sortOrder NVARCHAR(MAX),
-	@isfavorite int
+	@isfavorite int,
+	@userid int
 AS
 BEGIN
 	-- SET NOCOUNT ON added to prevent extra result sets from
@@ -96,7 +97,7 @@ BEGIN
 	  0 as CostAccountNumber,
 	  '''' as CostAccountName
 	  FROM Product
-	  LEFT JOIN ProductFavorite ON ProductFavorite.ProductId = Product.Id
+	  LEFT JOIN ProductFavorite ON ProductFavorite.ProductId = Product.Id  AND ProductFavorite.UserId = @userid
 	  LEFT JOIN ProductGroup on ProductGroup.Id = Product.Group_Id AND ProductGroup.IsActive = 1
 			' + @CommonSearchQuery + '
 			   -- Add additional fields as needed
@@ -105,8 +106,8 @@ BEGIN
 	'
 
     SET @SqlQuery = @SqlQuery + '; '
-	EXEC sp_executesql @SqlQuery, N'@offset INT, @limit INT, @search varchar(255), @SortColumn NVARCHAR(MAX), @sortOrder NVARCHAR(MAX), @groupId INT, @whatToShow INT, @supplierId INT, @isMainSupplier INT, @status INT, @isfavorite INT',
-									@offset, @limit, @search, @SortColumn, @sortOrder, @groupId, @whatToShow, @supplierId, @isMainSupplier, @status, @isfavorite
+	EXEC sp_executesql @SqlQuery, N'@offset INT, @limit INT, @search varchar(255), @SortColumn NVARCHAR(MAX), @sortOrder NVARCHAR(MAX), @groupId INT, @whatToShow INT, @supplierId INT, @isMainSupplier INT, @status INT, @isfavorite INT, @userid INT',
+									@offset, @limit, @search, @SortColumn, @sortOrder, @groupId, @whatToShow, @supplierId, @isMainSupplier, @status, @isfavorite, @userid
 
 	EXEC sp_recompile P_PaginateProducts
 END
