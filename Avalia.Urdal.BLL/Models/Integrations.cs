@@ -22,7 +22,7 @@
         public const string DIGIQUIP = "digiquip";
         public const string HUBSPOT = "hubspot";
         public const string AVALIA_TRANSPARENCY_APP = "avalia_transparency";
-        public const string GOOGLE = "google";
         public const string REGINN = "reginn";
+        public const string GOOGLE = "google";
     }
 }
