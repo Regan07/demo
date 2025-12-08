@@ -141,6 +141,11 @@ namespace Avalia.Urdal.API.Services
                     if (productObj != null)
                     {
                         productIds.Add(productObj.Number);
+
+                        if (list[i].Price == null || list[i].Price == 0)
+                        {
+                            list[i].Price = productObj.SalesPrice;
+                        }
                     }
                     string sharePointId = orderObj?.SharePoint_Id ?? "";
                     if (string.IsNullOrEmpty(sharePointId))

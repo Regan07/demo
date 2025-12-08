@@ -81,7 +81,7 @@ namespace Avalia.Urdal.API.Services
             _dBProcedureRepository = dBProcedureRepository;
         }
 
-        public async Task<Customer> CreateAsync(Customer obj, bool isFromImport = false, bool createBuiliding = false, bool dontTriggerBackgroundActions = false) 
+        public async Task<Customer> CreateAsync(Customer obj, bool isFromImport = false, bool createBuiliding = false, bool dontTriggerBackgroundActions = false, bool from2WaySync = false) 
         {
             //sync to sharepoint
             if (obj.Custom_Number == null || obj.Custom_Number == 0)
@@ -102,8 +102,11 @@ namespace Avalia.Urdal.API.Services
 
             await CreateMainAddressAndFacilityAddress(newObj, createBuiliding, dontTriggerBackgroundActions);
 
-            // sync to integrations
-            newObj = await _syncForIntegrations.On_CustomerCreate(newObj);
+            if(!from2WaySync)
+            {
+                // sync to integrations
+                newObj = await _syncForIntegrations.On_CustomerCreate(newObj);
+            }
 
             // check if custoemr has type set then check and set earning and discounts
             if (newObj.Priority != null && newObj.Priority > 0)

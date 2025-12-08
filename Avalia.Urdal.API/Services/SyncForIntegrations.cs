@@ -37,6 +37,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IShopifyCustomerServicesNew _shopifyCustomerServices;
         private readonly IShopifyProductServices _shopifyProductServices;
         private readonly IDigiQuipServices _digiQuipServices;
+        private readonly IReginnServices _reginnServices;
         private readonly IAvaliaTransparencyServices _avaliaTransparencyServices;
         private readonly IShopifyStockHangfireServices _shopifyStockServices;
 
@@ -85,6 +86,7 @@ namespace Avalia.Urdal.API.Services
             IAvaliaTransparencyServices avaliaTransparencyServices,
 
             IDigiQuipServices digiQuipServices,
+            IReginnServices reginnServices,
             IAuthServices authServices,
 
             IDBRepository<SystemConfiguration> systemConfigRepository,
@@ -131,6 +133,7 @@ namespace Avalia.Urdal.API.Services
             _shopifyCustomerServices = shopifyCustomerServices;
             _shopifyProductServices = shopifyProductServices;
             _digiQuipServices = digiQuipServices;
+            _reginnServices = reginnServices;
             _avaliaTransparencyServices = avaliaTransparencyServices;
 
             _systemConfigRepository = systemConfigRepository;
@@ -2956,6 +2959,16 @@ namespace Avalia.Urdal.API.Services
             if (enabledIntegrations.Contains(Integrations.DIGIQUIP))
             {
                 await _digiQuipServices.CreateActionAndActionDocument(tenantDomain, inspectionHistoryId, inspection, filePath);
+            }
+        }
+
+        public async Task SyncInspectionToReginn(int inspectionHistoryId, Inspection inspection, string filePath, string tenantDomain)
+        {
+            var enabledIntegrations = await GetEnabledIntegrations();
+
+            if (enabledIntegrations.Contains(Integrations.REGINN))
+            {
+                await _reginnServices.CreateInspectionAndReport(tenantDomain, inspectionHistoryId, inspection, filePath);
             }
         }
 

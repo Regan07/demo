@@ -5086,6 +5086,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string QrCodeSource { get; set; }
         public virtual bool? SyncToPO { get; set; }
         public virtual string PowerOfficeProjectId { get; set; }
+        public virtual int? ReginnId { get; set; }
         public virtual int? NotifyEmailContactId { get; set; }
         public virtual int? NotifySMSContactId { get; set; }
     }
@@ -6760,6 +6761,10 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? CreateOrdersInsteadOfInvoices { get; set; }
         public virtual int? StatusToSyncFinancialData { get; set; }
         public virtual string StatusToSetOnOrderCreation { get; set; }
+        public virtual long? CustomerLastRowVersion { get; set; }
+        public virtual long? SupplierLastRowVersion { get; set; }
+        public virtual long? ArticleLastRowVersion { get; set; }
+        public virtual long? ProjectLastRowVersion { get; set; }
     }
 
     /// <summary>
@@ -9006,6 +9011,7 @@ namespace Avalia.Urdal.DAL.Models
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? EstimatedHours { get; set; }
+        public virtual long? Duett_Id { get; set; }
     }
 
     /// <summary>
@@ -10334,6 +10340,33 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Id { get; set; }
         public virtual string MainWorkHourStart { get; set; }
         public virtual string MainWorkHourEnd { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the InspectionReginn table.
+    /// </summary>
+    [Table("InspectionReginn", Schema = "dbo")]
+    public partial class InspectionReginn
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int InspectionId { get; set; }
+        public virtual string ReginnInspectionId { get; set; }
+        public virtual string ReginnInspectionReportId { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the ReginnConfiguration table.
+    /// </summary>
+    [Table("ReginnConfiguration", Schema = "dbo")]
+    public partial class ReginnConfiguration
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string ApiKey { get; set; }
+        public virtual string ApiSecret { get; set; }
     }
 
     /// <summary>

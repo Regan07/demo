@@ -283,7 +283,13 @@ namespace Avalia.Urdal.API.Services
                 }
 
                 CustomerAddress customerAddress = JsonConvert.DeserializeObject<CustomerAddress>(getInvoice.InvoiceEHF.CustomerAddressData);
-                
+
+                CustomerAddress projectAddress = null;
+                if (!string.IsNullOrEmpty(getInvoice.InvoiceEHF.ProjectAddressData))
+                {
+                    projectAddress = JsonConvert.DeserializeObject<CustomerAddress>(getInvoice.InvoiceEHF.ProjectAddressData);
+                }
+
                 User ourReferenceUserObj = null;
                 string ourReferenceName = null;
                 string ourReferenceEmail = null;
@@ -677,6 +683,22 @@ namespace Avalia.Urdal.API.Services
                     acpparty.PartyTaxScheme = acppts;
                     acpparty.PartyLegalEntity = acpple;
                     acpparty.Contact = acppc;
+
+                    // Delivery address
+                    if (projectAddress != null)
+                    {
+                        StralforsDeliveryAddress sda = new StralforsDeliveryAddress();
+                        sda.Id = customer.OrganizationNumber.Trim();
+                        sda.StreetName = !string.IsNullOrEmpty(projectAddress.Address1) ? projectAddress.Address1.Trim() : "NA";
+                        sda.CityName = !string.IsNullOrEmpty(projectAddress.City) ? projectAddress.City.Trim() : "NA";
+                        sda.PostalZone = !string.IsNullOrEmpty(projectAddress.PostCode) ? projectAddress.PostCode.Trim() : "0";
+                        sda.Country = new StralforsCountry() { IdentificationCode = "NO" };
+
+                        StralforsDelivery sd = new StralforsDelivery();
+                        sd.DeliveryAddress = sda;
+
+                        invoice.Delivery = sd;
+                    }
                 }
                 StralforsBuyerCustomerParty bcp = new StralforsBuyerCustomerParty() { Party = acpparty };
                 invoice.BuyerCustomerParty = bcp;

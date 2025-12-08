@@ -442,7 +442,7 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
-        public async Task<ActionResult<Product>> Post(Product obj)
+        public async Task<ActionResult<Product>> Post(Product obj, bool from2WaySync = false)
         {
             //make sure the product creation is not allowed for "visma_lakks"
             await canCreateEditProduct();
@@ -459,14 +459,18 @@ namespace Avalia.Urdal.API.Controllers
             
             await _productServices.AddProductHistory(newObj.Id, Constants.PRODUCT_CREATED, Constants.PRODUCT_UPDATE_BY_DIRECT_UPDATE);
 
-            newObj = await _syncForIntegrations.On_ProductCreate(newObj);
+            if(!from2WaySync)
+            {
+                // sync to integrations
+                newObj = await _syncForIntegrations.On_ProductCreate(newObj);
+            }
 
             return newObj;
         }
 
         [HttpPut("{id}")]
         public async Task<ActionResult<Product>> Put(
-            int id, [FromBody] Dictionary<string, object> parameters)
+            int id, [FromBody] Dictionary<string, object> parameters, bool from2WaySync = false)
         {
 
             await canCreateEditProduct();
@@ -491,23 +495,26 @@ namespace Avalia.Urdal.API.Controllers
                     await _productServices.AddProductHistory(newObj.Id, Constants.PRODUCT_UPDATED, Constants.PRODUCT_UPDATE_BY_DIRECT_UPDATE);
                 }
 
-                //sync for integrations
-                newObj = await _syncForIntegrations.On_ProductUpdate(newObj);
-
-                // check if the ProductEarningGroup is modified, if yes then consider to update it on Shopify discount sync!
-                var oldEarningGroupId = oldObj.EarningGroupId;
-                var newEarningGroupId = newObj.EarningGroupId;
-                if (oldEarningGroupId != newEarningGroupId)
+                if(!from2WaySync)
                 {
-                   // await _syncForIntegrations.On_ProductUpdateWhenGroupModified(newObj, oldEarningGroupId ?? 0);
-                }
+                    //sync for integrations
+                    newObj = await _syncForIntegrations.On_ProductUpdate(newObj);
 
-                // check if the SalePrice is modified, if yes then consider to update it on Shopify discount sync!
-                var oldSalePrice = oldObj.SalesPrice;
-                var newSalePrice = newObj.SalesPrice;
-                if (oldSalePrice != newSalePrice)
-                {
-                    await _syncForIntegrations.On_ProductSalePriceUpdate(new List<int>() { newObj.Id });
+                    // check if the ProductEarningGroup is modified, if yes then consider to update it on Shopify discount sync!
+                    var oldEarningGroupId = oldObj.EarningGroupId;
+                    var newEarningGroupId = newObj.EarningGroupId;
+                    if (oldEarningGroupId != newEarningGroupId)
+                    {
+                    // await _syncForIntegrations.On_ProductUpdateWhenGroupModified(newObj, oldEarningGroupId ?? 0);
+                    }
+
+                    // check if the SalePrice is modified, if yes then consider to update it on Shopify discount sync!
+                    var oldSalePrice = oldObj.SalesPrice;
+                    var newSalePrice = newObj.SalesPrice;
+                    if (oldSalePrice != newSalePrice)
+                    {
+                        await _syncForIntegrations.On_ProductSalePriceUpdate(new List<int>() { newObj.Id });
+                    }
                 }
 
                 return newObj;

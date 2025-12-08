@@ -27,6 +27,7 @@ namespace Avalia.Urdal.Test
         private readonly Mock<ILoggerManager> _logger = new();
         private readonly Mock<IMapper> _mapper = new();
         private readonly Mock<IDigiQuipAppSettings> _digiQuipAppSettings = new();
+        private readonly Mock<IReginnAPIConfiguration> _reginnConfiguration = new();
         private readonly Mock<ISecondarySharePointGraphServices> _secondarySharePointGraphServices = new();
 
         private EquipmentHangfireServices CreateService()
@@ -39,6 +40,7 @@ namespace Avalia.Urdal.Test
                 _backgroundActionsManager.Object,
                 _mapper.Object,
                 _digiQuipAppSettings.Object,
+                _reginnConfiguration.Object,
                 null,
                 _secondarySharePointGraphServices.Object
             );
