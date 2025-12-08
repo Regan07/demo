@@ -326,18 +326,18 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             PdfPageMargins margins = null;
             if (isNorfloOffer)
             {
-                margins = new PdfPageMargins() { Top = 90, Bottom = 30, Left = 10, Right = 10 };
+                margins = new PdfPageMargins() { Top = 100, Bottom = 30, Left = 10, Right = 10 };
             }
             else if (isNorfloOrder)
             {
-                margins = new PdfPageMargins() { Top = 100, Bottom = 30, Left = 10, Right = 10 };
+                margins = new PdfPageMargins() { Top = 110, Bottom = 30, Left = 10, Right = 10 };
             }
             else if (isNorfloPacking)
             {
                 margins = new PdfPageMargins() { Top = 110, Bottom = 20, Left = 10, Right = 10 };
             } else if (isNorfloProforma)
             {
-                margins = new PdfPageMargins() { Top = 100, Bottom = 30, Left = 10, Right = 10 };
+                margins = new PdfPageMargins() { Top = 110, Bottom = 30, Left = 10, Right = 10 };
             }
 
             var pdfSettings = new PdfConversionSettings
@@ -509,6 +509,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             headerString = headerString.Replace("{{lang_confirmationReport_deliveryTerms}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.deliveryTerms", lang, translations));
             headerString = headerString.Replace("{{lang_confirmationReport_paymentTerms}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.paymentTerms", lang, translations));
             headerString = headerString.Replace("{{lang_whOrder_deliveryDate}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.deliveryDate", lang, translations));
+            headerString = headerString.Replace("{{lang_invoice_shippingInvoice}}", TranslationHelper.GetTextByTranslationKey("message.invoice.shippingInvoice", lang, translations));
 
             // Additional translations for order header template
             headerString = headerString.Replace("{{lang_norflo_projectId}}", TranslationHelper.GetTextByTranslationKey("message.norflo.projectId", lang, translations));
