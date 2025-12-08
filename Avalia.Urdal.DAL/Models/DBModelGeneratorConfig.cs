@@ -7462,6 +7462,7 @@ namespace Avalia.Urdal.DAL.Models
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? SurchargeLimit { get; set; }
+        public virtual bool? CalculateBothWays { get; set; }
     }
 
     /// <summary>

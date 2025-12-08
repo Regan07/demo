@@ -1482,7 +1482,7 @@ namespace Avalia.Urdal.API.Services
                     PdfToolPath = _configuration["WkHtmlExePath"],
                     PageHeaderHtml = headerText,
                     PageFooterHtml = footerText,
-                    Margins = new PdfPageMargins() { Top = 110, Bottom = 30, Left = 10, Right = 10 },
+                    Margins = new PdfPageMargins() { Top = 120, Bottom = 30, Left = 10, Right = 10 },
                 });
             }
             else

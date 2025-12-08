@@ -485,11 +485,21 @@ namespace Avalia.Urdal.API.Controllers
                 string oldName = obj.Name;
                 obj.UpdatedAt = DateTime.Now;
                 obj.UpdatedBy = _authServices.GetUserId();
-                var paramShopifyVarientId = parameters["shopifyvarientid"];
-                if (obj.ShopifyVarientId != null && obj.ShopifyVarientId != 0 && paramShopifyVarientId == null)
+
+                if(parameters.Any())
                 {
-                    parameters[nameof(obj.ShopifyVarientId)] = obj.ShopifyVarientId;
+                    // Handle shopifyvarientid in both lowercase and uppercase
+                    var shopifyVarientIdKey = parameters.Keys.FirstOrDefault(k => k.Equals("shopifyvarientid", StringComparison.OrdinalIgnoreCase));
+                    if (!string.IsNullOrEmpty(shopifyVarientIdKey))
+                    {
+                        var paramShopifyVarientId = parameters[shopifyVarientIdKey];
+                        if (obj.ShopifyVarientId != null && obj.ShopifyVarientId != 0 && paramShopifyVarientId == null)
+                        {
+                            parameters[nameof(obj.ShopifyVarientId)] = obj.ShopifyVarientId;
+                        }
+                    }
                 }
+                
                 var newObj = await _dBRepository.Update(obj, parameters);
                 
                 var priceHistoryAdded = await _productServices.HandlePriceHistoryUpdateOnProductOrSupplierUpdate(oldObj, newObj, null);
