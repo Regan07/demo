@@ -40,6 +40,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<OrderEquipment> _orderEquipmentsRepository;
         private readonly IDBRepository<Equipment> _equipmentsRepository;
         private readonly IDBRepository<SystemConfiguration_V2> _systemConfigurationV2Repository;
+        private readonly IDBRepository<CalendarSettings> _calendarSettingRepository;
 
         private readonly IMapper _mapper;
 
@@ -56,6 +57,7 @@ namespace Avalia.Urdal.API.Controllers
              IDBRepository<OrderEquipment> orderEquipmentsRepository,
              IDBRepository<Equipment> equipmentsRepository,
              IDBRepository<SystemConfiguration_V2> systemConfigurationV2Repository,
+             IDBRepository<CalendarSettings> calendarSettingRepository,
             IMapper mapper)
         {
             _dBRepository = dBRepository;
@@ -70,6 +72,7 @@ namespace Avalia.Urdal.API.Controllers
             _orderEquipmentsRepository = orderEquipmentsRepository;
             _equipmentsRepository = equipmentsRepository;
             _systemConfigurationV2Repository = systemConfigurationV2Repository;
+            _calendarSettingRepository = calendarSettingRepository;
             _mapper = mapper;
         }
 
@@ -92,6 +95,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             CalendarView calendarView = new CalendarView();
             var systemConfiguration = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
+            var calendarSettings = await _calendarSettingRepository.GetSingle(x => x.Id != 0);
             List<string> enabledModules = new List<string>();
             if (systemConfiguration != null && !string.IsNullOrEmpty(systemConfiguration.EnabledModules))
             {
@@ -423,6 +427,12 @@ namespace Avalia.Urdal.API.Controllers
                     // Check if the user is an admin or has specific permissions
                     bool isAdmin = _authServices.IsAdmin();
                     bool haveAccessToSeeOthers = isAdmin;
+
+                    if (calendarSettings != null && calendarSettings.ShowAbsenceType != true)
+                    {
+                        allHours = allHours.Where(x => x.AbsenceType_Id == null).ToList();
+                    }
+
                     foreach (var hour in allHours)
                     {
                         List<DTO_UserSimplefiedModelWithColor> allowedEmployees = new List<DTO_UserSimplefiedModelWithColor>();
@@ -455,16 +465,13 @@ namespace Avalia.Urdal.API.Controllers
                         foreach (var user in allowedEmployees)
                         {
                             var order = filteredOrders.FirstOrDefault(x => x.Id == hour.Order_Id);
-                            if (order != null) 
-                            {
-                                HourView hourView = new();
-                                hourView = _mapper.Map<HourView>(hour);
-                                hourView.EmployeeColor = user.Color;
-                                hourView.EmployeeId = user.Id;
-                                hourView.OrderName = order.Name;
-                                hourView.OrderNumber = (int)order.Number;
-                                hourViewModels.Add(hourView);
-                            }
+                            HourView hourView = new();
+                            hourView = _mapper.Map<HourView>(hour);
+                            hourView.EmployeeColor = user.Color;
+                            hourView.EmployeeId = user.Id;
+                            hourView.OrderName = order != null ? order.Name : null;
+                            hourView.OrderNumber = order != null ? (int)order.Number : 0;
+                            hourViewModels.Add(hourView);
                         }
                     }
                 }
