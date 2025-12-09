@@ -135,12 +135,12 @@ def main():
     parser.add_argument('-p', '--position', default='diagonal',
                        choices=['center', 'top-center', 'bottom-center', 'diagonal'],
                        help='Watermark position (default: diagonal)')
-    parser.add_argument('-a', '--opacity', type=float, default=0.3,
-                       help='Watermark opacity 0.0-1.0 (default: 0.3)')
+    parser.add_argument('-a', '--opacity', type=float, default=0.2,
+                       help='Watermark opacity 0.0-1.0 (default: 0.2)')
     parser.add_argument('-s', '--size', type=int, default=60,
                        help='Font size (default: 60)')
-    parser.add_argument('-c', '--color', default='gray',
-                       help='Text color (default: hex code like #FF0000)')
+    parser.add_argument('-c', '--color', default='#000000',
+                       help='Text color (default: hex code like #000000)')
     parser.add_argument('-r', '--rotation', type=int, default=45,
                        help='Rotation angle for diagonal watermark (default: 45)')
     
