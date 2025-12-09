@@ -66,7 +66,7 @@ namespace Avalia.Urdal.API.Services
                 FileName = "python",
                 // Updated arguments for wm.py: input text -c color -a opacity -s size -o output
                 // Use \" for paths to handle spaces
-                Arguments = $"\"{scriptPath}\" \"{pdfPath}\" \"{watermark}\" -a {opacity} -s {fontSize} -o \"{tempOutputPath}\"",
+                Arguments = $"\"{scriptPath}\" \"{pdfPath}\" \"{watermark}\" -c \"{hexColor}\" -a {opacity} -s {fontSize} -o \"{tempOutputPath}\"",
                 RedirectStandardOutput = true,
                 RedirectStandardError = true,
                 UseShellExecute = false,

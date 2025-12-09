@@ -37,14 +37,6 @@ def create_watermark(text, page_width, page_height, position='center',
                 rgb = Color(0.5, 0.5, 0.5, alpha=opacity)
         except:
             rgb = Color(0.5, 0.5, 0.5, alpha=opacity)
-    elif color == 'gray':
-        rgb = Color(0.5, 0.5, 0.5, alpha=opacity)
-    elif color == 'red':
-        rgb = Color(1, 0, 0, alpha=opacity)
-    elif color == 'blue':
-        rgb = Color(0, 0, 1, alpha=opacity)
-    elif color == 'black':
-        rgb = Color(0, 0, 0, alpha=opacity)
     else:
         # Default to gray
         rgb = Color(0.5, 0.5, 0.5, alpha=opacity)
@@ -148,8 +140,7 @@ def main():
     parser.add_argument('-s', '--size', type=int, default=60,
                        help='Font size (default: 60)')
     parser.add_argument('-c', '--color', default='gray',
-                       choices=['gray', 'red', 'blue', 'black'],
-                       help='Text color (default: gray)')
+                       help='Text color (default: hex code like #FF0000)')
     parser.add_argument('-r', '--rotation', type=int, default=45,
                        help='Rotation angle for diagonal watermark (default: 45)')
     
