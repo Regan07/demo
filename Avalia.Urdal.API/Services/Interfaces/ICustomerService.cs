@@ -8,7 +8,7 @@ namespace Avalia.Urdal.API.Services
 {
     public interface ICustomerService
     {
-        Task<Customer> CreateAsync(Customer obj, bool isFromImport = false, bool createBuiliding = false, bool dontTriggerBackgroundActions = false);
+        Task<Customer> CreateAsync(Customer obj, bool isFromImport = false, bool createBuiliding = false, bool dontTriggerBackgroundActions = false, bool from2WaySync = false);
         Task ImportCustomers(string filePath, bool importOnlyNew);
         Task CreateMainAddressAndFacilityAddress(Customer customer, bool createBuiliding = false, bool dontTriggerBackgroundActions = false);
         Task<int> GetNextCustomerNumber();
