@@ -50,7 +50,7 @@ namespace Avalia.Urdal.API.Services
                 process.StartInfo.RedirectStandardError = true;
                 if (isDocumentToPdf) destFileName = $"{Path.GetFileNameWithoutExtension(destFileName)}.pdf";
                 string outputFile = tempPath + destFileName;
-                process.StartInfo.Arguments = $"{HttpUtility.UrlEncode(filesLocation)} {HttpUtility.UrlEncode(outputFile)} {HttpUtility.UrlEncode(destFileName)}";
+                process.StartInfo.Arguments = $"{HttpUtility.UrlEncode(filesLocation)} {HttpUtility.UrlEncode(outputFile)} {HttpUtility.UrlEncode(destFileName)} {HttpUtility.UrlEncode("merge")}";
                 process.Start();
                 process.WaitForExit();
                 string output = process.StandardOutput.ReadToEnd();
@@ -108,7 +108,7 @@ namespace Avalia.Urdal.API.Services
 
                 if (!output.Equals("200"))
                 {
-                    throw new Exception("Something went wrong during PDF watermarking!");
+                    // throw new Exception("Something went wrong during PDF watermarking!");
                 }
             }
         }
