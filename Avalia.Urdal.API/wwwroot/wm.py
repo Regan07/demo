@@ -26,19 +26,20 @@ def create_watermark(text, page_width, page_height, position='center',
     
     # Parse color
     if color.startswith('#'):
+        color = color.lstrip('#')
+
+    # Try to parse as 6-digit hex
+    if len(color) == 6: 
         try:
-            h = color.lstrip('#')
-            if len(h) == 6:
-                r = int(h[0:2], 16) / 255.0
-                g = int(h[2:4], 16) / 255.0
-                b = int(h[4:6], 16) / 255.0
-                rgb = Color(r, g, b, alpha=opacity)
-            else:
-                rgb = Color(0.5, 0.5, 0.5, alpha=opacity)
+             r = int(color[0:2], 16) / 255.0
+             g = int(color[2:4], 16) / 255.0
+             b = int(color[4:6], 16) / 255.0
+             rgb = Color(r, g, b, alpha=opacity)
         except:
-            rgb = Color(0.5, 0.5, 0.5, alpha=opacity)
+             # Not a valid hex, fall back to default (gray)
+             rgb = Color(0.5, 0.5, 0.5, alpha=opacity)
     else:
-        # Default to gray
+        # Default to gray if not 6 chars
         rgb = Color(0.5, 0.5, 0.5, alpha=opacity)
     
     c.setFillColor(rgb)
@@ -83,8 +84,11 @@ def add_watermark_to_pdf(input_path, output_path, text, position='diagonal',
                          opacity=0.3, font_size=60, color='gray', rotation=45):
     """Add watermark to all pages of a PDF"""
     try:
-        # Read input PDF
-        pdf_reader = PdfReader(input_path)
+        # Read input PDF into memory to allow safe overwriting of the input file
+        with open(input_path, 'rb') as f:
+            input_data = io.BytesIO(f.read())
+            
+        pdf_reader = PdfReader(input_data)
     except FileNotFoundError:
         print(f"Error: Input file '{input_path}' not found!")
         return False

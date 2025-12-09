@@ -58,15 +58,14 @@ namespace Avalia.Urdal.API.Services
                 throw new FileNotFoundException($"Python script not found at {scriptPath}");
             }
 
-            // Create a temporary output file path
-            string tempOutputPath = Path.Combine(Path.GetDirectoryName(pdfPath), Guid.NewGuid().ToString() + ".pdf");
-
+            // We call wm.py to overwrite the file in place
             var psi = new ProcessStartInfo
             {
                 FileName = "python",
                 // Updated arguments for wm.py: input text -c color -a opacity -s size -o output
                 // Use \" for paths to handle spaces
-                Arguments = $"\"{scriptPath}\" \"{pdfPath}\" \"{watermark}\" -c \"{hexColor}\" -a {opacity} -s {fontSize} -o \"{tempOutputPath}\"",
+                // We Output directly to the same file since wm.py now supports safe overwriting
+                Arguments = $"\"{scriptPath}\" \"{pdfPath}\" \"{watermark}\" -c \"{hexColor}\" -a {opacity} -s {fontSize} -o \"{pdfPath}\"",
                 RedirectStandardOutput = true,
                 RedirectStandardError = true,
                 UseShellExecute = false,
@@ -82,31 +81,7 @@ namespace Avalia.Urdal.API.Services
 
             if (process.ExitCode != 0)
             {
-                // Clean up temp file if it was created but script failed
-                if (File.Exists(tempOutputPath))
-                {
-                    try { File.Delete(tempOutputPath); } catch { }
-                }
                 throw new Exception($"Python error: {stderr} \nOutput: {stdout}");
-            }
-
-            // If successful, replace the original file with the watermarked one
-            if (File.Exists(tempOutputPath))
-            {
-                try
-                {
-                    File.Move(tempOutputPath, pdfPath, true);
-                }
-                catch (Exception ex)
-                {
-                    // Clean up temp file on failure
-                    try { File.Delete(tempOutputPath); } catch { }
-                    throw new Exception($"Failed to overwrite original PDF: {ex.Message}");
-                }
-            }
-            else
-            {
-                 throw new Exception($"Watermarked file was not created. script output: {stdout}");
             }
         }
 
