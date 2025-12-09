@@ -5092,9 +5092,9 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string QrCodeSource { get; set; }
         public virtual bool? SyncToPO { get; set; }
         public virtual string PowerOfficeProjectId { get; set; }
-        public virtual int? ReginnId { get; set; }
         public virtual int? NotifyEmailContactId { get; set; }
         public virtual int? NotifySMSContactId { get; set; }
+        public virtual int? ReginnId { get; set; }
     }
 
     /// <summary>
@@ -7462,6 +7462,7 @@ namespace Avalia.Urdal.DAL.Models
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? SurchargeLimit { get; set; }
+        public virtual bool? CalculateBothWays { get; set; }
     }
 
     /// <summary>
@@ -10437,6 +10438,18 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the AvaliaTransparencyConfiguration table.
+    /// </summary>
+    [Table("GoogleConfiguration", Schema = "dbo")]
+    public partial class GoogleConfiguration
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string ApiKey { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the InspectionReginn table.
     /// </summary>
     [Table("InspectionReginn", Schema = "dbo")]
@@ -10462,16 +10475,5 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string ApiKey { get; set; }
         public virtual string ApiSecret { get; set; }
     }
-
-    /// <summary>
-    /// A class which represents the AvaliaTransparencyConfiguration table.
-    /// </summary>
-    [Table("GoogleConfiguration", Schema = "dbo")]
-    public partial class GoogleConfiguration
-    {
-        [Key]
-        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-        public virtual int Id { get; set; }
-        public virtual string ApiKey { get; set; }
-    }
 }
+

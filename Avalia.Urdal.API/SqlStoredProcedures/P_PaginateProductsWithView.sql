@@ -10,7 +10,8 @@ CREATE OR ALTER PROCEDURE [dbo].[P_PaginateProductsWithView]
     @limit int,
     @sortcolumn NVARCHAR(MAX),  
     @sortOrder NVARCHAR(MAX),
-    @isfavorite int
+    @isfavorite int,
+    @userid int
 AS
 BEGIN
     -- SET NOCOUNT ON added to prevent extra result sets from
@@ -113,7 +114,7 @@ BEGIN
                   ProductFavorite.ProductId AS IsFavorite,
                   0 AS Total
               FROM ProductPaginationView
-              LEFT JOIN ProductFavorite ON ProductFavorite.ProductId = ProductPaginationView.ProductId
+              LEFT JOIN ProductFavorite ON ProductFavorite.ProductId = ProductPaginationView.ProductId AND ProductFavorite.UserId = @userid
                 ' + @CommonSearchQuery + '
                    -- Add additional fields as needed
             ) AS ProductsWithRowNumbers) AS ProductsWithRowNumbers_2
@@ -121,8 +122,8 @@ BEGIN
         '
 
     SET @SqlQuery = @SqlQuery + '; '
-    EXEC sp_executesql @SqlQuery, N'@offset INT, @limit INT, @search varchar(255), @SortColumn NVARCHAR(MAX), @sortOrder NVARCHAR(MAX), @groupId INT, @whatToShow INT, @supplierId INT, @isMainSupplier INT, @status INT, @isfavorite INT',
-                                        @offset, @limit, @search, @SortColumn, @sortOrder, @groupId, @whatToShow, @supplierId, @isMainSupplier, @status, @isfavorite
+    EXEC sp_executesql @SqlQuery, N'@offset INT, @limit INT, @search varchar(255), @SortColumn NVARCHAR(MAX), @sortOrder NVARCHAR(MAX), @groupId INT, @whatToShow INT, @supplierId INT, @isMainSupplier INT, @status INT, @isfavorite INT, @userid INT',
+                                        @offset, @limit, @search, @SortColumn, @sortOrder, @groupId, @whatToShow, @supplierId, @isMainSupplier, @status, @isfavorite, @userid
 
     EXEC sp_recompile P_PaginateProductsWithView
 END

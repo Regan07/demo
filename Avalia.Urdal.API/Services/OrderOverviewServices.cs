@@ -969,6 +969,13 @@ namespace Avalia.Urdal.API.Services
                                 if (product != null && product.CalculateDistanceOnOrder == true && !(bool)product.StockItem && !string.IsNullOrEmpty(product.UseAddress) && orderOverview.CalculatedDistance == null)
                                 {
                                     var calculatedDistance = await _googleServices.GetDistanceInKilometers(tenantAddress, product.UseAddress == "customer" ? customerAddress : projectAddress);
+                                    calculatedDistance = Math.Round(calculatedDistance, 2, MidpointRounding.AwayFromZero);
+
+                                    if (product.CalculateBothWays == true)
+                                    {
+                                        calculatedDistance = calculatedDistance * 2;
+                                    }
+
                                     orderOverview.CalculatedDistance = Math.Round(calculatedDistance, 2, MidpointRounding.AwayFromZero);
 
                                     orderOverview.Qty = orderOverview.CalculatedDistance;

@@ -10,7 +10,8 @@
 	@limit int,
 	@sortcolumn NVARCHAR(MAX),  
     @sortOrder NVARCHAR(MAX),
-	@isfavorite int
+	@isfavorite int,
+	@userid int
 AS
 BEGIN
 	-- SET NOCOUNT ON added to prevent extra result sets from
@@ -20,7 +21,7 @@ BEGIN
 	SELECT Count(*) FROM (
 		Select ProductPaginationView.ProductId
 		FROM ProductPaginationView
-		LEFT JOIN ProductFavorite ON ProductFavorite.ProductId = ProductPaginationView.ProductId
+		LEFT JOIN ProductFavorite ON ProductFavorite.ProductId = ProductPaginationView.ProductId AND ProductFavorite.UserId = @userid
 		WHERE
 		(@status = 0 OR (@status = 1 AND IsActive = 1) OR (@status = 2 AND IsActive != 1))
 		AND (@groupId = 0 OR (@groupId = Group_Id))
