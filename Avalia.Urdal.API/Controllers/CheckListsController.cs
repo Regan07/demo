@@ -1255,6 +1255,9 @@ namespace Avalia.Urdal.API.Controllers
                 return filePath;
 
             } catch (Exception) {}
+
+
+            return null;
         }
 
 
