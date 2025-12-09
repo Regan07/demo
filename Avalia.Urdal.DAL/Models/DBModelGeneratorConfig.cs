@@ -10340,6 +10340,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Id { get; set; }
         public virtual string MainWorkHourStart { get; set; }
         public virtual string MainWorkHourEnd { get; set; }
+        public virtual bool? ShowAbsenceType { get; set; }
     }
 
     /// <summary>
