@@ -1165,7 +1165,7 @@ namespace Avalia.Urdal.API.Controllers
                                 string waterMarkText = getInspectionStatusTextById(inspectionObj.Status, lang, translations);
                                 string waterMarkColor = getInspectionStatusColorById(inspectionObj.Status);
 
-                                pdfMergerServices.AddWatermark(finalPdfPath, waterMarkText, waterMarkColor);
+                                _pdfWatermarkService.AddWatermark(finalPdfPath, waterMarkText, waterMarkColor);
 
                             }
                         }
@@ -1343,33 +1343,6 @@ namespace Avalia.Urdal.API.Controllers
         /// <summary>
         /// Applies watermark to PDF based on order status and business rules
         /// </summary>
-        private async Task ApplyOrderWatermarkIfNeeded(string pdfPath, string waterMarkText, string waterMarkColor)
-        {
-            // Apply watermark if any rule matched
-            if (string.IsNullOrEmpty(waterMarkText))
-            {
-                return;
-            }
-
-            var options = new WatermarkOptions
-            {
-                PageSize = "A4",
-                Opacity = 0.2,
-                RotationAngle = -45,
-                Position = WatermarkPosition.Center,
-                Bold = true,
-                Color = waterMarkColor
-            };
-
-            try
-            {
-                _pdfWatermarkService.AddWatermark(pdfPath, waterMarkText, options);
-            }
-            catch (Exception ex)
-            {
-
-            }
-        }
 
         private string GeneratePdfReport(HtmlContentModel htmlContent)
         {
