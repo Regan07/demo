@@ -31,6 +31,8 @@ BEGIN
 	ROUND(([ProductSupplier].RealCostNOK), 3) AS CostPriceNOK,
     [ProductSupplier].SupplierId,
 	[ProductSupplier].ArticleNumber As SupplierArticleNumber,
+    [ProductSupplier].AlternativeProductNumber_1 As Supplier_AlternativeProductNumber_1,
+    [ProductSupplier].AlternativeProductNumber_2 As Supplier_AlternativeProductNumber_2,
     CurrencyList.Name AS CurrencyName,
 	[ProductSupplier].CurrencyId as SupplierCurrencyId
     FROM [Product]
@@ -50,6 +52,8 @@ BEGIN
         Product.Name LIKE '%'+@search_term+'%'  
         Or Product.Number LIKE '%'+@search_term+'%'
         Or [ProductSupplier].ArticleNumber LIKE '%'+@search_term+'%'
+        Or [ProductSupplier].AlternativeProductNumber_1 LIKE '%'+@search_term+'%'
+        Or [ProductSupplier].AlternativeProductNumber_2 LIKE '%'+@search_term+'%'
     )
 	AND
 	ProductSupplier.SupplierId = @supplierid AND ProductSupplier.Active = 1

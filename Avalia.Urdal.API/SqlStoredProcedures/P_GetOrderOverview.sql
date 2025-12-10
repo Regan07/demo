@@ -1,5 +1,4 @@
-﻿
-Create OR ALTER PROCEDURE [dbo].[P_GetOrderOverview]
+﻿Create OR ALTER PROCEDURE [dbo].[P_GetOrderOverview]
     -- Add the parameters for the stored procedure here
     @order_id int,
     @enabledColumns varchar(max),
@@ -134,6 +133,10 @@ BEGIN
 	OrderOverview.NotifiedUserForPicking,
 	OrderOverview.EquipmentIdForPO,
 	OrderOverview.DepartmentIdForPO,
+	OrderOverview.CalculatedDistance,
+	OrderOverview.IsInformation,
+	OrderOverview.IsWorkshopMaterial,
+	OrderOverview.IsGroupedHoursParent,
     Invoice.Number AS Invoiced,
     Invoice.Invoice_Date AS InvoiceDate,
     CreatedUser.Initial AS CreatedByInitial,
@@ -190,7 +193,8 @@ BEGIN
 	Equipment.Machine AS Equipment_Machine,
 	Equipment.Serial_Number AS Equipment_SerialNumber,
 	PowerOfficeDepartmentCode.Code AS PO_Department_Code,
-	PowerOfficeDepartmentCode.Name AS PO_Department_Name
+	PowerOfficeDepartmentCode.Name AS PO_Department_Name,
+	CAST(CASE WHEN OrderOverviewIntegrationReference.Id IS NOT NULL THEN 1 ELSE 0 END AS BIT) AS IsPostedToPowerOffice
     FROM OrderOverview 
     LEFT JOIN Invoice ON OrderOverview.Invoice_Id = Invoice.Id
     LEFT JOIN [User] CreatedUser ON CreatedUser.Id = OrderOverview.Created_By
@@ -220,6 +224,7 @@ BEGIN
 	LEFT JOIN FieldOfExpertise ON FieldOfExpertise.Id = OrderOverview.FieldOfExpertiseId
 	LEFT JOIN Equipment ON Equipment.Id = OrderOverview.EquipmentIdForPO
 	LEFT JOIN PowerOfficeDepartmentCode ON PowerOfficeDepartmentCode.Id = OrderOverview.DepartmentIdForPO
+	LEFT JOIN OrderOverviewIntegrationReference ON OrderOverviewIntegrationReference.OrderOverviewId = OrderOverview.Id
     LEFT JOIN SystemConfiguration AS sc ON 1 = 1
     WHERE 
 	OrderOverview.Order_Id = @order_id

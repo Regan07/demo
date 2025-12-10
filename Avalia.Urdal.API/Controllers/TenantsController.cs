@@ -448,7 +448,7 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     ClientId = clientId,
                     ClientSecret = clientSecret, // Return plain text only once
-                    Message = "API credentials generated successfully. Store the client secret securely as it won't be shown again."
+                    Message = $"Tenant - {tenant.Name}"
                 });
             }
             catch (Exception ex)
@@ -486,7 +486,8 @@ namespace Avalia.Urdal.API.Controllers
                     c.LastUsedAt,
                     c.UsageCount,
                     c.RateLimitPerHour,
-                    c.ExpiresAt
+                    c.ExpiresAt,
+                    Tenant = tenant.Name
                 });
 
                 return Ok(result);
@@ -588,6 +589,48 @@ namespace Avalia.Urdal.API.Controllers
             }).ToList();
 
             return Ok(result);
+        }
+
+        [HttpGet]
+        [Route("api_credentials/{id}/secret")]
+        public async Task<ActionResult<object>> GetApiCredentialSecret(
+            [FromServices] IAuthServices authServices,
+            [FromServices] IAdminDBRepository<TenantApiCredential> apiCredentialsRepository,
+            int id)
+        {
+            makeSureSuperAdmin();
+            try
+            {
+                var domain = authServices.GetDomain();
+                var tenant = await _dBRepository.GetSingle(x => x.Domain == domain);
+
+                if (tenant == null)
+                {
+                    return NotFound("Tenant not found");
+                }
+
+                var credential = await apiCredentialsRepository.GetById(id);
+
+                if (credential == null || credential.TenantId != tenant.Id)
+                {
+                    return NotFound("API credential not found");
+                }
+
+                // Decrypt the client secret
+                var decryptedSecret = EncryptDecryptHelper.Decrypt(credential.ClientSecret);
+
+                return Ok(new
+                {
+                    Id = credential.Id,
+                    ClientId = credential.ClientId,
+                    ClientSecret = decryptedSecret,
+                    Message = "This secret will only be shown once. Please copy it now."
+                });
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, $"Error retrieving API credential secret: {ex.Message}");
+            }
         }
         
 

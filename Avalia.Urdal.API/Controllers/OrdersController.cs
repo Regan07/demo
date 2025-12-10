@@ -7,6 +7,7 @@ using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.BLL.Models.Ticketing;
+using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
@@ -48,6 +49,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<Order> _dBRepository;
         private readonly IDBRepository<OrderEmployeeBudget> _orderEmployeeBudgetRepository;
         private readonly IDBRepository<Product> _productRepo;
+        private readonly IDBRepository<OrderBuilding> _orderBuildingsRepo;
         private readonly IDBRepository<Customer> _customerRepository;
         private readonly IDBRepository<CheckList> _checklistRepository;
         private readonly IDBRepository<OrderChecklist> _orderChecklistRepository;
@@ -73,7 +75,13 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<Inspection> _inspectionRepository;
         private readonly IDBRepository<PackingListItem> _packingListItemRepository;
         private readonly IDBRepository<SystemConfiguration> _systemConfigRepository;
-        
+        private readonly IDBRepository<OrderRentalEquipment> _orderEquipmentRentalRepo;
+        private readonly IDBRepository<OrderRentalEquipmentProduct> _orderRentalEquipmentProductRepo;
+        private readonly IDBRepository<OrderIntegrationReference> _orderIntegrationReferenceRepo;
+        private readonly IDBRepository<OrderRentalApproval> _orderRentalApprovalRepo;
+        private readonly IDBRepository<Offer> _offerRepo;
+
+        private readonly IDBProcedureRepository _dBProcedureRepository;
         private readonly IAzureBlobServices _azureBlobServices;
         private readonly ICurrencyServices _currencyServices;
         private readonly IDocumentManagementServices _documentManagementServices;
@@ -97,6 +105,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<Customer> customerRepository,
             IDBRepository<OrderOverview> orderOverviewRepository,
             IDBRepository<OrderEquipment> orderEquipmentsRepository,
+            IDBRepository<OrderBuilding> orderBuildingsRepo,
             IDBRepository<CheckList> checklistRepository,
             IDBRepository<OrderChecklist> orderChecklistRepository,
             IDBRepository<OrderEearningAndDiscount> orderEarningAndDiscountRepository,
@@ -110,7 +119,11 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<ProductWorkFlow> workFlowRepo,
             IDBRepository<Project> projectsRepository,
             IDBRepository<Hour> hoursRepository,
+            IDBRepository<Offer> offerRepo,
             IDBRepository<SystemConfiguration> systemConfigRepository,
+            IDBRepository<OrderRentalEquipmentProduct> orderRentalEquipmentProductRepo,
+            IDBRepository<OrderIntegrationReference> orderIntegrationReferenceRepo,
+            IDBRepository<OrderRentalApproval> orderRentalApprovalRepo,
             IAzureBlobServices azureBlobServices,
             ICurrencyServices currencyServices,
             IDocumentManagementServices documentManagementServices,
@@ -120,6 +133,7 @@ namespace Avalia.Urdal.API.Controllers
             IOrderServices orderServices,
             IOutlookServices outlookServices,
             INotificationHangfireServices notificationHangfireServices,
+            IDBProcedureRepository dBProcedureRepository,
             IMapper mapper,
             IPdfMergerServices pdfMergerServices,
             IDBRepository<CommonSetting> commonSettingRepository,
@@ -129,6 +143,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<CommonSetting> settingsRepository,
             IDBRepository<ModuleAttachmentFile> moduleAttachmentFileRepository,
             IDBRepository<Inspection> inspectionRepository,
+            IDBRepository<OrderRentalEquipment> orderEquipmentRentalRepo,
             IDBRepository<PackingListItem> packingListItemRepository,
             IMailServices mailServices
            )
@@ -137,6 +152,7 @@ namespace Avalia.Urdal.API.Controllers
             _orderOverviewServices = orderOverviewServices;
             _checklistRepository = checklistRepository;
             _orderChecklistRepository = orderChecklistRepository;
+            _orderBuildingsRepo = orderBuildingsRepo;
             _dBRepository = dBRepository;
             _authServices = authServices;
             _productRepo = productRepo;
@@ -145,11 +161,14 @@ namespace Avalia.Urdal.API.Controllers
             _customerRepository = customerRepository;
             _moduleFolderServices = moduleFolderServices;
             _syncForIntegrations = syncForIntegrations;
+            _offerRepo = offerRepo;
             _orderEarningAndDiscountRepository = orderEarningAndDiscountRepository;
+            _orderRentalEquipmentProductRepo = orderRentalEquipmentProductRepo;
             _documentManagementServices = documentManagementServices;
             _invoicesRepository = invoicesRepository;
             _orderOverviewRepository = orderOverviewRepository;
             _currencyRepository = currencyRepository;
+            _orderRentalApprovalRepo = orderRentalApprovalRepo;
             _currencyListRepository = currencyListRepository;
             _textTemplateRepository = textTemplateRepository;
             _projectsRepository = projectsRepository;
@@ -159,6 +178,7 @@ namespace Avalia.Urdal.API.Controllers
             _productionOrderRepository = productionOrderRepository;
             _productionProductRepository = productionProductRepository;
             _orderStatusListRepository = orderStatusListRepository;
+            _orderIntegrationReferenceRepo = orderIntegrationReferenceRepo;
             _hoursRepository = hoursRepository;
             userId = _authServices.GetUserId();
             _orderServices = orderServices;
@@ -170,11 +190,13 @@ namespace Avalia.Urdal.API.Controllers
             _commonSettingRepository = commonSettingRepository;
             _hostingEnvironment = hostingEnvironment;
             _orderHistory = orderHistory;
+            _dBProcedureRepository = dBProcedureRepository;
             _systemConfigurationRepository = systemConfigurationRepository;
             _settingsRepository = settingsRepository;
             _moduleAttachmentFileRepository = moduleAttachmentFileRepository;
             _inspectionRepository = inspectionRepository;
             _packingListItemRepository = packingListItemRepository;
+            _orderEquipmentRentalRepo = orderEquipmentRentalRepo;
 
             _mailServices = mailServices;
         }
@@ -236,7 +258,7 @@ namespace Avalia.Urdal.API.Controllers
                 if (string.IsNullOrEmpty(obj.SharePoint_Id))
                 {
                     obj = await _moduleFolderServices.SyncOrderFolder(obj);
-                    await _dBRepository.Update(obj);
+                    await _dBRepository.Update(obj, true);
                 }
 
             }
@@ -452,7 +474,9 @@ namespace Avalia.Urdal.API.Controllers
             }
             parameters.Add("@citiesfilter", citiesFilterIds);
 
+            parameters.Add("@enoughStockForPacking", paginationRequest.EnoughStockForPacking == true ? 1 : 0);
             parameters.Add("@customerwantservicecontract", Convert.ToInt32(paginationRequest.CustomerWantServiceContract));
+            parameters.Add("@rentalinvoicetype", paginationRequest.RentalInvoiceType);
 
             return parameters;
         }
@@ -814,6 +838,23 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
                 return true;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpPost]
+        [Route("update_rental_invoice_type/{id}")]
+        public async Task<ActionResult<bool>> UpdateRentalInvoiceType(int id, [FromQuery] string rentalinvoicetype)
+        {
+            var orderObj = await _dBRepository.GetById(id);
+            if (orderObj != null)
+            {
+                orderObj.RentalInvoiceType = rentalinvoicetype;
+                await _dBRepository.Update(orderObj);
+                return Ok(true);
             }
             else
             {
@@ -1307,7 +1348,7 @@ namespace Avalia.Urdal.API.Controllers
                     }
 
                     var dbName = _authServices.GetDbName();
-                    await _notificationHangfireServices.CreateJobForBankGuaranteeReminder(dbName, newObj.Id);
+                    // await _notificationHangfireServices.CreateJobForBankGuaranteeReminder(dbName, newObj.Id);
                 }
             }
             if (createdOrderIds != null && createdOrderIds.Any())
@@ -1423,7 +1464,7 @@ namespace Avalia.Urdal.API.Controllers
                     order.CompletedOn = DateTime.Now;
                 }
 
-                var newObj = await _dBRepository.Update(order);
+                var newObj = await _dBRepository.Update(order, true);
 
                 if (order.OrderBudgetType == 2) // 2 = Per employee
                 {
@@ -1600,11 +1641,11 @@ namespace Avalia.Urdal.API.Controllers
                     newObj = await updatePriceSettingForSelectedCustomer(newObj, customerOrInvoiceToId);
                 }
 
-                if (oldOrder.Bank_Guarantee_Date != newObjClone.Bank_Guarantee_Date)
-                {
-                    var dbName = _authServices.GetDbName();
-                    await _notificationHangfireServices.CreateJobForBankGuaranteeReminder(dbName, newObjClone.Id);
-                }
+                //if (oldOrder.Bank_Guarantee_Date != newObjClone.Bank_Guarantee_Date)
+                //{
+                //    var dbName = _authServices.GetDbName();
+                //    await _notificationHangfireServices.CreateJobForBankGuaranteeReminder(dbName, newObjClone.Id);
+                //}
 
                 await _orderServices.SendOrderNotificationFromSmsSetting(newObj, Constants.SMS_SETTING_NOTIFY_AT_ORDER_DATE_TIME_CHANGE, oldOrder);
 
@@ -1636,6 +1677,136 @@ namespace Avalia.Urdal.API.Controllers
 
             // recalculate vat!
             await _orderOverviewServices.DoVatReCalculation(orderId, null);
+        }
+
+        private async Task<Order> updateResponsible(int orderId, int userId)
+        {
+            var orderObj = await _dBRepository.GetById(orderId);
+            if (orderObj == null) return null;
+
+            // Quick exit if nothing to change
+            if (orderObj.Responsible_Id == userId)
+            {
+                if (!string.IsNullOrEmpty(orderObj.Responsible_Status))
+                {
+                    try
+                    {
+                        var existing = JsonConvert.DeserializeObject<OrderStateModel>(orderObj.Responsible_Status);
+                        if (existing != null && existing.userid == userId) return orderObj;
+                    }
+                    catch
+                    {
+                        // fall through to rebuild status if deserialization fails
+                    }
+                }
+            }
+
+            orderObj.Responsible_Id = userId;
+
+            OrderStateModel responsibleState = null;
+            if (!string.IsNullOrEmpty(orderObj.Responsible_Status))
+            {
+                try
+                {
+                    responsibleState = JsonConvert.DeserializeObject<OrderStateModel>(orderObj.Responsible_Status);
+                }
+                catch
+                {
+                    responsibleState = null;
+                }
+            }
+
+            if (responsibleState == null)
+            {
+                responsibleState = new OrderStateModel
+                {
+                    userid = userId,
+                    state = Constants.CUSTOMER_ORDER_STATUS_ON_GOING
+                };
+            }
+            else
+            {
+                // update userid and ensure state is meaningful
+                if (responsibleState.userid != userId) responsibleState.userid = userId;
+                if (responsibleState.state == 0 || responsibleState.state == Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED)
+                {
+                    responsibleState.state = Constants.CUSTOMER_ORDER_STATUS_ON_GOING;
+                }
+            }
+
+            orderObj.Responsible_Status = JsonConvert.SerializeObject(responsibleState);
+
+            return orderObj;
+        }
+
+        private async Task<Order> updateParticipant(int orderId, int userId)
+        {
+            var orderObj = await _dBRepository.GetById(orderId);
+            if (orderObj == null) return null;
+
+            // Participants list
+            var currentOrderParticipants = new List<int>();
+            if (!string.IsNullOrEmpty(orderObj.Participant))
+            {
+                try
+                {
+                    currentOrderParticipants = JsonConvert.DeserializeObject<List<int>>(orderObj.Participant) ?? new List<int>();
+                }
+                catch
+                {
+                    currentOrderParticipants = new List<int>();
+                }
+            }
+
+            var participantsChanged = false;
+            if (!currentOrderParticipants.Contains(userId))
+            {
+                currentOrderParticipants.Add(userId);
+                orderObj.Participant = JsonConvert.SerializeObject(currentOrderParticipants);
+                participantsChanged = true;
+            }
+
+            // Participant statuses (list)
+            var participantStatusList = new List<OrderStateModel>();
+            if (!string.IsNullOrEmpty(orderObj.Participant_Status))
+            {
+                try
+                {
+                    participantStatusList = JsonConvert.DeserializeObject<List<OrderStateModel>>(orderObj.Participant_Status) ?? new List<OrderStateModel>();
+                }
+                catch
+                {
+                    participantStatusList = new List<OrderStateModel>();
+                }
+            }
+
+            var existingState = participantStatusList.FirstOrDefault(x => x.userid == userId);
+            if (existingState == null)
+            {
+                participantStatusList.Add(new OrderStateModel { state = Constants.CUSTOMER_ORDER_STATUS_ON_GOING, userid = userId });
+                participantsChanged = true;
+            }
+            else
+            {
+                if (existingState.state == 0 || existingState.state == Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED)
+                {
+                    existingState.state = Constants.CUSTOMER_ORDER_STATUS_ON_GOING;
+                    participantsChanged = true;
+                }
+            }
+
+            // Deduplicate by userid just in case
+            participantStatusList = participantStatusList
+                .GroupBy(x => x.userid)
+                .Select(g => g.First())
+                .ToList();
+
+            if (participantsChanged || string.IsNullOrEmpty(orderObj.Participant_Status))
+            {
+                orderObj.Participant_Status = JsonConvert.SerializeObject(participantStatusList);
+            }
+
+            return orderObj;
         }
 
         private async Task<Order> updatePriceSettingForSelectedCustomer(Order newObj, int customerId)
@@ -1751,15 +1922,73 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
 
+                if (parameters.ContainsKey(nameof(Order.Responsible_Id).ToLower()))
+                {
+                    var responsibleId = CommonHelper.ParseStringToInt(parameters[nameof(Order.Responsible_Id).ToLower()].ToString());
+                    var respOrderObj = await updateResponsible(id, responsibleId);
+                    if (respOrderObj != null)
+                    {
+                        parameters.Add("Responsible_Status", respOrderObj.Responsible_Status);
+                    }
+                }
+
+                if (parameters.ContainsKey(nameof(Order.Participant).ToLower()))
+                {
+                    var participantId = CommonHelper.ParseStringToInt(parameters[nameof(Order.Participant).ToLower()].ToString());
+                    var respOrderObj = await updateParticipant(id, participantId);
+                    if (respOrderObj != null)
+                    {
+                        parameters[nameof(Order.Participant).ToLower()] = respOrderObj.Participant;
+                        parameters.Add("Participant_Status", respOrderObj.Participant_Status);
+                    }
+                }
 
                 var newObj = await _dBRepository.Update(obj, parameters);
+
+                // Start: Update status -> code from Order.HttpPut.{id}
+                var statusObj = await _orderStatusListRepository.GetSingle(x => x.Status == newObj.Status && !x.IsResponsibleOrParticipantRequired);
+                if (statusObj != null)
+                {
+                    newObj.Status = statusObj.Status;
+
+                    //eventhough the above condition gets passed, still for to_be_assigned state if the participant or responsible is found, then can change the status to ongoing
+                    if (newObj.Status == Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED || newObj.Status == null)
+                    {
+                        if ((newObj.Responsible_Id != null && newObj.Responsible_Id != 0) || !string.IsNullOrEmpty(newObj.Participant))
+                        {
+                            newObj.Status = Constants.CUSTOMER_ORDER_STATUS_ON_GOING;
+                        }
+                    }
+                }
+                else
+                {
+                    if (newObj.Status == Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED || newObj.Status == null)
+                    {
+                        if ((newObj.Responsible_Id != null && newObj.Responsible_Id != 0) || !string.IsNullOrEmpty(newObj.Participant))
+                        {
+                            newObj.Status = Constants.CUSTOMER_ORDER_STATUS_ON_GOING;
+                        }
+                    }
+
+                    if (newObj.Status != Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED || newObj.Status == null)
+                    {
+                        if ((newObj.Responsible_Id == null || newObj.Responsible_Id == 0) && string.IsNullOrEmpty(newObj.Participant))
+                        {
+                            newObj.Status = Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED;
+                        }
+                    }
+                }
+                var systemObj = await _systemConfigRepository.GetSingle(x => x.Id > 0);
+                bool orderStatusFollowsResponsibleStatus = systemObj != null && systemObj.OrderStatusFollowsResponsibleStatus == true;
+                newObj = await udpateMainStatusByParticipantOrResponsible(obj, newObj, orderStatusFollowsResponsibleStatus);
+                // End: Update status -> code from Order.HttpPut.{id}
 
                 newObj.Updated_By = _authServices.GetUserId();
                 newObj.Updated_On = DateTime.Now;
                 //sync to sharepoint
                 newObj = await sharePointFolderServices.SyncOrderFolder(newObj);
                 newObj = await _dBRepository.Update(newObj);
-
+                await _orderServices.SyncOrderResourcePlannings(newObj);
 
                 //add history
                 await _orderServices.AddHistory(newObj);
@@ -2021,7 +2250,7 @@ namespace Avalia.Urdal.API.Controllers
             await Task.Run(() => _outlookServices.SyncOrderAsOutlookEvent(newObj));
 
             var dbName = _authServices.GetDbName();
-            await _notificationHangfireServices.CreateJobForBankGuaranteeReminder(dbName, newObj.Id);
+            // await _notificationHangfireServices.CreateJobForBankGuaranteeReminder(dbName, newObj.Id);
 
             return newObj;
         }
@@ -2100,54 +2329,59 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpDelete("{id}")]
         public async Task<ActionResult<bool>> Delete(
-            [FromServices] IDBRepository<OrderEquipment> orderEquipmentRepo,
-            [FromServices] IDBRepository<Offer> offerRepo,
-            [FromServices] IDBRepository<OrderBuilding> orderBuildingsRepo,
-            [FromServices] IDBRepository<OrderRentalEquipment> orderEquipmentRentalRepo,
-            [FromServices] IDBRepository<OrderRentalEquipmentProduct> orderRentalEquipmentProductRepo,
-            [FromServices] IDBRepository<OrderRentalApproval> orderRentalApprovalRepo,
+            [FromServices] IDBRepository<OrderIntegrationReference> orderIntegrationReferenceRepo,
             int id)
         {
             var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
-                var orderHasInvoices = await checkIfOrderHasInvoice(obj);
-                if (orderHasInvoices)
-                {
-                    throw new Exception("Order has invoices and cannot be deleted!");
-                }
+                await deleteOrderAndItsRelaltedRecords(obj);
+                //var orderHasInvoices = await checkIfOrderHasInvoice(obj);
+                //if (orderHasInvoices)
+                //{
+                //    throw new Exception("Order has invoices and cannot be deleted!");
+                //}
 
-                await _dBRepository.Delete(obj);
+                // await _dBRepository.Delete(obj, true);
+
+                // Delete from OrderPaginationView table
+                // await dBProcedureRepository.DeleteOrderFromPaginationView(obj.Id);
 
                 //delete all orderlines
-                await _orderOverviewRepository.DeleteMultiple(x => x.Order_Id == obj.Id);
+                // await _orderOverviewRepository.DeleteMultiple(x => x.Order_Id == obj.Id);
 
-                await _syncForIntegrations.On_OrderDelete(obj);
+                // await _syncForIntegrations.On_OrderDelete(obj);
 
                 //delete relation
-                await orderEquipmentRepo.DeleteMultiple(x => x.Order_Id == obj.Id);
-                await orderBuildingsRepo.DeleteMultiple(x => x.Order_Id == obj.Id);
+                // await _orderEquipmentsRepository.DeleteMultiple(x => x.Order_Id == obj.Id);
+                // await _orderBuildingsRepo.DeleteMultiple(x => x.Order_Id == obj.Id);
 
                 // sync order in outlook calendar
-                await Task.Run(() => _outlookServices.SyncOrderAsOutlookEvent(obj, true));
+                // await Task.Run(() => _outlookServices.SyncOrderAsOutlookEvent(obj, true));
 
                 //delete the rentals
-                var rentalEquipments = await orderEquipmentRentalRepo.GetMultiple(x => x.OrderId == obj.Id);
-                foreach (var item in rentalEquipments)
-                {
-                    await orderRentalEquipmentProductRepo.DeleteMultiple(x => x.RentalId == item.Id);
-                    await orderRentalApprovalRepo.DeleteMultiple(x => x.OrderRentalEquipmentId == item.Id);
+                //var rentalEquipments = await _orderEquipmentRentalRepo.GetMultiple(x => x.OrderId == obj.Id);
+                //foreach (var item in rentalEquipments)
+                //{
+                //    await _orderRentalEquipmentProductRepo.DeleteMultiple(x => x.RentalId == item.Id);
+                //    await _orderRentalApprovalRepo.DeleteMultiple(x => x.OrderRentalEquipmentId == item.Id);
 
-                    await orderEquipmentRentalRepo.Delete(item);
-                }
+                //    await _orderEquipmentRentalRepo.Delete(item);
+                //}
+                
+                //if(obj.Number != null && obj.Number != 0)
+                //{
+                //    //delete the integration references
+                //    await _orderIntegrationReferenceRepo.DeleteMultiple(x => x.OrderNumber == obj.Number);
+                //}
 
-                //delete the rentals
-                var parentOffers = await offerRepo.GetMultiple(x => x.ChildOrderId == obj.Id);
-                foreach (var parentOffer in parentOffers)
-                {
-                   parentOffer.ChildOrderId = null;
-                    await offerRepo.Update(parentOffer);  
-                }
+                ////delete the rentals
+                //var parentOffers = await _offerRepo.GetMultiple(x => x.ChildOrderId == obj.Id);
+                //foreach (var parentOffer in parentOffers)
+                //{
+                //   parentOffer.ChildOrderId = null;
+                //    await _offerRepo.Update(parentOffer);  
+                //}
 
                 return true;
             }
@@ -2157,14 +2391,60 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
+        private async Task deleteOrderAndItsRelaltedRecords(Order obj)
+        {
+            var orderHasInvoices = await checkIfOrderHasInvoice(obj);
+            if (orderHasInvoices)
+            {
+                throw new Exception($"Order {obj.Number}, has invoices and cannot be deleted!");
+            }
+
+            await _syncForIntegrations.On_OrderDelete(obj);
+
+            await _dBRepository.Delete(obj, true);
+            
+            //delete relation
+            await _orderEquipmentsRepository.DeleteMultiple(x => x.Order_Id == obj.Id);
+
+            await _orderBuildingsRepo.DeleteMultiple(x => x.Order_Id == obj.Id);
+
+            await _dBProcedureRepository.DeleteOrderFromPaginationView(obj.Id);
+
+            //delete all orderlines
+            await _orderOverviewRepository.DeleteMultiple(x => x.Order_Id == obj.Id);
+
+            //delete the rentals
+            var rentalEquipments = await _orderEquipmentRentalRepo.GetMultiple(x => x.OrderId == obj.Id);
+            foreach (var item in rentalEquipments)
+            {
+                await _orderRentalEquipmentProductRepo.DeleteMultiple(x => x.RentalId == item.Id);
+                await _orderRentalApprovalRepo.DeleteMultiple(x => x.OrderRentalEquipmentId == item.Id);
+
+                await _orderEquipmentRentalRepo.Delete(item);
+            }
+
+            if (obj.Number != null && obj.Number != 0)
+            {
+                //delete the integration references
+                await _orderIntegrationReferenceRepo.DeleteMultiple(x => x.OrderNumber == obj.Number);
+            }
+
+            //delete the rentals
+            var parentOffers = await _offerRepo.GetMultiple(x => x.ChildOrderId == obj.Id);
+            foreach (var parentOffer in parentOffers)
+            {
+                parentOffer.ChildOrderId = null;
+                await _offerRepo.Update(parentOffer);
+            }
+
+            // sync order in outlook calendar
+            await Task.Run(() => _outlookServices.SyncOrderAsOutlookEvent(obj, true));
+        }
+
         [HttpDelete]
         [Route("delete_multiple")]
         public async Task<ActionResult<bool>> DeleteMultiple(
-            [FromServices] IDBRepository<OrderEquipment> orderEquipmentRepo,
-            [FromServices] IDBRepository<OrderBuilding> orderBuildingsRepo,
-            [FromServices] IDBRepository<OrderRentalEquipment> orderEquipmentRentalRepo,
-            [FromServices] IDBRepository<OrderRentalEquipmentProduct> orderRentalEquipmentProductRepo,
-            [FromServices] IDBRepository<OrderRentalApproval> orderRentalApprovalRepo,
+            [FromServices] IDBRepository<OrderIntegrationReference> orderIntegrationReferenceRepo,
             MultipleIntIds ids)
         {
             if (ids != null && ids.ids != null)
@@ -2172,36 +2452,54 @@ namespace Avalia.Urdal.API.Controllers
                 var objs = await _dBRepository.GetMultiple(x => ids.ids.Contains(x.Id));
                 foreach (var obj in objs)
                 {
-                    var orderHasInvoices = await checkIfOrderHasInvoice(obj);
-                    if (orderHasInvoices)
-                    {
-                        throw new Exception("Order has invoices and cannot be deleted!");
-                    }
+                    await deleteOrderAndItsRelaltedRecords(obj);
+
+                    //var orderHasInvoices = await checkIfOrderHasInvoice(obj);
+                    //if (orderHasInvoices)
+                    //{
+                    //    throw new Exception($"Order {obj.Number}, has invoices and cannot be deleted!");
+                    //}
 
                     //delete relation
-                    await orderEquipmentRepo.DeleteMultiple(x => x.Order_Id == obj.Id);
+                    // await _orderEquipmentsRepository.DeleteMultiple(x => x.Order_Id == obj.Id);
 
-                    await orderBuildingsRepo.DeleteMultiple(x => x.Order_Id == obj.Id);
+                    // await _orderBuildingsRepo.DeleteMultiple(x => x.Order_Id == obj.Id);
 
-                    await _syncForIntegrations.On_OrderDelete(obj);
+                    // await _syncForIntegrations.On_OrderDelete(obj);
 
-                    await _dBRepository.Delete(obj);
+                    // await _dBRepository.Delete(obj, true);
+
+                    // await dBProcedureRepository.DeleteOrderFromPaginationView(obj.Id);
 
                     //delete all orderlines
-                    await _orderOverviewRepository.DeleteMultiple(x => x.Order_Id == obj.Id);
+                    // await _orderOverviewRepository.DeleteMultiple(x => x.Order_Id == obj.Id);
 
                     // sync order in outlook calendar
-                    await Task.Run(() => _outlookServices.SyncOrderAsOutlookEvent(obj, true));
+                    // await Task.Run(() => _outlookServices.SyncOrderAsOutlookEvent(obj, true));
 
                     //delete the rentals
-                    var rentalEquipments = await orderEquipmentRentalRepo.GetMultiple(x => x.OrderId == obj.Id);
-                    foreach (var item in rentalEquipments)
-                    {
-                        await orderRentalEquipmentProductRepo.DeleteMultiple(x => x.RentalId == item.Id);
-                        await orderRentalApprovalRepo.DeleteMultiple(x => x.OrderRentalEquipmentId == item.Id);
+                    //var rentalEquipments = await _orderEquipmentRentalRepo.GetMultiple(x => x.OrderId == obj.Id);
+                    //foreach (var item in rentalEquipments)
+                    //{
+                    //    await _orderRentalEquipmentProductRepo.DeleteMultiple(x => x.RentalId == item.Id);
+                    //    await _orderRentalApprovalRepo.DeleteMultiple(x => x.OrderRentalEquipmentId == item.Id);
 
-                        await orderEquipmentRentalRepo.Delete(item);
-                    }
+                    //    await _orderEquipmentRentalRepo.Delete(item);
+                    //}
+
+                    //if(obj.Number != null && obj.Number != 0)
+                    //{
+                    //    //delete the integration references
+                    //    await _orderIntegrationReferenceRepo.DeleteMultiple(x => x.OrderNumber == obj.Number);
+                    //}
+
+                    ////delete the rentals
+                    //var parentOffers = await _offerRepo.GetMultiple(x => x.ChildOrderId == obj.Id);
+                    //foreach (var parentOffer in parentOffers)
+                    //{
+                    //    parentOffer.ChildOrderId = null;
+                    //    await _offerRepo.Update(parentOffer);
+                    //}
                 }
                 return true;
             }
@@ -2214,23 +2512,24 @@ namespace Avalia.Urdal.API.Controllers
         private async Task<bool> checkIfOrderHasInvoice(Order order)
         {
             var invoices = await _invoicesRepository.GetMultiple(x => x.Order_Id == order.Id);
-            if (invoices != null && invoices.Count() > 0)
+            if (invoices != null && invoices.Any())
             {
                 return true;
             }
+
             return false;
         }
 
         private async Task<bool> checkIfOrderHasSubItems(List<int> orderIds)
         {
             var orderMaterials = await _orderOverviewRepository.GetMultiple(x => orderIds.Contains(x.Order_Id));
-            if (orderMaterials != null && orderMaterials.Count() > 0) return true;
+            if (orderMaterials != null && orderMaterials.Any()) return true;
 
             var hours = await _hoursRepository.GetMultiple(x => x.Order_Id != null && x.Order_Id > 0 && orderIds.Contains(x.Order_Id ?? 0));
-            if (hours != null && hours.Count() > 0) return true;
+            if (hours != null && hours.Any()) return true;
 
             var invoices = await _invoicesRepository.GetMultiple(x => orderIds.Contains(x.Order_Id));
-            if (invoices != null && invoices.Count() > 0) return true;
+            if (invoices != null && invoices.Any()) return true;
 
             return false;
         }
@@ -2759,33 +3058,16 @@ namespace Avalia.Urdal.API.Controllers
             var obj = await _dBRepository.GetById(model.OfferId);
             if (obj != null)
             {
-                //implement the logic to send the offer pdf mail
-                OfferOpenApiLink offerOpenApiLink = new OfferOpenApiLink();
-                var tenantObj = await tenantsRepository.GetSingle(x => x.Domain == _authServices.GetDomain());
-                if (tenantObj == null)
-                {
-                    throw new Exception("Critital: No tenant is found! Please contact support.");
-                }
-                offerOpenApiLink.TenantId = tenantObj.Id;
-                offerOpenApiLink.OfferId = obj.Id;
-                offerOpenApiLink.SentAt = DateTime.Now;
-
                 var commonSetting = await _commonSettingRepository.GetSingle(x => x.Id != 0);
-                if (commonSetting == null)
-                {
-                    commonSetting = new CommonSetting();
-                }
+                var partyName = commonSetting?.PartyName;
 
-                var bodyContent = await offerServices.GetOfferMailBody(obj.Number ?? 0, obj.CustomerId, offerOpenApiLink, model.ForApproval, true);
-                bodyContent = bodyContent.Replace("{body_content}", model.Body);
+                var bodyContent = await offerServices.GetOfferMailBody(obj.Id, (model.Body ?? string.Empty), model.ForApproval, true);
 
-                string subject = $"Vedlagt tilbud fra  {commonSetting.PartyName}";
+                string subject = $"Vedlagt tilbud fra  {partyName}";
                 if (!string.IsNullOrEmpty(model.Subject))
                 {
                     subject = model.Subject;
                 }
-
-                bodyContent = bodyContent.Replace("{body_content}", model.Body);
 
                 var attachments = new List<AttachmentModel>();
                 string pdfPath = await GeneratePdfWithContent(obj, model.HtmlContent);
@@ -3565,6 +3847,22 @@ namespace Avalia.Urdal.API.Controllers
                 throw e;
             }
             return filePath;
+        }
+
+        [HttpGet]
+        [Route("check_integration_reference/{orderNumber}")]
+        public async Task<ActionResult<OrderIntegrationReference>> CheckIntegrationReference(
+            [FromServices] IDBRepository<OrderIntegrationReference> orderIntegrationReferenceRepo,
+            int orderNumber)
+        {
+            var integrationRef = await orderIntegrationReferenceRepo.GetSingle(x => x.OrderNumber == orderNumber);
+            
+            if (integrationRef != null)
+            {
+                return Ok(integrationRef);
+            }
+
+            return null;
         }
 
         public class PricingChangeInfo

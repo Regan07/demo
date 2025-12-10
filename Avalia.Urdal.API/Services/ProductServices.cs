@@ -780,15 +780,14 @@ namespace Avalia.Urdal.API.Services
                         foreach (var productWarehouseLocation in productWarehouseLocationsFromExcel)
                         {
                             var warehouseObj = allWarehouses.FirstOrDefault(x => x.Name.Trim().ToLower() == productWarehouseLocation.WarehouseName.Trim().ToLower());
-                            if (warehouseObj != null)
+                            if (warehouseObj == null)
                             {
-                                var locationObj = allWarehouseLocations.FirstOrDefault(x => x.Name.Trim().ToLower() == productWarehouseLocation.LocationName.Trim().ToLower());
-                                
-                                // Skip if location doesn't exist or doesn't belong to the warehouse
-                                if (locationObj == null || locationObj.WarehouseId != warehouseObj.Id)
-                                {
-                                    continue;
-                                }
+                                continue; // warehouse doesn't exist → skip
+                            }
+
+                            var locationObj = allWarehouseLocations.FirstOrDefault(x => x.Name.Trim().ToLower() == productWarehouseLocation.LocationName.Trim().ToLower() && x.WarehouseId == warehouseObj.Id);
+                            if (locationObj != null) 
+                            {
 
                                 var unitId = 0;
 

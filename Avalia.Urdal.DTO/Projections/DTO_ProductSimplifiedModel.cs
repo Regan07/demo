@@ -32,6 +32,7 @@ namespace Avalia.Urdal.DTO.Projections
     {
         public virtual int? Group_Id { get; set; }
         public virtual bool? StockItem { get; set; }
+        public virtual int? UnitId { get; set; }
     }
     public class DTO_ProductSimplifiedModelWithNameAndGroupAndPcKasseId : DTO_ProductSimplifiedModelWithNameAndGroupId
     {

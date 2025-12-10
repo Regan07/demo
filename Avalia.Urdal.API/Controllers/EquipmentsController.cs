@@ -54,6 +54,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<Product> _productRepository;
         private readonly IDBRepository<EquipmentProduct> _equipmentProductRepository;
         private readonly IDBRepository<EquipmentChecklist> _equipmentChecklistProductRepository;
+        private readonly IDBRepository<EquipmentDetailType> _equipmentDetailTypeRepository;
 
         private readonly IDBRepository<User> _userRepository;
         private readonly IDBRepository<Offer> _offerRepository;
@@ -91,7 +92,8 @@ namespace Avalia.Urdal.API.Controllers
             IBookingServices bookingServices,
             IDBRepository<EquipmentServiceContract> equipmentServiceContractRepository,
             IDBRepository<CustomerBuilding> customerBuildingRepository,
-            IDBRepository<Building> buildingRepository)
+            IDBRepository<Building> buildingRepository,
+            IDBRepository<EquipmentDetailType> equipmentDetailTypeRepository)
         {
             _authServices = authServices;
             _dBRepository = dBRepository;
@@ -122,6 +124,7 @@ namespace Avalia.Urdal.API.Controllers
 
             _customerBuildingRepository = customerBuildingRepository;
             _buildingRepository = buildingRepository;
+            _equipmentDetailTypeRepository = equipmentDetailTypeRepository;
         }
 
         [HttpGet]
@@ -1305,6 +1308,72 @@ namespace Avalia.Urdal.API.Controllers
                 allRentalEquipments = allRentalEquipments.Where(x => x.Type_Id == filter.EquipmentTypeId);
             }
 
+            if (filter.DetailFilters != null && filter.DetailFilters.Any())
+            {
+                var equipmentIds = allRentalEquipments.Select(x => x.Id).ToList();
+                var allEquipmentDetailTypes = await _equipmentDetailTypeRepository.GetMultiple(x => equipmentIds.Contains(x.EquipmentId));
+
+                foreach (var detailFilter in filter.DetailFilters)
+                {
+                    if (detailFilter.EquipmentDetailId > 0)
+                    {
+                        var matchingDetailTypeIds = allEquipmentDetailTypes
+                            .Where(x => x.EquipmentDetailId == detailFilter.EquipmentDetailId);
+
+                        // Filter by Text value
+                        if (!string.IsNullOrEmpty(detailFilter.EquipmentDetailText))
+                        {
+                            matchingDetailTypeIds = matchingDetailTypeIds.Where(x =>
+                                !string.IsNullOrEmpty(x.Text) &&
+                                x.Text.Contains(detailFilter.EquipmentDetailText, StringComparison.OrdinalIgnoreCase));
+                        }
+
+                        // Filter by Numeric value range
+                        if (detailFilter.EquipmentDetailNumericValueFrom.HasValue)
+                        {
+                            matchingDetailTypeIds = matchingDetailTypeIds.Where(x =>
+                                x.NumericValue.HasValue &&
+                                x.NumericValue >= detailFilter.EquipmentDetailNumericValueFrom.Value);
+                        }
+
+                        if (detailFilter.EquipmentDetailNumericValueTill.HasValue && detailFilter.EquipmentDetailNumericValueTill.Value > 0)
+                        {
+                            matchingDetailTypeIds = matchingDetailTypeIds.Where(x =>
+                                x.NumericValue.HasValue &&
+                                x.NumericValue <= detailFilter.EquipmentDetailNumericValueTill.Value);
+                        }
+
+                        // Filter by Option values (expects JSON array like ["Pi4ftB6Z3w","ZYKoSJIshe"])
+                        if (!string.IsNullOrEmpty(detailFilter.EquipmentDetailOptionValues))
+                        {
+                            List<string> optionValues;
+                            try
+                            {
+                                optionValues = JsonConvert.DeserializeObject<List<string>>(detailFilter.EquipmentDetailOptionValues) ?? new List<string>();
+                            }
+                            catch
+                            {
+                                // Fallback to comma-split if input is not valid JSON
+                                optionValues = detailFilter.EquipmentDetailOptionValues
+                                    .Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries)
+                                    .Select(o => o.Trim())
+                                    .ToList();
+                            }
+
+                            if (optionValues.Any())
+                            {
+                                var optionValuesLower = optionValues.Select(o => o.ToLowerInvariant()).ToList();
+                                matchingDetailTypeIds = matchingDetailTypeIds.Where(x =>
+                                    !string.IsNullOrEmpty(x.OptionValue) &&
+                                    optionValuesLower.Contains(x.OptionValue.ToLowerInvariant()));
+                            }
+                        }
+
+                        var matchingEquipmentIds = matchingDetailTypeIds.Select(x => x.EquipmentId).ToList();
+                        allRentalEquipments = allRentalEquipments.Where(x => matchingEquipmentIds.Contains(x.Id));
+                    }
+                }
+            }
 
             var orders = await getRentalOrders(filter, allRentalEquipments);
 
@@ -1776,6 +1845,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpDelete("{id}")]
         public async Task<ActionResult<bool>> Delete(
             [FromServices] IDBRepository<OrderEquipment> orderEquipmentRepo,
+            [FromServices] IDBProcedureRepository dBProcedureRepository,
             int id)
         {
             var orderEquipment = await orderEquipmentRepo.GetSingle(x => x.Equipment_Id == id);
@@ -1787,7 +1857,11 @@ namespace Avalia.Urdal.API.Controllers
             var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
-                return await _dBRepository.Delete(obj);
+                var result = await _dBRepository.Delete(obj, true);
+
+                await dBProcedureRepository.DeleteEquipmentFromPaginationView(obj.Id);
+
+                return result;
             }
             else
             {
@@ -1799,6 +1873,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("delete_multiple")]
         public async Task<ActionResult<bool>> DeleteMultiple(
             [FromServices] IDBRepository<OrderEquipment> orderEquipmentRepo,
+            [FromServices] IDBProcedureRepository dBProcedureRepository,
             MultipleIntIds ids)
         {
             if (ids != null && ids.ids != null)
@@ -1814,7 +1889,8 @@ namespace Avalia.Urdal.API.Controllers
                         throw new Exception($"Cannot delete! Equipment {equipmentRef}is used in Orders.");
                     }
 
-                    await _dBRepository.Delete(obj);
+                    await _dBRepository.Delete(obj, true);
+                    await dBProcedureRepository.DeleteEquipmentFromPaginationView(obj.Id);
                 }
                 return true;
             }
@@ -1933,6 +2009,14 @@ namespace Avalia.Urdal.API.Controllers
                         if (bulkUpdate.EditedProperty == "next_visit")
                         {
                             model.CalculatedNextVisitDate = bulkUpdate.CalculatedNextVisitDate;
+                        }
+                        else if (bulkUpdate.EditedProperty == "customer_id")
+                        {
+                            model.Customer_Id = bulkUpdate.Customer_Id;
+                        }
+                        else if (bulkUpdate.EditedProperty == "isactive")
+                        {
+                            model.IsActive = bulkUpdate.IsActive;
                         }
 
                         model.UpdatedBy = userId;
@@ -2308,6 +2392,19 @@ namespace Avalia.Urdal.API.Controllers
                 new Hangfire.States.EnqueuedState("critical")
             );
             return true;
+        }
+
+        [HttpPost]
+        [Route("search")]
+        public async Task<ActionResult<IEnumerable<EquipmentSelectSearchResult>>> SearchEquipments([FromBody] EquipmentSearchRequest request)
+        {
+            var parameters = new DynamicParameters();
+            parameters.Add("@searchTerm", request?.SearchTerm ?? "");
+            parameters.Add("@customerId", request?.CustomerId ?? 0);
+            parameters.Add("@limit", request?.Limit ?? 50);
+
+            var results = await _dBProcedureRepository.SearchEquipments(parameters);
+            return Ok(results);
         }
     }
 }

@@ -51,9 +51,14 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string CreatedByName { get; set; }
         public string CreatedByInitial { get; set; }
 
+        public new string EquipmentSerialNumber { get; set; } // override column from Order with more detailed context
         public string EquipmentNumber { get; set; }
         public int? EquipmentPnr { get; set; }
-        public string EquipmentSerialNumber { get; set; }
+        public int? EquipmentId { get; set; }
+        public string EquipmentMachine { get; set; }
+        public string EquipmentFabricateName { get; set; }
+        public string EquipmentModelName { get; set; }
+        public string EquipmentSerialNumbersList { get; set; }
 
         public string CompletedByName { get; set; }
         public string CompletedByInitial { get; set; }
@@ -79,6 +84,9 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string InvoiceTo_OrganizationNumber { get; set; }
         public int? RestCreatedFrom_Id { get; set; }
         public string RestCreatedFrom_Number { get; set; }
+
+        // 
+        public string Outlook_SyncErrorLog {  get; set; }
     }
 
     public class RestOrderModel

@@ -442,7 +442,7 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
-        public async Task<ActionResult<Product>> Post(Product obj)
+        public async Task<ActionResult<Product>> Post(Product obj, bool from2WaySync = false)
         {
             //make sure the product creation is not allowed for "visma_lakks"
             await canCreateEditProduct();
@@ -459,14 +459,18 @@ namespace Avalia.Urdal.API.Controllers
             
             await _productServices.AddProductHistory(newObj.Id, Constants.PRODUCT_CREATED, Constants.PRODUCT_UPDATE_BY_DIRECT_UPDATE);
 
-            newObj = await _syncForIntegrations.On_ProductCreate(newObj);
+            if(!from2WaySync)
+            {
+                // sync to integrations
+                newObj = await _syncForIntegrations.On_ProductCreate(newObj);
+            }
 
             return newObj;
         }
 
         [HttpPut("{id}")]
         public async Task<ActionResult<Product>> Put(
-            int id, [FromBody] Dictionary<string, object> parameters)
+            int id, [FromBody] Dictionary<string, object> parameters, bool from2WaySync = false)
         {
 
             await canCreateEditProduct();
@@ -478,11 +482,21 @@ namespace Avalia.Urdal.API.Controllers
                 string oldName = obj.Name;
                 obj.UpdatedAt = DateTime.Now;
                 obj.UpdatedBy = _authServices.GetUserId();
-                var paramShopifyVarientId = parameters["shopifyvarientid"];
-                if (obj.ShopifyVarientId != null && obj.ShopifyVarientId != 0 && paramShopifyVarientId == null)
+
+                if(parameters.Any())
                 {
-                    parameters[nameof(obj.ShopifyVarientId)] = obj.ShopifyVarientId;
+                    // Handle shopifyvarientid in both lowercase and uppercase
+                    var shopifyVarientIdKey = parameters.Keys.FirstOrDefault(k => k.Equals("shopifyvarientid", StringComparison.OrdinalIgnoreCase));
+                    if (!string.IsNullOrEmpty(shopifyVarientIdKey))
+                    {
+                        var paramShopifyVarientId = parameters[shopifyVarientIdKey];
+                        if (obj.ShopifyVarientId != null && obj.ShopifyVarientId != 0 && paramShopifyVarientId == null)
+                        {
+                            parameters[nameof(obj.ShopifyVarientId)] = obj.ShopifyVarientId;
+                        }
+                    }
                 }
+                
                 var newObj = await _dBRepository.Update(obj, parameters);
                 
                 var priceHistoryAdded = await _productServices.HandlePriceHistoryUpdateOnProductOrSupplierUpdate(oldObj, newObj, null);
@@ -491,23 +505,26 @@ namespace Avalia.Urdal.API.Controllers
                     await _productServices.AddProductHistory(newObj.Id, Constants.PRODUCT_UPDATED, Constants.PRODUCT_UPDATE_BY_DIRECT_UPDATE);
                 }
 
-                //sync for integrations
-                newObj = await _syncForIntegrations.On_ProductUpdate(newObj);
-
-                // check if the ProductEarningGroup is modified, if yes then consider to update it on Shopify discount sync!
-                var oldEarningGroupId = oldObj.EarningGroupId;
-                var newEarningGroupId = newObj.EarningGroupId;
-                if (oldEarningGroupId != newEarningGroupId)
+                if(!from2WaySync)
                 {
-                   // await _syncForIntegrations.On_ProductUpdateWhenGroupModified(newObj, oldEarningGroupId ?? 0);
-                }
+                    //sync for integrations
+                    newObj = await _syncForIntegrations.On_ProductUpdate(newObj);
 
-                // check if the SalePrice is modified, if yes then consider to update it on Shopify discount sync!
-                var oldSalePrice = oldObj.SalesPrice;
-                var newSalePrice = newObj.SalesPrice;
-                if (oldSalePrice != newSalePrice)
-                {
-                    await _syncForIntegrations.On_ProductSalePriceUpdate(new List<int>() { newObj.Id });
+                    // check if the ProductEarningGroup is modified, if yes then consider to update it on Shopify discount sync!
+                    var oldEarningGroupId = oldObj.EarningGroupId;
+                    var newEarningGroupId = newObj.EarningGroupId;
+                    if (oldEarningGroupId != newEarningGroupId)
+                    {
+                    // await _syncForIntegrations.On_ProductUpdateWhenGroupModified(newObj, oldEarningGroupId ?? 0);
+                    }
+
+                    // check if the SalePrice is modified, if yes then consider to update it on Shopify discount sync!
+                    var oldSalePrice = oldObj.SalesPrice;
+                    var newSalePrice = newObj.SalesPrice;
+                    if (oldSalePrice != newSalePrice)
+                    {
+                        await _syncForIntegrations.On_ProductSalePriceUpdate(new List<int>() { newObj.Id });
+                    }
                 }
 
                 return newObj;
@@ -711,7 +728,9 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpDelete("{id}")]
-        public async Task<ActionResult<bool>> Delete(int id)
+        public async Task<ActionResult<bool>> Delete(
+            [FromServices] IDBProcedureRepository dBProcedureRepository,
+            int id)
         {
             var obj = await _dBRepository.GetById(id);
             if (obj != null)
@@ -721,7 +740,9 @@ namespace Avalia.Urdal.API.Controllers
                 bool canDelete = await canDeleteProduct(obj);
 
                 await _syncForIntegrations.On_ProductDelete(obj);
-                var result = await _dBRepository.Delete(obj);
+                var result = await _dBRepository.Delete(obj, true);
+
+                await dBProcedureRepository.DeleteProductFromPaginationView(obj.Id);
 
                 return result;
             }
@@ -733,7 +754,9 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpDelete]
         [Route("delete_multiple")]
-        public async Task<ActionResult<bool>> DeleteMultiple(MultipleIntIds ids)
+        public async Task<ActionResult<bool>> DeleteMultiple(
+            [FromServices] IDBProcedureRepository dBProcedureRepository,
+            MultipleIntIds ids)
         {
             if (ids != null && ids.ids != null)
             {
@@ -752,8 +775,8 @@ namespace Avalia.Urdal.API.Controllers
 
                     foreach (var item in products)
                     {
-                        await _dBRepository.Delete(item);
-
+                        await _dBRepository.Delete(item, true);
+                        await dBProcedureRepository.DeleteProductFromPaginationView(item.Id);
                     }
 
                     return true;
@@ -803,6 +826,16 @@ namespace Avalia.Urdal.API.Controllers
                 parameters.Add("@orderId", string.Empty);
                 parameters.Add("@offerId", string.Empty);
             }
+
+            // Check if ProductShortName search is enabled
+            bool includeShortName = false;
+            var enableProductShortNameSearch = await _systemConfigV2Repository.GetSingle(x => x.KeyName == SystemConfigurationV2_Constants.ENABLE_PRODUCT_SHORTNAME_SEARCH);
+            if (enableProductShortNameSearch != null && !string.IsNullOrEmpty(enableProductShortNameSearch.Value) && enableProductShortNameSearch.Value == "true")
+            {
+                includeShortName = true;
+            }
+
+            parameters.Add("@includeShortName", includeShortName ? 1 : 0);
 
             bool doSimplifiedSearch = false;
             var systemConfigObj = await _systemConfigV2Repository.GetSingle(x => x.KeyName == SystemConfigurationV2_Constants.ENABLE_SIMPLIFIED_PRODUCT_SEARCH);
@@ -892,10 +925,19 @@ namespace Avalia.Urdal.API.Controllers
            bool showfavorite = false,
            bool doNameOnlySearch = false)
         {
+            // Check if ProductShortName search is enabled
+            bool includeShortName = false;
+            var enableProductShortNameSearch = await _systemConfigV2Repository.GetSingle(x => x.KeyName == SystemConfigurationV2_Constants.ENABLE_PRODUCT_SHORTNAME_SEARCH);
+            if (enableProductShortNameSearch != null && !string.IsNullOrEmpty(enableProductShortNameSearch.Value) && enableProductShortNameSearch.Value == "true")
+            {
+                includeShortName = true;
+            }
+
             DynamicParameters parameters = new DynamicParameters();
             parameters.Add("@supplierId", supplierId);
             parameters.Add("@term", term ?? string.Empty);
             parameters.Add("@productId", product_id);
+            parameters.Add("@includeShortName", includeShortName ? 1 : 0);
 
             if (orderid > 0)
             {

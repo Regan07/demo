@@ -387,7 +387,7 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
 
             try
             {
-                if (digitoolProduct.Weight > 0)
+                if (digitoolProduct.Type == Constants.PRODUCT_TYPE_WORK || digitoolProduct.Weight > 0)
                 {
                     var config = await _shopifyHelperServices.GetConfiguration();
                     ProductService productService = new ProductService(config.ShopUrl, config.AccessToken);

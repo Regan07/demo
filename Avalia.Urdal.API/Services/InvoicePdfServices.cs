@@ -752,9 +752,11 @@ namespace Avalia.Urdal.API.Services
                     }
                     creationModel.Order_ServiceContract_NameWithNumber = serviceContractNameWithNumber;
 
-
-                    if (!string.IsNullOrEmpty(creationModel.ProjectNameNumber)) creationModel.ProjectNameNumber += creationModel.Order_Name;
-                    else creationModel.ProjectNameNumber += creationModel.Order_Name;
+                    var orderNameAndNumberProps = new List<string>() { creationModel.Order_Number.ToString(), creationModel.Order_Name };
+                    creationModel.ProjectNameNumber = string.Join(" ", orderNameAndNumberProps.Where(x => !string.IsNullOrEmpty(x))); 
+                    
+                    // if (!string.IsNullOrEmpty(creationModel.ProjectNameNumber)) creationModel.ProjectNameNumber += creationModel.Order_Name;
+                    // else creationModel.ProjectNameNumber += creationModel.Order_Name;
                 }
 
                 creationModel.CurrencyName = await _currencyServices.GetDefaultCurrency();
@@ -1317,7 +1319,15 @@ namespace Avalia.Urdal.API.Services
             {
                 headerText = headerText.Replace("{{Report_Logo}}", commonSettingForInvoiceRendering.Report_Logo);
             }
-            headerText = headerText.Replace("{{ReturnAddress}}", commonSettingForInvoiceRendering.Post_Address);
+            var postAddress = commonSettingForInvoiceRendering.Post_Address;
+            
+            //if (!string.IsNullOrEmpty(commonSettingForInvoiceRendering.Post_Address)
+            //        && Invoice_Pdf_Template_File_Id == Constants.INVOICE_PDF_TEMPLATE_ANDHEIM)
+            //{
+            //    postAddress = Regex.Replace(commonSettingForInvoiceRendering.Post_Address, @"\r\n?|\n", "<br />");
+            //}
+
+            headerText = headerText.Replace("{{ReturnAddress}}", postAddress);
             headerText = headerText.Replace("{{invoice_number}}", invoiceNumber);
             headerText = headerText.Replace("{{invoice_customer_name}}", customerName);
             headerText = headerText.Replace("{{invoice_due_date}}", dueDate);
@@ -1472,7 +1482,7 @@ namespace Avalia.Urdal.API.Services
                     PdfToolPath = _configuration["WkHtmlExePath"],
                     PageHeaderHtml = headerText,
                     PageFooterHtml = footerText,
-                    Margins = new PdfPageMargins() { Top = 110, Bottom = 30, Left = 10, Right = 10 },
+                    Margins = new PdfPageMargins() { Top = 120, Bottom = 30, Left = 10, Right = 10 },
                 });
             }
             else
@@ -1569,7 +1579,13 @@ namespace Avalia.Urdal.API.Services
             footerText = footerText.Replace("{{vat}}", commonSettingForInvoiceRendering.VAT);
             footerText = footerText.Replace("{{account_number}}", commonSettingForInvoiceDetails.Financial_Payment_Identifier);
             footerText = footerText.Replace("{{due_date}}", dueDate);
-            footerText = footerText.Replace("{{invoiceTotal}}", invoiceObj.Grand_Total != null ? CommonHelper.FormatNumberToNorwegianFormat((double)invoiceObj.Grand_Total.Value, true) : "");
+
+            var getTotalAmount = invoiceObj.Grand_Total ?? 0;
+            var invoiceTotalAndRoundValue = _pricesCalculationServices.CalculateInvoiceGrandTotalAndRound(invoiceObj.DontDoTotalRounding, getTotalAmount);
+            decimal totalSumRoundedValue = invoiceTotalAndRoundValue.GrandTotal;
+            decimal roundValue = invoiceTotalAndRoundValue.RoundingValue;
+
+            footerText = footerText.Replace("{{invoiceTotal}}", invoiceObj.Grand_Total != null ? CommonHelper.FormatNumberToNorwegianFormat(totalSumRoundedValue, true) : "");
 
             string currencyCode = systemConfig.DefaultCurrency;
 
@@ -1996,6 +2012,9 @@ namespace Avalia.Urdal.API.Services
                 }
                 foreach (var item in invoiceItems)
                 {
+                    // Check if this is an information row
+                    bool isInfoRow = item.IsInformation == true;
+                    
                     getContent += "<tr>";
                     foreach (var head in headers)
                     {
@@ -2004,22 +2023,62 @@ namespace Avalia.Urdal.API.Services
 
                         if (head.Value == "Qty" || head.Value == "Price" || head.Value == "Base_Price" || head.Value == "Discount" || head.Value == "Sum_Ex_Vat")
                         {
-                            object propertyValue = propertyInfo.GetValue(item);
-                            double propVal = propertyValue == null ? 0 : decimal.ToDouble((decimal)propertyValue);
-                            getContent += $"<td class='th-fontsize text-right' style = 'border-top:none;'>{CommonHelper.FormatNumberToNorwegianFormat(propVal, true)}</ td >";
+                            if (isInfoRow)
+                            {
+                                // For information rows, show empty cell for financial fields
+                                getContent += $"<td class='th-fontsize text-right' style='border-top:none;'></td>";
+                            }
+                            else
+                            {
+                                object propertyValue = propertyInfo.GetValue(item);
+                                double propVal = propertyValue == null ? 0 : decimal.ToDouble((decimal)propertyValue);
+                                getContent += $"<td class='th-fontsize text-right' style = 'border-top:none;'>{CommonHelper.FormatNumberToNorwegianFormat(propVal, true)}</ td >";
+                            }
                         }
                         else if (head.Value == "Vat")
                         {
+                            if (isInfoRow)
+                            {
+                                // For information rows, show empty cell for VAT
+                                getContent += $"<td class='th-fontsize text-right' style='border-top:none;'></td>";
+                            }
+                            else
+                            {
+                                object propertyValue = propertyInfo.GetValue(item);
+                                decimal propVal = propertyValue == null ? 0 : (decimal)propertyValue;
+                                propVal = Math.Round(propVal, 0, MidpointRounding.AwayFromZero);
+                                getContent += $"<td class= 'th-fontsize text-right' style='border-top:none;'>{(propVal != 0 ? propVal + "%" : "")}</td>";
+                            }
+                        }
+                        else if (head.Value == "Description")
+                        {
                             object propertyValue = propertyInfo.GetValue(item);
-                            decimal propVal = propertyValue == null ? 0 : (decimal)propertyValue;
-                            propVal = Math.Round(propVal, 0, MidpointRounding.AwayFromZero);
-                            getContent += $"<td class= 'th-fontsize text-right' style='border-top:none;'>{(propVal != 0 ? propVal + "%" : "")}</td>";
+                            string propVal = string.Empty;
+                            if (propertyValue != null)
+                            {
+                                propVal = (string)propertyValue;
+                            }
+                            getContent += $"<td class='th-fontsize' style='border-top:none;'><span style='white-space: pre-wrap;'>{propVal}</span></td>";
+                        }
+                        else if (head.Value == "ProductUnitName")
+                        {
+                            if (isInfoRow)
+                            {
+                                // For information rows, show empty cell for unit
+                                getContent += $"<td class='th-fontsize text-center' style='border-top:none;'></td>";
+                            }
+                            else
+                            {
+                                object propertyValue = propertyInfo.GetValue(item);
+                                string propVal = (string)propertyValue;
+                                getContent += $"<td class='th-fontsize text-center' style='border-top:none;'>{propVal}</td>";
+                            }
                         }
                         else
                         {
                             object propertyValue = propertyInfo.GetValue(item);
                             string propVal = (string)propertyValue;
-                            getContent += $"<td class='th-fontsize {(head.Value == "ProductUnitName" ? "text-center" : "")}' style='border-top:none;'>{propVal}</td>";
+                            getContent += $"<td class='th-fontsize' style='border-top:none;'>{propVal}</td>";
                         }
                     }
                     getContent += "</tr>";
@@ -2369,6 +2428,9 @@ namespace Avalia.Urdal.API.Services
                 }
                 foreach (var item in invoiceItems)
                 {
+                    // Check if this is an information row
+                    bool isInfoRow = item.IsInformation == true;
+                    
                     getContent += "<tr>";
                     foreach (var head in headers)
                     {
@@ -2377,22 +2439,62 @@ namespace Avalia.Urdal.API.Services
 
                         if (head.Value == "Qty" || head.Value == "Price" || head.Value == "Base_Price" || head.Value == "Discount" || head.Value == "Sum_Ex_Vat")
                         {
-                            object propertyValue = propertyInfo.GetValue(item);
-                            double propVal = propertyValue == null ? 0 : decimal.ToDouble((decimal)propertyValue);
-                            getContent += $"<td class='th-fontsize text-right' style = 'border-top:none;'>{CommonHelper.FormatNumberToNorwegianFormat(propVal, true)}</ td >";
+                            if (isInfoRow)
+                            {
+                                // For information rows, show empty cell for financial fields
+                                getContent += $"<td class='th-fontsize text-right' style='border-top:none;'></td>";
+                            }
+                            else
+                            {
+                                object propertyValue = propertyInfo.GetValue(item);
+                                double propVal = propertyValue == null ? 0 : decimal.ToDouble((decimal)propertyValue);
+                                getContent += $"<td class='th-fontsize text-right' style = 'border-top:none;'>{CommonHelper.FormatNumberToNorwegianFormat(propVal, true)}</ td >";
+                            }
                         }
                         else if (head.Value == "Vat")
                         {
+                            if (isInfoRow)
+                            {
+                                // For information rows, show empty cell for VAT
+                                getContent += $"<td class='th-fontsize text-right' style='border-top:none;'></td>";
+                            }
+                            else
+                            {
+                                object propertyValue = propertyInfo.GetValue(item);
+                                decimal propVal = propertyValue == null ? 0 : (decimal)propertyValue;
+                                propVal = Math.Round(propVal, 0, MidpointRounding.AwayFromZero);
+                                getContent += $"<td class= 'th-fontsize text-right' style='border-top:none;'>{(propVal != 0 ? propVal + "%" : "")}</td>";
+                            }
+                        }
+                        else if (head.Value == "Description")
+                        {
                             object propertyValue = propertyInfo.GetValue(item);
-                            decimal propVal = propertyValue == null ? 0 : (decimal)propertyValue;
-                            propVal = Math.Round(propVal, 0, MidpointRounding.AwayFromZero);
-                            getContent += $"<td class= 'th-fontsize text-right' style='border-top:none;'>{(propVal != 0 ? propVal + "%" : "")}</td>";
+                            string propVal = string.Empty;
+                            if (propertyValue != null)
+                            {
+                                propVal = (string)propertyValue;
+                            }
+                            getContent += $"<td class='th-fontsize' style='border-top:none;'><span style='white-space: pre-wrap;'>{propVal}</span></td>";
+                        }
+                        else if (head.Value == "ProductUnitName")
+                        {
+                            if (isInfoRow)
+                            {
+                                // For information rows, show empty cell for unit
+                                getContent += $"<td class='th-fontsize text-center' style='border-top:none;'></td>";
+                            }
+                            else
+                            {
+                                object propertyValue = propertyInfo.GetValue(item);
+                                string propVal = (string)propertyValue;
+                                getContent += $"<td class='th-fontsize text-center' style='border-top:none;'>{propVal}</td>";
+                            }
                         }
                         else
                         {
                             object propertyValue = propertyInfo.GetValue(item);
                             string propVal = (string)propertyValue;
-                            getContent += $"<td class='th-fontsize {(head.Value == "ProductUnitName" ? "text-center" : "")}' style='border-top:none;'>{propVal}</td>";
+                            getContent += $"<td class='th-fontsize' style='border-top:none;'>{propVal}</td>";
                         }
                     }
                     getContent += "</tr>";
@@ -2755,6 +2857,9 @@ namespace Avalia.Urdal.API.Services
                 }
                 foreach (var item in invoiceItems)
                 {
+                    // Check if this is an information row
+                    bool isInfoRow = item.IsInformation == true;
+                    
                     getContent += "<tr>";
                     foreach (var head in headers)
                     {
@@ -2763,25 +2868,71 @@ namespace Avalia.Urdal.API.Services
 
                         if (head.Value == "Qty" || head.Value == "Price" || head.Value == "Base_Price" || head.Value == "Discount" || head.Value == "Sum_Ex_Vat")
                         {
-                            object propertyValue = propertyInfo.GetValue(item);
-                            double propVal = 0;
-                            if(propertyValue != null)
+                            if (isInfoRow)
                             {
-                                propVal = decimal.ToDouble((decimal)propertyValue);
+                                // For information rows, show empty cell for financial fields
+                                getContent += $"<td class='th-fontsize text-right' style='border-top:none;'></td>";
                             }
+                            else
+                            {
+                                object propertyValue = propertyInfo.GetValue(item);
+                                double propVal = 0;
+                                if(propertyValue != null)
+                                {
+                                    propVal = decimal.ToDouble((decimal)propertyValue);
+                                }
 
-                            getContent += $"<td class='th-fontsize text-right' style = 'border-top:none;'>{CommonHelper.FormatNumberToNorwegianFormat(propVal, true)}</ td >";
+                                getContent += $"<td class='th-fontsize text-right' style = 'border-top:none;'>{CommonHelper.FormatNumberToNorwegianFormat(propVal, true)}</ td >";
+                            }
                         }
                         else if (head.Value == "Vat")
                         {
+                            if (isInfoRow)
+                            {
+                                // For information rows, show empty cell for VAT
+                                getContent += $"<td class='th-fontsize text-right' style='border-top:none;'></td>";
+                            }
+                            else
+                            {
+                                object propertyValue = propertyInfo.GetValue(item);
+                                decimal propVal = 0;
+                                if (propertyValue != null)
+                                {
+                                    propVal = (decimal)propertyValue;
+                                }
+                                propVal = Math.Round(propVal, 0, MidpointRounding.AwayFromZero);
+                                getContent += $"<td class= 'th-fontsize text-right' style='border-top:none;'>{(propVal != 0 ? propVal + "%" : "")}</td>";
+                            }
+                        }
+                        else if (head.Value == "Description")
+                        {
                             object propertyValue = propertyInfo.GetValue(item);
-                            decimal propVal = 0;
+                            string propVal = string.Empty;
                             if (propertyValue != null)
                             {
-                                propVal = (decimal)propertyValue;
+                                propVal = (string)propertyValue;
                             }
-                            propVal = Math.Round(propVal, 0, MidpointRounding.AwayFromZero);
-                            getContent += $"<td class= 'th-fontsize text-right' style='border-top:none;'>{(propVal != 0 ? propVal + "%" : "")}</td>";
+
+                            getContent += $"<td class='th-fontsize' style='border-top:none;'><span style='white-space: pre-wrap;'>{propVal}</span></td>";
+                        }
+                        else if (head.Value == "ProductUnitName")
+                        {
+                            if (isInfoRow)
+                            {
+                                // For information rows, show empty cell for unit
+                                getContent += $"<td class='th-fontsize' style='border-top:none;'></td>";
+                            }
+                            else
+                            {
+                                object propertyValue = propertyInfo.GetValue(item);
+                                string propVal = string.Empty;
+                                if (propertyValue != null)
+                                {
+                                    propVal = (string)propertyValue;
+                                }
+
+                                getContent += $"<td class='th-fontsize' style='border-top:none;'>{propVal}</td>";
+                            }
                         }
                         else
                         {
@@ -3174,6 +3325,9 @@ namespace Avalia.Urdal.API.Services
                 }
                 foreach (var item in invoiceItems)
                 {
+                    // Check if this is an information row
+                    bool isInfoRow = item.IsInformation == true;
+                    
                     getContent += "<tr>";
                     foreach (var head in headers)
                     {
@@ -3182,25 +3336,71 @@ namespace Avalia.Urdal.API.Services
 
                         if (head.Value == "Qty" || head.Value == "Price" || head.Value == "Base_Price" || head.Value == "Discount" || head.Value == "Sum_Ex_Vat")
                         {
-                            object propertyValue = propertyInfo.GetValue(item);
-                            double propVal = 0;
-                            if (propertyValue != null)
+                            if (isInfoRow)
                             {
-                                propVal = decimal.ToDouble((decimal)propertyValue);
+                                // For information rows, show empty cell for financial fields
+                                getContent += $"<td class='th-fontsize text-right' style='border-top:none;'></td>";
                             }
+                            else
+                            {
+                                object propertyValue = propertyInfo.GetValue(item);
+                                double propVal = 0;
+                                if (propertyValue != null)
+                                {
+                                    propVal = decimal.ToDouble((decimal)propertyValue);
+                                }
 
-                            getContent += $"<td class='th-fontsize text-right' style = 'border-top:none;'>{CommonHelper.FormatNumberToNorwegianFormat(propVal, true)}</ td >";
+                                getContent += $"<td class='th-fontsize text-right' style = 'border-top:none;'>{CommonHelper.FormatNumberToNorwegianFormat(propVal, true)}</ td >";
+                            }
                         }
                         else if (head.Value == "Vat")
                         {
+                            if (isInfoRow)
+                            {
+                                // For information rows, show empty cell for VAT
+                                getContent += $"<td class='th-fontsize text-right' style='border-top:none;'></td>";
+                            }
+                            else
+                            {
+                                object propertyValue = propertyInfo.GetValue(item);
+                                decimal propVal = 0;
+                                if (propertyValue != null)
+                                {
+                                    propVal = (decimal)propertyValue;
+                                }
+                                propVal = Math.Round(propVal, 0, MidpointRounding.AwayFromZero);
+                                getContent += $"<td class= 'th-fontsize text-right' style='border-top:none;'>{(propVal != 0 ? propVal + "%" : "")}</td>";
+                            }
+                        }
+                        else if (head.Value == "Description")
+                        {
                             object propertyValue = propertyInfo.GetValue(item);
-                            decimal propVal = 0;
+                            string propVal = string.Empty;
                             if (propertyValue != null)
                             {
-                                propVal = (decimal)propertyValue;
+                                propVal = (string)propertyValue;
                             }
-                            propVal = Math.Round(propVal, 0, MidpointRounding.AwayFromZero);
-                            getContent += $"<td class= 'th-fontsize text-right' style='border-top:none;'>{(propVal != 0 ? propVal + "%" : "")}</td>";
+
+                            getContent += $"<td class='th-fontsize' style='border-top:none;'><span style='white-space: pre-wrap;'>{propVal}</span></td>";
+                        }
+                        else if (head.Value == "ProductUnitName")
+                        {
+                            if (isInfoRow)
+                            {
+                                // For information rows, show empty cell for unit
+                                getContent += $"<td class='th-fontsize' style='border-top:none;'></td>";
+                            }
+                            else
+                            {
+                                object propertyValue = propertyInfo.GetValue(item);
+                                string propVal = string.Empty;
+                                if (propertyValue != null)
+                                {
+                                    propVal = (string)propertyValue;
+                                }
+
+                                getContent += $"<td class='th-fontsize' style='border-top:none;'>{propVal}</td>";
+                            }
                         }
                         else
                         {
@@ -3620,6 +3820,9 @@ namespace Avalia.Urdal.API.Services
                 }
                 foreach (var item in invoiceItems)
                 {
+                    // Check if this is an information row
+                    bool isInfoRow = item.IsInformation == true;
+                    
                     getContent += "<tr>";
                     foreach (var head in headers)
                     {
@@ -3628,33 +3831,60 @@ namespace Avalia.Urdal.API.Services
 
                         if (head.Value == "Qty" || head.Value == "Price" || head.Value == "Base_Price" || head.Value == "Discount" || head.Value == "Sum_Ex_Vat")
                         {
-                            object propertyValue = propertyInfo.GetValue(item);
-                            double propVal = 0;
-                            if (propertyValue != null)
+                            if (isInfoRow)
                             {
-                                propVal = decimal.ToDouble((decimal)propertyValue);
+                                // For information rows, show empty cell for financial fields
+                                getContent += $"<td class='th-fontsize text-right' style='border-top:none;'></td>";
                             }
-
-                            var tdValue = CommonHelper.FormatNumberToNorwegianFormat(propVal, true);
-
-                            string flexStyle = string.Empty;
-                            if (head.Value == "Qty")
+                            else
                             {
-                                tdValue = $"<div class='row'><div class='col-xs-10 text-right'>{tdValue}</div><div class='col-xs-2'>{item.ProductUnitName ?? string.Empty}</div></div>";
-                            }
+                                object propertyValue = propertyInfo.GetValue(item);
+                                double propVal = 0;
+                                if (propertyValue != null)
+                                {
+                                    propVal = decimal.ToDouble((decimal)propertyValue);
+                                }
 
-                            getContent += $"<td class='th-fontsize text-right' style = 'border-top:none;'>{tdValue}</ td >";
+                                var tdValue = CommonHelper.FormatNumberToNorwegianFormat(propVal, true);
+
+                                string flexStyle = string.Empty;
+                                if (head.Value == "Qty")
+                                {
+                                    tdValue = $"<div class='row'><div class='col-xs-10 text-right'>{tdValue}</div><div class='col-xs-2'>{item.ProductUnitName ?? string.Empty}</div></div>";
+                                }
+
+                                getContent += $"<td class='th-fontsize text-right' style = 'border-top:none;'>{tdValue}</ td >";
+                            }
                         }
                         else if (head.Value == "Vat")
                         {
+                            if (isInfoRow)
+                            {
+                                // For information rows, show empty cell for VAT
+                                getContent += $"<td class='th-fontsize text-right' style='border-top:none;'></td>";
+                            }
+                            else
+                            {
+                                object propertyValue = propertyInfo.GetValue(item);
+                                decimal propVal = 0;
+                                if (propertyValue != null)
+                                {
+                                    propVal = (decimal)propertyValue;
+                                }
+                                propVal = Math.Round(propVal, 0, MidpointRounding.AwayFromZero);
+                                getContent += $"<td class= 'th-fontsize text-right' style='border-top:none;'>{(propVal != 0 ? propVal + "%" : "")}</td>";
+                            }
+                        }
+                        else if (head.Value == "Description")
+                        {
                             object propertyValue = propertyInfo.GetValue(item);
-                            decimal propVal = 0;
+                            string propVal = string.Empty;
                             if (propertyValue != null)
                             {
-                                propVal = (decimal)propertyValue;
+                                propVal = (string)propertyValue;
                             }
-                            propVal = Math.Round(propVal, 0, MidpointRounding.AwayFromZero);
-                            getContent += $"<td class= 'th-fontsize text-right' style='border-top:none;'>{(propVal != 0 ? propVal + "%" : "")}</td>";
+
+                            getContent += $"<td class='th-fontsize' style='border-top:none;'><span style='white-space: pre-wrap;'>{propVal}</span></td>";
                         }
                         else
                         {
@@ -4029,6 +4259,9 @@ namespace Avalia.Urdal.API.Services
                 }
                 foreach (var item in invoiceItems)
                 {
+                    // Check if this is an information row
+                    bool isInfoRow = item.IsInformation == true;
+                    
                     getContent += "<tr>";
                     foreach (var head in headers)
                     {
@@ -4037,33 +4270,60 @@ namespace Avalia.Urdal.API.Services
 
                         if (head.Value == "Qty" || head.Value == "Price" || head.Value == "Base_Price" || head.Value == "Discount" || head.Value == "Sum_Ex_Vat")
                         {
-                            object propertyValue = propertyInfo.GetValue(item);
-                            double propVal = 0;
-                            if (propertyValue != null)
+                            if (isInfoRow)
                             {
-                                propVal = decimal.ToDouble((decimal)propertyValue);
+                                // For information rows, show empty cell for financial fields
+                                getContent += $"<td class='th-fontsize text-right' style='border-top:none;'></td>";
                             }
-
-                            var tdValue = CommonHelper.FormatNumberToNorwegianFormat(propVal, true);
-
-                            string flexStyle = string.Empty;
-                            if (head.Value == "Qty")
+                            else
                             {
-                                tdValue = $"<div class='row'><div class='col-xs-10 text-right'>{tdValue}</div><div class='col-xs-2'>{item.ProductUnitName ?? string.Empty}</div></div>";
-                            }
+                                object propertyValue = propertyInfo.GetValue(item);
+                                double propVal = 0;
+                                if (propertyValue != null)
+                                {
+                                    propVal = decimal.ToDouble((decimal)propertyValue);
+                                }
 
-                            getContent += $"<td class='th-fontsize text-right' style = 'border-top:none;'>{tdValue}</ td >";
+                                var tdValue = CommonHelper.FormatNumberToNorwegianFormat(propVal, true);
+
+                                string flexStyle = string.Empty;
+                                if (head.Value == "Qty")
+                                {
+                                    tdValue = $"<div class='row'><div class='col-xs-10 text-right'>{tdValue}</div><div class='col-xs-2'>{item.ProductUnitName ?? string.Empty}</div></div>";
+                                }
+
+                                getContent += $"<td class='th-fontsize text-right' style = 'border-top:none;'>{tdValue}</ td >";
+                            }
                         }
                         else if (head.Value == "Vat")
                         {
+                            if (isInfoRow)
+                            {
+                                // For information rows, show empty cell for VAT
+                                getContent += $"<td class='th-fontsize text-right' style='border-top:none;'></td>";
+                            }
+                            else
+                            {
+                                object propertyValue = propertyInfo.GetValue(item);
+                                decimal propVal = 0;
+                                if (propertyValue != null)
+                                {
+                                    propVal = (decimal)propertyValue;
+                                }
+                                propVal = Math.Round(propVal, 0, MidpointRounding.AwayFromZero);
+                                getContent += $"<td class= 'th-fontsize text-right' style='border-top:none;'>{(propVal != 0 ? propVal + "%" : "")}</td>";
+                            }
+                        }
+                        else if (head.Value == "Description")
+                        {
                             object propertyValue = propertyInfo.GetValue(item);
-                            decimal propVal = 0;
+                            string propVal = string.Empty;
                             if (propertyValue != null)
                             {
-                                propVal = (decimal)propertyValue;
+                                propVal = (string)propertyValue;
                             }
-                            propVal = Math.Round(propVal, 0, MidpointRounding.AwayFromZero);
-                            getContent += $"<td class= 'th-fontsize text-right' style='border-top:none;'>{(propVal != 0 ? propVal + "%" : "")}</td>";
+
+                            getContent += $"<td class='th-fontsize' style='border-top:none;'><span style='white-space: pre-wrap;'>{propVal}</span></td>";
                         }
                         else
                         {
@@ -4443,6 +4703,9 @@ namespace Avalia.Urdal.API.Services
                 }
                 foreach (var item in invoiceItems)
                 {
+                    // Check if this is an information row
+                    bool isInfoRow = item.IsInformation == true;
+                    
                     getContent += "<tr>";
                     foreach (var head in headers)
                     {
@@ -4451,16 +4714,42 @@ namespace Avalia.Urdal.API.Services
 
                         if (head.Value == "Qty" || head.Value == "Price" || head.Value == "Base_Price" || head.Value == "Discount" || head.Value == "Sum_Ex_Vat")
                         {
-                            object propertyValue = propertyInfo.GetValue(item);
-                            double propVal = propertyValue == null ? 0 : decimal.ToDouble((decimal)propertyValue);
-                            getContent += $"<td class='th-fontsize text-right' style = 'border-top:none;'>{CommonHelper.FormatNumberToNorwegianFormat(propVal, true)}</ td >";
+                            if (isInfoRow)
+                            {
+                                // For information rows, show empty cell for financial fields
+                                getContent += $"<td class='th-fontsize text-right' style='border-top:none;'></td>";
+                            }
+                            else
+                            {
+                                object propertyValue = propertyInfo.GetValue(item);
+                                double propVal = propertyValue == null ? 0 : decimal.ToDouble((decimal)propertyValue);
+                                getContent += $"<td class='th-fontsize text-right' style = 'border-top:none;'>{CommonHelper.FormatNumberToNorwegianFormat(propVal, true)}</ td >";
+                            }
                         }
                         else if (head.Value == "Vat")
                         {
+                            if (isInfoRow)
+                            {
+                                // For information rows, show empty cell for VAT
+                                getContent += $"<td class='th-fontsize text-right' style='border-top:none;'></td>";
+                            }
+                            else
+                            {
+                                object propertyValue = propertyInfo.GetValue(item);
+                                decimal propVal = propertyValue == null ? 0 : (decimal)propertyValue;
+                                propVal = Math.Round(propVal, 0, MidpointRounding.AwayFromZero);
+                                getContent += $"<td class= 'th-fontsize text-right' style='border-top:none;'>{(propVal != 0 ? propVal + "%" : "")}</td>";
+                            }
+                        }
+                        else if (head.Value == "Description")
+                        {
                             object propertyValue = propertyInfo.GetValue(item);
-                            decimal propVal = propertyValue == null ? 0 : (decimal)propertyValue;
-                            propVal = Math.Round(propVal, 0, MidpointRounding.AwayFromZero);
-                            getContent += $"<td class= 'th-fontsize text-right' style='border-top:none;'>{(propVal != 0 ? propVal + "%" : "")}</td>";
+                            string propVal = string.Empty;
+                            if (propertyValue != null)
+                            {
+                                propVal = (string)propertyValue;
+                            }
+                            getContent += $"<td class='th-fontsize' style='border-top:none;'><span style='white-space: pre-wrap;'>{propVal}</span></td>";
                         }
                         else
                         {
@@ -4865,6 +5154,9 @@ namespace Avalia.Urdal.API.Services
                 }
                 foreach (var item in invoiceItems)
                 {
+                    // Check if this is an information row
+                    bool isInfoRow = item.IsInformation == true;
+                    
                     getContent += "<tr>";
                     foreach (var head in headers)
                     {
@@ -4873,16 +5165,42 @@ namespace Avalia.Urdal.API.Services
 
                         if (head.Value == "Qty" || head.Value == "Price" || head.Value == "Base_Price" || head.Value == "Discount" || head.Value == "Sum_Ex_Vat")
                         {
-                            object propertyValue = propertyInfo.GetValue(item);
-                            double propVal = propertyValue == null ? 0 : decimal.ToDouble((decimal)propertyValue);
-                            getContent += $"<td class='th-fontsize text-right' style = 'border-top:none;'>{CommonHelper.FormatNumberToNorwegianFormat(propVal, true)}</ td >";
+                            if (isInfoRow)
+                            {
+                                // For information rows, show empty cell
+                                getContent += "<td class='th-fontsize text-right' style='border-top:none;'></td>";
+                            }
+                            else
+                            {
+                                object propertyValue = propertyInfo.GetValue(item);
+                                double propVal = propertyValue == null ? 0 : decimal.ToDouble((decimal)propertyValue);
+                                getContent += $"<td class='th-fontsize text-right' style = 'border-top:none;'>{CommonHelper.FormatNumberToNorwegianFormat(propVal, true)}</ td >";
+                            }
                         }
                         else if (head.Value == "Vat")
                         {
+                            if (isInfoRow)
+                            {
+                                // For information rows, show empty cell
+                                getContent += "<td class='th-fontsize text-right' style='border-top:none;'></td>";
+                            }
+                            else
+                            {
+                                object propertyValue = propertyInfo.GetValue(item);
+                                decimal propVal = propertyValue == null ? 0 : (decimal)propertyValue;
+                                propVal = Math.Round(propVal, 0, MidpointRounding.AwayFromZero);
+                                getContent += $"<td class= 'th-fontsize text-right' style='border-top:none;'>{(propVal != 0 ? propVal + "%" : "")}</td>";
+                            }
+                        }
+                        else if (head.Value == "Description")
+                        {
                             object propertyValue = propertyInfo.GetValue(item);
-                            decimal propVal = propertyValue == null ? 0 : (decimal)propertyValue;
-                            propVal = Math.Round(propVal, 0, MidpointRounding.AwayFromZero);
-                            getContent += $"<td class= 'th-fontsize text-right' style='border-top:none;'>{(propVal != 0 ? propVal + "%" : "")}</td>";
+                            string propVal = string.Empty;
+                            if (propertyValue != null)
+                            {
+                                propVal = (string)propertyValue;
+                            }
+                            getContent += $"<td class='th-fontsize' style='border-top:none;'><span style='white-space: pre-wrap;'>{propVal}</span></td>";
                         }
                         else
                         {
@@ -5268,6 +5586,9 @@ namespace Avalia.Urdal.API.Services
                 }
                 foreach (var item in invoiceItems)
                 {
+                    // Check if this is an information row
+                    bool isInfoRow = item.IsInformation == true;
+                    
                     getContent += "<tr>";
                     foreach (var head in headers)
                     {
@@ -5276,16 +5597,42 @@ namespace Avalia.Urdal.API.Services
 
                         if (head.Value == "Qty" || head.Value == "Price" || head.Value == "Base_Price" || head.Value == "Discount" || head.Value == "Sum_Ex_Vat")
                         {
-                            object propertyValue = propertyInfo.GetValue(item);
-                            double propVal = propertyValue == null ? 0 : decimal.ToDouble((decimal)propertyValue);
-                            getContent += $"<td class='th-fontsize text-right' style = 'border-top:none;'>{CommonHelper.FormatNumberToNorwegianFormat(propVal, true)}</ td >";
+                            if (isInfoRow)
+                            {
+                                // For information rows, show empty cell for financial fields
+                                getContent += $"<td class='th-fontsize text-right' style='border-top:none;'></td>";
+                            }
+                            else
+                            {
+                                object propertyValue = propertyInfo.GetValue(item);
+                                double propVal = propertyValue == null ? 0 : decimal.ToDouble((decimal)propertyValue);
+                                getContent += $"<td class='th-fontsize text-right' style = 'border-top:none;'>{CommonHelper.FormatNumberToNorwegianFormat(propVal, true)}</ td >";
+                            }
                         }
                         else if (head.Value == "Vat")
                         {
+                            if (isInfoRow)
+                            {
+                                // For information rows, show empty cell for VAT
+                                getContent += $"<td class='th-fontsize text-right' style='border-top:none;'></td>";
+                            }
+                            else
+                            {
+                                object propertyValue = propertyInfo.GetValue(item);
+                                decimal propVal = propertyValue == null ? 0 : (decimal)propertyValue;
+                                propVal = Math.Round(propVal, 0, MidpointRounding.AwayFromZero);
+                                getContent += $"<td class= 'th-fontsize text-right' style='border-top:none;'>{(propVal != 0 ? propVal + "%" : "")}</td>";
+                            }
+                        }
+                        else if (head.Value == "Description")
+                        {
                             object propertyValue = propertyInfo.GetValue(item);
-                            decimal propVal = propertyValue == null ? 0 : (decimal)propertyValue;
-                            propVal = Math.Round(propVal, 0, MidpointRounding.AwayFromZero);
-                            getContent += $"<td class= 'th-fontsize text-right' style='border-top:none;'>{(propVal != 0 ? propVal + "%" : "")}</td>";
+                            string propVal = string.Empty;
+                            if (propertyValue != null)
+                            {
+                                propVal = (string)propertyValue;
+                            }
+                            getContent += $"<td class='th-fontsize' style='border-top:none;'><span style='white-space: pre-wrap;'>{propVal}</span></td>";
                         }
                         else
                         {
@@ -5661,6 +6008,9 @@ namespace Avalia.Urdal.API.Services
             }
             foreach (var item in invoiceItems)
             {
+                // Check if this is an information row
+                bool isInfoRow = item.IsInformation == true;
+                
                 getContent += "<tr>";
                 foreach (var head in headers)
                 {
@@ -5669,16 +6019,42 @@ namespace Avalia.Urdal.API.Services
 
                     if (head.Value == "Qty" || head.Value == "Price" || head.Value == "Base_Price" || head.Value == "Discount" || head.Value == "Sum_Ex_Vat")
                     {
-                        object propertyValue = propertyInfo.GetValue(item);
-                        double propVal = propertyValue == null ? 0 : decimal.ToDouble((decimal)propertyValue);
-                        getContent += $"<td class='th-fontsize text-right' style = 'border-top:none;'>{CommonHelper.FormatNumberToNorwegianFormat(propVal, true)}</ td >";
+                        if (isInfoRow)
+                        {
+                            // For information rows, show empty cell for financial fields
+                            getContent += $"<td class='th-fontsize text-right' style='border-top:none;'></td>";
+                        }
+                        else
+                        {
+                            object propertyValue = propertyInfo.GetValue(item);
+                            double propVal = propertyValue == null ? 0 : decimal.ToDouble((decimal)propertyValue);
+                            getContent += $"<td class='th-fontsize text-right' style = 'border-top:none;'>{CommonHelper.FormatNumberToNorwegianFormat(propVal, true)}</ td >";
+                        }
                     }
                     else if (head.Value == "Vat")
                     {
+                        if (isInfoRow)
+                        {
+                            // For information rows, show empty cell for VAT
+                            getContent += $"<td class='th-fontsize text-right' style='border-top:none;'></td>";
+                        }
+                        else
+                        {
+                            object propertyValue = propertyInfo.GetValue(item);
+                            decimal propVal = propertyValue == null ? 0 : (decimal)propertyValue;
+                            propVal = Math.Round(propVal, 0, MidpointRounding.AwayFromZero);
+                            getContent += $"<td class= 'th-fontsize text-right' style='border-top:none;'>{(propVal != 0 ? propVal + "%" : "")}</td>";
+                        }
+                    }
+                    else if (head.Value == "Description")
+                    {
                         object propertyValue = propertyInfo.GetValue(item);
-                        decimal propVal = propertyValue == null ? 0 : (decimal)propertyValue;
-                        propVal = Math.Round(propVal, 0, MidpointRounding.AwayFromZero);
-                        getContent += $"<td class= 'th-fontsize text-right' style='border-top:none;'>{(propVal != 0 ? propVal + "%" : "")}</td>";
+                        string propVal = string.Empty;
+                        if (propertyValue != null)
+                        {
+                            propVal = (string)propertyValue;
+                        }
+                        getContent += $"<td class='th-fontsize' style='border-top:none;'><span style='white-space: pre-wrap;'>{propVal}</span></td>";
                     }
                     else
                     {
@@ -6095,6 +6471,9 @@ namespace Avalia.Urdal.API.Services
             }
             foreach (var item in invoiceItems)
             {
+                // Check if this is an information row
+                bool isInfoRow = item.IsInformation == true;
+                
                 getContent += "<tr>";
                 foreach (var head in headers)
                 {
@@ -6103,16 +6482,42 @@ namespace Avalia.Urdal.API.Services
 
                     if (head.Value == "Qty" || head.Value == "Price" || head.Value == "Base_Price" || head.Value == "Discount" || head.Value == "Sum_Ex_Vat")
                     {
-                        object propertyValue = propertyInfo.GetValue(item);
-                        double propVal = propertyValue == null ? 0 : decimal.ToDouble((decimal)propertyValue);
-                        getContent += $"<td class='th-fontsize text-right' style = 'border-top:none;'>{CommonHelper.FormatNumberToNorwegianFormat(propVal, true)}</ td >";
+                        if (isInfoRow)
+                        {
+                            // For information rows, show empty cell for financial fields
+                            getContent += $"<td class='th-fontsize text-right' style='border-top:none;'></td>";
+                        }
+                        else
+                        {
+                            object propertyValue = propertyInfo.GetValue(item);
+                            double propVal = propertyValue == null ? 0 : decimal.ToDouble((decimal)propertyValue);
+                            getContent += $"<td class='th-fontsize text-right' style = 'border-top:none;'>{CommonHelper.FormatNumberToNorwegianFormat(propVal, true)}</ td >";
+                        }
                     }
                     else if (head.Value == "Vat")
                     {
+                        if (isInfoRow)
+                        {
+                            // For information rows, show empty cell for VAT
+                            getContent += $"<td class='th-fontsize text-right' style='border-top:none;'></td>";
+                        }
+                        else
+                        {
+                            object propertyValue = propertyInfo.GetValue(item);
+                            decimal propVal = propertyValue == null ? 0 : (decimal)propertyValue;
+                            propVal = Math.Round(propVal, 0, MidpointRounding.AwayFromZero);
+                            getContent += $"<td class= 'th-fontsize text-right' style='border-top:none;'>{(propVal != 0 ? propVal + "%" : "")}</td>";
+                        }
+                    }
+                    else if (head.Value == "Description")
+                    {
                         object propertyValue = propertyInfo.GetValue(item);
-                        decimal propVal = propertyValue == null ? 0 : (decimal)propertyValue;
-                        propVal = Math.Round(propVal, 0, MidpointRounding.AwayFromZero);
-                        getContent += $"<td class= 'th-fontsize text-right' style='border-top:none;'>{(propVal != 0 ? propVal + "%" : "")}</td>";
+                        string propVal = string.Empty;
+                        if (propertyValue != null)
+                        {
+                            propVal = (string)propertyValue;
+                        }
+                        getContent += $"<td class='th-fontsize' style='border-top:none;'><span style='white-space: pre-wrap;'>{propVal}</span></td>";
                     }
                     else
                     {
@@ -6532,6 +6937,9 @@ namespace Avalia.Urdal.API.Services
                 }
                 foreach (var item in invoiceItems)
                 {
+                    // Check if this is an information row
+                    bool isInfoRow = item.IsInformation == true;
+                    
                     getContent += "<tr>";
                     foreach (var head in headers)
                     {
@@ -6540,25 +6948,51 @@ namespace Avalia.Urdal.API.Services
 
                         if (head.Value == "Qty" || head.Value == "Price" || head.Value == "Base_Price" || head.Value == "Discount" || head.Value == "Sum_Ex_Vat")
                         {
-                            object propertyValue = propertyInfo.GetValue(item);
-                            double propVal = 0;
-                            if (propertyValue != null)
+                            if (isInfoRow)
                             {
-                                propVal = decimal.ToDouble((decimal)propertyValue);
+                                // For information rows, show empty cell for financial fields
+                                getContent += $"<td class='th-fontsize text-right' style='border-top:none;'></td>";
                             }
+                            else
+                            {
+                                object propertyValue = propertyInfo.GetValue(item);
+                                double propVal = 0;
+                                if (propertyValue != null)
+                                {
+                                    propVal = decimal.ToDouble((decimal)propertyValue);
+                                }
 
-                            getContent += $"<td class='th-fontsize text-right' style = 'border-top:none;'>{CommonHelper.FormatNumberToNorwegianFormat(propVal, true)}</ td >";
+                                getContent += $"<td class='th-fontsize text-right' style = 'border-top:none;'>{CommonHelper.FormatNumberToNorwegianFormat(propVal, true)}</ td >";
+                            }
                         }
                         else if (head.Value == "Vat")
                         {
+                            if (isInfoRow)
+                            {
+                                // For information rows, show empty cell for VAT
+                                getContent += $"<td class='th-fontsize text-right' style='border-top:none;'></td>";
+                            }
+                            else
+                            {
+                                object propertyValue = propertyInfo.GetValue(item);
+                                decimal propVal = 0;
+                                if (propertyValue != null)
+                                {
+                                    propVal = (decimal)propertyValue;
+                                }
+                                propVal = Math.Round(propVal, 0, MidpointRounding.AwayFromZero);
+                                getContent += $"<td class= 'th-fontsize text-right' style='border-top:none;'>{(propVal != 0 ? propVal + "%" : "")}</td>";
+                            }
+                        }
+                        else if (head.Value == "Description")
+                        {
                             object propertyValue = propertyInfo.GetValue(item);
-                            decimal propVal = 0;
+                            string propVal = string.Empty;
                             if (propertyValue != null)
                             {
-                                propVal = (decimal)propertyValue;
+                                propVal = (string)propertyValue;
                             }
-                            propVal = Math.Round(propVal, 0, MidpointRounding.AwayFromZero);
-                            getContent += $"<td class= 'th-fontsize text-right' style='border-top:none;'>{(propVal != 0 ? propVal + "%" : "")}</td>";
+                            getContent += $"<td class='th-fontsize' style='border-top:none;'><span style='white-space: pre-wrap;'>{propVal}</span></td>";
                         }
                         else
                         {
@@ -6954,6 +7388,9 @@ namespace Avalia.Urdal.API.Services
                 }
                 foreach (var item in invoiceItems)
                 {
+                    // Check if this is an information row
+                    bool isInfoRow = item.IsInformation == true;
+                    
                     getContent += "<tr>";
                     foreach (var head in headers)
                     {
@@ -6962,25 +7399,41 @@ namespace Avalia.Urdal.API.Services
 
                         if (head.Value == "Qty" || head.Value == "Price" || head.Value == "Base_Price" || head.Value == "Discount" || head.Value == "Sum_Ex_Vat")
                         {
-                            object propertyValue = propertyInfo.GetValue(item);
-                            double propVal = 0;
-                            if (propertyValue != null)
+                            if (isInfoRow)
                             {
-                                propVal = decimal.ToDouble((decimal)propertyValue);
+                                // For information rows, show empty cell for financial fields
+                                getContent += $"<td class='th-fontsize text-right' style='border-top:none;'></td>";
                             }
+                            else
+                            {
+                                object propertyValue = propertyInfo.GetValue(item);
+                                double propVal = 0;
+                                if (propertyValue != null)
+                                {
+                                    propVal = decimal.ToDouble((decimal)propertyValue);
+                                }
 
-                            getContent += $"<td class='th-fontsize text-right' style = 'border-top:none;'>{CommonHelper.FormatNumberToNorwegianFormat(propVal, true)}</ td >";
+                                getContent += $"<td class='th-fontsize text-right' style = 'border-top:none;'>{CommonHelper.FormatNumberToNorwegianFormat(propVal, true)}</ td >";
+                            }
                         }
                         else if (head.Value == "Vat")
                         {
-                            object propertyValue = propertyInfo.GetValue(item);
-                            decimal propVal = 0;
-                            if (propertyValue != null)
+                            if (isInfoRow)
                             {
-                                propVal = (decimal)propertyValue;
+                                // For information rows, show empty cell for VAT
+                                getContent += $"<td class='th-fontsize text-right' style='border-top:none;'></td>";
                             }
-                            propVal = Math.Round(propVal, 0, MidpointRounding.AwayFromZero);
-                            getContent += $"<td class= 'th-fontsize text-right' style='border-top:none;'>{(propVal != 0 ? propVal + "%" : "")}</td>";
+                            else
+                            {
+                                object propertyValue = propertyInfo.GetValue(item);
+                                decimal propVal = 0;
+                                if (propertyValue != null)
+                                {
+                                    propVal = (decimal)propertyValue;
+                                }
+                                propVal = Math.Round(propVal, 0, MidpointRounding.AwayFromZero);
+                                getContent += $"<td class= 'th-fontsize text-right' style='border-top:none;'>{(propVal != 0 ? propVal + "%" : "")}</td>";
+                            }
                         }
                         else if (head.Value == "Description")
                         {
@@ -6992,7 +7445,7 @@ namespace Avalia.Urdal.API.Services
                             }
                             string comments = !string.IsNullOrEmpty(item.Comments) ? $"<br><span style='border-top:none;'>{item.Comments}</span>" : string.Empty;
 
-                            getContent += $"<td class='th-fontsize' style='border-top:none;'>{propVal} {comments}</td>";
+                            getContent += $"<td class='th-fontsize' style='border-top:none;'><span style='white-space: pre-wrap;'>{propVal}</span> {comments}</td>";
                         }
                         else
                         {
@@ -7283,6 +7736,9 @@ namespace Avalia.Urdal.API.Services
             }
             foreach (var item in invoiceItems)
             {
+              // Check if this is an information row
+              bool isInfoRow = item.IsInformation == true;
+              
               getContent += "<tr>";
               foreach (var head in headers)
               {
@@ -7291,25 +7747,51 @@ namespace Avalia.Urdal.API.Services
 
                 if (head.Value == "Qty" || head.Value == "Price" || head.Value == "Base_Price" || head.Value == "Discount" || head.Value == "Sum_Ex_Vat")
                 {
-                  object propertyValue = propertyInfo.GetValue(item);
-                  double propVal = 0;
-                  if (propertyValue != null)
+                  if (isInfoRow)
                   {
-                    propVal = decimal.ToDouble((decimal)propertyValue);
+                    // For information rows, show empty cell for financial fields
+                    getContent += $"<td class='th-fontsize text-right' style='border-top:none;'></td>";
                   }
+                  else
+                  {
+                    object propertyValue = propertyInfo.GetValue(item);
+                    double propVal = 0;
+                    if (propertyValue != null)
+                    {
+                      propVal = decimal.ToDouble((decimal)propertyValue);
+                    }
 
-                  getContent += $"<td class='th-fontsize text-right' style = 'border-top:none;'>{CommonHelper.FormatNumberToNorwegianFormat(propVal, true)}</ td >";
+                    getContent += $"<td class='th-fontsize text-right' style = 'border-top:none;'>{CommonHelper.FormatNumberToNorwegianFormat(propVal, true)}</ td >";
+                  }
                 }
                 else if (head.Value == "Vat")
                 {
+                  if (isInfoRow)
+                  {
+                    // For information rows, show empty cell for VAT
+                    getContent += $"<td class='th-fontsize text-right' style='border-top:none;'></td>";
+                  }
+                  else
+                  {
+                    object propertyValue = propertyInfo.GetValue(item);
+                    decimal propVal = 0;
+                    if (propertyValue != null)
+                    {
+                      propVal = (decimal)propertyValue;
+                    }
+                    propVal = Math.Round(propVal, 0, MidpointRounding.AwayFromZero);
+                    getContent += $"<td class= 'th-fontsize text-right' style='border-top:none;'>{(propVal != 0 ? propVal + "%" : "")}</td>";
+                  }
+                }
+                else if (head.Value == "Description")
+                {
                   object propertyValue = propertyInfo.GetValue(item);
-                  decimal propVal = 0;
+                  string propVal = string.Empty;
                   if (propertyValue != null)
                   {
-                    propVal = (decimal)propertyValue;
+                    propVal = (string)propertyValue;
                   }
-                  propVal = Math.Round(propVal, 0, MidpointRounding.AwayFromZero);
-                  getContent += $"<td class= 'th-fontsize text-right' style='border-top:none;'>{(propVal != 0 ? propVal + "%" : "")}</td>";
+                  getContent += $"<td class='th-fontsize' style='border-top:none;'><span style='white-space: pre-wrap;'>{propVal}</span></td>";
                 }
                 else
                 {
@@ -7703,6 +8185,9 @@ namespace Avalia.Urdal.API.Services
                 }
                 foreach (var item in invoiceItems)
                 {
+                    // Check if this is an information row
+                    bool isInfoRow = item.IsInformation == true;
+                    
                     getContent += "<tr>";
                     foreach (var head in headers)
                     {
@@ -7711,25 +8196,51 @@ namespace Avalia.Urdal.API.Services
 
                         if (head.Value == "Qty" || head.Value == "Price" || head.Value == "Base_Price" || head.Value == "Discount" || head.Value == "Sum_Ex_Vat")
                         {
-                            object propertyValue = propertyInfo.GetValue(item);
-                            double propVal = 0;
-                            if (propertyValue != null)
+                            if (isInfoRow)
                             {
-                                propVal = decimal.ToDouble((decimal)propertyValue);
+                                // For information rows, show empty cell
+                                getContent += "<td class='th-fontsize text-right' style='border-top:none;'></td>";
                             }
+                            else
+                            {
+                                object propertyValue = propertyInfo.GetValue(item);
+                                double propVal = 0;
+                                if (propertyValue != null)
+                                {
+                                    propVal = decimal.ToDouble((decimal)propertyValue);
+                                }
 
-                            getContent += $"<td class='th-fontsize text-right' style = 'border-top:none;'>{CommonHelper.FormatNumberToNorwegianFormat(propVal, true)}</ td >";
+                                getContent += $"<td class='th-fontsize text-right' style = 'border-top:none;'>{CommonHelper.FormatNumberToNorwegianFormat(propVal, true)}</ td >";
+                            }
                         }
                         else if (head.Value == "Vat")
                         {
+                            if (isInfoRow)
+                            {
+                                // For information rows, show empty cell
+                                getContent += "<td class='th-fontsize text-right' style='border-top:none;'></td>";
+                            }
+                            else
+                            {
+                                object propertyValue = propertyInfo.GetValue(item);
+                                decimal propVal = 0;
+                                if (propertyValue != null)
+                                {
+                                    propVal = (decimal)propertyValue;
+                                }
+                                propVal = Math.Round(propVal, 0, MidpointRounding.AwayFromZero);
+                                getContent += $"<td class= 'th-fontsize text-right' style='border-top:none;'>{(propVal != 0 ? propVal + "%" : "")}</td>";
+                            }
+                        }
+                        else if (head.Value == "Description")
+                        {
                             object propertyValue = propertyInfo.GetValue(item);
-                            decimal propVal = 0;
+                            string propVal = string.Empty;
                             if (propertyValue != null)
                             {
-                                propVal = (decimal)propertyValue;
+                                propVal = (string)propertyValue;
                             }
-                            propVal = Math.Round(propVal, 0, MidpointRounding.AwayFromZero);
-                            getContent += $"<td class= 'th-fontsize text-right' style='border-top:none;'>{(propVal != 0 ? propVal + "%" : "")}</td>";
+                            getContent += $"<td class='th-fontsize' style='border-top:none;'><span style='white-space: pre-wrap;'>{propVal}</span></td>";
                         }
                         else
                         {
@@ -8160,6 +8671,9 @@ namespace Avalia.Urdal.API.Services
                 }
                 foreach (var item in invoiceItems)
                 {
+                    // Check if this is an information row
+                    bool isInfoRow = item.IsInformation == true;
+                    
                     getContent += "<tr>";
                     foreach (var head in headers)
                     {
@@ -8168,16 +8682,42 @@ namespace Avalia.Urdal.API.Services
 
                         if (head.Value == "Qty" || head.Value == "Price" || head.Value == "Base_Price" || head.Value == "Discount" || head.Value == "Sum_Ex_Vat")
                         {
-                            object propertyValue = propertyInfo.GetValue(item);
-                            double propVal = propertyValue == null ? 0 : decimal.ToDouble((decimal)propertyValue);
-                            getContent += $"<td class='th-fontsize text-right' style = 'border-top:none;'>{CommonHelper.FormatNumberToNorwegianFormat(propVal, true)}</ td >";
+                            if (isInfoRow)
+                            {
+                                // For information rows, show empty cell
+                                getContent += "<td class='th-fontsize text-right' style='border-top:none;'></td>";
+                            }
+                            else
+                            {
+                                object propertyValue = propertyInfo.GetValue(item);
+                                double propVal = propertyValue == null ? 0 : decimal.ToDouble((decimal)propertyValue);
+                                getContent += $"<td class='th-fontsize text-right' style = 'border-top:none;'>{CommonHelper.FormatNumberToNorwegianFormat(propVal, true)}</ td >";
+                            }
                         }
                         else if (head.Value == "Vat")
                         {
+                            if (isInfoRow)
+                            {
+                                // For information rows, show empty cell
+                                getContent += "<td class='th-fontsize text-right' style='border-top:none;'></td>";
+                            }
+                            else
+                            {
+                                object propertyValue = propertyInfo.GetValue(item);
+                                decimal propVal = propertyValue == null ? 0 : (decimal)propertyValue;
+                                propVal = Math.Round(propVal, 0, MidpointRounding.AwayFromZero);
+                                getContent += $"<td class= 'th-fontsize text-right' style='border-top:none;'>{(propVal != 0 ? propVal + "%" : "")}</td>";
+                            }
+                        }
+                        else if (head.Value == "Description")
+                        {
                             object propertyValue = propertyInfo.GetValue(item);
-                            decimal propVal = propertyValue == null ? 0 : (decimal)propertyValue;
-                            propVal = Math.Round(propVal, 0, MidpointRounding.AwayFromZero);
-                            getContent += $"<td class= 'th-fontsize text-right' style='border-top:none;'>{(propVal != 0 ? propVal + "%" : "")}</td>";
+                            string propVal = string.Empty;
+                            if (propertyValue != null)
+                            {
+                                propVal = (string)propertyValue;
+                            }
+                            getContent += $"<td class='th-fontsize' style='border-top:none;'><span style='white-space: pre-wrap;'>{propVal}</span></td>";
                         }
                         else
                         {
@@ -8730,6 +9270,9 @@ namespace Avalia.Urdal.API.Services
             }
             foreach (var item in invoiceItems)
             {
+                // Check if this is an information row
+                bool isInfoRow = item.IsInformation == true;
+                
                 getContent += "<tr>";
                 foreach (var head in headers)
                 {
@@ -8738,16 +9281,42 @@ namespace Avalia.Urdal.API.Services
 
                     if (head.Value == "Qty" || head.Value == "Price" || head.Value == "Base_Price" || head.Value == "Discount" || head.Value == "Sum_Ex_Vat")
                     {
-                        object propertyValue = propertyInfo.GetValue(item);
-                        double propVal = propertyValue == null ? 0 : decimal.ToDouble((decimal)propertyValue);
-                        getContent += $"<td class='th-fontsize text-right' style = 'border-top:none;'>{CommonHelper.FormatNumberToNorwegianFormat(propVal, true)}</ td >";
+                        if (isInfoRow)
+                        {
+                            // For information rows, show empty cell
+                            getContent += "<td class='th-fontsize text-right' style='border-top:none;'></td>";
+                        }
+                        else
+                        {
+                            object propertyValue = propertyInfo.GetValue(item);
+                            double propVal = propertyValue == null ? 0 : decimal.ToDouble((decimal)propertyValue);
+                            getContent += $"<td class='th-fontsize text-right' style = 'border-top:none;'>{CommonHelper.FormatNumberToNorwegianFormat(propVal, true)}</ td >";
+                        }
                     }
                     else if (head.Value == "Vat")
                     {
+                        if (isInfoRow)
+                        {
+                            // For information rows, show empty cell
+                            getContent += "<td class='th-fontsize text-right' style='border-top:none;'></td>";
+                        }
+                        else
+                        {
+                            object propertyValue = propertyInfo.GetValue(item);
+                            decimal propVal = propertyValue == null ? 0 : (decimal)propertyValue;
+                            propVal = Math.Round(propVal, 0, MidpointRounding.AwayFromZero);
+                            getContent += $"<td class= 'th-fontsize text-right' style='border-top:none;'>{(propVal != 0 ? propVal + "%" : "")}</td>";
+                        }
+                    }
+                    else if (head.Value == "Description")
+                    {
                         object propertyValue = propertyInfo.GetValue(item);
-                        decimal propVal = propertyValue == null ? 0 : (decimal)propertyValue;
-                        propVal = Math.Round(propVal, 0, MidpointRounding.AwayFromZero);
-                        getContent += $"<td class= 'th-fontsize text-right' style='border-top:none;'>{(propVal != 0 ? propVal + "%" : "")}</td>";
+                        string propVal = string.Empty;
+                        if (propertyValue != null)
+                        {
+                            propVal = (string)propertyValue;
+                        }
+                        getContent += $"<td class='th-fontsize' style='border-top:none;'><span style='white-space: pre-wrap;'>{propVal}</span></td>";
                     }
                     else
                     {
@@ -9183,6 +9752,8 @@ namespace Avalia.Urdal.API.Services
                 var itemRow = 0;
                 foreach (var item in invoiceItems)
                 {
+                    // Check if this is an information row
+                    bool isInfoRow = item.IsInformation == true;
 
                     var unitName = item.ProductUnitName ?? string.Empty;
                     if (item.Unit_Id != null && item.Unit_Id > 0)
@@ -9195,15 +9766,33 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
 
-                    
-
                     var vatText = CommonHelper.FormatNumberToNorwegianFormat(Math.Round(item.Vat ?? 0, 0, MidpointRounding.AwayFromZero), true) + "%";
                     var discountText = CommonHelper.FormatNumberToNorwegianFormat(Math.Round(item.Discount ?? 0, 0, MidpointRounding.AwayFromZero), true) + "%";
                     itemRow++;
-                    getContent += @"<tr>
+                    
+                    if (isInfoRow)
+                    {
+                        // For information rows, only show item number, product number and description
+                        getContent += @"<tr>
                                         <td class='th-fontsize'>"+ itemRow + @"</td>
                                         <td class='th-fontsize'>"+ item.Number + @"</td>
-                                        <td class='th-fontsize'>"+ item.Description + @"</td>
+                                        <td class='th-fontsize'><span style='white-space: pre-wrap;'>"+ item.Description + @"</span></td>
+                                        <td class='th-fontsize text-right'></td>
+                                        <td class='th-fontsize'></td>
+                                        <td class='th-fontsize text-right'></td>
+                                        <td class='th-fontsize text-right'></td>
+                                        <td class='th-fontsize text-right'></td>
+                                        <td class='th-fontsize'></td>
+                                        <td class='th-fontsize text-right'></td>
+                                </tr>";
+                    }
+                    else
+                    {
+                        // Normal rows with all financial information
+                        getContent += @"<tr>
+                                        <td class='th-fontsize'>"+ itemRow + @"</td>
+                                        <td class='th-fontsize'>"+ item.Number + @"</td>
+                                        <td class='th-fontsize'><span style='white-space: pre-wrap;'>"+ item.Description + @"</span></td>
 
                                         <td class='th-fontsize text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(item.Qty ?? 0, true) + @"</td>
                                         <td class='th-fontsize'>" + unitName + @"</td>
@@ -9214,6 +9803,8 @@ namespace Avalia.Urdal.API.Services
                                         <td class='th-fontsize'>"+ payload.CurrencyName+ @"</td>
                                         <td class='th-fontsize text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(item.Price ?? 0, true) + @"</td>
                                 </tr>";
+                    }
+                    
                     if (!string.IsNullOrEmpty(item.Comments))
                     {
                         getContent += $"<tr><td colspan='2' style='border-top:none;'></td><td colspan='8' style='border-top:none;'>{item.Comments}</td></tr>";
@@ -9549,6 +10140,9 @@ namespace Avalia.Urdal.API.Services
             }
             foreach (var item in invoiceItems)
             {
+                // Check if this is an information row
+                bool isInfoRow = item.IsInformation == true;
+                
                 getContent += "<tr>";
                 foreach (var head in headers)
                 {
@@ -9557,16 +10151,42 @@ namespace Avalia.Urdal.API.Services
 
                     if (head.Value == "Qty" || head.Value == "Price" || head.Value == "Base_Price" || head.Value == "Discount" || head.Value == "Sum_Ex_Vat")
                     {
-                        object propertyValue = propertyInfo.GetValue(item);
-                        double propVal = propertyValue == null ? 0 : decimal.ToDouble((decimal)propertyValue);
-                        getContent += $"<td class='th-fontsize text-right' style = 'border-top:1px solid #acacac;'>{CommonHelper.FormatNumberToNorwegianFormat(propVal, true)}</ td >";
+                        if (isInfoRow)
+                        {
+                            // For information rows, show empty cell
+                            getContent += "<td class='th-fontsize text-right' style='border-top:1px solid #acacac;'></td>";
+                        }
+                        else
+                        {
+                            object propertyValue = propertyInfo.GetValue(item);
+                            double propVal = propertyValue == null ? 0 : decimal.ToDouble((decimal)propertyValue);
+                            getContent += $"<td class='th-fontsize text-right' style = 'border-top:1px solid #acacac;'>{CommonHelper.FormatNumberToNorwegianFormat(propVal, true)}</ td >";
+                        }
                     }
                     else if (head.Value == "Vat")
                     {
+                        if (isInfoRow)
+                        {
+                            // For information rows, show empty cell
+                            getContent += "<td class='th-fontsize text-right' style='border-top:1px solid #acacac;'></td>";
+                        }
+                        else
+                        {
+                            object propertyValue = propertyInfo.GetValue(item);
+                            decimal propVal = propertyValue == null ? 0 : (decimal)propertyValue;
+                            propVal = Math.Round(propVal, 0, MidpointRounding.AwayFromZero);
+                            getContent += $"<td class= 'th-fontsize text-right' style='border-top:1px solid #acacac;'>{(propVal != 0 ? propVal + "%" : "")}</td>";
+                        }
+                    }
+                    else if (head.Value == "Description")
+                    {
                         object propertyValue = propertyInfo.GetValue(item);
-                        decimal propVal = propertyValue == null ? 0 : (decimal)propertyValue;
-                        propVal = Math.Round(propVal, 0, MidpointRounding.AwayFromZero);
-                        getContent += $"<td class= 'th-fontsize text-right' style='border-top:1px solid #acacac;'>{(propVal != 0 ? propVal + "%" : "")}</td>";
+                        string propVal = string.Empty;
+                        if (propertyValue != null)
+                        {
+                            propVal = (string)propertyValue;
+                        }
+                        getContent += $"<td class='th-fontsize' style='border-top:1px solid #acacac;'><span style='white-space: pre-wrap;'>{propVal}</span></td>";
                     }
                     else
                     {
@@ -10001,6 +10621,7 @@ namespace Avalia.Urdal.API.Services
                 headerString = headerString.Replace("{{lang_norflo_otherRef}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.customerPO", locale, allTranslations));
                 headerString = headerString.Replace("{{lang_norflo_attention}}", TranslationHelper.GetTextByTranslationKey("message.norflo.attention", locale, allTranslations));
                 headerString = headerString.Replace("{{lang_confirmationReport_deliveryTerms}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.deliveryTerms", locale, allTranslations));
+                headerString = headerString.Replace("{{lang_confirmationReport_paymentTerms}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.paymentTerms", locale, allTranslations));
                 headerString = headerString.Replace("{{lang_confirmationReport_offerNumber}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.offerNo", locale, allTranslations));
                 headerString = headerString.Replace("{{lang_norflo_customerRef}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.customerRef", locale, allTranslations));
                 headerString = headerString.Replace("{{lang_norflo_requestId}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.requestId", locale, allTranslations));
@@ -10039,6 +10660,12 @@ namespace Avalia.Urdal.API.Services
                 headerString = headerString.Replace("{{payload_customer_custom_number}}", payload.CustomerObjData?.Custom_Number?.ToString() ?? "");
                 headerString = headerString.Replace("{{payload_projectleader_name}}", payload.ProjectLeadName ?? "");
                 headerString = headerString.Replace("{{payload_deliverytermname}}", payload.DeliveryTerm_Name ?? string.Empty);
+                string paymentTerms = payload.Payment_Term?.ToString() ?? "";
+                if (!string.IsNullOrEmpty(paymentTerms))
+                {
+                    paymentTerms = $"{paymentTerms} {TranslationHelper.GetTextByTranslationKey("message.norfloReport.days", locale, allTranslations)}";
+                }
+                headerString = headerString.Replace("{{payload_paymentterms}}", paymentTerms);
                 headerString = headerString.Replace("{{payload_deliveryterm}}", payload.OrderObj?.DeliveryTerm ?? "");
                 string offerNumber = !string.IsNullOrEmpty(payload.ParentOfferNumber) ? payload.ParentOfferNumber : payload.ChildOfferNumber;
                 headerString = headerString.Replace("{{payload_parent_offernumber}}", offerNumber ?? "");

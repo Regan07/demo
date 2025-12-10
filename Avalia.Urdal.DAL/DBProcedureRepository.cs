@@ -7,7 +7,6 @@ using Avalia.Urdal.DTO.DashbaordCalender;
 using Avalia.Urdal.DTO.Production;
 using Avalia.Urdal.DTO.Project;
 using Avalia.Urdal.DTO.Projections;
-using Avalia.Urdal.DTO.ToDo;
 using Dapper;
 using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
@@ -446,6 +445,15 @@ namespace Avalia.Urdal.DAL
         }
 
 
+        public async Task<IEnumerable<EquipmentSelectSearchResult>> SearchEquipments(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                await _con.OpenAsync();
+                return await _con.QueryAsync<EquipmentSelectSearchResult>("P_SearchEquipments", parameters, commandType: CommandType.StoredProcedure);
+            }
+        }
+
         public async Task UpdateEquipmentLastVisitFromInspection(int equipmentId)
         {
             using (var _con = new SqlConnection(_connString))
@@ -494,6 +502,52 @@ namespace Avalia.Urdal.DAL
                 await _con.OpenAsync();
                 //trigger the procedure to update view table
                 await _con.QueryAsync($"P_UpdateCustomerPaginationView", commandType: CommandType.StoredProcedure);
+            }
+        }
+
+        public async Task DeleteOrderFromPaginationView(int orderId)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                await _con.OpenAsync();
+                // Delete the order from the pagination view table
+                await _con.ExecuteAsync("DELETE FROM OrderPaginationView WHERE OrderId = @OrderId", new { OrderId = orderId });
+            }
+        }
+
+        public async Task DeleteCustomerFromPaginationView(int customerId)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                await _con.OpenAsync();
+                await _con.ExecuteAsync("DELETE FROM CustomerPaginationView WHERE Id = @CustomerId", new { CustomerId = customerId });
+            }
+        }
+
+        public async Task DeleteProductFromPaginationView(int productId)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                await _con.OpenAsync();
+                await _con.ExecuteAsync("DELETE FROM ProductPaginationView WHERE ProductId = @ProductId", new { ProductId = productId });
+            }
+        }
+
+        public async Task DeleteEquipmentFromPaginationView(int equipmentId)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                await _con.OpenAsync();
+                await _con.ExecuteAsync("DELETE FROM EquipmentPaginationView WHERE EquipmentId = @EquipmentId", new { EquipmentId = equipmentId });
+            }
+        }
+
+        public async Task DeleteOfferFromPaginationView(int offerId)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                await _con.OpenAsync();
+                await _con.ExecuteAsync("DELETE FROM OfferPaginationView WHERE OfferId = @OfferId", new { OfferId = offerId });
             }
         }
 
@@ -890,7 +944,16 @@ namespace Avalia.Urdal.DAL
             }
         }
 
-        public async Task<IEnumerable<DTO_OrderOverviewSimplifiedModelForStockListPage>> GetOrderOverviewForStockListPage(List<int> productIds = null, List<int> warehouseIds = null, List<int> locationIds = null)
+        public async Task<IEnumerable<OrderOverviewForERPSync>> GetOrderOverviewForERPSync(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                await _con.OpenAsync();
+                return await _con.QueryAsync<OrderOverviewForERPSync>("P_GetOrderOverviewForERPSync", parameters, commandType: CommandType.StoredProcedure);
+            }
+        }
+
+        public async Task<IEnumerable<OrderOverviewSimplifiedModelForStockListPage>> GetOrderOverviewForStockListPage(List<int> productIds = null, List<int> warehouseIds = null, List<int> locationIds = null)
         {
             using (var _con = new SqlConnection(_connString))
             {
@@ -904,7 +967,7 @@ namespace Avalia.Urdal.DAL
                 parameters.Add("@productIds", products);
                 parameters.Add("@warehouseIds", warehouses);
                 parameters.Add("@locationIds", locations);
-                return await _con.QueryAsync<DTO_OrderOverviewSimplifiedModelForStockListPage>("P_GetOrderOverviewsForStockListPage", parameters, commandType: CommandType.StoredProcedure);
+                return await _con.QueryAsync<OrderOverviewSimplifiedModelForStockListPage>("P_GetOrderOverviewsForStockListPage", parameters, commandType: CommandType.StoredProcedure);
             }
         }
 
@@ -2284,6 +2347,15 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
 
                 var results = await _con.QueryAsync<RestOrderModel>(query, parameters, commandType: CommandType.Text);
                 return results.ToList();
+            }
+        }
+
+        public async Task<IEnumerable<SupplierInvoicePaginationModel>> PaginateSupplierInvoice(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                await _con.OpenAsync();
+                return await _con.QueryAsync<SupplierInvoicePaginationModel>("P_PaginateSupplierInvoice", parameters, commandType: CommandType.StoredProcedure);
             }
         }
     }

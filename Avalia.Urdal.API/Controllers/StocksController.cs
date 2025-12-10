@@ -264,13 +264,6 @@ namespace Avalia.Urdal.API.Controllers
             return Path.GetFileName(filePath);
         }
 
-        //[HttpGet]
-        //[Route("update_existing_available_for_product")]
-        //public ActionResult<bool> UpdateAvailableValueOnProduct()
-        //{
-        //    return _stockServices.UpdateAvailableQtyOnExistingProducts(new List<int>(0), new List<Product>());
-        //}
-
         [HttpPost]
         [Route("generate_excel_monthusage")]
         public async Task<string> GenerateMonthUsageReport(ProductUsageReportRequestModel reportRequestModel)
@@ -438,7 +431,8 @@ namespace Avalia.Urdal.API.Controllers
                     else productInStock.Location_Name = "";
 
                     var getCustomerOrderMaterials = getAllOrderMaterials.Where(x => x.WarehouseId == warehouse_id && x.Product_Id == product_id);
-                    var reservedQty = getCustomerOrderMaterials.Sum(x => x.Qty ?? 0);
+                    // Calculate unpacked quantity only: Qty - PackedQty (handles partial packing)
+                    var reservedQty = getCustomerOrderMaterials.Sum(x => (x.Qty ?? 0) - (x.PackedQty ?? 0));
 
                     //calculate the available always before the below code
                     productInStock.Available = stock.OnStock - reservedQty;
@@ -504,7 +498,8 @@ namespace Avalia.Urdal.API.Controllers
                 var listOfStocks = item.ToList();
 
                 var getCustomerOrderMaterials = getAllOrderMaterials.Where(x => x.WarehouseId == warehouse_id && x.Product_Id == product_id && x.LocationId == item.Key.LocationId);
-                var reservedQty = getCustomerOrderMaterials.Sum(x => x.Qty ?? 0);
+                // Calculate unpacked quantity only: Qty - PackedQty (handles partial packing)
+                var reservedQty = getCustomerOrderMaterials.Sum(x => (x.Qty ?? 0) - (x.PackedQty ?? 0));
                 var stockAndCost = new FIFOStockValue();
                 if (ccSheetObj.IncludeReservedProducts != null && (bool)ccSheetObj.IncludeReservedProducts)
                 {
@@ -596,7 +591,8 @@ namespace Avalia.Urdal.API.Controllers
                         productInStock.On_Stock = onStock;
 
                         var getCustomerOrderMaterials = getAllOrderMaterials.Where(x => x.LocationId == locationid && x.Product_Id == product_id);
-                        var reservedQty = getCustomerOrderMaterials.Sum(x => x.Qty ?? 0);
+                        // Calculate unpacked quantity only: Qty - PackedQty (handles partial packing)
+                        var reservedQty = getCustomerOrderMaterials.Sum(x => (x.Qty ?? 0) - (x.PackedQty ?? 0));
 
                         //calculate the available always before the below code
                         productInStock.Available = (onStock ?? 0) - reservedQty;
@@ -656,7 +652,8 @@ namespace Avalia.Urdal.API.Controllers
                     var listOfStocks = item.ToList();
 
                     var getCustomerOrderMaterials = getAllOrderMaterials.Where(x => x.LocationId == locationid && x.Product_Id == product_id);
-                    var reservedQty = getCustomerOrderMaterials.Sum(x => x.Qty ?? 0);
+                    // Calculate unpacked quantity only: Qty - PackedQty (handles partial packing)
+                    var reservedQty = getCustomerOrderMaterials.Sum(x => (x.Qty ?? 0) - (x.PackedQty ?? 0));
 
                     var stockAndCost = new FIFOStockValue();
                     if (ccSheetObj.IncludeReservedProducts != null && (bool)ccSheetObj.IncludeReservedProducts)

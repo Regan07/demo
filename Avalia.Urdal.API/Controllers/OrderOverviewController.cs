@@ -922,11 +922,21 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IOrderProductServices _orderProductServices,
             [FromServices] ICurrencyServices _currencyServices,
             [FromServices] IDBRepository<CurrencyList> _currencyListRepository,
+            [FromServices] IDBRepository<RentalSetting> _rentalSettingsRepository,
+            [FromServices] IDBRepository<ProductUnit> _productUnitRepository,
+            [FromServices] IDBRepository<OrderRentalEquipmentProduct> _orderRentalProductRepository,
             RentalEquipmentModelView model)
-        {
+        {   
             var allProducts = await productsRepository.GetAllWithProjection<DTO_ProductSimplifiedModelWithNameAndGroupId>();
             var allWarehouses = await warehouseRepository.GetAll();
             var allWarehouseLocations = await warehouseLocationRepository.GetAll();
+
+            bool AddQtyToDescription = false;
+            var rentalSettings = await _rentalSettingsRepository.GetSingle(x => x.Id > 0);
+            if (rentalSettings != null)
+            {
+                AddQtyToDescription = rentalSettings.AddQtyToDescription ?? false;
+            }
 
             List<OrderProduct> orderProducts = new List<OrderProduct>();
             foreach (var rentalObj in model.RentalAndProducts)
@@ -938,42 +948,63 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     throw new Exception("Order not found for the rental equipment!");
                 }
+                var rentalProductIds = rentalEquipmentProducts.Select(x => x.Id).ToList();
+                var existingOrderRentalProducts = await _orderRentalEquipmentProductRepository.GetMultiple(x => rentalProductIds.Contains(x.Id));
                 // Loop throgh the rental products
-                foreach (var rentalProduct in rentalEquipmentProducts)
-                {
-                    OrderProduct orderProduct = new OrderProduct();
-                    var productObj = allProducts.ToList().Find(x => x.Id == rentalProduct.ProductId);
-                    if (productObj != null)
+                    foreach (var rentalProduct in rentalEquipmentProducts)
                     {
-                        orderProduct.ProductGroupId = productObj.Group_Id;
+                        OrderProduct orderProduct = new OrderProduct();
+                        var productObj = allProducts.ToList().Find(x => x.Id == rentalProduct.ProductId);
+                        if (productObj != null)
+                        {
+                            orderProduct.ProductGroupId = productObj.Group_Id;
+                        }
+                        orderProduct.OrderId = rentalEquipment.OrderId;
+                        orderProduct.ProductId = rentalProduct.ProductId;
+
+                        orderProduct.Cost = rentalProduct.PriceExVat ?? 0;
+                        orderProduct.Price = rentalProduct.PriceExVat ?? 0;
+
+                        orderProduct.ProductNumber = rentalProduct.ProductNumber;
+                        orderProduct.Product_Text = rentalProduct.ProductName;
+
+                        if (AddQtyToDescription)
+                        {
+                            string unitName = "stk";
+                            if (productObj != null && productObj.UnitId != null && productObj.UnitId != 0)
+                            {
+                                var unitObj = await _productUnitRepository.GetById(productObj.UnitId ?? 0);
+                                if (unitObj != null)
+                                {
+                                    unitName = unitObj.Name;
+                                }
+                            }
+                            var existingRentalProduct = existingOrderRentalProducts.FirstOrDefault(x => x.Id == rentalProduct.Id);
+                            if (existingRentalProduct != null)
+                            {
+                                orderProduct.Product_Text = $"{orderProduct.Product_Text}, {existingRentalProduct.Qty ?? 0} {unitName}";
+                            }
+                        }
+
+                        orderProduct.EquipmentRentalId = rentalEquipment.Id;
+                        orderProduct.EquipmentRentalProductId = rentalProduct.Id;
+                        orderProduct.Comments = rentalProduct.Comments;
+
+                        orderProduct.Qty = rentalProduct.Qty ?? 0;
+
+                        orderProduct.DateUsed = DateTime.Now;
+
+                        //Calculate the currency once as per #26385
+                        var allCurrencies = await _currencyRepository.GetAll();
+                        var defaultCurrency = await _currencyServices.GetDefaultCurrency();
+                        var defaultCurrencyObj = await _currencyListRepository.GetSingle(x => x.Name == defaultCurrency);
+                        orderProduct = _orderProductServices.CurrencyCalculationBeforeAdd(orderObj, orderProduct, allCurrencies, defaultCurrencyObj);
+
+                        orderProduct = await _orderOverviewServices.AddOrderProductWithWWarehouseDetails(orderProduct, allWarehouses.ToList(), allWarehouseLocations.ToList());
+
+                        orderProduct = await _orderProductsRepository.Add(orderProduct);
+                        orderProducts.Add(orderProduct);
                     }
-                    orderProduct.OrderId = rentalEquipment.OrderId;
-                    orderProduct.ProductId = rentalProduct.ProductId;
-
-                    orderProduct.Cost = rentalProduct.PriceExVat ?? 0;
-                    orderProduct.Price = rentalProduct.PriceExVat ?? 0;
-
-                    orderProduct.ProductNumber = rentalProduct.ProductNumber;
-                    orderProduct.Product_Text = rentalProduct.ProductName;
-                    orderProduct.EquipmentRentalId = rentalEquipment.Id;
-                    orderProduct.EquipmentRentalProductId = rentalProduct.Id;
-                    orderProduct.Comments = rentalProduct.Comments;
-
-                    orderProduct.Qty = rentalProduct.Qty ?? 0;
-
-                    orderProduct.DateUsed = DateTime.Now;
-
-                    //Calculate the currency once as per #26385
-                    var allCurrencies = await _currencyRepository.GetAll();
-                    var defaultCurrency = await _currencyServices.GetDefaultCurrency();
-                    var defaultCurrencyObj = await _currencyListRepository.GetSingle(x => x.Name == defaultCurrency);
-                    orderProduct = _orderProductServices.CurrencyCalculationBeforeAdd(orderObj, orderProduct, allCurrencies, defaultCurrencyObj);
-
-                    orderProduct = await _orderOverviewServices.AddOrderProductWithWWarehouseDetails(orderProduct, allWarehouses.ToList(), allWarehouseLocations.ToList());
-
-                    orderProduct = await _orderProductsRepository.Add(orderProduct);
-                    orderProducts.Add(orderProduct);
-                }
             }
             await _orderOverviewServices.AddOrUpdateFromProduct(orderProducts, null);
             return true;
@@ -1457,6 +1488,232 @@ namespace Avalia.Urdal.API.Controllers
             int id, [FromBody] Dictionary<string, object> parameters)
         {
             return await _orderOverviewServices.DoCurrencyRecalculation(id, parameters);
+        }
+
+        [HttpPost]
+        [Route("create_manual_journal_entry/{orderId}")]
+        public async Task<ActionResult<bool>> CreateManualJournalEntry(
+            [FromServices] IDBProcedureRepository dBProcedureRepository,
+            [FromServices] IPowerOfficeServices powerOfficeServices,
+            [FromServices] IDBRepository<OrderOverviewIntegrationReference> integrationReferenceRepository,
+            int orderId,
+            [FromBody] List<int> orderLinesIds)
+        {
+            var orderObj = await _ordersRepository.GetById(orderId);
+            if (orderObj == null)
+            {
+                return NotFound("Order not found");
+            }
+
+            if (orderLinesIds == null || !orderLinesIds.Any())
+            {
+                return BadRequest("No order lines selected for journal entry");
+            }
+
+            // Check if PowerOffice integration is enabled for this tenant
+            var enabledIntegrations = await _syncForIntegrations.GetEnabledIntegrations();
+            if (enabledIntegrations == null || !enabledIntegrations.Contains(Integrations.POWEROFFICE))
+            {
+                return BadRequest("PowerOffice integration is not enabled for this tenant");
+            }
+
+            // Check if any of the selected order lines are already synced to PowerOffice
+            var alreadySyncedLines = await integrationReferenceRepository.GetMultiple(x => orderLinesIds.Contains(x.OrderOverviewId));
+            if (alreadySyncedLines != null && alreadySyncedLines.Any())
+            {
+                var syncedIds = string.Join(", ", alreadySyncedLines.Select(x => x.OrderOverviewId));
+                return BadRequest($"Some order lines are already synced to PowerOffice: {syncedIds}");
+            }
+
+            //call the newly created sp to get the order lines for manual journal
+            var parameters = new DynamicParameters();
+            parameters.Add("@order_id", orderObj.Id);
+            var orderLines = await dBProcedureRepository.GetOrderOverviewForERPSync(parameters);
+
+            // Filter orderLines by the provided orderLinesIds
+            if (orderLinesIds != null && orderLinesIds.Any())
+            {
+                orderLines = orderLines.Where(x => orderLinesIds.Contains(x.Id) &&
+                x.CostAccountId != null && x.CostAccountId > 0 && x.CostAccount2Id != null && x.CostAccount2Id > 0 //both kontos must be present
+                ).ToList();
+            }
+
+            // Check if we have any order lines to process
+            if (orderLines == null || !orderLines.Any())
+            {
+                return BadRequest("No order lines selected for journal entry");
+            }
+
+            var result = await powerOfficeServices.CreateManualJournalEntry(orderObj, orderLines);
+
+            //do stock reduction as we do during invoicing
+            // call reverse packinglist to put back the stock!
+            List<PackingListSaveModel> packedProducts = new List<PackingListSaveModel>();
+            foreach (var item in orderLines)
+            {
+                packedProducts.Add(new PackingListSaveModel() { OrderLineId = item.Id, Qty = item.Qty ?? 0, PackQty = item.Qty ?? 0 });
+            }
+            await _orderOverviewServices.SavePackingList(orderId, 0, packedProducts);
+
+            return Ok(result);
+        }
+
+        [HttpPost]
+        [Route("reverse_manual_journal_entry/{orderId}")]
+        public async Task<ActionResult<bool>> ReverseManualJournalEntry(
+            [FromServices] IDBProcedureRepository dBProcedureRepository,
+            [FromServices] IPowerOfficeServices powerOfficeServices,
+            [FromServices] IDBRepository<OrderOverviewIntegrationReference> integrationReferenceRepository,
+            int orderId,
+            [FromBody] List<int> orderLinesIds)
+        {
+            var orderObj = await _ordersRepository.GetById(orderId);
+            if (orderObj == null)
+            {
+                return NotFound("Order not found");
+            }
+
+            if (orderLinesIds == null || !orderLinesIds.Any())
+            {
+                return BadRequest("No order lines selected for journal entry reversal");
+            }
+
+            // Check if PowerOffice integration is enabled for this tenant
+            var enabledIntegrations = await _syncForIntegrations.GetEnabledIntegrations();
+            if (enabledIntegrations == null || !enabledIntegrations.Contains(Integrations.POWEROFFICE))
+            {
+                return BadRequest("PowerOffice integration is not enabled for this tenant");
+            }
+
+            // Check if any of the selected order lines have manual journal entries to reverse
+            var existingSyncedLines = await integrationReferenceRepository.GetMultiple(x => orderLinesIds.Contains(x.OrderOverviewId) && !string.IsNullOrEmpty(x.PowerOfficeId));
+            if (existingSyncedLines == null || !existingSyncedLines.Any())
+            {
+                return BadRequest("No manual journal entries found for the selected order lines");
+            }
+
+            //call the newly created sp to get the order lines for manual journal reversal
+            var parameters = new DynamicParameters();
+            parameters.Add("@order_id", orderObj.Id);
+            var orderLines = await dBProcedureRepository.GetOrderOverviewForERPSync(parameters);
+
+            // Filter orderLines by the provided orderLinesIds that have been synced
+            if (orderLinesIds != null && orderLinesIds.Any())
+            {
+                var syncedOrderLineIds = existingSyncedLines.Select(x => x.OrderOverviewId).ToList();
+                orderLines = orderLines.Where(x => orderLinesIds.Contains(x.Id) && syncedOrderLineIds.Contains(x.Id) 
+                ).ToList();
+            }
+
+            // Check if we have any order lines to process
+            if (orderLines == null || !orderLines.Any())
+            {
+                return BadRequest("No valid order lines found for journal entry reversal");
+            }
+
+            var result = await powerOfficeServices.ReverseManualJournalEntry(orderObj, orderLinesIds);
+
+            // Put back the stock by reversing the packing list
+            List<PackingListSaveModel> packedProducts = new List<PackingListSaveModel>();
+            foreach (var item in orderLines)
+            {
+                packedProducts.Add(new PackingListSaveModel() { OrderLineId = item.Id, Qty = item.Qty ?? 0, ReturnQty = item.Qty ?? 0 });
+            }
+            await _orderOverviewServices.ReversePackingList(orderId, packedProducts, true);
+
+            return Ok(result);
+        }
+
+        [HttpPost]
+        [Route("validate_before_send_to_poweroffice/{orderId}")]
+        public async Task<ActionResult<object>> ValidateBeforeSendToPowerOffice(
+            [FromServices] IDBProcedureRepository dBProcedureRepository,
+            [FromServices] IDBRepository<Product> productRepository,
+            int orderId,
+            [FromBody] List<int> orderLinesIds)
+        {
+            var orderObj = await _ordersRepository.GetById(orderId);
+            if (orderObj == null)
+            {
+                return NotFound("Order not found");
+            }
+
+            if (orderLinesIds == null || !orderLinesIds.Any())
+            {
+                return BadRequest("No order lines selected for validation");
+            }
+
+            // Check if PowerOffice integration is enabled for this tenant
+            var enabledIntegrations = await _syncForIntegrations.GetEnabledIntegrations();
+            if (enabledIntegrations == null || !enabledIntegrations.Contains(Integrations.POWEROFFICE))
+            {
+                return BadRequest("PowerOffice integration is not enabled for this tenant");
+            }
+
+            //call the newly created sp to get the order lines for manual journal creation
+            var parameters = new DynamicParameters();
+            parameters.Add("@order_id", orderObj.Id);
+            var orderLines = await dBProcedureRepository.GetOrderOverviewForERPSync(parameters);
+
+            // Filter orderLines by the provided orderLinesIds
+            if (orderLinesIds != null && orderLinesIds.Any())
+            {
+                orderLines = orderLines.Where(x => orderLinesIds.Contains(x.Id)).ToList();
+            }
+
+            // Check if we have any order lines to process
+            if (orderLines == null || !orderLines.Any())
+            {
+                return BadRequest("No valid order lines found for validation");
+            }
+
+            // Get products for the order lines to check warehouse and cost accounts
+            var productIds = orderLines.Select(x => x.Product_Id).Distinct().ToList();
+            var products = await productRepository.GetMultiple(x => productIds.Contains(x.Id));
+
+            int invalidProductsCount = 0;
+            // Check for missing warehouse konto or cost konto
+            var invalidProducts = new List<object>();
+            foreach (var orderLine in orderLines)
+            {
+                var product = products.FirstOrDefault(x => x.Id == orderLine.Product_Id);
+                if (product != null)
+                {
+                    bool missingWarehouseAccount = product.CostAccount2Id == null || product.CostAccount2Id == 0;
+                    bool missingCostAccount = product.CostAccountId == null || product.CostAccountId == 0;
+
+                    if (missingWarehouseAccount || missingCostAccount)
+                    {
+                        invalidProducts.Add(new
+                        {
+                            ProductId = product.Id,
+                            ProductNumber = product.Number,
+                            ProductName = product.Name,
+                            OrderLineId = orderLine.Id,
+                            MissingWarehouseAccount = missingWarehouseAccount,
+                            MissingCostAccount = missingCostAccount
+                        });
+                        invalidProductsCount++;
+                    }
+                }
+                else
+                {
+                    invalidProductsCount++;
+                }
+            }
+
+            if(orderLines.Count() == invalidProductsCount)
+            {
+                return BadRequest("No valid order lines found for sending to PowerOffice, either they are not valid products or missing kontos.");
+            }
+
+            return Ok(new
+            {
+                IsValid = !invalidProducts.Any(),
+                InvalidProducts = invalidProducts,
+                TotalSelectedLines = orderLines.Count(),
+                ValidLines = orderLines.Count() - invalidProducts.Count()
+            });
         }
 
         [HttpPost]

@@ -69,10 +69,17 @@ BEGIN
 		ChildOffer.Name as Child_OfferName,
 		ParentOffer.Number as Parent_OfferNumber,
 		ParentOffer.Name as Parent_OfferName,
+		-- Equipment details
+		[Equipment].Id as EquipmentId,
 		[Equipment].Number as EquipmentNumber,
 		[Equipment].Serial_Number as EquipmentSerialNumber,
 		[Equipment].Pnr as EquipmentPnr,
-		EquipmentList.EquipmentSerialNumbers as EquipmentSerialNumber,
+		[Equipment].Machine as EquipmentMachine,
+		EF.Name as EquipmentFabricateName,
+		EM.Name as EquipmentModelName,
+		EquipmentList.EquipmentSerialNumbers as EquipmentSerialNumbersList,
+		-- 
+		(Select TOP 1 ErrorMessage from OutlookSyncErrorLog Where RecordId = OrderResult.Id AND ModuleId = 1) As Outlook_SyncErrorLog,
 		-- RestCreatedFrom references
 		RestCreatedFromOrder.Id as RestCreatedFrom_Id,
 		RestCreatedFromOrder.Number as RestCreatedFrom_Number,
@@ -102,12 +109,15 @@ BEGIN
 	LEFT JOIN ChecklistDefault ON ChecklistDefault.Id = OrderResult.ChecklistDefaultId
 	LEFT JOIN Project ON Project.Id = OrderResult.Project_Id
 	-- LEFT JOIN OrderResult MainOrder On MainOrder.Id = OrderResult.Main_Order_Id
+	LEFT JOIN OutlookSyncErrorLog ON OutlookSyncErrorLog.RecordId = OrderResult.ParentOfferId
 	LEFT JOIN [User] CreatedBy on CreatedBy.Id = OrderResult.Created_By
 	LEFT JOIN [User] CompletedBy on CompletedBy.Id = OrderResult.CompletedBy
 	LEFT JOIN Offer AS ChildOffer ON ChildOffer.Id = OrderResult.ChildOfferId
 	LEFT JOIN Offer AS ParentOffer ON ParentOffer.Id = OrderResult.ParentOfferId
 	LEFT JOIN [Order] AS RestCreatedFromOrder ON RestCreatedFromOrder.Id = OrderResult.RestCreatedFrom
 	LEFT JOIN [Equipment] ON (SELECT TOP(1) Equipment_Id From OrderEquipment WHERE OrderEquipment.Order_Id = OrderResult.Id) = [Equipment].Id
+	LEFT JOIN EquipmentFabricate EF ON EF.Id = [Equipment].Fabricate_Id
+	LEFT JOIN EquipmentModel EM ON EM.Id = [Equipment].Model_Id
 	LEFT JOIN (
 		SELECT 
 			OrderEquipment.Order_Id, 

@@ -37,6 +37,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IShopifyCustomerServicesNew _shopifyCustomerServices;
         private readonly IShopifyProductServices _shopifyProductServices;
         private readonly IDigiQuipServices _digiQuipServices;
+        private readonly IReginnServices _reginnServices;
         private readonly IAvaliaTransparencyServices _avaliaTransparencyServices;
         private readonly IShopifyStockHangfireServices _shopifyStockServices;
 
@@ -85,6 +86,7 @@ namespace Avalia.Urdal.API.Services
             IAvaliaTransparencyServices avaliaTransparencyServices,
 
             IDigiQuipServices digiQuipServices,
+            IReginnServices reginnServices,
             IAuthServices authServices,
 
             IDBRepository<SystemConfiguration> systemConfigRepository,
@@ -131,6 +133,7 @@ namespace Avalia.Urdal.API.Services
             _shopifyCustomerServices = shopifyCustomerServices;
             _shopifyProductServices = shopifyProductServices;
             _digiQuipServices = digiQuipServices;
+            _reginnServices = reginnServices;
             _avaliaTransparencyServices = avaliaTransparencyServices;
 
             _systemConfigRepository = systemConfigRepository;
@@ -230,15 +233,11 @@ namespace Avalia.Urdal.API.Services
                 {
                     try
                     {
-                        //call this if only customer has no address, because it will be called again when you create address in next from customerscontroller
-                        if (string.IsNullOrEmpty(customer.Address))
+                        var newContactObj = await _tripletexServices.SyncCustomer(customer);
+                        if (newContactObj != null)
                         {
-                            var newContactObj = await _tripletexServices.SyncCustomer(customer);
-                            if (newContactObj != null)
-                            {
-                                customer.Tripletex_Id = newContactObj.id.ToString();
-                                customer.Tripletex_Url = newContactObj.url;
-                            }
+                            customer.Tripletex_Id = newContactObj.id.ToString();
+                            customer.Tripletex_Url = newContactObj.url;
                         }
                     }
                     catch (Exception ex)
@@ -1004,7 +1003,15 @@ namespace Avalia.Urdal.API.Services
                         var customerObj = await _powerOfficeServices.UpdateCustomer(customer);
                         if (customer.Id > 0)
                         {
-                            updateNeeded = true;
+                            if (customerObj != null && !string.IsNullOrEmpty(customerObj.Id) && string.IsNullOrEmpty(customer.External_Id))
+                            {
+                                customer.External_Id = customerObj.Id;
+                                if (customerObj.Code != null)
+                                {
+                                    customer.Custom_Number = (int)customerObj.Code;
+                                }
+                                updateNeeded = true;
+                            }
                             if (integrationErrors.ContainsKey(Integrations.POWEROFFICE)) integrationErrors.Remove(Integrations.POWEROFFICE);
                         }
                     }
@@ -1107,6 +1114,7 @@ namespace Avalia.Urdal.API.Services
 
             return customerAddress;
         }
+
         public async Task<CustomerAddress> On_CustomerAddressDelete(CustomerAddress customerAddress)
         {
             //#23364 - if the "Dont sync to ERP" flag is true, then dont sync it to any ERP
@@ -2293,6 +2301,10 @@ namespace Avalia.Urdal.API.Services
         #region Order
         public async Task<Order> On_OrderCreate(Order order, bool syncManually = false)
         {
+            if(order == null)
+            {
+                return order;
+            }
             var _enabledIntegrations = await GetEnabledIntegrations();
             if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
             {
@@ -2428,6 +2440,11 @@ namespace Avalia.Urdal.API.Services
                 await _uniMicroServices.DeleteProject(new Project() { UniMicro_Id = order.UniMicro_Id });
             }
 
+            if (_enabledIntegrations.Contains(Integrations.DUETT))
+            {
+                await _duettServices.DeleteOrder(order);
+            }
+
             return order;
         }
 
@@ -2450,6 +2467,13 @@ namespace Avalia.Urdal.API.Services
                 foreach (var order in orders)
                 {
                     await _uniMicroServices.DeleteProject(new Project() { UniMicro_Id = order.UniMicro_Id });
+                }
+            }
+            if (_enabledIntegrations.Contains(Integrations.DUETT))
+            {
+                foreach (var order in orders)
+                {
+                    await _duettServices.DeleteOrder(order);
                 }
             }
             return orders;
@@ -2935,6 +2959,16 @@ namespace Avalia.Urdal.API.Services
             if (enabledIntegrations.Contains(Integrations.DIGIQUIP))
             {
                 await _digiQuipServices.CreateActionAndActionDocument(tenantDomain, inspectionHistoryId, inspection, filePath);
+            }
+        }
+
+        public async Task SyncInspectionToReginn(int inspectionHistoryId, Inspection inspection, string filePath, string tenantDomain)
+        {
+            var enabledIntegrations = await GetEnabledIntegrations();
+
+            if (enabledIntegrations.Contains(Integrations.REGINN))
+            {
+                await _reginnServices.CreateInspectionAndReport(tenantDomain, inspectionHistoryId, inspection, filePath);
             }
         }
 

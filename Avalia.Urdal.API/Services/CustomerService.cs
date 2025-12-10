@@ -81,7 +81,7 @@ namespace Avalia.Urdal.API.Services
             _dBProcedureRepository = dBProcedureRepository;
         }
 
-        public async Task<Customer> CreateAsync(Customer obj, bool isFromImport = false, bool createBuiliding = false, bool dontTriggerBackgroundActions = false) 
+        public async Task<Customer> CreateAsync(Customer obj, bool isFromImport = false, bool createBuiliding = false, bool dontTriggerBackgroundActions = false, bool from2WaySync = false) 
         {
             //sync to sharepoint
             if (obj.Custom_Number == null || obj.Custom_Number == 0)
@@ -98,8 +98,15 @@ namespace Avalia.Urdal.API.Services
 
             var newObj = await _customerRepository.Add(obj, dontTriggerBackgroundActions);
 
-            // sync to integrations
-            newObj = await _syncForIntegrations.On_CustomerCreate(newObj);
+            createBuiliding = createBuiliding || newObj.CustomerType == "private" || newObj.IsPrivateCustomer == true; // #25291
+
+            await CreateMainAddressAndFacilityAddress(newObj, createBuiliding, dontTriggerBackgroundActions);
+
+            if(!from2WaySync)
+            {
+                // sync to integrations
+                newObj = await _syncForIntegrations.On_CustomerCreate(newObj);
+            }
 
             // check if custoemr has type set then check and set earning and discounts
             if (newObj.Priority != null && newObj.Priority > 0)
@@ -117,10 +124,6 @@ namespace Avalia.Urdal.API.Services
             
             //
             await UpdateLastCustomerNumberOnAutoGenerateNumberTable(newObj.Custom_Number ?? 0);
-
-            createBuiliding = createBuiliding || newObj.CustomerType == "private" || newObj.IsPrivateCustomer == true; // #25291
-
-            await CreateMainAddressAndFacilityAddress(newObj, createBuiliding, dontTriggerBackgroundActions);
 
             //if the customer is a private customer, create a contact for the customer with same name as mentioned in the task #19528
             if (newObj.IsPrivateCustomer == true)
@@ -161,10 +164,6 @@ namespace Avalia.Urdal.API.Services
                 customerAddress.UniMicro_Id = customer.UniMicro_Id;
                 customerAddress.Type = Constants.CUSTOMER_POSTAL_ADDRESS;
                 customerAddress = await _customerAddressRepository.Add(customerAddress, dontTriggerBackgroundActions);
-
-
-                //sync to po
-                await _syncForIntegrations.On_CustomerAddressUpdate(customer, customerAddress);
 
                 if (createBuiliding)
                 {

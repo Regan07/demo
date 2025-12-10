@@ -42,6 +42,8 @@ namespace Avalia.Urdal.API.Services
         private readonly IAuthServices _authServices;
         private readonly IDBRepository<Translation> _translationRepository;
         private readonly IDBRepository<CommonSetting> _commonSettingsRepository;
+        private readonly IDBRepository<InspectionHistory> _inspectionHistoryRepository;
+        private readonly ISyncForIntegrations _syncForIntegrationService;
 
         private readonly IModuleFolderServices _sharePointFolderServices;
         private readonly IChecklistApiServices _checklistApiServices;
@@ -65,6 +67,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<UserSignature> userSignatureRepository,
             IDBRepository<Translation> translationRepository,
             IDBRepository<CommonSetting> commonSettingsRepository,
+            IDBRepository<InspectionHistory> inspectionHistoryRepository,
+            ISyncForIntegrations syncForIntegrationService,
 
             IAzureBlobServices azureBlobServices,
             IAuthServices authServices,
@@ -102,6 +106,8 @@ namespace Avalia.Urdal.API.Services
             _authServices = authServices;
             _translationRepository = translationRepository;
             _commonSettingsRepository = commonSettingsRepository;
+            _inspectionHistoryRepository = inspectionHistoryRepository;
+            _syncForIntegrationService = syncForIntegrationService;
         }
 
         public DynamicParameters GetPaginationParams(InspectionSearchRequest paginationRequest)
@@ -166,6 +172,8 @@ namespace Avalia.Urdal.API.Services
 
             parameters.Add("@typeId", paginationRequest.TypeId ?? 0);
 
+            parameters.Add("@workTypeId", paginationRequest.WorkTypeId ?? 0);
+
             parameters.Add("@equipmentareaid", paginationRequest.EquipmentAreaId ?? 0);
 
             return parameters;
@@ -216,7 +224,7 @@ namespace Avalia.Urdal.API.Services
                     var equipmentInspectionDetail = allEquipmentInspectionDetails.FirstOrDefault(x => x.EquipmentId == equipment.Id);
                     if (equipmentInspectionDetail != null)
                     {
-                        var inspection = await createInspectionUsingEquipment(equipment, equipmentInspectionDetail, model.OrderId ?? 0, model.InspectionDate, model.InspectionBy);
+                        var inspection = await createInspectionUsingEquipment(equipment, equipmentInspectionDetail, model.OrderId ?? 0, model.InspectionDate, model.InspectionBy, model.WorkTypeId ?? 0);
                         if (inspection != null) createdInspections.Add(inspection);
                     }
                 }
@@ -266,7 +274,7 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        public async Task<List<Inspection>> CreateInspectionsFromOrder(List<Order> orders, int controltype_id, DateTime? inspectionDate, int? inspectionBy)
+        public async Task<List<Inspection>> CreateInspectionsFromOrder(List<Order> orders, int controltype_id, DateTime? inspectionDate, int? inspectionBy, int? workTypeId)
         {
             var createdInspections = new List<Inspection>();
             if (orders != null && orders.Any())
@@ -292,7 +300,7 @@ namespace Avalia.Urdal.API.Services
                             var equipmentInspectionDetail = allEquipmentInspectionDetails.FirstOrDefault(x => x.EquipmentId == equipment.Id);
                             if (equipmentInspectionDetail != null)
                             {
-                                var inspection = await createInspectionUsingEquipment(equipment, equipmentInspectionDetail, order.Id, inspectionDate, inspectionBy);
+                                var inspection = await createInspectionUsingEquipment(equipment, equipmentInspectionDetail, order.Id, inspectionDate, inspectionBy, workTypeId);
                                 if (inspection != null) createdInspections.Add(inspection);
                             }
                         }
@@ -303,7 +311,7 @@ namespace Avalia.Urdal.API.Services
             return createdInspections;
         }
 
-        private async Task<Inspection> createInspectionUsingEquipment(Equipment equipment, EquipmentInspectionDetail inspectionDetail, int orderId, DateTime? inspectionDate, int? inspectionBy)
+        private async Task<Inspection> createInspectionUsingEquipment(Equipment equipment, EquipmentInspectionDetail inspectionDetail, int orderId, DateTime? inspectionDate, int? inspectionBy, int? workTypeId)
         {
             if (inspectionDetail != null && inspectionDetail.ChecklistId != null && inspectionDetail.ChecklistId > 0)
             {
@@ -311,6 +319,7 @@ namespace Avalia.Urdal.API.Services
                 {
                     EquipmentId = equipment.Id,
                     Date = DateTime.Now,
+                    WorkTypeId = workTypeId,
                     ChecklistTemplateId = inspectionDetail != null ? inspectionDetail.ChecklistId : 0,
                     CustomerId = equipment.Customer_Id,
                     Status = Constants.INSPECTION_STATUS_NOT_CONTROLLED,
@@ -795,6 +804,7 @@ namespace Avalia.Urdal.API.Services
 
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.category", lang, translations);
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+
                 columnIndex = columnIndex + 1;
 
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.type", lang, translations);
@@ -901,6 +911,78 @@ namespace Avalia.Urdal.API.Services
                 package.Save();
             }
             return filePath;
+        }
+        public async Task<int> CreateInspectionHistory(InspectionHistoryStatusModel inspectionHistoryStatusModel, string pdfPath)
+        {
+            if (inspectionHistoryStatusModel == null || inspectionHistoryStatusModel.InspectionId == 0)
+            {
+                return 0;
+            }
+
+            var inspectionObj = await _inspectionRepository.GetById(inspectionHistoryStatusModel.InspectionId);
+            if (inspectionObj != null)
+            {
+                InspectionHistory inspectionHistory = null;
+                if (inspectionHistoryStatusModel.InspectionHistoryId != null && inspectionHistoryStatusModel.InspectionHistoryId > 0)
+                {
+                    inspectionHistory = await _inspectionHistoryRepository.GetById(inspectionHistoryStatusModel.InspectionHistoryId.Value);
+                }
+
+                if (inspectionHistory == null)
+                {
+                    inspectionHistory = new InspectionHistory();
+                }
+
+                inspectionHistory.Inspection_Id = inspectionObj.Id;
+                inspectionHistory.WorkTypeId = inspectionObj.WorkTypeId;
+                inspectionHistory.Type = Constants.INSPECTION_HISTORY_TYPE_ARCHIVE;
+                inspectionHistory.CreatedBy = _authServices.GetUserId();
+                inspectionHistory.CreatedAt = DateTime.Now;
+                inspectionHistory.Subject = String.Empty;
+                inspectionHistory.FileName = String.Empty;
+                inspectionHistory.StatusFrom = inspectionHistoryStatusModel.StatusFrom;
+                inspectionHistory.StatusTo = inspectionHistoryStatusModel.StatusTo;
+
+                if (!string.IsNullOrEmpty(pdfPath))
+                {
+                    string fileName = Path.GetFileName(pdfPath);
+                    inspectionHistory.FileName = Path.GetFileNameWithoutExtension(fileName);
+
+                    //upload the invoice pdf to sharepoint 
+                    var docUploadResult = await UploadInspectionHistoryPdfToDMS(inspectionObj, fileName);
+                    if (docUploadResult != null)
+                    {
+                        if (!string.IsNullOrEmpty(docUploadResult.SharePointId))
+                        {
+                            inspectionHistory.SharePointId = docUploadResult.SharePointId;
+                        }
+                        else if (!string.IsNullOrEmpty(docUploadResult.AzurePath))
+                        {
+                            inspectionHistory.AzurePath = docUploadResult.AzurePath;
+                        }
+                    }
+                }
+
+                if (inspectionHistory.Id > 0)
+                {
+                    inspectionHistory = await _inspectionHistoryRepository.Update(inspectionHistory);
+                }
+                else
+                {
+                    inspectionHistory = await _inspectionHistoryRepository.Add(inspectionHistory);
+                }
+
+                //add action & action documents on DigiQuip
+                var tenantDomain = _authServices.GetDomain();
+                if (!string.IsNullOrEmpty(pdfPath) && System.IO.File.Exists(pdfPath))
+                {
+                    await _syncForIntegrationService.SyncInspectionToDigiQuip(inspectionHistory.Id, inspectionObj, pdfPath, tenantDomain);
+                    await _syncForIntegrationService.SyncInspectionToReginn(inspectionHistory.Id, inspectionObj, pdfPath, tenantDomain);
+                }
+
+                return inspectionHistory.Id;
+            }
+            return 0;
         }
     }
 }

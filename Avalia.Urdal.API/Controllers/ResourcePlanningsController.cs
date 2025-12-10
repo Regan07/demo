@@ -1,8 +1,9 @@
 ﻿using AutoMapper;
 using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.BLL.Models;
+using Avalia.Urdal.API.Services;
 using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO.Projections;
@@ -11,12 +12,12 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Newtonsoft.Json;
+using ProcessDrive.Libs.PDOData.Models;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
-using ProcessDrive.Libs.PDOData.Models;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -114,14 +115,27 @@ namespace Avalia.Urdal.API.Controllers
                 var validOrderTypeIdsForRC = allOrderTypes.Select(x => x.Id).ToList();
                 var validOrderStatusIdsForRC = allOrderStatus.Select(x => x.Id).ToList();
 
-                var filteredOrders = await _ordersRepository.GetMultiple(x => 
+                var allOrdersPlans = await _orderPlansRepository.GetMultiple(x => x.DateOn.Date >= filter.Start.Date && x.DateOn.Date <= filter.End.Date);
+                var orderIdsFromOrderPlans = allOrdersPlans.Select(x => x.OrderId).Distinct();
+
+                var filteredOrdersWithInDateRange = await _ordersRepository.GetMultipleWithProjection<DTO_OrderSimplifiedModel>(x => 
                     // Date range filtering: record overlaps with filter range
                     ((x.StartDate != null || x.EndDate != null) &&
-                     ((x.StartDate != null && x.EndDate == null && x.StartDate.Value.Date >= filter.Start.Date && x.StartDate.Value.Date <= filter.End.Date) ||
-                      (x.StartDate == null && x.EndDate != null && x.EndDate.Value.Date >= filter.Start.Date && x.EndDate.Value.Date <= filter.End.Date) ||
-                      (x.StartDate != null && x.EndDate != null && x.StartDate.Value.Date <= filter.End.Date && x.EndDate.Value.Date >= filter.Start.Date)))
-                    && (x.Type_Id == null || x.Type_Id == 0 || validOrderTypeIdsForRC.Contains(x.Type_Id ?? 0))
-                    && (x.Status == null || x.Status == 0 || validOrderStatusIdsForRC.Contains(x.Status ?? 0)));
+                    ((x.StartDate != null && x.EndDate == null && x.StartDate.Value.Date >= filter.Start.Date && x.StartDate.Value.Date <= filter.End.Date) ||
+                    (x.StartDate == null && x.EndDate != null && x.EndDate.Value.Date >= filter.Start.Date && x.EndDate.Value.Date <= filter.End.Date) ||
+                    (x.StartDate != null && x.EndDate != null && x.StartDate.Value.Date <= filter.End.Date && x.EndDate.Value.Date >= filter.Start.Date))));
+
+                var filteredOrdersFromOrderPlan = await _ordersRepository.GetMultipleWithProjection<DTO_OrderSimplifiedModel>(x => orderIdsFromOrderPlans.Contains(x.Id));
+
+                // Combine and remove duplicates
+                var allOrderIds = filteredOrdersWithInDateRange.Select(x => x.Id)
+                    .Union(filteredOrdersFromOrderPlan.Select(x => x.Id))
+                    .Distinct();
+
+                var allOrders = await _ordersRepository.GetMultiple(x => allOrderIds.Contains(x.Id));
+
+                var filteredOrders = allOrders.Where(x => (x.Type_Id == null || x.Type_Id == 0 || validOrderTypeIdsForRC.Contains(x.Type_Id ?? 0))
+                                                        && (x.Status == null || x.Status == 0 || validOrderStatusIdsForRC.Contains(x.Status ?? 0)));
 
                 var allCustomerAddresses = await _customerAddressRepository.GetAll();
 
@@ -171,8 +185,7 @@ namespace Avalia.Urdal.API.Controllers
                     //
                     var orderIds = filteredOrders.Select(x => x.Id).ToList();
                     var allPlans = await _dBRepository.GetMultiple(x => orderIds.Contains(x.OrderId));
-                    var allPlannedDates = await _orderPlansRepository.GetMultiple(x => orderIds.Contains(x.OrderId) && x.DateOn.Date >= filter.Start.Date && x.DateOn.Date <= filter.End.Date);
-                    
+
                     //
                     var systemConfig = await systemConfigRepository.GetSingle(x => x.Id != 0);
                     var includeProjectLeaderAlsoInMyOrders = (systemConfig != null && systemConfig.Include_ProjectLeader_Also_In_MyOrders == true);
@@ -182,61 +195,24 @@ namespace Avalia.Urdal.API.Controllers
 
                     foreach (var order in filteredOrders)
                     {
-                        List<DTO_UserSimplefiedModelWithColor> employees = new List<DTO_UserSimplefiedModelWithColor>();
-                        var orderUserIds = new List<int>();
-                        if (!string.IsNullOrEmpty(order.Responsible_Status))
+                        
+
+                        var viewModels = new List<ResourcePlanningViewModel>();
+                        if (order.OccurOnSpecificDays == true) // it occurs on selected dates
                         {
-                            var responsible = JsonConvert.DeserializeObject<OrderStateModel>(order.Responsible_Status);
-                            if (responsible != null && responsible.state == 2)  // #20233: 2 - ongoing state
+                            var currentOrderPlans = allOrdersPlans.Where(x => x.OrderId == order.Id);
+                            if (currentOrderPlans != null && currentOrderPlans.Any())
                             {
-
-                            }
-                            orderUserIds.Add(order.Responsible_Id ?? 0);
-                        }
-
-                        if (!string.IsNullOrEmpty(order.Participant_Status))
-                        {
-                            var participants = JsonConvert.DeserializeObject<List<OrderStateModel>>(order.Participant_Status);
-                            if (participants != null && participants.Any())
-                            {
-                                var ongoingParticipants  = participants.Select(x => x.userid).ToList();
-
-                                //21.02.2025 : 25359 - as discussed here, this completed order list filter should not happen for resource planner
-                                //if (filter.ShowAllMyOrders == true) // #22505
-                                //{
-
-                                //} else
-                                //{
-                                //    ongoingParticipants = participants.Where(x => x.state == 2).Select(x => x.userid).ToList(); // #20233: 2 - ongoing state
-                                //}
-                                orderUserIds.AddRange(ongoingParticipants);
+                                viewModels = await constructForSelectedDayOccurance(order, allUsers, currentOrderPlans, allPlans, allOrderTypes, allCustomerAddresses, orderCustomers, orderProjects, allOrderStatus);
                             }
                         }
-
-                        if (includeProjectLeaderAlsoInMyOrders && (order.ProjectLead_Id != null && order.ProjectLead_Id > 0))
+                        else
                         {
-                            orderUserIds.Add(order.ProjectLead_Id ?? 0);
+                            viewModels = await constructForEveryDayOccurance(order, allUsers, allDates, allPlans, allOrderTypes, allCustomerAddresses, orderCustomers, orderProjects, allOrderStatus, includeProjectLeaderAlsoInMyOrders);
                         }
-
-                        employees = allUsers.Where(x => orderUserIds.Contains(x.Id)).GroupBy(x => x.Id)
-                                            .Select(group => group.First())
-                                            .ToList(); // select & remove duplications from list
-
-                        if (employees.Any())
+                        if (viewModels != null && viewModels.Any())
                         {
-                            var viewModels = new List<ResourcePlanningViewModel>();
-                            if (order.OccurOnSpecificDays == true) // it occurs on selected dates
-                            {
-                                viewModels = await constructForSelectedDayOccurance(order, employees, allPlannedDates, allPlans, allOrderTypes, allCustomerAddresses, orderCustomers, orderProjects, allOrderStatus);
-                            }
-                            else
-                            {
-                                viewModels = await constructForEveryDayOccurance(order, employees, allDates, allPlans, allOrderTypes, allCustomerAddresses, orderCustomers, orderProjects, allOrderStatus);
-                            }
-                            if (viewModels != null && viewModels.Any())
-                            {
-                                resourcePlanningViewModels.AddRange(viewModels);
-                            }
+                            resourcePlanningViewModels.AddRange(viewModels);
                         }
                     }
                 }
@@ -617,24 +593,6 @@ namespace Avalia.Urdal.API.Controllers
             return formattedDuration;
         }
 
-        static string WeekDaysNames(List<int> val)
-        {
-            var result = new List<string>();
-            var list = new List<string>() { "SU", "MO", "TU", "WE", "TH", "FR", "SA"};
-            if (val != null && val.Any())
-            {
-                foreach (var item in val)
-                {
-                    result.Add(list[item]);
-                }
-            } else
-            {
-                result.AddRange(list);
-            }
-            var weekdays = string.Join(',', result);
-            return weekdays;
-        }
-
         private bool checkUserIncludedInOrder(Order order, int userId)
         {
             if (order.Responsible_Id == userId || order.ProjectLead_Id == userId)
@@ -824,12 +782,54 @@ namespace Avalia.Urdal.API.Controllers
             return resultModels;
         }
 
-        private async Task<List<ResourcePlanningViewModel>> constructForEveryDayOccurance(Order order, List<DTO_UserSimplefiedModelWithColor> users,
+        private async Task<List<ResourcePlanningViewModel>> constructForEveryDayOccurance(Order order, IEnumerable<DTO_UserSimplefiedModelWithColor> allUsers,
             List<DateTime> allDates, IEnumerable<ResourcePlanning> allResourcePlannings, IEnumerable<OrderType> allOrderTyes, IEnumerable<CustomerAddress> allCustomerAddresses,
             IEnumerable<DTO_CustomerSimplifiedModel> orderCustomers,
-            IEnumerable<DTO_ProjectSimplifiedModelWithName> orderProjects, IEnumerable<OrderStatusList> allOrderStatus)
+            IEnumerable<DTO_ProjectSimplifiedModelWithName> orderProjects, IEnumerable<OrderStatusList> allOrderStatus, bool includeProjectLeaderAlsoInMyOrders)
         {
             List<ResourcePlanningViewModel> resourcePlanningViewModels = new List<ResourcePlanningViewModel>();
+
+            List<DTO_UserSimplefiedModelWithColor> employees = new List<DTO_UserSimplefiedModelWithColor>();
+            var orderUserIds = new List<int>();
+            if (!string.IsNullOrEmpty(order.Responsible_Status))
+            {
+                var responsible = JsonConvert.DeserializeObject<OrderStateModel>(order.Responsible_Status);
+                if (responsible != null && responsible.state == 2)  // #20233: 2 - ongoing state
+                {
+
+                }
+                orderUserIds.Add(order.Responsible_Id ?? 0);
+            }
+
+            if (!string.IsNullOrEmpty(order.Participant_Status))
+            {
+                var participants = JsonConvert.DeserializeObject<List<OrderStateModel>>(order.Participant_Status);
+                if (participants != null && participants.Any())
+                {
+                    var ongoingParticipants = participants.Select(x => x.userid).ToList();
+
+                    //21.02.2025 : 25359 - as discussed here, this completed order list filter should not happen for resource planner
+                    //if (filter.ShowAllMyOrders == true) // #22505
+                    //{
+
+                    //} else
+                    //{
+                    //    ongoingParticipants = participants.Where(x => x.state == 2).Select(x => x.userid).ToList(); // #20233: 2 - ongoing state
+                    //}
+                    orderUserIds.AddRange(ongoingParticipants);
+                }
+            }
+
+            if (includeProjectLeaderAlsoInMyOrders && (order.ProjectLead_Id != null && order.ProjectLead_Id > 0))
+            {
+                orderUserIds.Add(order.ProjectLead_Id ?? 0);
+            }
+
+            var orderParticipants = allUsers.Where(x => orderUserIds.Contains(x.Id)).GroupBy(x => x.Id)
+                                .Select(group => group.First())
+                                .ToList(); // select & remove duplications from list
+
+
             foreach (var item in allDates)
             {
                 bool addEvent = false;
@@ -851,7 +851,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
                 if (addEvent)
                 {
-                    foreach (var user in users)
+                    foreach (var user in orderParticipants)
                     {
                         ResourcePlanningViewModel viewModel = new ResourcePlanningViewModel();
 
@@ -945,20 +945,20 @@ namespace Avalia.Urdal.API.Controllers
             return resourcePlanningViewModels;
         }
 
-        private async Task<List<ResourcePlanningViewModel>> constructForSelectedDayOccurance(Order order, List<DTO_UserSimplefiedModelWithColor> users,
-            IEnumerable<OrderPlan> allPlannedDates, IEnumerable<ResourcePlanning> allResourcePlannings, IEnumerable<OrderType> allOrderTyes, IEnumerable<CustomerAddress> allCustomerAddresses,
+        private async Task<List<ResourcePlanningViewModel>> constructForSelectedDayOccurance(Order order, IEnumerable<DTO_UserSimplefiedModelWithColor> allUsers,
+            IEnumerable<OrderPlan> currentOrderPlans, IEnumerable<ResourcePlanning> allResourcePlannings, IEnumerable<OrderType> allOrderTyes, IEnumerable<CustomerAddress> allCustomerAddresses,
             IEnumerable<DTO_CustomerSimplifiedModel> orderCustomers,
             IEnumerable<DTO_ProjectSimplifiedModelWithName> orderProjects, IEnumerable<OrderStatusList> allOrderStatus)
         {
             List<ResourcePlanningViewModel> resourcePlanningViewModels = new List<ResourcePlanningViewModel>();
-            var currentOrderPlannedDates = allPlannedDates.Where(x => x.OrderId == order.Id);
-            foreach (var item in currentOrderPlannedDates)
+            
+            foreach (var orderPlan in currentOrderPlans)
             {
-                if (item.EmployeeId != null && users.Any(x => x.Id == item.EmployeeId))
+                var userObj = allUsers.FirstOrDefault(x => x.Id == (orderPlan.EmployeeId ?? 0));
+                if (userObj != null)
                 {
-                    var userObj = users.FirstOrDefault(x => x.Id == item.EmployeeId);
                     ResourcePlanningViewModel viewModel = new ResourcePlanningViewModel();
-                    var resourcePlanObj = allResourcePlannings.FirstOrDefault(x => x.OrderId == order.Id && x.EmployeeId == item.EmployeeId && x.DateOn.Date == item.DateOn.Date);
+                    var resourcePlanObj = allResourcePlannings.FirstOrDefault(x => x.OrderId == order.Id && x.EmployeeId == orderPlan.EmployeeId && x.DateOn.Date == orderPlan.DateOn.Date);
                     if (resourcePlanObj != null)
                     {
                         viewModel = _mapper.Map<ResourcePlanningViewModel>(resourcePlanObj);
@@ -966,7 +966,7 @@ namespace Avalia.Urdal.API.Controllers
                     else
                     {
                         //need to construct 
-                        viewModel = _mapper.Map<ResourcePlanningViewModel>(item);
+                        viewModel = _mapper.Map<ResourcePlanningViewModel>(orderPlan);
                         viewModel.Id = 0;
                         viewModel.OrderId = order.Id;
                         viewModel.EmployeeId = userObj.Id;
@@ -987,8 +987,8 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         viewModel.OrderNumber = order.Number.ToString();
                     }
-                    viewModel.Comments = item.Comments;
-                    viewModel.OrderPlanId = item.Id;
+                    viewModel.Comments = orderPlan.Comments;
+                    viewModel.OrderPlanId = orderPlan.Id;
                     viewModel.EmployeeColor = userObj.Color;
                     viewModel.CanChangeDate = true;//only on specific date events can be changed with date
                     viewModel.Sharepoint_Id = order.SharePoint_Id;
@@ -1134,8 +1134,8 @@ namespace Avalia.Urdal.API.Controllers
                     planObj.EndAt = obj.EndAt;
                     await _orderPlansRepository.Update(planObj);
 
-                    //sync the order plan to outlook
-                    await outlookServices.SyncOrderPlanAsOutlookEvent(orderObj, planObj);
+                    //sync the order to outlook (will handle all order plans automatically)
+                    await outlookServices.SyncOrderAsOutlookEvent(orderObj);
                 }
             }
             result.ResourcePlanning = obj;
@@ -1166,7 +1166,7 @@ namespace Avalia.Urdal.API.Controllers
                     await _orderPlansRepository.Delete(planObj);
 
                     //sync the order plan to outlook
-                    await outlookServices.DeleteOrderPlanFromOutlook(planObj.Id);
+                    await outlookServices.DeleteModuleEventFromOutlook((int)ModuleIdConstants.ORDER_PLAN, obj.Id);
                 }
             }
 

@@ -5,7 +5,6 @@ using Avalia.Urdal.DTO.DashbaordCalender;
 using Avalia.Urdal.DTO.Production;
 using Avalia.Urdal.DTO.Project;
 using Avalia.Urdal.DTO.Projections;
-using Avalia.Urdal.DTO.ToDo;
 using Dapper;
 using System;
 using System.Collections.Generic;
@@ -66,7 +65,13 @@ namespace Avalia.Urdal.DAL.Interfaces
         Task UpdateProductPaginationView();
         Task UpdateOrderPaginationView();
         Task UpdateCustomerPaginationView();
+        Task DeleteOrderFromPaginationView(int orderId);
+        Task DeleteCustomerFromPaginationView(int customerId);
+        Task DeleteProductFromPaginationView(int productId);
+        Task DeleteEquipmentFromPaginationView(int equipmentId);
+        Task DeleteOfferFromPaginationView(int offerId);
         Task<int> GetPaginateEquipmentsCount(DynamicParameters parameters);
+        Task<IEnumerable<EquipmentSelectSearchResult>> SearchEquipments(DynamicParameters parameters);
         // Task<IEnumerable<EquipmentPaginationModel>> PaginateCustomerEquipments(DynamicParameters parameters);
         Task<IEnumerable<InternalEquipmentViewModel>> PaginateInternalEquipments(DynamicParameters parameters);
 
@@ -117,8 +122,9 @@ namespace Avalia.Urdal.DAL.Interfaces
         Task<IEnumerable<ShopboxBasketsPaginationModel>> PaginateShopboxBaskets(DynamicParameters parameters);
 
         Task<IEnumerable<InvoiceItemsForERPSync>> GetInvoiceItemsForERPSync(DynamicParameters parameters);
+        Task<IEnumerable<OrderOverviewForERPSync>> GetOrderOverviewForERPSync(DynamicParameters parameters);
 
-        Task<IEnumerable<DTO_OrderOverviewSimplifiedModelForStockListPage>> GetOrderOverviewForStockListPage(List<int> productIds = null, List<int> warehouseIds = null, List<int> locationIds = null);
+        Task<IEnumerable<OrderOverviewSimplifiedModelForStockListPage>> GetOrderOverviewForStockListPage(List<int> productIds = null, List<int> warehouseIds = null, List<int> locationIds = null);
         Task<IEnumerable<EquipmentInspectionDetailViewModel>> ReadEquipmentInspectionDetails(int equipmentId);
         // Task<IEnumerable<int>> FilterEquipmentInspectionDetails(DynamicParameters parameters);
 
@@ -217,5 +223,7 @@ namespace Avalia.Urdal.DAL.Interfaces
         Task<IEnumerable<EquipmentWithLastInspectionReportResult>> GetEquipmentWithLastInspectionReport(DynamicParameters parameters);
         Task<IEnumerable<InspectionReportResult>> GetInspectionReport(DynamicParameters parameters);
         Task<List<RestOrderModel>> GetRestOrderDetails(int orderId);
+
+        Task<IEnumerable<SupplierInvoicePaginationModel>> PaginateSupplierInvoice(DynamicParameters parameters);
     }
 }

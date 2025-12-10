@@ -28,13 +28,15 @@
 	@orderlistType NVARCHAR(50),
 	@canSeeOthersOrder int,
 	@canSeeUnAssigned int,
-	
+
 	@havingSupplierInvoicesOnly int,
 	@bookingsentconfirmation int,
 	@showInvoicedStateWithUninvoicedLinesOnly int,
 	@latestbookingstatus varchar(MAX),
 	@citiesfilter varchar(MAX) = '',
-	@customerwantservicecontract int
+	@customerwantservicecontract int,
+	@enoughStockForPacking int = 0,
+	@rentalinvoicetype varchar(30) = NULL
 
 AS
 BEGIN
@@ -102,6 +104,156 @@ BEGIN
 	
 	 -- Construct the dynamic SQL query
 	DECLARE @SqlQuery NVARCHAR(MAX)
+	DECLARE @StockCalculationQuery NVARCHAR(MAX) = N''
+	DECLARE @StockJoinQuery NVARCHAR(MAX) = N''
+	DECLARE @StockFilterQuery NVARCHAR(MAX) = N''
+	DECLARE @StockSelectQuery NVARCHAR(MAX) = N''
+	-- No column references needed with direct subquery approach
+
+	-- Simple approach - no CTEs, no temp tables, just conditional SELECT logic
+	SET @StockJoinQuery = N''
+	SET @StockCalculationQuery = N''
+	
+	IF @enoughStockForPacking != 0
+	BEGIN
+		-- Use a subquery approach that calculates stock status directly in SELECT
+		SET @StockSelectQuery = N'
+			CASE
+				WHEN @enoughStockForPacking = 0 THEN 0
+				WHEN OrderPaginationView.Status = 5 THEN 0  -- Exclude invoiced orders
+				WHEN EXISTS (SELECT 1 FROM OrderStatusList osl WHERE osl.Status = OrderPaginationView.Status AND osl.IsClosed = 1) THEN 0  -- Exclude closed orders
+				-- First check: Are there any unpacked products at all?
+				WHEN NOT EXISTS (
+						SELECT 1
+						FROM [OrderOverview] oo
+						INNER JOIN [Product] p ON p.Id = oo.Product_Id
+						WHERE oo.Order_Id = OrderPaginationView.OrderId
+								AND oo.Entry_Type IN (1, 4)
+								AND p.StockItem = 1
+								AND (oo.Is_Excluded IS NULL OR oo.Is_Excluded = 0)
+								AND (oo.Is_Excluded_From_Invoice IS NULL OR oo.Is_Excluded_From_Invoice = 0)
+								AND (oo.Invoice_Id IS NULL OR oo.Invoice_Id = 0)
+								AND oo.Qty > 0
+								AND (oo.IsPackedAndStockAdjusted IS NULL OR oo.IsPackedAndStockAdjusted = 0)
+				) THEN 0  -- No unpacked products = not ready for packing
+				-- Second check: Do any unpacked products have insufficient stock?
+				WHEN EXISTS (
+						SELECT 1
+						FROM [OrderOverview] oo
+						INNER JOIN [Product] p ON p.Id = oo.Product_Id
+						LEFT JOIN (
+								SELECT
+										ProductId,
+										WarehouseId,
+										LocationId,
+										BatchNumber,
+										SUM(ReceivedQty + ISNULL(AdjustedQty, 0)) as AvailableStock
+								FROM [WarehouseReceivedOrder]
+								GROUP BY ProductId, WarehouseId, LocationId, BatchNumber
+						) stock ON stock.ProductId = oo.Product_Id 
+								AND stock.WarehouseId = oo.WarehouseId 
+								AND stock.LocationId = oo.LocationId
+								AND (
+									p.BatchRequired = 0
+									OR (
+										p.BatchRequired = 1
+										AND oo.BatchNumber IS NOT NULL
+										AND LTRIM(RTRIM(oo.BatchNumber)) <> ''''
+										AND ISJSON(oo.BatchNumber) = 1
+										AND JSON_VALUE(oo.BatchNumber, ''$[0]'') IS NOT NULL
+										AND EXISTS (
+											SELECT 1
+											FROM (
+												SELECT TRY_CONVERT(nvarchar(max), oo.BatchNumber) AS raw
+											) AS temp
+											CROSS APPLY OPENJSON(temp.raw) AS j
+											WHERE LTRIM(RTRIM(j.[value])) = stock.BatchNumber
+										)
+									)
+								)
+						WHERE oo.Order_Id = OrderPaginationView.OrderId
+								AND oo.Entry_Type IN (1, 4)
+								AND p.StockItem = 1
+								AND (oo.Is_Excluded IS NULL OR oo.Is_Excluded = 0)
+								AND (oo.Is_Excluded_From_Invoice IS NULL OR oo.Is_Excluded_From_Invoice = 0)
+								AND (oo.Invoice_Id IS NULL OR oo.Invoice_Id = 0)
+								AND oo.Qty > 0
+								AND (oo.IsPackedAndStockAdjusted IS NULL OR oo.IsPackedAndStockAdjusted = 0)
+								AND oo.Qty > ISNULL(stock.AvailableStock, 0)
+				) THEN 0  -- Has unpacked products with insufficient stock = not enough
+				ELSE 1    -- Has unpacked products AND all have sufficient stock = enough
+			END as EnoughStockForPacking'
+		SET @StockFilterQuery = N'AND (@enoughStockForPacking = 0 OR (@enoughStockForPacking = 1 AND (
+			CASE 
+				WHEN OrderRecords.Status = 5 THEN 0
+				WHEN EXISTS (SELECT 1 FROM OrderStatusList osl WHERE osl.Status = OrderRecords.Status AND osl.IsClosed = 1) THEN 0
+				WHEN NOT EXISTS (
+						SELECT 1
+						FROM [OrderOverview] oo
+						INNER JOIN [Product] p ON p.Id = oo.Product_Id
+						WHERE oo.Order_Id = OrderRecords.Id
+								AND oo.Entry_Type IN (1, 4)
+								AND p.StockItem = 1
+								AND (oo.Is_Excluded IS NULL OR oo.Is_Excluded = 0)
+								AND (oo.Is_Excluded_From_Invoice IS NULL OR oo.Is_Excluded_From_Invoice = 0)
+								AND (oo.Invoice_Id IS NULL OR oo.Invoice_Id = 0)
+								AND oo.Qty > 0
+								AND (oo.IsPackedAndStockAdjusted IS NULL OR oo.IsPackedAndStockAdjusted = 0)
+				) THEN 0  -- No unpacked products = not ready for packing
+				-- Second check: Do any unpacked products have insufficient stock?
+				WHEN EXISTS (
+						SELECT 1
+						FROM [OrderOverview] oo
+						INNER JOIN [Product] p ON p.Id = oo.Product_Id
+						LEFT JOIN (
+								SELECT
+										ProductId,
+										WarehouseId,
+										LocationId,
+										BatchNumber,
+										SUM(ReceivedQty + ISNULL(AdjustedQty, 0)) as AvailableStock
+								FROM [WarehouseReceivedOrder]
+								GROUP BY ProductId, WarehouseId, LocationId, BatchNumber
+						) stock ON stock.ProductId = oo.Product_Id 
+								AND stock.WarehouseId = oo.WarehouseId 
+								AND stock.LocationId = oo.LocationId
+								AND (
+									p.BatchRequired = 0
+									OR (
+										p.BatchRequired = 1
+										AND oo.BatchNumber IS NOT NULL
+										AND LTRIM(RTRIM(oo.BatchNumber)) <> ''''
+										AND ISJSON(oo.BatchNumber) = 1
+										AND JSON_VALUE(oo.BatchNumber, ''$[0]'') IS NOT NULL
+										AND EXISTS (
+											SELECT 1
+											FROM (
+												SELECT TRY_CONVERT(nvarchar(max), oo.BatchNumber) AS raw
+											) AS temp
+											CROSS APPLY OPENJSON(temp.raw) AS j
+											WHERE LTRIM(RTRIM(j.[value])) = stock.BatchNumber
+										)
+									)
+								)
+						WHERE oo.Order_Id = OrderRecords.Id
+								AND oo.Entry_Type IN (1, 4)
+								AND p.StockItem = 1
+								AND (oo.Is_Excluded IS NULL OR oo.Is_Excluded = 0)
+								AND (oo.Is_Excluded_From_Invoice IS NULL OR oo.Is_Excluded_From_Invoice = 0)
+								AND (oo.Invoice_Id IS NULL OR oo.Invoice_Id = 0)
+								AND oo.Qty > 0
+								AND (oo.IsPackedAndStockAdjusted IS NULL OR oo.IsPackedAndStockAdjusted = 0)
+								AND oo.Qty > ISNULL(stock.AvailableStock, 0)
+				) THEN 0  -- Has unpacked products with insufficient stock = not enough
+				ELSE 1
+			END
+		) = 1))'
+	END
+	ELSE
+	BEGIN
+		SET @StockSelectQuery = N'0 AS EnoughStockForPacking'
+		SET @StockFilterQuery = N''
+	END
 
 	-- Use OrderPaginationView for optimized performance
 	SET @SqlQuery = N'SELECT * FROM 
@@ -197,9 +349,12 @@ BEGIN
 			OrderPaginationView.UpcomoingTaskDueDate,
 			OrderPaginationView.LastSmsSent,
 			OrderPaginationView.LastMailSent,
+			OrderPaginationView.DuettOrderNumber,
 			OrderPaginationView.CustomerWantServiceContract,
 			OrderPaginationView.ServiceContractMonth,
-			OrderStatusList.IsRemovedFromOrderList AS Status_IsRemovedFromOrderList
+			OrderPaginationView.RentalInvoiceType,
+			OrderStatusList.IsRemovedFromOrderList AS Status_IsRemovedFromOrderList,
+			'+ @StockSelectQuery + N'
 			
             FROM OrderPaginationView
 			-- Join to get user-specific status information
@@ -216,6 +371,7 @@ BEGIN
 				(@equipmentid = 0 OR (@equipmentid != 0 AND #OrderEquipmentTemp.Order_Id IS NOT NULL)) -- equipment filter
 				AND (@customerid = 0 OR @customerid = OrderPaginationView.CustomerId) -- customer filter
 				AND (@customerwantservicecontract = 0 OR @customerwantservicecontract = OrderPaginationView.CustomerWantServiceContract)
+				AND (@rentalinvoicetype IS NULL OR OrderPaginationView.RentalInvoiceType = @rentalinvoicetype) -- rental invoice type filter
 				AND (@citiesfilter = '''' OR EXISTS(SELECT 1 FROM Customer WHERE Customer.Id = OrderPaginationView.CustomerId AND Customer.City IN (SELECT value FROM OPENJSON(@citiesfilter)))) -- cities filter
 				AND (@projectaddressid = 0 OR @projectaddressid = OrderPaginationView.ProjectAddressId) -- Project Address filter
 				AND (@servicecontractid = 0 OR @servicecontractid = OrderPaginationView.ServiceContractId) -- service contract filter
@@ -266,6 +422,7 @@ BEGIN
 					OR OrderPaginationView.ProjectNumber LIKE ''%''+@search+''%''
 					OR OrderPaginationView.ProjectName LIKE ''%''+@search+''%''
 					OR OrderPaginationView.ProjectAddress_Info LIKE ''%''+@search+''%''
+					OR OrderPaginationView.DuettOrderNumber LIKE ''%''+@search+''%''
 
 					OR (OrderPaginationView.OrderId IN (Select OrderEquipment.Order_Id from OrderEquipment WHERE OrderEquipment.Equipment_Id IN
 								(Select Equipment.Id from Equipment WHERE Equipment.Number LIKE ''%''+@search+''%'' OR Equipment.Serial_Number LIKE ''%''+@search+''%'' OR Equipment.Barcode LIKE ''%''+@search+''%'')))
@@ -297,6 +454,7 @@ BEGIN
 								)
 						)
 					AND (@latestbookingstatus = '''' OR (LatestBookingStatus in (SELECT value FROM OPENJSON(@latestbookingstatus))))  -- booking status filter (multiple)
+					'+ @StockFilterQuery + N'  -- stock availability filter
 					AND (Status_IsRemovedFromOrderList IS NULL OR Status_IsRemovedFromOrderList = 0)
 			) AS OrderRecords_2
 			WHERE RowNum BETWEEN (@offset + 1) AND (@limit + @offset)
@@ -309,13 +467,13 @@ BEGIN
 		@typeIds NVARCHAR(max), @projectIds NVARCHAR(max), @status NVARCHAR(MAX), @standardIds NVARCHAR(max),
 		@fromdate NVARCHAR(50), @tilldate NVARCHAR(50), @equipmentid int, @zipfrom int, @zipto int, @ids NVARCHAR(MAX), @user_id int, 
 		@projectaddressid int, @servicecontractid int, @orderlistType NVARCHAR(50), @canSeeOthersOrder int, @canSeeUnAssigned int, @havingSupplierInvoicesOnly int,
-		@bookingsentconfirmation int, @latestbookingstatus varchar(MAX), @showInvoicedStateWithUninvoicedLinesOnly int, @citiesfilter varchar(MAX), @customerwantservicecontract int',
+		@bookingsentconfirmation int, @latestbookingstatus varchar(MAX), @showInvoicedStateWithUninvoicedLinesOnly int, @citiesfilter varchar(MAX), @customerwantservicecontract int, @enoughStockForPacking int, @rentalinvoicetype varchar(30)',
 
         @offset, @limit, @search, @sortColumn, @sortOrder, @customerid, @responsibleid, @projectleadids, @ourreferenceids, @departmentIds,
 		@typeIds, @projectIds, @status, @standardIds,
 		@fromdate, @tilldate, @equipmentid, @zipfrom, @zipto, @ids, @user_id,
 		@projectaddressid, @servicecontractid, @orderlistType, @canSeeOthersOrder, @canSeeUnAssigned, @havingSupplierInvoicesOnly,
-		@bookingsentconfirmation, @latestbookingstatus, @showInvoicedStateWithUninvoicedLinesOnly, @citiesfilter, @customerwantservicecontract;
+		@bookingsentconfirmation, @latestbookingstatus, @showInvoicedStateWithUninvoicedLinesOnly, @citiesfilter, @customerwantservicecontract, @enoughStockForPacking, @rentalinvoicetype;
 	
 
 	EXEC sp_recompile P_PaginateOrders

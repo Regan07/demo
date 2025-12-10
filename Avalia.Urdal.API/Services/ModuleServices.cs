@@ -69,6 +69,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<InvoiceItem> _invoiceItemRepository;
         private readonly IDBRepository<Inspection> _inspectionRepository;
         private readonly IDBRepository<InspectionControlType> _inspectionControlTypeRepository;
+        private readonly IDBRepository<InspectionWorkType> _inspectionWorkTypeRepository;
         private readonly IDBRepository<EquipmentInspectionDetail> _equipmentInspectionDetailRepository;
 
         private readonly IDBRepository<OrderType> _orderTypeRepository;
@@ -134,6 +135,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<InvoiceItem> invoiceItemRepository,
             IDBRepository<Inspection> inspectionRepository,
             IDBRepository<InspectionControlType> inspectionControlTypeRepository,
+            IDBRepository<InspectionWorkType> inspectionWorkTypeRepository,
             IDBRepository<EquipmentInspectionDetail> equipmentInspectionDetailRepository,
 
 
@@ -198,7 +200,9 @@ namespace Avalia.Urdal.API.Services
 
             _productionOrderRepository = productionOrderRepository;
             _productionOrderItemRepository = productionOrderItemRepository;
+
             _inspectionRepository = inspectionRepository;
+            _inspectionWorkTypeRepository = inspectionWorkTypeRepository;
             _inspectionControlTypeRepository = inspectionControlTypeRepository;
             _equipmentInspectionDetailRepository = equipmentInspectionDetailRepository;
 
@@ -274,8 +278,10 @@ namespace Avalia.Urdal.API.Services
 
             _invoiceRepository = new DBRepository<Invoice>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _invoiceItemRepository = new DBRepository<InvoiceItem>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+
             _inspectionRepository = new DBRepository<Inspection>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _inspectionControlTypeRepository = new DBRepository<InspectionControlType>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _inspectionWorkTypeRepository = new DBRepository<InspectionWorkType>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _equipmentInspectionDetailRepository = new DBRepository<EquipmentInspectionDetail>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
             _orderTypeRepository = new DBRepository<OrderType>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
@@ -619,6 +625,23 @@ namespace Avalia.Urdal.API.Services
                             moduleFieldValues["building_zip"] = buildingZip;
                             moduleFieldValues["building_city"] = buildingCity;
 
+                            // user
+                            string createdByName = string.Empty;
+                            if (obj.Created_By > 0)
+                            {
+                                var createdByObj = await _userRepository.GetById(obj.Created_By ?? 0);
+                                if (createdByObj != null)
+                                {
+                                    if (!string.IsNullOrEmpty(createdByObj.Name)) createdByName = createdByObj.Name;
+                                }
+                            }
+                            moduleFieldValues["CreatedByName"] = createdByName;
+
+                            // Notification url
+                            string webUrl = _configuration["WebUrl"];
+                            string notificationUrl = $"{webUrl}orders/{obj.Id}/detail";
+                            moduleFieldValues["NotificationUrl"] = notificationUrl;
+
                         }
                     }
                     break;
@@ -746,6 +769,9 @@ namespace Avalia.Urdal.API.Services
                                                 moduleFieldValues["Inspection_ControlNumber"] = inspectionObj.Inspection_ControlNumber;
                                                 moduleFieldValues["Inspection_Date"] = inspectionObj.Inspection_Date;
                                                 moduleFieldValues["Inspection_InspectedbyName"] = inspectionObj.Inspection_InspectedbyName;
+                                                moduleFieldValues["Inspection_WorkTypeName"] = inspectionObj.Inspection_WorkTypeName;
+                                                moduleFieldValues["Inspection_WorkTypeValue"] = inspectionObj.Inspection_WorkTypeValue;
+                                                moduleFieldValues["Inspection_ControlTypeName"] = inspectionObj.Inspection_ControlTypeName;
                                                 moduleFieldValues["Inspection_ContactName"] = inspectionObj.Inspection_ContactName;
                                             }
                                         }
@@ -1660,15 +1686,23 @@ namespace Avalia.Urdal.API.Services
 	                                        Equipment.Location As EquipmentLocation,
 	                                        Building.Short_Name As EquipmentBuildingShortName,
 	                                        Building.Address As EquipmentBuildingAddress,
-	                                        EquipmentCustomer.Name As EquipmentCustomerName
+	                                        EquipmentCustomer.Name As EquipmentCustomerName,
+                                            
+                                            [InspectionWorkType].Name as WorkTypeName,
+                                            [InspectionWorkType].Value as WorkTypeValue,
+			                                [InspectionControlType].Name as ControlTypeName
 
                                         From  Inspection 
 
                                         LEFT JOIN Equipment On Equipment.Id = Inspection.EquipmentId
                                         LEFT JOIN Building On Building.Id = Equipment.Building_Id
                                         LEFT JOIN Customer On Customer.Id = Inspection.CustomerId
+
                                         LEFT JOIN Customer As EquipmentCustomer On EquipmentCustomer.Id = Equipment.Customer_Id
                                         LEFT JOIN [User] As InspectedBy On InspectedBy.Id = Inspection.InspectedBy
+                                        LEFT JOIN [InspectionControlType] ON InspectionControlType.Id = Inspection.TypeId
+		                                LEFT JOIN [InspectionWorkType] ON InspectionWorkType.Id = Inspection.WorkTypeId
+
                                         where Inspection.Id = @recordId";
 
                         parameters.Add("@recordId", recordId);
@@ -1774,15 +1808,31 @@ namespace Avalia.Urdal.API.Services
             //sender info
             var senderName = string.Empty;
             var senderEmail = string.Empty;
+            var senderMobile = string.Empty;
+            var senderWorkPhone = string.Empty;
             var userObj = await _userRepository.GetById(userId);
             if (userObj != null)
             {
                 if (!string.IsNullOrEmpty(userObj.Name)) senderName = userObj.Name;
                 if (!string.IsNullOrEmpty(userObj.Email)) senderEmail = userObj.Email;
+                if (!string.IsNullOrEmpty(userObj.Mobile)) senderMobile = userObj.Mobile;
+                if (!string.IsNullOrEmpty(userObj.WorkPhone)) senderWorkPhone = userObj.WorkPhone;
+
+                if (!string.IsNullOrEmpty(userObj.Phone_Dialcode) && !string.IsNullOrEmpty(senderMobile))
+                {
+                    senderMobile = $"{userObj.Phone_Dialcode} {senderMobile}";
+                }
+
+                if (!string.IsNullOrEmpty(userObj.WorkPhone_Dialcode) && !string.IsNullOrEmpty(senderWorkPhone))
+                {
+                    senderWorkPhone = $"{userObj.WorkPhone_Dialcode} {senderWorkPhone}";
+                }
             }
 
             moduleFieldValues["SenderEmail"] = senderEmail;
             moduleFieldValues["SenderName"] = senderName;
+            moduleFieldValues["SenderMobile"] = senderMobile;
+            moduleFieldValues["SenderWorkMobile"] = senderWorkPhone;
             moduleFieldValues["DateTime"] = DateTime.Now.ToString("dd.MM.yyyy HH:mm");
 
             // logged in user info
@@ -1812,6 +1862,7 @@ namespace Avalia.Urdal.API.Services
                     moduleFieldValues[item.Key] = ((DateTime)item.Value).ToString("dd.MM.yyyy");
                 }
             }
+
             return moduleFieldValues;
         }
 
@@ -1837,11 +1888,17 @@ namespace Avalia.Urdal.API.Services
                             Inspection.[Date] AS Inspection_Date,
 	                        Customer.Name As CustomerName,
 	                        InspectedBy.Name As Inspection_InspectedbyName,
-                            CONCAT(Contact.[Firstname], ' ', Contact.[LastName]) AS Inspection_ContactName
+                            CONCAT(Contact.[Firstname], ' ', Contact.[LastName]) AS Inspection_ContactName,
+                            [InspectionWorkType].Name as Inspection_WorkTypeName,
+                            [InspectionWorkType].Value as Inspection_WorkTypeValue,
+			                [InspectionControlType].Name as Inspection_ControlTypeName
                         From  Inspection 
                         LEFT JOIN Customer On Customer.Id = Inspection.CustomerId
                         LEFT JOIN Contact On Contact.Id = Inspection.ContactId
                         LEFT JOIN [User] As InspectedBy On InspectedBy.Id = Inspection.InspectedBy
+                        LEFT JOIN [InspectionControlType] ON InspectionControlType.Id = Inspection.TypeId
+		                LEFT JOIN [InspectionWorkType] ON InspectionWorkType.Id = Inspection.WorkTypeId
+                        
                         where Inspection.Id = @recordId"
             ;
 

@@ -64,7 +64,7 @@
           <span style="white-space: pre-wrap;">{{payload_comments}}</span>
         </div>
         <div class="col-xs-6">
-          <h4><b>Commerical Invoice</b></h4>
+          <h4><b>{{lang_invoice_shippingInvoice}}</b></h4>
           <hr style="margin-top: 0px;"/>
           <div style="padding-left: 0px;" class="col-xs-12">
             <table style="width: 100%">
@@ -130,6 +130,13 @@
                   {{lang_confirmationReport_deliveryTerms}}
                 </th>
                 <td width="60%" class="text-left pl-3">{{payload_deliverytermname}}</td>
+              </tr>
+              <tr>
+                <th width="40%" class="dashed-border">
+                  <span style="float: right">:</span>
+                  {{lang_confirmationReport_paymentTerms}}
+                </th>
+                <td width="60%" class="text-left pl-3">{{payload_paymentterms}}</td>
               </tr>
               <tr>
                 <th width="40%" class="dashed-border">

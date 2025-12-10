@@ -1,4 +1,4 @@
-﻿using AutoMapper;
+﻿﻿using AutoMapper;
 using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services.Interfaces;
@@ -441,10 +441,21 @@ namespace Avalia.Urdal.API.Services
 
             if (!string.IsNullOrEmpty(oldNameInCaseToRename))
             {
-                //need to rename
-                var existingFolder = shareDirectoryClient.GetSubdirectoryClient(oldNameInCaseToRename);
-                var isFolderExists = await existingFolder.ExistsAsync();
-                if (isFolderExists.Value)
+                var isFolderExists = false;
+                ShareDirectoryClient existingFolder = null;
+
+                try
+                {
+                    //need to rename
+                    existingFolder = shareDirectoryClient.GetSubdirectoryClient(oldNameInCaseToRename);
+                    isFolderExists = await existingFolder.ExistsAsync();
+                }
+                catch
+                {
+                    isFolderExists = false;
+                }
+
+                if (isFolderExists)
                 {
 
                     //check if there exists already a folder with name that we are trying to rename to now

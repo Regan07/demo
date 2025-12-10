@@ -132,7 +132,11 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<ServiceContract>> Post([FromServices] IModuleFolderServices sharePointFolderServices, ServiceContract obj)
         {
             var userId = _authServices.GetUserId();
-            obj.Number = await _serviceContractService.GetNextServiceContractNumber();
+            // Only auto-generate number if not provided and not from 2-way sync
+            if (!obj.Number.HasValue || obj.Number.Value == 0)
+            {
+                obj.Number = await _serviceContractService.GetNextServiceContractNumber();
+            }
             obj.CreatedOn = DateTime.Now;
             obj.CreatedBy = userId;
             obj = await sharePointFolderServices.SyncServiceContractFolder(obj);

@@ -81,7 +81,7 @@ namespace Avalia.Urdal.API.Services
                             {
                                 var dbName = _authServices.GetDbName();
                                 var tenantObj = await _tenantRepository.GetSingle(x => x.DBName == dbName);
-                                if (tenantObj != null && tenantObj.HaveOutlookEventSync == true)
+                                if (tenantObj != null && tenantObj.HaveOutlookEventSync == true && (appointmentForUser.DoNotSyncOutlook == false || appointmentForUser.DoNotSyncOutlook == null))
                                 {
                                     notificationWillSendByOutlook = true;
                                 }

@@ -47,6 +47,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Order> _ordersRepository;
         private readonly IDBRepository<ChangeLog> _changeLogRepository;
         private readonly IDBRepository<Customer> _customersRepository;
+        private readonly IDBRepository<CustomerAddress> _customersAddressRepository;
         private readonly IDBRepository<OrderProduct> _orderProductsRepository;
         private readonly IDBRepository<SystemConfiguration> _systemConfigRepository;
         private readonly IDBRepository<SystemConfiguration_V2> _systemConfigV2Repository;
@@ -102,6 +103,8 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Event> _deviationsRepository;
         private readonly IDBRepository<OrderEquipment> _orderEquipmentRepository;
 
+        private readonly IDBRepository<CommonSetting> _commonRepository;
+
         private readonly ILoggerManager _logger;
         private readonly IAuthServices _authServices;
         private readonly IConnectionStringProvider _connectionStringProvider;
@@ -113,6 +116,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBProcedureRepository _dBProcedureRepository;
         private readonly IMapper _mapper;
         private readonly IMediator _mediator;
+        private readonly IGoogleServices _googleServices;
         private readonly string _domain;
 
         public OrderOverviewServices(
@@ -122,6 +126,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Order> ordersRepository,
             IDBRepository<ChangeLog> changeLogRepository,
             IDBRepository<Customer> customersRepository,
+            IDBRepository<CustomerAddress> customersAddressRepository,
             IDBRepository<SystemConfiguration> systemConfigRepository,
             IDBRepository<OrderProduct> orderProductsRepository,
             IDBRepository<Product> productsRepository,
@@ -163,6 +168,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<ServiceContract> serviceContractRepository,
             IDBRepository<ServiceContractFixedPriceAgreement> serviceContractFixedPriceAgreementRepository,
             IDBRepository<OrderEquipment> orderEquipmentRepository,
+            IDBRepository<CommonSetting> commonRepository,
             ILoggerManager logger,
             IAuthServices authServices,
             IMapper mapper,
@@ -178,7 +184,8 @@ namespace Avalia.Urdal.API.Services
             IShopifyPickingServices shopifyPickingServices,
             IRedisConnectionManager redisConnectionManager,
             IDBProcedureRepository dBProcedureRepository,
-            IMediator mediator)
+            IMediator mediator,
+            IGoogleServices googleServices)
 
         {
             _configuration = configuration;
@@ -195,6 +202,7 @@ namespace Avalia.Urdal.API.Services
             _ordersRepository = ordersRepository;
             _changeLogRepository = changeLogRepository;
             _customersRepository = customersRepository;
+            _customersAddressRepository = customersAddressRepository;
             _orderProductsRepository = orderProductsRepository;
             _systemConfigRepository = systemConfigRepository;
             _productWorkflowRepository = productWorkflowRepository;
@@ -246,7 +254,9 @@ namespace Avalia.Urdal.API.Services
             _redisConnectionManager = redisConnectionManager;
             _dBProcedureRepository = dBProcedureRepository;
             _mediator = mediator;
+            _googleServices = googleServices;
             _domain = _authServices.GetDomain();
+            _commonRepository = commonRepository;
         }
 
         public OrderOverviewServices(IConfiguration configuration,
@@ -319,6 +329,7 @@ namespace Avalia.Urdal.API.Services
             _deviationsRepository = new DBRepository<Event>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _orderEquipmentRepository = new DBRepository<OrderEquipment>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _productAdditionalPriceRepository = new DBRepository<ProductAdditionalPrice>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _commonRepository = new DBRepository<CommonSetting>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
         }
 
         public async Task<IEnumerable<OrderOverview>> GetOverView(int order_id)
@@ -578,48 +589,21 @@ namespace Avalia.Urdal.API.Services
                     await AddAllRowsToFixedPriceRow(orderOverviews.ToList());
                 }
 
-                await Hangfire_InsertChangeLogAndRunProcedureToUpdateOrderPaginationView(new List<int>() { orderId });
+                await UpdateProductKilometer(orderId);
+
+                //await Hangfire_InsertChangeLogAndRunProcedureToUpdateOrderPaginationView(new List<int>() { orderId });
 
             }
 
             //make sure the products exists in stock
             await MakeSureTheProductExistsInStock(results);
 
-            if(_syncForIntegrations != null)
+            if (orderObj != null && _syncForIntegrations != null)
             {
                 await _syncForIntegrations.SyncOrderProducts(orderObj);
             }
 
             return results;
-        }
-
-        public async Task Hangfire_InsertChangeLogAndRunProcedureToUpdateOrderPaginationView(List<int> orderIds)
-        {
-            if (orderIds == null || orderIds.Count == 0)
-            {
-                var allOrders = await _ordersRepository.GetAllWithProjection<DTO_OrderSimplifiedModel>();
-                if (allOrders != null)
-                {
-                    orderIds = allOrders.Select(x => x.Id).ToList();
-                }
-            }
-
-            if (orderIds != null && orderIds.Any())
-            {
-                foreach (var orderId in orderIds)
-                {
-                    ChangeLog changeLog = new ChangeLog();
-                    changeLog.PrimaryKeyValue = orderId;
-                    changeLog.TableName = "Order";
-                    changeLog.OperationType = 'U';
-                    changeLog.ChangeTimestamp = DateTime.Now;
-                    changeLog.Processed = false;
-                    changeLog.Purpose = "order_pagination";
-                    await _changeLogRepository.Add(changeLog);
-                }
-
-                await _dBProcedureRepository.UpdateOrderPaginationView();
-            }
         }
 
         private async Task updateUpperLevelPackagePrice(OrderOverview parentPackage, List<OrderOverview> allOverviews, decimal exchangeRate)
@@ -688,7 +672,7 @@ namespace Avalia.Urdal.API.Services
             return exchangeRate;
         }
 
-        public async Task AddAllRowsToFixedPriceRow(List<OrderOverview> allOrderOverviews, bool dontTriggerBackgroundActions = false)
+        public async Task AddAllRowsToFixedPriceRow(List<OrderOverview> allOrderOverviews)
         {
             var fixedPriceRows = allOrderOverviews.Where(x => x.IsFixedPriceRow == true).ToList();
             if (fixedPriceRows != null && fixedPriceRows.Any())
@@ -719,7 +703,7 @@ namespace Avalia.Urdal.API.Services
                     }
 
                     // Now assign order indices globally across all rows
-                    await assignGlobalOrderIndices(allOrderOverviews, dontTriggerBackgroundActions);
+                    await assignGlobalOrderIndices(allOrderOverviews);
 
                     // Calculate total cost price for each fixed price row
                     foreach (var fixedPriceRow in fixedPriceRows)
@@ -730,7 +714,7 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        private async Task assignGlobalOrderIndices(List<OrderOverview> allOrderOverviews, bool dontTriggerBackgroundActions = false)
+        private async Task assignGlobalOrderIndices(List<OrderOverview> allOrderOverviews)
         {
             var globalOrderIndex = 1;
             var processedIds = new HashSet<int>();
@@ -760,14 +744,14 @@ namespace Avalia.Urdal.API.Services
                             globalOrderIndex++;
                             
                             // Handle nested packages and their contents
-                            globalOrderIndex = await processPackageContents(allOrderOverviews, childItem, globalOrderIndex, processedIds, dontTriggerBackgroundActions);
+                            globalOrderIndex = await processPackageContents(allOrderOverviews, childItem, globalOrderIndex, processedIds);
                             
-                            await _orderOverviewRepository.Update(childItem, dontTriggerBackgroundActions);
+                            await _orderOverviewRepository.Update(childItem);
                             processedIds.Add(childItem.Id);
                         }
                     }
 
-                    await _orderOverviewRepository.Update(fixedPriceRow, dontTriggerBackgroundActions);
+                    await _orderOverviewRepository.Update(fixedPriceRow);
                     processedIds.Add(fixedPriceRow.Id);
                 }
             }
@@ -789,9 +773,9 @@ namespace Avalia.Urdal.API.Services
                     item.Order_Index = globalOrderIndex;
                     globalOrderIndex++;
                     
-                    globalOrderIndex = await processPackageContents(allOrderOverviews, item, globalOrderIndex, processedIds, dontTriggerBackgroundActions);
+                    globalOrderIndex = await processPackageContents(allOrderOverviews, item, globalOrderIndex, processedIds);
                     
-                    await _orderOverviewRepository.Update(item, dontTriggerBackgroundActions);
+                    await _orderOverviewRepository.Update(item);
                     processedIds.Add(item.Id);
                 }
             }
@@ -805,7 +789,7 @@ namespace Avalia.Urdal.API.Services
         }
 
         private async Task<int> processPackageContents(List<OrderOverview> allOrderOverviews, OrderOverview item, int globalOrderIndex,
-            HashSet<int> processedIds, bool dontTriggerBackgroundActions = false)
+            HashSet<int> processedIds)
         {
             if (item.IsPackage == true)
             {
@@ -829,9 +813,9 @@ namespace Avalia.Urdal.API.Services
                         globalOrderIndex++;
                         
                         // Recursively process nested packages
-                        globalOrderIndex = await processPackageContents(allOrderOverviews, content, globalOrderIndex, processedIds, dontTriggerBackgroundActions);
+                        globalOrderIndex = await processPackageContents(allOrderOverviews, content, globalOrderIndex, processedIds);
                         
-                        await _orderOverviewRepository.Update(content, dontTriggerBackgroundActions);
+                        await _orderOverviewRepository.Update(content);
                         processedIds.Add(content.Id);
                     }
                 }
@@ -927,6 +911,65 @@ namespace Avalia.Urdal.API.Services
                     {
                         childRecords.Add(subParent);
                         GetAllChildrenForParent(orderOverviews, subParent, childRecords);
+                    }
+                }
+            }
+        }
+
+        public async Task UpdateProductKilometer(int orderId)
+        {
+            var enabledIntegrations = await _syncForIntegrations.GetEnabledIntegrations();
+            if (enabledIntegrations != null && enabledIntegrations.Contains(Integrations.GOOGLE))
+            {
+                var commonSetting = await _commonRepository.GetSingle(x => x.Id > 0);
+                if (commonSetting != null)
+                {
+                    var orderObj = await _ordersRepository.GetById(orderId);
+                    if (orderObj != null)
+                    {
+                        var tenantAddress = commonSetting.Company_Information;
+
+                        var customerAddress = string.Empty;
+                        if (orderObj.DeliveryAddress > 0)
+                        {
+                            var custAddress = await _customersAddressRepository.GetById(orderObj.DeliveryAddress);
+                            if (custAddress != null)
+                            {
+                                var custAddParts = new[] { custAddress.Address1, custAddress.City, custAddress.PostCode, custAddress.Country ?? "Norway" }.Where(s => !string.IsNullOrWhiteSpace(s));
+                                customerAddress = string.Join(", ", custAddParts);
+                            }
+                        }
+
+                        var projectAddress = string.Empty;
+                        if (orderObj.ProjectAddressId > 0)
+                        {
+                            var custAddress = await _customersAddressRepository.GetById((int)orderObj.ProjectAddressId);
+                            if (custAddress != null)
+                            {
+                                var custAddParts = new[] { custAddress.Address1, custAddress.City, custAddress.PostCode, custAddress.Country ?? "Norway" }.Where(s => !string.IsNullOrWhiteSpace(s));
+                                projectAddress = string.Join(", ", custAddParts);
+                            }
+                        }
+
+                        var orderOverviews = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderId);
+                        foreach (var orderOverview in orderOverviews)
+                        {
+                            if (orderOverview.Product_Id > 0)
+                            {
+                                var product = await _productsRepository.GetById((int)orderOverview.Product_Id);
+                                if (product != null && product.CalculateDistanceOnOrder == true && !(bool)product.StockItem && !string.IsNullOrEmpty(product.UseAddress) && orderOverview.CalculatedDistance == null)
+                                {
+                                    var calculatedDistance = await _googleServices.GetDistanceInKilometers(tenantAddress, product.UseAddress == "customer" ? customerAddress : projectAddress);
+                                    orderOverview.CalculatedDistance = Math.Round(calculatedDistance, 2, MidpointRounding.AwayFromZero);
+
+                                    orderOverview.Qty = orderOverview.CalculatedDistance;
+                                    orderOverview.To_Invoice = orderOverview.CalculatedDistance;
+
+                                    var newOrderOverview = DoAllSummingForOrderOverview(orderOverview);
+                                    await _orderOverviewRepository.Update(newOrderOverview);
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -1330,6 +1373,14 @@ namespace Avalia.Urdal.API.Services
             orderOverview.GeneratedCode = orderProduct.GeneratedCode;
             orderOverview.ShopifyId = orderProduct.ShopifyId;
             orderOverview.FieldOfExpertiseId = orderProduct.FieldOfExpertiseId;
+            orderOverview.IsInformation = orderProduct.IsInformation;
+            orderOverview.IsWorkshopMaterial = orderProduct.IsWorkshopMaterial;
+
+            // Set IsVerkstedmateriell from product if not already set
+            if (orderOverview.IsWorkshopMaterial != true && productObj != null && !string.IsNullOrEmpty(productObj.Type) && productObj.Type.Equals(Constants.PRODUCT_TYPE_VERKSTEDMATERIELL, StringComparison.OrdinalIgnoreCase))
+            {
+                orderOverview.IsWorkshopMaterial = true;
+            }
 
             if (_domain == Constants.SEABROKERS_DOMAIN)
             {
@@ -1532,55 +1583,100 @@ namespace Avalia.Urdal.API.Services
             }
 
             orderOverview.InternalComments = orderProduct.InternalComments;
-            orderOverview.Qty = orderProduct.Qty;
-            orderOverview.Entered_Qty = orderOverview.Qty;
-            orderOverview.To_Invoice = orderProduct.Qty;
-            orderOverview.OriginalQty = orderOverview.Qty;
-            orderOverview.Net_Price = orderProduct.Cost != null ? orderProduct.Cost : 0;
-            orderOverview.Base_Price = orderProduct.Price != null ? orderProduct.Price : 0;
-
-            //do sale price calculation from cost margin percentage
-            orderOverview.Base_Price = DoSalePriceCalculationWithCostMargin(orderOverview);
-
-            // Apply ProductAdditionalPrice logic similar to P_SearchForProduct stored procedure
-            if (orderOverview.Id == 0 && orderProduct.ProductId != null && orderProduct.ProductId > 0 && orderObj?.InvoiceCurrencyId != null)
+            
+            // Skip calculations for information rows (section separators)
+            if (orderProduct.IsInformation == true)
             {
-                var additionalPrice = await GetProductAdditionalPrice(orderProduct.ProductId.Value, orderObj.InvoiceCurrencyId, exchangeRate);
-                if (additionalPrice.HasValue)
-                {
-                    orderOverview.Base_Price = additionalPrice.Value;
-                }
+                orderOverview.Qty = 1;
+                orderOverview.Entered_Qty = 1;
+                orderOverview.To_Invoice = 1;
+                orderOverview.OriginalQty = 1;
+                orderOverview.Net_Price = 0;
+                orderOverview.Base_Price = 0;
+                orderOverview.Discount = 0;
+                orderOverview.Earning_Percentage = 0;
+                orderOverview.CostEarning_Percentage = 0;
+                orderOverview.Sum_Ex_Vat = 0;
+                orderOverview.Price = 0;
+                orderOverview.Cost = 0;
+                orderOverview.DB = 0;
+                orderOverview.DG = 0;
+                orderOverview.Vat = 0;
             }
-
-            orderOverview.AkontoInclVat = CommonHelper.CalculateAmountInclVat(orderOverview.AkontoExclVat ?? 0, orderOverview.Vat ?? 0);
-
-            if (orderProduct.ProductId != null && orderProduct.ProductId != 0 && (orderObj.HasFixedPrice != null && orderObj.HasFixedPrice == true))// if(orderProduct.ProductId != 0 && (orderObj.IsHourlyBased == null || orderObj.IsHourlyBased == false))
+            else
             {
-                var orderHourPricing = fixedSalePriceItems.FirstOrDefault(x => x.ProductId != null && x.ProductId == orderProduct.ProductId);
-                if (orderHourPricing != null)
+                orderOverview.Qty = orderProduct.Qty;
+                orderOverview.Entered_Qty = orderOverview.Qty;
+                orderOverview.To_Invoice = orderProduct.Qty;
+                orderOverview.OriginalQty = orderOverview.Qty;
+                orderOverview.Net_Price = orderProduct.Cost != null ? orderProduct.Cost : 0;
+                orderOverview.Base_Price = orderProduct.Price != null ? orderProduct.Price : 0;
+
+                // Handle surcharge type for verkstedmateriell products
+                if (productObj != null && !string.IsNullOrEmpty(productObj.Type) && productObj.Type.Equals(Constants.PRODUCT_TYPE_VERKSTEDMATERIELL, StringComparison.OrdinalIgnoreCase) &&
+                    !string.IsNullOrEmpty(productObj.SurchargeType) &&
+                    productObj.SurchargeType.Equals(Constants.SURCHARGE_TYPE_FIXED, StringComparison.OrdinalIgnoreCase))
                 {
-                    orderOverview.Base_Price = orderHourPricing.SalePrice != null ? (decimal)orderHourPricing.SalePrice : 0;
-                    //when price is set from fixed set the margin and discount to 0 //as said by Vitali
-                    orderOverview.Discount = 0;
-                    orderOverview.CostEarning_Percentage = 0;
-
-                    orderProduct.Discount = 0;
-                    orderProduct.CostEarning_Percentage = 0;
-                    await _orderProductsRepository.Update(orderProduct);
+                    orderOverview.Net_Price = productObj.SurchargeValue ?? 0;
+                    orderOverview.Base_Price = productObj.SurchargeValue ?? 0;
                 }
-            }
 
-            orderOverview.Discount = orderProduct.Discount ?? 0;//7.6.2022 changed discount setting as per #15053
+                //do sale price calculation from cost margin percentage
+                orderOverview.Base_Price = DoSalePriceCalculationWithCostMargin(orderOverview);
 
-            //orderride the values by customer sale type
-            if (customerSaleTypeObj != null)
-            {
-                if (customerSaleTypeObj.DefaultVatValue != null)
+                // Apply ProductAdditionalPrice logic similar to P_SearchForProduct stored procedure
+                if (orderOverview.Id == 0 && orderProduct.ProductId != null && orderProduct.ProductId > 0 && orderObj?.InvoiceCurrencyId != null)
                 {
-                    orderOverview.Vat = customerSaleTypeObj.DefaultVatValue;
-                    orderOverview.VatCode = customerSaleTypeObj.VatCode;
+                    var additionalPrice = await GetProductAdditionalPrice(orderProduct.ProductId.Value, orderObj.InvoiceCurrencyId, exchangeRate);
+                    if (additionalPrice.HasValue)
+                    {
+                        orderOverview.Base_Price = additionalPrice.Value;
+                    }
                 }
-                if (customerSaleTypeObj.SetSalePriceFromCostPrice != null && (bool)customerSaleTypeObj.SetSalePriceFromCostPrice)
+
+                orderOverview.AkontoInclVat = CommonHelper.CalculateAmountInclVat(orderOverview.AkontoExclVat ?? 0, orderOverview.Vat ?? 0);
+
+                if (orderProduct.ProductId != null && orderProduct.ProductId != 0 && (orderObj.HasFixedPrice != null && orderObj.HasFixedPrice == true))// if(orderProduct.ProductId != 0 && (orderObj.IsHourlyBased == null || orderObj.IsHourlyBased == false))
+                {
+                    var orderHourPricing = fixedSalePriceItems.FirstOrDefault(x => x.ProductId != null && x.ProductId == orderProduct.ProductId);
+                    if (orderHourPricing != null)
+                    {
+                        orderOverview.Base_Price = orderHourPricing.SalePrice != null ? (decimal)orderHourPricing.SalePrice : 0;
+                        //when price is set from fixed set the margin and discount to 0 //as said by Vitali
+                        orderOverview.Discount = 0;
+                        orderOverview.CostEarning_Percentage = 0;
+
+                        orderProduct.Discount = 0;
+                        orderProduct.CostEarning_Percentage = 0;
+                        await _orderProductsRepository.Update(orderProduct);
+                    }
+                }
+
+                orderOverview.Discount = orderProduct.Discount ?? 0;//7.6.2022 changed discount setting as per #15053
+
+                //orderride the values by customer sale type
+                if (customerSaleTypeObj != null)
+                {
+                    if (customerSaleTypeObj.DefaultVatValue != null)
+                    {
+                        orderOverview.Vat = customerSaleTypeObj.DefaultVatValue;
+                        orderOverview.VatCode = customerSaleTypeObj.VatCode;
+                    }
+                    if (customerSaleTypeObj.SetSalePriceFromCostPrice != null && (bool)customerSaleTypeObj.SetSalePriceFromCostPrice)
+                    {
+                        orderOverview.Base_Price = orderOverview.Net_Price;
+
+                        //when fixed price is set, set no earning marging and discount
+                        orderOverview.CostEarning_Percentage = 0;
+                        orderOverview.Discount = 0;
+
+                        orderProduct.Discount = 0;
+                        orderProduct.CostEarning_Percentage = 0;
+                        await _orderProductsRepository.Update(orderProduct);
+                    }
+                }
+
+                if (orderOverview.Id == 0 && orderObj != null && orderObj.SetCostPriceToSalePriceAutomatically == true)
                 {
                     orderOverview.Base_Price = orderOverview.Net_Price;
 
@@ -1592,48 +1688,35 @@ namespace Avalia.Urdal.API.Services
                     orderProduct.CostEarning_Percentage = 0;
                     await _orderProductsRepository.Update(orderProduct);
                 }
+
+                bool isNetPriceEnabled = await CheckIfNetPriceOptionIsEnabled();
+                if (isNetPriceEnabled)
+                {
+                    orderOverview = await getSalePriceFromNetPriceUnderCustomer(orderObj, orderOverview, productObj);
+                }
+
+                ////if it is not a rate then set discount #8869
+                //if (orderOverview.Is_Rate == null || !(bool)orderOverview.Is_Rate)
+                //{
+                //    var customerObj = await getInvoiceCustomer(orderOverview.Order_Id);
+                //    if (customerObj.Supply_Discount_Rate != null)
+                //    {
+                //        orderOverview.Discount = (decimal)customerObj.Supply_Discount_Rate;
+                //    }
+                //    else
+                //    {
+                //        orderOverview.Discount = 0;
+                //    }
+                //}
+                //else
+                //{
+                //    orderOverview.Discount = 0;
+                //}
+                orderOverview = DoAllSummingForOrderOverview(orderOverview, 0, (decimal)exchangeRate);
+
+                //calculate the cost earning if it is missing
+                orderOverview.CostEarning_Percentage = GetCostMarginFromCostAndSalePrice(orderOverview);
             }
-
-            if (orderOverview.Id == 0 && orderObj != null && orderObj.SetCostPriceToSalePriceAutomatically == true)
-            {
-                orderOverview.Base_Price = orderOverview.Net_Price;
-
-                //when fixed price is set, set no earning marging and discount
-                orderOverview.CostEarning_Percentage = 0;
-                orderOverview.Discount = 0;
-
-                orderProduct.Discount = 0;
-                orderProduct.CostEarning_Percentage = 0;
-                await _orderProductsRepository.Update(orderProduct);
-            }
-
-            bool isNetPriceEnabled = await CheckIfNetPriceOptionIsEnabled();
-            if (isNetPriceEnabled)
-            {
-                orderOverview = await getSalePriceFromNetPriceUnderCustomer(orderObj, orderOverview, productObj);
-            }
-
-            ////if it is not a rate then set discount #8869
-            //if (orderOverview.Is_Rate == null || !(bool)orderOverview.Is_Rate)
-            //{
-            //    var customerObj = await getInvoiceCustomer(orderOverview.Order_Id);
-            //    if (customerObj.Supply_Discount_Rate != null)
-            //    {
-            //        orderOverview.Discount = (decimal)customerObj.Supply_Discount_Rate;
-            //    }
-            //    else
-            //    {
-            //        orderOverview.Discount = 0;
-            //    }
-            //}
-            //else
-            //{
-            //    orderOverview.Discount = 0;
-            //}
-            orderOverview = DoAllSummingForOrderOverview(orderOverview, 0, (decimal)exchangeRate);
-
-            //calculate the cost earning if it is missing
-            orderOverview.CostEarning_Percentage = GetCostMarginFromCostAndSalePrice(orderOverview);
 
             orderOverview.Created_On = orderProduct.DateUsed == null ? DateTime.Now : orderProduct.DateUsed;
             orderOverview.Created_By = orderProduct.UserId;
@@ -2233,6 +2316,7 @@ namespace Avalia.Urdal.API.Services
         public async Task<bool> AutoAddProductsToOrderOnCreation(Order order, Building building, bool setCostAsZero = false)
         {
             var productsCanBeAutoAdded = await _productsRepository.GetMultiple(x => x.AutoAddToOrder != null && (bool)x.AutoAddToOrder);
+
             if (building != null && !string.IsNullOrEmpty(building.ProductGroupIds))
             {
                 var productGroupIds = JsonConvert.DeserializeObject<List<int>>(building.ProductGroupIds);
@@ -2265,6 +2349,21 @@ namespace Avalia.Urdal.API.Services
                         orderProduct.ProductId = item.Id;
                         orderProduct.Cost = setCostAsZero == true ? 0 : (item.CostPrice ?? 0);
                         orderProduct.Price = item.SalesPrice ?? 0;
+                        // Set IsWorkshopMaterial flag
+                        if (!string.IsNullOrEmpty(item.Type) && item.Type.Equals(Constants.PRODUCT_TYPE_VERKSTEDMATERIELL, StringComparison.OrdinalIgnoreCase))
+                        {
+                            orderProduct.IsWorkshopMaterial = true;
+                        }
+
+                        // Handle surcharge type for verkstedmateriell products
+                        if (!string.IsNullOrEmpty(item.Type) && 
+                            item.Type.Equals(Constants.PRODUCT_TYPE_VERKSTEDMATERIELL, StringComparison.OrdinalIgnoreCase) && 
+                            !string.IsNullOrEmpty(item.SurchargeType) && 
+                            item.SurchargeType.Equals(Constants.SURCHARGE_TYPE_FIXED, StringComparison.OrdinalIgnoreCase))
+                        {
+                            orderProduct.Price = item.SurchargeValue ?? 0;
+                        }
+
                         orderProduct.Qty = 1;
                         orderProduct.ProductNumber = item.Number;
                         orderProduct.Product_Text = item.Name;
@@ -2298,6 +2397,66 @@ namespace Avalia.Urdal.API.Services
                         orderProduct = await _orderProductsRepository.Add(orderProduct);
                         orderProducts.Add(orderProduct);
                     }
+                }
+                await AddOrUpdateFromProduct(orderProducts, null);
+            }
+
+            return true;
+        }
+
+        public async Task<bool> AutoAddKilometerProductsToOrderOnCreation(Order order)
+        {
+            var productsCanBeAutoAdded = await _productsRepository.GetMultiple(x => x.CalculateDistanceOnOrder != null && (bool)x.CalculateDistanceOnOrder);
+
+            if (productsCanBeAutoAdded != null && productsCanBeAutoAdded.Any())
+            {
+                // var allWarehouses = await _warehousesRepository.GetAll();
+                var allWarehouses = _warehouseServices != null ? await _warehouseServices.GetMyWarehouses() : new List<Warehouse>();
+                var allWarehouseLocations = await _warehouseLocationRepository.GetAll();
+                var allProductWarehouseLocations = await _productWarehouseLocationRepository.GetAll();
+                List<OrderProduct> orderProducts = new List<OrderProduct>();
+
+                foreach (var item in productsCanBeAutoAdded)
+                {
+                    var orderProductExist = await _orderProductsRepository.GetMultiple(x => x.OrderId == order.Id && x.ProductId == item.Id);
+                    if (orderProductExist.Count() > 0) continue;
+
+                    OrderProduct orderProduct = new OrderProduct();
+                    orderProduct.ProductId = item.Id;
+                    orderProduct.Cost = item.CostPrice ?? 0;
+                    orderProduct.Price = item.SalesPrice ?? 0;
+                    orderProduct.Qty = 1;
+                    orderProduct.ProductNumber = item.Number;
+                    orderProduct.Product_Text = item.Name;
+                    orderProduct.ProductGroupId = item.Group_Id;
+                    orderProduct.DateUsed = DateTime.Now;
+                    orderProduct.OrderId = order.Id;
+                    orderProduct.UserId = _authServices != null ? _authServices.GetUserId() : -1;
+                    orderProduct.Earning_Percentage = order.Earning_Percentage ?? 0;
+                    orderProduct.Discount = (decimal?)order.Products_Discount ?? 0;
+                    orderProduct.IsPackage = item.IsPackage;
+                    orderProduct.HasOnlyContent = false;
+                    orderProduct.AddToFixedPriceRow = order.IsFixedPriceOrder;
+
+                    if (item.SetNoDiscountAndEarning == null || item.SetNoDiscountAndEarning == false)
+                    {
+                        orderProduct = await getProductEarningAndDiscount(orderProduct);
+                    }
+
+                    var defaultWarehouseAndLocation = await GetProductDefaultWarehouseAndLocation(allProductWarehouseLocations, allWarehouses, allWarehouseLocations, orderProduct.ProductId ?? 0);
+                    if (defaultWarehouseAndLocation != null)
+                    {
+                        orderProduct.WarehouseId = defaultWarehouseAndLocation.WarehouseId;
+                        orderProduct.LocationId = defaultWarehouseAndLocation.LocationId;
+
+                        CalculateFIFOPriceModel priceModel = new CalculateFIFOPriceModel() { ProductId = orderProduct.ProductId ?? 0, Qty = orderProduct.Qty, WarehouseId = orderProduct.WarehouseId ?? 0, LocationId = orderProduct.LocationId ?? 0 };
+                        decimal fifoPrice = await CalculateFIFOPriceForProduct(priceModel);
+
+                        orderProduct.Cost = fifoPrice;
+                    }
+
+                    orderProduct = await _orderProductsRepository.Add(orderProduct);
+                    orderProducts.Add(orderProduct);
                 }
                 await AddOrUpdateFromProduct(orderProducts, null);
             }
@@ -3097,6 +3256,26 @@ namespace Avalia.Urdal.API.Services
 
         public OrderOverview DoAllSummingForOrderOverview(OrderOverview orderOverview, decimal previousCurrencyExchangeRate = 0, decimal activeCurrencyExchangeRate = 0)
         {
+            // Skip all calculations for information rows (section separators)
+            if (orderOverview.IsInformation == true)
+            {
+                orderOverview.Qty = 1;
+                orderOverview.To_Invoice = 1;
+                orderOverview.Net_Price = 0;
+                orderOverview.Base_Price = 0;
+                orderOverview.Cost = 0;
+                orderOverview.Sum_Ex_Vat = 0;
+                orderOverview.Price = 0;
+                orderOverview.DB = 0;
+                orderOverview.DG = 0;
+                orderOverview.Discount = 0;
+                orderOverview.Earning_Percentage = 0;
+                orderOverview.CostEarning_Percentage = 0;
+                orderOverview.Vat = 0;
+                orderOverview.AkontoInclVat = 0;
+                return orderOverview;
+            }
+
             decimal costPrice = orderOverview.Net_Price ?? 0;
 
             decimal salePrice = orderOverview.Base_Price ?? 0;
@@ -3726,6 +3905,30 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
 
+                    // **HOUR GROUPING LOGIC START**
+                    // Check if hour grouping is enabled for this order
+                    bool isGroupingEnabled = await isHourGroupingEnabled(order);
+                    CommonSetting commonSetting = null;
+                    OrderOverview groupedHoursParentRow = null;
+                    List<OrderOverview> groupedChildRows = new List<OrderOverview>();
+
+                    if (isGroupingEnabled)
+                    {
+                        // Get common settings for default description and price
+                        commonSetting = await _commonRepository.GetSingle(x => x.Id > 0);
+                        
+                        // Find or create the parent row for grouped hours
+                        groupedHoursParentRow = await findOrCreateGroupedHoursParentRow(
+                            orderId, 
+                            orderOverviews, 
+                            commonSetting, 
+                            defaultGroupId, 
+                            hourUnitId, 
+                            exchangeRate,
+                            order);
+                    }
+                    // **HOUR GROUPING LOGIC END**
+
                     foreach (var hour in hoursGrouped)
                     {
                         OrderOverview orderOverview = orderOverviews.FirstOrDefault(x => x.Order_Id == hour.Order_Id && x.Entry_Id == hour.Id && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_HOUR);
@@ -3977,6 +4180,13 @@ namespace Avalia.Urdal.API.Services
 
                                 orderOverview = await _orderOverviewRepository.Add(orderOverview);
 
+                                // **HOUR GROUPING: Link to parent row if grouping is enabled**
+                                if (isGroupingEnabled && groupedHoursParentRow != null)
+                                {
+                                    linkHourEntryToParentRow(orderOverview, groupedHoursParentRow);
+                                    orderOverview = await _orderOverviewRepository.Update(orderOverview);
+                                    groupedChildRows.Add(orderOverview);
+                                }
                                 //set order
                                 await SetOrderIndexForNewRows(orderOverview);
 
@@ -3989,6 +4199,11 @@ namespace Avalia.Urdal.API.Services
                             {
                                 await _orderOverviewRepository.Delete(orderOverview);
                                 orderOverviews.Remove(orderOverview);
+                                // **HOUR GROUPING: Remove from grouped children if it was grouped**
+                                if (isGroupingEnabled && orderOverview.Parent_Row != null)
+                                {
+                                    groupedChildRows.Remove(orderOverview);
+                                }
                             }
                             else if (hour.IsAddedToOverview != null && (bool)hour.IsAddedToOverview)
                             {
@@ -4002,6 +4217,12 @@ namespace Avalia.Urdal.API.Services
 
                                 orderOverview = DoAllSummingForOrderOverview(orderOverview);
                                 await _orderOverviewRepository.Update(orderOverview);
+                                
+                                // **HOUR GROUPING: Track this child for parent row update**
+                                if (isGroupingEnabled && orderOverview.Parent_Row != null && !groupedChildRows.Contains(orderOverview))
+                                {
+                                    groupedChildRows.Add(orderOverview);
+                                }
                             }
                         }
 
@@ -4015,9 +4236,104 @@ namespace Avalia.Urdal.API.Services
                         }
 
                     }
+
+                    // **HOUR GROUPING: Update parent row with aggregated values after all hours are processed**
+                    if (isGroupingEnabled && groupedHoursParentRow != null)
+                    {
+                        var hoursFromParent = await _orderOverviewRepository.GetMultiple(x => x.Parent_Row == groupedHoursParentRow.Id);
+                        await updateGroupedHoursParentRow(groupedHoursParentRow, hoursFromParent.ToList());
+                    }
+
+                    // Apply percentage surcharge to verkstedmateriell product based on total hours
+                    await applySurchargeToVerkstedmateriellProduct(orderId);
+
                     //set order index
                     //SetOrderIndex(orderOverviews);
                 }
+            }
+        }
+
+        private async Task applySurchargeToVerkstedmateriellProduct(int orderId)
+        {
+            // Get all order overview entries for this order
+            var allOrderOverviews = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderId);
+            if (allOrderOverviews == null || !allOrderOverviews.Any())
+            {
+                return;
+            }
+
+            var orderOverviewList = allOrderOverviews.ToList();
+
+            // Find all verkstedmateriell products using the flag (uninvoiced only)
+            var workshopProducts = orderOverviewList
+                .Where(x => x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT && x.Product_Id != null && x.IsWorkshopMaterial == true && (x.Invoice_Id == null || x.Invoice_Id == 0))
+                .ToList();
+
+            if (!workshopProducts.Any())
+            {
+                return;
+            }
+
+            // Determine if hour grouping is enabled by checking for grouped hours parent rows
+            var groupedHoursParentRows = orderOverviewList.Where(x => x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_HOUR && x.IsGroupedHoursParent == true && (x.Invoice_Id == null || x.Invoice_Id == 0)).ToList();
+            decimal totalHoursAmount = 0;
+            if (groupedHoursParentRows.Any())
+            {
+                // Hour grouping is enabled - sum all grouped hours parent rows
+                // Use Qty × Base_Price from each parent row (which already contains aggregated values)
+                totalHoursAmount = groupedHoursParentRows.Sum(x => (x.Qty ?? 0) * (x.Base_Price ?? 0));
+            }
+            else
+            {
+                // No hour grouping - sum all direct hour entries
+                // Exclude any child rows (rows with Parent_Row set) to avoid double counting
+                var directHourEntries = orderOverviewList.Where(x => x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_HOUR && (x.Parent_Row == null || x.Parent_Row == 0) && (x.Invoice_Id == null || x.Invoice_Id == 0)).ToList();
+                if (directHourEntries.Any())
+                {
+                    totalHoursAmount = directHourEntries.Sum(x => (x.Qty ?? 0) * (x.Base_Price ?? 0));
+                }
+            }
+
+            // If no hours amount calculated, exit early
+            if (totalHoursAmount == 0)
+            {
+                return;
+            }
+
+            // Get all product IDs to fetch products in one batch
+            var productIds = workshopProducts.Select(x => x.Product_Id.Value).Distinct().ToList();
+            var products = await _productsRepository.GetMultiple(x => productIds.Contains(x.Id));
+            var productsList = products.ToList();
+
+            // Process each verkstedmateriell product
+            foreach (var verkstedmateriellProduct in workshopProducts)
+            {
+                // Get the product to check surcharge settings
+                var product = productsList.FirstOrDefault(x => x.Id == verkstedmateriellProduct.Product_Id);
+                if (product == null || string.IsNullOrEmpty(product.SurchargeType) || !product.SurchargeType.Equals(Constants.SURCHARGE_TYPE_PERCENTAGE, StringComparison.OrdinalIgnoreCase))
+                {
+                    continue; // Skip this product if no percentage surcharge configured
+                }
+
+                // Calculate surcharge amount based on total hours amount
+                var surchargePercentage = product.SurchargeValue ?? 0;
+                var calculatedSurcharge = totalHoursAmount * (surchargePercentage / 100);
+
+                // Apply surcharge limit if set and exceeded
+                if (product.SurchargeLimit != null && product.SurchargeLimit > 0 && calculatedSurcharge > product.SurchargeLimit)
+                {
+                    calculatedSurcharge = product.SurchargeLimit.Value;
+                }
+
+                // Update the Base_Price of the verkstedmateriell product
+                verkstedmateriellProduct.Net_Price = calculatedSurcharge;
+                verkstedmateriellProduct.Base_Price = calculatedSurcharge;
+
+                // Recalculate all summing fields for the product row
+                var updatedProduct = DoAllSummingForOrderOverview(verkstedmateriellProduct);
+
+                // Save the updated product row
+                await _orderOverviewRepository.Update(updatedProduct);
             }
         }
 
@@ -4184,6 +4500,7 @@ namespace Avalia.Urdal.API.Services
                 orderProduct.VatCode = item.VatCode;
                 orderProduct.Comments = item.Comments;
                 orderProduct.RelatedInvoice_OrderOverviewId = item.ParentOrderOverviewId;
+                orderProduct.IsInformation = item.IsInformation;
 
                 var orderOverviewRecord = await _orderOverviewRepository.GetSingle(x => x.Id == item.ParentOrderOverviewId);
                 if (orderOverviewRecord != null)
@@ -4465,8 +4782,8 @@ namespace Avalia.Urdal.API.Services
                             {
                                 orderProduct.Qty = (decimal)((orderObj.EndDate.Value.Date - orderObj.StartDate.Value.Date).TotalDays + 1);
 
-                                orderProduct.ProductNumber = productObj.Number;
-                                orderProduct.Product_Text = $"({orderObj.StartDate.Value.ToString("dd.MM")}-{orderObj.EndDate.Value.ToString("dd.MM")}) {productObj.Name}";
+                                orderProduct.ProductNumber = equipmentProduct.ProductNumber ?? productObj.Number;
+                                orderProduct.Product_Text = $"({orderObj.StartDate.Value.ToString("dd.MM")}-{orderObj.EndDate.Value.ToString("dd.MM")}) {equipmentProduct.ProductName ?? productObj.Name}";
                             }
                             if (productObj.InsuranceRate != null && productObj.InsuranceRate > 0)
                             {
@@ -4481,6 +4798,8 @@ namespace Avalia.Urdal.API.Services
                         else
                         {
                             orderProduct.Qty = equipmentProduct.Qty ?? 0;
+                            orderProduct.ProductNumber = equipmentProduct.ProductNumber ?? productObj.Number;
+                            orderProduct.Product_Text = equipmentProduct.ProductName ?? productObj.Name;
                         }
 
                         orderProduct.Comments = equipmentProduct.Comments;
@@ -5531,8 +5850,7 @@ namespace Avalia.Urdal.API.Services
         }
 
         #region OrderPackageContentCalculation
-        public async Task UpdateCalculationOnRelatedParentData(Order orderObj, OrderOverview orderOverview,
-                bool dontTriggerBackgroundActions = false)
+        public async Task UpdateCalculationOnRelatedParentData(Order orderObj, OrderOverview orderOverview)
         {
             // when child is directly edited!
             if (orderOverview != null)
@@ -5566,13 +5884,13 @@ namespace Avalia.Urdal.API.Services
                                 var parentPackage = await calculateParentPackageRow(parentModel, currentPackageChildren, exchangeRate);
                                 if (parentPackage != null)
                                 {
-                                    parentPackage = await _orderOverviewRepository.Update(parentPackage, dontTriggerBackgroundActions);
+                                    parentPackage = await _orderOverviewRepository.Update(parentPackage);
                                 }
                             }
 
                             if (parentModel.MainPackageId != null && parentModel.MainPackageId != 0)
                             {
-                                await UpdateCalculationOnRelatedParentData(orderObj, parentModel, dontTriggerBackgroundActions);
+                                await UpdateCalculationOnRelatedParentData(orderObj, parentModel);
                             }
                         }
                     }
@@ -5580,7 +5898,7 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        public async Task UpdateDataOnChildrenAndNestedChildren(Order orderObj, OrderOverview orderOverview, bool dontTriggerBackgroundActions = false)
+        public async Task UpdateDataOnChildrenAndNestedChildren(Order orderObj, OrderOverview orderOverview)
         {
             if (orderOverview != null)
             {
@@ -5609,20 +5927,19 @@ namespace Avalia.Urdal.API.Services
                         orderItem = DoAllSummingForOrderOverview(orderItem, 0, exchangeRate);
                         orderItem.CostEarning_Percentage = GetCostMarginFromCostAndSalePrice(orderItem);
 
-                        await _orderOverviewRepository.Update(orderItem, dontTriggerBackgroundActions);
+                        await _orderOverviewRepository.Update(orderItem);
                     }
                 }
 
                 // Update the calculation on the direct nested packages and its contents!
-                await calculateForNestedPackages(orderObj, orderOverview, exchangeRate, dontTriggerBackgroundActions);
+                await calculateForNestedPackages(orderObj, orderOverview, exchangeRate);
 
                 // to update the price details from current to upwards!
-                await UpdateCalculationOnRelatedParentData(orderObj, orderOverview, dontTriggerBackgroundActions);
+                await UpdateCalculationOnRelatedParentData(orderObj, orderOverview);
             }
         }
 
-        private async Task calculateForNestedPackages(Order orderObj, OrderOverview orderOverview, decimal exchangeRate,
-            bool dontTriggerBackgroundActions = false)
+        private async Task calculateForNestedPackages(Order orderObj, OrderOverview orderOverview, decimal exchangeRate)
         {
             var orderOverviewsList = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderObj.Id);
             var mainParents = orderOverviewsList.Where(x => x.MainPackageId == orderOverview.Id);
@@ -6927,7 +7244,9 @@ namespace Avalia.Urdal.API.Services
                 }
                 else
                 {
-                    return productObj.CostPrice ?? 0;
+                    var productPrice = await getCostBySupplierOrProduct(priceModel, productObj);
+                    if (productPrice == 0) productPrice = productObj.CostPrice ?? 0;
+                    return productPrice;
                 }
             }
             return costPrice;
@@ -7428,8 +7747,6 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<List<OrderOverview>> BulkAddOrUpdateOrderOverview(int order_id, List<OrderOverview> items, bool singleRecordUpdate)
         {
-            bool dontTriggerBackgroundActions = true;
-
             int userId = _authServices.GetUserId();
             List<OrderOverview> result = new List<OrderOverview>();
             var existingItems = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == order_id);
@@ -7483,7 +7800,7 @@ namespace Avalia.Urdal.API.Services
                         //calculate the cost earning 
                         item.CostEarning_Percentage = GetCostMarginFromCostAndSalePrice(item);
 
-                        await _orderOverviewRepository.Add(item, dontTriggerBackgroundActions);
+                        await _orderOverviewRepository.Add(item);
                     }
                     else
                     {
@@ -7520,24 +7837,22 @@ namespace Avalia.Urdal.API.Services
                         }
 
 
-                        await _orderOverviewRepository.Update(item, dontTriggerBackgroundActions);
+                        await _orderOverviewRepository.Update(item);
 
                         if (singleRecordUpdate)
                         {
                             if (item.IsPackage == true)
                             {
-                                await UpdateDataOnChildrenAndNestedChildren(orderObj, item, dontTriggerBackgroundActions);
+                                await UpdateDataOnChildrenAndNestedChildren(orderObj, item);
                             }
                             else
                             {
-                                await UpdateCalculationOnRelatedParentData(orderObj, item, dontTriggerBackgroundActions);
+                                await UpdateCalculationOnRelatedParentData(orderObj, item);
                             }
                         }
                     }
                 }
             }
-
-            await Hangfire_InsertChangeLogAndRunProcedureToUpdateOrderPaginationView(new List<int>() { order_id });
 
             var updatedItems = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == order_id);
             result = updatedItems.ToList();
@@ -7631,6 +7946,231 @@ namespace Avalia.Urdal.API.Services
                 }
             }
         }
+
+        #region Hour Grouping Helper Methods
+
+        /// <summary>
+        /// Generates a random color for package grouping (similar to frontend randomcolor library)
+        /// Uses red, orange, yellow, or green hues with light luminosity and 0.5 alpha
+        /// </summary>
+        private string GenerateRandomPackageColor()
+        {
+            var random = new Random();
+            var hueNames = new[] { "red", "orange", "yellow", "green" };
+            var hue = hueNames[random.Next(hueNames.Length)];
+
+            // Define HSL ranges for each hue (light luminosity)
+            int h, s, l;
+            switch (hue)
+            {
+                case "red":
+                    h = random.Next(0, 20); // Red hue range
+                    break;
+                case "orange":
+                    h = random.Next(20, 45); // Orange hue range
+                    break;
+                case "yellow":
+                    h = random.Next(45, 65); // Yellow hue range
+                    break;
+                case "green":
+                    h = random.Next(65, 170); // Green hue range
+                    break;
+                default:
+                    h = random.Next(0, 360);
+                    break;
+            }
+
+            // Light luminosity: 60-90%
+            l = random.Next(60, 91);
+            
+            // Saturation: 40-80% for vibrant but not too intense colors
+            s = random.Next(40, 81);
+
+            // Convert HSL to RGB
+            var rgb = HslToRgb(h, s / 100.0, l / 100.0);
+            
+            // Return as rgba format with 0.5 alpha
+            return $"rgba({rgb.r},{rgb.g},{rgb.b},0.5)";
+        }
+
+        /// <summary>
+        /// Converts HSL color values to RGB
+        /// </summary>
+        private (int r, int g, int b) HslToRgb(double h, double s, double l)
+        {
+            h = h / 360.0;
+            double r, g, b;
+
+            if (s == 0)
+            {
+                r = g = b = l; // Achromatic
+            }
+            else
+            {
+                double q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+                double p = 2 * l - q;
+                r = HueToRgb(p, q, h + 1.0 / 3.0);
+                g = HueToRgb(p, q, h);
+                b = HueToRgb(p, q, h - 1.0 / 3.0);
+            }
+
+            return ((int)Math.Round(r * 255), (int)Math.Round(g * 255), (int)Math.Round(b * 255));
+        }
+
+        /// <summary>
+        /// Helper method for HSL to RGB conversion
+        /// </summary>
+        private double HueToRgb(double p, double q, double t)
+        {
+            if (t < 0) t += 1;
+            if (t > 1) t -= 1;
+            if (t < 1.0 / 6.0) return p + (q - p) * 6 * t;
+            if (t < 1.0 / 2.0) return q;
+            if (t < 2.0 / 3.0) return p + (q - p) * (2.0 / 3.0 - t) * 6;
+            return p;
+        }
+
+        /// <summary>
+        /// Checks if hour grouping is enabled for a specific order
+        /// </summary>
+        private async Task<bool> isHourGroupingEnabled(Order order)
+        {
+            if (order == null) return false;
+
+            // Check if Order.IsGroupHours is explicitly set to false
+            if (order.IsGroupHours == false) return false;
+
+            // Get CommonSetting to check global flag
+            var commonSetting = await _commonRepository.GetSingle(x => x.Id > 0);
+            if (commonSetting == null || commonSetting.Group_Logged_Hours_On_Orders != true)
+                return false;
+
+            return true;
+        }
+
+        /// <summary>
+        /// Finds or creates the parent row for grouped hours
+        /// Only uninvoiced parent rows are reused. Once a parent is invoiced, a new parent is created.
+        /// </summary>
+        private async Task<OrderOverview> findOrCreateGroupedHoursParentRow(
+            int orderId,
+            List<OrderOverview> existingOrderOverviews,
+            CommonSetting commonSetting,
+            int? defaultGroupId,
+            int? hourUnitId,
+            decimal exchangeRate,
+            Order order)
+        {
+            // Try to find existing UNINVOICED parent row for grouped hours
+            // Once a parent row is invoiced, we create a new parent for subsequent hours
+            var parentRow = existingOrderOverviews.FirstOrDefault(x => x.Order_Id == orderId && x.IsGroupedHoursParent == true && (x.Invoice_Id == null || x.Invoice_Id == 0));
+
+            if (parentRow != null) return parentRow;
+
+            // Generate random color for this package group
+            string packageColor = GenerateRandomPackageColor();
+
+            // Create new parent row
+            parentRow = new OrderOverview
+            {
+                Order_Id = orderId,
+                Entry_Type = Constants.ORDER_OVERVIEW_ENTRY_TYPE_HOUR,
+                Entry_Id = 0, // Parent row has no specific entry
+                Is_Parent_Row = true,
+                IsGroupedHoursParent = true, // Mark as grouped hours parent
+                Is_Hour_Or_UsedProduct = true,
+                Description = commonSetting.Hours_Default_Description ?? "Grouped Hours",
+                Number = string.Empty,
+                Color = packageColor, // Set package color
+                
+                // Set default pricing
+                Base_Price = commonSetting.Hours_Default_Salesprice ?? 0,
+                Net_Price = 0,
+                
+                // Initialize quantities
+                Qty = 0,
+                Entered_Qty = 0,
+                To_Invoice = 0,
+                
+                // Set unit
+                Unit_Id = hourUnitId,
+                
+                // Set product group
+                ProductGroupId = defaultGroupId,
+                
+                // Initialize financial fields
+                Discount = order.Hours_Discount ?? 0,
+                Earning_Percentage = order.Hours_Earning_Percentage ?? 0,
+                Vat = 25, // Default VAT, will be updated based on sale account
+                Cost = 0,
+                Sum_Ex_Vat = 0,
+                Price = 0,
+                DB = 0,
+                DG = 0,
+                
+                // Set order index to appear at top
+                Order_Index = 1,
+                
+                // Set timestamps
+                Created_On = DateTime.Now,
+                Created_By = null,
+                Modified_On = DateTime.Now,
+                Modified_By = null,
+                
+                // Exclude from invoice initially (will be included when children are added)
+                Is_Excluded = false
+            };
+
+            // Apply exchange rate if needed
+            if (exchangeRate != 1 && exchangeRate != 0)
+            {
+                decimal salePrice = parentRow.Base_Price ?? 0;
+                salePrice /= exchangeRate;
+                salePrice = Math.Round(salePrice, 2, MidpointRounding.AwayFromZero);
+                parentRow.Base_Price = salePrice;
+            }
+
+            parentRow = await _orderOverviewRepository.Add(parentRow);
+            existingOrderOverviews.Add(parentRow);
+            return parentRow;
+        }
+
+        /// <summary>
+        /// Updates the parent row with aggregated values from all child hour entries
+        /// </summary>
+        private async Task updateGroupedHoursParentRow(OrderOverview parentRow, List<OrderOverview> childRows)
+        {
+            if (parentRow == null || childRows == null || !childRows.Any())
+                return;
+
+            // Aggregate quantities
+            parentRow.Qty = childRows.Sum(x => x.Qty ?? 0);
+            parentRow.Entered_Qty = childRows.Sum(x => x.Entered_Qty ?? 0);
+            parentRow.To_Invoice = childRows.Sum(x => x.To_Invoice ?? 0);
+            parentRow.OriginalQty = childRows.Sum(x => x.OriginalQty ?? 0);
+            // Aggregate costs
+            parentRow.Net_Price = 0;
+
+            // Recalculate financial summary
+            parentRow = DoAllSummingForOrderOverview(parentRow);
+            // Update modified timestamp
+            parentRow.Modified_On = DateTime.Now;
+            await _orderOverviewRepository.Update(parentRow);
+        }
+
+        /// <summary>
+        /// Links a child hour entry to the parent grouped hours row and applies the same color
+        /// </summary>
+        private void linkHourEntryToParentRow(OrderOverview childRow, OrderOverview parentRow)
+        {
+            if (childRow == null || parentRow == null)
+                return;
+
+            childRow.Parent_Row = parentRow.Id;
+            childRow.Color = parentRow.Color; // Apply same color as parent package
+        }
+
+        #endregion
 
         public async Task SyncDeviationEntries(List<OrderOverview> items)
         {

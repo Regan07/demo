@@ -246,6 +246,7 @@ namespace Avalia.Urdal.API.Services
 
                 decimal totalSum = 0;
                 decimal mva = 0;
+                decimal totalDB = 0;
 
                 List<InvoiceItem> invoiceItems = new List<InvoiceItem>();
                 var allUnits = await _unitsRepository.GetAll();
@@ -291,6 +292,7 @@ namespace Avalia.Urdal.API.Services
                                 invoiceItem.Entered_Qty = invoiceItem.Qty;
                                 invoiceItem.Description = item.Description;
                                 invoiceItem.Number = item.Number;
+                                invoiceItem.IsInformation = item.IsInformation;
 
                                 var relatedOrdreOverviewObj = allOrderOverviews.FirstOrDefault(x => x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_INVOICE && x.Entry_Id == item.Id);
                                 if (relatedOrdreOverviewObj != null)
@@ -527,12 +529,30 @@ namespace Avalia.Urdal.API.Services
                         decimal vatVal = invoiceItem.Vat ?? 0;
                         totalSum = totalSum + sumExtVatValue;
                         mva = mva + (sumExtVatValue * vatVal / 100);
+                        decimal dgSum = invoiceItem.DB ?? 0;
+                        totalDB = totalDB + dgSum;
                     }
                 }
                 invoice.Type = totalSum >= 0 ? (isVipps ? Constants.INVOICE_TYPE_VIPPS_INVOICE : Constants.INVOICE_TYPE_INVOICE) : (isVipps ? Constants.INVOICE_TYPE_VIPPS_CREDITNOTE : Constants.INVOICE_TYPE_CREDITNOTE);//define whether it is an invoice or creditnote
 
-                decimal grandTotal = Math.Round(totalSum + mva, 0, MidpointRounding.AwayFromZero);
+                invoice.Total_Sum = totalSum;
+                decimal grandTotal = Math.Round(totalSum + mva, 2, MidpointRounding.AwayFromZero);
                 invoice.Grand_Total = grandTotal;
+                invoice.Rounding_Value = Math.Round((grandTotal - CommonHelper.Truncate(grandTotal, 0)), 2, MidpointRounding.AwayFromZero);
+
+                invoice.DG_Sum = Math.Round(totalDB, 2, MidpointRounding.AwayFromZero);
+                
+                // Calculate DG_Percentage - handle division by zero
+                if (invoice.Total_Sum != null && invoice.Total_Sum != 0)
+                {
+                    var dgPercentage = (invoice.DG_Sum ?? 0) * 100 / invoice.Total_Sum.Value;
+                    invoice.DG_Percentage = Math.Round(dgPercentage, 2, MidpointRounding.AwayFromZero);
+                }
+                else
+                {
+                    invoice.DG_Percentage = 0;
+                }
+
                 if (grandTotal == 0)
                 {
                     if(enabledIntegrations != null && (enabledIntegrations.Contains(Integrations.TRIPLETEX) || enabledIntegrations.Contains(Integrations.POWEROFFICE)))
@@ -963,6 +983,10 @@ namespace Avalia.Urdal.API.Services
                     {
                         isInvoiceToCustomerIsDifferent = true;
                     }
+                    else
+                    {
+                        throw new Exception($"Invoice To customer with ID {order.InvoiceTo} does not exist. The customer may have been deleted.");
+                    }
                 }
                 if (customerObj == null)
                 {
@@ -1127,6 +1151,13 @@ namespace Avalia.Urdal.API.Services
             invoiceItem.SaleAccountId = item.SaleAccountId;
             invoiceItem.CostAccountId = item.CostAccountId;
             invoiceItem.VatCode = item.VatCode;
+            invoiceItem.IsInformation = item.IsInformation;
+
+            // Skip additional processing for information rows
+            if (item.IsInformation == true)
+            {
+                return invoiceItem;
+            }
 
             var unitObj = allUnits.FirstOrDefault(x => x.Id == item.Unit_Id);
             if (unitObj != null)
@@ -1545,12 +1576,11 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
                 }
+                //sync to tripletex
+                invoiceObj = await _syncForIntegrations.SyncInvoice(invoiceObj);
 
                 //sync to orderoverview
                 await _orderOverviewServices.AddFromInvoiceItems(invoiceObj, result);
-
-                //sync to tripletex
-                invoiceObj = await _syncForIntegrations.SyncInvoice(invoiceObj);
 
                 if (invoiceObj.Status == Constants.INVOICE_STATUS_COMPLETED)
                 {
@@ -1606,7 +1636,7 @@ namespace Avalia.Urdal.API.Services
             return invoice;
         }
 
-        public async Task AddInvoiceSendActivity(Invoice invoiceObj, int type, string subject, List<string> recipients, string pdfName, string mailId = null, int openInvoiceLinkObjId = 0, string status = null)
+        public async Task<InvoiceActivity> AddInvoiceSendActivity(Invoice invoiceObj, int type, string subject, List<string> recipients, string pdfName, string mailId = null, int openInvoiceLinkObjId = 0, string status = null)
         {
             InvoiceActivity invoiceActivity = new InvoiceActivity();
             invoiceActivity.MailId = mailId;
@@ -1647,7 +1677,7 @@ namespace Avalia.Urdal.API.Services
                 invoiceActivity.MailStatus = status;
             }
 
-            await _invoiceActivitiesRepository.Add(invoiceActivity);
+            return await _invoiceActivitiesRepository.Add(invoiceActivity);
         }
 
         #region Invoice_POST_PUT_Methods
@@ -1939,9 +1969,8 @@ namespace Avalia.Urdal.API.Services
                 {
                     // When IsOrderInvoicedOnce is checked on tenant setting, which means if the invoice is completed then, just change the status of the Order to Invoiced or else, just check for CONTROLLED as today!
                     var isOrderInvoicedOnceFlagEnabled = systemConfig != null && systemConfig.IsOrderInvoicedOnce;
-                    orderObj.Status = Constants.CUSTOMER_ORDER_STATUS_CONTROLLED;
-                    bool shouldSetOrderToInvoiced = (isOrderInvoicedOnceFlagEnabled || (orderObj.Status == Constants.CUSTOMER_ORDER_STATUS_CONTROLLED))
-                                                    && (newObj.Is_Akonto == null || newObj.Is_Akonto == false);
+                    
+                    bool shouldSetOrderToInvoiced = (isOrderInvoicedOnceFlagEnabled || (orderObj.Status == Constants.CUSTOMER_ORDER_STATUS_CONTROLLED)) && (newObj.Is_Akonto == null || newObj.Is_Akonto == false);
                     bool canStillCreateInvoice = false;
                     if (!shouldSetOrderToInvoiced)
                     {
@@ -2966,6 +2995,10 @@ namespace Avalia.Urdal.API.Services
                 if (order.InvoiceTo > 0)
                 {
                     customerObj = await _companyRepository.GetById(order.InvoiceTo);
+                    if (customerObj == null)
+                    {
+                        throw new Exception($"Invoice To customer with ID {order.InvoiceTo} does not exist. The customer may have been deleted.");
+                    }
                 }
                 if (customerObj != null)
                 {
@@ -3175,6 +3208,10 @@ namespace Avalia.Urdal.API.Services
                     if (customerObj != null)
                     {
                         isInvoiceToCustomerIsDifferent = true;
+                    }
+                    else
+                    {
+                        throw new Exception($"Invoice To customer with ID {order.InvoiceTo} does not exist. The customer may have been deleted.");
                     }
                 }
                 if (customerObj == null)
@@ -3564,20 +3601,27 @@ namespace Avalia.Urdal.API.Services
 
                 if (!string.IsNullOrEmpty(reportLogoUrl))
                 {
-                    var imagePath = await CommonHelper.SaveImageFromUrl(reportLogoUrl);
-                    if (System.IO.File.Exists(imagePath))
+                    try
                     {
-                        var fileInfo = new FileInfo(imagePath);
-                        Image img = Image.FromFile(imagePath);
+                        var imagePath = await CommonHelper.SaveImageFromUrl(reportLogoUrl);
+                        if (System.IO.File.Exists(imagePath))
+                        {
+                            var fileInfo = new FileInfo(imagePath);
+                            Image img = Image.FromFile(imagePath);
 
-                        decimal height = 100;
-                        decimal width = (img.Width / img.Height) * height;
-                        ExcelPicture pic = worksheet.Drawings.AddPicture("img", fileInfo);
+                            decimal height = 100;
+                            decimal width = (img.Width / img.Height) * height;
+                            ExcelPicture pic = worksheet.Drawings.AddPicture("img", fileInfo);
 
-                        pic.AdjustPositionAndSize();
-                        pic.SetPosition(1, 1);
-                        pic.SetSize((int)width, (int)height);
-                        row = 5;
+                            pic.AdjustPositionAndSize();
+                            pic.SetPosition(1, 1);
+                            pic.SetSize((int)width, (int)height);
+                            row = 5;
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        row = 0;
                     }
                 }
 
@@ -3669,6 +3713,14 @@ namespace Avalia.Urdal.API.Services
                 columnIndex = columnIndex + 1;
 
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.status", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex = columnIndex + 1;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.invoice.ourReference", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex = columnIndex + 1;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.invoice.yourReference", lang, translations);
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex = columnIndex + 1;
 
@@ -3830,6 +3882,12 @@ namespace Avalia.Urdal.API.Services
                             break;
                     }
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = statusText; // completion type
+
+                    columnIndex += 1;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.OurReferenceName;
+
+                    columnIndex += 1;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Your_Reference;
                 }
 
                 row++;
