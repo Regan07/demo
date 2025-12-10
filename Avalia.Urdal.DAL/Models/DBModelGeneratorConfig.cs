@@ -3235,6 +3235,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Building_Ids { get; set; }
         public virtual long? ShopifyCompanyContactId { get; set; }
         public virtual string ShopifyCompanyContactErrorMessage { get; set; }
+        public virtual bool? ReceiveAutomaticNotificationScheduledForEquipment { get; set; }
 
     }
 
