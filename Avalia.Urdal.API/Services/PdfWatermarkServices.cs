@@ -1,8 +1,7 @@
 ﻿using Avalia.Urdal.API.Services.Interfaces;
-using PdfSharp.Drawing;
-using PdfSharp.Pdf;
-using PdfSharp.Pdf.IO;
+using Microsoft.AspNetCore.Hosting;
 using System;
+using System.Diagnostics;
 using System.IO;
 using System.Threading.Tasks;
 
@@ -14,7 +13,14 @@ namespace Avalia.Urdal.API.Services
     /// </summary>
     public class PdfWatermarkServices : IPdfWatermarkServices
     {
-        public string AddWatermark(string sourcePdfPath, string watermarkText, WatermarkOptions options = null)
+        private readonly IWebHostEnvironment _env;
+
+        public PdfWatermarkServices(IWebHostEnvironment env)
+        {
+            _env = env;
+        }
+
+        public string AddWatermark(string sourcePdfPath, string watermarkText, string watermarkColor = "#000000")
         {
             if (string.IsNullOrWhiteSpace(sourcePdfPath))
                 return null;
@@ -25,31 +31,17 @@ namespace Avalia.Urdal.API.Services
             if (string.IsNullOrWhiteSpace(watermarkText))
                 return null;
 
-            if (string.IsNullOrWhiteSpace(sourcePdfPath))
-                return null;
-
             try
             {
-                // Open the existing PDF document
-                PdfDocument document = PdfReader.Open(sourcePdfPath, PdfDocumentOpenMode.Modify);
+                // Calculate font size using C# (A4 dimensions: 595 x 842 points)
+                int fontSize = GetDynamicFontSizeForWatermark(watermarkText, 595, 842);
 
-                // Add watermark to each page
-                foreach (PdfPage page in document.Pages)
-                {
-                    AddWatermarkToPage(page, watermarkText, options);
-                }
-
-                // Ensure output directory exists
-                string outputDirectory = Path.GetDirectoryName(sourcePdfPath);
-                if (!string.IsNullOrEmpty(outputDirectory) && !Directory.Exists(outputDirectory))
-                {
-                    Directory.CreateDirectory(outputDirectory);
-                }
-
-                // Save the modified document
-                document.Save(sourcePdfPath);
-                document.Close();
-
+                // We run this synchronously because the signature is synchronous, 
+                // but the method is async. .GetAwaiter().GetResult() is safe here 
+                // if we are cautious, usually.
+                // However, the interface might need to successfully return a string.
+                WatermarkPdfOverwrite(sourcePdfPath, watermarkText, watermarkColor, 0.2, fontSize).GetAwaiter().GetResult();
+                
                 return sourcePdfPath;
             }
             catch (Exception ex)
@@ -58,58 +50,38 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        private void AddWatermarkToPage(PdfPage page, string watermarkText, WatermarkOptions options)
+        public async Task WatermarkPdfOverwrite(string pdfPath, string watermark, string hexColor, double opacity, int fontSize)
         {
-            // Get XGraphics object for drawing on the page (Prepend draws behind existing content)
-            using (XGraphics gfx = XGraphics.FromPdfPage(page, XGraphicsPdfPageOptions.Append))
+            string scriptPath = Path.Combine(_env.WebRootPath, "wm.py");
+            if (!File.Exists(scriptPath))
             {
-                // Save the graphics state
-                XGraphicsState state = gfx.Save();
+                throw new FileNotFoundException($"Python script not found at {scriptPath}");
+            }
 
-                double pageWidth = page.Width;
-                double pageHeight = page.Height;
+            // We call wm.py to overwrite the file in place
+            var psi = new ProcessStartInfo
+            {
+                FileName = "python",
+                // Updated arguments for wm.py: input text -c color -a opacity -s size -o output
+                // Use \" for paths to handle spaces
+                // We Output directly to the same file since wm.py now supports safe overwriting
+                Arguments = $"\"{scriptPath}\" \"{pdfPath}\" \"{watermark}\" -c \"{hexColor}\" -a {opacity} -s {fontSize} -o \"{pdfPath}\"",
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                UseShellExecute = false,
+                CreateNoWindow = true
+            };
 
-                int fontSize = GetDynamicFontSizeForWatermark(watermarkText, pageWidth, pageHeight);
+            using var process = Process.Start(psi);
 
-                // set default values
-                options.FontSize = fontSize;
-                options.FontFamily = "Arial";
+            string stdout = await process.StandardOutput.ReadToEndAsync();
+            string stderr = await process.StandardError.ReadToEndAsync();
 
-                // Recreate font with updated size
-                var fontWeight = options.Bold == true ? XFontStyle.Bold : XFontStyle.Regular;
-                XFont font = new XFont(options.FontFamily, options.FontSize, fontWeight);
+            await process.WaitForExitAsync();
 
-                // Calculate the position for the watermark
-                var (x, y) = CalculatePosition(page, options);
-
-                // Translate to the center for rotation
-                gfx.TranslateTransform(x, y);
-
-                // Rotate the graphics context
-                gfx.RotateTransform(options.RotationAngle);
-
-                // Create string format for centered alignment
-                XStringFormat format = new XStringFormat();
-                format.Alignment = XStringAlignment.Center;
-                format.LineAlignment = XLineAlignment.Center;
-
-                // Create a semi-transparent brush using alpha channel
-                // This is the most reliable way to achieve opacity in PdfSharp
-                XColor transparentColor = ParseHexColor(options.Color, options.Opacity);
-                XBrush transparentBrush = new XSolidBrush(transparentColor);
-
-                // Draw the watermark text (centered at origin after translation)
-                gfx.DrawString(
-                    watermarkText,
-                    font,
-                    transparentBrush,
-                    0, // X position (centered due to format)
-                    0, // Y position (centered due to format)
-                    format
-                );
-
-                // Restore the graphics state
-                gfx.Restore(state);
+            if (process.ExitCode != 0)
+            {
+                throw new Exception($"Python error: {stderr} \nOutput: {stdout}");
             }
         }
 
@@ -135,76 +107,6 @@ namespace Avalia.Urdal.API.Services
             int maxFont = 120;
 
             return (int)Math.Clamp(estimatedFont, minFont, maxFont);
-        }
-
-        private (double x, double y) CalculatePosition(PdfPage page, WatermarkOptions options)
-        {
-            double pageWidth = page.Width;
-            double pageHeight = page.Height;
-
-            // Default to center
-            double x = pageWidth / 2;
-            double y = pageHeight / 2;
-
-            switch (options.Position)
-            {
-                case WatermarkPosition.Center:
-                    x = pageWidth / 2;
-                    y = pageHeight / 2;
-                    break;
-                case WatermarkPosition.TopLeft:
-                    x = pageWidth / 4;
-                    y = pageHeight / 4;
-                    break;
-                case WatermarkPosition.TopCenter:
-                    x = pageWidth / 2;
-                    y = pageHeight / 4;
-                    break;
-                case WatermarkPosition.TopRight:
-                    x = pageWidth * 3 / 4;
-                    y = pageHeight / 4;
-                    break;
-                case WatermarkPosition.BottomLeft:
-                    x = pageWidth / 4;
-                    y = pageHeight * 3 / 4;
-                    break;
-                case WatermarkPosition.BottomCenter:
-                    x = pageWidth / 2;
-                    y = pageHeight * 3 / 4;
-                    break;
-                case WatermarkPosition.BottomRight:
-                    x = pageWidth * 3 / 4;
-                    y = pageHeight * 3 / 4;
-                    break;
-            }
-
-            return (x, y);
-        }
-
-        private XColor ParseHexColor(string hex, double opacity)
-        {
-            byte alpha = (byte)(opacity * 255);
-            hex = hex.Replace("#", "").Trim();
-
-            if (hex.Length == 6)
-            {
-                // RRGGBB
-                byte r = Convert.ToByte(hex.Substring(0, 2), 16);
-                byte g = Convert.ToByte(hex.Substring(2, 2), 16);
-                byte b = Convert.ToByte(hex.Substring(4, 2), 16);
-                return XColor.FromArgb(alpha, r, g, b);
-            }
-            else if (hex.Length == 8)
-            {
-                // AARRGGBB
-                // byte a = Convert.ToByte(hex.Substring(0, 2), 16);
-                byte r = Convert.ToByte(hex.Substring(2, 2), 16);
-                byte g = Convert.ToByte(hex.Substring(4, 2), 16);
-                byte b = Convert.ToByte(hex.Substring(6, 2), 16);
-                return XColor.FromArgb(alpha, r, g, b);
-            }
-
-            throw null;
         }
     }
 }
