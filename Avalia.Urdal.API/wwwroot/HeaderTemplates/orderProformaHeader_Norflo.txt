@@ -64,7 +64,7 @@
           <span style="white-space: pre-wrap;">{{payload_comments}}</span>
         </div>
         <div class="col-xs-6">
-          <h4><b>Commerical Invoice</b></h4>
+          <h4><b>{{lang_invoice_shippingInvoice}}</b></h4>
           <hr style="margin-top: 0px;"/>
           <div style="padding-left: 0px;" class="col-xs-12">
             <table style="width: 100%">

@@ -983,6 +983,10 @@ namespace Avalia.Urdal.API.Services
                     {
                         isInvoiceToCustomerIsDifferent = true;
                     }
+                    else
+                    {
+                        throw new Exception($"Invoice To customer with ID {order.InvoiceTo} does not exist. The customer may have been deleted.");
+                    }
                 }
                 if (customerObj == null)
                 {
@@ -2991,6 +2995,10 @@ namespace Avalia.Urdal.API.Services
                 if (order.InvoiceTo > 0)
                 {
                     customerObj = await _companyRepository.GetById(order.InvoiceTo);
+                    if (customerObj == null)
+                    {
+                        throw new Exception($"Invoice To customer with ID {order.InvoiceTo} does not exist. The customer may have been deleted.");
+                    }
                 }
                 if (customerObj != null)
                 {
@@ -3200,6 +3208,10 @@ namespace Avalia.Urdal.API.Services
                     if (customerObj != null)
                     {
                         isInvoiceToCustomerIsDifferent = true;
+                    }
+                    else
+                    {
+                        throw new Exception($"Invoice To customer with ID {order.InvoiceTo} does not exist. The customer may have been deleted.");
                     }
                 }
                 if (customerObj == null)
