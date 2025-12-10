@@ -50,7 +50,7 @@ namespace Avalia.Urdal.API.Services
                 process.StartInfo.RedirectStandardError = true;
                 if (isDocumentToPdf) destFileName = $"{Path.GetFileNameWithoutExtension(destFileName)}.pdf";
                 string outputFile = tempPath + destFileName;
-                process.StartInfo.Arguments = $"{HttpUtility.UrlEncode(filesLocation)} {HttpUtility.UrlEncode(outputFile)} {HttpUtility.UrlEncode(destFileName)} {HttpUtility.UrlEncode("merge")}";
+                process.StartInfo.Arguments = $"{HttpUtility.UrlEncode(filesLocation)} {HttpUtility.UrlEncode(outputFile)} {HttpUtility.UrlEncode(destFileName)}";
                 process.Start();
                 process.WaitForExit();
                 string output = process.StandardOutput.ReadToEnd();
