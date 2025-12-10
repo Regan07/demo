@@ -1207,7 +1207,7 @@ namespace Avalia.Urdal.API.Controllers
                     if (System.IO.File.Exists(pdfPath))
                     {
                         //convert to pdf/a
-                        _spireDocServices.ConvertPdfToPdf_A(pdfPath);
+                        pdfPath = _pdfMergerServices.ConvertPdfTo_A_Pdf(pdfPath);
 
                         fileName = Path.GetFileName(pdfPath);
                         // 
@@ -1416,7 +1416,7 @@ namespace Avalia.Urdal.API.Controllers
             PdfConvert.Convert(pdfSettings);
 
             //convert to pdf/a
-            _spireDocServices.ConvertPdfToPdf_A(filePath);
+            filePath = _pdfMergerServices.ConvertPdfTo_A_Pdf(filePath);
 
             return filePath;
         }
