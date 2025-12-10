@@ -929,8 +929,8 @@ namespace Avalia.Urdal.API.Services
                     line.LineExtensionAmount = new StralforsLineExtensionAmount() { CurrencyId = currency, Value = lineSumExVat };
                     line.Item = new StralforsItem()
                     {
-                        Description = (!string.IsNullOrEmpty(invoiceItem.Comments) && !string.IsNullOrWhiteSpace(invoiceItem.Comments)) ? invoiceItem.Comments.Trim() : null,
-                        Name = (!string.IsNullOrEmpty(invoiceItem.ProductDescription) && !string.IsNullOrWhiteSpace(invoiceItem.ProductDescription)) ? invoiceItem.ProductDescription.Trim() : "NA",
+                        Description = (!string.IsNullOrEmpty(invoiceItem.Comments) && !string.IsNullOrWhiteSpace(invoiceItem.Comments)) ? SanitizeString(invoiceItem.Comments.Trim()) : null,
+                        Name = (!string.IsNullOrEmpty(invoiceItem.ProductDescription) && !string.IsNullOrWhiteSpace(invoiceItem.ProductDescription)) ? SanitizeString(invoiceItem.ProductDescription.Trim()) : "NA",
                         SellersItemIdentification = new StralforsSellersItemIdentification() { id = !string.IsNullOrEmpty(invoiceItem.Number) ? invoiceItem.Number.Trim() : "NA" },
                         ClassifiedTaxCategory = new StralforsClassifiedTaxCategory()
                         {
@@ -1518,6 +1518,33 @@ namespace Avalia.Urdal.API.Services
                 }
             }
             return false;
+        }
+
+        private string SanitizeString(string input)
+        {
+            if (string.IsNullOrEmpty(input))
+                return input;
+
+            // Array of unwanted characters (you can add more as needed)
+            char[] unwantedCharacters = new char[]
+            {
+                '\u0002',  // Start of Text (STX)
+                '\u0003',  // End of Text (ETX)
+                '\u0000',  // Null character
+                '\u0001',  // Start of Heading
+                '\u0004',  // End of Transmission
+                '\u0005',  // Enquiry
+                '\u0006',  // Acknowledge
+                '\u0007',  // Bell
+                '\u0008',  // Backspace
+                '\u000B',  // Vertical Tab
+                '\u000C',  // Form Feed
+                '\u000E',  // Shift Out
+                '\u000F',  // Shift In
+                '\u007F',  // Delete
+            };
+
+            return new string(input.Where(c => !unwantedCharacters.Contains(c)).ToArray());
         }
     }
 }
