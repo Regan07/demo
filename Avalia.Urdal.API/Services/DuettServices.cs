@@ -3,6 +3,7 @@ using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using AutoMapper;
 using Dapper;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -21,6 +22,7 @@ namespace Avalia.Urdal.API.Services
 {
     public class DuettServices : IDuettServices
     {
+        private readonly IMapper _mapper;
         private readonly IDBRepository<DuettConfiguration> _duettConfiguration;
         private readonly IDBRepository<Contact> _contactRepository;
         private readonly IDBRepository<ProductUnit> _productUnitRepository;
@@ -45,6 +47,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Department> _departmentRepository;
         private readonly IDBRepository<Project> _projectRepository;
         private readonly IDBRepository<OrderOverview> _orderOverviewRepository;
+        private readonly IDBRepository<ServiceContract> _serviceContractRepository;
         private readonly ICurrencyServices _currencyServices;
         private readonly IConfiguration _configuration;
 
@@ -52,6 +55,7 @@ namespace Avalia.Urdal.API.Services
         private readonly string _duettApiUrl = "https://api.duett.no/";
 
         public DuettServices(
+            IMapper mapper,
             IDBRepository<DuettConfiguration> duettConfiguration,
             IDBRepository<Contact> contactRepository,
             IDBRepository<ProductUnit> productUnitRepository,
@@ -76,10 +80,12 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Department> departmentRepository,
             IDBRepository<Project> projectRepository,
             IDBRepository<OrderOverview> orderOverviewRepository,
+            IDBRepository<ServiceContract> serviceContractRepository,
             ICurrencyServices currencyServices,
             IConfiguration configuration
             )
         {
+            _mapper = mapper;
             _duettConfiguration = duettConfiguration;
             _contactRepository = contactRepository;
             _productUnitRepository = productUnitRepository;
@@ -104,6 +110,7 @@ namespace Avalia.Urdal.API.Services
             _departmentRepository = departmentRepository;
             _projectRepository = projectRepository;
             _orderOverviewRepository = orderOverviewRepository;
+            _serviceContractRepository = serviceContractRepository;
             _currencyServices = currencyServices;
             _configuration = configuration;
         }
@@ -218,7 +225,7 @@ namespace Avalia.Urdal.API.Services
 
             string url = $"api.duett.no/Order/{_duettApiVersion}";
             string response = string.Empty;
-            var postModel = new DuettOrderModel();
+            var postModel = new DuettOrderModelWithCarriers();
 
             // Find existing integration reference by order number
             OrderIntegrationReference integrationRef = null;
@@ -230,29 +237,33 @@ namespace Avalia.Urdal.API.Services
             if (integrationRef == null || integrationRef.Duett_Order_Id == null || integrationRef.Duett_Order_Id == 0)
             {
                 // Create new order in Duett
-                postModel = await MapDuettOrder(new DuettOrderModel(), order, financialUpdate || isFinancialUpdate, duettConfiguration);
+                postModel = await MapDuettOrder(new DuettOrderModelWithCarriers(), order, financialUpdate || isFinancialUpdate, duettConfiguration);
                 if(postModel.orderLines != null && postModel.orderLines.Count > 0)
                 {
-                    response = await MakeAPIRequest("POST", url, postModel);
+                    // Convert carriers to simplified model for POST using AutoMapper
+                    var postPayload = _mapper.Map<DuettOrderForPost>(postModel);
+                    response = await MakeAPIRequest("POST", url, postPayload);
                 }
             }
             else
             {
-                // Update existing order in Duett
+                // Update existing order in Duett - extend carriers to check if project carrier already exists
                 url = $"{url}/{integrationRef.Duett_Order_Id}";
-                var existingOrderStr = await MakeAPIRequest("GET", url, null);
-                postModel = JsonConvert.DeserializeObject<DuettOrderModel>(existingOrderStr) ?? new DuettOrderModel();
+                var existingOrderStr = await MakeAPIRequest("GET", $"{url}?extend=Carriers", null);
+                postModel = JsonConvert.DeserializeObject<DuettOrderModelWithCarriers>(existingOrderStr) ?? new DuettOrderModelWithCarriers();
                 postModel = await MapDuettOrder(postModel, order, financialUpdate || isFinancialUpdate, duettConfiguration);
                 if (postModel.orderLines != null && postModel.orderLines.Count > 0)
                 {
-                    response = await MakeAPIRequest("PUT", url, postModel);
+                    // Convert carriers to simplified model for PUT using AutoMapper
+                    var putPayload = _mapper.Map<DuettOrderForPost>(postModel);
+                    response = await MakeAPIRequest("PUT", url, putPayload);
                 }
             }
 
             try
             {
-                if (string.IsNullOrEmpty(response)) return new DuettOrderModel();
-                var duettOrder = JsonConvert.DeserializeObject<DuettOrderModel>(response);
+                if (string.IsNullOrEmpty(response)) return new DuettOrderModelWithCarriers();
+                var duettOrder = JsonConvert.DeserializeObject<DuettOrderModelWithCarriers>(response);
                 if (duettOrder != null && duettOrder.id > 0)
                 {
                     // Upsert integration reference record
@@ -293,7 +304,7 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        private async Task<DuettOrderModel> MapDuettOrder(DuettOrderModel duettOrder, Order order, bool isFinancialUpdate, DuettConfiguration duettConfiguration)
+        private async Task<DuettOrderModelWithCarriers> MapDuettOrder(DuettOrderModelWithCarriers duettOrder, Order order, bool isFinancialUpdate, DuettConfiguration duettConfiguration)
         {
             // Required fields
             duettOrder.orderDate = order.StartDate ?? DateTime.Now;
@@ -421,6 +432,9 @@ namespace Avalia.Urdal.API.Services
                 styleSheetId = null // Use default layout
             };
 
+            // Handle service contract (project) carrier association
+            await HandleServiceContractCarrier(duettOrder, order);
+
             // Order lines - always include for both creation and updates
             duettOrder.orderLines = await MapOrderLines(order);
 
@@ -449,6 +463,91 @@ namespace Avalia.Urdal.API.Services
             }
 
             return (int)customer.Duett_Id.Value;
+        }
+
+        /// <summary>
+        /// Handles service contract (project) carrier association for Duett order
+        /// </summary>
+        private async Task HandleServiceContractCarrier(DuettOrderModelWithCarriers duettOrder, Order order)
+        {
+            try
+            {
+                // Check if order has a service contract
+                if (!order.ServiceContractId.HasValue || order.ServiceContractId.Value <= 0)
+                {
+                    return; // No service contract, nothing to do
+                }
+
+                // Get the service contract
+                var serviceContract = await _serviceContractRepository.GetById(order.ServiceContractId.Value);
+                if (serviceContract == null)
+                {
+                    _logger.LogInfo($"Service contract {order.ServiceContractId.Value} not found for order {order.Id}");
+                    return;
+                }
+
+                // Check if service contract is synced to Duett
+                if (!serviceContract.Duett_Id.HasValue || serviceContract.Duett_Id.Value <= 0)
+                {
+                    _logger.LogInfo($"Service contract {serviceContract.Number} (ID: {serviceContract.Id}) is not synced to Duett");
+                    return;
+                }
+
+                try
+                {
+                    // Fetch the project from Duett API using service contract's Duett_Id
+                    string projectUrl = $"api.duett.no/Project/{_duettApiVersion}/{serviceContract.Duett_Id.Value}";
+                    var projectResponse = await MakeAPIRequest("GET", projectUrl, null);
+                    
+                    if (string.IsNullOrEmpty(projectResponse))
+                    {
+                        _logger.LogInfo($"No project found in Duett for service contract Duett_Id {serviceContract.Duett_Id.Value}");
+                        return;
+                    }
+
+                    // Deserialize to get the carrier object from the project response
+                    var projectData = JsonConvert.DeserializeObject<DuettProject>(projectResponse);
+                    if (projectData?.carrier == null)
+                    {
+                        _logger.LogInfo($"No carrier found in Duett project {serviceContract.Duett_Id.Value}");
+                        return;
+                    }
+
+                    if (projectData.carrier.id == 0)
+                    {
+                        _logger.LogInfo($"Invalid carrier data in Duett project {serviceContract.Duett_Id.Value}");
+                        return;
+                    }
+
+                    // Check if this carrier already exists in the order by matching key and carrierTypeId
+                    if (duettOrder.carriers != null && duettOrder.carriers.Any(c => 
+                        c.key == projectData.carrier.key && c.carrierTypeId == projectData.carrier.carrierTypeId))
+                    {
+                        _logger.LogInfo($"Project carrier '{projectData.carrier.name}' (key: {projectData.carrier.key}, typeId: {projectData.carrier.carrierTypeId}) already exists for order {order.Id}");
+                        return;
+                    }
+
+                    // Initialize carriers list if null
+                    if (duettOrder.carriers == null)
+                    {
+                        duettOrder.carriers = new List<DuettCarrier>();
+                    }
+
+                    // Add the project carrier to the order (will be converted during serialization)
+                    duettOrder.carriers.Add(projectData.carrier);
+                    _logger.LogInfo($"Added project carrier {projectData.carrier.name} (ID: {projectData.carrier.id}) to order {order.Id}");
+                }
+                catch (Exception projectEx)
+                {
+                    _logger.LogError($"Error fetching project from Duett for service contract {serviceContract.Duett_Id.Value}: {projectEx.Message}");
+                    // Continue without carrier - don't fail the entire order sync
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError($"Error handling service contract carrier for order {order.Id}: {ex.Message}");
+                // Don't throw - we don't want to fail the entire order sync if carrier handling fails
+            }
         }
 
         private string FormatAddress(string address, string postCode, string city)
@@ -801,6 +900,8 @@ namespace Avalia.Urdal.API.Services
             try
             {
                 var duettConfiguration = await getDuettConfiguration();
+
+                _logger.LogInfo($"Duett API Request - Method: {method}, URL: {url}, Data: {JsonConvert.SerializeObject(formData)}");
 
                 HttpClient httpClient = new HttpClient();
                 httpClient.DefaultRequestHeaders.Add("X-api-integration-key", $"{duettConfiguration.IntegrationKey}");
