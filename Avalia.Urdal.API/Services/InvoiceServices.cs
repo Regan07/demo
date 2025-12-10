@@ -1418,7 +1418,7 @@ namespace Avalia.Urdal.API.Services
                 invoiceActivity.ErrorMessage = ex.Message;
             }
 
-            if (!string.IsNullOrEmpty(status) && (type == Constants.INVOICE_COMPLETION_TYPE_STRALFORS_EFAKTURA || type == Constants.INVOICE_COMPLETION_TYPE_STRALFORS_EHF || type == Constants.INVOICE_COMPLETION_TYPE_STRALFORS_WEMAILNO))
+            if (!string.IsNullOrEmpty(status) && (type == Constants.INVOICE_COMPLETION_TYPE_STRALFORS_EFAKTURA || type == Constants.INVOICE_COMPLETION_TYPE_STRALFORS_EHF || type == Constants.INVOICE_COMPLETION_TYPE_STRALFORS_WEMAILNO || type == Constants.INVOICE_COMPLETION_TYPE_STRALFORS_EMAIL))
             {
                 invoiceActivity.MailStatus = status;
             }

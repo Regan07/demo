@@ -138,6 +138,7 @@ namespace Avalia.Urdal.BLL.Models
         public const int INVOICE_COMPLETION_TYPE_STRALFORS_EFAKTURA = 10;
         public const int INVOICE_COMPLETION_TYPE_STRALFORS_EHF = 11;
         public const int INVOICE_COMPLETION_TYPE_STRALFORS_WEMAILNO = 12;
+        public const int INVOICE_COMPLETION_TYPE_STRALFORS_EMAIL = 13;
         public const int INVOICE_COMPLETION_TYPE_STRALFORS_TRACKER = 20;
         public const string INVOICE_STRALFORS_STATUS_SENT = "EHF Sent";
         public const string INVOICE_STRALFORS_STATUS_FAILED = "EHF Failed";
