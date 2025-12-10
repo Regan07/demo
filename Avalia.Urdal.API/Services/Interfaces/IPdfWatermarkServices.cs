@@ -7,4 +7,26 @@ namespace Avalia.Urdal.API.Services.Interfaces
     {
         string AddWatermark(string sourcePdfPath, string watermarkText, string watermarkColor);
     }
+
+    public class WatermarkOptions
+    {
+        public double FontSize { get; set; } = 60;
+        public string FontFamily { get; set; } = "Arial";
+        public double Opacity { get; set; } = 0.3;
+        public double RotationAngle { get; set; } = 45;
+        public string Color { get; set; } = "";
+        public WatermarkPosition Position { get; set; } = WatermarkPosition.Center;
+        public bool Bold { get; set; } = true;
+    }
+
+    public enum WatermarkPosition
+    {
+        Center,
+        TopLeft,
+        TopCenter,
+        TopRight,
+        BottomLeft,
+        BottomCenter,
+        BottomRight
+    }
 }
