@@ -34,6 +34,24 @@ namespace Avalia.Urdal.API.Helpers
             return type;
         }
 
+        public static string GetSystemLogoForHeaderContent(string systemLogo)
+        {
+            // FIXED: Outlook-compatible image without object-fit
+            string systemLogTagContent = $@"
+                <table width=""100%"" cellpadding=""0"" cellspacing=""0"" border=""0"" style=""margin:0; padding:0;"">
+                    <tr>
+                        <td align=""center"" valign=""top"" style=""text-align:center; padding:20px 0;"">
+                            <img src=""{systemLogo}""
+                                    alt=""Company Logo""
+                                    height=""100""
+                                    style=""display:block; height:100px; width:auto; border:0; outline:none; text-decoration:none; -ms-interpolation-mode:bicubic; margin:0 auto;"" />
+                        </td>
+                    </tr>
+                </table>";
+            //
+            return systemLogTagContent;
+        }
+
         public static GlobalPhoneNumberModel SplitPhoneNumber(string phoneNumber)
         {
             var match = Regex.Match(phoneNumber, @"^\+(\d{1,3})[-\s]?(.+)$");
@@ -603,6 +621,21 @@ namespace Avalia.Urdal.API.Helpers
             byte[] imageArray = await System.IO.File.ReadAllBytesAsync(filePath);
             string base64Representation = Convert.ToBase64String(imageArray);
             return base64Representation;
+        }
+
+        public static string GetFileSha1(string filePath)
+        {
+            using (FileStream stream = File.OpenRead(filePath))
+            using (SHA1 sha1 = SHA1.Create())
+            {
+                byte[] hashBytes = sha1.ComputeHash(stream);
+                StringBuilder sb = new StringBuilder();
+                foreach (byte b in hashBytes)
+                {
+                    sb.Append(b.ToString("x2")); // convert to hex
+                }
+                return sb.ToString();
+            }
         }
         public static async Task<string> ConvertFileToBase64FromUrl(string url)
         {

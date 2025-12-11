@@ -10,6 +10,7 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using Avalia.Urdal.API.Services;
 using System.Data;
+using System.Linq;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -21,9 +22,11 @@ namespace Avalia.Urdal.API.Controllers
     {
 
         private readonly INorgesBankCurrencyServices _norgesBankCurrencyServices;
-        public NorgesBankCurrencyController(INorgesBankCurrencyServices norgesBankCurrencyServices)
+        private readonly IReginnServices _reginnServices;
+        public NorgesBankCurrencyController(INorgesBankCurrencyServices norgesBankCurrencyServices, IReginnServices reginnServices)
         {
             _norgesBankCurrencyServices = norgesBankCurrencyServices;
+            _reginnServices = reginnServices;
         }
 
 

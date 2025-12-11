@@ -59,50 +59,20 @@ namespace Avalia.Urdal.API.Controllers
         [Route("add_to_history/{inspection_id}")]
         public async Task<ActionResult<bool>> AddDownloadLog(
             [FromServices] IInspectionServices inspectionServices,
-            [FromServices] ISyncForIntegrations syncForIntegrationService,
-            int inspection_id, string pdf_file_name, InspectionHistoryStatusModel inspectionHistoryStatusModel)
+            [FromBody] InspectionHistoryStatusModel inspectionHistoryStatusModel,
+            int inspection_id, string pdf_file_name)
         {
-            var inspectionObj = await _inspectionRepository.GetById(inspection_id);
-            if (inspectionObj != null)
+            if (inspectionHistoryStatusModel == null)
             {
-                InspectionHistory inspectionHistory = new InspectionHistory();
-                inspectionHistory.Inspection_Id = inspectionObj.Id;
-                inspectionHistory.WorkTypeId = inspectionObj.WorkTypeId;
-                inspectionHistory.FileName= Path.GetFileNameWithoutExtension(pdf_file_name);
-                inspectionHistory.Type = Constants.INSPECTION_HISTORY_TYPE_ARCHIVE;
-                inspectionHistory.CreatedBy = _authServices.GetUserId();
-                inspectionHistory.CreatedAt = DateTime.Now;
-                inspectionHistory.Subject = String.Empty;
-                if (inspectionHistoryStatusModel != null)
-                {
-                    inspectionHistory.StatusFrom = inspectionHistoryStatusModel.StatusFrom;
-                    inspectionHistory.StatusTo = inspectionHistoryStatusModel.StatusTo;
-                }
-
-                //upload the invoice pdf to sharepoint 
-                var docUploadResult = await inspectionServices.UploadInspectionHistoryPdfToDMS(inspectionObj, pdf_file_name);
-                if (docUploadResult != null)
-                {
-                    if (!string.IsNullOrEmpty(docUploadResult.SharePointId))
-                    {
-                        inspectionHistory.SharePointId = docUploadResult.SharePointId;
-                    }
-                    else if (!string.IsNullOrEmpty(docUploadResult.AzurePath))
-                    {
-                        inspectionHistory.AzurePath = docUploadResult.AzurePath;
-                    }
-                }
-                inspectionHistory = await _inspectionHistoriesRepository.Add(inspectionHistory);
-
-                //add action & action documents on DigiQuip
-                var tenantDomain = _authServices.GetDomain(); 
-                string tempDir = CommonHelper.GetTempFolderPath();
-                string pdfPath = Path.Combine(tempDir, pdf_file_name);
-                if(System.IO.File.Exists(pdfPath))
-                {
-                    await syncForIntegrationService.SyncInspectionToDigiQuip(inspectionHistory.Id, inspectionObj, pdfPath, tenantDomain);
-                }
+                throw new Exception("InspectionHistoryStatusModel is null");
             }
+
+            string tempDir = CommonHelper.GetTempFolderPath();
+            string pdfPath = Path.Combine(tempDir, pdf_file_name);
+
+            inspectionHistoryStatusModel.InspectionId = inspection_id;
+
+            await inspectionServices.CreateInspectionHistory(inspectionHistoryStatusModel, pdfPath);
             return true;
         }
 

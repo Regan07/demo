@@ -704,7 +704,7 @@ namespace Avalia.Urdal.API.Controllers
             PdfPageMargins margins = null;
             if (systemConfig.Proforma_Faktura_Pdf_Template_Id == 5) // norflo proforma invoice
             {
-                margins = new PdfPageMargins() { Top = 100, Bottom = 30, Left = 10, Right = 10 };
+                margins = new PdfPageMargins() { Top = 110, Bottom = 30, Left = 10, Right = 10 };
             }
 
             var pdfSettings = new PdfConversionSettings
@@ -874,6 +874,7 @@ namespace Avalia.Urdal.API.Controllers
             headerString = headerString.Replace("{{lang_confirmationReport_deliveryTerms}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.deliveryTerms", lang, translations));
             headerString = headerString.Replace("{{lang_confirmationReport_paymentTerms}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.paymentTerms", lang, translations));
             headerString = headerString.Replace("{{lang_whOrder_deliveryDate}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.deliveryDate", lang, translations));
+            headerString = headerString.Replace("{{lang_invoice_shippingInvoice}}", TranslationHelper.GetTextByTranslationKey("message.invoice.shippingInvoice", lang, translations));
 
             // Additional translations for order header template
             headerString = headerString.Replace("{{lang_norflo_projectId}}", TranslationHelper.GetTextByTranslationKey("message.norflo.projectId", lang, translations));

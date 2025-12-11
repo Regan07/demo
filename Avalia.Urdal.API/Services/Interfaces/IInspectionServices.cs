@@ -35,5 +35,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<List<InspectionPaginationModel>> FilterInspecitons(List<InspectionSettingFilter> filters);
         Task<IEnumerable<InspectionReportResult>> GetInspectionReport(InspectionReportFilter filter);
         Task<string> GetInspectionReportsAsXlsx(IEnumerable<InspectionReportResult> records);
+        Task<int> CreateInspectionHistory(InspectionHistoryStatusModel inspectionHistoryStatusModel, string pdfPath);
     }
 }

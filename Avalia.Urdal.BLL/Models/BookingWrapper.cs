@@ -1,5 +1,4 @@
 ﻿using Avalia.Urdal.DAL.Models;
-using Microsoft.Graph;
 
 namespace Avalia.Urdal.BLL.Models
 {
@@ -59,7 +58,7 @@ namespace Avalia.Urdal.BLL.Models
     public class BookingDetails
     {
         public Booking Booking { get; set; }
-        public List<DateTime> AvailableSlots { get; set; }
+        public List<BookingAvailableSlotWithUser> AvailableSlots { get; set; }
     }
     public class BookingDetailsModel
     {
@@ -99,7 +98,13 @@ namespace Avalia.Urdal.BLL.Models
         public string Logo { get; set; }
         public bool IsOpen { get; set; }
         public bool CanRespond { get; set; }
-        public List<DateTime> AvailableSlots { get; set; }
+        public List<BookingAvailableSlotWithUser> AvailableSlots { get; set; }
+    }
+
+    public class BookingAvailableSlotWithUser
+    {
+        public DateTime Slot { get; set; }
+        public List<int> AvailableUsers { get; set; }
     }
 
     public class BookingBookAppointmentModel
@@ -143,6 +148,8 @@ namespace Avalia.Urdal.BLL.Models
     {
         public DateTime? BookingStart { get; set; }
         public DateTime? BookingEnd { get; set; }
+        public virtual string WorkHoursStart { get; set; }
+        public virtual string WorkHoursEnd { get; set; }
         public DateTime? ValidStartDate { get; set; }
         public DateTime? ValidEndDate { get; set; }
         public int? ModuleId { get; set; }
@@ -167,6 +174,7 @@ namespace Avalia.Urdal.BLL.Models
         public int TotalSMS2 {  get; set; }
         public int TotalEmails { get; set; }
         public List<BookingStreets> Streets { get; set; }
+        public List<User> AvailableUsers { get; set; }
     }
 
     public class BookingStreets
