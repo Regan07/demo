@@ -150,13 +150,35 @@ namespace Avalia.Urdal.BLL.Models
         public int? taxCode { get; set; }
     }
 
+    // Carrier model for project/department/employee associations
+    public class DuettCarrier
+    {
+        public int id { get; set; }
+        public string name { get; set; }
+        public string key { get; set; }
+        public int carrierTypeId { get; set; }
+        public object carrierType { get; set; }
+        public object employee { get; set; }
+        public object project { get; set; }
+        public object department { get; set; }
+        public object wageType { get; set; }
+        public object hourRegistrations { get; set; }
+        public bool? show { get; set; }
+        public long rowversion { get; set; }
+    }
+
+    public class DuettCarrierModelForPostAndPut
+    {
+        public int carrierId { get; set; }
+    }
+
     // Update these models in your BLL.Models namespace
 
+    // Base order model with common properties
     public class DuettOrderModel
     {
         public int id { get; set; }
         public List<DuettAttachment> attachments { get; set; }
-      //  public List<DuettCarrier> carriers { get; set; }
         public DuettOrderConfig config { get; set; }
         public string contractReference { get; set; }
         public int? currencyCodeReference { get; set; }
@@ -185,6 +207,18 @@ namespace Avalia.Urdal.BLL.Models
         public string yourReference { get; set; }
     }
 
+    // Order model with full carrier objects (for GET/reading)
+    public class DuettOrderModelWithCarriers : DuettOrderModel
+    {
+        public List<DuettCarrier> carriers { get; set; }
+    }
+
+    // Order model with simplified carriers (for POST/PUT)
+    public class DuettOrderForPost : DuettOrderModel
+    {
+        public List<DuettCarrierModelForPostAndPut> carriers { get; set; }
+    }
+
     public class DuettOrderConfig
     {
         public bool directInvoicing { get; set; } = false;
@@ -197,7 +231,7 @@ namespace Avalia.Urdal.BLL.Models
         public int id { get; set; }
         public int? articleId { get; set; }
         public decimal? calcAmount { get; set; } // Auto-calculated
-        //public List<DuettCarrier> carriers { get; set; }
+        public List<DuettCarrier> carriers { get; set; }
         public decimal countAgreed { get; set; }
         public decimal countDimension { get; set; } = 1;
         public DateTime? deliveryDate { get; set; }
@@ -217,4 +251,37 @@ namespace Avalia.Urdal.BLL.Models
         public decimal? unitCostPrice { get; set; }
         public decimal? vatAmount { get; set; } // Auto-calculated
     }
+
+    // Duett Project model
+    public class DuettProject
+    {
+        public int id { get; set; }
+        public DateTime? startDate { get; set; }
+        public DuettCarrier carrier { get; set; }
+        public DateTime? endDate { get; set; }
+        public DateTime? actualEndDate { get; set; }
+        public decimal? contractSum { get; set; }
+        public string description { get; set; }
+        public DuettProjectCustomer customer { get; set; }
+        public object projectLeader { get; set; }
+        public object article { get; set; }
+        public long rowversion { get; set; }
+    }
+
+    public class DuettProjectCustomer
+    {
+        public int id { get; set; }
+        public string name { get; set; }
+        public string externalId { get; set; }
+        public string customerNumber { get; set; }
+        public string vatNumber { get; set; }
+        public string pidNumber { get; set; }
+        public string hourAttestationMobile { get; set; }
+        public bool show { get; set; }
+        public string ourSupplierNumber { get; set; }
+        public DateTime? contractEndDate { get; set; }
+        public decimal? budgetAmount { get; set; }
+        public long rowversion { get; set; }
+    }
+
 }
