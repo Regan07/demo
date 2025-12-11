@@ -1,9 +1,11 @@
-﻿using Avalia.Urdal.API.Services.Integration.Shopify.Interfaces;
+﻿using Avalia.Urdal.API.Helpers;
+using Avalia.Urdal.API.Services.Integration.Shopify.Interfaces;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DAL.ViewModels;
+using Avalia.Urdal.DTO.Projections;
 using ShopifySharp;
 using System;
 using System.Collections.Generic;
@@ -30,6 +32,8 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
         private readonly IOrderOverviewServices _overviewServices;
         private readonly IOrderServices _orderServices;
         private readonly IDBProcedureRepository _dbProcedureRepo;
+        private readonly IAuthServices _authServices;
+        private readonly IDBRepository<SystemConfiguration> _systemConfigRepository;
 
         public ShopifyOrderServices(IDBRepository<DAL.Models.Product> productRepository,
                 IDBRepository<DAL.Models.Order> orderRepository,
@@ -44,7 +48,9 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
                 IShopifyHelperServices shopifyHelperServices,
                 IOrderOverviewServices overviewServices,
                 IOrderServices orderServices,
-                IDBProcedureRepository dbProcedureRepo)
+                IDBProcedureRepository dbProcedureRepo,
+                IAuthServices authServices,
+                IDBRepository<SystemConfiguration> systemConfigRepository)
         {
             _productRepository = productRepository;
             _orderRepository = orderRepository;
@@ -62,13 +68,14 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
             _overviewServices = overviewServices;
             _orderServices = orderServices;
             _dbProcedureRepo = dbProcedureRepo;
+            _authServices = authServices;
+            _systemConfigRepository = systemConfigRepository;
         }
 
         public async Task<DAL.Models.Order> SyncOrderFromShopify(ShopifySharp.Order shopifyOrder, bool isDelete = false)
         {
             if (shopifyOrder != null && shopifyOrder.Id != null && shopifyOrder.Id > 0)
             {
-
                 var config = await _shopifyHelperServices.GetConfiguration();
                 FulfillmentOrderService fulfillmentService = new FulfillmentOrderService(config.ShopUrl, config.AccessToken);
 
@@ -82,11 +89,26 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
                 }
                 else
                 {
-                    var digitoolOrder = await _orderRepository.GetSingle(x => x.ShopifyId != null && x.ShopifyId == shopifyOrder.Id);
-                    if (digitoolOrder == null)
+                    long shopifyId = shopifyOrder.Id ?? 0;
+                    var existingOrder = await _orderRepository.GetSingle(x => x.ShopifyId == shopifyId);
+
+                    int orderNumber;
+                    if (existingOrder == null)
                     {
-                        digitoolOrder = new DAL.Models.Order();
+                        var allRecords = await _orderRepository.GetAllWithProjection<DTO_OrderSimplifiedModel>();
+                        var systemConfig = (await _systemConfigRepository.GetAll()).FirstOrDefault();
+                        orderNumber = OrderHelper.GetNextOrderNumber(allRecords, _authServices.GetDomain(), systemConfig);
                     }
+                    else
+                    {
+                        orderNumber = existingOrder.Number ?? 0;
+                    }
+
+                    bool isNew = existingOrder == null;
+
+                    var orderObjId = await _dbProcedureRepo.UpsertOrderForShopify(shopifyOrder.Id ?? 0, orderNumber);
+
+                    var digitoolOrder = existingOrder ?? new DAL.Models.Order { Id = orderObjId, Number = orderNumber };
 
                     digitoolOrder.ShopifyId = shopifyOrder.Id;
                     digitoolOrder.Created_On = shopifyOrder.CreatedAt != null ? shopifyOrder.CreatedAt.Value.DateTime : DateTime.Now;
@@ -116,7 +138,7 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
                         }
                     }
 
-                    if (digitoolOrder.Id == 0)
+                    if (isNew)
                     {
                         digitoolOrder.ShopifyShippingMethod = shopifyShippingMethod;
                         digitoolOrder.PaymentMethod = Constants.PAYMENTMETHOD1_SHOPIFY;
@@ -126,7 +148,7 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
                     var customerName = string.Empty;
 
                     // order customer id and contact id updated inside sync customer from shopify
-                    await _shopifyIncomingCustomerServices.SyncCustomerFromShopify(digitoolOrder, shopifyOrder.Customer, shopifyOrder.BillingAddress);
+                    await _shopifyIncomingCustomerServices.SyncCustomerFromShopify(digitoolOrder, shopifyOrder);
 
                     digitoolOrder = await _orderRepository.GetById(digitoolOrder.Id);
 
@@ -255,13 +277,13 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
                     }
                 }
 
-                // need to check how to configure the vat
-                orderProduct.Vat = 0; // for now set it as 0
-
-                orderProduct.Qty = lineItem.Quantity ?? 0;
-                orderProduct.Price = lineItem.Price;
-                orderProduct.Discount = lineItem.TotalDiscount ?? 0;
                 orderProduct.ShopifyId = lineItem.Id;
+                orderProduct.Qty = lineItem.Quantity ?? 0;
+
+                var calculatedPrice = calculateLineItemPricing(lineItem);
+                orderProduct.Price = calculatedPrice.SalePrice;
+                orderProduct.Vat = calculatedPrice.VATPercent;
+                orderProduct.Discount = lineItem.TotalDiscount ?? 0;
 
                 if (orderProduct.Id != 0)
                 {
@@ -297,6 +319,50 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
             return null;
         }
 
+        private ShopifyOrderItemPricing calculateLineItemPricing(LineItem item)
+        {
+            decimal priceIncVat = item.Price ?? 0m;
+            bool isTaxable = item.Taxable ?? true;
+            decimal vatRate = 0m;
+
+            if (isTaxable && item.TaxLines != null && item.TaxLines.Any())
+            {
+                vatRate = item.TaxLines.Sum(t => t.Rate ?? 0m); // e.g., 0.25 for 25%
+            }
+
+            decimal priceExVat = isTaxable
+                ? priceIncVat / (1 + vatRate)
+                : priceIncVat;
+
+            return new ShopifyOrderItemPricing
+            {
+                SalePrice = Math.Round(priceExVat, 2),
+                VATPercent = Math.Round(vatRate * 100, 2)
+            };
+        }
+
+        public ShopifyShippingPricing calculateShippingPricing(ShippingLine line)
+        {
+            decimal grossPrice = line.Price ?? 0m;
+            decimal vatRate = 0m;
+
+            if (line.TaxLines != null && line.TaxLines.Any())
+            {
+                vatRate = line.TaxLines.Sum(t => t.Rate ?? 0m); // e.g., 0.25 for 25%
+            }
+
+            decimal netPrice = vatRate > 0
+                ? grossPrice / (1 + vatRate)
+                : grossPrice;
+
+            return new ShopifyShippingPricing
+            {
+                PriceIncVat = Math.Round(grossPrice, 2),
+                VATPercent = Math.Round(vatRate * 100, 2),
+                NetAmount = Math.Round(netPrice, 2)
+            };
+        }
+
         public async Task<OrderOverview> SyncOrderItemFromShopifyShippingLine(ShippingLine lineItem, DAL.Models.Order nosoOrder)
         {
             if (lineItem != null && lineItem.Id != null && lineItem.Id > 0)
@@ -315,11 +381,12 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
                 orderProduct.OrderId = nosoOrder.Id;
                 orderProduct.Product_Text = lineItem.Title;
 
-                // need to check how to configure the vat
-                orderProduct.Vat = 0; // for now set it as 0
+
                 orderProduct.Qty = 1; // always it will be 1
-                orderProduct.Cost = lineItem.Price;
-                orderProduct.Price = lineItem.Price;
+                var calculatedPrice = calculateShippingPricing(lineItem);
+                orderProduct.Cost = calculatedPrice.NetAmount;
+                orderProduct.Price = calculatedPrice.NetAmount;
+                orderProduct.Vat = calculatedPrice.VATPercent;
                 orderProduct.Discount = 0;
 
                 orderProducts.Add(orderProduct);

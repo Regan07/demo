@@ -9,7 +9,6 @@ namespace Avalia.Urdal.DAL.ProductionDAL
 {
     public interface IProductionProcedureRepository
     {
-        List<ProductListPageModel> GetProductListPageModels(string term, string operation_type, bool only_active, int? supplier_id);
         List<ProductSimplifiedModel> SearchProducts(string term, bool searchAll, bool isProduct, bool only_active);
         List<ProductSimplifiedModel> GetProductsInvolvedInProductionOrder(int orderId);
     }

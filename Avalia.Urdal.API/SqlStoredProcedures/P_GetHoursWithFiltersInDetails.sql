@@ -43,6 +43,7 @@ BEGIN
 		Hour.Salary_Hours_State,
 		Hour.HourAdditions,
         Hour.AddToFixedPriceRow,
+        Hour.StoppedBySystem,
 		IIF((Select count(*) from OrderChecklist where Order_Id = [Hour].Order_Id AND ISNULL([OrderChecklist].Status, 0) != 2 AND Checklist_Template_Id IN (Select Id from CheckList where CheckList.MustCompleteToCloseOrderAndEnterHours = 1)) > 0, 1, 0)  As OrderHasIncompleteChecklists
         FROM Hour  
         WHERE  
@@ -85,6 +86,8 @@ BEGIN
 	[Order].Number AS OrderNumber,  
     [Order].Name AS OrderName,  
 	[Order].Description AS OrderDescription,  
+    [Order].Status AS OrderStatus,
+    [OrderStatusList].IsLocked AS OrderStatus_IsLocked,
     WorkType.Name AS WorkTypeName,  
 	WorkType.Number as WorkTypeNumber,  
 	WorkType.IsOvertime,   
@@ -92,21 +95,21 @@ BEGIN
     [dbo].[User].Name AS EmployeeName,  
 	Customer.Name AS CustomerName,  
     Customer.Id AS CustomerId,  
-	 Records.InvoiceSetAt,  
-	 Records.InvoiceSetBy,  
-	 InvoiceUser.Name as InvoiceSetByName,  
-	 InvoiceUser.Initial AS InvoiceSetByInitial,  
-	 CreatedByUser.Initial AS CreatedByInitial,  
-	 UpdatedByUser.Initial AS UpdatedByInitial,  
-	 Records.Updated_By,  
-	 Records.CreatedBy,  
-	 Records.Salary_Hours_State,
-	 Records.Approved_At,  
-	 UserRole.[Name] as Emp_Role,    
-	 [Project].Id as OrderProjectId,
-	 [Project].Name as OrderProjectName,
-	 [Project].Number as OrderProjectNumber,
-	 ApprovedByUser.[Name] as ApprovedByName,  
+	Records.InvoiceSetAt,  
+	Records.InvoiceSetBy,  
+	InvoiceUser.Name as InvoiceSetByName,  
+	InvoiceUser.Initial AS InvoiceSetByInitial,  
+	CreatedByUser.Initial AS CreatedByInitial,  
+	UpdatedByUser.Initial AS UpdatedByInitial,  
+	Records.Updated_By,  
+	Records.CreatedBy,  
+	Records.Salary_Hours_State,
+	Records.Approved_At,  
+	UserRole.[Name] as Emp_Role,    
+	[Project].Id as OrderProjectId,
+	[Project].Name as OrderProjectName,
+	[Project].Number as OrderProjectNumber,
+	ApprovedByUser.[Name] as ApprovedByName,  
     CASE   
         WHEN Records.State = 'not_delivered' THEN 'Ikke levert'  
         WHEN Records.State = 'delivered' THEN 'levert'  
@@ -114,10 +117,12 @@ BEGIN
         WHEN Records.State = 'approved' THEN 'Godkjent'  
     END AS State_Name,
 	Records.OrderHasIncompleteChecklists,
-    Records.AddToFixedPriceRow
+    Records.AddToFixedPriceRow,
+    Records.StoppedBySystem
     From  
     Records  
 	LEFT JOIN [Order] ON Records.Order_Id = [Order].Id  
+	LEFT JOIN [OrderStatusList] ON [OrderStatusList].Status = [Order].Status  
 	LEFT JOIN [Customer] ON Customer.Id = [Order].CustomerId  
 	LEFT JOIN [Project] ON Project.Id = [Order].Project_Id  
 	LEFT JOIN AbsenceType ON Records.AbsenceType_Id = AbsenceType.Id  

@@ -65,16 +65,22 @@ namespace Avalia.Urdal.API.Services
             _shopifyPriceUpdateServices = new ShopifyFixedPriceFromDiscountMatrixHangfireServices(configuration, _connectionStringProvider, _backgroundActionsManager, loggerManager);
         }
 
-        public async Task<Product> HandlePriceHistoryUpdateOnProductOrSupplierUpdate(Tenant tenant, Product oldObject, Product newObject, string wayOfUpdate, int userId)
+        public async Task<bool> HandlePriceHistoryUpdateOnProductOrSupplierUpdate(Tenant tenant, Product oldObject, Product newObject, string wayOfUpdate, int userId)
         {
-
+            var priceHistoryAdded = false;
             var singleRecord = await _productPriceHistoryRepository.GetSingle(x => x.Id != 0 && x.ProductId == newObject.Id);
             bool hasNoHistory = singleRecord == null; // Just to make sure it has the history while adding the product itself!
+            //
+            var oldCostPrice = Math.Round(oldObject.CostPrice ?? 0, 2, MidpointRounding.AwayFromZero);
+            var newCostPrice = Math.Round(newObject.CostPrice ?? 0, 2, MidpointRounding.AwayFromZero);
+            //
+            var oldSalePrice = Math.Round(oldObject.SalesPrice ?? 0, 2, MidpointRounding.AwayFromZero);
+            var newSalePrice = Math.Round(newObject.SalesPrice ?? 0, 2, MidpointRounding.AwayFromZero);
             if (newObject.PriceValidFrom != null
                 &&
                 (oldObject.PriceValidFrom != newObject.PriceValidFrom
-                || oldObject.CostPrice != newObject.CostPrice
-                || oldObject.SalesPrice != newObject.SalesPrice
+                || oldCostPrice != newCostPrice
+                || oldSalePrice != newSalePrice
                 || oldObject.GrosMargin != newObject.GrosMargin
                 || hasNoHistory
                 )
@@ -125,8 +131,11 @@ namespace Avalia.Urdal.API.Services
                 productPriceHistory.UpdatedBy = userId;
                 productPriceHistory.CreatedAt = DateTime.Now;
                 await _productPriceHistoryRepository.Add(productPriceHistory);
+
+                priceHistoryAdded = true;
+
             }
-            return newObject;
+            return priceHistoryAdded;
         }
     
         public async Task<bool> UpdatePackagePrices(Product product)

@@ -46,6 +46,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<DAL.Models.Translation> _translationRepository;
         private readonly IBookingMailContentServices _bookingMailContentServices;
         private readonly ISmtpMailboxServices _smtpMailboxServices;
+        private readonly IMailServices _mailServices;
         private readonly ISmsServices _smsServices;
         private readonly IDBProcedureRepository _dbProcedureRepository;
         private readonly IAuthServices _authServices;
@@ -54,6 +55,8 @@ namespace Avalia.Urdal.API.Services
         private readonly IBookingHangfireServices _bookingHangfireService;
         private readonly IDBRepository<Appointment> _appointmentRepository;
         private readonly IDBRepository<OrderPlan> _orderPlanRepository;
+        private readonly IDBRepository<SystemConfiguration> _systemConfigRepository;
+        private readonly ISmtpConfiguration _smtpConfiguration;
 
         public BookingServices(
             IConfiguration configuration,
@@ -73,6 +76,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<DAL.Models.Translation> translationRepository,
             IBookingMailContentServices bookingMailContentServices,
             ISmtpMailboxServices smtpMailboxServices,
+            IMailServices mailServices,
             ISmsServices smsServices,
             IDBProcedureRepository dbProcedureRepository,
             IAuthServices authServices,
@@ -80,7 +84,9 @@ namespace Avalia.Urdal.API.Services
             ILoggerManager loggerManager,
             IBookingHangfireServices bookingHangfireService,
             IDBRepository<Appointment> appointmentRepository,
-            IDBRepository<OrderPlan> orderPlanRepository
+            IDBRepository<OrderPlan> orderPlanRepository,
+            IDBRepository<SystemConfiguration> systemConfigRepository,
+            ISmtpConfiguration smtpConfiguration
         )
         {
             _configuration = configuration;
@@ -100,6 +106,7 @@ namespace Avalia.Urdal.API.Services
             _translationRepository = translationRepository;
             _bookingMailContentServices = bookingMailContentServices;
             _smtpMailboxServices = smtpMailboxServices;
+            _mailServices = mailServices;
             _smsServices = smsServices;
             _dbProcedureRepository = dbProcedureRepository;
             _authServices = authServices;
@@ -108,6 +115,8 @@ namespace Avalia.Urdal.API.Services
             _bookingHangfireService = bookingHangfireService;
             _appointmentRepository = appointmentRepository;
             _orderPlanRepository = orderPlanRepository;
+            _systemConfigRepository = systemConfigRepository;
+            _smtpConfiguration = smtpConfiguration;
         }
 
         public async Task<IEnumerable<BookingCustomerAndModuleModel>> GetCustomerByBooking(int id, BookingCustomerFilter filter)
@@ -467,7 +476,7 @@ namespace Avalia.Urdal.API.Services
             var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
             List<string> emails = new List<string>();
             emails.Add(notificationView.CustomerEmail);
-            MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, emails, null, null, notificationView.Subject, notificationView.Body, null);
+            await _mailServices.SendMail(_smtpConfiguration, _smtpConfiguration.From, emails, null, null, notificationView.Subject, notificationView.Body, null, false, (int)ModuleIdConstants.BOOKING, notificationView.CustomerBookingId);
         }
 
         public async Task<BookingNotificationView> SmsForBooking(Booking booking, CustomerBooking customerBooking, Customer customer, string action, int templateId)
@@ -920,9 +929,12 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Appointment> appointmentRepository,
             IDBRepository<User> userRepository,
             IDBRepository<OrderStatusList> orderStatusListRepository,
-            IDBRepository<CalendarMeetingState> calendarMeetingRepository
+            IDBRepository<CalendarMeetingState> calendarMeetingRepository,
+            IDBRepository<Customer> customerRepository,
+            SmtpConfiguration smtpConfiguration
         )
         {
+            var allOrderStatus = await orderStatusListRepository.GetAll();
             var result = new BookingAppointmentResponse();
             result.CustomerBookingId = model.CustomerBookingId;
             result.UniqueId = model.UUID;
@@ -939,16 +951,16 @@ namespace Avalia.Urdal.API.Services
                 {
                     customerBooking.Accepted = model.Accepted;
                     customerBooking.CustomerComment = model.Comment;
-                    if (model.Accepted == 1)
+                    if (model.Accepted == 1) // Accepted
                     {
                         customerBooking.AcceptedStartTime = model.DateTime;
                         customerBooking.RespondedOn = DateTime.Now;
                     }
-                    if (model.Accepted == 2)
+                    if (model.Accepted == 2) // Cancelled
                     {
                         customerBooking.CancelledOn = DateTime.Now;
                     }
-                    if (model.Accepted == 0)
+                    if (model.Accepted == 0) // Declined
                     {
                         string[] declinedOptions = model.DeclinedOptions.Split(',');
                         foreach (string declinedOption in declinedOptions)
@@ -972,6 +984,11 @@ namespace Avalia.Urdal.API.Services
                             customerBooking.GeneratedOrderId = order.Id;
                             await customerBookingRepository.Update(customerBooking);
                         }
+                    }
+
+                    if (model.Accepted == 2 && booking.ModuleId == (int)ModuleIdConstants.ORDER && customerBooking.GeneratedOrderId != null)
+                    {
+                        await CancelOrder(customerBooking, orderRepository, orderHistoriesRepository, customerRepository, smtpConfiguration, allOrderStatus);
                     }
 
                     result.Status = "responded";
@@ -1445,7 +1462,8 @@ namespace Avalia.Urdal.API.Services
         private async Task<int> getOrderNumber(IDBRepository<Order> orderRepository)
         {
             var allRecords = await orderRepository.GetAllWithProjection<DTO_OrderSimplifiedModel>();
-            return OrderHelper.GetNextOrderNumber(allRecords, _authServices.GetDomain());
+            var systemConfig = (await _systemConfigRepository.GetAll()).FirstOrDefault();
+            return OrderHelper.GetNextOrderNumber(allRecords, _authServices.GetDomain(), systemConfig);
         }
 
         private async Task<List<BookingEquipmentModel>> GetEquipmentsByCustomerAddress(string zipStart, string zipEnd, List<int> excludeEquipmentIds = null, int equipmentId = 0)
@@ -1715,6 +1733,46 @@ namespace Avalia.Urdal.API.Services
             }
 
             return null;
+        }
+
+        private async Task<bool> CancelOrder (CustomerBooking customerBooking, IDBRepository<Order> orderRepository, IDBRepository<OrderHistory> orderHistoriesRepository, IDBRepository<Customer> customerRepository, SmtpConfiguration smtpConfiguration, IEnumerable<OrderStatusList> orderStatusLists)
+        {
+            var orderObj = await orderRepository.GetById((int)customerBooking.GeneratedOrderId);
+            var cancelledStatus = orderStatusLists.First(x => x.IsCancelled == true && x.IsInternal == true && x.Name == "cancelled");
+
+            if (orderObj != null && cancelledStatus != null)
+            {
+                var customerObj = await customerRepository.GetById(orderObj.CustomerId);
+
+                orderObj.Status = cancelledStatus.Id;
+                await orderRepository.Update(orderObj);
+
+                // Add OrderHistory
+                OrderHistory orderHistory = new OrderHistory
+                {
+                    OrderId = orderObj.Id,
+                    Status = orderObj.Status,
+                    UpdatedOn = DateTime.Now,
+                    Comments = string.Empty,
+                    UpdatedBy = null,
+                    Recipients = string.Empty,
+                    MailId = null
+                };
+                await orderHistoriesRepository.Add(orderHistory);
+
+                // Send email
+                if (!string.IsNullOrEmpty(customerObj.Email))
+                {
+                    var link = _configuration["WebUrl"] + $"{customerBooking.BookingLink}";
+                    var subject = "Booking Cancelled";
+                    var body = "Your booking has been cancelled and the appointment has been removed from our schedule. Please contact us if you wish to reschedule." +
+                        $"<br/><br/>Reference: <a href='{link}'>{link}</a>";
+
+                    var mailId = await MailSender.SendMailByApiKey(_smtpConfiguration, smtpConfiguration.From, new System.Collections.Generic.List<string> { customerObj.Email }, null, null, subject, body, null);
+                }
+            }
+            
+            return true;
         }
     }
 }

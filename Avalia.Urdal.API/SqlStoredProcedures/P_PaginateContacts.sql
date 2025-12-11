@@ -19,7 +19,7 @@ BEGIN
 		[Customer].Name AS Customer_Name,
 		[Customer].Custom_Number AS Custom_Number,
 		CASE 
-			WHEN [Contact].ShopifyId IS NOT NULL AND [Contact].ShopifyCompanyContactId IS NOT NULL 
+			WHEN [Contact].ShopifyId IS NOT NULL
 			THEN [Customer].Name 
 			ELSE NULL 
 		END AS ShopifyCustomerName

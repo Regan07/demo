@@ -61,6 +61,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IAuthServices _authServices;
         private readonly ILoggerManager _loggerManager;
         private readonly IModuleFolderServices _moduleFolderServices;
+        private readonly ISmtpConfiguration _smtpConfiguration;
 
         public BookingsController(
             IDBRepository<Booking> dBRepository,
@@ -87,7 +88,8 @@ namespace Avalia.Urdal.API.Controllers
             IConnectionStringProvider connectionStringProvider,
             IAuthServices authServices,
             ILoggerManager loggerManager,
-            IModuleFolderServices moduleFolderServices
+            IModuleFolderServices moduleFolderServices,
+            ISmtpConfiguration smtpConfiguration
         )
         {
             _dBRepository = dBRepository;
@@ -116,6 +118,7 @@ namespace Avalia.Urdal.API.Controllers
             _authServices = authServices;
             _loggerManager = loggerManager;
             _moduleFolderServices = moduleFolderServices;
+            _smtpConfiguration = smtpConfiguration;
         }
 
         [HttpPost]
@@ -243,7 +246,8 @@ namespace Avalia.Urdal.API.Controllers
         [Route("respond")]
         public async Task<ActionResult<BookingAppointmentResponse>> Respond(BookingBookAppointmentModel model)
         {
-            var result = await _bookingServices.Respond(model, _dBRepository, _customerBookingRepository, _orderRepository, _orderEquipmentsRepository, _orderHistoriesRepository, _appointmentRepository, _userRepository, _orderStatusListRepository, _calendarMeetingStateRepository);
+            var smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
+            var result = await _bookingServices.Respond(model, _dBRepository, _customerBookingRepository, _orderRepository, _orderEquipmentsRepository, _orderHistoriesRepository, _appointmentRepository, _userRepository, _orderStatusListRepository, _calendarMeetingStateRepository, _customerRepository, smtpConfiguration);
             return result;
         }
 
@@ -302,14 +306,14 @@ namespace Avalia.Urdal.API.Controllers
         {
             if (ids != null && ids.ids != null)
             {
-                ids.ids.ForEach(async (id) =>
+                foreach (var id in ids.ids)
                 {
                     var obj = await _dBRepository.GetById(id);
                     if (obj != null)
                     {
                         await _bookingServices.DeleteBooking(obj);
                     }
-                });
+                }
                 return true;
             }
             else

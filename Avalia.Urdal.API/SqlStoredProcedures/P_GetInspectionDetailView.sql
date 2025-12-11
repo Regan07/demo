@@ -10,9 +10,11 @@ BEGIN
     -- Insert statements for procedure here
 	SELECT 
 	Inspection.*,
-	[Contact].Email as ContactEmail,
+	[Contact].Email as Contact_Email,
 	[Contact].FirstName as Contact_FirstName,
 	[Contact].LastName as Contact_LastName,
+	[Contact].MobilePhone as Contact_Phone,
+	[Contact].Phone_Dialcode as Contact_Phone_Dialcode,
 	[Customer].Name as CustomerName,
 	[Customer].Custom_Number as Customer_Custom_Number,
 	CreatedBy.Name as CreatedByName,

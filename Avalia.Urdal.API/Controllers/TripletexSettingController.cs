@@ -51,6 +51,7 @@ namespace Avalia.Urdal.API.Controllers
                 existingObj.Session_Token = null;
                 existingObj.DontSetEanOnProduct = obj.DontSetEanOnProduct;
                 existingObj.SyncOrderAsProject = obj.SyncOrderAsProject;
+                existingObj.DontSyncProject = obj.DontSyncProject;
                 await _commonManipulations.Update(existingObj);
             }
             return existingObj;

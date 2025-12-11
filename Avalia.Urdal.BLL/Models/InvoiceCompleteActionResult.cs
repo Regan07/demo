@@ -6,4 +6,11 @@
         public int Status { get; set; }
         public string ErrorMessage { get; set; }
     }
+    
+    public class InvoiceAdditionalVatData
+    {
+        public string CurrencyName { get; set; }
+        public decimal TotalVAT { get; set; }
+        public bool IsVisible { get; set; }
+    }
 }

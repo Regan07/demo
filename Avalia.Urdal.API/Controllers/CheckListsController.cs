@@ -1,8 +1,9 @@
 ﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.BLL.Models;
+using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services;
 using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DAL.ViewModels;
@@ -10,7 +11,6 @@ using Avalia.Urdal.DTO;
 using Dapper;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
@@ -26,8 +26,6 @@ using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Threading.Tasks;
 using System.Web;
-using NuGet.Packaging.Signing;
-using Microsoft.SqlServer.Management.HadrModel;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -50,15 +48,21 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<InspectionChecklist> _inspectionChecklistRepository;
         private readonly IDBRepository<InternalEquipmentChecklist> _internalEquipmentChecklistRepository;
         private readonly IDBRepository<ProductionOrderChecklist> _productionOrderChecklistRepository;
+        private readonly IDBRepository<SystemConfiguration_V2> _systemConfigV2Repository;
+        private readonly IDBRepository<Inspection> _inspectionRepository;
+        private readonly IDBRepository<Translation> _translationRepository;
+        private readonly IDBRepository<InspectionHistory> _inspectionHistoryRepository;
 
         private readonly IConfiguration _configuration;
         private readonly IAuthServices _authServices;
         private readonly IChecklistApiServices _checklistApiServices;
-        private readonly IInspectionServices _inspectionServices;
+        private readonly IPdfWatermarkServices _pdfWatermarkService;
 
         private readonly IPdfMergerServices _pdfMergerServices;
         private readonly IModuleFolderServices _moduleFolderServices;
-        private readonly IChecklistServices _checklistPdfMappingServices;
+        private readonly IChecklistServices _checklistServices;
+        private readonly IInspectionServices _inspectionServices;
+        private readonly ISyncForIntegrations _syncForIntegrationService;
 
         public CheckListsController(IDBRepository<CheckList> dBRepository,
 
@@ -70,15 +74,21 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<InspectionChecklist> inspectionChecklistRepository,
             IDBRepository<InternalEquipmentChecklist> internalEquipmentChecklistRepository,
             IDBRepository<ProductionOrderChecklist> productionOrderChecklistRepository,
+            IDBRepository<Inspection> inspectionRepository,
+            IDBRepository<Translation> translationRepository,
+            IDBRepository<SystemConfiguration_V2> systemConfigV2Repository,
+            IDBRepository<InspectionHistory> inspectionHistoryRepository,
 
             IChecklistApiConfiguration checklistApiConfiguration,
             IConfiguration configuration,
             IAuthServices authServices,
             IChecklistApiServices checklistApiServices,
+            IPdfWatermarkServices pdfWatermarkService,
             IPdfMergerServices pdfMergerServices,
             IModuleFolderServices moduleFolderServices,
+            IChecklistServices checklistServices,
             IInspectionServices inspectionServices,
-            IChecklistServices checklistPdfMappingServices)
+            ISyncForIntegrations syncForIntegrationService)
         {
             _checklistApiConfiguration = checklistApiConfiguration;
             _dBRepository = dBRepository;
@@ -91,14 +101,20 @@ namespace Avalia.Urdal.API.Controllers
             _inspectionChecklistRepository = inspectionChecklistRepository;
             _internalEquipmentChecklistRepository = internalEquipmentChecklistRepository;
             _productionOrderChecklistRepository = productionOrderChecklistRepository;
+            _inspectionRepository = inspectionRepository;
+            _systemConfigV2Repository = systemConfigV2Repository;
+            _translationRepository = translationRepository;
+            _inspectionHistoryRepository = inspectionHistoryRepository;
 
             _configuration = configuration;
             _authServices = authServices;
+            _pdfWatermarkService = pdfWatermarkService;
             _pdfMergerServices = pdfMergerServices;
             _moduleFolderServices = moduleFolderServices;
-            _checklistPdfMappingServices = checklistPdfMappingServices;
-            _inspectionServices = inspectionServices;
+            _checklistServices = checklistServices;
             _checklistApiServices = checklistApiServices;
+            _inspectionServices = inspectionServices;
+            _syncForIntegrationService = syncForIntegrationService;
         }
 
         [HttpGet]
@@ -131,6 +147,21 @@ namespace Avalia.Urdal.API.Controllers
             else
             {
                 return NotFound();
+            }
+        }
+
+        [HttpPut]
+        [Route("update_name")]
+        public async Task<ActionResult<HseChecklist>> Post([FromBody] ChecklistRenameModel model)
+        {
+            if (!string.IsNullOrEmpty(model.Name))
+            {
+                await _checklistServices.UpdateChecklistName(model.ModuleId, model.ModuleChecklistId, model.Name);
+                return Ok();
+            }
+            else
+            {
+                throw new Exception("Name Required");
             }
         }
 
@@ -191,7 +222,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("paginate_filter")]
         public async Task<ActionResult<PaginationResponse<ChecklistPaginationModel>>> PaginateAndFilter(
             [FromServices] IDBProcedureRepository dBProcedureRepository,
-            ChecklistPaginationRequest paginationRequest)
+            ChecklistTemplatePaginationRequest paginationRequest)
         {
             int start = 0;
             int length = 10;
@@ -227,6 +258,20 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@sortcolumn", paginationRequest.sortBy);
             parameters.Add("@order", sortOrder);
 
+            var moduleIds = string.Empty;
+            if (paginationRequest.ModuleIds != null && paginationRequest.ModuleIds.Any())
+            {
+                moduleIds = JsonConvert.SerializeObject(paginationRequest.ModuleIds);
+            }
+            parameters.Add("@moduleIds", moduleIds);
+
+            var status = string.Empty;
+            if (paginationRequest.Status != null && paginationRequest.Status.Any())
+            {
+                status = JsonConvert.SerializeObject(paginationRequest.Status);
+            }
+            parameters.Add("@status", status);
+
             PaginationResponse<ChecklistPaginationModel> paginationResult = new PaginationResponse<ChecklistPaginationModel>();
             paginationResult.items = await dBProcedureRepository.PaginateChecklists(parameters);
             paginationResult.total = paginationResult.items != null && paginationResult.items.Any() ? paginationResult.items.FirstOrDefault().Total : 0;
@@ -239,7 +284,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBProcedureRepository dBProcedureRepository,
             ChecklistPaginationRequest paginationRequest)
         {
-            var parameters = await ConstructPaginateParameters(paginationRequest);
+            var parameters = await _checklistServices.ConstructPaginateParameters(paginationRequest);
 
             PaginationResponse<AllModuleChecklistPagiantionModel> paginationResult = new PaginationResponse<AllModuleChecklistPagiantionModel>();
             paginationResult.items = await dBProcedureRepository.PaginateModuleChecklists(parameters);
@@ -590,7 +635,7 @@ namespace Avalia.Urdal.API.Controllers
                     // spireDocServices.ReplacePdfPlaceholdersWithValues(destMappedPdfPath, moduleFieldValues);
                 }
             }
-            destMappedPdfPath = await _checklistPdfMappingServices.MapChecklistToPdf(filePath, destMappedPdfPath, model.Fields);
+            destMappedPdfPath = await _checklistServices.MapChecklistToPdf(filePath, destMappedPdfPath, model.Fields);
 
 
             // merge two pdfs
@@ -881,7 +926,7 @@ namespace Avalia.Urdal.API.Controllers
                                 // spireDocServices.ReplacePdfPlaceholdersWithValues(destMappedPdfPath, moduleFieldValues);
                             }
                         }
-                        destMappedPdfPath = await _checklistPdfMappingServices.MapChecklistToPdf(filePath, destMappedPdfPath, model.Fields);
+                        destMappedPdfPath = await _checklistServices.MapChecklistToPdf(filePath, destMappedPdfPath, model.Fields);
 
 
                         // merge two pdfs
@@ -1046,6 +1091,9 @@ namespace Avalia.Urdal.API.Controllers
 
         private async Task<string> GeneratePdfForMultipleHtmlContents(MachineServiceMultipleChecklist pdfGenerateModel, IPdfMergerServices pdfMergerServices)
         {
+            var lang = _authServices.GetSystemLang();
+            var translations = await _translationRepository.GetAll();
+            
             var fileName = string.Empty;
             if (pdfGenerateModel != null)
             {
@@ -1059,8 +1107,24 @@ namespace Avalia.Urdal.API.Controllers
                         Directory.CreateDirectory(filesLocation);
                     }
 
+                    var watermarkOnPdfActivated = await _systemConfigV2Repository.GetSingle(x => x.KeyName == SystemConfigurationV2_Constants.SHOW_INSPECTION_STATUS_PDF_WATERMARK);
+                    bool showWaterMark = watermarkOnPdfActivated != null && !string.IsNullOrEmpty(watermarkOnPdfActivated.Value) && watermarkOnPdfActivated.Value == "true";
+
                     foreach (var htmlContent in pdfGenerateModel.HtmlContents)
                     {
+                        string waterMarkText = string.Empty;
+                        string waterMarkColor = string.Empty;
+                        if (showWaterMark && htmlContent.InspectionId != null && htmlContent.InspectionId > 0)
+                        {
+                            var inspectionObj = await _inspectionRepository.GetById(htmlContent.InspectionId ?? 0);
+                            if (inspectionObj != null && !string.IsNullOrEmpty(inspectionObj.Status))
+                            {
+                                waterMarkText = getInspectionStatusTextById(inspectionObj.Status, lang, translations);
+                                waterMarkColor = getInspectionStatusColorById(inspectionObj.Status);
+                            }
+                        }
+
+
                         if (!string.IsNullOrEmpty(htmlContent.PdfTemplatePath))
                         {
                             var checklistModuleInfo = await getChecklistInfo(htmlContent.ModuleName, htmlContent.ModuleChecklistId);
@@ -1093,12 +1157,14 @@ namespace Avalia.Urdal.API.Controllers
                                     }
                                 }
 
-                                destMappedPdfPath = await _checklistPdfMappingServices.MapChecklistToPdf(filePath, destMappedPdfPath, htmlContent.Fields);
+                                destMappedPdfPath = await _checklistServices.MapChecklistToPdf(filePath, destMappedPdfPath, htmlContent.Fields);
+
+                                await ApplyOrderWatermarkIfNeeded(destMappedPdfPath, waterMarkText, waterMarkColor);
                             }
                         } 
                         else
                         {
-                            ConvertHtmlContentToPDF(htmlContent, filesLocation);
+                            await ConvertHtmlContentToPDF(htmlContent, filesLocation, waterMarkText, waterMarkColor);
                         }
                     }
                     var checklistName = CommonHelper.getSafeName(pdfGenerateModel.FileName);
@@ -1113,7 +1179,32 @@ namespace Avalia.Urdal.API.Controllers
 
                     if (System.IO.File.Exists(pdfPath))
                     {
+
                         fileName = Path.GetFileName(pdfPath);
+                        // 
+                        if (pdfGenerateModel.IsPdfForPrint == true) 
+                        {
+                            // var domain = _authServices.GetDomain();
+                            var invoidePdfpreviewFilePath = $"{_configuration["FilesStorageLocation"]}ChecklistPreview/{domain}/";
+
+                            // Delete 2 days before created files
+                            CommonHelper.DeleteTempFiles(invoidePdfpreviewFilePath, DateTime.Now.AddDays(-2), null);
+
+                            if (!Directory.Exists(invoidePdfpreviewFilePath))
+                            {
+                                Directory.CreateDirectory(invoidePdfpreviewFilePath);
+                            }
+                            invoidePdfpreviewFilePath = invoidePdfpreviewFilePath + fileName;
+
+                            if (System.IO.File.Exists(invoidePdfpreviewFilePath))
+                            {
+                                System.IO.File.Delete(invoidePdfpreviewFilePath);
+                            }
+
+                            System.IO.File.Copy(pdfPath, invoidePdfpreviewFilePath, true);
+                        }
+
+                        await _inspectionServices.CreateInspectionHistory(pdfGenerateModel.InspectionHistoryStatusModel, pdfPath);
                     }
                     else
                     {
@@ -1123,7 +1214,8 @@ namespace Avalia.Urdal.API.Controllers
             }
             return fileName;
         }
-        private void ConvertHtmlContentToPDF(HtmlContent htmlContent, string filesLocation)
+
+        private async Task ConvertHtmlContentToPDF(HtmlContent htmlContent, string filesLocation, string waterMarkText, string waterMarkColor)
         {
             try
             {
@@ -1133,6 +1225,7 @@ namespace Avalia.Urdal.API.Controllers
                 string fileName = "report_" + DateTime.Now.ToFileTime() + ".pdf";
 
                 string filePath = Path.Combine(filesLocation, fileName);
+
                 string rawhtmlContent = CommonHelper.Base64Decode(htmlContent.Content);
                 var pdfSettings = new PdfConversionSettings
                 {
@@ -1152,8 +1245,123 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     pdfSettings.Orientation = Shark.PdfConvert.PdfPageOrientation.Landscape;
                 }
+
                 PdfConvert.Convert(pdfSettings);
+
+                await ApplyOrderWatermarkIfNeeded(filePath, waterMarkText, waterMarkColor);
+
             } catch (Exception) {}
+        }
+
+
+
+        private string getInspectionStatusTextById(string status, string lang, IEnumerable<Translation> translations)
+        {
+            var statusText = "";
+            if (!string.IsNullOrEmpty(status))
+            {
+                switch (status)
+                {
+                    case "not_controlled":
+                        {
+                            statusText = TranslationHelper.GetTextByTranslationKey("message.common.notControlled", lang, translations);
+                            break;
+                        }
+                    case "not_approved":
+                        {
+                            statusText = TranslationHelper.GetTextByTranslationKey("message.common.notApproved", lang, translations);
+                            break;
+                        }
+                    case "approved":
+                        {
+                            statusText = TranslationHelper.GetTextByTranslationKey("message.common.approved", lang, translations);
+                            break;
+                        }
+                    case "approved_with_remarks":
+                        {
+                            statusText = TranslationHelper.GetTextByTranslationKey("message.common.approvedWithRemarks", lang, translations);
+                            break;
+                        }
+                    case "repaired_approved":
+                        {
+                            statusText = TranslationHelper.GetTextByTranslationKey("message.common.repairedApproved", lang, translations);
+                            break;
+                        }
+                    case "repaired_approved_with_remarks":
+                        {
+                            statusText = TranslationHelper.GetTextByTranslationKey("message.common.repairedApprovedWithRemarks", lang, translations);
+                            break;
+                        }
+                    case "overdue":
+                        {
+                            statusText = TranslationHelper.GetTextByTranslationKey("message.common.Overdue", lang, translations);
+                            break;
+                        }
+                }
+            }
+            return statusText;
+        }
+
+        private string getInspectionStatusColorById(string status)
+        {
+            if (!string.IsNullOrEmpty(status))
+            {
+                switch (status)
+                {
+                    case "not_controlled":
+                        {
+                            return "#CCCCCC"; // #CCCCCC @20% opacity blended on white
+                        }
+                    case "not_approved":
+                        {
+                            return "#FF0000"; // #FF0000 @20% on white
+                        }
+                    case "approved":
+                    case "approved_with_remarks":
+                    case "repaired_approved":
+                    case "repaired_approved_with_remarks":
+                        {
+                            return "#00FF00"; //  @20% on white
+                        }
+                    case "overdue":
+                        {
+                            return "#FF4500"; // #FF4500 @20% on white
+                        }
+                }
+            }
+            return "";
+        }
+
+
+        /// <summary>
+        /// Applies watermark to PDF based on order status and business rules
+        /// </summary>
+        private async Task ApplyOrderWatermarkIfNeeded(string pdfPath, string waterMarkText, string waterMarkColor)
+        {
+            // Apply watermark if any rule matched
+            if (string.IsNullOrEmpty(waterMarkText))
+            {
+                return;
+            }
+
+            var options = new WatermarkOptions
+            {
+                PageSize = "A4",
+                Opacity = 0.2,
+                RotationAngle = -45,
+                Position = WatermarkPosition.Center,
+                Bold = true,
+                Color = waterMarkColor
+            };
+
+            try
+            {
+                _pdfWatermarkService.AddWatermark(pdfPath, waterMarkText, options);
+            }
+            catch (Exception ex)
+            {
+
+            }
         }
 
         private string GeneratePdfReport(HtmlContentModel htmlContent)
@@ -1233,166 +1441,17 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("export")]
-        public async Task<string> Export([FromServices] IChecklistServices checklistServices,
+        public async Task<string> Export(
             [FromServices] IDBProcedureRepository dBProcedureRepository,
             ChecklistPaginationRequest paginationRequest)
         {
-            var parameters = await ConstructPaginateParameters(paginationRequest);
-            var filePath = await checklistServices.ExportChecklistsAsXlsx(paginationRequest.ChecklistsSelected, await dBProcedureRepository.PaginateModuleChecklists(parameters), paginationRequest.Locale);
-            return Path.GetFileName(filePath);
-        }
+            paginationRequest.rowsPerPage = -1; // added for export all checklists
 
-        private async Task<DynamicParameters> ConstructPaginateParameters(ChecklistPaginationRequest paginationRequest)
-        {
-            int start = 0;
-            int length = 10;
-            string searchTerm = string.Empty;
-
-            string sortOrder = "ASC";//0 - ASC , 1 - DESC
-            if (paginationRequest.descending)
-            {
-                sortOrder = "DESC";
-            }
-
-            int rowsPerPage = paginationRequest.rowsPerPage;
-            if (rowsPerPage <= 0) rowsPerPage = Int32.MaxValue - 1;
-
-            start = paginationRequest.page;
-            length = rowsPerPage;
-            DynamicParameters parameters = new DynamicParameters();
-            if (!string.IsNullOrEmpty(paginationRequest.search))
-            {
-                searchTerm = paginationRequest.search;
-            }
-
-            parameters.Add("@search", searchTerm);
-
-            if (length <= 0) length = Int32.MaxValue;
-
-            int offset = (start * length) - length;
-            if (offset < 0) offset = 0;
-
-            parameters.Add("@offset", offset);
-            parameters.Add("@limit", length);
-
-            parameters.Add("@sortcolumn", paginationRequest.sortBy);
-            parameters.Add("@sortOrder", sortOrder);
-            parameters.Add("@user_id", _authServices.GetUserId());
-
-            // Category filter
-            var categoryIds = string.Empty;
-            if (paginationRequest.CategoryIds != null && paginationRequest.CategoryIds.Any())
-            {
-                categoryIds = JsonConvert.SerializeObject(paginationRequest.CategoryIds);
-            }
-            parameters.Add("@categoryIds", categoryIds);
-
-            // Period filter
-            var periodIds = string.Empty;
-            if (paginationRequest.PeriodIds != null && paginationRequest.PeriodIds.Any())
-            {
-                periodIds = JsonConvert.SerializeObject(paginationRequest.PeriodIds);
-            }
-            parameters.Add("@periodIds", periodIds);
-
-            // Created by filter
-            var createdByIds = string.Empty;
-            if (paginationRequest.Created_By != null && paginationRequest.Created_By.Any())
-            {
-                createdByIds = JsonConvert.SerializeObject(paginationRequest.Created_By);
-            }
-            parameters.Add("@createdByIds", createdByIds);
-
-            // Updated by filter
-            var updatedByIds = string.Empty;
-            if (paginationRequest.Updated_By != null && paginationRequest.Updated_By.Any())
-            {
-                updatedByIds = JsonConvert.SerializeObject(paginationRequest.Updated_By);
-            }
-            parameters.Add("@updatedByIds", updatedByIds);
-
-            // Asigned tofilter
-            var assignedToIds = string.Empty;
-            if (paginationRequest.Assigned_To != null && paginationRequest.Assigned_To.Any())
-            {
-                assignedToIds = JsonConvert.SerializeObject(paginationRequest.Assigned_To);
-            }
-            parameters.Add("@assignedToIds", assignedToIds);
-
-            // Date filter: Created on
-            parameters.Add("@created_from", paginationRequest.Created_From != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.Created_From) : CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MinValue));
-            parameters.Add("@created_till", paginationRequest.Created_Till != null ? CommonHelper.GetSQLDateTime(((DateTime)paginationRequest.Created_Till)) : CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MaxValue));
-
-            // Date filter: Created on
-            parameters.Add("@updated_from", paginationRequest.Updated_From != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.Updated_From) : CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MinValue));
-            parameters.Add("@updated_till", paginationRequest.Updated_Till != null ? CommonHelper.GetSQLDateTime(((DateTime)paginationRequest.Updated_Till)) : CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MaxValue));
-
-            // Date filter: Created on
-            parameters.Add("@deadline_from", paginationRequest.Deadline_From != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.Deadline_From) : CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MinValue));
-            parameters.Add("@deadline_till", paginationRequest.Deadline_Till != null ? CommonHelper.GetSQLDateTime(((DateTime)paginationRequest.Deadline_Till)) : CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MaxValue));
-
-            var checklistStatus = -1;
-            if (paginationRequest.Status > 0)
-            {
-                checklistStatus = paginationRequest.Status;
-            }
-            parameters.Add("@status", checklistStatus);
-
-            var inspectionType = -1;
-            if (paginationRequest.InspectionType != null && paginationRequest.InspectionType > 0)
-            {
-                inspectionType = paginationRequest.InspectionType ?? -1;
-            }
-            parameters.Add("@inspectionType", inspectionType);
-
-            parameters.Add("@customerId", paginationRequest.CustomerId ?? 0);
+            var parameters = await _checklistServices.ConstructPaginateParameters(paginationRequest);
+            var checklists = await dBProcedureRepository.PaginateModuleChecklists(parameters);
             
-            parameters.Add("@module", paginationRequest.Module);
-
-            // Module Record Id 
-            parameters.Add("@module_record_id", paginationRequest.Module_Record_Id);
-            parameters.Add("@module_checklist_id", paginationRequest.Module_Checklist_Id ?? 0);
-
-            parameters.Add("@fromCustomerPortal", paginationRequest.From_CustomerPortal == true ? 1 : 0);
-
-            paginationRequest.ActiveUserId = _authServices.GetUserId();
-            parameters.Add("@userId", paginationRequest.ActiveUserId);
-
-            // Checklist template based checklist filter
-            var checklistTemplateIds = string.Empty;
-            if (paginationRequest.ChecklistTemplateIds != null && paginationRequest.ChecklistTemplateIds.Any())
-            {
-                checklistTemplateIds = JsonConvert.SerializeObject(paginationRequest.ChecklistTemplateIds);
-            }
-            parameters.Add("@checklistTemplateIds", checklistTemplateIds);
-
-            // Checklist template based checklist filter
-            var controlTypeIds = string.Empty;
-            if (paginationRequest.ControlTypeIds != null && paginationRequest.ControlTypeIds.Any())
-            {
-                controlTypeIds = JsonConvert.SerializeObject(paginationRequest.ControlTypeIds);
-            }
-            parameters.Add("@controlTypeIds", controlTypeIds);
-
-            var inspectionIds = new List<int>();
-            var inspectionFilterApplied = false;
-            if (paginationRequest.Module == (int)ModuleIdConstants.EQUIPMENT && _inspectionServices.IsInspectionFilterApplied(paginationRequest.InspectionFilters))
-            {
-                inspectionFilterApplied = true;
-                var filterInspections = await _inspectionServices.FilterInspecitons(paginationRequest.InspectionFilters);
-                if (paginationRequest.ControlTypeIds != null && paginationRequest.ControlTypeIds.Any())
-                {
-                    filterInspections = filterInspections.Where(x => paginationRequest.ControlTypeIds.Contains(x.TypeId ?? 0)).ToList();
-                }
-
-                inspectionIds = filterInspections.Select(x => x.Id).Where(x => x > 0).ToList();
-            }
-
-            var inspectionIdsString = inspectionFilterApplied ? (inspectionIds != null && inspectionIds.Any() ? JsonConvert.SerializeObject(inspectionIds) : "[]") : string.Empty;
-            parameters.Add("@inspectionFilterApplied", inspectionFilterApplied ? 1 : 0);
-            parameters.Add("@inspectionIds", inspectionIdsString);
-
-            return parameters;
+            var filePath = await _checklistServices.ExportChecklistsAsXlsx(paginationRequest.ChecklistsSelected, checklists);
+            return Path.GetFileName(filePath);
         }
     }
 }

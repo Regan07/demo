@@ -1,0 +1,1 @@
+Update WebPage Set Name_EN = 'Order types', Name_NO = 'Ordretyper', Name_PO = 'Order types', Name_SW = 'Order types' where Path = '/wh_order_types'

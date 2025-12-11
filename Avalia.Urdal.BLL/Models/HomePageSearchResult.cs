@@ -6,6 +6,7 @@
         public int Id { get; set; }
         public int? Daily_Checklist_Id { get; set; }
     }
+
     public class EquipmentSearchResult
     {
         public bool CanCreateDailyChecklist { get; set; }

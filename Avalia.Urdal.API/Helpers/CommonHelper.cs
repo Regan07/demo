@@ -1,4 +1,5 @@
 ﻿using Avalia.Urdal.BLL.Models;
+using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.Models;
 using HtmlAgilityPack;
 using Microsoft.Extensions.Configuration;
@@ -23,7 +24,34 @@ namespace Avalia.Urdal.API.Helpers
 {
     public static class CommonHelper
     {
-        
+        public static int GetDMSType(Tenant tenantObj)
+        {
+            int type = Constants.DMS_TYPE_SHAREPOINT;
+            if (tenantObj.NotUsingSharePoint != null && (bool)tenantObj.NotUsingSharePoint)
+            {
+                type = Constants.DMS_TYPE_AZURE_SHARE;
+            }
+            return type;
+        }
+
+        public static string GetSystemLogoForHeaderContent(string systemLogo)
+        {
+            // FIXED: Outlook-compatible image without object-fit
+            string systemLogTagContent = $@"
+                <table width=""100%"" cellpadding=""0"" cellspacing=""0"" border=""0"" style=""margin:0; padding:0;"">
+                    <tr>
+                        <td align=""center"" valign=""top"" style=""text-align:center; padding:20px 0;"">
+                            <img src=""{systemLogo}""
+                                    alt=""Company Logo""
+                                    height=""100""
+                                    style=""display:block; height:100px; width:auto; border:0; outline:none; text-decoration:none; -ms-interpolation-mode:bicubic; margin:0 auto;"" />
+                        </td>
+                    </tr>
+                </table>";
+            //
+            return systemLogTagContent;
+        }
+
         public static GlobalPhoneNumberModel SplitPhoneNumber(string phoneNumber)
         {
             var match = Regex.Match(phoneNumber, @"^\+(\d{1,3})[-\s]?(.+)$");
@@ -202,8 +230,9 @@ namespace Avalia.Urdal.API.Helpers
             return (int)Math.Ceiling(days / 7);
         }
 
-        public static decimal GetQtyForRental(DateTime startDate, DateTime endDate, string rentalPeriodType)
+        public static decimal GetQtyForRental(DateTime startDate, DateTime endDate, string rentalPeriodType, List<(DateTime pauseStart, DateTime pauseEnd)> pausePeriods)
         {
+
             var avgDaysInPeriod = 5;
 
             if (rentalPeriodType == Constants.RENTAL_PRICE_PERIOD_MONTH)
@@ -217,6 +246,8 @@ namespace Avalia.Urdal.API.Helpers
 
             decimal result = 0;
 
+            startDate = startDate.Date;
+            endDate = endDate.Date;
 
             var dateStart = startDate;
 
@@ -230,10 +261,28 @@ namespace Avalia.Urdal.API.Helpers
 
                 if (periodEnd > endDate)
                 {
-                    // partial month
+                    // partial period
                     periodEnd = endDate;
 
                     var datesBetweenPeriod = GetAllBetweenDates(periodStart, periodEnd);
+
+                    // Remove paused dates from working days calculation
+                    if (pausePeriods != null && pausePeriods.Count > 0)
+                    {
+                        var pausedDatesInPeriod = new List<DateTime>();
+                        foreach (var pausePeriod in pausePeriods)
+                        {
+                            var effectivePauseStart = pausePeriod.pauseStart > periodStart ? pausePeriod.pauseStart : periodStart;
+                            var effectivePauseEnd = pausePeriod.pauseEnd < periodEnd ? pausePeriod.pauseEnd : periodEnd;
+                            
+                            if (effectivePauseStart <= effectivePauseEnd && pausePeriod.pauseStart <= periodEnd && pausePeriod.pauseEnd >= periodStart)
+                            {
+                                var pausedDates = GetAllBetweenDates(effectivePauseStart, effectivePauseEnd);
+                                pausedDatesInPeriod.AddRange(pausedDates);
+                            }
+                        }
+                        datesBetweenPeriod = datesBetweenPeriod.Except(pausedDatesInPeriod).ToList();
+                    }
 
                     var workingDaysBetweenPeriod = datesBetweenPeriod.Where(d => d.DayOfWeek != DayOfWeek.Saturday && d.DayOfWeek != DayOfWeek.Sunday).ToList();
 
@@ -241,11 +290,36 @@ namespace Avalia.Urdal.API.Helpers
 
                     result = result + (workingDaysCountBetweenPeriod / avgDaysInPeriod);
 
-                }
+                } 
                 else
                 {
-                    // full month
-                    result = result + 1;
+                    // full period - check if any pause periods overlap with this period
+                    decimal periodMultiplier = 1;
+                    
+                    if (pausePeriods != null && pausePeriods.Count > 0)
+                    {
+                        var datesBetweenPeriod = GetAllBetweenDates(periodStart, periodEnd);
+                        var pausedDatesInPeriod = new List<DateTime>();
+                        
+                        foreach (var pausePeriod in pausePeriods)
+                        {
+                            var effectivePauseStart = pausePeriod.pauseStart > periodStart ? pausePeriod.pauseStart : periodStart;
+                            var effectivePauseEnd = pausePeriod.pauseEnd < periodEnd ? pausePeriod.pauseEnd : periodEnd;
+                            
+                            if (effectivePauseStart <= effectivePauseEnd && pausePeriod.pauseStart <= periodEnd && pausePeriod.pauseEnd >= periodStart)
+                            {
+                                var pausedDates = GetAllBetweenDates(effectivePauseStart, effectivePauseEnd);
+                                pausedDatesInPeriod.AddRange(pausedDates);
+                            }
+                        }
+                        
+                        var activeDates = datesBetweenPeriod.Except(pausedDatesInPeriod).ToList();
+                        var activeWorkingDays = activeDates.Where(d => d.DayOfWeek != DayOfWeek.Saturday && d.DayOfWeek != DayOfWeek.Sunday).Count();
+                        
+                        periodMultiplier = (decimal)activeWorkingDays / avgDaysInPeriod;
+                    }
+                    
+                    result = result + periodMultiplier;
                 }
 
                 dateStart = nextPeriodDateStart;
@@ -256,7 +330,6 @@ namespace Avalia.Urdal.API.Helpers
 
             return result;
         }
-
 
         public static T Clone<T>(this T source)
         {
@@ -528,6 +601,21 @@ namespace Avalia.Urdal.API.Helpers
             byte[] imageArray = await System.IO.File.ReadAllBytesAsync(filePath);
             string base64Representation = Convert.ToBase64String(imageArray);
             return base64Representation;
+        }
+
+        public static string GetFileSha1(string filePath)
+        {
+            using (FileStream stream = File.OpenRead(filePath))
+            using (SHA1 sha1 = SHA1.Create())
+            {
+                byte[] hashBytes = sha1.ComputeHash(stream);
+                StringBuilder sb = new StringBuilder();
+                foreach (byte b in hashBytes)
+                {
+                    sb.Append(b.ToString("x2")); // convert to hex
+                }
+                return sb.ToString();
+            }
         }
         public static async Task<string> ConvertFileToBase64FromUrl(string url)
         {
@@ -1255,7 +1343,7 @@ namespace Avalia.Urdal.API.Helpers
             return result;
         }
 
-        public static ExpandoObject GetTranslationExpandoResult(string locale, IEnumerable<Translation> allTranslations, List<InvoiceReportTranslatons> translations) // InvoiceReportTranslatons - Class initially added with this name
+        public static ExpandoObject GetTranslationExpandoResult(string locale, IEnumerable<DAL.Models.Translation> allTranslations, List<InvoiceReportTranslatons> translations) // InvoiceReportTranslatons - Class initially added with this name
         {
             dynamic expando = new ExpandoObject();
             if (string.IsNullOrEmpty(locale)) return expando;
@@ -1481,6 +1569,60 @@ namespace Avalia.Urdal.API.Helpers
                 return val.Substring(0, length);
             }
             return val;
+        }
+
+        public static List<string> ExtractAllTextsWithTwoBraces(string text)
+        {
+            List<string> result = new List<string>();
+            var pattern = @"\{{(.+?)\}}";
+            foreach (Match match in Regex.Matches(text, pattern))//"{{[^}]+}}"
+            {
+                result.Add(match.Value);
+            }
+            return result;
+        }
+
+        public static string GetDomainFromEmail(string email)
+        {
+            string domain = string.Empty;
+            string[] words = email.Split('@');
+            if (words != null && words.Count() >= 2)
+            {
+                domain = words[1];
+            }
+            return domain;
+        }
+        public static T CloneObject<T>(T source)
+        {
+            string stringVal = JsonConvert.SerializeObject(source);
+            return JsonConvert.DeserializeObject<T>(stringVal);
+        }
+        public static (string Name, string Email) ParseEmailAddress(string input)
+        {
+            // Regex for name and email format: "Name <email@example.com>"
+            string nameAndEmailPattern = @"^(?<Name>.+?)\s*<(?<Email>.+?)>$";
+
+            // Regex for plain email format: "email@example.com"
+            string emailOnlyPattern = @"^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$";
+
+            // Check if input matches "Name <email@example.com>" format
+            var nameAndEmailMatch = Regex.Match(input, nameAndEmailPattern);
+            if (nameAndEmailMatch.Success)
+            {
+                string name = nameAndEmailMatch.Groups["Name"].Value.Trim();
+                string email = nameAndEmailMatch.Groups["Email"].Value.Trim();
+                return (name, email);
+            }
+
+            // Check if input is a plain email address
+            var emailOnlyMatch = Regex.Match(input, emailOnlyPattern);
+            if (emailOnlyMatch.Success)
+            {
+                return (null, input.Trim()); // No name, just email
+            }
+
+            // If neither format is valid, throw an exception or handle the error
+            throw new ArgumentException("The input is not a valid email or name-and-email format.");
         }
 
     }

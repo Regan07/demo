@@ -1,15 +1,19 @@
-﻿CREATE OR ALTER PROCEDURE [dbo].[P_SearchForProductBySupplier]
+﻿CREATE OR ALTER   PROCEDURE [dbo].[P_SearchForProductBySupplier]
 	-- Add the parameters for the stored procedure here
 	@supplierId int,
 	@orderId INT = NULL,
     @offerId INT = NULL,
-	@term varchar(255),
-	@productId int
+	@term varchar(255) = '',
+	@productId int,
+	@includeShortName BIT = 0
 AS
 BEGIN
 	-- SET NOCOUNT ON added to prevent extra result sets from
 	-- interfering with SELECT statements.
 	SET NOCOUNT ON;
+
+	-- Normalize NULL term to empty string
+    SET @term = ISNULL(@term, '');
 
 	DECLARE @InvoiceCurrencyId INT;
     DECLARE @ExchangeRate DECIMAL(18, 4) = 1;
@@ -61,6 +65,7 @@ BEGIN
 		SELECT Product.Id,
 		Product.Number,
 		Product.Name,
+		Product.ShortName,
 		UnitId,
 		P_Unit.Name AS UnitName,
 		Product.IsActive,
@@ -91,6 +96,7 @@ BEGIN
 	Records.Id,
       Number,
       Records.Name,
+	  Records.ShortName,
 	  Equipment,
 	  UnitName,
 	  Records.UnitId,
@@ -117,6 +123,7 @@ BEGIN
 		Records.Number LIKE '%'+@term+'%'
 		OR CONCAT(Records.Number, ' ', Records.Name) LIKE '%'+@term+'%'
 		OR Records.Name LIKE '%'+@term+'%'
+		OR (@includeShortName = 1 AND Records.ShortName LIKE '%'+@term+'%')
 		OR ProductSupplier.ArticleNumber LIKE '%'+@term+'%'
 		OR ProductSupplier.ArticleName LIKE '%'+@term+'%'
 		OR ProductSupplier.AlternativeProductNumber_1 LIKE '%'+@term+'%'

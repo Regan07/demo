@@ -62,6 +62,7 @@ namespace Avalia.Urdal.BLL.Models
     public class ProductWithWorkFlow : Product
     {
         public string ProductWorkflow_States { get; set; }
+        public int? IsFavorite { get; set; }
     }
 
     public class ProductWithDefaultWarehouseAndLocationId : Product
@@ -100,13 +101,6 @@ namespace Avalia.Urdal.BLL.Models
         public List<int> Workflow_Ids { get; set; }
     }
 
-    public class ProductDefaultWarehouseLocationExport_FilterModel
-    {
-        public List<int> WarehouseIds { get; set; }
-        public bool? ActiveOnly { get; set; }
-        public bool? HavingNoWarehouseLocation_ProductsOnly { get; set; }
-    }
-
     public class ProductDefaultWarehouseLocationReportViewModel
     {
         public int ProductId { get; set; }
@@ -117,7 +111,7 @@ namespace Avalia.Urdal.BLL.Models
         public string UnitName { get; set; }
         public decimal? MinQty { get; set; }
         public decimal? OrderQty { get; set; }
-        public bool HavingDefaultWarehouseLocations { get; set; }
+        // public bool HavingDefaultWarehouseLocations { get; set; }
     }
 
     public class CurrencyWithRateSet : CurrencyList

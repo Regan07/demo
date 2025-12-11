@@ -1,21 +1,21 @@
 ﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
-using Avalia.Urdal.API.Services.HangfireJobs;
 using Avalia.Urdal.API.Services;
+using Avalia.Urdal.API.Services.HangfireJobs;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL;
-using Avalia.Urdal.DAL.DBBackgroundActions;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DAL.ViewModels;
 using Avalia.Urdal.DTO;
 using Dapper;
+using GoApi.Invoices;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
@@ -27,10 +27,6 @@ using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
-using Microsoft.Extensions.Configuration;
-using Microsoft.IdentityModel.Tokens;
-using Microsoft.Extensions.Azure;
-using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -204,7 +200,8 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     FileId = item.FilePath,
                     FileName = item.FileName,
-                    Position = item.Position ?? 0
+                    Position = item.Position ?? 0,
+                    Source = item.Storage_Types == 3 ? "image" : "document"
                 });
             }
             return moduleAttachments;
@@ -212,41 +209,36 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("save_module_attachments")]
-        public async Task<ActionResult<bool>> InvoiceAttachmentsFiles(ModuleAttachmentsRequest request)
+        public async Task<ActionResult<List<ModuleAttachmentFile>>> InvoiceAttachmentsFiles(ModuleAttachmentsRequest request)
         {
+            var attachments = new List<ModuleAttachmentFile>();
             try
             {
                 if (request.Attachments != null && request.Attachments.Any())
                 {
-                    await SaveInvoiceAttachments(request.Attachments, request.RecordId);
+                    await _moduleAttachmentFileRepository.DeleteMultiple(x => x.Record_Id == request.RecordId);
+                    int _position = 0;
+                    foreach (var item in request.Attachments)
+                    {
+                        var newObj = await _moduleAttachmentFileRepository.Add(new ModuleAttachmentFile
+                        {
+                            FileName = item.FileName,
+                            FilePath = item.FileId, // sharepoint - sharepoit id, azure - file path
+                            Module_Id = (int)ModuleIdConstants.INSPECTION,
+                            Record_Id = request.RecordId,
+                            Position = _position,
+                            Storage_Types = item.Source == "image" ? 3 : 0
+                        });
+                        attachments.Add(newObj);
+                        _position = _position + 1;
+                    }
                 }
-
-                return true;
             }
             catch
             {
 
-                return false;
             }
-        }
-
-        private async Task SaveInvoiceAttachments(List<ModuleAttachments> invoiceAttachments, int recordId)
-        {
-            await _moduleAttachmentFileRepository.DeleteMultiple(x => x.Record_Id == recordId);
-            int _position = 0;
-            foreach (var item in invoiceAttachments)
-            {
-                await _moduleAttachmentFileRepository.Add(new ModuleAttachmentFile
-                {
-                    FileName = item.FileName,
-                    FilePath = item.FileId, // sharepoint - sharepoit id, azure - file path
-                    Module_Id = (int)ModuleIdConstants.INSPECTION,
-                    Record_Id = recordId,
-                    Position = _position,
-                    Storage_Types = 0,//share point ,1 local,2 aws or etc
-                });
-                _position = _position + 1;
-            }
+            return attachments;
         }
 
         [HttpPost]
@@ -522,7 +514,10 @@ namespace Avalia.Urdal.API.Controllers
 
             if (newObj.IsCorrectedInspection == true && !string.IsNullOrEmpty(newObj.Status) && newObj.Status != Constants.INSPECTION_STATUS_NOT_CONTROLLED)
             {
-                newObj = await updateInspectionStatusAsFinanlized(newObj, newObj.Status);
+                var detailViewModel = await updateInspectionStatusAsFinanlized(newObj, newObj.Status);
+
+                // To get the latest obj
+                newObj = detailViewModel.Inspection;
             }
 
             // create checklist if selected
@@ -673,7 +668,10 @@ namespace Avalia.Urdal.API.Controllers
 
                 if (newObj.IsCorrectedInspection == true && !string.IsNullOrEmpty(newObj.Status) && newObj.Status != Constants.INSPECTION_STATUS_NOT_CONTROLLED)
                 {
-                    newObj = await updateInspectionStatusAsFinanlized(newObj, newObj.Status);
+                    var detailViewModel = await updateInspectionStatusAsFinanlized(newObj, newObj.Status);
+
+                    // To get the latest obj
+                    newObj = detailViewModel.Inspection;
                 }
 
                 await _inspectionServices.UpdateOrderEquipmentRelation(newObj);
@@ -703,13 +701,20 @@ namespace Avalia.Urdal.API.Controllers
             var existingObj = await _dbRepository.GetById(id);
             if (existingObj != null)
             {
+                // To get the latest obj
+                var inspectionId = existingObj.Id;
+
                 if (existingObj.IsCorrectedInspection == true)
                 {
-                    var newObj = await updateInspectionStatusAsFinanlized(existingObj, overwriteStatus);
+                    var detailViewModel = await updateInspectionStatusAsFinanlized(existingObj, overwriteStatus);
 
                     DynamicParameters parameters = new DynamicParameters();
-                    parameters.Add("@id", newObj.Id);
-                    return await dBProcedureRepository.GetInspectionDetailView(parameters);
+                    parameters.Add("@id", inspectionId);
+                    
+                    var inspectionDetailView = await dBProcedureRepository.GetInspectionDetailView(parameters);
+                    inspectionDetailView.InspectionHistoryId = detailViewModel.InspectionHistoryId;
+                    
+                    return inspectionDetailView;
                 }
 
 
@@ -825,10 +830,15 @@ namespace Avalia.Urdal.API.Controllers
                         }
                     }
 
-                    var newObj = await updateInspectionStatusAsFinanlized(existingObj, inspectionStatus);
+                    var detailViewModel = await updateInspectionStatusAsFinanlized(existingObj, inspectionStatus);
+
                     DynamicParameters parameters = new DynamicParameters();
-                    parameters.Add("@id", newObj.Id);
-                    return await dBProcedureRepository.GetInspectionDetailView(parameters);
+                    parameters.Add("@id", inspectionId);
+
+                    var inspectionDetailView = await dBProcedureRepository.GetInspectionDetailView(parameters);
+                    inspectionDetailView.InspectionHistoryId = detailViewModel.InspectionHistoryId;
+
+                    return inspectionDetailView;
 
                 }
                 else
@@ -842,10 +852,12 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
-        private async Task<Inspection> updateInspectionStatusAsFinanlized(Inspection existingObj, string inspectionStatus)
+        private async Task<InspectionStatusUpdateModel> updateInspectionStatusAsFinanlized(Inspection existingObj, string inspectionStatus)
         {
             var userId = _authServices.GetUserId();
 
+            string statusFrom = existingObj.Status;
+            
             existingObj.Status = inspectionStatus;
 
             if (existingObj.Status == Constants.INSPECTION_STATUS_APPROVED || existingObj.Status == Constants.INSPECTION_STATUS_REPAIRED_APPROVED)
@@ -865,7 +877,22 @@ namespace Avalia.Urdal.API.Controllers
 
             var newObj = await _dbRepository.Update(existingObj);
 
-            return newObj;
+
+            // Create inspection history
+            var inspectionHistoryStatusModel = new InspectionHistoryStatusModel
+            {
+                InspectionId = newObj.Id,
+                StatusFrom = statusFrom,
+                StatusTo = newObj.Status
+            };
+
+            int inspectionHistoryId = await _inspectionServices.CreateInspectionHistory(inspectionHistoryStatusModel, null);
+            //
+            var result = new InspectionStatusUpdateModel();
+            result.Inspection = newObj;
+            result.InspectionHistoryId = inspectionHistoryId;
+
+            return result;
         }
 
         [HttpPut("update_by_property/{id}")]
@@ -950,6 +977,8 @@ namespace Avalia.Urdal.API.Controllers
 
                     await _dbRepository.Delete(inspection);
 
+                    await _inspectionChecklistRepository.DeleteMultiple(x => x.Inspection_Id == inspection.Id);
+
                     await _inspectionServices.UpdateOrderEquipmentRelation(inspection, true);
 
                 }
@@ -994,6 +1023,22 @@ namespace Avalia.Urdal.API.Controllers
                 return true;
             }
             return false;
+        }
+
+        [HttpPost]
+        [Route("report")]
+        public async Task<IEnumerable<InspectionReportResult>> Report(InspectionReportFilter filter)
+        {
+            return await _inspectionServices.GetInspectionReport(filter);
+        }
+
+        [HttpPost]
+        [Route("export")]
+        public async Task<string> GetWithLastInspectionReportAsExcel(InspectionReportFilter filter)
+        {
+            var data = await _inspectionServices.GetInspectionReport(filter);
+            string filePath = await _inspectionServices.GetInspectionReportsAsXlsx(data);
+            return Path.GetFileName(filePath);
         }
 
         private async void UpdateEquipmentNextInspectionDate(Inspection inspectionObj, int EquipmentId)

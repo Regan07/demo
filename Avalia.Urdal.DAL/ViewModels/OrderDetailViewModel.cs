@@ -1,6 +1,7 @@
 ﻿using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.Extensions;
 using Newtonsoft.Json;
+using System;
 using System.Collections.Generic;
 
 namespace Avalia.Urdal.DAL.ViewModels
@@ -21,7 +22,7 @@ namespace Avalia.Urdal.DAL.ViewModels
         public int? InvoiceTo_Custom_Number { get; set; }
 
         public string CategoryName { get; set; }
-        
+
         public string TypeName { get; set; }
         public bool TypeIsRental { get; set; }
         public bool? Type_SetEndDateAsEmpty { get; set; }
@@ -30,11 +31,14 @@ namespace Avalia.Urdal.DAL.ViewModels
         public decimal? TypeDefaultHours { get; set; }
         public string TypeAvailableOrderTabs { get; set; }
         public string TypeAvailableOrderPanels { get; set; }
-        
+
         public string StatusName { get; set; }
         public string StatusColor { get; set; }
         public bool? Status_RestrictInvoiceCreation { get; set; }
         public bool? Status_IsClosed { get; set; }
+        public bool? Status_IsLocked { get; set; }
+        public bool? Status_IsInternal { get; set; }
+        public bool? Status_RestrictEditing { get; set; }
 
         public string StandardName { get; set; }
         public string ChecklistDefaultName { get; set; }
@@ -47,9 +51,14 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string CreatedByName { get; set; }
         public string CreatedByInitial { get; set; }
 
+        public new string EquipmentSerialNumber { get; set; } // override column from Order with more detailed context
         public string EquipmentNumber { get; set; }
         public int? EquipmentPnr { get; set; }
-        public string EquipmentSerialNumber { get; set; }
+        public int? EquipmentId { get; set; }
+        public string EquipmentMachine { get; set; }
+        public string EquipmentFabricateName { get; set; }
+        public string EquipmentModelName { get; set; }
+        public string EquipmentSerialNumbersList { get; set; }
 
         public string CompletedByName { get; set; }
         public string CompletedByInitial { get; set; }
@@ -73,6 +82,19 @@ namespace Avalia.Urdal.DAL.ViewModels
 
         public bool? OrderDetailReportExists { get; set; }
         public string InvoiceTo_OrganizationNumber { get; set; }
+        public int? RestCreatedFrom_Id { get; set; }
+        public string RestCreatedFrom_Number { get; set; }
 
+        // 
+        public string Outlook_SyncErrorLog {  get; set; }
+    }
+
+    public class RestOrderModel
+    {
+        public int Id { get; set; }
+        public int Number { get; set; }
+        public DateTime? Created_On { get; set; }
+        public int? Created_By { get; set; }
+        public string Created_By_Name { get; set; }
     }
 }

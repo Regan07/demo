@@ -134,8 +134,10 @@ namespace Avalia.Urdal.BLL.Models
     {
         public List<int> SupplierIds { get; set; }
         public List<int> ProductGroupIds { get; set; }
+        public List<int> WarehouseIds { get; set; }
         public DateTime FromDate { get; set; }
         public DateTime ToDate { get; set; }
+        public int? InvoicedFilter { get; set; }
     }
 
     public class InventoryRecord
@@ -226,6 +228,13 @@ namespace Avalia.Urdal.BLL.Models
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal CostPerUnit { get; set; }
+
+        // 
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public decimal? Total_Cost { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public decimal? Total_Sale_Price { get; set; }
     }
 
     public class WarehouseReservedStockForSaleOrder

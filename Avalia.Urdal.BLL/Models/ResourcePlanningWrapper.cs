@@ -116,6 +116,8 @@ namespace Avalia.Urdal.BLL.Models
         public int EquipmentCategoryId { get; set; }
         public int EquipmentTypeId { get; set; }
         public bool AvailableOnly { get; set; }
+        public DateTime? AvailableOnDate { get; set; }
+        public List<EquipmentDetailFilter> DetailFilters { get; set; }
     }
 
 

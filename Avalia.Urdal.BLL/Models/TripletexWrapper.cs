@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using Newtonsoft.Json;
 using Avalia.Urdal.Extensions;
+using Avalia.Urdal.DTO.Projections;
 
 namespace Avalia.Urdal.BLL.Models
 {
@@ -40,6 +41,13 @@ namespace Avalia.Urdal.BLL.Models
         public string name { get; set; }
         public string departmentNumber { get; set; }
         public bool isInactive { get; set; }
+    }
+
+    public class TripletexCustomerWithDigitoolAddressRef
+    {
+        public TripletexCustomer TripletexCustomer { get; set; }
+        public int? PhysicalAddressDigitoolId { get; set; }
+        public int? PostalAddressDigitoolId { get; set; }
     }
 
     public class TripletexCustomer : TripletexEntity
@@ -167,6 +175,28 @@ namespace Avalia.Urdal.BLL.Models
         public bool isInactive { get; set; }
     }
 
+    public class TripletexSupplier : TripletexEntity
+    {
+        public string name { get; set; }
+        public string organizationNumber { get; set; }
+        public int supplierNumber { get; set; }
+        public int customerNumber { get; set; }
+        public bool isSupplier { get; set; }
+        public bool isCustomer { get; set; }
+        public bool isInactive { get; set; }
+        public string email { get; set; }
+        public string invoiceEmail { get; set; }
+        public string phoneNumber { get; set; }
+        public string phoneNumberMobile { get; set; }
+        public string description { get; set; }
+
+        public bool isPrivateIndividual { get; set; }
+
+        public TripletexCustomerAddress postalAddress { get; set; }
+        public TripletexCustomerAddress physicalAddress { get; set; }
+        public TripletexCustomerAddress deliveryAddress { get; set; }
+    }
+
 
     //public class TripletexSupplierProduct : TripletexEntity
     //{
@@ -174,7 +204,7 @@ namespace Avalia.Urdal.BLL.Models
     //    public string number { get; set; }
     //    public string description { get; set; }
     //    public string ean { get; set; }
-        
+
     //    [JsonConverter(typeof(NumericConverter<decimal>))]
     //    public decimal costExcludingVatCurrency { get; set; }
 
@@ -201,15 +231,15 @@ namespace Avalia.Urdal.BLL.Models
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal costExcludingVatCurrency { get; set; }
 
-       // [JsonConverter(typeof(NumericConverter<decimal>))]
-       // public decimal priceExcludingVatCurrency { get; set; }
+        // [JsonConverter(typeof(NumericConverter<decimal>))]
+        // public decimal priceExcludingVatCurrency { get; set; }
         public bool isStockItem { get; set; }
 
         public TripletexEntity productUnit { get; set; }
         public TripletexEntity supplier { get; set; }
         public TripletexEntity currency { get; set; }
         // public TripletexEntity resaleProduct { get; set; }
-       // public TripletexVatType vatType { get; set; }
+        // public TripletexVatType vatType { get; set; }
         public bool isMainSupplierProduct { get; set; }
         public bool isInactive { get; set; }
     }
@@ -440,10 +470,16 @@ namespace Avalia.Urdal.BLL.Models
     public class TripletexSupplierInvoiceViewModel : TripletexSupplierInvoice
     {
         public string ProjectName { get; set; }
-        public List<Order> Orders { get; set; }
+        public List<DTO_OrderSimplifiedModelWithName> Orders { get; set; }
         public int OrderNumber { get; set; }
         public string OrderName { get; set; }
     }
+
+    public class DTO_TripletexSupplierInvoiceOrderLinesViewModel : DTO_TripletexSupplierInvoiceOrderLines
+    {
+        public List<DTO_OrderSimplifiedModelWithName> Orders { get; set; }
+    }
+
     public class OrdersSupplierInvoicesCount
     {
         public int Id { get; set; } // OrderId

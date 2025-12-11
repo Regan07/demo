@@ -12,8 +12,11 @@ using Avalia.Urdal.DAL.ViewModels;
 using Avalia.Urdal.DTO.Projections;
 using Dapper;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Graph.SecurityNamespace;
+using Microsoft.IdentityModel.Tokens;
 using Newtonsoft.Json;
 using OfficeOpenXml;
+using Spire.Xls;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -145,6 +148,14 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             }
             parameters.Add("@latestbookingstatus", latestBookingStatusIds);
 
+            // Add cities filter using the same approach
+            string citiesFilterIds = string.Empty;
+            if (paginationRequest.CitiesFilter != null && paginationRequest.CitiesFilter.Any())
+            {
+                citiesFilterIds = JsonConvert.SerializeObject(paginationRequest.CitiesFilter);
+            }
+            parameters.Add("@citiesfilter", citiesFilterIds);
+
             return parameters;
         }
 
@@ -260,6 +271,330 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             }
         }
 
+
+        public async Task<List<CustomerPaginationModel>> ExtractDataFromXlsx(string dbName, string filePath)
+        {
+            var tenant = await getTenantByDbName(dbName);
+            if (tenant == null)
+            {
+                return null;
+            }
+            
+            IDBRepository<User> _usersRepository = new DBRepository<User>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            IDBRepository<Customer> _customerRepository = new DBRepository<Customer>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+
+            DBRepository<Shipment> shipmentRepository = new DBRepository<Shipment>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            IDBRepository<CustomerPriority> customerPriorityRepository = new DBRepository<CustomerPriority>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            IDBRepository<CustomerSaleType> customerSaleTypeRepository = new DBRepository<CustomerSaleType>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            IDBRepository<CustomerIndustry> customerIndustryRepository = new DBRepository<CustomerIndustry>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            IDBRepository<CurrencyList> currencyListRepository = new DBRepository<CurrencyList>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+
+            IDBRepository<ListConfiguration> _listConfigurationRepository = new DBRepository<ListConfiguration>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+
+            var allCustomers = await _customerRepository.GetAll();
+            var allUsers = await _usersRepository.GetAll();
+
+            var allShipments = (await shipmentRepository.GetAll()).ToList();
+            var allCustomerSaleTypes = (await customerSaleTypeRepository.GetAll()).ToList();
+            var allPriorities = (await customerPriorityRepository.GetAll()).ToList();
+            var allCustomerIndustries = (await customerIndustryRepository.GetAll()).ToList();
+            var allCurrencies = (await currencyListRepository.GetAll()).ToList();
+
+            List<CustomerPaginationModel> models = new List<CustomerPaginationModel>();
+            FileInfo file = new FileInfo(filePath);
+
+            var listConfigObj = await _listConfigurationRepository.GetSingle(x => x.Module == "crm_list_custom");
+            if (listConfigObj == null)
+            {
+                listConfigObj = await _listConfigurationRepository.GetSingle(x => x.Module == "crm_list");
+            }
+            var listColumns = listConfigObj != null ? JsonConvert.DeserializeObject<List<string>>(listConfigObj.VisibleColumns) : null;
+
+            using (ExcelPackage package = new ExcelPackage(file))
+            {
+                var workSheet = package.Workbook.Worksheets[0];
+                var cells = workSheet.Cells;
+                bool read = true;
+                int row = 1;//start from the 2nd row
+
+
+                while (read)
+                {
+                    row++;
+                    string name = cells[$"B{row}"].Text;
+                    if (!string.IsNullOrEmpty(name))
+                    {
+                        CustomerPaginationModel model = new CustomerPaginationModel();
+                        int columnIndex = 0;
+
+                        model.Id = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                        columnIndex++;
+
+                        model.Name = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        columnIndex++;
+
+                        model.OrganizationNumber = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        columnIndex++;
+
+                        model.Custom_Number = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                        columnIndex++;
+
+                        model.Agreement_Number = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        columnIndex++;
+
+                        model.Industry = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        columnIndex++;
+
+                        var responsibleName = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        if (!string.IsNullOrEmpty(responsibleName))
+                        {
+                            var responsibleObj = allUsers.FirstOrDefault(x => !string.IsNullOrEmpty(x.Name) && x.Name == responsibleName);
+                            model.ResponsibleId = responsibleObj?.Id ?? 0;
+                        }
+                        columnIndex++;
+
+                        var secondaryResponsibleName = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        if (!string.IsNullOrEmpty(secondaryResponsibleName))
+                        {
+                            var secondaryResponsibleObj = allUsers.FirstOrDefault(x => !string.IsNullOrEmpty(x.Name) && x.Name == secondaryResponsibleName);
+                            model.SecondaryResponsibleId = secondaryResponsibleObj?.Id ?? 0;
+                        }
+                        columnIndex++;
+
+                        var priortyName = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        if (!string.IsNullOrEmpty(priortyName))
+                        {
+                            var priorityObj = allPriorities.FirstOrDefault(x => !string.IsNullOrEmpty(x.Name) && x.Name.ToLower() == priortyName.ToLower());
+                            if (priorityObj == null)
+                            {
+                                priorityObj = new CustomerPriority()
+                                {
+                                    Name = priortyName,
+                                    IsActive = true,
+                                };
+                                priorityObj = await customerPriorityRepository.Add(priorityObj);
+                                allPriorities.Add(priorityObj);
+                            }
+                            model.Priority = priorityObj.Id;
+                        }
+                        columnIndex++;
+
+                        var phoneWithDialCode = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        columnIndex++;
+
+                        var phoneNumberModel = CommonHelper.SplitPhoneNumber(phoneWithDialCode);
+
+                        if (phoneNumberModel != null)
+                        {
+                            model.Phone_Dialcode = phoneNumberModel.DialCode;
+                            model.Phone = phoneNumberModel.PhoneNumber;
+
+                        }
+                        else
+                        {
+                            model.Phone = phoneWithDialCode;
+                        }
+
+                        model.Email = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        columnIndex++;
+
+                        model.Website = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        columnIndex++;
+
+                        // Customer
+                        var companyName = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        columnIndex++;
+                        if (!string.IsNullOrEmpty(companyName))
+                        {
+                            var companyObj = allCustomers.FirstOrDefault(x => x.Name == companyName);
+                            model.Company_Id = companyObj != null ? companyObj.Id : 0;
+                        }
+
+                        model.Invoice_Email = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        columnIndex++;
+
+                        model.PaymentMethod = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                        columnIndex++;
+
+                        model.PaymentTerm = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                        columnIndex++;
+
+                        model.Description = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        columnIndex++;
+
+                        model.Hours_Discount_Rate = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                        columnIndex++;
+
+                        model.IsSupplier = CommonHelper.ParseStringToBoolean(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                        columnIndex++;
+
+                        model.IsCustomer = CommonHelper.ParseStringToBoolean(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                        columnIndex++;
+
+                        model.IsPrivateCustomer = CommonHelper.ParseStringToBoolean(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                        columnIndex++;
+
+                        model.IsActive = CommonHelper.ParseStringToBoolean(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                        columnIndex++;
+
+                        model.Address = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        columnIndex++;
+
+                        model.PostCode = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        columnIndex++;
+
+                        model.City = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        columnIndex++;
+
+                        model.Country = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        columnIndex++;
+
+                        model.CustomerClub = CommonHelper.ParseStringToBoolean(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                        columnIndex++;
+
+                        model.IsFavourite = CommonHelper.ParseStringToBoolean(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                        columnIndex++;
+
+                        model.IsBlacklisted = CommonHelper.ParseStringToBoolean(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                        columnIndex++;
+
+                        var currencyName = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        if (!string.IsNullOrEmpty(currencyName))
+                        {
+                            var currencyObj = allCurrencies.FirstOrDefault(x => !string.IsNullOrEmpty(x.Name) && x.Name == currencyName);
+                            if (currencyObj != null)
+                            {
+                                model.CurrencyId = currencyObj.Id;
+                            }
+                        }
+                        columnIndex++;
+
+                        model.Language = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        columnIndex++;
+
+                        model.RentalInvoicePeriod = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        columnIndex++;
+
+                        var saleTypeName = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        if (!string.IsNullOrEmpty(saleTypeName))
+                        {
+                            var saleTypeObj = allCustomerSaleTypes.FirstOrDefault(x => !string.IsNullOrEmpty(x.Name) && x.Name.ToLower() == saleTypeName.ToLower());
+                            if (saleTypeObj == null)
+                            {
+                                saleTypeObj = new CustomerSaleType()
+                                {
+                                    Name = saleTypeName,
+                                    IsActive = true,
+                                };
+                                saleTypeObj = await customerSaleTypeRepository.Add(saleTypeObj);
+                                allCustomerSaleTypes.Add(saleTypeObj);
+                            } 
+                            model.SaleTypeId = saleTypeObj.Id;
+                        }
+                        columnIndex++;
+
+                        model.NoOfEmployees = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                        columnIndex++;
+
+                        model.Location = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        columnIndex++;
+
+                        var stateKey = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        var customerState = 0;
+                        if (!string.IsNullOrEmpty(stateKey))
+                        {
+                            switch (stateKey)
+                            {
+                                case Constants.CUSTOMER_STATE_BUYING_CUSTOMER_TEXT_ID:
+                                    {
+                                        customerState = Constants.CUSTOMER_STATE_BUYING_CUSTOMER;
+                                        break;
+                                    }
+                                case Constants.CUSTOMER_STATE_POTENTIAL_CUSTOMER_TEXT_ID:
+                                    {
+                                        customerState = Constants.CUSTOMER_STATE_POTENTIAL_CUSTOMER;
+                                        break;
+                                    }
+                                case Constants.CUSTOMER_STATE_SUPPLIER_TEXT_ID:
+                                    {
+                                        customerState = Constants.CUSTOMER_STATE_SUPPLIER;
+                                        break;
+                                    }
+                            }
+                        }
+                        model.State = customerState;
+                        columnIndex++;
+
+                        var customerIndustryName = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        if (!string.IsNullOrEmpty(customerIndustryName))
+                        {
+                            var customerIndustryObj = allCustomerIndustries.FirstOrDefault(x => !string.IsNullOrEmpty(x.Name) && x.Name == customerIndustryName);
+                            if (customerIndustryObj == null)
+                            {
+                                customerIndustryObj = new CustomerIndustry()
+                                {
+                                    Name = saleTypeName,
+                                    IsActive = true,
+                                };
+                                customerIndustryObj = await customerIndustryRepository.Add(customerIndustryObj);
+                                allCustomerIndustries.Add(customerIndustryObj);
+                            }
+                            model.Customer_Industry = customerIndustryObj.Id;
+                        }
+                        columnIndex++;
+
+                        var shipmentName = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        if (!string.IsNullOrEmpty(shipmentName))
+                        {
+                            var shipmentObj = allShipments.FirstOrDefault(x => !string.IsNullOrEmpty(x.Name) && x.Name == shipmentName);
+                            if (shipmentObj == null)
+                            {
+                                shipmentObj = new Shipment()
+                                {
+                                    Name = saleTypeName,
+                                    IsActive = true,
+                                };
+                                shipmentObj = await shipmentRepository.Add(shipmentObj);
+                                allShipments.Add(shipmentObj);
+                            }
+                            model.ShipmentId = shipmentObj.Id;
+                        }
+                        columnIndex++;
+
+                        model.PaymentMethod1 = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                        columnIndex++;
+
+                        model.Leadtime = CommonHelper.ParseStringToLong(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                        columnIndex++;
+
+                        if (listColumns != null && listColumns.Contains("lastinvoicedate")) columnIndex++; // Last Invoice Date
+
+                        if (listColumns != null && listColumns.Contains("lastservicedate"))
+                        {
+                            model.LastServiceDate = CommonHelper.ParseStringToDate(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                            columnIndex++;
+                        }
+
+                        if (listColumns != null && listColumns.Contains("nextservicedate"))
+                        {
+                            model.NextServiceDate = CommonHelper.ParseStringToDate(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                            columnIndex++;
+                        }
+
+                        if (listColumns != null && listColumns.Contains("latestbookingstatus")) columnIndex++; // Booking Status
+
+                        models.Add(model);
+                    }
+                    else
+                    {
+                        read = false;
+                    }
+                }
+            }
+            return models;
+        }
+
+
         private async Task<IEnumerable<CustomerPaginationModel>> getCustomersForExport(Tenant tenant, CustomerPaginationRequest paginationRequest, int userId)
         {
             IDBProcedureRepository _dBProcedureRepository = new DBProcedureRepository(_configuration, _connectionStringProvider, tenant);
@@ -269,7 +604,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             paginationRequest.page = 1;
             //
             var parameters = ConstructPaginationParams(paginationRequest, userId);
-            var list = await _dBProcedureRepository.PaginateCustomers(parameters, true);
+            var list = await _dBProcedureRepository.PaginateCustomers(parameters);
 
             return list;
         }
@@ -298,7 +633,10 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 var userObj = await _usersRepository.GetById(userId);
                 if (userObj != null && !string.IsNullOrEmpty(userObj.Email))
                 {
-                    Hangfire.BackgroundJob.Enqueue(() => ConstructExportFileAndSendInMail(tenant, paginationRequest, userObj.Email, userId, lang));
+                    new Hangfire.BackgroundJobClient().Create(
+                        Hangfire.Common.Job.FromExpression(() => ConstructExportFileAndSendInMail(tenant, paginationRequest, userObj.Email, userId, lang)),
+                        new Hangfire.States.EnqueuedState("critical")
+                    );
                 }
                 else
                 {
@@ -424,14 +762,23 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             string tempDir = CommonHelper.GetTempFolderPath();
 
             IDBRepository<Customer> _customerRepository = new DBRepository<Customer>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            IDBRepository<CurrencyList> _currencyListRepository = new DBRepository<CurrencyList>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             IDBRepository<ListConfiguration> _listConfigurationRepository = new DBRepository<ListConfiguration>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+
+            IDBRepository<Shipment> shipmentRepository = new DBRepository<Shipment>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            IDBRepository<CustomerPriority> customerPriorityRepository = new DBRepository<CustomerPriority>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            IDBRepository<CustomerSaleType> customerSaleTypeRepository = new DBRepository<CustomerSaleType>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            IDBRepository<CustomerIndustry> customerIndustryRepository = new DBRepository<CustomerIndustry>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
             IDBRepository<DAL.Models.Translation> _translationRepository = new DBRepository<DAL.Models.Translation>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
-            var allCompanyIds = customers.Select(x => x.Company_Id ?? 0);
-            var allCompanies = await _customerRepository.GetMultiple(x => allCompanyIds.Contains(x.Id));
-
+            var allCompanies = await _customerRepository.GetAll();
             var translations = await _translationRepository.GetAll();
+            var allCurrencies = await _currencyListRepository.GetAll();
+
+            var allCustomerIndutries = await customerIndustryRepository.GetAll();
+            var allShipments = await shipmentRepository.GetAll();
+            var allCustomerSaleTypes = await customerSaleTypeRepository.GetAll();
 
             var listConfigObj = await _listConfigurationRepository.GetSingle(x => x.Module == "crm_list_custom");
             if (listConfigObj == null)
@@ -475,6 +822,10 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 columnIndex++;
 
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.primaryResponsible", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.secondaryResponsible", lang, translations);
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
 
@@ -554,6 +905,60 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
 
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.customer.isFavourite", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.customer.blacklisted", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+
+                
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.product.currency", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.login.language", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.rentalInvoicePeriod", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.customer.defaultSaleType", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.lead.noOfEmp", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.deviations.location", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.customer.state", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.customer.industry", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.customer.shipment", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.customer.paymentmethod1", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.product.leadTime", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+
                 if (listColumns != null && listColumns.Contains("lastinvoicedate"))
                 {
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.customer.lastinvoicedate", lang, translations);
@@ -584,52 +989,59 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
                 foreach (var item in customers)
                 {
-                    var phoneDialCode = !string.IsNullOrEmpty(item.Phone_Dialcode) ? item.Phone_Dialcode : Constants.DEFAULT_PHONE_DIAL_CODE;
-                    var phoneWithDialCode = string.Empty;
-                    if (!string.IsNullOrEmpty(item.Phone))
-                    {
-                        phoneWithDialCode = phoneDialCode + " " + item.Phone;
-                    }
+                    var customerObj = allCompanies.FirstOrDefault(x => x.Id == item.Id);
+                    if (customerObj == null) customerObj = new Customer();
 
                     row++;
                     columnIndex = 0;
                     
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Id;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = customerObj.Id;
                     columnIndex++;
                     
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Name;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = customerObj.Name;
                     columnIndex++;
                     
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.OrganizationNumber ?? String.Empty;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = customerObj.OrganizationNumber ?? string.Empty;
                     columnIndex++;
                     
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Custom_Number;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = customerObj.Custom_Number;
                     columnIndex++;
                     
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Agreement_Number ?? String.Empty;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = customerObj.Agreement_Number ?? string.Empty;
                     columnIndex++;
 
 
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Industry ?? String.Empty;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = customerObj.Industry ?? string.Empty;
                     columnIndex++;
 
 
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.ResponsibleName ?? String.Empty;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.ResponsibleName ?? string.Empty;
                     columnIndex++;
 
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.PriorityName ?? String.Empty;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.SecondaryResponsibleName ?? string.Empty;
                     columnIndex++;
+
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.PriorityName ?? string.Empty;
+                    columnIndex++;
+
+
+                    var phoneDialCode = !string.IsNullOrEmpty(customerObj.Phone_Dialcode) ? customerObj.Phone_Dialcode : Constants.DEFAULT_PHONE_DIAL_CODE;
+                    var phoneWithDialCode = string.Empty;
+                    if (!string.IsNullOrEmpty(customerObj.Phone))
+                    {
+                        phoneWithDialCode = phoneDialCode + " " + customerObj.Phone;
+                    }
 
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = phoneWithDialCode; // item.Phone;
                     columnIndex++;
                     
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Email ?? String.Empty;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = customerObj.Email ?? string.Empty;
                     columnIndex++;
 
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Website ?? String.Empty;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = customerObj.Website ?? string.Empty;
                     columnIndex++;
                     
-                    var companyObj = allCompanies.FirstOrDefault(x => x.Id == item.Company_Id);
+                    var companyObj = allCompanies.FirstOrDefault(x => x.Id == customerObj.Company_Id);
                     string companyName = string.Empty;
                     if (companyObj != null)
                     {
@@ -638,47 +1050,169 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = companyName; // need to set the invoice to
                     columnIndex++;
 
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Invoice_Email ?? String.Empty;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = customerObj.Invoice_Email ?? string.Empty;
                     columnIndex++;
 
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.PaymentMethod;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = customerObj.PaymentMethod;
                     columnIndex++;
 
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.PaymentTerm;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = customerObj.PaymentTerm;
                     columnIndex++;
 
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Description ?? String.Empty;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = customerObj.Description ?? string.Empty;
                     columnIndex++;
 
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Hours_Discount_Rate;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = customerObj.Hours_Discount_Rate;
                     columnIndex++;
 
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.IsSupplier;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = customerObj.IsSupplier ?? false;
                     columnIndex++;
 
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.IsCustomer;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = customerObj.IsCustomer ?? false;
                     columnIndex++;
 
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.IsPrivateCustomer;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = customerObj.IsPrivateCustomer ?? false;
                     columnIndex++;
 
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.IsActive;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = customerObj.IsActive ?? false;
                     columnIndex++;
 
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Address ?? String.Empty;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = customerObj.Address ?? string.Empty;
                     columnIndex++;
 
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.PostCode ?? String.Empty;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = customerObj.PostCode ?? string.Empty;
                     columnIndex++;
 
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.City ?? String.Empty;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = customerObj.City ?? string.Empty;
                     columnIndex++;
 
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Country ?? String.Empty;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = customerObj.Country ?? string.Empty;
                     columnIndex++;
 
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.CustomerClub;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = customerObj.CustomerClub ?? false;
                     columnIndex++;
+
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = customerObj.IsFavourite ?? false;
+                    columnIndex++;
+
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = customerObj.IsBlacklisted ?? false;
+                    columnIndex++;
+
+                    
+
+                    {
+                        var currencyName = string.Empty;
+                        if (customerObj.CurrencyId != null && customerObj.CurrencyId > 0)
+                        {
+                            var currencyObj = allCurrencies.FirstOrDefault(x => x.Id == customerObj.CurrencyId);
+                            if (currencyObj != null)
+                            {
+                                currencyName = currencyObj.Name;
+                            }
+                        }
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = currencyName;
+                        columnIndex++;
+                    }
+
+                    {
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = customerObj.Language;
+                        columnIndex++;
+                    }
+
+                    {
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = customerObj.RentalInvoicePeriod;
+                        columnIndex++;
+                    }
+
+                    {
+                        var saleTypeName = string.Empty;
+                        if (customerObj.SaleTypeId != null && customerObj.SaleTypeId> 0)
+                        {
+                            var saleTypeObj = allCustomerSaleTypes.FirstOrDefault(x => x.Id == customerObj.SaleTypeId);
+                            if (saleTypeObj != null)
+                            {
+                                saleTypeName = saleTypeObj.Name;
+                            }
+                        }
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = saleTypeName;
+                        columnIndex++;
+                    }
+
+                    {
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = customerObj.NoOfEmployees;
+                        columnIndex++;
+                    }
+
+                    {
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = customerObj.Location ?? string.Empty;
+                        columnIndex++;
+                    }
+
+                    {
+                        var customerState = string.Empty;
+                        if (customerObj.State != null && customerObj.State > 0)
+                        {
+                            switch (customerObj.State)
+                            {
+                                case Constants.CUSTOMER_STATE_BUYING_CUSTOMER:
+                                    {
+                                        customerState = Constants.CUSTOMER_STATE_BUYING_CUSTOMER_TEXT_ID;
+                                        break;
+                                    }
+                                case Constants.CUSTOMER_STATE_POTENTIAL_CUSTOMER:
+                                    {
+                                        customerState = Constants.CUSTOMER_STATE_POTENTIAL_CUSTOMER_TEXT_ID;
+                                        break;
+                                    }
+                                case Constants.CUSTOMER_STATE_SUPPLIER:
+                                    {
+                                        customerState = Constants.CUSTOMER_STATE_SUPPLIER_TEXT_ID;
+                                        break;
+                                    }
+                            }
+                        }
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = customerState;
+                        columnIndex++;
+                    }
+
+                    {
+                        var customerIndustryName = string.Empty;
+                        if (customerObj.Customer_Industry != null && customerObj.Customer_Industry > 0)
+                        {
+                            var customerIndustryObj = allCustomerIndutries.FirstOrDefault(x => x.Id == customerObj.Customer_Industry);
+                            if (customerIndustryObj != null)
+                            {
+                                customerIndustryName = customerIndustryObj.Name;
+                            }
+                        }
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = customerIndustryName;
+                        columnIndex++;
+                    }
+
+                    {
+                        var shipmentName = string.Empty;
+                        if (customerObj.ShipmentId != null && customerObj.ShipmentId > 0)
+                        {
+                            var shipmentObj = allShipments.FirstOrDefault(x => x.Id == customerObj.ShipmentId);
+                            if (shipmentObj != null)
+                            {
+                                shipmentName = shipmentObj.Name;
+                            }
+                        }
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = shipmentName;
+                        columnIndex++;
+                    }
+
+                    {
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = customerObj.PaymentMethod1;
+                        columnIndex++;
+                    }
+
+                    {
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = customerObj.Leadtime;
+                        columnIndex++;
+                    }
+
 
                     if (listColumns.Contains("lastinvoicedate"))
                     {

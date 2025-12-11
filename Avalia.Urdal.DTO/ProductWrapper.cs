@@ -175,6 +175,7 @@ namespace Avalia.Urdal.DTO
         public int? CostAccountId { get; set; }
         public string CostAccountNumber { get; set; }
         public string CostAccountName { get; set; }
+        public int? IsFavorite { get; set; }
     }
 
     public class ProductEarningAndDiscount

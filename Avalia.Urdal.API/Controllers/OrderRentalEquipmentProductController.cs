@@ -212,6 +212,13 @@ namespace Avalia.Urdal.API.Controllers
           [FromServices] IDBRepository<WarehouseLocation> warehouseLocationRepository,
           [FromServices] IDBRepository<RentalPauseAndResume> rentalResumeAndPauseRepository,
           [FromServices] IDBRepository<Holiday> holidaysRepository,
+          [FromServices] IDBRepository<Currency> _currencyRepository,
+          [FromServices] IDBRepository<CurrencyList> _currencyListRepository,
+          [FromServices] IOrderProductServices _orderProductServices,
+          [FromServices] ICurrencyServices _currencyServices,
+          [FromServices] IDBRepository<Order> orderRepository,
+            [FromServices] IDBRepository<RentalSetting> _rentalSettingsRepository,
+            [FromServices] IDBRepository<ProductUnit> _productUnitRepository,
           OrderRentalEquipmentProductWithInsurance obj)
         {
             var newObj = await createOrderRentalEquipmentProduct(obj);
@@ -225,7 +232,18 @@ namespace Avalia.Urdal.API.Controllers
                 newRentalProducts.Add(insuranceRowObj);
             }
 
+            bool AddQtyToDescription = false;
+            var rentalSettings = await _rentalSettingsRepository.GetSingle(x => x.Id > 0);
+            if (rentalSettings != null)
+            {
+                AddQtyToDescription = rentalSettings.AddQtyToDescription ?? false;
+            }
+
             await _orderRentalEquipmentServices.ReCalculateOrderRentalEquipmentPrice(newObj.RentalId);
+
+            var allCurrencies = await _currencyRepository.GetAll();
+            var defaultCurrency = await _currencyServices.GetDefaultCurrency();
+            var defaultCurrencyObj = await _currencyListRepository.GetSingle(x => x.Name == defaultCurrency);
 
             //check if this rental is already added on orderoverview, if yes add this as well into orderoverview
             var allUnapprovedEntries = await _orderRentalApprovalRepository.GetMultiple(x => x.OrderRentalEquipmentId == newObj.RentalId && !x.IsApproved);
@@ -243,13 +261,14 @@ namespace Avalia.Urdal.API.Controllers
                     var rentalEquipment = await _orderRentalEquipmentRepository.GetById(item.RentalId);
                     if (productObj != null && rentalEquipment != null)
                     {
+                        var orderObj = await orderRepository.GetById(rentalEquipment.OrderId);
 
                         //yes this rental is already added to orderoverview
                         var allWarehouses = await warehouseRepository.GetAll();
                         var allWarehouseLocations = await warehouseLocationRepository.GetAll();
 
                         var skipHolidays = rentalEquipment.SkipHolidays == true;
-                        var skipWeekends = rentalEquipment.SkipWeekends == true;
+                        var skipWeekends = rentalEquipment.SkipWeekends ?? 0; // Get the integer value directly
 
                         var allHolidays = await holidaysRepository.GetAll();
 
@@ -259,6 +278,23 @@ namespace Avalia.Urdal.API.Controllers
 
                         orderProduct.ProductNumber = item.ProductNumber ?? productObj.Number;
                         orderProduct.Product_Text = item.ProductName ?? productObj.Name;
+
+                        if (AddQtyToDescription)
+                        {
+                            string unitName = "stk";
+                            if(productObj != null && productObj.UnitId != null && productObj.UnitId != 0)
+                            {
+                                var unitObj = await _productUnitRepository.GetById(productObj.UnitId ?? 0);
+                                if(unitObj != null)
+                                {
+                                    unitName = unitObj.Name;
+                                }
+                            }
+                            // Get qty from the OrderRentalEquipmentProduct record
+                            decimal rentalProductQty = item.Qty ?? 0;
+                            orderProduct.Product_Text = $"{orderProduct.Product_Text}, {rentalProductQty} {unitName}";
+                        }
+
                         orderProduct.ProductGroupId = productObj.Group_Id;
                         orderProduct.EquipmentRentalId = rentalEquipment.Id;
                         orderProduct.EquipmentRentalProductId = item.Id;
@@ -270,6 +306,32 @@ namespace Avalia.Urdal.API.Controllers
                             string equipmentInfo = await constructCommentsForRentalRecurringProduct(item);
                             DateTime actualStartDate = rentalApproval.StartDate.Value.Date;
                             DateTime actualEndDate = rentalApproval.EndDate.Value.Date;
+                            
+                            var rentalPauseResumeData = await rentalResumeAndPauseRepository.GetMultiple(x => x.OrderRentalEquipmentId == rentalEquipment.Id);
+                            var pauseForRental = rentalPauseResumeData.Where(x => x.OrderRentalEquipmentId == rentalEquipment.Id).OrderBy(x => x.PausedOn).ToList();
+                            var pausePeriods = new List<(DateTime pauseStart, DateTime pauseEnd)>();
+                            DateTime effectivePauseStart, effectivePauseEnd;
+                            var pausedDays = 0;
+                            foreach (var pauseData in pauseForRental)
+                            {
+                                var pausedAt = pauseData.PausedOn;
+                                var resumedAt = pauseData.ResumedOn != null ? (DateTime)pauseData.ResumedOn : DateTime.Now.Date;
+                                
+                                // Only count pause days that fall within the current rental period
+                                effectivePauseStart = pausedAt > actualStartDate ? pausedAt : actualStartDate;
+                                effectivePauseEnd = resumedAt < actualEndDate ? resumedAt : actualEndDate;
+
+                                // Only add pause days if the pause period overlaps with current rental period
+                                if (effectivePauseStart <= effectivePauseEnd && pausedAt <= actualEndDate && resumedAt >= actualStartDate)
+                                {
+                                    pausedDays += ((effectivePauseEnd - effectivePauseStart).Days + 1);
+                                    pausePeriods.Add((effectivePauseStart, effectivePauseEnd));
+                                }
+                            }
+                            
+                            
+                            DateTime currentStartDate = rentalApproval.StartDate.Value.Date;
+                            DateTime currentEndDate = rentalApproval.EndDate.Value.Date;
 
                             if (item.PricePeriod == Constants.RENTAL_PRICE_PERIOD_DAY)
                             {
@@ -277,28 +339,15 @@ namespace Avalia.Urdal.API.Controllers
                                 int totalDays = (rentalApproval.EndDate.Value.Date - rentalApproval.StartDate.Value.Date).Days + 1;
 
                                 // check for pause and resume information subtract the days
-                                var pausedDays = 0;
-                                var rentalPauseResumeData = await rentalResumeAndPauseRepository.GetMultiple(x => x.OrderRentalEquipmentId == rentalEquipment.Id);
-                                if (rentalPauseResumeData != null && rentalPauseResumeData.Count() > 0)
-                                {
-                                    var pauseForRental = rentalPauseResumeData.Where(x => x.OrderRentalEquipmentId == rentalEquipment.Id).OrderBy(x => x.PausedOn).ToList();
 
-                                    foreach (var pauseData in pauseForRental)
-                                    {
-                                        var pausedAt = pauseData.PausedOn;
-                                        var resumedAt = pauseData.ResumedOn != null ? (DateTime)pauseData.ResumedOn : DateTime.Now.Date;
-                                        pausedDays += ((resumedAt - pausedAt).Days + 1);
-                                    }
-                                    totalDays = (totalDays - pausedDays);
-                                }
+                                totalDays = (totalDays - pausedDays);
 
                                 totalDays = removeHolidaysAndWeekendDaysCount(totalDays, rentalApproval.StartDate.Value.Date, rentalApproval.EndDate.Value.Date, allHolidays, skipHolidays, skipWeekends);
+
 
                                 int currentProductTotalDays = totalDays;
                                 if (item.FromDate != null || item.UntilDate != null)
                                 {
-                                    DateTime currentStartDate = rentalApproval.StartDate.Value.Date;
-                                    DateTime currentEndDate = rentalApproval.EndDate.Value.Date;
                                     if (item.FromDate != null && item.FromDate.Value.Date >= rentalApproval.StartDate.Value.Date)
                                     {
                                         currentStartDate = item.FromDate.Value.Date;
@@ -307,14 +356,23 @@ namespace Avalia.Urdal.API.Controllers
                                     {
                                         currentEndDate = item.UntilDate.Value.Date;
                                     }
+                                    pausedDays = 0;
+                                    foreach (var pausePeriod in pausePeriods)
+                                    {
+                                        var productEffectivePauseStart = pausePeriod.pauseStart > currentStartDate ? pausePeriod.pauseStart : currentStartDate;
+                                        var productEffectivePauseEnd = pausePeriod.pauseEnd < currentEndDate ? pausePeriod.pauseEnd : currentEndDate;
+
+                                        if (productEffectivePauseStart <= productEffectivePauseEnd && pausePeriod.pauseStart <= currentEndDate && pausePeriod.pauseEnd >= currentStartDate)
+                                        {
+                                            pausedDays += ((productEffectivePauseEnd - productEffectivePauseStart).Days + 1);
+                                        }
+                                    }
 
                                     currentProductTotalDays = (((currentEndDate - currentStartDate).Days + 1) - pausedDays);
                                     actualStartDate = currentStartDate;
                                     actualEndDate = currentEndDate;
 
-
                                     currentProductTotalDays = removeHolidaysAndWeekendDaysCount(currentProductTotalDays, currentStartDate, currentEndDate, allHolidays, skipHolidays, skipWeekends);
-
                                 }
 
                                 //first calculate price with actual qty
@@ -330,27 +388,43 @@ namespace Avalia.Urdal.API.Controllers
                             }
                             else if (item.PricePeriod == Constants.RENTAL_PRICE_PERIOD_WEEK)
                             {
-                                decimal actualQty = item.Qty ?? 0;
-                                decimal price = item.PriceExVat ?? 0;
-                                price = price * actualQty;
-
-                                orderProduct.Cost = price;
-                                orderProduct.Price = price;
-
-                                decimal totalWeeks = CommonHelper.GetQtyForRental(rentalApproval.StartDate.Value.Date, rentalApproval.EndDate.Value.Date, Constants.RENTAL_PRICE_PERIOD_WEEK);
+                                decimal totalWeeks = CommonHelper.GetQtyForRental(rentalApproval.StartDate.Value.Date, rentalApproval.EndDate.Value.Date, Constants.RENTAL_PRICE_PERIOD_WEEK, pausePeriods);
                                 if (totalWeeks == 0)
                                 {
                                     totalWeeks = 1;
                                 }
+                                decimal currentProductTotalWeeks = totalWeeks;
+                                if (item.FromDate != null || item.UntilDate != null)
+                                {
+                                    if (item.FromDate != null && item.FromDate.Value.Date >= currentStartDate)
+                                    {
+                                        currentStartDate = item.FromDate.Value.Date;
+                                    }
+                                    if (item.UntilDate != null && item.UntilDate.Value.Date <= currentEndDate)
+                                    {
+                                        currentEndDate = item.UntilDate.Value.Date;
+                                    }
 
-                                //then set values from days qty
-                                orderProduct.Qty = totalWeeks;
+                                    // Calculate pause periods within the product's date range
+                                    var productPausePeriods = new List<(DateTime pauseStart, DateTime pauseEnd)>();
+                                    foreach (var pausePeriod in pausePeriods)
+                                    {
+                                        var productEffectivePauseStart = pausePeriod.pauseStart > currentStartDate ? pausePeriod.pauseStart : currentStartDate;
+                                        var productEffectivePauseEnd = pausePeriod.pauseEnd < currentEndDate ? pausePeriod.pauseEnd : currentEndDate;
 
-                                actualStartDate = rentalApproval.StartDate.Value.Date;
-                                actualEndDate = rentalApproval.EndDate.Value.Date;
-                            }
-                            else if (item.PricePeriod == Constants.RENTAL_PRICE_PERIOD_MONTH)
-                            {
+                                        if (productEffectivePauseStart <= productEffectivePauseEnd && pausePeriod.pauseStart <= currentEndDate && pausePeriod.pauseEnd >= currentStartDate)
+                                        {
+                                            productPausePeriods.Add((productEffectivePauseStart, productEffectivePauseEnd));
+                                        }
+                                    }
+
+                                    currentProductTotalWeeks = CommonHelper.GetQtyForRental(currentStartDate, currentEndDate, Constants.RENTAL_PRICE_PERIOD_WEEK, productPausePeriods);
+                                    if (currentProductTotalWeeks == 0)
+                                    {
+                                        currentProductTotalWeeks = 1;
+                                    }
+                                }
+
                                 decimal actualQty = item.Qty ?? 0;
                                 decimal price = item.PriceExVat ?? 0;
                                 price = price * actualQty;
@@ -358,17 +432,65 @@ namespace Avalia.Urdal.API.Controllers
                                 orderProduct.Cost = price;
                                 orderProduct.Price = price;
 
-                                decimal totalMonths = CommonHelper.GetQtyForRental(rentalApproval.StartDate.Value.Date, rentalApproval.EndDate.Value.Date, Constants.RENTAL_PRICE_PERIOD_MONTH);
+                                //then set values from days qty
+                                orderProduct.Qty = currentProductTotalWeeks;
+
+                                actualStartDate = currentStartDate;
+                                actualEndDate = currentEndDate;
+                            }
+                            else if (item.PricePeriod == Constants.RENTAL_PRICE_PERIOD_MONTH)
+                            {
+                                decimal totalMonths = CommonHelper.GetQtyForRental(currentStartDate, currentEndDate, Constants.RENTAL_PRICE_PERIOD_MONTH, pausePeriods);
                                 if (totalMonths == 0)
                                 {
                                     totalMonths = 1;
                                 }
 
-                                //then set values from days qty
-                                orderProduct.Qty = totalMonths;
+                                 decimal currentProductTotalMonths = totalMonths;
 
-                                actualStartDate = rentalApproval.StartDate.Value.Date;
-                                actualEndDate = rentalApproval.EndDate.Value.Date;
+                                if (item.FromDate != null || item.UntilDate != null)
+                                {
+                                    if (item.FromDate != null && item.FromDate.Value.Date >= currentStartDate)
+                                    {
+                                        currentStartDate = item.FromDate.Value.Date;
+                                    }
+                                    if (item.UntilDate != null && item.UntilDate.Value.Date <= currentEndDate)
+                                    {
+                                        currentEndDate = item.UntilDate.Value.Date;
+                                    }
+
+                                    // Calculate pause periods within the product's date range
+                                    var productPausePeriods = new List<(DateTime pauseStart, DateTime pauseEnd)>();
+                                    foreach (var pausePeriod in pausePeriods)
+                                    {
+                                        var productEffectivePauseStart = pausePeriod.pauseStart > currentStartDate ? pausePeriod.pauseStart : currentStartDate;
+                                        var productEffectivePauseEnd = pausePeriod.pauseEnd < currentEndDate ? pausePeriod.pauseEnd : currentEndDate;
+
+                                        if (productEffectivePauseStart <= productEffectivePauseEnd && pausePeriod.pauseStart <= currentEndDate && pausePeriod.pauseEnd >= currentStartDate)
+                                        {
+                                            productPausePeriods.Add((productEffectivePauseStart, productEffectivePauseEnd));
+                                        }
+                                    }
+
+                                    currentProductTotalMonths = CommonHelper.GetQtyForRental(currentStartDate, currentEndDate, Constants.RENTAL_PRICE_PERIOD_MONTH, productPausePeriods);
+                                    if (currentProductTotalMonths == 0)
+                                    {
+                                        currentProductTotalMonths = 1;
+                                    }
+                                }
+
+                                decimal actualQty = item.Qty ?? 0;
+                                decimal price = item.PriceExVat ?? 0;
+                                price = price * actualQty;
+
+                                orderProduct.Cost = price;
+                                orderProduct.Price = price;
+
+                                //then set values from days qty
+                                orderProduct.Qty = currentProductTotalMonths;
+
+                                actualStartDate = currentStartDate;
+                                actualEndDate = currentEndDate;
                             }
 
                             if (!string.IsNullOrEmpty(equipmentInfo))
@@ -391,6 +513,9 @@ namespace Avalia.Urdal.API.Controllers
                         {
                             orderProduct.DateUsed = DateTime.Now;
 
+                            //Calculate the currency once as per #26385
+                            orderProduct = _orderProductServices.CurrencyCalculationBeforeAdd(orderObj, orderProduct, allCurrencies, defaultCurrencyObj);
+
                             orderProduct = await orderOverviewServices.AddOrderProductWithWWarehouseDetails(orderProduct, allWarehouses.ToList(), allWarehouseLocations.ToList());
 
                             orderProduct = await _orderProductRepository.Add(orderProduct);
@@ -403,7 +528,7 @@ namespace Avalia.Urdal.API.Controllers
             return newObj;
         }
 
-        private int removeHolidaysAndWeekendDaysCount(int totalDays, DateTime startDate, DateTime endDate, IEnumerable<Holiday> allHolidays, bool skipHolidays, bool skipWeekends)
+        private int removeHolidaysAndWeekendDaysCount(int totalDays, DateTime startDate, DateTime endDate, IEnumerable<Holiday> allHolidays, bool skipHolidays, int skipWeekends)
         {
 
             var allDatesBetweenStartAndEnd = CommonHelper.GetAllBetweenDates(startDate, endDate);
@@ -415,13 +540,26 @@ namespace Avalia.Urdal.API.Controllers
                 totalDays = totalDays - holidaysCount;
             }
 
-            //skip weekends in the rental period
-            if (skipWeekends)
+            //skip weekends in the rental period based on dropdown selection
+            if (skipWeekends == Constants.SKIP_WEEKENDS_WEEKENDS)
             {
+                // Skip both Saturday and Sunday
                 var weekendsCount = allDatesBetweenStartAndEnd.Where(d => d.DayOfWeek == DayOfWeek.Saturday || d.DayOfWeek == DayOfWeek.Sunday).Count();
-
                 totalDays = totalDays - weekendsCount;
             }
+            else if (skipWeekends == Constants.SKIP_WEEKENDS_SATURDAY)
+            {
+                // Skip only Saturday
+                var saturdayCount = allDatesBetweenStartAndEnd.Where(d => d.DayOfWeek == DayOfWeek.Saturday).Count();
+                totalDays = totalDays - saturdayCount;
+            }
+            else if (skipWeekends == Constants.SKIP_WEEKENDS_SUNDAY)
+            {
+                // Skip only Sunday
+                var sundayCount = allDatesBetweenStartAndEnd.Where(d => d.DayOfWeek == DayOfWeek.Sunday).Count();
+                totalDays = totalDays - sundayCount;
+            }
+            // For SKIP_WEEKENDS_NONE (0), no weekend days are skipped
 
             return totalDays;
         }
@@ -446,10 +584,11 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<OrderOverview> _orderOverviewRepository,
             [FromServices] IDBRepository<OrderProduct> _orderProductRepository,
             [FromServices] IOrderOverviewServices orderOverviewServices,
-
+            [FromServices] IDBRepository<RentalSetting> _rentalSettingsRepository,
+            [FromServices] IDBRepository<ProductUnit> _productUnitRepository,
             int id, [FromBody] OrderRentalEquipmentProduct obj)
         {
-            var newObj = await updateOrderRentalEquipmentProduct(obj);           
+            var newObj = await updateOrderRentalEquipmentProduct(obj);
 
             if (newObj == null)
             {
@@ -459,7 +598,7 @@ namespace Avalia.Urdal.API.Controllers
             if (newObj != null)
             {
                 await _orderRentalEquipmentServices.ReCalculateOrderRentalEquipmentPrice(newObj.RentalId);
-                
+
                 //if this has orderoverview and update it
                 var orderProducts = await _orderProductRepository.GetMultiple(x => x.EquipmentRentalProductId != null
                                                     && x.EquipmentRentalProductId == newObj.Id && x.EquipmentRentalId != null && x.EquipmentRentalId == newObj.RentalId && (x.Invoice_Id == null || x.Invoice_Id == 0));
@@ -485,10 +624,19 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
 
+                
+
                 var orderOverviews = await _orderOverviewRepository.GetMultiple(x => x.EquipmentRentalProductId != null
                                                     && x.EquipmentRentalProductId == newObj.Id && x.EquipmentRentalId != null && x.EquipmentRentalId == newObj.RentalId && (x.Invoice_Id == null || x.Invoice_Id == 0));
                 if (orderOverviews != null)
                 {
+                    bool AddQtyToDescription = false;
+                    var rentalSettings = await _rentalSettingsRepository.GetSingle(x => x.Id > 0);
+                    if (rentalSettings != null)
+                    {
+                        AddQtyToDescription = rentalSettings.AddQtyToDescription ?? false;
+                    }
+
                     OrderRentalApproval rentalApproval = await _orderRentalApprovalRepository.GetSingle(x => x.OrderRentalEquipmentId == newObj.RentalId && !x.IsApproved);
                     if (rentalApproval == null) rentalApproval = new OrderRentalApproval();
 
@@ -507,7 +655,7 @@ namespace Avalia.Urdal.API.Controllers
                             {
                                 endDate = rentalApproval.EndDate.Value;
                             }
-                            
+
                             if (!string.IsNullOrEmpty(equipmentInfo))
                             {
                                 comments = $"{equipmentInfo} \n Periode: {rentalApproval.StartDate.Value.ToString("dd.MM.yyyy")} - {endDate.Date.ToString("dd.MM.yyyy")}. {newObj.Comments ?? string.Empty}";
@@ -530,6 +678,22 @@ namespace Avalia.Urdal.API.Controllers
 
                         item.Number = newObj.ProductNumber;
                         item.Description = newObj.ProductName;
+
+                        if (AddQtyToDescription)
+                        {
+                            string unitName = "stk";
+                            if(item != null && item.Unit_Id != null && item.Unit_Id != 0)
+                            {
+                                var unitObj = await _productUnitRepository.GetById(item.Unit_Id ?? 0);
+                                if(unitObj != null)
+                                {
+                                    unitName = unitObj.Name;
+                                }
+                            }
+                            // Use newObj.Qty from OrderRentalEquipmentProduct instead of item.Qty
+                            item.Description = $"{newObj.ProductName}, {newObj.Qty ?? 0} {unitName}";
+                        }
+
                         var orderOverviewObj = orderOverviewServices.DoAllSummingForOrderOverview(item);
                         await _orderOverviewRepository.Update(orderOverviewObj);
                     }

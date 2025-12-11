@@ -45,8 +45,12 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<WarehouseLocation> _warehouseLocationRepository;
         private readonly IDBRepository<SystemConfiguration> _systemConfigurationRepository;
         private readonly IDBRepository<Customer> _customersRepository;
+        private readonly IDBRepository<Contact> _contactRepository;
+        private readonly IDBRepository<CustomerAddress> _customerAddressRepository;
+        private readonly IDBRepository<User> _userRepository;
         private readonly IDBRepository<CommonSetting> _settingsRepository;
         private readonly IDBRepository<Translation> _translationRepository;
+        private readonly IDBRepository<DeliveryTerm> _deliveryTermRepository;
         private readonly IDBProcedureRepository _dBProcedureRepository;
         private readonly IConfiguration _configuration;
         private readonly IAuthServices _authServices;
@@ -63,8 +67,12 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<WarehouseLocation> warehouseLocationRepository,
             IDBRepository<SystemConfiguration> systemConfigurationRepository,
             IDBRepository<Customer> customersRepository,
+            IDBRepository<CustomerAddress> customerAddressRepository,
+            IDBRepository<Contact> contactRepository,
             IDBRepository<Translation> translationRepository,
             IDBRepository<CommonSetting> settingsRepository,
+            IDBRepository<User> userRepository,
+            IDBRepository<DeliveryTerm> deliveryTermRepository,
             IDBProcedureRepository dBProcedureRepository,
             IConfiguration configuration, 
             IAuthServices authServices,
@@ -83,12 +91,16 @@ namespace Avalia.Urdal.API.Controllers
             _configuration = configuration;
             _settingsRepository = settingsRepository;
             _customersRepository = customersRepository;
+            _contactRepository = contactRepository;
+            _customerAddressRepository = customerAddressRepository;
+            _userRepository = userRepository;
             _translationRepository = translationRepository;
             _warehouseServices = warehouseServices;
             _hostingEnvironment = hostingEnvironment;
             _documentManagementServices = documentManagementServices;
             _warehouseRepository = warehouseRepository;
             _warehouseLocationRepository = warehouseLocationRepository;
+            _deliveryTermRepository = deliveryTermRepository;
             _stockServices = stockServices;
             _mapper = mapper;
         }
@@ -162,7 +174,7 @@ namespace Avalia.Urdal.API.Controllers
             WarehouseOrderPaginationRequest paginationRequest)
         {
             var myWarehouses = await warehousServices.GetMyWarehouses();
-            if (myWarehouses != null && myWarehouses.Count() > 0)
+            if (myWarehouses != null && myWarehouses.Any())
             {
                 if (paginationRequest.rowsPerPage <= 0) paginationRequest.rowsPerPage = Int32.MaxValue - 1; // for safety
 
@@ -244,7 +256,7 @@ namespace Avalia.Urdal.API.Controllers
             WarehouseOrderPaginationRequest paginationRequest)
         {
             var myWarehouses = await warehousServices.GetMyWarehouses();
-            if (myWarehouses != null && myWarehouses.Count() > 0)
+            if (myWarehouses != null && myWarehouses.Any())
             {
                 var parameters = constructProductPaginationParams(paginationRequest, myWarehouses);
                 return await _dBProcedureRepository.GetWarehouseOrdersPaginationCount(parameters);
@@ -269,8 +281,29 @@ namespace Avalia.Urdal.API.Controllers
 
             var parameters = new DynamicParameters();
             parameters.Add("@search", searchTerm);
-            parameters.Add("@status", paginationRequest.status ?? string.Empty);
-            parameters.Add("@type", paginationRequest.type ?? string.Empty);
+            var statusFilter = string.Empty;
+            if (paginationRequest.status != null && paginationRequest.status.Any())
+            {
+                statusFilter = JsonConvert.SerializeObject(paginationRequest.status);
+            }
+            parameters.Add("@status", statusFilter);
+
+            var typeFilter = string.Empty;
+            if (paginationRequest.type != null && paginationRequest.type.Any())
+            {
+                typeFilter = JsonConvert.SerializeObject(paginationRequest.type);
+            }
+
+            parameters.Add("@type", typeFilter);
+
+
+            var typeIdsFilter = string.Empty;
+            if (paginationRequest.typeIds != null && paginationRequest.typeIds.Any())
+            {
+                typeIdsFilter = JsonConvert.SerializeObject(paginationRequest.typeIds);
+            }
+            parameters.Add("@typeIds", typeIdsFilter);
+
 
             string ids = string.Empty;
             if (paginationRequest.ids != null && paginationRequest.ids.Any())
@@ -293,7 +326,7 @@ namespace Avalia.Urdal.API.Controllers
 
             /* Warehouse ids pass */
             var warehouseIds = new List<int>();
-            if (myWarehouses != null && myWarehouses.Count() > 0)
+            if (myWarehouses != null && myWarehouses.Any())
             {
                 warehouseIds = myWarehouses.Select(x => x.Id).ToList();
             }
@@ -311,7 +344,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             var results = new List<WarehouseOrderPaginationModel>();
             var myWarehouses = await warehousServices.GetMyWarehouses();
-            if (myWarehouses != null && myWarehouses.Count() > 0)
+            if (myWarehouses != null && myWarehouses.Any())
             {
                 paginationRequest.page = 1;
                 paginationRequest.rowsPerPage = -1;
@@ -319,7 +352,7 @@ namespace Avalia.Urdal.API.Controllers
                 var parameters = constructProductPaginationParams(paginationRequest, myWarehouses);
 
                 var response = await _dBProcedureRepository.PaginateWarehouseOrders(parameters);
-                if (response != null && response.Count() > 0)
+                if (response != null && response.Any())
                 {
                     results = response.ToList();
                 }
@@ -438,6 +471,21 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<WarehouseOrder>> Post(WarehouseOrder obj,
             [FromServices] IWarehouseServices warehouseServices)
         {
+            // Validate supplier has a currency set for supplier orders
+            if (obj.Type == Constants.ORDER_TYPE_SUPPLIER && obj.SupplierId > 0)
+            {
+                var supplier = await _customersRepository.GetById(obj.SupplierId);
+                if (supplier == null || supplier.CurrencyId == null || supplier.CurrencyId == 0)
+                {
+                    throw new Exception($"Cannot create supplier order. Supplier does not have a currency set. Please set a currency on the supplier before creating a supplier order.");
+                }
+                // Set the currency from supplier if not already set
+                if (obj.CurrencyId == null || obj.CurrencyId == 0)
+                {
+                    obj.CurrencyId = supplier.CurrencyId;
+                }
+            }
+
             obj.UpdatedBy = _authServices.GetUserId();
             obj.UpdatedOn = DateTime.Now;
             obj.Number = await warehouseServices.GetOrderNumber();
@@ -451,8 +499,22 @@ namespace Avalia.Urdal.API.Controllers
             string action = $"Status Changed from '{oldStatus}' to '{newStatus}'";
             string actionFor = "Created";
             await _warehouseServices.AddWarehouseOrderTrackingActivity(newObj.Id, action, null, actionFor, newStatusTranslation);
-
             return newObj;
+        }
+
+        [HttpPost]
+        [Route("auto_add_products/{orderId}")]
+        public async Task<ActionResult<bool>> AutoAddProductsToOrder(int orderId, [FromServices] IWarehouseServices warehouseServices)
+        {
+            try
+            {
+                await warehouseServices.AddAutoAddProductsToOrder(orderId);
+                return true;
+            }
+            catch
+            {
+                return false;
+            }
         }
 
         [HttpPost]
@@ -487,6 +549,31 @@ namespace Avalia.Urdal.API.Controllers
                 }
 
                 var groupedBySupplierList = model.Items.OrderBy(x => x.ProductNumber).ThenBy(x => x.ProductText).GroupBy(x => x.SupplierId);
+                
+                // VALIDATE ALL SUPPLIERS FIRST - Before creating any orders
+                var suppliersWithoutCurrency = new List<string>();
+                foreach (var groupedBySupplier in groupedBySupplierList)
+                {
+                    var supplierObj = suppliers.FirstOrDefault(x => x.Id == groupedBySupplier.Key);
+                    
+                    // Check if currency needs to be set from supplier
+                    var needsCurrencyFromSupplier = model.WarehouseOrder.CurrencyId == null || model.WarehouseOrder.CurrencyId == 0;
+                    
+                    if (needsCurrencyFromSupplier && (supplierObj == null || supplierObj.CurrencyId == null || supplierObj.CurrencyId == 0))
+                    {
+                        var supplierIdentifier = supplierObj != null ? $"{supplierObj.Id}" : $"{groupedBySupplier.Key}";
+                        suppliersWithoutCurrency.Add(supplierIdentifier);
+                    }
+                }
+
+                // If any suppliers are missing currency, fail the entire operation before creating any orders
+                if (suppliersWithoutCurrency.Any())
+                {
+                    var supplierList = string.Join(", ", suppliersWithoutCurrency);
+                    throw new Exception($"Kan ikke opprette leverandørordre. Følgende leverandør(er) mangler valutainnstilling: {supplierList}. Vennligst sett valuta på alle leverandører før du oppretter leverandørordre.");
+                }
+
+                // All suppliers are valid - proceed with order creation
                 foreach (var groupedBySupplier in groupedBySupplierList)
                 {
                     WarehouseOrder obj = new WarehouseOrder();
@@ -501,14 +588,8 @@ namespace Avalia.Urdal.API.Controllers
                     if(obj.CurrencyId == null || obj.CurrencyId == 0)
                     {
                         var supplierObj = suppliers.FirstOrDefault(x => x.Id == obj.SupplierId);
-                        if(supplierObj != null && supplierObj.CurrencyId != null && supplierObj.CurrencyId != 0)
-                        {
-                            obj.CurrencyId = supplierObj.CurrencyId;
-                        }
-                        else
-                        {
-                            obj.CurrencyId = defaultCurrencyId;
-                        }
+                        // Currency is guaranteed to exist due to validation above
+                        obj.CurrencyId = supplierObj.CurrencyId;
                     }
 
                     obj = await SetCurrencyRateAndCodeOnWarehouseOrder(obj);
@@ -528,6 +609,17 @@ namespace Avalia.Urdal.API.Controllers
 
                     var orderItems = await stockServices.UpdateStockAndAddItems(newObj.Id, warehouseOrderItems, false, false);
                     orderItemsResult.AddRange(orderItems);
+
+                    // Auto-add products marked for automatic addition to supplier orders
+                    try
+                    {
+                        await warehouseServices.AddAutoAddProductsToOrder(newObj.Id);
+                    }
+                    catch
+                    {
+                        // Log error but continue processing
+                        // Auto-add is a convenience feature and shouldn't break order creation
+                    }
                 }
 
                 if (model.CreateAndSendMail)
@@ -927,6 +1019,10 @@ namespace Avalia.Urdal.API.Controllers
             {
                 invoiceTemplateFooterFileName = "PowermecConfirmationReportFooterTemplate.txt";
             }
+            else if (systemConfig.Supplier_Order_Pdf_Template_File_Id == 4) // NORFLO
+            {
+                invoiceTemplateFooterFileName = "NorfloCommonFooter.txt";
+            }
             var footerText = string.Empty;
             string headerString = string.Empty;
 
@@ -1020,6 +1116,9 @@ namespace Avalia.Urdal.API.Controllers
 
                 // 
                 var orderConfirmationHeaderFileName = "offerHeader_pageNumber.txt";
+                if (systemConfig.Supplier_Order_Pdf_Template_File_Id == 4) { // NORFLO
+                    orderConfirmationHeaderFileName = "supplierOrderHeader_Norflo.txt";
+                }
                 var headerTemplatepath = _hostingEnvironment.WebRootPath + $"/HeaderTemplates/{orderConfirmationHeaderFileName}";
 
                 if (System.IO.File.Exists(headerTemplatepath))
@@ -1030,6 +1129,12 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     string customerName = string.Empty;
                     string orderOfferNumber = string.Empty;
+
+                    // Apply Norflo-specific translations if using Norflo template
+                    if (systemConfig.Supplier_Order_Pdf_Template_File_Id == 4) // NORFLO
+                    {
+                        headerString = await replaceHeaderDataForNorflo(headerString, lang, translations.ToList(), warehouseOrder, commonSettingForInvoiceRendering);
+                    }
 
                     headerString = headerString.Replace("{{order_offer_number}}", "");
                     headerString = headerString.Replace("{{number_label}}", "");
@@ -1042,17 +1147,130 @@ namespace Avalia.Urdal.API.Controllers
 
 
             string htmlContent = CommonHelper.Base64Decode(content);
-            PdfConvert.Convert(new PdfConversionSettings
-            {
-                Title = $"{_configuration["SystemName"]} Rapport",
-                Content = htmlContent,
-                OutputPath = filePath,
-                PdfToolPath = _configuration["WkHtmlExePath"],
-                PageFooterHtml = footerText,
-                PageHeaderHtml = headerString,
-            });
 
+            if (systemConfig.Supplier_Order_Pdf_Template_File_Id == 4)
+            {
+                PdfConvert.Convert(new PdfConversionSettings
+                {
+                    Title = $"{_configuration["SystemName"]} Rapport",
+                    Content = htmlContent,
+                    OutputPath = filePath,
+                    PdfToolPath = _configuration["WkHtmlExePath"],
+                    PageFooterHtml = footerText,
+                    PageHeaderHtml = headerString,
+                    Margins = new PdfPageMargins() { Top = 95, Bottom = 25, Left = 10, Right = 10 },
+                });
+            }
+            else {
+                PdfConvert.Convert(new PdfConversionSettings
+                {
+                    Title = $"{_configuration["SystemName"]} Rapport",
+                    Content = htmlContent,
+                    OutputPath = filePath,
+                    Margins = new PdfPageMargins() { Top = 18 },
+                    PdfToolPath = _configuration["WkHtmlExePath"],
+                    PageFooterHtml = footerText,
+                    PageHeaderHtml = headerString
+                });
+            }
             return filePath;
+        }
+
+        private async Task<string> replaceHeaderDataForNorflo (string headerString, string lang, List<Translation> translations, WarehouseOrder warehouseOrder, CommonSettingForInvoiceRendering commonSetting)
+        {
+            // Replace translations
+            headerString = headerString.Replace("{{lang_purchaseOrder}}", TranslationHelper.GetTextByTranslationKey("message.norflo.purchaseOrder", lang, translations));
+            headerString = headerString.Replace("{{lang_supplierOrderNr}}", TranslationHelper.GetTextByTranslationKey("message.whOrder.supplierOrderNr", lang, translations));
+            headerString = headerString.Replace("{{lang_orderNumber}}", TranslationHelper.GetTextByTranslationKey("message.report.orderNumber", lang, translations));
+            headerString = headerString.Replace("{{lang_orderDate}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.date", lang, translations));
+            headerString = headerString.Replace("{{lang_requestedDelieveryDate}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.requestedDelieveryDate", lang, translations));
+            headerString = headerString.Replace("{{lang_purchaseNo}}", TranslationHelper.GetTextByTranslationKey("message.norflo.purchaseNo", lang, translations));
+            headerString = headerString.Replace("{{lang_supplierNo}}", TranslationHelper.GetTextByTranslationKey("message.norflo.supplierNo", lang, translations));
+            headerString = headerString.Replace("{{lang_theirRef}}", TranslationHelper.GetTextByTranslationKey("message.norflo.theirRef", lang, translations));
+            headerString = headerString.Replace("{{lang_ourReference}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.ourRef", lang, translations));
+            headerString = headerString.Replace("{{lang_otherRef}}", TranslationHelper.GetTextByTranslationKey("message.norflo.otherRef", lang, translations));
+            headerString = headerString.Replace("{{lang_deliveryTerms}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.deliveryTerms", lang, translations));
+            headerString = headerString.Replace("{{lang_norflo_customerRef}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.customerRef", lang, translations));
+
+            // Replace company/settings data
+            headerString = headerString.Replace("{{companydetail_report_logo}}", commonSetting?.Report_Logo ?? "");
+            headerString = headerString.Replace("{{settings_partyname}}", commonSetting?.PartyName ?? "");
+
+            // Convert line breaks to HTML for post address
+            var postAddress = string.Empty;
+            if (!string.IsNullOrEmpty(commonSetting?.Post_Address))
+            {
+                postAddress = Regex.Replace(commonSetting.Post_Address, @"\r\n?|\n", "<br />");
+            }
+            headerString = headerString.Replace("{{settings_post_address}}", postAddress);
+
+            // Get supplier information if available
+            Customer supplier = null;
+            if (warehouseOrder?.SupplierId > 0)
+            {
+                supplier = await _customersRepository.GetById(warehouseOrder.SupplierId);
+            }
+            Contact supplierContact = null;
+            string supplierName = string.Empty;
+            if (supplier != null && warehouseOrder.SupplierContactId > 0)
+            {
+                supplierContact = await _contactRepository.GetById(warehouseOrder.SupplierContactId ?? 0);
+                if (supplierContact != null)
+                {
+                    supplierName = $"{supplierContact.FirstName} {supplierContact.LastName}";
+                }
+            }
+
+            User responsibleUser = null;
+            if (warehouseOrder?.Responsible > 0)
+            {
+                responsibleUser = await _userRepository.GetById(warehouseOrder.Responsible ?? 0);
+            }
+
+            CustomerAddress supplierAddress = null;
+            var customerAddress = await _customerAddressRepository.GetMultiple(x => x.Customer_Id == supplier.Id);
+            if (customerAddress != null)
+            {
+                var defaultAddress = customerAddress.FirstOrDefault(x => x.IsDefault != null && (bool)x.IsDefault);
+                if (defaultAddress != null)
+                {
+                    supplierAddress = defaultAddress;
+                }
+                else
+                {
+                    supplierAddress = customerAddress.FirstOrDefault();
+                }
+            }
+
+            DeliveryTerm deliveryTerm = null;
+            if (warehouseOrder?.DeliveryTermId != null && warehouseOrder.DeliveryTermId > 0)
+            {
+                deliveryTerm = await _deliveryTermRepository.GetById(warehouseOrder.DeliveryTermId ?? 0);
+            }
+
+            // Replace payload data
+            headerString = headerString.Replace("{{payload_supplier_name}}", supplier?.Name ?? "");
+            headerString = headerString.Replace("{{payload_supplier_address_address1}}", supplierAddress?.Address1 ?? ""); // These would need customer address data
+            headerString = headerString.Replace("{{payload_supplier_address_address2}}", supplierAddress?.Address2 ?? ""); 
+            headerString = headerString.Replace("{{payload_supplier_address_postcode}}", supplierAddress?.PostCode ?? "");
+            headerString = headerString.Replace("{{payload_supplier_address_city}}", supplierAddress?.City ?? "");
+            headerString = headerString.Replace("{{payload_supplier_address_country}}", supplierAddress?.Country ?? "");
+            headerString = headerString.Replace("{{payload_comments}}", warehouseOrder?.Comments ?? "");
+            headerString = headerString.Replace("{{payload_number}}", warehouseOrder?.Number ?? "");
+            headerString = headerString.Replace("{{payload_orderdate}}", warehouseOrder?.OrderDate.ToString("dd.MM.yyyy") ?? "");
+            headerString = headerString.Replace("{{payload_estimated_date}}", warehouseOrder?.Estimated_Date != null ? warehouseOrder?.Estimated_Date.Value.ToString("dd.MM.yyyy") ?? "" : "");
+            headerString = headerString.Replace("{{payload_customer_custom_number}}", supplier?.Custom_Number?.ToString() ?? "");
+            headerString = headerString.Replace("{{payload_suppliercontactname}}", supplierName);
+            headerString = headerString.Replace("{{payload_responsible_name}}", responsibleUser?.Name ?? ""); // This would need user data
+            headerString = headerString.Replace("{{payload_otherref}}", warehouseOrder?.OtherRef ?? "");
+            headerString = headerString.Replace("{{payload_deliveryterm}}", deliveryTerm?.Name ?? "");
+            string saleReference = string.Empty;
+            if (!string.IsNullOrEmpty(warehouseOrder?.SalesReference))
+            {
+                saleReference = $"- {warehouseOrder.SalesReference}";
+            }
+            headerString = headerString.Replace("{{payload_salesreference}}", saleReference ?? "");
+            return headerString;
         }
 
         [HttpGet]
@@ -1214,6 +1432,7 @@ namespace Avalia.Urdal.API.Controllers
              [FromServices] IModuleFolderServices moduleFolderServices,
              [FromServices] IMailHistoryTrackingServices mailHistorTrackingServices, 
              [FromServices] IDocumentManagementServices documentManagementServices,
+             [FromServices] IMailServices mailServices,
              int order_id,
              ShareAttachment share)
         {
@@ -1270,7 +1489,7 @@ namespace Avalia.Urdal.API.Controllers
                 fromUser = _smtpConfiguration.From;
             }
 
-            var mailId = await MailSender.SendMailByApiKey(_smtpConfiguration, fromUser, share.To, share.Cc, share.Bcc, share.Subject, body, attachments);
+            var mailId = await mailServices.SendMail(_smtpConfiguration, fromUser, share.To, share.Cc, share.Bcc, share.Subject, body, attachments, true, (int)share.ModuleId, (int)share.RecordId);
             if (share.ModuleId != null && share.ModuleId > 0 && share.RecordId != null && share.RecordId > 0)
             {
                 //log the mail sent history

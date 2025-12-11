@@ -249,6 +249,11 @@ namespace Avalia.Urdal.API.Controllers
             }
             var newObj = await _dBRepository.Add(obj);
             newObj = await _syncForIntegrations.On_ContactCreate(newObj);
+
+            if (!string.IsNullOrEmpty(newObj.MobilePhone)) {
+                newObj.MobilePhone = newObj.MobilePhone.Replace(" ", "");
+            }
+
             newObj = await _dBRepository.Update(newObj);
 
             if (newObj.AllowCustomerPortalAccess != null && (bool)newObj.AllowCustomerPortalAccess)
@@ -268,6 +273,11 @@ namespace Avalia.Urdal.API.Controllers
             var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
+
+                if (!string.IsNullOrEmpty(contactObj.MobilePhone)) {
+                    contactObj.MobilePhone = contactObj.MobilePhone.Replace(" ", "");
+                }
+
                 var newObj = await _dBRepository.Update(contactObj);
 
                 await _contactServices.UpdateDefaultListItem(newObj);
@@ -327,7 +337,10 @@ namespace Avalia.Urdal.API.Controllers
                         {
                             //if more than 10 records were selected then process the sync in background
                             vismaContactSyncStatus.Status = "inprogress";
-                            Hangfire.BackgroundJob.Enqueue(() => vismaLakksHangfireServices.SyncContactsFromHangfire(authServices.GetDomain(), authServices.GetUserId(), contact_ids));
+                            new Hangfire.BackgroundJobClient().Create(
+                                Hangfire.Common.Job.FromExpression(() => vismaLakksHangfireServices.SyncContactsFromHangfire(authServices.GetDomain(), authServices.GetUserId(), contact_ids)),
+                                new Hangfire.States.EnqueuedState("low")
+                            );
                         }
                     }
                     else
@@ -343,13 +356,6 @@ namespace Avalia.Urdal.API.Controllers
                 
             }
             return vismaContactSyncStatus;
-        }
-
-        [HttpPost]
-        [Route("reassign_company/{contactId}")]
-        public async Task<bool> ReassignContactToNewCompany(int contactId)
-        {
-           return await _contactServices.ReassignContactToNewCompany(contactId);
         }
 
         [HttpGet]

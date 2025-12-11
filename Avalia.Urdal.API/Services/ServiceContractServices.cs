@@ -26,6 +26,7 @@ namespace Avalia.Urdal.API.Services
     {
         private readonly IDBRepository<ServiceContract> _serviceContractRepository;
         private readonly IDBRepository<Equipment> _equipmentRepository;
+        private readonly IDBRepository<EquipmentServiceContract> _equipmentServiceContractRepository;
         private readonly IDBRepository<Order> _orderRepository;
         private readonly IDBRepository<User> _usersRepo;
         private readonly IDBRepository<Translation> _translationRepository;
@@ -37,6 +38,11 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<ServiceContractHourPricingHistory> _serviceContractHourPricingHistoryManipulations;
         private readonly IDBRepository<ServiceContractFixedPriceAgreement> _serviceContractFixedPriceAgreementManipulations;
         private readonly IDBRepository<ServiceContractFixedPriceAgreementHistory> _serviceContractFixedPriceAgreementHistoryManipulations;
+        private readonly IDBRepository<Customer> _customersRepository;
+        private readonly IDBRepository<OrderType> _orderTypeListRepository;
+        private readonly IDBRepository<Building> _buildingRepository;
+        private readonly IDBRepository<CustomerAddress> _customerAddressRepository;
+        private readonly IOrderServices _orderServices;
 
         //
 
@@ -70,9 +76,15 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<ServiceContractHourPricingHistory> serviceContractHourPricingHistoryManipulations,
             IDBRepository<ServiceContractFixedPriceAgreement> serviceContractFixedPriceAgreementManipulations,
             IDBRepository<ServiceContractFixedPriceAgreementHistory> serviceContractFixedPriceAgreementHistoryManipulations,
+            IDBRepository<Customer> customersRepository,
+            IDBRepository<OrderType> orderTypeListRepository,
+            IDBRepository<Building> buildingRepository,
+            IDBRepository<CustomerAddress> customerAddressRepository,
             IAuthServices authServices,
             IDBProcedureRepository dBProcedureRepository,
-            IAzureBlobServices azureBlobServices)
+            IAzureBlobServices azureBlobServices,
+            IDBRepository<EquipmentServiceContract> equipmentServiceContractRepository,
+            IOrderServices orderServices)
         {
             _serviceContractRepository = serviceContractRepository;
             _equipmentRepository = equipmentRepository;
@@ -101,6 +113,12 @@ namespace Avalia.Urdal.API.Services
             _authServices = authServices;
             _dBProcedureRepository = dBProcedureRepository;
             _azureBlobServices = azureBlobServices;
+            _customersRepository = customersRepository;
+            _orderServices = orderServices;
+            _orderTypeListRepository = orderTypeListRepository;
+            _buildingRepository = buildingRepository;
+            _customerAddressRepository = customerAddressRepository;
+            _equipmentServiceContractRepository = equipmentServiceContractRepository;
         }
 
         public async Task<List<ServiceContractHistory>> GetServiceContractHisory(int id)
@@ -580,11 +598,8 @@ namespace Avalia.Urdal.API.Services
                 worksheet.Cells[$"P{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.order.internalComments", lang, translations);
                 worksheet.Cells[$"P{row}"].Style.Font.Bold = true;
 
-                worksheet.Cells[$"Q{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.servicecontract.fixedpriceagreement", lang, translations);
+                worksheet.Cells[$"Q{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.products.price", lang, translations);
                 worksheet.Cells[$"Q{row}"].Style.Font.Bold = true;
-
-                worksheet.Cells[$"R{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.products.price", lang, translations);
-                worksheet.Cells[$"R{row}"].Style.Font.Bold = true;
 
 
                 if (serviceContracts != null && serviceContracts.Any())
@@ -628,14 +643,58 @@ namespace Avalia.Urdal.API.Services
                         worksheet.Cells[$"J{row}"].Value = serviceContract.EndDate != null ? serviceContract.EndDate.Value.ToString("dd.MM.yyyy") : string.Empty;
                         worksheet.Cells[$"K{row}"].Value = serviceContract.TypeName;
                         worksheet.Cells[$"L{row}"].Value = serviceContract.Interval;
-                        worksheet.Cells[$"M{row}"].Value = serviceContract.Months;
+
+                        var monthNames = string.Empty;
+                        if (!string.IsNullOrEmpty(serviceContract.Months))
+                        {
+                            var selectedMonths = new List<int>();
+                            try
+                            {
+                                selectedMonths = JsonConvert.DeserializeObject<List<int>>(serviceContract.Months);
+                            }
+                            catch
+                            {
+                                selectedMonths = new List<int>();
+                            }
+
+                            if (selectedMonths != null && selectedMonths.Any())
+                            {
+                                var monthNamesList = new List<string>();
+                                foreach (int monthId in selectedMonths)
+                                {
+                                    string monthKey = string.Empty;
+                                    switch (monthId)
+                                    {
+                                        case 1: monthKey = "january"; break;
+                                        case 2: monthKey = "february"; break;
+                                        case 3: monthKey = "march"; break;
+                                        case 4: monthKey = "april"; break;
+                                        case 5: monthKey = "may"; break;
+                                        case 6: monthKey = "june"; break;
+                                        case 7: monthKey = "july"; break;
+                                        case 8: monthKey = "august"; break;
+                                        case 9: monthKey = "september"; break;
+                                        case 10: monthKey = "october"; break;
+                                        case 11: monthKey = "november"; break;
+                                        case 12: monthKey = "december"; break;
+                                    }
+                                    
+                                    if (!string.IsNullOrEmpty(monthKey))
+                                    {
+                                        string monthName = TranslationHelper.GetTextByTranslationKey($"message.months.{monthKey}", lang, translations);
+                                        monthNamesList.Add(monthName);
+                                    }
+                                }
+                                monthNames = string.Join(", ", monthNamesList);
+                            }
+                        }
+                        worksheet.Cells[$"M{row}"].Value = monthNames;
 
                         worksheet.Cells[$"N{row}"].Value = serviceContract.Responsible;
                         worksheet.Cells[$"O{row}"].Value = serviceContract.Comment;
                         worksheet.Cells[$"P{row}"].Value = serviceContract.InternalComment;
 
-                        worksheet.Cells[$"Q{row}"].Value = serviceContract.FixedPriceAgreement ?? false;
-                        worksheet.Cells[$"R{row}"].Value = serviceContract.FixedPriceAgreementCurrentPriceTotal;
+                        worksheet.Cells[$"Q{row}"].Value = serviceContract.FixedPriceAgreementCurrentPriceTotal;
                     }
                 }
 
@@ -653,15 +712,15 @@ namespace Avalia.Urdal.API.Services
             List<Equipment> equipments = new List<Equipment>();
             if (customerId != null && customerId > 0 && buildingId != null && buildingId > 0)
             {
-                equipments = (List<Equipment>)await _equipmentRepository.GetMultiple(x => x.Customer_Id == customerId && x.Building_Id == buildingId && x.ServiceContractId == null);
+                equipments = (List<Equipment>)await _equipmentRepository.GetMultiple(x => x.Customer_Id == customerId && x.Building_Id == buildingId);
             }
             else if (customerId > 0 && (buildingId == null || buildingId == 0))
             {
-                equipments = (List<Equipment>)await _equipmentRepository.GetMultiple(x => x.Customer_Id == customerId && x.ServiceContractId == null);
+                equipments = (List<Equipment>)await _equipmentRepository.GetMultiple(x => x.Customer_Id == customerId);
             }
             else if ((customerId == null || customerId == 0) && buildingId > 0)
             {
-                equipments = (List<Equipment>)await _equipmentRepository.GetMultiple(x => x.Building_Id == buildingId && x.ServiceContractId == null);
+                equipments = (List<Equipment>)await _equipmentRepository.GetMultiple(x => x.Building_Id == buildingId);
             }
             return equipments;
         }
@@ -676,8 +735,16 @@ namespace Avalia.Urdal.API.Services
                 List<Equipment> equipments = await GetExistingEquipments(customerId, buildingId);
                 foreach(Equipment equipment in equipments)
                 {
-                    equipment.ServiceContractId = obj.Id;
-                    await _equipmentRepository.Update(equipment);
+                    var existObj = await _equipmentServiceContractRepository.GetSingle(x => x.EquipmentId == equipment.Id && x.ServiceContractId == obj.Id);
+                    if (existObj == null)
+                    {
+                        var equipmentServiceContract = new EquipmentServiceContract
+                        {
+                            EquipmentId = equipment.Id,
+                            ServiceContractId = obj.Id
+                        };
+                        await _equipmentServiceContractRepository.Add(equipmentServiceContract);
+                    }
                 }
             }
             return true;
@@ -690,9 +757,17 @@ namespace Avalia.Urdal.API.Services
             {
                 int customerId = obj.CustomerId ?? 0;
                 int buildingId = obj.FacilityId ?? 0;
-                Equipment equipment = await _equipmentRepository.GetById(request.EquipmentId);
-                equipment.ServiceContractId = obj.Id;
-                await _equipmentRepository.Update(equipment);
+
+                var existObj = await _equipmentServiceContractRepository.GetSingle(x => x.EquipmentId == request.EquipmentId && x.ServiceContractId == obj.Id);
+                if (existObj == null)
+                {
+                    var equipmentServiceContract = new EquipmentServiceContract
+                    {
+                        EquipmentId = request.EquipmentId,
+                        ServiceContractId = obj.Id
+                    };
+                    await _equipmentServiceContractRepository.Add(equipmentServiceContract);
+                }
             }
             return true;
         }
@@ -702,9 +777,7 @@ namespace Avalia.Urdal.API.Services
             ServiceContract obj = await _serviceContractRepository.GetById(request.ServiceContractId);
             if (obj != null)
             {
-                Equipment equipment = await _equipmentRepository.GetById(request.EquipmentId);
-                equipment.ServiceContractId = null;
-                await _equipmentRepository.Update(equipment);
+                await _equipmentServiceContractRepository.DeleteMultiple(x => x.EquipmentId == request.EquipmentId && x.ServiceContractId == obj.Id);
             }
             return true;
         }
@@ -935,7 +1008,10 @@ namespace Avalia.Urdal.API.Services
             ServiceContract obj = await _serviceContractRepository.GetById(id);
             if (obj != null && obj.FacilityId > 0)
             {
-                List<Equipment> equipments = (List<Equipment>)await _equipmentRepository.GetMultiple(x => x.ServiceContractId == obj.Id);
+                List<EquipmentServiceContract> equipmentServiceContracts = (List<EquipmentServiceContract>)await _equipmentServiceContractRepository.GetMultiple(x => x.ServiceContractId == obj.Id);
+                List<int> equipmentServiceContractIds = equipmentServiceContracts.Select(x => x.EquipmentId).ToList();
+
+                List<Equipment> equipments = (List<Equipment>)await _equipmentRepository.GetMultiple(x => equipmentServiceContractIds.Contains(x.Id));
                 if (equipments.Any())
                 {
                     var equipmentParameters = new Dictionary<string, object>();
@@ -961,6 +1037,25 @@ namespace Avalia.Urdal.API.Services
             }
 
             return true;
+        }
+
+        public async Task<bool> CreateOrderFromServiceContracts(ServiceContractCreateOrderRequest request)
+        {
+            if (request.ids != null)
+            {
+                foreach (int id in request.ids)
+                {
+                    var obj = await _serviceContractRepository.GetById(id);
+                    if (obj != null)
+                    {
+                        await _orderServices.CreateOrderFromServiceContract(obj, request.OrderTypeId);
+                    }
+                }
+
+                return true;
+            }
+
+            return false;
         }
     }
 }

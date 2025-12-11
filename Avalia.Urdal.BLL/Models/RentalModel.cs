@@ -9,4 +9,9 @@ namespace Avalia.Urdal.BLL.Models
         public List<OrderRentalEquipmentProduct> RentalEquipmentProducts { get; set; }
 
     }
+
+    public class RentalInvoiceIssueViewModel : RentalInvoiceIssue
+    {
+        public int OrderNumber { get; set; }
+    }
 }

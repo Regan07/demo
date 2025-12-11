@@ -2,11 +2,21 @@
 
 namespace Avalia.Urdal.DAL.ViewModels
 {
+
+    public class InspectionStatusUpdateModel
+    {
+        public Inspection Inspection { get; set; }
+
+        public int InspectionHistoryId { get; set; }
+    }
+
     public class InspectionDetailViewModel : Inspection
     {
-        public string ContactEmail { get; set; }
+        public string Contact_Email { get; set; }
         public string Contact_FirstName { get; set; }
         public string Contact_LastName { get; set; }
+        public string Contact_Phone { get; set; }
+        public string Contact_Phone_Dialcode { get; set; }
         public string CustomerName { get; set; }
         public string Customer_Custom_Number { get; set; }
 
@@ -39,6 +49,7 @@ namespace Avalia.Urdal.DAL.ViewModels
         public int NotCompletedChecklistsCount { get; set; }
         public string EquipmentFacilityAddress { get; set; }
         public int AttachmentsCount { get; set; }
+        public int? InspectionHistoryId { get; set; }
     }
 
 

@@ -1,9 +1,12 @@
+using AutoMapper;
 using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.BLL.Models;
+using Avalia.Urdal.API.Interfaces;
 using Avalia.Urdal.API.Services;
 using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
 using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.BLL.Interfaces;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.Interfaces;
@@ -30,10 +33,6 @@ using System.Net.Http.Headers;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
-using Avalia.Urdal.API.Interfaces;
-using AutoMapper;
-using Avalia.Urdal.BLL.Interfaces;
-using Microsoft.AspNetCore.Http;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -57,6 +56,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<InvoiceAttachmentFile> _invoiceAttachmentFileRepository;
         private readonly IDBRepository<RentalApprovalAttachment_File> _rentalAttachmentFileRepository;
         private readonly IDBRepository<SystemConfiguration> _systemConfigurationRepository;
+        private readonly IDBRepository<SystemConfiguration_V2> _systemConfigV2Repository;
         private readonly IDBRepository<SalesAccount> _salesAccountRepository;
         private readonly IDBRepository<DAL.Models.Translation> _translationRepository;
         private readonly IConfiguration _configuration;
@@ -72,6 +72,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<OrderEquipment> _orderEquipmentRepository;
         private readonly IDBRepository<Equipment> _equipmentRepository;
         private readonly IStralforsServices _stralforsServices;
+        private readonly IMailServices _mailServices;
 
         public InvoicesController(IDBRepository<Invoice> dBRepository,
             IInvoiceServices invoiceServices,
@@ -86,6 +87,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<InvoiceActivity> invoiceActivitiesRepository,
             IDBRepository<InvoiceAttachmentFile> invoiceAttachmentFileRepository,
             IDBRepository<SystemConfiguration> systemConfigurationRepository,
+            IDBRepository<SystemConfiguration_V2> systemConfigV2Repository,
             IDBRepository<RentalApprovalAttachment_File> rentalAttachmentFileRepository,
             IDBRepository<SalesAccount> salesAccountRepository,
             IDBRepository<DAL.Models.Translation> translationRepository,
@@ -101,7 +103,8 @@ namespace Avalia.Urdal.API.Controllers
             IMapper mapper,
             IDBRepository<OrderEquipment> orderEquipmentRepository,
             IDBRepository<Equipment> equipmentRepository,
-            IStralforsServices stralforsServices)
+            IStralforsServices stralforsServices,
+            IMailServices mailServices)
         {
             _dBRepository = dBRepository;
             _invoiceServices = invoiceServices;
@@ -114,6 +117,7 @@ namespace Avalia.Urdal.API.Controllers
             _invoiceChecklistRepository = invoiceChecklistRepository;
             _invoiceActivitiesRepository = invoiceActivitiesRepository;
             _systemConfigurationRepository = systemConfigurationRepository;
+            _systemConfigV2Repository = systemConfigV2Repository;
             _salesAccountRepository = salesAccountRepository;
             _translationRepository = translationRepository;
             _configuration = configuration;
@@ -131,7 +135,8 @@ namespace Avalia.Urdal.API.Controllers
             _mapper = mapper;
             _orderEquipmentRepository = orderEquipmentRepository;
             _equipmentRepository = equipmentRepository;
-            _stralforsServices = stralforsServices; 
+            _stralforsServices = stralforsServices;
+            _mailServices = mailServices;
         }
 
         [HttpGet]
@@ -142,12 +147,16 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet("{id}")]
-        public async Task<ActionResult<Invoice>> Get(int id)
+        public async Task<ActionResult<InvoiceViewModel>> Get(int id)
         {
             var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
-                return obj;
+                var result = JsonConvert.DeserializeObject<InvoiceViewModel>(JsonConvert.SerializeObject(obj));
+
+                result.ReminderSentCount = await _invoiceActivitiesRepository.GetTotalCount(x => x.Invoice_Id == obj.Id && x.Type == Constants.INVOICE_COMPLETION_TYPE_REMINDER_SENT);
+
+                return result;
             }
             else
             {
@@ -229,7 +238,7 @@ namespace Avalia.Urdal.API.Controllers
                     FilePath = item.FileId, // sharepoint - sharepoit id, azure - file path
                     Invoice_Id = Invoice_Id,
                     Position = _position,
-                    Storage_Types = item.Source == "image" ? 3 : 0,//share point ,1 local,2 aws or etc, 3 image module
+                    Storage_Types = item.Source == "image" ? 3 : 0
                 });
                 _position = _position + 1;
             }
@@ -555,7 +564,7 @@ namespace Avalia.Urdal.API.Controllers
 
             string body = string.Empty;
             string subject = $"{_configuration["SystemName"]} Faktura rapport";
-            MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, subject, body, attachments);
+            await _mailServices.SendMail(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, subject, body, attachments);
             return true;
         }
 
@@ -594,7 +603,7 @@ namespace Avalia.Urdal.API.Controllers
 
             string body = string.Empty;
             string subject = $"{_configuration["SystemName"]} Faktura rapport";
-            MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, subject, body, attachments);
+            await _mailServices.SendMail(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, subject, body, attachments);
             return true;
         }
          private async Task<DynamicParameters> constructPaginationParams(InvoicePaginationRequest paginationRequest)
@@ -703,7 +712,8 @@ namespace Avalia.Urdal.API.Controllers
             ReportInvoiceReverse filter)
         {
             var results = await FilterInvoiceReserveForReport(filter);
-            return Path.GetFileName(await _invoiceServices.GenerateExcelReserveReport(results));
+            var filePath = await _invoiceServices.GenerateExcelReserveReport(results);
+            return Path.GetFileName(filePath);
         }
 
         private async Task<IEnumerable<InvoiceReserveModel>> FilterInvoiceReserveForReport(ReportInvoiceReverse request)
@@ -789,7 +799,7 @@ namespace Avalia.Urdal.API.Controllers
 
             string body = string.Empty;
             string subject = $"{_configuration["SystemName"]} Faktura reserve rapport";
-            MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, subject, body, attachments);
+            await _mailServices.SendMail(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, subject, body, attachments);
             return true;
         }
 
@@ -831,9 +841,19 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("create_invoice_from_order/{order_id}")]
-        public async Task<ActionResult<Invoice>> Create_Invoice(int order_id, bool include_hours_and_products, MultipleIntIds ids, bool isVippsPayment)
+        public async Task<ActionResult<Invoice>> Create_Invoice(int order_id, bool include_hours_and_products, MultipleIntIds ids, bool isVippsPayment, bool createRestOrder)
         {
             var invoice = await _invoiceServices.CreateInvoiceFromOrderOverview(order_id, include_hours_and_products, ids.ids, isVippsPayment);
+
+            // create rest order - check if ActivateRestOrder flag is enabled in SystemConfiguration_V2
+            if (invoice != null && createRestOrder)
+            {
+                var activateRestOrderConfig = await _systemConfigV2Repository.GetSingle(x => x.KeyName == SystemConfigurationV2_Constants.ACTIVATE_REST_ORDER);
+                if (activateRestOrderConfig != null && activateRestOrderConfig.Value?.ToLower() == "true")
+                {
+                    await _orderServices.CreateRestOrderFromUninvoicedItems(order_id);
+                }
+            }
             return invoice;
         }
 
@@ -1131,10 +1151,18 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
-        [Route("validate_stralfors/{order_id}")]
-        public async Task<ActionResult<StralforsValidationErrorList>> ValidateStralfors(int order_id)
+        [Route("validate_stralfors/{invoice_id}")]
+        public async Task<ActionResult<StralforsValidationErrorList>> ValidateStralfors(int invoice_id)
         {
-            return await _invoiceServices.ValidateStralfors(order_id);
+            return await _invoiceServices.ValidateStralfors(invoice_id);
+        }
+
+        [HttpPost]
+        [Route("refresh_stralfors_status/{invoice_id}")]
+        public async Task<bool> RefreshStralforsStatus(int invoice_id)
+        {
+            await _stralforsServices.UpdateInvoiceStatus(invoice_id);
+            return true;
         }
 
         [HttpPost]
@@ -1169,11 +1197,24 @@ namespace Avalia.Urdal.API.Controllers
 
             if (recordsCount != null)
             {
+                var ehfResult = false;
                 bool useStralforsApi = false;
                 var invoiceConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
                 if (invoiceConfig != null) useStralforsApi = (bool)invoiceConfig.InvoiceUseStralforsAPI;
 
-                var ehfResult = useStralforsApi ? await _stralforsServices.GenerateInvoiceDTO(recordsCount, invoiceParams) : await iEHFServices.GenerateEHFInvoiceReport(webRootPath, recordsCount, invoiceParams);
+                if (useStralforsApi)
+                {
+                    var response = await _stralforsServices.GenerateInvoiceDTO(recordsCount, invoiceParams);
+                    ehfResult = response.Status;
+                    if (!string.IsNullOrEmpty(response.Text))
+                    {
+                        result.ErrorMessage = response.Text;
+                    }
+                } else
+                {
+                    ehfResult = await iEHFServices.GenerateEHFInvoiceReport(webRootPath, recordsCount, invoiceParams);
+                }
+
                 if (ehfResult)
                 {
                     result.Status = 200;
@@ -1193,10 +1234,15 @@ namespace Avalia.Urdal.API.Controllers
                     var type = Constants.INVOICE_COMPLETION_TYPE_SAVE_AND_EHF;
                     if (useStralforsApi)
                     {
-                        type = invoiceParams.IsEinvoice ? Constants.INVOICE_COMPLETION_TYPE_STRALFORS_EFAKTURA : Constants.INVOICE_COMPLETION_TYPE_STRALFORS_EHF;
+                        type = invoiceParams.Print ? Constants.INVOICE_COMPLETION_TYPE_STRALFORS_WEMAILNO : (invoiceParams.IsEinvoice ? Constants.INVOICE_COMPLETION_TYPE_STRALFORS_EFAKTURA : Constants.INVOICE_COMPLETION_TYPE_STRALFORS_EHF);
                     }
 
-                    await _invoiceServices.AddInvoiceSendActivity(invoiceObj, type, subject, null, Path.GetFileName(pdfPath));
+                    var invoiceActivity = await _invoiceServices.AddInvoiceSendActivity(invoiceObj, type, subject, null, Path.GetFileName(pdfPath), null, 0);
+                    if (invoiceActivity != null && useStralforsApi)
+                    {
+                        invoiceActivity.StralforsSent = ehfResult;
+                        await _invoiceActivitiesRepository.Update(invoiceActivity);
+                    }
                 }
 
                 if (invoiceObj != null)
@@ -1210,6 +1256,8 @@ namespace Avalia.Urdal.API.Controllers
                     invoiceObj.EHFSentBy = _authServices.GetUserId();
                     await _dBRepository.Update(invoiceObj);
                 }
+                //clear rental invoice issues if any
+                await _invoiceServices.ClearRentalInvoiceIssuesOnSucessfulInvoiceCreation(invoiceObj.Order_Id);
             }
             return result;
         }
@@ -1266,6 +1314,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<Contact> contactsRepository,
             [FromServices] IDBRepository<CommonSetting> commonSettings,
             [FromServices] IMailHistoryTrackingServices mailHistoryTrackingServices,
+            [FromServices] IMailServices mailServices,
             ShareAttachment share, int invoice_id, bool is_reminder = false, bool is_avalia_print = false)
         {
             InvoiceCompleteActionResult actionResult = new InvoiceCompleteActionResult();
@@ -1402,7 +1451,7 @@ namespace Avalia.Urdal.API.Controllers
                     bodyContent = bodyContent.Replace("{{system_email}}", systemEmail);
                     bodyContent = bodyContent.Replace("{{system_name}}", systemName);
 
-                    var mailId = await MailSender.SendMailByApiKey(_smtpConfiguration, fromAddress, share.To, share.Cc, share.Bcc, share.Subject, bodyContent, new List<AttachmentModel>() { });
+                    var mailId = await mailServices.SendMail(_smtpConfiguration, fromAddress, share.To, share.Cc, share.Bcc, share.Subject, bodyContent, new List<AttachmentModel>() { }, true, (int)ModuleIdConstants.INVOICE, invoiceObj.Id);
 
                     //log the mail sent history
                     await mailHistoryTrackingServices.LogTracking((int)ModuleIdConstants.INVOICE, invoiceObj.Id, fromAddress, share.To, share.Cc, share.Bcc, share.Subject, getBody, mailId, 0);
@@ -1412,19 +1461,16 @@ namespace Avalia.Urdal.API.Controllers
                 }
                 else
                 {
-                    var mailId = await MailSender.SendMailByApiKey(_smtpConfiguration, fromAddress, share.To, share.Cc, share.Bcc, share.Subject, getBody, attachments);
+                    var mailId = await mailServices.SendMail(_smtpConfiguration, fromAddress, share.To, share.Cc, share.Bcc, share.Subject, getBody, attachments, true, (int)ModuleIdConstants.INVOICE, invoiceObj.Id);
 
                     await _invoiceServices.AddInvoiceSendActivity(invoiceObj, actionType, share.Subject, share.To, Path.GetFileName(filePath), mailId);
-
-                    ////schedule the job to poll the mail status
-                    /// 07.03.24 this is no longer needed
-                    //Hangfire.BackgroundJob.Schedule(() => invoiceHangfireServices.UpdateEmailSentStatus(_authServices.GetDbName(), mailId), TimeSpan.FromMinutes(1));//after 1 mins once
-                    //Hangfire.BackgroundJob.Schedule(() => invoiceHangfireServices.UpdateEmailSentStatus(_authServices.GetDbName(), mailId), TimeSpan.FromMinutes(3));//after 3 mins once
-                    //Hangfire.BackgroundJob.Schedule(() => invoiceHangfireServices.UpdateEmailSentStatus(_authServices.GetDbName(), mailId), TimeSpan.FromMinutes(7));//after 7 mins once
 
                     //log the mail sent history
                     await mailHistoryTrackingServices.LogTracking((int)ModuleIdConstants.INVOICE, invoiceObj.Id, fromAddress, share.To, share.Cc, share.Bcc, share.Subject, getBody, mailId, 0);
                 }
+
+                //clear rental invoice issues if any
+                await _invoiceServices.ClearRentalInvoiceIssuesOnSucessfulInvoiceCreation(invoiceObj.Order_Id);
 
                 actionResult.Status = 200;
             }
@@ -1932,6 +1978,7 @@ namespace Avalia.Urdal.API.Controllers
                             smsModel.ScheduleType = model.ScheduleType;
                             smsModel.SendAfterHours = model.SendAfterHours;
                             smsModel.SendAtSpecificTime = model.SendAtSpecificTime;
+                            smsModel.SendFromOwnNumber = model.SendFromOwnNumber;
                             smsModel.SmsContent = await defaultMailContentServices.ReplacePlaceHoldersValues(model.Body, (int)ModuleIdConstants.INVOICE, obj.Id);
                             smsList.Add(smsModel);
                         }
