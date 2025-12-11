@@ -198,9 +198,6 @@ BEGIN
 				OR OrderPaginationView.ProjectName LIKE '%'+@search+'%'
 				OR OrderPaginationView.ProjectAddress_Info LIKE '%'+@search+'%'
 				OR OrderPaginationView.DuettOrderNumber LIKE '%'+@search+'%'
-
-				OR (OrderPaginationView.OrderId IN (Select OrderEquipment.Order_Id from OrderEquipment WHERE OrderEquipment.Equipment_Id IN
-							(Select Equipment.Id from Equipment WHERE Equipment.Number LIKE '%'+@search+'%' OR Equipment.Serial_Number LIKE '%'+@search+'%' OR Equipment.Barcode LIKE '%'+@search+'%')))
 			)
 			-- Optimized stock availability filter - same logic as P_PaginateOrders
 			AND (@enoughStockForPacking = 0 OR (@enoughStockForPacking = 1 AND (
