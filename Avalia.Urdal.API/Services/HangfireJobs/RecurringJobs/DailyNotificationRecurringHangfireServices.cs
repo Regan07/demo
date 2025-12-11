@@ -224,7 +224,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                     var lang = "en";
                                     var allUsers = await userRepo.GetAll();
                                     var allTranslations = await translationRepo.GetAll();
-
+                                    var allContacts = await contactRepository.GetAll();
                                     //
                                     var customerIds = allEquipments.Select(x => x.Customer_Id).Distinct().ToList();
                                     var customers = await customerRepo.GetMultiple(x => customerIds.Contains(x.Id));
@@ -237,15 +237,17 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                         var customerObj = customers.FirstOrDefault(x => x.Id == equipment.Customer_Id);
                                         if (customerObj != null)
                                         {
+                                            var customerContacts = allContacts.Where(x => x.Customer_Id == customerObj.Id);
                                             // Group by email
                                             var customerEmail = string.Empty;
                                             if (!string.IsNullOrEmpty(customerObj.Email))
                                             {
                                                 customerEmail = customerObj.Email;
                                             }
-                                            if (equipment.NotifyEmailContactId > 0)
+                                            // Use contact detail, instead of customer contact details
+                                            if (equipment.NotifyEmailContactId != null && equipment.NotifyEmailContactId > 0)
                                             {
-                                                var contact = await contactRepository.GetById((int)equipment.NotifyEmailContactId);
+                                                var contact = customerContacts.FirstOrDefault(x => x.Id == (equipment.NotifyEmailContactId ?? 0));
                                                 if (contact != null && !string.IsNullOrEmpty(contact.Email))
                                                 {
                                                     customerEmail = contact.Email;
@@ -259,7 +261,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                                 }
                                                 equipmentsByEmail[customerEmail].Add(equipment);
                                             }
-
+                                            
                                             // Group by SMS
                                             var dialCode = string.Empty;
                                             var phoneWithDialCode = string.Empty;
@@ -268,9 +270,10 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                                 dialCode = string.IsNullOrEmpty(customerObj.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : customerObj.Phone_Dialcode;
                                                 phoneWithDialCode = $"{dialCode}{customerObj.Phone}";
                                             }
-                                            if (equipment.NotifySMSContactId > 0)
+                                            // Use contact detail, instead of customer contact details
+                                            if (equipment.NotifySMSContactId != null &&  equipment.NotifySMSContactId > 0)
                                             {
-                                                var contact = await contactRepository.GetById((int)equipment.NotifySMSContactId);
+                                                var contact = customerContacts.FirstOrDefault(x => x.Id == (equipment.NotifySMSContactId));
                                                 if (contact != null && !string.IsNullOrEmpty(contact.MobilePhone))
                                                 {
                                                     dialCode = string.IsNullOrEmpty(contact.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : contact.Phone_Dialcode;
@@ -284,6 +287,49 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                                     equipmentsBySMS[phoneWithDialCode] = new List<Equipment>();
                                                 }
                                                 equipmentsBySMS[phoneWithDialCode].Add(equipment);
+                                            }
+
+                                            // Notify to contacts as well
+                                            var customerContactsToReceiveNotification = allContacts.Where(x => x.ReceiveAutomaticNotificationScheduledForEquipment == true);
+                                            if (customerContactsToReceiveNotification != null && customerContactsToReceiveNotification.Any())
+                                            {
+                                                foreach(var contact in customerContactsToReceiveNotification)
+                                                {
+                                                    // Group by email
+                                                    var contactEmail = string.Empty;
+                                                    if (!string.IsNullOrEmpty(contact.Email))
+                                                    {
+                                                        contactEmail = contact.Email;
+                                                    }
+                                                    if (!string.IsNullOrEmpty(contactEmail))
+                                                    {
+                                                        if (!equipmentsByEmail.ContainsKey(contactEmail))
+                                                        {
+                                                            equipmentsByEmail[contactEmail] = new List<Equipment>();
+                                                        }
+                                                        if (equipmentsByEmail[contactEmail].Any(x => x.Id == equipment.Id))
+                                                        {
+                                                            equipmentsByEmail[contactEmail].Add(equipment);
+                                                        }
+                                                    }
+                                                    // Group by contact
+                                                    if (!string.IsNullOrEmpty(contact.MobilePhone))
+                                                    {
+                                                        dialCode = string.IsNullOrEmpty(contact.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : contact.Phone_Dialcode;
+                                                        phoneWithDialCode = $"{dialCode}{contact.MobilePhone}";
+                                                    }
+                                                    if (!string.IsNullOrEmpty(phoneWithDialCode))
+                                                    {
+                                                        if (!equipmentsBySMS.ContainsKey(phoneWithDialCode))
+                                                        {
+                                                            equipmentsBySMS[phoneWithDialCode] = new List<Equipment>();
+                                                        }
+                                                        if (equipmentsBySMS[phoneWithDialCode].Any(x => x.Id == equipment.Id))
+                                                        {
+                                                            equipmentsBySMS[phoneWithDialCode].Add(equipment);
+                                                        }
+                                                    }
+                                                }
                                             }
                                         }
                                     }
