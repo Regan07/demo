@@ -32,7 +32,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
             IDBRepository<Appointment> appointmentRepository,
             IDBRepository<User> userRepository,
             IDBRepository<OrderStatusList> orderStatusListRepository,
-            IDBRepository<CalendarMeetingState> calendarMeetingRepository
+            IDBRepository<CalendarMeetingState> calendarMeetingRepository,
             IDBRepository<Customer> customerRepository,
             SmtpConfiguration smtpConfiguration
         );
