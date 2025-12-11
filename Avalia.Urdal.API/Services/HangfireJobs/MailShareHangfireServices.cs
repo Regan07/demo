@@ -167,6 +167,13 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                         orderConfirmationFooterFileName = "NorfloCommonFooter.txt";
                     }
                 }
+                else if (model.ReportType == 8) // Picking list
+                {
+                    if (systemConfigurationObj.Order_Confirmation_Pdf_Template_File_Id == 18) // sandhaug
+                    {
+                        orderConfirmationFooterFileName = "ConfirmationReportFooterTemplate.txt";
+                    }
+                }
                 else // Order confirmation
                 {
                     if (systemConfigurationObj.Order_Confirmation_Pdf_Template_File_Id == 13) // powermec
@@ -189,6 +196,10 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     else if (systemConfigurationObj.Order_Confirmation_Pdf_Template_File_Id == 17) // norflo
                     {
                         orderConfirmationFooterFileName = "NorfloConfirmationReportFooterTemplate.txt";
+                    }
+                    else if (systemConfigurationObj.Order_Confirmation_Pdf_Template_File_Id == 18) // sandhaug
+                    {
+                        orderConfirmationFooterFileName = "SandhaugConfirmationReportFooterTemplate.txt";
                     }
                 }
             }
@@ -464,6 +475,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             footerText = footerText.Replace("{{email}}", generalSetting.ContactEmail);
             footerText = footerText.Replace("{{vat}}", generalSetting.VAT);
             footerText = footerText.Replace("{{organization_number}}", generalSetting.OrganizationNumber);
+            footerText = footerText.Replace("{{standardordertext}}", order.StandardOrderText ?? string.Empty);
 
             //
             footerText = footerText.Replace("{{company_name}}", generalSetting.PartyName ?? string.Empty);
