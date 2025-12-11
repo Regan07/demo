@@ -11,12 +11,9 @@ using Avalia.Urdal.DTO;
 using Dapper;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
-using Microsoft.SqlServer.Management.HadrModel;
 using Newtonsoft.Json;
-using NuGet.Packaging.Signing;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
 using Shark.PdfConvert;
@@ -51,13 +48,15 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<InspectionChecklist> _inspectionChecklistRepository;
         private readonly IDBRepository<InternalEquipmentChecklist> _internalEquipmentChecklistRepository;
         private readonly IDBRepository<ProductionOrderChecklist> _productionOrderChecklistRepository;
+        private readonly IDBRepository<SystemConfiguration_V2> _systemConfigV2Repository;
         private readonly IDBRepository<Inspection> _inspectionRepository;
+        private readonly IDBRepository<Translation> _translationRepository;
         private readonly IDBRepository<InspectionHistory> _inspectionHistoryRepository;
 
         private readonly IConfiguration _configuration;
         private readonly IAuthServices _authServices;
         private readonly IChecklistApiServices _checklistApiServices;
-        
+        private readonly IPdfWatermarkServices _pdfWatermarkService;
 
         private readonly IPdfMergerServices _pdfMergerServices;
         private readonly IModuleFolderServices _moduleFolderServices;
@@ -76,12 +75,15 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<InternalEquipmentChecklist> internalEquipmentChecklistRepository,
             IDBRepository<ProductionOrderChecklist> productionOrderChecklistRepository,
             IDBRepository<Inspection> inspectionRepository,
+            IDBRepository<Translation> translationRepository,
+            IDBRepository<SystemConfiguration_V2> systemConfigV2Repository,
             IDBRepository<InspectionHistory> inspectionHistoryRepository,
 
             IChecklistApiConfiguration checklistApiConfiguration,
             IConfiguration configuration,
             IAuthServices authServices,
             IChecklistApiServices checklistApiServices,
+            IPdfWatermarkServices pdfWatermarkService,
             IPdfMergerServices pdfMergerServices,
             IModuleFolderServices moduleFolderServices,
             IChecklistServices checklistServices,
@@ -100,10 +102,13 @@ namespace Avalia.Urdal.API.Controllers
             _internalEquipmentChecklistRepository = internalEquipmentChecklistRepository;
             _productionOrderChecklistRepository = productionOrderChecklistRepository;
             _inspectionRepository = inspectionRepository;
+            _systemConfigV2Repository = systemConfigV2Repository;
+            _translationRepository = translationRepository;
             _inspectionHistoryRepository = inspectionHistoryRepository;
 
             _configuration = configuration;
             _authServices = authServices;
+            _pdfWatermarkService = pdfWatermarkService;
             _pdfMergerServices = pdfMergerServices;
             _moduleFolderServices = moduleFolderServices;
             _checklistServices = checklistServices;
@@ -1086,6 +1091,9 @@ namespace Avalia.Urdal.API.Controllers
 
         private async Task<string> GeneratePdfForMultipleHtmlContents(MachineServiceMultipleChecklist pdfGenerateModel, IPdfMergerServices pdfMergerServices)
         {
+            var lang = _authServices.GetSystemLang();
+            var translations = await _translationRepository.GetAll();
+            
             var fileName = string.Empty;
             if (pdfGenerateModel != null)
             {
@@ -1099,8 +1107,24 @@ namespace Avalia.Urdal.API.Controllers
                         Directory.CreateDirectory(filesLocation);
                     }
 
+                    var watermarkOnPdfActivated = await _systemConfigV2Repository.GetSingle(x => x.KeyName == SystemConfigurationV2_Constants.SHOW_INSPECTION_STATUS_PDF_WATERMARK);
+                    bool showWaterMark = watermarkOnPdfActivated != null && !string.IsNullOrEmpty(watermarkOnPdfActivated.Value) && watermarkOnPdfActivated.Value == "true";
+
                     foreach (var htmlContent in pdfGenerateModel.HtmlContents)
                     {
+                        string waterMarkText = string.Empty;
+                        string waterMarkColor = string.Empty;
+                        if (showWaterMark && htmlContent.InspectionId != null && htmlContent.InspectionId > 0)
+                        {
+                            var inspectionObj = await _inspectionRepository.GetById(htmlContent.InspectionId ?? 0);
+                            if (inspectionObj != null && !string.IsNullOrEmpty(inspectionObj.Status))
+                            {
+                                waterMarkText = getInspectionStatusTextById(inspectionObj.Status, lang, translations);
+                                waterMarkColor = getInspectionStatusColorById(inspectionObj.Status);
+                            }
+                        }
+
+
                         if (!string.IsNullOrEmpty(htmlContent.PdfTemplatePath))
                         {
                             var checklistModuleInfo = await getChecklistInfo(htmlContent.ModuleName, htmlContent.ModuleChecklistId);
@@ -1134,12 +1158,16 @@ namespace Avalia.Urdal.API.Controllers
                                 }
 
                                 destMappedPdfPath = await _checklistServices.MapChecklistToPdf(filePath, destMappedPdfPath, htmlContent.Fields);
+
+                                await ApplyOrderWatermarkIfNeeded(destMappedPdfPath, waterMarkText, waterMarkColor);
                             }
                         } 
                         else
                         {
-                            ConvertHtmlContentToPDF(htmlContent, filesLocation);
+                            await ConvertHtmlContentToPDF(htmlContent, filesLocation, waterMarkText, waterMarkColor);
                         }
+
+                        //
                     }
                     var checklistName = CommonHelper.getSafeName(pdfGenerateModel.FileName);
                     if (string.IsNullOrEmpty(checklistName)) 
@@ -1153,6 +1181,8 @@ namespace Avalia.Urdal.API.Controllers
 
                     if (System.IO.File.Exists(pdfPath))
                     {
+                        //convert to pdf/a
+                        pdfPath = _pdfMergerServices.ConvertPdfTo_A_Pdf(pdfPath);
 
                         fileName = Path.GetFileName(pdfPath);
                         // 
@@ -1178,7 +1208,7 @@ namespace Avalia.Urdal.API.Controllers
                             System.IO.File.Copy(pdfPath, invoidePdfpreviewFilePath, true);
                         }
 
-                        await CreateInspectionHistory(pdfGenerateModel.InspectionHistoryStatusModel, pdfPath);
+                        await _inspectionServices.CreateInspectionHistory(pdfGenerateModel.InspectionHistoryStatusModel, pdfPath);
                     }
                     else
                     {
@@ -1189,56 +1219,7 @@ namespace Avalia.Urdal.API.Controllers
             return fileName;
         }
 
-        private async Task CreateInspectionHistory(InspectionHistoryStatusModel inspectionHistoryStatusModel, string pdfPath)
-        {
-            if (inspectionHistoryStatusModel == null || inspectionHistoryStatusModel.InspectionId == 0)
-            {
-                return;
-            }
-
-            var inspectionObj = await _inspectionRepository.GetById(inspectionHistoryStatusModel.InspectionId);
-            if (inspectionObj != null)
-            {
-                string fileName = Path.GetFileName(pdfPath);
-
-                InspectionHistory inspectionHistory = new InspectionHistory();
-                inspectionHistory.Inspection_Id = inspectionObj.Id;
-                inspectionHistory.WorkTypeId = inspectionObj.WorkTypeId;
-                inspectionHistory.FileName = Path.GetFileNameWithoutExtension(fileName);
-                inspectionHistory.Type = Constants.INSPECTION_HISTORY_TYPE_ARCHIVE;
-                inspectionHistory.CreatedBy = _authServices.GetUserId();
-                inspectionHistory.CreatedAt = DateTime.Now;
-                inspectionHistory.Subject = String.Empty;
-                if (inspectionHistoryStatusModel != null)
-                {
-                    inspectionHistory.StatusFrom = inspectionHistoryStatusModel.StatusFrom;
-                    inspectionHistory.StatusTo = inspectionHistoryStatusModel.StatusTo;
-                }
-
-                //upload the invoice pdf to sharepoint 
-                var docUploadResult = await _inspectionServices.UploadInspectionHistoryPdfToDMS(inspectionObj, fileName);
-                if (docUploadResult != null)
-                {
-                    if (!string.IsNullOrEmpty(docUploadResult.SharePointId))
-                    {
-                        inspectionHistory.SharePointId = docUploadResult.SharePointId;
-                    }
-                    else if (!string.IsNullOrEmpty(docUploadResult.AzurePath))
-                    {
-                        inspectionHistory.AzurePath = docUploadResult.AzurePath;
-                    }
-                }
-                inspectionHistory = await _inspectionHistoryRepository.Add(inspectionHistory);
-
-                //add action & action documents on DigiQuip
-                var tenantDomain = _authServices.GetDomain();
-                if (System.IO.File.Exists(pdfPath))
-                {
-                    await _syncForIntegrationService.SyncInspectionToDigiQuip(inspectionHistory.Id, inspectionObj, pdfPath, tenantDomain);
-                }
-            }
-        }
-        private void ConvertHtmlContentToPDF(HtmlContent htmlContent, string filesLocation)
+        private async Task ConvertHtmlContentToPDF(HtmlContent htmlContent, string filesLocation, string waterMarkText, string waterMarkColor)
         {
             try
             {
@@ -1248,6 +1229,7 @@ namespace Avalia.Urdal.API.Controllers
                 string fileName = "report_" + DateTime.Now.ToFileTime() + ".pdf";
 
                 string filePath = Path.Combine(filesLocation, fileName);
+
                 string rawhtmlContent = CommonHelper.Base64Decode(htmlContent.Content);
                 var pdfSettings = new PdfConversionSettings
                 {
@@ -1267,8 +1249,123 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     pdfSettings.Orientation = Shark.PdfConvert.PdfPageOrientation.Landscape;
                 }
+
                 PdfConvert.Convert(pdfSettings);
+
+                await ApplyOrderWatermarkIfNeeded(filePath, waterMarkText, waterMarkColor);
+
             } catch (Exception) {}
+        }
+
+
+
+        private string getInspectionStatusTextById(string status, string lang, IEnumerable<Translation> translations)
+        {
+            var statusText = "";
+            if (!string.IsNullOrEmpty(status))
+            {
+                switch (status)
+                {
+                    case "not_controlled":
+                        {
+                            statusText = TranslationHelper.GetTextByTranslationKey("message.common.notControlled", lang, translations);
+                            break;
+                        }
+                    case "not_approved":
+                        {
+                            statusText = TranslationHelper.GetTextByTranslationKey("message.common.notApproved", lang, translations);
+                            break;
+                        }
+                    case "approved":
+                        {
+                            statusText = TranslationHelper.GetTextByTranslationKey("message.common.approved", lang, translations);
+                            break;
+                        }
+                    case "approved_with_remarks":
+                        {
+                            statusText = TranslationHelper.GetTextByTranslationKey("message.common.approvedWithRemarks", lang, translations);
+                            break;
+                        }
+                    case "repaired_approved":
+                        {
+                            statusText = TranslationHelper.GetTextByTranslationKey("message.common.repairedApproved", lang, translations);
+                            break;
+                        }
+                    case "repaired_approved_with_remarks":
+                        {
+                            statusText = TranslationHelper.GetTextByTranslationKey("message.common.repairedApprovedWithRemarks", lang, translations);
+                            break;
+                        }
+                    case "overdue":
+                        {
+                            statusText = TranslationHelper.GetTextByTranslationKey("message.common.Overdue", lang, translations);
+                            break;
+                        }
+                }
+            }
+            return statusText;
+        }
+
+        private string getInspectionStatusColorById(string status)
+        {
+            if (!string.IsNullOrEmpty(status))
+            {
+                switch (status)
+                {
+                    case "not_controlled":
+                        {
+                            return "#CCCCCC"; // #CCCCCC @20% opacity blended on white
+                        }
+                    case "not_approved":
+                        {
+                            return "#FF0000"; // #FF0000 @20% on white
+                        }
+                    case "approved":
+                    case "approved_with_remarks":
+                    case "repaired_approved":
+                    case "repaired_approved_with_remarks":
+                        {
+                            return "#00FF00"; //  @20% on white
+                        }
+                    case "overdue":
+                        {
+                            return "#FF4500"; // #FF4500 @20% on white
+                        }
+                }
+            }
+            return "";
+        }
+
+
+        /// <summary>
+        /// Applies watermark to PDF based on order status and business rules
+        /// </summary>
+        private async Task ApplyOrderWatermarkIfNeeded(string pdfPath, string waterMarkText, string waterMarkColor)
+        {
+            // Apply watermark if any rule matched
+            if (string.IsNullOrEmpty(waterMarkText))
+            {
+                return;
+            }
+
+            var options = new WatermarkOptions
+            {
+                PageSize = "A4",
+                Opacity = 0.2,
+                RotationAngle = -45,
+                Position = WatermarkPosition.Center,
+                Bold = true,
+                Color = waterMarkColor
+            };
+
+            try
+            {
+                _pdfWatermarkService.AddWatermark(pdfPath, waterMarkText, options);
+            }
+            catch (Exception ex)
+            {
+
+            }
         }
 
         private string GeneratePdfReport(HtmlContentModel htmlContent)
@@ -1316,6 +1413,10 @@ namespace Avalia.Urdal.API.Controllers
                 pdfSettings.PageFooterHtml = CommonHelper.Base64Decode(footer);
             }
             PdfConvert.Convert(pdfSettings);
+
+            //convert to pdf/a
+            filePath = _pdfMergerServices.ConvertPdfTo_A_Pdf(filePath);
+
             return filePath;
         }
 
