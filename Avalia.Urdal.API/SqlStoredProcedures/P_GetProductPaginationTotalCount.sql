@@ -10,7 +10,10 @@
 	@limit int,
 	@sortcolumn NVARCHAR(MAX),  
     @sortOrder NVARCHAR(MAX),
-	@isfavorite int
+	@isfavorite int,
+	@isStockItem int,
+	@isForRent int,
+	@type nvarchar(255)
 AS
 BEGIN
 	-- SET NOCOUNT ON added to prevent extra result sets from
@@ -25,6 +28,9 @@ BEGIN
 		AND (@groupId = 0 OR (@groupId = Group_Id))
 		AND (@supplierId = 0 OR (@supplierId = (Select TOP(1) ProductSupplier.SupplierId FROM ProductSupplier WHERE ProductSupplier.ProductId = ProductPaginationView.ProductId AND ProductSupplier.SupplierId = @supplierId AND ProductSupplier.IsMain = @isMainSupplier)))
 		AND (@whatToShow = 0 OR (@whatToShow = 1 AND IsPackage = 1) OR (@whatToShow = 2 AND IsPackage != 1))
+		AND (@isStockItem = 0 OR (@isStockItem = 1 AND StockItem = 1))
+		AND (@isForRent = 0 OR (@isForRent = 1 AND InventoryItem = 1))
+		AND (@type IS NULL OR @type = '' OR Type = @type)
 		AND (@isfavorite = 0 OR (@isfavorite = 1 AND IsFavorite > 0))
 		AND (
 			Number LIKE '%'+@search+'%'
