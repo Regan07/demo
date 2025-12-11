@@ -11,7 +11,10 @@
 	@sortcolumn NVARCHAR(MAX),  
     @sortOrder NVARCHAR(MAX),
 	@isfavorite int,
-	@userid int
+	@userid int,
+	@isStockItem int,
+	@isForRent int,
+	@type nvarchar(255)
 AS
 BEGIN
 	-- SET NOCOUNT ON added to prevent extra result sets from
@@ -30,6 +33,9 @@ BEGIN
 		AND (@isfavorite = 0 OR (@isfavorite = 1 AND ProductFavorite.ProductId > 0))
 		AND (@supplierId = 0 OR (@supplierId = (Select TOP(1) ProductSupplier.SupplierId FROM ProductSupplier WHERE ProductSupplier.ProductId = Product.Id AND ProductSupplier.SupplierId = @supplierId AND ProductSupplier.IsMain = @isMainSupplier)))
 		AND (@whatToShow = 0 OR (@whatToShow = 1 AND Product.IsPackage = 1) OR (@whatToShow = 2 AND Product.IsPackage != 1))
+		AND (@isStockItem = 0 OR (@isStockItem = 1 AND Product.StockItem = 1))
+		AND (@isForRent = 0 OR (@isForRent = 1 AND Product.InventoryItem = 1))
+		AND (@type IS NULL OR @type = '''' OR Product.Type = @type)
 		AND 
 			(
 			[Product].Number LIKE ''%''+@search+''%''
@@ -106,8 +112,8 @@ BEGIN
 	'
 
     SET @SqlQuery = @SqlQuery + '; '
-	EXEC sp_executesql @SqlQuery, N'@offset INT, @limit INT, @search varchar(255), @SortColumn NVARCHAR(MAX), @sortOrder NVARCHAR(MAX), @groupId INT, @whatToShow INT, @supplierId INT, @isMainSupplier INT, @status INT, @isfavorite INT, @userid INT',
-									@offset, @limit, @search, @SortColumn, @sortOrder, @groupId, @whatToShow, @supplierId, @isMainSupplier, @status, @isfavorite, @userid
+	EXEC sp_executesql @SqlQuery, N'@offset INT, @limit INT, @search varchar(255), @SortColumn NVARCHAR(MAX), @sortOrder NVARCHAR(MAX), @groupId INT, @whatToShow INT, @supplierId INT, @isMainSupplier INT, @status INT, @isfavorite INT, @userid INT, @isStockItem INT, @isForRent INT, @type NVARCHAR(255)',
+									@offset, @limit, @search, @SortColumn, @sortOrder, @groupId, @whatToShow, @supplierId, @isMainSupplier, @status, @isfavorite, @userid, @isStockItem, @isForRent, @type
 
 	EXEC sp_recompile P_PaginateProducts
 END

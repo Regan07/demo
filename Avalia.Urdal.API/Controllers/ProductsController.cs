@@ -376,6 +376,11 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@supplierId", supplierId);
             parameters.Add("@isMainSupplier", isMailSupplier);
             parameters.Add("@status", paginationRequest.Status);
+            parameters.Add("@isfavorite", paginationRequest.IsFavorite);
+            parameters.Add("@isStockItem", paginationRequest.ShowStockItemOnly);
+            parameters.Add("@isForRent", paginationRequest.ShowRentItemOnly);
+            parameters.Add("@type", paginationRequest.Type);
+
             parameters.Add("@search", searchTerm);
 
             if (rowsPerPage <= 0) rowsPerPage = Int32.MaxValue - 1;
