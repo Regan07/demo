@@ -18,10 +18,12 @@ using OfficeOpenXml;
 using PdfSharp.Pdf.Content.Objects;
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
+using static System.Reflection.Metadata.BlobBuilder;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -36,6 +38,9 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<EquipmentFabricate> _equipmentFabricateRepository;
         private readonly IDBRepository<EquipmentType> _equipmentTypeRepository;
         private readonly IDBRepository<Order> _orderRepository;
+        private readonly IDBRepository<OrderType> _orderTypeRepository;
+        private readonly IDBRepository<OrderStatusList> _orderStatusRepository;
+        private readonly IDBRepository<OrderStatusList> _orderStatusListRepository;
         private readonly IDBRepository<User> _userRepository;
         private readonly IAdminDBRepository<OpenBookingLink> _openBookingLinkRepository;
         private readonly IDBRepository<DAL.Models.Translation> _translationRepository;
@@ -48,6 +53,8 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBBackgroundActionsManager _backgroundActionsManager;
         private readonly ILoggerManager _loggerManager;
         private readonly IBookingHangfireServices _bookingHangfireService;
+        private readonly IDBRepository<Appointment> _appointmentRepository;
+        private readonly IDBRepository<OrderPlan> _orderPlanRepository;
         private readonly IDBRepository<SystemConfiguration> _systemConfigRepository;
         private readonly ISmtpConfiguration _smtpConfiguration;
 
@@ -61,6 +68,9 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<EquipmentFabricate> equipmentFabricateRepository,
             IDBRepository<EquipmentType> equipmentTypeRepository,
             IDBRepository<Order> orderRepository,
+            IDBRepository<OrderType> orderTypeRepository,
+            IDBRepository<OrderStatusList> orderStatusRepository,
+            IDBRepository<OrderStatusList> orderStatusListRepository,
             IDBRepository<User> userRepository,
             IAdminDBRepository<OpenBookingLink> openBookingLinkRepository,
             IDBRepository<DAL.Models.Translation> translationRepository,
@@ -73,6 +83,8 @@ namespace Avalia.Urdal.API.Services
             IDBBackgroundActionsManager backgroundActionsManager,
             ILoggerManager loggerManager,
             IBookingHangfireServices bookingHangfireService,
+            IDBRepository<Appointment> appointmentRepository,
+            IDBRepository<OrderPlan> orderPlanRepository,
             IDBRepository<SystemConfiguration> systemConfigRepository,
             ISmtpConfiguration smtpConfiguration
         )
@@ -86,6 +98,9 @@ namespace Avalia.Urdal.API.Services
             _equipmentFabricateRepository = equipmentFabricateRepository;
             _equipmentTypeRepository = equipmentTypeRepository;
             _orderRepository = orderRepository;
+            _orderTypeRepository = orderTypeRepository;
+            _orderStatusRepository = orderStatusRepository;
+            _orderStatusListRepository = orderStatusListRepository;
             _userRepository = userRepository;
             _openBookingLinkRepository = openBookingLinkRepository;
             _translationRepository = translationRepository;
@@ -98,6 +113,8 @@ namespace Avalia.Urdal.API.Services
             _backgroundActionsManager = backgroundActionsManager;
             _loggerManager = loggerManager;
             _bookingHangfireService = bookingHangfireService;
+            _appointmentRepository = appointmentRepository;
+            _orderPlanRepository = orderPlanRepository;
             _systemConfigRepository = systemConfigRepository;
             _smtpConfiguration = smtpConfiguration;
         }
@@ -530,8 +547,97 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        public async Task<List<DateTime>> GetAvailableTimeSlots (Booking booking, IEnumerable<CustomerBooking> customerBookings)
+        public async Task<List<User>> GetAvailableUsers(DateTime from, DateTime to, string fromTime, string toTime)
         {
+            HashSet<int> availableUserIds = new HashSet<int>();
+
+            TimeSpan windowStart = TimeSpan.Parse(fromTime);
+            TimeSpan windowEnd = TimeSpan.Parse(toTime);
+
+            var allUsers = await _userRepository.GetAll();
+            var allOrderStatus = await _orderStatusListRepository.GetAll();
+            var openStatusIds = allOrderStatus.Where(x => x.IsClosed != true)
+                                              .Select(x => x.Status)
+                                              .ToList();
+
+            for (DateTime date = from.Date; date <= to.Date; date = date.AddDays(1))
+            {
+                DateTime windowStartDateTime = date.Add(windowStart);
+                DateTime windowEndDateTime = date.Add(windowEnd);
+
+                // Get orders for this day
+                var ordersForDay = await _orderRepository.GetMultiple(x =>
+                    openStatusIds.Contains(x.Status ?? 0) &&
+                    x.StartDate <= date &&
+                    x.EndDate >= date);
+
+                // Get appointments for this day
+                var appointmentsForDay = await _appointmentRepository.GetMultiple(x =>
+                    x.StartDate.HasValue &&
+                    x.StartDate.Value.Date == date);
+
+                // Get busy user IDs from orders
+                var busyUserIdsFromOrders = ordersForDay
+                    .Where(x =>
+                        x.Responsible_Id.HasValue &&
+                        !string.IsNullOrEmpty(x.StartAt) &&
+                        !string.IsNullOrEmpty(x.EndAt) &&
+                        (
+                            date.Add(TimeSpan.Parse(x.StartAt)) < windowEndDateTime &&
+                            date.Add(TimeSpan.Parse(x.EndAt)) > windowStartDateTime
+                        )
+                    )
+                    .Select(x => x.Responsible_Id.Value)
+                    .Distinct();
+
+                // Get busy user IDs from appointments (parse Responsible JSON array)
+                var busyUserIdsFromAppointments = appointmentsForDay
+                    .Where(x =>
+                        !string.IsNullOrEmpty(x.StartAt) &&
+                        !string.IsNullOrEmpty(x.EndAt) &&
+                        (
+                            date.Add(TimeSpan.Parse(x.StartAt)) < windowEndDateTime &&
+                            date.Add(TimeSpan.Parse(x.EndAt)) > windowStartDateTime
+                        )
+                    )
+                    .SelectMany(x => ParseResponsibleJson(x.Responsible))
+                    .Distinct();
+
+                // Combine busy user IDs from both sources
+                var busyUserIds = busyUserIdsFromOrders.Concat(busyUserIdsFromAppointments).Distinct().ToList();
+
+                // Add users who are not busy to available set
+                foreach (var user in allUsers)
+                {
+                    if (!busyUserIds.Contains(user.Id))
+                    {
+                        availableUserIds.Add(user.Id);
+                    }
+                }
+            }
+
+            return allUsers.Where(u => availableUserIds.Contains(u.Id)).ToList();
+        }
+
+        // Helper to parse Responsible JSON array string to List<int>
+        private static IEnumerable<int> ParseResponsibleJson(string responsibleJson)
+        {
+            if (string.IsNullOrWhiteSpace(responsibleJson))
+                return Enumerable.Empty<int>();
+
+            try
+            {
+                return JsonConvert.DeserializeObject<List<int>>(responsibleJson) ?? Enumerable.Empty<int>();
+            }
+            catch
+            {
+                return Enumerable.Empty<int>();
+            }
+        }
+
+        public async Task<List<BookingAvailableSlotWithUser>> GetAvailableTimeSlots (Booking booking, IEnumerable<CustomerBooking> customerBookings, IDBRepository<User> userRepository, IDBRepository<Order> orderRepository, IDBRepository<OrderStatusList> orderStatusListRepository, IDBRepository<CalendarMeetingState> calendarMeetingRepository)
+        {
+            List<BookingAvailableSlotWithUser> data = new List<BookingAvailableSlotWithUser>();
             List<DateTime> availableSlots = new List<DateTime>();
             List<DateTime> allSlots = new List<DateTime>();
 
@@ -558,41 +664,175 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
-            return availableSlots;
-        }
+            var allUsers = await userRepository.GetAll();
+            var allOrderStatus = await orderStatusListRepository.GetAll();
+            List<int> closedOrderStatus = allOrderStatus.Where(x => x.IsClosed == true || x.IsCancelled == true).Select(x => x.Id).ToList();
 
-        public async Task<int> GetGeneratedOrderAssignee(
-            Booking booking,
-            CustomerBooking customerBooking,
-            IDBRepository<CustomerBooking> customerBookingRepository,
-            IDBRepository<Order> orderRepository
-        )
-        {
-            int id = 0;
-            var assignees = JsonConvert.DeserializeObject<List<string>>(booking.Assignees);
-            if (assignees != null)
+            var allAppointmentStatus = await calendarMeetingRepository.GetAll();
+            List<int> closedAppointmentStatus = allAppointmentStatus.Where(x => x.IsClosed == true).Select(x => x.Id).ToList();
+
+            // get orders
+            var allOpenOrders = await orderRepository.GetMultiple(x => !closedOrderStatus.Contains((int)x.Status) && x.Responsible_Id > 0);
+            allOpenOrders = allOpenOrders
+                .Where(x => x.StartDate.HasValue &&
+                            x.StartDate >= booking.BookingStart &&
+                            x.StartDate <= booking.BookingEnd)
+                .ToList();
+            var openOrderIds = allOpenOrders.Select(o => o.Id).Distinct().ToList();
+
+            // get appointments
+            var allAppointments = (await _appointmentRepository.GetMultiple(x =>
+                !closedAppointmentStatus.Contains((int)x.Status) && 
+                (x.StartDate != null || x.EndDate != null) &&
+                (
+                    (x.StartDate != null && x.EndDate != null && x.StartDate.Value.Date <= booking.BookingEnd && x.EndDate.Value.Date >= booking.BookingStart) ||
+                    (x.StartDate != null && x.EndDate == null && x.StartDate.Value.Date >= booking.BookingStart && x.StartDate.Value.Date <= booking.BookingEnd) ||
+                    (x.StartDate == null && x.EndDate != null && x.EndDate.Value.Date >= booking.BookingStart && x.EndDate.Value.Date <= booking.BookingEnd)
+                )
+            ))?.ToList() ?? new List<Appointment>();
+
+            var assignees = new List<int>();
+            try
             {
-                var assignee = assignees.FirstOrDefault();
-                id = !string.IsNullOrEmpty(assignee) ? Convert.ToInt32(assignee) : 0;
+                assignees = JsonConvert.DeserializeObject<List<int>>(booking.Assignees) ?? new List<int>();
+            }
+            catch
+            {
+                assignees = new List<int>();
+            }
+            if (assignees.Any())
+            {
+                allUsers = allUsers.Where(x => assignees.Contains(x.Id)).ToList();
 
-                if (assignees.Count > 1)
-                {
-                    var customerBookings = await customerBookingRepository.GetMultiple(x => x.MainBookingId == booking.Id);
-                    var customerBookingOrderIds = customerBookings.Select(x => x.GeneratedOrderId).ToArray();
+                // filter orders
+                allOpenOrders = allOpenOrders.Where(x => assignees.Contains((int)x.Responsible_Id)).ToList();
 
-                    var orders = await orderRepository.GetMultiple(x => customerBookingOrderIds.Contains(x.Id) && x.CustomerId == customerBooking.CustomerId);
-                    var orderResponsibleIds = orders.Select(x => x.Responsible_Id.ToString()).ToArray();
-
-                    string[] assigneeIds = assignees.Except(orderResponsibleIds).ToArray();
-                    if (assigneeIds.Length > 0)
-                    {
-                        assignee = assigneeIds.First();
-                        id = !string.IsNullOrEmpty(assignee) ? Convert.ToInt32(assignee) : 0;
-                    }
-                }
+                // filter appointments
+                allAppointments = allAppointments.Where(a =>
+                        (!string.IsNullOrEmpty(a.Responsible) && ParseResponsibleJson(a.Responsible).Any(r => assignees.Contains(r)))
+                        || (a.AppointmentFor.HasValue && assignees.Contains(a.AppointmentFor.Value))
+                    ).ToList();
             }
 
-            return id;
+            List<OrderPlan> orderPlans = new List<OrderPlan>();
+            if (openOrderIds.Any())
+            {
+                var plansForOrders = (await _orderPlanRepository.GetMultiple(p => openOrderIds.Contains(p.OrderId)))?.ToList() ?? new List<OrderPlan>();
+                // filter by booking date range (compare date portion in-memory)
+                var fromDate = ((DateTime)booking.BookingStart).Date;
+                var toDate = ((DateTime)booking.BookingEnd).Date;
+                orderPlans = plansForOrders.Where(p => p.DateOn.Date >= fromDate && p.DateOn.Date <= toDate).ToList();
+            }
+
+            foreach (var slotStart in availableSlots)
+            {
+                var availableUserIds = new List<int>();
+                var unavailableUserIds = new List<int>();
+                availableUserIds = allUsers.Select(x => x.Id).ToList();
+
+                BookingAvailableSlotWithUser item = new BookingAvailableSlotWithUser();
+                item.Slot = slotStart;
+
+                // Check orders
+                foreach (var order in allOpenOrders)
+                {
+                    if (order.StartDate.HasValue && order.EndDate.HasValue && !string.IsNullOrEmpty(order.StartAt) && !string.IsNullOrEmpty(order.EndAt))
+                    {
+                        var orderStart = order.StartDate.Value.Date.Add(TimeSpan.Parse(order.StartAt));
+                        var orderEnd = order.EndDate.Value.Date.Add(TimeSpan.Parse(order.EndAt));
+                        var slotEnd = slotStart.AddHours((double)booking.MinSlotLength);
+                        bool isOverlapping = slotStart < orderEnd && orderStart < slotEnd;
+                        if (isOverlapping)
+                        {
+                            if (isOverlapping)
+                            {
+                                // Check responsible user
+                                if (order.Responsible_Id.HasValue)
+                                {
+                                    unavailableUserIds.Add(order.Responsible_Id.Value);
+                                }
+
+                                // Check participant status
+                                if (!string.IsNullOrEmpty(order.Participant_Status))
+                                {
+                                    try
+                                    {
+                                        var participantStatuses = JsonConvert.DeserializeObject<List<ParticipantStatus>>(order.Participant_Status);
+                                        if (participantStatuses != null)
+                                        {
+                                            foreach (var status in participantStatuses)
+                                            {
+                                                // Consider users with state = 2 as unavailable
+                                                if (status.state == 2)
+                                                {
+                                                    unavailableUserIds.Add(status.userid);
+                                                }
+                                            }
+                                        }
+                                    }
+                                    catch (JsonException)
+                                    {
+                                        // Handle invalid JSON format gracefully
+                                        continue;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Check appointments
+                foreach (var appointment in allAppointments)
+                {
+                    if (appointment.StartDate.HasValue && appointment.EndDate.HasValue &&
+                        !string.IsNullOrEmpty(appointment.StartAt) && !string.IsNullOrEmpty(appointment.EndAt))
+                    {
+                        var appointmentStart = appointment.StartDate.Value.Date.Add(TimeSpan.Parse(appointment.StartAt));
+                        var appointmentEnd = appointment.EndDate.Value.Date.Add(TimeSpan.Parse(appointment.EndAt));
+                        var slotEnd = slotStart.AddHours((double)booking.MinSlotLength);
+
+                        bool isOverlapping = slotStart < appointmentEnd && appointmentStart < slotEnd;
+                        if (isOverlapping)
+                        {
+                            if (!string.IsNullOrEmpty(appointment.Responsible))
+                            {
+                                var respIds = ParseResponsibleJson(appointment.Responsible);
+                                if (respIds != null)
+                                {
+                                    unavailableUserIds.AddRange(respIds);
+                                }
+                            }
+
+                            if (appointment.AppointmentFor.HasValue)
+                            {
+                                unavailableUserIds.Add(appointment.AppointmentFor.Value);
+                            }
+                        }
+                    }
+                }
+
+                // Check order plans
+                var opSlotEnd = slotStart.AddHours((double)booking.MinSlotLength);
+                foreach (var plan in orderPlans.Where(p => p.DateOn.Date == slotStart.Date))
+                {
+                    if (!string.IsNullOrEmpty(plan.StartAt) && !string.IsNullOrEmpty(plan.EndAt))
+                    {
+                        var planStart = plan.DateOn.Date.Add(TimeSpan.Parse(plan.StartAt));
+                        var planEnd = plan.DateOn.Date.Add(TimeSpan.Parse(plan.EndAt));
+                        bool isOverlapping = slotStart < planEnd && planStart < opSlotEnd;
+
+                        if (isOverlapping && plan.EmployeeId.HasValue)
+                        {
+                            unavailableUserIds.Add(plan.EmployeeId.Value);
+                        }
+                    }
+                }
+
+                item.AvailableUsers = availableUserIds.Except(unavailableUserIds).ToList();
+                data.Add(item);
+            }
+
+            return data;
         }
 
         public async Task<bool> CanReceiveNotification(Booking booking, CustomerBooking customerBooking)
@@ -686,7 +926,10 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Order> orderRepository,
             IDBRepository<OrderEquipment> orderEquipmentsRepository,
             IDBRepository<OrderHistory> orderHistoriesRepository,
+            IDBRepository<Appointment> appointmentRepository,
+            IDBRepository<User> userRepository,
             IDBRepository<OrderStatusList> orderStatusListRepository,
+            IDBRepository<CalendarMeetingState> calendarMeetingRepository,
             IDBRepository<Customer> customerRepository,
             SmtpConfiguration smtpConfiguration
         )
@@ -735,7 +978,7 @@ namespace Avalia.Urdal.API.Services
                     // Create order
                     if (booking != null && booking.AutoCreateOrders == true && customerBooking.Accepted == 1 && customerBooking.GeneratedOrderId == null)
                     {
-                        var order = await GenerateOrder(booking, customerBooking, orderRepository, orderEquipmentsRepository, orderHistoriesRepository, customerBookingRepository);
+                        var order = await GenerateOrder(booking, customerBooking, orderRepository, orderEquipmentsRepository, orderHistoriesRepository, customerBookingRepository, appointmentRepository, userRepository, orderStatusListRepository, calendarMeetingRepository);
                         if (order != null)
                         {
                             customerBooking.GeneratedOrderId = order.Id;
@@ -765,7 +1008,11 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Order> orderRepository,
             IDBRepository<OrderEquipment> orderEquipmentsRepository,
             IDBRepository<OrderHistory> orderHistoriesRepository,
-            IDBRepository<CustomerBooking> customerBookingRepository
+            IDBRepository<CustomerBooking> customerBookingRepository,
+            IDBRepository<Appointment> appointmentRepository,
+            IDBRepository<User> userRepository,
+            IDBRepository<OrderStatusList> orderStatusListRepository,
+            IDBRepository<CalendarMeetingState> calendarMeetingRepository
         )
         {
             var endDateTime = customerBooking.AcceptedStartTime.Value.AddHours((double)booking.MinSlotLength);
@@ -784,7 +1031,15 @@ namespace Avalia.Urdal.API.Services
             orderObj.Created_On = DateTime.Now;
             orderObj.Description = customerBooking.CustomerComment;
 
-            var assigneeId = await GetGeneratedOrderAssignee(booking, customerBooking, customerBookingRepository, orderRepository);
+            var availableSlots = await GetAvailableTimeSlots(booking, new List<CustomerBooking> { customerBooking }, userRepository, orderRepository, orderStatusListRepository, calendarMeetingRepository);
+            var selectedSlot = availableSlots.Find(x => x.Slot == customerBooking.AcceptedStartTime);
+
+            var assigneeId = 0;
+            if (selectedSlot != null && selectedSlot.AvailableUsers.Count > 0)
+            {
+                assigneeId = selectedSlot.AvailableUsers.FirstOrDefault();
+            }
+
             if (assigneeId > 0)
             {
                 var orderState = new OrderStateModel();
@@ -960,6 +1215,15 @@ namespace Avalia.Urdal.API.Services
                         if (obj.NotifyBySMS2 == true) notificationSMSCount++;
                     }
                 }
+            }
+
+            if (obj.BookingStart != null && obj.BookingEnd != null && obj.WorkHoursStart != null && obj.WorkHoursEnd != null)
+            {
+                var fromDate = DateTime.ParseExact(obj.BookingStart.Value.ToString("yyyy-MM-dd") + " " + obj.WorkHoursStart, "yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
+                var toDate = DateTime.ParseExact(obj.BookingEnd.Value.ToString("yyyy-MM-dd") + " " + obj.WorkHoursEnd, "yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
+
+                //response.AvailableUsers = await GetAvailableUsers(fromDate, toDate);
+                response.AvailableUsers = await GetAvailableUsers((DateTime)obj.BookingStart, (DateTime)obj.BookingEnd, obj.WorkHoursStart, obj.WorkHoursEnd);
             }
 
             response.TotalRecords = recordsCount;
