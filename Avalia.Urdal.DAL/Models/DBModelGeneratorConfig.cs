@@ -3229,6 +3229,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Building_Ids { get; set; }
         public virtual long? ShopifyCompanyContactId { get; set; }
         public virtual string ShopifyCompanyContactErrorMessage { get; set; }
+        public virtual bool? ReceiveAutomaticNotificationScheduledForEquipment { get; set; }
 
     }
 
@@ -7430,6 +7431,7 @@ namespace Avalia.Urdal.DAL.Models
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? SurchargeLimit { get; set; }
+        public virtual bool? CalculateBothWays { get; set; }
     }
 
     /// <summary>

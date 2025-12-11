@@ -1112,19 +1112,9 @@ namespace Avalia.Urdal.API.Controllers
 
                     foreach (var htmlContent in pdfGenerateModel.HtmlContents)
                     {
-                        string waterMarkText = string.Empty;
-                        string waterMarkColor = string.Empty;
-                        if (showWaterMark && htmlContent.InspectionId != null && htmlContent.InspectionId > 0)
-                        {
-                            var inspectionObj = await _inspectionRepository.GetById(htmlContent.InspectionId ?? 0);
-                            if (inspectionObj != null && !string.IsNullOrEmpty(inspectionObj.Status))
-                            {
-                                waterMarkText = getInspectionStatusTextById(inspectionObj.Status, lang, translations);
-                                waterMarkColor = getInspectionStatusColorById(inspectionObj.Status);
-                            }
-                        }
 
 
+                        var finalPdfPath = "";
                         if (!string.IsNullOrEmpty(htmlContent.PdfTemplatePath))
                         {
                             var checklistModuleInfo = await getChecklistInfo(htmlContent.ModuleName, htmlContent.ModuleChecklistId);
@@ -1157,16 +1147,30 @@ namespace Avalia.Urdal.API.Controllers
                                     }
                                 }
 
-                                destMappedPdfPath = await _checklistServices.MapChecklistToPdf(filePath, destMappedPdfPath, htmlContent.Fields);
+                                finalPdfPath = await _checklistServices.MapChecklistToPdf(filePath, destMappedPdfPath, htmlContent.Fields);
 
-                                await ApplyOrderWatermarkIfNeeded(destMappedPdfPath, waterMarkText, waterMarkColor);
                             }
                         } 
                         else
                         {
-                            await ConvertHtmlContentToPDF(htmlContent, filesLocation, waterMarkText, waterMarkColor);
+                            finalPdfPath = ConvertHtmlContentToPDF(htmlContent, filesLocation);
+                        }
+
+                        // #27492 - added logics for pdf watermarking
+                        if (!string.IsNullOrEmpty(finalPdfPath) && System.IO.File.Exists(finalPdfPath) && showWaterMark && htmlContent.InspectionId != null && htmlContent.InspectionId > 0)
+                        {
+                            var inspectionObj = await _inspectionRepository.GetById(htmlContent.InspectionId ?? 0);
+                            if (inspectionObj != null && !string.IsNullOrEmpty(inspectionObj.Status))
+                            {
+                                string waterMarkText = getInspectionStatusTextById(inspectionObj.Status, lang, translations);
+                                string waterMarkColor = getInspectionStatusColorById(inspectionObj.Status);
+
+                                _pdfWatermarkService.AddWatermark(finalPdfPath, waterMarkText, waterMarkColor);
+
+                            }
                         }
                     }
+
                     var checklistName = CommonHelper.getSafeName(pdfGenerateModel.FileName);
                     if (string.IsNullOrEmpty(checklistName)) 
                     {
@@ -1215,7 +1219,7 @@ namespace Avalia.Urdal.API.Controllers
             return fileName;
         }
 
-        private async Task ConvertHtmlContentToPDF(HtmlContent htmlContent, string filesLocation, string waterMarkText, string waterMarkColor)
+        private string ConvertHtmlContentToPDF(HtmlContent htmlContent, string filesLocation)
         {
             try
             {
@@ -1248,9 +1252,12 @@ namespace Avalia.Urdal.API.Controllers
 
                 PdfConvert.Convert(pdfSettings);
 
-                await ApplyOrderWatermarkIfNeeded(filePath, waterMarkText, waterMarkColor);
+                return filePath;
 
             } catch (Exception) {}
+
+
+            return null;
         }
 
 
@@ -1336,33 +1343,6 @@ namespace Avalia.Urdal.API.Controllers
         /// <summary>
         /// Applies watermark to PDF based on order status and business rules
         /// </summary>
-        private async Task ApplyOrderWatermarkIfNeeded(string pdfPath, string waterMarkText, string waterMarkColor)
-        {
-            // Apply watermark if any rule matched
-            if (string.IsNullOrEmpty(waterMarkText))
-            {
-                return;
-            }
-
-            var options = new WatermarkOptions
-            {
-                PageSize = "A4",
-                Opacity = 0.2,
-                RotationAngle = -45,
-                Position = WatermarkPosition.Center,
-                Bold = true,
-                Color = waterMarkColor
-            };
-
-            try
-            {
-                _pdfWatermarkService.AddWatermark(pdfPath, waterMarkText, options);
-            }
-            catch (Exception ex)
-            {
-
-            }
-        }
 
         private string GeneratePdfReport(HtmlContentModel htmlContent)
         {

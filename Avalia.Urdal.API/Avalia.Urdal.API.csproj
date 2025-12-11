@@ -486,7 +486,7 @@
   <ItemGroup>
     <Folder Include="wwwroot\images\digitool\lakks\" />
   </ItemGroup>
-
+  
   <ItemGroup>
     <ProjectReference Include="..\Avalia.Urdal.BLL\Avalia.Urdal.BLL.csproj" />
     <ProjectReference Include="..\Avalia.Urdal.Cache\Avalia.Urdal.Cache.csproj" />
