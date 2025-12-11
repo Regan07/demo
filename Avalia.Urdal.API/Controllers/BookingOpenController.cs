@@ -1,4 +1,4 @@
-﻿using Avalia.Urdal.API.Helpers;
+﻿﻿using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Services;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.BLL.Models;
@@ -7,7 +7,6 @@ using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
-using Avalia.Urdal.DTO;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
 using OfficeOpenXml.FormulaParsing.Excel.Functions.Math;
@@ -63,7 +62,6 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IAdminDBRepository<Tenant> adminDBRepository,
             [FromServices] IAdminDBRepository<OpenBookingLink> adminDBBookingLinkRepository,
             [FromServices] IConfiguration configuration,
-            [FromServices] ITenantProvider tenantProvider,
             BookingOpenModel model
         )
         {
@@ -185,19 +183,18 @@ namespace Avalia.Urdal.API.Controllers
                 IDBRepository<Order> orderRepository = new DBRepository<Order>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                 IDBRepository<OrderEquipment> orderEquipmentsRepository = new DBRepository<OrderEquipment>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                 IDBRepository<OrderHistory> orderHistoriesRepository = new DBRepository<OrderHistory>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-                IDBRepository<OrderStatusList> orderStatusListRepository = new DBRepository<OrderStatusList>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                IDBRepository<Appointment> appointmentRepository = new DBRepository<Appointment>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                 IDBRepository<Customer> customerRepository = new DBRepository<Customer>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
                 var smtpMailboxServices = new SmtpMailboxServices(_smtpConfiguration, configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                 var smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
-                IDBRepository<Appointment> appointmentRepository = new DBRepository<Appointment>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
                 IDBRepository<User> userRepository = new DBRepository<User>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                IDBRepository<OrderStatusList> orderStatusListRepository = new DBRepository<OrderStatusList>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                 IDBRepository<CalendarMeetingState> calendarMeetingRepository = new DBRepository<CalendarMeetingState>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
                 model.CustomerBookingId = openbookinglink.CustomerBookingId;
-                var result = await _bookingServices.Respond(model, bookingRepository, customerBookingRepository, orderRepository, orderEquipmentsRepository, orderHistoriesRepository, orderStatusListRepository, customerRepository, smtpConfiguration, appointmentRepository, userRepository, calendarMeetingRepository);
-
+                var result = await _bookingServices.Respond(model, bookingRepository, customerBookingRepository, orderRepository, orderEquipmentsRepository, orderHistoriesRepository, appointmentRepository, userRepository, orderStatusListRepository, calendarMeetingRepository, customerRepository, smtpConfiguration);
                 return result;
             }
 

@@ -1004,6 +1004,7 @@ namespace Avalia.Urdal.API.Controllers
              [FromServices] IDBRepository<SystemConfiguration> systemConfigRepository,
              [FromServices] IDBRepository<Permission> permissionRepository,
              [FromServices] IDBRepository<ChecklistApiSetting> checklistApiSettingRepository,
+             [FromServices] IDBRepository<RentalSetting> rentalSettingRepository,
              [FromServices] IAuthServices authServices,
              [FromServices] IUserAccessService userAccessService,
              [FromServices] IMapper mapper,
@@ -1083,6 +1084,13 @@ namespace Avalia.Urdal.API.Controllers
             result.MobileAppMenus = userAccessService.GetUserMenusFor_MobileWeb(requestModel.Locale ?? "no");
 
             result.ChecklistApiConfig = await checklistApiSettingRepository.GetSingle(x => x.Id != 0);
+
+            // rental settings
+            var rentalSetting = await rentalSettingRepository.GetSingle(x => x.Id != 0);
+            if (rentalSetting != null)
+            {
+                result.EnabledQuarterlyInvoicing = rentalSetting.EnabledQuarterlyInvoicing;
+            }
 
             return result;
         }

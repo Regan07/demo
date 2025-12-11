@@ -29,12 +29,12 @@ namespace Avalia.Urdal.API.Services.Interfaces
             IDBRepository<Order> orderRepository,
             IDBRepository<OrderEquipment> orderEquipmentsRepository,
             IDBRepository<OrderHistory> orderHistoriesRepository,
-            IDBRepository<OrderStatusList> orderStatusListRepository,
-            IDBRepository<Customer> customerRepository,
-            SmtpConfiguration smtpConfiguration,
             IDBRepository<Appointment> appointmentRepository,
             IDBRepository<User> userRepository,
-            IDBRepository<CalendarMeetingState> calendarMeetingRepository
+            IDBRepository<OrderStatusList> orderStatusListRepository,
+            IDBRepository<CalendarMeetingState> calendarMeetingRepository,
+            IDBRepository<Customer> customerRepository,
+            SmtpConfiguration smtpConfiguration
         );
         Task<Order> GenerateOrder(
             Booking booking,

@@ -122,6 +122,18 @@ namespace Avalia.Urdal.BLL
 
             CreateMap<Order, DTO_OrderSimplifiedModelWithName>();
             CreateMap<DTO_TripletexSupplierInvoiceOrderLines, DTO_TripletexSupplierInvoiceOrderLinesViewModel>();
+            
+            // Duett carrier mappings
+            CreateMap<DuettCarrier, DuettCarrierModelForPostAndPut>()
+                .ForMember(dest => dest.carrierId, opt => opt.MapFrom(src => src.id));
+            
+            // Duett order mappings - convert between models with different carrier types
+            // Map all base properties and handle carriers transformation
+            CreateMap<DuettOrderModelWithCarriers, DuettOrderForPost>()
+                .ForMember(dest => dest.carriers, opt => opt.MapFrom(src => 
+                    src.carriers != null 
+                        ? src.carriers.Select(c => new DuettCarrierModelForPostAndPut { carrierId = c.id }).ToList() 
+                        : null));
         }
     }
 }

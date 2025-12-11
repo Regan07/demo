@@ -1,4 +1,4 @@
-﻿using Avalia.Urdal.API.Helpers;
+﻿﻿using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.BLL.Models;
@@ -38,9 +38,9 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<EquipmentFabricate> _equipmentFabricateRepository;
         private readonly IDBRepository<EquipmentType> _equipmentTypeRepository;
         private readonly IDBRepository<Order> _orderRepository;
-        private readonly IDBRepository<OrderStatusList> _orderStatusListRepository;
         private readonly IDBRepository<OrderType> _orderTypeRepository;
         private readonly IDBRepository<OrderStatusList> _orderStatusRepository;
+        private readonly IDBRepository<OrderStatusList> _orderStatusListRepository;
         private readonly IDBRepository<User> _userRepository;
         private readonly IAdminDBRepository<OpenBookingLink> _openBookingLinkRepository;
         private readonly IDBRepository<DAL.Models.Translation> _translationRepository;
@@ -53,10 +53,10 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBBackgroundActionsManager _backgroundActionsManager;
         private readonly ILoggerManager _loggerManager;
         private readonly IBookingHangfireServices _bookingHangfireService;
-        private readonly IDBRepository<SystemConfiguration> _systemConfigRepository;
-        private readonly ISmtpConfiguration _smtpConfiguration;
         private readonly IDBRepository<Appointment> _appointmentRepository;
         private readonly IDBRepository<OrderPlan> _orderPlanRepository;
+        private readonly IDBRepository<SystemConfiguration> _systemConfigRepository;
+        private readonly ISmtpConfiguration _smtpConfiguration;
 
         public BookingServices(
             IConfiguration configuration,
@@ -68,9 +68,9 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<EquipmentFabricate> equipmentFabricateRepository,
             IDBRepository<EquipmentType> equipmentTypeRepository,
             IDBRepository<Order> orderRepository,
-            IDBRepository<OrderStatusList> orderStatusListRepository,
             IDBRepository<OrderType> orderTypeRepository,
             IDBRepository<OrderStatusList> orderStatusRepository,
+            IDBRepository<OrderStatusList> orderStatusListRepository,
             IDBRepository<User> userRepository,
             IAdminDBRepository<OpenBookingLink> openBookingLinkRepository,
             IDBRepository<DAL.Models.Translation> translationRepository,
@@ -83,10 +83,10 @@ namespace Avalia.Urdal.API.Services
             IDBBackgroundActionsManager backgroundActionsManager,
             ILoggerManager loggerManager,
             IBookingHangfireServices bookingHangfireService,
-            IDBRepository<SystemConfiguration> systemConfigRepository,
-            ISmtpConfiguration smtpConfiguration,
             IDBRepository<Appointment> appointmentRepository,
-            IDBRepository<OrderPlan> orderPlanRepository
+            IDBRepository<OrderPlan> orderPlanRepository,
+            IDBRepository<SystemConfiguration> systemConfigRepository,
+            ISmtpConfiguration smtpConfiguration
         )
         {
             _configuration = configuration;
@@ -98,9 +98,9 @@ namespace Avalia.Urdal.API.Services
             _equipmentFabricateRepository = equipmentFabricateRepository;
             _equipmentTypeRepository = equipmentTypeRepository;
             _orderRepository = orderRepository;
-            _orderStatusListRepository = orderStatusListRepository;
             _orderTypeRepository = orderTypeRepository;
             _orderStatusRepository = orderStatusRepository;
+            _orderStatusListRepository = orderStatusListRepository;
             _userRepository = userRepository;
             _openBookingLinkRepository = openBookingLinkRepository;
             _translationRepository = translationRepository;
@@ -113,10 +113,10 @@ namespace Avalia.Urdal.API.Services
             _backgroundActionsManager = backgroundActionsManager;
             _loggerManager = loggerManager;
             _bookingHangfireService = bookingHangfireService;
-            _systemConfigRepository = systemConfigRepository;
-            _smtpConfiguration = smtpConfiguration;
             _appointmentRepository = appointmentRepository;
             _orderPlanRepository = orderPlanRepository;
+            _systemConfigRepository = systemConfigRepository;
+            _smtpConfiguration = smtpConfiguration;
         }
 
         public async Task<IEnumerable<BookingCustomerAndModuleModel>> GetCustomerByBooking(int id, BookingCustomerFilter filter)
@@ -926,12 +926,12 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Order> orderRepository,
             IDBRepository<OrderEquipment> orderEquipmentsRepository,
             IDBRepository<OrderHistory> orderHistoriesRepository,
-            IDBRepository<OrderStatusList> orderStatusListRepository,
-            IDBRepository<Customer> customerRepository,
-            SmtpConfiguration smtpConfiguration,
             IDBRepository<Appointment> appointmentRepository,
             IDBRepository<User> userRepository,
-            IDBRepository<CalendarMeetingState> calendarMeetingRepository
+            IDBRepository<OrderStatusList> orderStatusListRepository,
+            IDBRepository<CalendarMeetingState> calendarMeetingRepository,
+            IDBRepository<Customer> customerRepository,
+            SmtpConfiguration smtpConfiguration
         )
         {
             var allOrderStatus = await orderStatusListRepository.GetAll();
@@ -1554,7 +1554,6 @@ namespace Avalia.Urdal.API.Services
             {
                 List<BookingEquipmentModel> equipmentsByBuilding = await GetEquipmentsByBuildingAddress(zipStart, zipEnd);
                 List<BookingEquipmentModel> equipmentsByCustomer = await GetEquipmentsByCustomerAddress(zipStart, zipEnd, equipmentsByBuilding.Select(x => x.Id).ToList<int>());
-
                 equipments = equipmentsByCustomer.Concat(equipmentsByBuilding).ToList();
             }
 

@@ -250,7 +250,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<BookingAppointmentResponse>> Respond(BookingBookAppointmentModel model)
         {
             var smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
-            var result = await _bookingServices.Respond(model, _dBRepository, _customerBookingRepository, _orderRepository, _orderEquipmentsRepository, _orderHistoriesRepository, _orderStatusListRepository, _customerRepository, smtpConfiguration, _appointmentRepository, _userRepository, _calendarMeetingRepository);
+            var result = await _bookingServices.Respond(model, _dBRepository, _customerBookingRepository, _orderRepository, _orderEquipmentsRepository, _orderHistoriesRepository, _appointmentRepository, _userRepository, _orderStatusListRepository, _calendarMeetingStateRepository, _customerRepository, smtpConfiguration);
             return result;
         }
 
