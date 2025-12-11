@@ -33,7 +33,7 @@ BEGIN
         AND (@supplierId = 0 OR (@supplierId = ProductPaginationView.ProductSupplierId AND @isMainSupplier = 1) OR (@supplierId IN (SELECT ProductSupplier.SupplierId FROM ProductSupplier WHERE ProductSupplier.ProductId = ProductPaginationView.ProductId AND ProductSupplier.SupplierId = @supplierId AND ProductSupplier.IsMain = @isMainSupplier)))
         AND (@whatToShow = 0 OR (@whatToShow = 1 AND ProductPaginationView.IsPackage = 1) OR (@whatToShow = 2 AND ProductPaginationView.IsPackage != 1))
         AND (@isStockItem = 0 OR (@isStockItem = 1 AND ProductPaginationView.StockItem = 1))
-        AND (@isForRent = 0 OR (@isForRent = 1 AND ProductPaginationView.InventoryItem = 1))
+        AND (@isForRent = 0 OR (@isForRent = 1 AND ProductPaginationView.IsForRent = 1))
         AND (@type IS NULL OR @type = '''' OR ProductPaginationView.Type = @type)
         AND 
             (

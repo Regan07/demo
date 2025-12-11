@@ -29,7 +29,7 @@ BEGIN
 		AND (@supplierId = 0 OR (@supplierId = (Select TOP(1) ProductSupplier.SupplierId FROM ProductSupplier WHERE ProductSupplier.ProductId = ProductPaginationView.ProductId AND ProductSupplier.SupplierId = @supplierId AND ProductSupplier.IsMain = @isMainSupplier)))
 		AND (@whatToShow = 0 OR (@whatToShow = 1 AND IsPackage = 1) OR (@whatToShow = 2 AND IsPackage != 1))
 		AND (@isStockItem = 0 OR (@isStockItem = 1 AND StockItem = 1))
-		AND (@isForRent = 0 OR (@isForRent = 1 AND InventoryItem = 1))
+		AND (@isForRent = 0 OR (@isForRent = 1 AND IsForRent = 1))
 		AND (@type IS NULL OR @type = '' OR Type = @type)
 		AND (@isfavorite = 0 OR (@isfavorite = 1 AND IsFavorite > 0))
 		AND (
