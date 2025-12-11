@@ -14,7 +14,7 @@ namespace Avalia.Urdal.API.Services
     /// </summary>
     public class PdfWatermarkServices : IPdfWatermarkServices
     {
-        public string AddWatermark(string sourcePdfPath, string watermarkText, WatermarkOptions options = null)
+        public string AddWatermark(string sourcePdfPath, string watermarkText, string watermarkColor = "#000000")
         {
             if (string.IsNullOrWhiteSpace(sourcePdfPath))
                 return null;
@@ -36,7 +36,7 @@ namespace Avalia.Urdal.API.Services
                 // Add watermark to each page
                 foreach (PdfPage page in document.Pages)
                 {
-                    AddWatermarkToPage(page, watermarkText, options);
+                    AddWatermarkToPage(page, watermarkText, watermarkColor);
                 }
 
                 // Ensure output directory exists
@@ -58,7 +58,7 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        private void AddWatermarkToPage(PdfPage page, string watermarkText, WatermarkOptions options)
+        private void AddWatermarkToPage(PdfPage page, string watermarkText, string watermarkColor)
         {
             // Get XGraphics object for drawing on the page (Prepend draws behind existing content)
             using (XGraphics gfx = XGraphics.FromPdfPage(page, XGraphicsPdfPageOptions.Append))
@@ -70,10 +70,11 @@ namespace Avalia.Urdal.API.Services
                 double pageHeight = page.Height;
 
                 int fontSize = GetDynamicFontSizeForWatermark(watermarkText, pageWidth, pageHeight);
-
+                WatermarkOptions options = new WatermarkOptions();
                 // set default values
                 options.FontSize = fontSize;
                 options.FontFamily = "Arial";
+                options.RotationAngle = -45;
 
                 // Recreate font with updated size
                 var fontWeight = options.Bold == true ? XFontStyle.Bold : XFontStyle.Regular;
@@ -95,7 +96,7 @@ namespace Avalia.Urdal.API.Services
 
                 // Create a semi-transparent brush using alpha channel
                 // This is the most reliable way to achieve opacity in PdfSharp
-                XColor transparentColor = ParseHexColor(options.Color, options.Opacity);
+                XColor transparentColor = ParseHexColor(watermarkColor, 0.2);
                 XBrush transparentBrush = new XSolidBrush(transparentColor);
 
                 // Draw the watermark text (centered at origin after translation)
