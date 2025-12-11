@@ -53,6 +53,12 @@ BEGIN
 	GROUP BY Order_Id;
 
 	-- Create temporary tables for user-specific data
+	-- Create temp table for statuses that should be shown on PWA My Order page
+	IF OBJECT_ID('tempdb..#ShowInPWAMyOrderStatusIds') IS NOT NULL DROP TABLE #ShowInPWAMyOrderStatusIds;
+	CREATE TABLE #ShowInPWAMyOrderStatusIds (Status INT);
+	INSERT INTO #ShowInPWAMyOrderStatusIds (Status)
+	SELECT Status FROM dbo.OrderStatusList WHERE ShowInPWAMyOrderPage = 1;
+
 	IF OBJECT_ID('tempdb..#CurrentUserOrdersWithParticipantInfo') IS NOT NULL DROP TABLE #CurrentUserOrdersWithParticipantInfo;
 	CREATE TABLE #CurrentUserOrdersWithParticipantInfo (OrderId INT, [Status] int, UserId int, UserState int);
 	
@@ -95,8 +101,8 @@ BEGIN
 			IIF((@user_id = OrderPaginationView.Responsible_Id)
 				OR (@user_id = OrderPaginationView.ProjectLead_Id)
 				OR (@user_id = CurrentUserParticipantStatus.UserId), 1, 0) As IsUserIncluded,
-			IIF((@user_id = OrderPaginationView.Responsible_Id AND ResponsibleStatus.UserState = 2)
-				OR (@user_id = CurrentUserParticipantStatus.UserId AND CurrentUserParticipantStatus.UserState = 2), 1, 0) As IsMyOrder,
+			IIF((@user_id = OrderPaginationView.Responsible_Id AND EXISTS(SELECT 1 FROM #ShowInPWAMyOrderStatusIds s WHERE s.Status = ResponsibleStatus.UserState))
+				OR (@user_id = CurrentUserParticipantStatus.UserId AND EXISTS(SELECT 1 FROM #ShowInPWAMyOrderStatusIds s WHERE s.Status = CurrentUserParticipantStatus.UserState)), 1, 0) As IsMyOrder,
 			-- Calculate ParticipantCount dynamically from Participant field 
 			(select COUNT(*) FROM SplitString(SUBSTRING(o.Participant, 2, LEN(o.Participant) - 2), ',')) AS ParticipantCount,
 			OrderPaginationView.ResponsibleFilter,
@@ -182,24 +188,20 @@ BEGIN
 				OR OrderPaginationView.ProjectAddress_Info LIKE '%'+@search+'%'
 			)
 			-- Move the filtering conditions that reference OrderPaginationView columns here
-			AND (@orderlistType != 'user' OR (@orderlistType = 'user' AND ((@user_id = OrderPaginationView.Responsible_Id)
-				OR (@user_id = OrderPaginationView.ProjectLead_Id)
-				OR (@user_id = CurrentUserParticipantStatus.UserId))))
-			AND (@orderlistType != 'my_order' OR (@orderlistType = 'my_order' AND ((@user_id = OrderPaginationView.Responsible_Id AND ResponsibleStatus.UserState = 2)
-				OR (@user_id = CurrentUserParticipantStatus.UserId AND CurrentUserParticipantStatus.UserState = 2))))
-			AND (@orderlistType != 'unassigned' OR (@orderlistType = 'unassigned' AND OrderPaginationView.Status = 1))
+			AND (@orderlistType != 'user' OR (@orderlistType = 'user' AND IsUserIncluded = 1))
+			AND (@orderlistType != 'my_order' OR (@orderlistType = 'my_order' AND IsMyOrder = 1))
+			AND (@orderlistType != 'unassigned' OR (@orderlistType = 'unassigned' AND Status = 1))
 			AND (
-				@orderlistType != 'all'
-				OR  (@orderlistType = 'all'
-					AND (
-						((@user_id = OrderPaginationView.Responsible_Id AND ResponsibleStatus.UserState = 2)
-							OR (@user_id = CurrentUserParticipantStatus.UserId AND CurrentUserParticipantStatus.UserState = 2))
-						OR (@canSeeUnAssigned = 1 and @canSeeOthersOrder = 1)
-						or (@canSeeUnAssigned = 1 and (OrderPaginationView.Status = 1))
-						or (@canSeeOthersOrder = 1 and (OrderPaginationView.Status != 1 ))
-					)
+					@orderlistType != 'all'
+					OR  (@orderlistType = 'all'
+						AND (
+								(IsMyOrder = 1)
+							OR (@canSeeUnAssigned = 1 and @canSeeOthersOrder = 1)
+							or (@canSeeUnAssigned = 1 and (Status = 1))
+							or (@canSeeOthersOrder = 1 and (Status != 1 ))
+							)
+						)
 				)
-			)
 			AND (@latestbookingstatus = '' OR (OrderPaginationView.LatestBookingStatus in (SELECT value FROM OPENJSON(@latestbookingstatus))))  -- booking status filter (multiple)
 			AND (OrderStatusList.IsRemovedFromOrderList IS NULL OR OrderStatusList.IsRemovedFromOrderList = 0)
 		) AS OrderRecords
@@ -208,6 +210,7 @@ BEGIN
 	-- Clean up temporary tables
 	IF OBJECT_ID('tempdb..#CurrentUserOrdersWithParticipantInfo') IS NOT NULL DROP TABLE #CurrentUserOrdersWithParticipantInfo;
 	IF OBJECT_ID('tempdb..#CurrentUserOrdersWithResponsibleInfo') IS NOT NULL DROP TABLE #CurrentUserOrdersWithResponsibleInfo;
+	IF OBJECT_ID('tempdb..#ShowInPWAMyOrderStatusIds') IS NOT NULL DROP TABLE #ShowInPWAMyOrderStatusIds;
 
 	EXEC sp_recompile P_GetOrderPaginationTotalCountForPWA
 END
