@@ -90,7 +90,7 @@ BEGIN
 
 	-- Use OrderPaginationView for optimized performance
 	SELECT COUNT(*) AS Total FROM (
-		SELECT
+		SELECT * FROM (SELECT
 			OrderPaginationView.OrderId as Id,
 			-- Calculate user-specific fields at runtime using @user_id parameter
 			ResponsibleStatus.UserId As ResponsibleStatus_UserId,
@@ -187,30 +187,39 @@ BEGIN
 				OR OrderPaginationView.ProjectName LIKE '%'+@search+'%'
 				OR OrderPaginationView.ProjectAddress_Info LIKE '%'+@search+'%'
 			)
-			-- Move the filtering conditions that reference OrderPaginationView columns here
-			AND (@orderlistType != 'user' OR (@orderlistType = 'user' AND IsUserIncluded = 1))
-			AND (@orderlistType != 'my_order' OR (@orderlistType = 'my_order' AND IsMyOrder = 1))
-			AND (@orderlistType != 'unassigned' OR (@orderlistType = 'unassigned' AND Status = 1))
-			AND (
-					@orderlistType != 'all'
-					OR  (@orderlistType = 'all'
-						AND (
-								(IsMyOrder = 1)
-							OR (@canSeeUnAssigned = 1 and @canSeeOthersOrder = 1)
-							or (@canSeeUnAssigned = 1 and (Status = 1))
-							or (@canSeeOthersOrder = 1 and (Status != 1 ))
-							)
-						)
-				)
+			
 			AND (@latestbookingstatus = '' OR (OrderPaginationView.LatestBookingStatus in (SELECT value FROM OPENJSON(@latestbookingstatus))))  -- booking status filter (multiple)
 			AND (OrderStatusList.IsRemovedFromOrderList IS NULL OR OrderStatusList.IsRemovedFromOrderList = 0)
 		) AS OrderRecords
-		
+		WHERE
+		-- Move the filtering conditions that reference OrderPaginationView columns here
+		(@orderlistType != 'user' OR (@orderlistType = 'user' AND IsUserIncluded = 1))
+		AND (@orderlistType != 'my_order' OR (@orderlistType = 'my_order' AND IsMyOrder = 1))
+		AND (@orderlistType != 'unassigned' OR (@orderlistType = 'unassigned' AND Status = 1))
+		AND (
+				@orderlistType != 'all'
+				OR  (@orderlistType = 'all'
+					AND (
+							(IsMyOrder = 1)
+						OR (@canSeeUnAssigned = 1 and @canSeeOthersOrder = 1)
+						or (@canSeeUnAssigned = 1 and (Status = 1))
+						or (@canSeeOthersOrder = 1 and (Status != 1 ))
+						)
+					)
+			)
+	) AS FinalResult;
 
 	-- Clean up temporary tables
-	IF OBJECT_ID('tempdb..#CurrentUserOrdersWithParticipantInfo') IS NOT NULL DROP TABLE #CurrentUserOrdersWithParticipantInfo;
-	IF OBJECT_ID('tempdb..#CurrentUserOrdersWithResponsibleInfo') IS NOT NULL DROP TABLE #CurrentUserOrdersWithResponsibleInfo;
-	IF OBJECT_ID('tempdb..#ShowInPWAMyOrderStatusIds') IS NOT NULL DROP TABLE #ShowInPWAMyOrderStatusIds;
+	IF OBJECT_ID('tempdb..#CurrentUserOrdersWithParticipantInfo') IS NOT NULL
+		DROP TABLE #CurrentUserOrdersWithParticipantInfo;
 
+	IF OBJECT_ID('tempdb..#CurrentUserOrdersWithResponsibleInfo') IS NOT NULL
+		DROP TABLE #CurrentUserOrdersWithResponsibleInfo;
+
+	IF OBJECT_ID('tempdb..#ShowInPWAMyOrderStatusIds') IS NOT NULL
+		DROP TABLE #ShowInPWAMyOrderStatusIds;
+
+	IF OBJECT_ID('tempdb..#OrderEquipmentTemp') IS NOT NULL
+		DROP TABLE #OrderEquipmentTemp;
 	EXEC sp_recompile P_GetOrderPaginationTotalCountForPWA
 END
