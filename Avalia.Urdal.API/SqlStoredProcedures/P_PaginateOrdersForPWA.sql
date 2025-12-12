@@ -42,6 +42,12 @@ BEGIN
     -- Updated to use OrderPaginationView for improved performance
     SET NOCOUNT ON;
 
+	-- Create temp table for statuses that should be shown on PWA My Order page
+	IF OBJECT_ID('tempdb..#ShowInPWAMyOrderStatusIds') IS NOT NULL DROP TABLE #ShowInPWAMyOrderStatusIds;
+	CREATE TABLE #ShowInPWAMyOrderStatusIds (Status INT);
+	INSERT INTO #ShowInPWAMyOrderStatusIds (Status)
+	SELECT Status FROM dbo.OrderStatusList WHERE ShowInPWAMyOrderPage = 1;
+
 	-- Step 1: Precompute order-to-equipment mapping into a temp table
 	IF OBJECT_ID('tempdb..#OrderEquipmentTemp') IS NOT NULL DROP TABLE #OrderEquipmentTemp;
 
@@ -200,10 +206,8 @@ BEGIN
 			IIF((@user_id = OrderPaginationView.Responsible_Id)
 						OR (@user_id = OrderPaginationView.ProjectLead_Id)
 						OR (@user_id = CurrentUserParticipantStatus.UserId), 1, 0) As IsUserIncluded,
-
-			IIF((@user_id = OrderPaginationView.Responsible_Id
-						OR @user_id = CurrentUserParticipantStatus.UserId), 1, 0) As IsMyOrder,
-
+			IIF((@user_id = OrderPaginationView.Responsible_Id AND EXISTS(SELECT 1 FROM #ShowInPWAMyOrderStatusIds s WHERE s.Status =  ResponsibleStatus.UserState))
+						OR (@user_id = CurrentUserParticipantStatus.UserId AND EXISTS(SELECT 1 FROM #ShowInPWAMyOrderStatusIds s WHERE s.Status =  CurrentUserParticipantStatus.UserState)), 1, 0) As IsMyOrder,
 			IIF(OrderPaginationView.Status = 1, 1, 0) AS Is_UnAssigned, -- 1 To_be_Assigned 
 			Booking.Id As BookingId,
 			LastCustomerBooking.Id As CustomerBookingId,
@@ -263,6 +267,10 @@ BEGIN
 		@bookingsentconfirmation, @latestbookingstatus, @showInvoicedStateWithUninvoicedLinesOnly, @citiesfilter, @customerwantservicecontract, @rentalinvoicetype;
 	
 
+	-- Clean up temporary tables
+	IF OBJECT_ID('tempdb..#CurrentUserOrdersWithParticipantInfo') IS NOT NULL DROP TABLE #CurrentUserOrdersWithParticipantInfo;
+	IF OBJECT_ID('tempdb..#CurrentUserOrdersWithResponsibleInfo') IS NOT NULL DROP TABLE #CurrentUserOrdersWithResponsibleInfo;
+	IF OBJECT_ID('tempdb..#ShowInPWAMyOrderStatusIds') IS NOT NULL DROP TABLE #ShowInPWAMyOrderStatusIds;
 	EXEC sp_recompile P_PaginateOrdersForPWA
 
 END

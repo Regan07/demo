@@ -7038,6 +7038,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsLocked { get; set; }
         public virtual bool? IsCancelled { get; set; }
         public virtual bool? IsRemovedFromOrderList { get; set; }
+        public virtual bool? ShowInPWAMyOrderPage { get; set; }
         public virtual bool? SetStatusOnAccept { get; set; }
         public virtual bool? SetStatusOnDecline { get; set; }
         public virtual bool Release_Reserved_Stock { get; set; }
