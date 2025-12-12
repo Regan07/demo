@@ -15,5 +15,6 @@ namespace Avalia.Urdal.API.Services
         Task<AutoGenerateNumber> UpdateLastCustomerNumberOnAutoGenerateNumberTable(int customerNumber);
         void UpdateDiscountAndEarning(string moduleType);
         Task ClearCustomerEarningAndMarginAndCopyFromGlobal(Customer customer);
+        Task<Customer> SyncPrivateCustomerContact(Customer customer);
     }
 }
