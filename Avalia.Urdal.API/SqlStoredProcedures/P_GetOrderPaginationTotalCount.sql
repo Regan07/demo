@@ -109,7 +109,7 @@ BEGIN
 
 	-- Use OrderPaginationView for optimized performance
 	SELECT COUNT(*) AS Total FROM (
-		SELECT
+		SELECT * FROM (SELECT
 			OrderPaginationView.OrderId as Id,
 			-- Calculate user-specific fields at runtime using @user_id parameter
 			ResponsibleStatus.UserId As ResponsibleStatus_UserId,
@@ -120,8 +120,10 @@ BEGIN
 			IIF((@user_id = OrderPaginationView.Responsible_Id)
 				OR (@user_id = OrderPaginationView.ProjectLead_Id)
 				OR (@user_id = CurrentUserParticipantStatus.UserId), 1, 0) As IsUserIncluded,
+			--
 			IIF((@user_id = OrderPaginationView.Responsible_Id AND EXISTS(SELECT 1 FROM #ShowInPWAMyOrderStatusIds s WHERE s.Status = ResponsibleStatus.UserState))
 				OR (@user_id = CurrentUserParticipantStatus.UserId AND EXISTS(SELECT 1 FROM #ShowInPWAMyOrderStatusIds s WHERE s.Status = CurrentUserParticipantStatus.UserState)), 1, 0) As IsMyOrder,
+
 			-- Calculate ParticipantCount dynamically from Participant field 
 			(select COUNT(*) FROM SplitString(SUBSTRING(o.Participant, 2, LEN(o.Participant) - 2), ',')) AS ParticipantCount,
 			OrderPaginationView.ResponsibleFilter,
@@ -272,25 +274,27 @@ BEGIN
 					ELSE 1    -- Has unpacked products AND all have sufficient stock = enough
 				END
 			) = 1))
-			-- Move the filtering conditions that reference OrderPaginationView columns here
-			AND (@orderlistType != 'user' OR (@orderlistType = 'user' AND IsUserIncluded = 1))
-			AND (@orderlistType != 'my_order' OR (@orderlistType = 'my_order' AND IsMyOrder = 1))
-			AND (@orderlistType != 'unassigned' OR (@orderlistType = 'unassigned' AND Status = 1))
-			AND (
-					@orderlistType != 'all'
-					OR  (@orderlistType = 'all'
-						AND (
-								(IsMyOrder = 1)
-							OR (@canSeeUnAssigned = 1 and @canSeeOthersOrder = 1)
-							or (@canSeeUnAssigned = 1 and (Status = 1))
-							or (@canSeeOthersOrder = 1 and (Status != 1 ))
-							)
-						)
-				)
+			--
 			AND (@latestbookingstatus = '' OR (OrderPaginationView.LatestBookingStatus in (SELECT value FROM OPENJSON(@latestbookingstatus))))  -- booking status filter (multiple)
 			AND (OrderStatusList.IsRemovedFromOrderList IS NULL OR OrderStatusList.IsRemovedFromOrderList = 0)
 		) AS OrderRecords
-		
+	WHERE
+		-- Move the filtering conditions that reference OrderPaginationView columns here
+		(@orderlistType != 'user' OR (@orderlistType = 'user' AND IsUserIncluded = 1))
+		AND (@orderlistType != 'my_order' OR (@orderlistType = 'my_order' AND IsMyOrder = 1))
+		AND (@orderlistType != 'unassigned' OR (@orderlistType = 'unassigned' AND Status = 1))
+		AND (
+				@orderlistType != 'all'
+				OR  (@orderlistType = 'all'
+					AND (
+							(IsMyOrder = 1)
+						OR (@canSeeUnAssigned = 1 and @canSeeOthersOrder = 1)
+						or (@canSeeUnAssigned = 1 and (Status = 1))
+						or (@canSeeOthersOrder = 1 and (Status != 1 ))
+						)
+					)
+			)
+	) AS FinalResult;
 
 	-- Clean up temporary tables
 	IF OBJECT_ID('tempdb..#CurrentUserOrdersWithParticipantInfo') IS NOT NULL DROP TABLE #CurrentUserOrdersWithParticipantInfo;
