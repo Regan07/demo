@@ -24,6 +24,17 @@ namespace Avalia.Urdal.API.Helpers
 {
     public static class CommonHelper
     {
+        public static string RemoveEmptySpacesFromPhone(string phone)
+        {
+            if (string.IsNullOrWhiteSpace(phone))
+            {
+                return string.Empty;
+            }
+
+            // Removes all whitespace (spaces, tabs, newlines, non-breaking spaces, etc.)
+            return Regex.Replace(phone, @"\s+", "");
+        }
+
         public static int GetDMSType(Tenant tenantObj)
         {
             int type = Constants.DMS_TYPE_SHAREPOINT;

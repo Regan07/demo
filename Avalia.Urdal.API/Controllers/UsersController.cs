@@ -474,16 +474,8 @@ namespace Avalia.Urdal.API.Controllers
                 var newObj = await _userServices.Update(obj, parameters);
 
                 //
-                if (!string.IsNullOrEmpty(newObj.WorkPhone))
-                {
-                    newObj.WorkPhone = newObj.WorkPhone.Replace(" ", "");
-                }
-
-                //
-                if (!string.IsNullOrEmpty(newObj.Mobile))
-                {
-                    newObj.Mobile = newObj.Mobile.Replace(" ", "");
-                }
+                newObj.WorkPhone = CommonHelper.RemoveEmptySpacesFromPhone(newObj.WorkPhone);
+                newObj.Mobile = CommonHelper.RemoveEmptySpacesFromPhone(newObj.Mobile);
 
                 newObj = await _userServices.Update(newObj);
 
