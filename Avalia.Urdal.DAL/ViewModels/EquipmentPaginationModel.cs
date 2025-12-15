@@ -73,7 +73,9 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string ServiceContractIds { get; set; }
         public string Number { get; set; }
         public List<ServiceContract> ServiceContracts { get; set; }
-
+        public int LatestOpenOrderId { get; set; }
+        public int LatestOpenOrderNumber { get; set; }
+        public string LatestOpenOrderName { get; set; }
         //
         // public int Total { get; set; }
     }
