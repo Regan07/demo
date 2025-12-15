@@ -374,70 +374,6 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
-        //[HttpPost]
-        //[Route("reset_password")]
-        //public async Task<ActionResult<bool>> ResetPassword(ResetPassword resetPassword)
-        //{
-        //    var obj = await _commonManipulations.GetSingle(x => x.Password != null && x.Password.Equals(resetPassword.Token) && x.UserName != null && x.UserName.Equals(resetPassword.Username));
-        //    if (obj != null)
-        //    {
-        //        obj.Password = EncryptDecryptHelper.Encrypt(resetPassword.Password);
-        //        await _userServices.Update(obj, new Dictionary<string, object>());
-        //        return true;
-        //    }
-        //    else
-        //    {
-        //        return NotFound();
-        //    }
-        //}
-
-        //[Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
-        //[HttpPost]
-        //[Route("send_reset_password_link/{id}")]
-        //public async Task<ActionResult<bool>> SendResetPasswordLink(int id)//user id
-        //{
-        //    var userObj = await _commonManipulations.GetById(id);
-        //    if (userObj != null)
-        //    {
-        //        var otp = CommonHelper.GenerateCode();
-        //        userObj.Password = otp;
-
-        //        await _userServices.Update(userObj, new Dictionary<string, object>());
-
-        //        await SendPasswordSetLink(userObj, _configuration["PasswordSetLink"]);
-        //        return true;
-        //    }
-        //    else
-        //    {
-        //        return NotFound();
-        //    }
-        //}
-
-        //[HttpPost]
-        //[Route("forgot_password")]
-        //public async Task<ActionResult<bool>> ForgotPassword(string email, bool fromPwa)//user id
-        //{
-        //    var userObj = await _commonManipulations.GetSingle(x => x.Email != null && x.Email.Equals(email));
-        //    if (userObj != null)
-        //    {
-        //        var otp = CommonHelper.GenerateCode();
-        //        userObj.Password = otp;
-
-        //        await _userServices.Update(userObj, new Dictionary<string, object>());
-        //        string link = _configuration["PasswordSetLink"];
-        //        if (fromPwa)
-        //        {
-        //            link = _configuration["PWA_PasswordSetLink"];
-        //        }
-        //        await SendPasswordSetLink(userObj, link);
-        //        return true;
-        //    }
-        //    else
-        //    {
-        //        return NotFound();
-        //    }
-        //}
-
         [HttpPost]
         [Route("query")]
         public async Task<ActionResult<dynamic>> Query(
@@ -536,6 +472,18 @@ namespace Avalia.Urdal.API.Controllers
                 var cloneOjb = CommonHelper.Clone(obj);
                 
                 var newObj = await _userServices.Update(obj, parameters);
+
+                //
+                if (!string.IsNullOrEmpty(newObj.WorkPhone))
+                {
+                    newObj.WorkPhone = newObj.WorkPhone.Replace(" ", "");
+                }
+
+                //
+                if (!string.IsNullOrEmpty(newObj.Mobile))
+                {
+                    newObj.Mobile = newObj.Mobile.Replace(" ", "");
+                }
 
                 // Delete user image
                 if (string.IsNullOrEmpty(newObj.ImageUrl) && !string.IsNullOrEmpty(cloneOjb.ImageUrl))

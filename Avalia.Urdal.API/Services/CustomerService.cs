@@ -120,6 +120,11 @@ namespace Avalia.Urdal.API.Services
                 newObj = await _sharePointFolderServices.SyncCustomerFolder(newObj);
             }
 
+            if (!string.IsNullOrEmpty(newObj.Phone))
+            {
+                newObj.Phone = newObj.Phone.Replace(" ", "");
+            }
+
             newObj = await _customerRepository.Update(newObj, dontTriggerBackgroundActions);
             
             //
