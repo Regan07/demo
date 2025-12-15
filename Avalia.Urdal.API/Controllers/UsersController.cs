@@ -485,6 +485,8 @@ namespace Avalia.Urdal.API.Controllers
                     newObj.Mobile = newObj.Mobile.Replace(" ", "");
                 }
 
+                newObj = await _userServices.Update(newObj);
+
                 // Delete user image
                 if (string.IsNullOrEmpty(newObj.ImageUrl) && !string.IsNullOrEmpty(cloneOjb.ImageUrl))
                 {
