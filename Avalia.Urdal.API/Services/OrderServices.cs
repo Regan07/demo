@@ -3082,6 +3082,12 @@ namespace Avalia.Urdal.API.Services
             obj.Tasks_Performed = await _azureBlobServices.ReplaceBase64ImagesByBlobUrl(obj.Tasks_Performed);
             obj.Internal_Comments = await _azureBlobServices.ReplaceBase64ImagesByBlobUrl(obj.Internal_Comments);
 
+            //
+            if (!string.IsNullOrEmpty(obj.CustomerPhone))
+            {
+                obj.CustomerPhone = obj.CustomerPhone.Replace(" ", "");
+            }
+
             var newObj = new Order();
             if (obj.Id != 0)
             {

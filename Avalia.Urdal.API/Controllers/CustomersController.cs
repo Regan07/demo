@@ -554,6 +554,11 @@ namespace Avalia.Urdal.API.Controllers
                     isCustomNumberUpdated = true;
                 }
 
+                if (!string.IsNullOrEmpty(newObj.Phone))
+                {
+                    newObj.Phone = newObj.Phone.Replace(" ", "");
+                }
+
                 newObj.UpdatedAt = DateTime.Now;
                 newObj.UpdatedBy = _authServices.GetUserId();
 
