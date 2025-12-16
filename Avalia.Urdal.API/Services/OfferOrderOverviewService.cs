@@ -335,6 +335,10 @@ namespace Avalia.Urdal.API.Services
                             {
                                 orderProduct.PaddingIndex = oneOfTheRowsForPaddingIdx.PaddingIndex;
                             }
+                            else
+                            {
+                                orderProduct.PaddingIndex = 1;
+                            }
 
                             var parentRow = await _offerOrderOverviewRepository.GetById((int)orderProduct.PackageId);
                             var currentPackageChildren = orderOverviews.Where(x => x.IsFixedPriceRow != true && (x.PackageId != null && x.PackageId == parentRow.Id) || (x.MainPackageId != null && x.MainPackageId == parentRow.Id)).ToList();
