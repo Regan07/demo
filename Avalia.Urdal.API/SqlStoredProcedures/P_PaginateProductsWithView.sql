@@ -11,6 +11,9 @@ CREATE OR ALTER PROCEDURE [dbo].[P_PaginateProductsWithView]
     @sortcolumn NVARCHAR(MAX),  
     @sortOrder NVARCHAR(MAX),
     @isfavorite int,
+    @isStockItem int,
+    @isForRent int,
+    @type nvarchar(255),
     @userid int
 AS
 BEGIN
@@ -30,6 +33,9 @@ BEGIN
         AND (@isfavorite = 0 OR (@isfavorite = 1 AND ProductFavorite.ProductId > 0))
         AND (@supplierId = 0 OR (@supplierId = ProductPaginationView.ProductSupplierId AND @isMainSupplier = 1) OR (@supplierId IN (SELECT ProductSupplier.SupplierId FROM ProductSupplier WHERE ProductSupplier.ProductId = ProductPaginationView.ProductId AND ProductSupplier.SupplierId = @supplierId AND ProductSupplier.IsMain = @isMainSupplier)))
         AND (@whatToShow = 0 OR (@whatToShow = 1 AND ProductPaginationView.IsPackage = 1) OR (@whatToShow = 2 AND ProductPaginationView.IsPackage != 1))
+        AND (@isStockItem = 0 OR (@isStockItem = 1 AND ProductPaginationView.StockItem = 1))
+        AND (@isForRent = 0 OR (@isForRent = 1 AND ProductPaginationView.IsForRent = 1))
+        AND (@type IS NULL OR @type = '''' OR ProductPaginationView.Type = @type)
         AND 
             (
             ProductPaginationView.Number LIKE ''%''+@search+''%''
@@ -122,8 +128,8 @@ BEGIN
         '
 
     SET @SqlQuery = @SqlQuery + '; '
-    EXEC sp_executesql @SqlQuery, N'@offset INT, @limit INT, @search varchar(255), @SortColumn NVARCHAR(MAX), @sortOrder NVARCHAR(MAX), @groupId INT, @whatToShow INT, @supplierId INT, @isMainSupplier INT, @status INT, @isfavorite INT, @userid INT',
-                                        @offset, @limit, @search, @SortColumn, @sortOrder, @groupId, @whatToShow, @supplierId, @isMainSupplier, @status, @isfavorite, @userid
+    EXEC sp_executesql @SqlQuery, N'@offset INT, @limit INT, @search varchar(255), @SortColumn NVARCHAR(MAX), @sortOrder NVARCHAR(MAX), @groupId INT, @whatToShow INT, @supplierId INT, @isMainSupplier INT, @status INT, @isfavorite INT, @userid INT, @isStockItem INT, @isForRent INT, @type NVARCHAR(255)',
+                                        @offset, @limit, @search, @SortColumn, @sortOrder, @groupId, @whatToShow, @supplierId, @isMainSupplier, @status, @isfavorite, @userid, @isStockItem, @isForRent, @type
 
     EXEC sp_recompile P_PaginateProductsWithView
 END
