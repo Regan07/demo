@@ -330,12 +330,14 @@ namespace Avalia.Urdal.API.Controllers
             {
                 warehouseIds = myWarehouses.Select(x => x.Id).ToList();
             }
-            parameters.Add("@warehouseIds", JsonConvert.SerializeObject(warehouseIds));
+			parameters.Add("@warehouseIds", JsonConvert.SerializeObject(warehouseIds));
 
-            return parameters;
-        }
+			// Add ProductNumber search parameter (optional)
+			string searchByProductNumber = string.IsNullOrEmpty(paginationRequest.searchByProductNumber) ? null : paginationRequest.searchByProductNumber;
+			parameters.Add("@searchByProductNumber", searchByProductNumber);
 
-
+			return parameters;
+		}
         [HttpPost]
         [Route("export_orders")]
         public async Task<ActionResult<string>> ExportOrders(
