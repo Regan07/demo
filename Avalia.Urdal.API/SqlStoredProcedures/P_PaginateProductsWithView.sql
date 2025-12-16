@@ -13,7 +13,8 @@ CREATE OR ALTER PROCEDURE [dbo].[P_PaginateProductsWithView]
     @isfavorite int,
     @isStockItem int,
     @isForRent int,
-    @type nvarchar(255)
+    @type nvarchar(255),
+    @userid int
 AS
 BEGIN
     -- SET NOCOUNT ON added to prevent extra result sets from
@@ -29,7 +30,7 @@ BEGIN
     WHERE
         (@status = 0 OR (@status = 1 AND ProductPaginationView.IsActive = 1) OR (@status = 2 AND ProductPaginationView.IsActive != 1))
         AND (@groupId = 0 OR (@groupId = ProductPaginationView.Group_Id))
-        AND (@isfavorite = 0 OR (@isfavorite = 1 AND ProductPaginationView.IsFavorite > 0))
+        AND (@isfavorite = 0 OR (@isfavorite = 1 AND ProductFavorite.ProductId > 0))
         AND (@supplierId = 0 OR (@supplierId = ProductPaginationView.ProductSupplierId AND @isMainSupplier = 1) OR (@supplierId IN (SELECT ProductSupplier.SupplierId FROM ProductSupplier WHERE ProductSupplier.ProductId = ProductPaginationView.ProductId AND ProductSupplier.SupplierId = @supplierId AND ProductSupplier.IsMain = @isMainSupplier)))
         AND (@whatToShow = 0 OR (@whatToShow = 1 AND ProductPaginationView.IsPackage = 1) OR (@whatToShow = 2 AND ProductPaginationView.IsPackage != 1))
         AND (@isStockItem = 0 OR (@isStockItem = 1 AND ProductPaginationView.StockItem = 1))
@@ -116,9 +117,10 @@ BEGIN
                   ProductPaginationView.CostAccountId,
                   ProductPaginationView.CostAccountNumber,
                   ProductPaginationView.CostAccountName,
-                  ProductPaginationView.IsFavorite,
+                  ProductFavorite.ProductId AS IsFavorite,
                   0 AS Total
               FROM ProductPaginationView
+              LEFT JOIN ProductFavorite ON ProductFavorite.ProductId = ProductPaginationView.ProductId AND ProductFavorite.UserId = @userid
                 ' + @CommonSearchQuery + '
                    -- Add additional fields as needed
             ) AS ProductsWithRowNumbers) AS ProductsWithRowNumbers_2
@@ -126,8 +128,8 @@ BEGIN
         '
 
     SET @SqlQuery = @SqlQuery + '; '
-    EXEC sp_executesql @SqlQuery, N'@offset INT, @limit INT, @search varchar(255), @SortColumn NVARCHAR(MAX), @sortOrder NVARCHAR(MAX), @groupId INT, @whatToShow INT, @supplierId INT, @isMainSupplier INT, @status INT, @isfavorite INT, @isStockItem INT, @isForRent INT, @type NVARCHAR(255)',
-                                        @offset, @limit, @search, @SortColumn, @sortOrder, @groupId, @whatToShow, @supplierId, @isMainSupplier, @status, @isfavorite, @isStockItem, @isForRent, @type
+    EXEC sp_executesql @SqlQuery, N'@offset INT, @limit INT, @search varchar(255), @SortColumn NVARCHAR(MAX), @sortOrder NVARCHAR(MAX), @groupId INT, @whatToShow INT, @supplierId INT, @isMainSupplier INT, @status INT, @isfavorite INT, @userid INT, @isStockItem INT, @isForRent INT, @type NVARCHAR(255)',
+                                        @offset, @limit, @search, @SortColumn, @sortOrder, @groupId, @whatToShow, @supplierId, @isMainSupplier, @status, @isfavorite, @userid, @isStockItem, @isForRent, @type
 
     EXEC sp_recompile P_PaginateProductsWithView
 END

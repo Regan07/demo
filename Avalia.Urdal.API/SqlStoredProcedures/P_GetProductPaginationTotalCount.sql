@@ -13,7 +13,8 @@
 	@isfavorite int,
 	@isStockItem int,
 	@isForRent int,
-	@type nvarchar(255)
+	@type nvarchar(255),
+	@userid int
 AS
 BEGIN
 	-- SET NOCOUNT ON added to prevent extra result sets from
@@ -21,8 +22,9 @@ BEGIN
 	SET NOCOUNT ON;
 
 	SELECT Count(*) FROM (
-		Select ProductId
+		Select ProductPaginationView.ProductId
 		FROM ProductPaginationView
+		LEFT JOIN ProductFavorite ON ProductFavorite.ProductId = ProductPaginationView.ProductId AND ProductFavorite.UserId = @userid
 		WHERE
 		(@status = 0 OR (@status = 1 AND IsActive = 1) OR (@status = 2 AND IsActive != 1))
 		AND (@groupId = 0 OR (@groupId = Group_Id))
@@ -31,7 +33,7 @@ BEGIN
 		AND (@isStockItem = 0 OR (@isStockItem = 1 AND StockItem = 1))
 		AND (@isForRent = 0 OR (@isForRent = 1 AND IsForRent = 1))
 		AND (@type IS NULL OR @type = '' OR Type = @type)
-		AND (@isfavorite = 0 OR (@isfavorite = 1 AND IsFavorite > 0))
+		AND (@isfavorite = 0 OR (@isfavorite = 1 AND ProductFavorite.ProductId > 0))
 		AND (
 			Number LIKE '%'+@search+'%'
 			OR Name LIKE '%'+@search+'%'
