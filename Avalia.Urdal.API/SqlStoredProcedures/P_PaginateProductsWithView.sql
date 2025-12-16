@@ -11,10 +11,10 @@ CREATE OR ALTER PROCEDURE [dbo].[P_PaginateProductsWithView]
     @sortcolumn NVARCHAR(MAX),  
     @sortOrder NVARCHAR(MAX),
     @isfavorite int,
-    @userid int,
     @isStockItem int,
     @isForRent int,
-    @type nvarchar(255)
+    @type nvarchar(255),
+    @userid int
 AS
 BEGIN
     -- SET NOCOUNT ON added to prevent extra result sets from

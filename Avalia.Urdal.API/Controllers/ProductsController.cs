@@ -376,7 +376,7 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@supplierId", supplierId);
             parameters.Add("@isMainSupplier", isMailSupplier);
             parameters.Add("@status", paginationRequest.Status);
-            parameters.Add("@isfavorite", paginationRequest.IsFavorite);
+            //
             parameters.Add("@isStockItem", paginationRequest.ShowStockItemOnly);
             parameters.Add("@isForRent", paginationRequest.ShowRentItemOnly);
             parameters.Add("@type", paginationRequest.Type);
