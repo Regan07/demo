@@ -10,7 +10,8 @@
 	@limit int,
 	@sortcolumn NVARCHAR(MAX),  
     @sortOrder NVARCHAR(MAX),
-	@isfavorite int
+	@isfavorite int,
+	@userid int
 AS
 BEGIN
 	-- SET NOCOUNT ON added to prevent extra result sets from
@@ -18,14 +19,15 @@ BEGIN
 	SET NOCOUNT ON;
 
 	SELECT Count(*) FROM (
-		Select ProductId
+		Select ProductPaginationView.ProductId
 		FROM ProductPaginationView
+		LEFT JOIN ProductFavorite ON ProductFavorite.ProductId = ProductPaginationView.ProductId AND ProductFavorite.UserId = @userid
 		WHERE
 		(@status = 0 OR (@status = 1 AND IsActive = 1) OR (@status = 2 AND IsActive != 1))
 		AND (@groupId = 0 OR (@groupId = Group_Id))
 		AND (@supplierId = 0 OR (@supplierId = (Select TOP(1) ProductSupplier.SupplierId FROM ProductSupplier WHERE ProductSupplier.ProductId = ProductPaginationView.ProductId AND ProductSupplier.SupplierId = @supplierId AND ProductSupplier.IsMain = @isMainSupplier)))
 		AND (@whatToShow = 0 OR (@whatToShow = 1 AND IsPackage = 1) OR (@whatToShow = 2 AND IsPackage != 1))
-		AND (@isfavorite = 0 OR (@isfavorite = 1 AND IsFavorite > 0))
+		AND (@isfavorite = 0 OR (@isfavorite = 1 AND ProductFavorite.ProductId > 0))
 		AND (
 			Number LIKE '%'+@search+'%'
 			OR Name LIKE '%'+@search+'%'
