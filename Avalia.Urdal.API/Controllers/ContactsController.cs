@@ -250,9 +250,8 @@ namespace Avalia.Urdal.API.Controllers
             var newObj = await _dBRepository.Add(obj);
             newObj = await _syncForIntegrations.On_ContactCreate(newObj);
 
-            if (!string.IsNullOrEmpty(newObj.MobilePhone)) {
-                newObj.MobilePhone = newObj.MobilePhone.Replace(" ", "");
-            }
+            newObj.MobilePhone = CommonHelper.RemoveEmptySpacesFromPhone(newObj.MobilePhone);
+            newObj.Telephone = CommonHelper.RemoveEmptySpacesFromPhone(newObj.Telephone);
 
             newObj = await _dBRepository.Update(newObj);
 
@@ -274,9 +273,8 @@ namespace Avalia.Urdal.API.Controllers
             if (obj != null)
             {
 
-                if (!string.IsNullOrEmpty(contactObj.MobilePhone)) {
-                    contactObj.MobilePhone = contactObj.MobilePhone.Replace(" ", "");
-                }
+                contactObj.MobilePhone = CommonHelper.RemoveEmptySpacesFromPhone(contactObj.MobilePhone);
+                contactObj.Telephone = CommonHelper.RemoveEmptySpacesFromPhone(contactObj.Telephone);
 
                 var newObj = await _dBRepository.Update(contactObj);
 
