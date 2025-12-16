@@ -810,6 +810,8 @@ namespace Avalia.Urdal.DAL.Models
         public bool? IsBlacklisted { get; set; }
         public virtual DateTime? LastServiceDate { get; set; }
         public virtual DateTime? NextServiceDate { get; set; }
+        public virtual string AdditionalComments1 { get; set; }
+        public virtual string AdditionalComments2 { get; set; }
 
     }
 
