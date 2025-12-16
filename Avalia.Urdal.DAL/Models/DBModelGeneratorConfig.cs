@@ -7006,6 +7006,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsLocked { get; set; }
         public virtual bool? IsCancelled { get; set; }
         public virtual bool? IsRemovedFromOrderList { get; set; }
+        public virtual bool? ShowInPWAMyOrderPage { get; set; }
         public virtual bool Release_Reserved_Stock { get; set; }
         public virtual bool? SetStatusOnAccept { get; set; }
         public virtual bool? SetStatusOnDecline { get; set; }
@@ -10342,6 +10343,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Id { get; set; }
         public virtual string MainWorkHourStart { get; set; }
         public virtual string MainWorkHourEnd { get; set; }
+        public virtual bool? ShowAbsenceType { get; set; }
     }
 
     /// <summary>

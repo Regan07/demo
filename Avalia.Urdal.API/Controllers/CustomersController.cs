@@ -572,6 +572,8 @@ namespace Avalia.Urdal.API.Controllers
                     isCustomNumberUpdated = true;
                 }
 
+                newObj.Phone = CommonHelper.RemoveEmptySpacesFromPhone(newObj.Phone);
+                
                 newObj.UpdatedAt = DateTime.Now;
                 newObj.UpdatedBy = _authServices.GetUserId();
 

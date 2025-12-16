@@ -345,6 +345,8 @@ namespace Avalia.Urdal.API.Controllers
 
         private DynamicParameters constructProductPaginationParams(ProductPaginationRequest paginationRequest)
         {
+            var currentUserId = _authServices.GetUserId();
+
             string searchTerm = string.Empty;
 
             string sortOrder = paginationRequest.descending ? "DESC" : "ASC";//0 - ASC , 1 - DESC
@@ -374,7 +376,10 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@supplierId", supplierId);
             parameters.Add("@isMainSupplier", isMailSupplier);
             parameters.Add("@status", paginationRequest.Status);
-            parameters.Add("@isfavorite", paginationRequest.IsFavorite);
+            //
+            parameters.Add("@isStockItem", paginationRequest.ShowStockItemOnly);
+            parameters.Add("@isForRent", paginationRequest.ShowRentItemOnly);
+            parameters.Add("@type", paginationRequest.Type);
 
             parameters.Add("@search", searchTerm);
 
@@ -391,6 +396,9 @@ namespace Avalia.Urdal.API.Controllers
 
             parameters.Add("@sortcolumn", paginationRequest.sortBy);
             parameters.Add("@sortOrder", sortOrder);
+
+            parameters.Add("@isfavorite", paginationRequest.IsFavorite);
+            parameters.Add("@userid", currentUserId);
 
             return parameters;
         }
@@ -872,7 +880,8 @@ namespace Avalia.Urdal.API.Controllers
             {
                 productSearchModels = await setOrderEarningAndDiscountsForProducts(orderid, offerid, productSearchModels);
             }
-            
+
+            var productIds = productSearchModels.Select(x => x.Id).ToArray();
             if (showfavorite)
             {
                 var currentUserId = _authServices.GetUserId();
@@ -881,6 +890,19 @@ namespace Avalia.Urdal.API.Controllers
                 if (favoriteProductIds != null && favoriteProductIds.Any())
                 {
                     productSearchModels = productSearchModels.Where(x => favoriteProductIds.Contains(x.Id)).ToList();
+                }
+            } else
+            {
+                var currentUserId = _authServices.GetUserId();
+                var favoriteProducts = await _productFavoriteRepository.GetMultiple(x => x.UserId == currentUserId && productIds.Contains(x.ProductId));
+                var favoriteProductIds = favoriteProducts != null && favoriteProducts.Any()
+                    ? favoriteProducts.Select(x => x.ProductId).ToArray()
+                    : Array.Empty<int>();
+
+                if (favoriteProductIds.Any())
+                {
+                    var favSet = new HashSet<int>(favoriteProductIds);
+                    productSearchModels = productSearchModels.OrderByDescending(x => favSet.Contains(x.Id)).ToList();
                 }
             }
 
