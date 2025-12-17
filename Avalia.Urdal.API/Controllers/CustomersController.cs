@@ -500,7 +500,11 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             var enabledIntegrations = await _syncForIntegrations.GetEnabledIntegrations();
-            if (enabledIntegrations != null && (enabledIntegrations.Contains(Integrations.POWEROFFICE) || enabledIntegrations.Contains(Integrations.TRIPLETEX)) && obj.IsSupplier.GetValueOrDefault() && (obj.IsCustomer.GetValueOrDefault() || obj.IsPrivateCustomer.GetValueOrDefault()))
+            if (enabledIntegrations != null && (enabledIntegrations.Contains(Integrations.POWEROFFICE) 
+                                                    || enabledIntegrations.Contains(Integrations.TRIPLETEX)
+                                                    || enabledIntegrations.Contains(Integrations.UNIMICRO)
+                                                    ) 
+                            && obj.IsSupplier.GetValueOrDefault() && (obj.IsCustomer.GetValueOrDefault() || obj.IsPrivateCustomer.GetValueOrDefault()))
             {
                 var sObj = CommonHelper.Clone(obj);
                 sObj.IsSupplier = true;
@@ -530,6 +534,37 @@ namespace Avalia.Urdal.API.Controllers
             var oldObj = CommonHelper.Clone<Customer>(obj);
             if (obj != null)
             {
+
+                // Validation: Prevent changing between customer and supplier types when accounting integrations are enabled
+                var enabledIntegrations = await _syncForIntegrations.GetEnabledIntegrations();
+                if (enabledIntegrations != null && (enabledIntegrations.Contains(Integrations.POWEROFFICE) 
+                                                        || enabledIntegrations.Contains(Integrations.TRIPLETEX)
+                                                        || enabledIntegrations.Contains(Integrations.UNIMICRO)))
+                {
+                    // Check if parameters are trying to change IsSupplier or IsCustomer (case-insensitive)
+                    var paramKey_IsSupplier = parameters.Keys.FirstOrDefault(k => k.Equals("IsSupplier", StringComparison.OrdinalIgnoreCase));
+                    var paramKey_IsCustomer = parameters.Keys.FirstOrDefault(k => k.Equals("IsCustomer", StringComparison.OrdinalIgnoreCase));
+                    var paramKey_IsPrivateCustomer = parameters.Keys.FirstOrDefault(k => k.Equals("IsPrivateCustomer", StringComparison.OrdinalIgnoreCase));
+                    
+                    bool newIsSupplier = paramKey_IsSupplier != null && Convert.ToBoolean(parameters[paramKey_IsSupplier]);
+                    bool newIsCustomer = paramKey_IsCustomer != null && Convert.ToBoolean(parameters[paramKey_IsCustomer]);
+                    bool newIsPrivateCustomer = paramKey_IsPrivateCustomer != null && Convert.ToBoolean(parameters[paramKey_IsPrivateCustomer]);
+                    
+                    bool wasOnlySupplier = oldObj.IsSupplier.GetValueOrDefault() && !oldObj.IsCustomer.GetValueOrDefault() && !oldObj.IsPrivateCustomer.GetValueOrDefault();
+                    bool wasOnlyCustomer = !oldObj.IsSupplier.GetValueOrDefault() && (oldObj.IsCustomer.GetValueOrDefault() || oldObj.IsPrivateCustomer.GetValueOrDefault());
+                    
+                    // If was only supplier and trying to become customer, or vice versa - throw error
+                    if (wasOnlySupplier && (newIsCustomer || newIsPrivateCustomer))
+                    {
+                        throw new Exception("Cannot change a supplier record to also be a customer when accounting integration is enabled. These must be maintained as separate records.");
+                    }
+                    
+                    if (wasOnlyCustomer && newIsSupplier)
+                    {
+                        throw new Exception("Cannot change a customer record to also be a supplier when accounting integration is enabled. These must be maintained as separate records.");
+                    }
+                }
+
                 bool oldGlobalSettingForMarginAndDiscount = obj.GlobalSettingForMarginAndDiscount ?? false;
                 var newObj = await _dBRepository.Update(obj, parameters);
 
