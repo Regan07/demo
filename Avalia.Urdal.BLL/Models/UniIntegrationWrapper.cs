@@ -8,6 +8,138 @@ namespace Avalia.Urdal.BLL.Models
     public class UniIntegrationWrapper
     {
     }
+
+    public class JournalEntry
+    {
+        public string Description { get; set; }
+        public List<JournalEntryLineDraft> DraftLines { get; set; }
+        public string ExternalReference { get; set; }
+        public string ExternalSource { get; set; }
+        public int FinancialYearID { get; set; }
+        public int ID { get; set; }
+        public bool IsExternal { get; set; }
+        public Accrual JournalEntryAccrual { get; set; }
+        public int JournalEntryAccrualID { get; set; }
+        public string JournalEntryDraftGroup { get; set; }
+        public string JournalEntryNumber { get; set; }
+        public int JournalEntryNumberNumeric { get; set; }
+        public List<JournalEntryLine> Lines { get; set; }
+        public int NumberSeriesID { get; set; }
+        public int NumberSeriesTaskID { get; set; }
+        public int StatusCode { get; set; }
+    }
+
+    public class JournalEntryLine
+    {
+        public int AccountID { get; set; }
+        public Accrual Accrual { get; set; }
+        public int AccrualID { get; set; }
+        public decimal Amount { get; set; }
+        public decimal AmountCurrency { get; set; }
+        public int BatchNumber { get; set; }
+        public CostAllocation CostAllocation { get; set; }
+        public int CostAllocationID { get; set; }
+        public int CurrencyCodeID { get; set; }
+        public decimal CurrencyExchangeRate { get; set; }
+        public int CustomerInvoiceID { get; set; }
+        public int CustomerOrderID { get; set; }
+        public string Description { get; set; }
+        public Dimensions Dimensions { get; set; }
+        public int DimensionsID { get; set; }
+        public DateOnly DueDate { get; set; }
+        public DateOnly FinancialDate { get; set; }
+        public int ID { get; set; }
+        public string InvoiceNumber { get; set; }
+        public bool IsExternal { get; set; }
+        public ItemSource ItemSource { get; set; }
+        public int ItemSourceID { get; set; }
+        public JournalEntry JournalEntry { get; set; }
+        public int JournalEntryID { get; set; }
+        public JournalEntryLineDraft JournalEntryLineDraft { get; set; }
+        public int JournalEntryLineDraftID { get; set; }
+        public string JournalEntryNumber { get; set; }
+        public int JournalEntryNumberNumeric { get; set; }
+        public int JournalEntryTypeID { get; set; }
+        public int OriginalJournalEntryPost { get; set; }
+        public JournalEntryLine OriginalReferencePost { get; set; }
+        public int OriginalReferencePostID { get; set; }
+        public string PaymentID { get; set; }
+        public int PaymentInfoTypeID { get; set; }
+        public int PaymentReferenceID { get; set; }
+        public int PeriodID { get; set; }
+        public int PostPostJournalEntryLineID { get; set; }
+        public JournalEntryLine ReferenceCreditPost { get; set; }
+        public int ReferenceCreditPostID { get; set; }
+        public JournalEntryLine ReferenceOriginalPost { get; set; }
+        public int ReferenceOriginalPostID { get; set; }
+        public DateOnly RegisteredDate { get; set; }
+        public decimal RestAmount { get; set; }
+        public decimal RestAmountCurrency { get; set; }
+        public string Signature { get; set; }
+        public int StatusCode { get; set; }
+        public int SubAccountID { get; set; }
+        public int SupplierInvoiceID { get; set; }
+        public decimal TaxBasisAmount { get; set; }
+        public decimal TaxBasisAmountCurrency { get; set; }
+        public DateOnly VatDate { get; set; }
+        public decimal VatDeductionPercent { get; set; }
+        public JournalEntryLine VatJournalEntryPost { get; set; }
+        public int VatJournalEntryPostID { get; set; }
+        public decimal VatPercent { get; set; }
+        public int VatPeriodID { get; set; }
+        public string VatPostKey { get; set; }
+        public int VatReportID { get; set; }
+        public int VatTypeID { get; set; }
+    }
+
+    public class JournalEntryLineDraft
+    {
+        public int AccountID { get; set; }
+        public decimal Amount { get; set; }
+        public decimal AmountCurrency { get; set; }
+        public int CurrencyCodeID { get; set; }
+        public decimal CurrencyExchangeRate { get; set; }
+        public string Description { get; set; }
+        public UniMicroDimensionsForInvoice Dimensions { get; set; }
+        public int DimensionsID { get; set; }
+        public string DueDate { get; set; }
+        public string FinancialDate { get; set; }
+        public int ID { get; set; }
+        public string RegisteredDate { get; set; }
+        public int SubAccountID { get; set; }
+        public decimal TaxBasisAmount { get; set; }
+        public decimal TaxBasisAmountCurrency { get; set; }
+        public string VatDate { get; set; }
+        public decimal VatDeductionPercent { get; set; }
+        public decimal VatPercent { get; set; }
+        public int VatTypeID { get; set; }
+    }
+
+    public class Accrual
+    {
+    }
+
+    public class CostAllocation
+    {
+    }
+
+    public class ItemSource
+    {
+    }
+
+    public class Dimensions
+    {
+    }
+
+    public class UniMicroAccount
+    {
+        public int ID { get; set; }
+        public int AccountNumber { get; set; }
+        public string AccountName { get; set; }
+        public int VatTypeID { get; set; }
+        public bool Deleted { get; set; }
+    }
+
     public class UniMicroReportResult
     {
         public string Employee_Number { get; set; }
@@ -74,6 +206,12 @@ namespace Avalia.Urdal.BLL.Models
         public List<string> Permissions { get; set; }
     }
 
+    public class UniMicroCustomerSupplierSyncResponse
+    {
+        public int ID { get; set; }
+        public int CustomerNumber { get; set; }
+    }
+
     public class UniMicroCustomerModel
     {
         public int ID { get; set; }
@@ -82,6 +220,15 @@ namespace Avalia.Urdal.BLL.Models
         public bool? IsPrivate { get; set; }
         public UniMicroCustomerInfoModel Info { get; set; }
         public string ReminderEmailAddress { get; set; }
+        public string WebUrl { get; set; }
+    }
+
+    public class UniMicroSupplierModel
+    {
+        public int ID { get; set; }
+        public UniMicroCustomerInfoModel Info { get; set; }
+        public string OrgNumber { get; set; }
+        public int SupplierNumber { get; set; }
         public string WebUrl { get; set; }
     }
 
@@ -458,5 +605,18 @@ namespace Avalia.Urdal.BLL.Models
         public int ID { get; set; }
         public string Code { get; set; }
         public string Name { get; set; }
+    }
+
+    public class UniMicroEventResponse
+    {
+        public string EventType { get; set; }
+        public string EntityName { get; set; }
+        public object Entity { get; set; }
+        public int EntityID { get; set; }
+        public string MessageID { get; set; }
+        public string SessionID { get; set; }
+        public DateTime TimeStamp { get; set; }
+        public string CompanyKey { get; set; }
+        public string Reason { get; set; }
     }
 }
