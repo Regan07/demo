@@ -39,7 +39,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<string> GetInvoiceSenderEmail(string locale, SmtpConfiguration _smtpConfiguration);
         Task PutBackWarehouseQtiesOnDeletionOrCreditNoteCreation(Invoice invoice, List<int> invoiceItemsIds);
         bool TestFunc(string num);
-        Task<InvoiceAndInvoiceItems> BulkSaveForCreditNote(int id, InvoiceItemBulkSave items);
+        Task<InvoiceAndInvoiceItems> BulkSaveForCreditNote(int id, InvoiceItemBulkSave items, bool fromBulkSaveMethod = false);
         Task ClearRentalInvoiceIssuesOnSucessfulInvoiceCreation(int orderId);
         Task<ActionResult<StralforsValidationErrorList>> ValidateStralfors(int invoice_id);
     }
