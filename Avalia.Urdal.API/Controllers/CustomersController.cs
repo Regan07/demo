@@ -533,24 +533,6 @@ namespace Avalia.Urdal.API.Controllers
                 bool oldGlobalSettingForMarginAndDiscount = obj.GlobalSettingForMarginAndDiscount ?? false;
                 var newObj = await _dBRepository.Update(obj, parameters);
 
-                if (obj.IsPrivateCustomer == true)
-                {
-                    
-                    var currentContactDetails = await contactRepo.GetMultiple(x => (x.FirstName + " " + x.LastName) == obj.Name);
-                    if (currentContactDetails != null && currentContactDetails.Any())
-                    {
-                        foreach (var contactDetail in currentContactDetails)
-                        {
-                            var nameParts = newObj.Name.Split(' ');
-                            contactDetail.FirstName = nameParts[0];
-                            contactDetail.LastName = string.Join(" ", nameParts.Skip(1));
-                            contactDetail.MobilePhone = newObj.Phone;
-                            contactDetail.Phone_Dialcode = newObj.Phone_Dialcode;
-                            contactDetail.Email = newObj.Email;
-                            var newContactObj = await contactRepo.Update(contactDetail);
-                        }
-                    }
-                }
 
                 var currentCustomerAddress = await _customerAddressRepository.GetSingle(x => x.Customer_Id == obj.Id && x.IsDefault == true);
                 if (currentCustomerAddress != null)
@@ -577,13 +559,14 @@ namespace Avalia.Urdal.API.Controllers
                 newObj.UpdatedAt = DateTime.Now;
                 newObj.UpdatedBy = _authServices.GetUserId();
 
-                if (newObj.IsPrivateCustomer != null && newObj.IsPrivateCustomer == true)
+                if (newObj.IsPrivateCustomer == true)
                 {
                     //set those hidden fields to empty, so to avoid issues
                     newObj.Invoice_Email = null;
                     newObj.OrganizationNumber = null;
                     newObj.Agreement_Number = null;
                     newObj.Website = null;
+                    newObj = await _customerServices.SyncPrivateCustomerContact(newObj);
                 }
 
                 newObj = await _dBRepository.Update(newObj);
