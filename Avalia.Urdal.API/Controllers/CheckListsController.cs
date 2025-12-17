@@ -174,6 +174,24 @@ namespace Avalia.Urdal.API.Controllers
             return Ok();
         }
 
+
+        [HttpPut]
+        [Route("upload_pdf_to_dms")]
+        public async Task<ActionResult<HseChecklist>> UploadPdfToDms([FromBody] ChecklistPdfUploadModel model)
+        {
+            if (model == null) return BadRequest();
+
+            string basePath = CommonHelper.GetTempFolderPath();
+            string filePath = Path.Combine(basePath, model.FileName);
+            if (!System.IO.File.Exists(filePath))
+            {
+                return NotFound();
+            }
+
+            await _checklistServices.UploadChecklistPdfToDMS(model.ModuleId, model.ModuleChecklistId, filePath);
+            return Ok();
+        }
+
         [HttpPost]
         [Route("query")]
         public async Task<ActionResult<dynamic>> Query(
