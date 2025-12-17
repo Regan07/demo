@@ -4767,6 +4767,10 @@ namespace Avalia.Urdal.API.Services
                         worksheet.Cells[$"K{row}"].Style.Font.Bold = true;
                         worksheet.Cells[$"L{row}"].Value = "Status";
                         worksheet.Cells[$"L{row}"].Style.Font.Bold = true;
+                        worksheet.Cells[$"M{row}"].Value = "Deres ref";
+                        worksheet.Cells[$"M{row}"].Style.Font.Bold = true;
+                        worksheet.Cells[$"N{row}"].Value = "Ref";
+                        worksheet.Cells[$"N{row}"].Style.Font.Bold = true;
 
                         foreach (var invoice in invoices)
                         {
@@ -4812,6 +4816,9 @@ namespace Avalia.Urdal.API.Services
                             }
 
                             worksheet.Cells[$"L{row}"].Value = completionType;
+
+                            worksheet.Cells[$"M{row}"].Value = invoice.Your_Contact;
+                            worksheet.Cells[$"N{row}"].Value = invoice.ReferenceComment;
                         }
                         row++;
 
@@ -4824,7 +4831,7 @@ namespace Avalia.Urdal.API.Services
                         worksheet.Cells[$"I{row}"].Value = sumWVat == null ? string.Empty : CommonHelper.FormatNumberToNorwegianFormat((double)sumWVat);
                         worksheet.Cells[$"I{row}"].Style.HorizontalAlignment = ExcelHorizontalAlignment.Right;
 
-                        for (int i = 1; i <= 11; i++)
+                        for (int i = 1; i <= 13; i++)
                         {
                             worksheet.Column(i).Width = 20;
                         }
