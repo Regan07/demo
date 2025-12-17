@@ -5559,6 +5559,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? WebMenu_Order_No { get; set; }
         public virtual bool? ShowAsIframe { get; set; }
         public virtual string UserRolesAccess { get; set; }
+        public virtual string Module_Ids { get; set; }
     }
 
     /// <summary>
