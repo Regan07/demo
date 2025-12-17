@@ -2935,6 +2935,7 @@ namespace Avalia.Urdal.API.Services
                 var tripletexCustomerObj = await SyncCustomerOrSupplier(customerObj);
                 customerObj.Tripletex_Id = tripletexCustomerObj.id.ToString();
                 customerObj.Tripletex_Url = tripletexCustomerObj.url;
+                customerObj.Custom_Number = tripletexCustomerObj.customerNumber;
                 await _customerRepository.Update(customerObj);
 
                 TripletexEntity tripletexCustomer = new TripletexEntity();
@@ -2942,7 +2943,6 @@ namespace Avalia.Urdal.API.Services
                 tripletexCustomer.url = tripletexCustomerObj.url;
                 return tripletexCustomer;
             }
-            return null;
         }
 
         #region Order
