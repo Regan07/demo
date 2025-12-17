@@ -977,14 +977,10 @@ namespace Avalia.Urdal.API.Services
         public async Task DeleteCustomer(Customer contact)
         {
             var tripletexConfiguration = await getTripletexConfiguration();
-            if (!string.IsNullOrEmpty(contact.Tripletex_Id))
+            if (!string.IsNullOrEmpty(contact.Tripletex_Url))
             {
-                int id = 0;
-                if (int.TryParse(contact.Tripletex_Id, out id))
-                {
-                    string url = tripletexConfiguration.Api_Url + "/customer/" + id;
-                    await MakeDELETERequest(url, await returnSessionToken());
-                }
+                string url = contact.Tripletex_Url;
+                await MakeDELETERequest(url, await returnSessionToken());
             }
         }
 
@@ -3970,6 +3966,10 @@ namespace Avalia.Urdal.API.Services
         {
             try
             {
+                if (!url.StartsWith("https://"))
+                {
+                    url = $"https://{url}";
+                }
                 var client = _httpClientFactory?.CreateClient("Tripletex") ?? _sharedHttpClient;
                 using var request = new HttpRequestMessage(HttpMethod.Delete, url);
                 if (!string.IsNullOrEmpty(authToken))
