@@ -406,16 +406,22 @@ namespace Avalia.Urdal.API.Services
 
                             // contact
                             string contactName = string.Empty;
+                            string contactEmail = string.Empty;
+                            string contactPhone = string.Empty;
                             if (obj.Contact_Id != null && obj.Contact_Id > 0)
                             {
                                 var contactObj = await _contactRepository.GetById(obj.Contact_Id ?? 0);
                                 if (contactObj != null)
                                 {
                                     contactName = $"{contactObj.FirstName} {contactObj.LastName}";
+                                    contactEmail = contactObj.Email;
+                                    contactPhone = $"{contactObj.Phone_Dialcode} {contactObj.MobilePhone}";
                                 }
                             }
                             moduleFieldValues["contact"] = contactName;
                             moduleFieldValues["contactname"] = contactName;
+                            moduleFieldValues["contact_email"] = contactEmail;
+                            moduleFieldValues["contact_phone"] = contactPhone;
 
                             // responsible
                             string responsibleName = string.Empty;
@@ -851,6 +857,7 @@ namespace Avalia.Urdal.API.Services
 
                             string contactName = string.Empty;
                             string contactEmail = string.Empty;
+                            string contactPhone = string.Empty;
 
                             if (obj.Customer_Id > 0)
                             {
@@ -876,6 +883,7 @@ namespace Avalia.Urdal.API.Services
                                             List<string> strings = new List<string>() { customerContact.FirstName, customerContact.LastName };
                                             contactName = string.Join(' ', strings.Where(x => !string.IsNullOrEmpty(x)));
                                             contactEmail = customerContact.Email;
+                                            contactPhone = $"{customerContact.Phone_Dialcode} {customerContact.MobilePhone}";
                                         }
                                     }
                                 }
@@ -891,6 +899,7 @@ namespace Avalia.Urdal.API.Services
 
                             moduleFieldValues["contact_name"] = contactName;
                             moduleFieldValues["contact_email"] = contactEmail;
+                            moduleFieldValues["contact_phone"] = contactPhone;
 
                             // Building address
                             string buildingAddress = string.Empty;
