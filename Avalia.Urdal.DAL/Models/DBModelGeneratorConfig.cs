@@ -1952,6 +1952,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? ExpiresIn { get; set; }
         public virtual string LoggedUserName { get; set; }
         public virtual bool? IsDnB { get; set; }
+        public virtual bool? SyncOrderToUni { get; set; }
+        public virtual bool? SyncHoursToUni { get; set; }
     }
 
     /// <summary>
@@ -6140,6 +6142,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string PowerOfficeId { get; set; }
         public virtual DateTime? CreatedOn { get; set; }
         public virtual DateTime? UpdatedOn { get; set; }
+        public virtual string UniMicroId { get; set; }
     }
 
     /// <summary>

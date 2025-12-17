@@ -216,6 +216,7 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IAppointmentBackgroundServices, AppointmentBackgroundServices>();
             services.AddScoped<IProductHangfireServices, ProductHangfireServices>();
             services.AddScoped<ITripletexHangfireServices, TripletexHangfireServices>();
+            services.AddScoped<IUniMicroHangfireServices, UniMicroHangfireServices>();
             services.AddScoped<IDuettHangfireServices, DuettHangfireServices>();
             services.AddScoped<IMailHistoryHangfireServices, MailHistoryHangfireServices>();
             services.AddScoped<IOutlookHangfireServices, OutlookHangfireServices>();
