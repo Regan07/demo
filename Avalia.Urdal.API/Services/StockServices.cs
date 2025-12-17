@@ -4723,7 +4723,7 @@ namespace Avalia.Urdal.API.Services
                                     FROM StockSnapshot SSP
                                     LEFT JOIN Warehouse ON Warehouse.Id = SSP.WarehouseId
                                     LEFT JOIN WarehouseLocation ON WarehouseLocation.Id = SSP.LocationId
-                                    LEFT JOIN Product PR ON PR.Id = SSP.ProductId
+                                    INNER JOIN Product PR ON PR.Id = SSP.ProductId AND PR.IsActive = 1
                                     LEFT JOIN ProductGroup PG ON PG.Id = PR.Group_Id
                                     LEFT JOIN CTE_ProductSupplier PS ON PR.Id = PS.ProductId
                                     LEFT JOIN Customer ON Customer.Id = PS.SupplierId

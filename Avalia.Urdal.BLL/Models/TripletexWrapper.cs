@@ -50,6 +50,20 @@ namespace Avalia.Urdal.BLL.Models
         public int? PostalAddressDigitoolId { get; set; }
     }
 
+    public class TripletexSupplierWithDigitoolAddressRef
+    {
+        public TripletexSupplier TripletexSupplier { get; set; }
+        public int? PhysicalAddressDigitoolId { get; set; }
+        public int? PostalAddressDigitoolId { get; set; }
+    }
+
+    public class TripletexCustomerAndSupplierSyncResponse : TripletexEntity
+    {
+        public int customerNumber {get;set;}
+        public TripletexCustomerAddress postalAddress { get; set; }
+        public TripletexCustomerAddress physicalAddress { get; set; }
+    }
+
     public class TripletexCustomer : TripletexEntity
     {
         public string name { get; set; }
@@ -72,6 +86,11 @@ namespace Avalia.Urdal.BLL.Models
         public TripletexCustomerAddress postalAddress { get; set; }
         public TripletexCustomerAddress physicalAddress { get; set; }
         public TripletexCustomerAddress deliveryAddress { get; set; }
+
+        // Conditional serialization: only serialize numbers when > 0 (existing records)
+        // For new records (id == 0), these default to 0 and won't be sent to Tripletex
+        public bool ShouldSerializecustomerNumber() => customerNumber > 0;
+        public bool ShouldSerializesupplierNumber() => supplierNumber > 0;
     }
 
     public class TripletexCustomerAddress : TripletexEntity
@@ -195,6 +214,11 @@ namespace Avalia.Urdal.BLL.Models
         public TripletexCustomerAddress postalAddress { get; set; }
         public TripletexCustomerAddress physicalAddress { get; set; }
         public TripletexCustomerAddress deliveryAddress { get; set; }
+
+        // Conditional serialization: only serialize numbers when > 0 (existing records)
+        // For new records (id == 0), these default to 0 and won't be sent to Tripletex
+        public bool ShouldSerializecustomerNumber() => customerNumber > 0;
+        public bool ShouldSerializesupplierNumber() => supplierNumber > 0;
     }
 
 
