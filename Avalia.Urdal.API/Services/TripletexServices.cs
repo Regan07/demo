@@ -507,6 +507,12 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<TripletexCustomer> SyncCustomer(Customer customer)
         {
+            if(!string.IsNullOrEmpty(customer.Tripletex_Url) && customer.Tripletex_Url.Contains("/supplier/"))
+            {
+                // in case the customer is already synced as customer, we cannot sync it as supplier
+                throw new Exception("This entity is already synced as Supplier in Tripletex. Cannot sync the same entity as Customer.");
+            }
+
             string _sessionToken = await returnSessionToken();
             var tripletexConfiguration = await getTripletexConfiguration();
             var tripletexCustomerPayload = await mapCustomerToTripletexCustomer(customer, _sessionToken, tripletexConfiguration);
@@ -560,6 +566,13 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<TripletexSupplier> SyncSupplier(Customer customer)
         {
+
+            if(!string.IsNullOrEmpty(customer.Tripletex_Url) && customer.Tripletex_Url.Contains("/customer/"))
+            {
+                // in case the customer is already synced as customer, we cannot sync it as supplier
+                throw new Exception("This entity is already synced as Customer in Tripletex. Cannot sync the same entity as Supplier.");
+            }
+
             string _sessionToken = await returnSessionToken();
             var tripletexConfiguration = await getTripletexConfiguration();
             var tripletexCustomerPayload = await mapSupplierToTripletexSupplier(customer, _sessionToken, tripletexConfiguration);
