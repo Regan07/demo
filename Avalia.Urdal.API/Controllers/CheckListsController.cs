@@ -165,6 +165,15 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
+        [HttpPut]
+        [Route("update_status")]
+        public async Task<ActionResult<HseChecklist>> UpdateStatus([FromBody] ChecklistStatusModel model)
+        {
+            if (model == null) return BadRequest();
+            await _checklistServices.UpdateChecklistStatus(model.ModuleId, model.ModuleChecklistId, model.Status);
+            return Ok();
+        }
+
         [HttpPost]
         [Route("query")]
         public async Task<ActionResult<dynamic>> Query(
