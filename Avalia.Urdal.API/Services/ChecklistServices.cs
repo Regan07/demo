@@ -77,6 +77,8 @@ namespace Avalia.Urdal.API.Services
         private readonly ICacheServices<EquipmentModel> _equipmentModelCacheServices;
 
         private readonly IInspectionServices _inspectionServices;
+        private readonly IOrderOverviewServices _orderOverviewServices;
+        private readonly IOfferOrderOverviewService _offerOrderOverviewServices;
         private readonly IModuleServices _modulePlaceholderServices;
         private readonly IDBProcedureRepository _dbRepositoryProcedure;
         private readonly IModuleFolderServices _sharePointFolderServices;
@@ -122,6 +124,8 @@ namespace Avalia.Urdal.API.Services
                                         ICacheServices<EquipmentType> equipmentTypeCacheServices,
                                         ICacheServices<EquipmentFabricate> equipmentFabricateCacheServices,
                                         ICacheServices<EquipmentModel> equipmentModelCacheServices,
+                                        IOrderOverviewServices orderOverviewServices,
+                                        IOfferOrderOverviewService offerOrderOverviewServices,
                                         IInspectionServices inspectionServices,
                                         IModuleServices modulePlaceholderServices,
                                         IDBProcedureRepository dbRepositoryProcedure,
@@ -166,6 +170,8 @@ namespace Avalia.Urdal.API.Services
             _equipmentModelCacheServices = equipmentModelCacheServices;
 
             _inspectionServices = inspectionServices;
+            _orderOverviewServices = orderOverviewServices;
+            _offerOrderOverviewServices = offerOrderOverviewServices;
             _modulePlaceholderServices = modulePlaceholderServices;
             _dbRepositoryProcedure = dbRepositoryProcedure;
             _sharePointFolderServices = sharePointFolderServices;
@@ -272,7 +278,7 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        public async Task UpdateChecklistStatus(int moduleId, int moduleChecklistId, int status)
+        public async Task UpdateChecklistStatus(int moduleId, int moduleChecklistId, int status, bool updateOrderOverview = false)
         {
             if (moduleId > 0 && moduleChecklistId > 0)
             {
@@ -295,6 +301,23 @@ namespace Avalia.Urdal.API.Services
                             {
                                 checklistObj.Status = status;
                                 await _orderChecklistRepository.Update(checklistObj);
+
+                                if (updateOrderOverview && checklistObj.Status == 2 && !string.IsNullOrEmpty(checklistObj.OrderOverviewProducts))
+                                {
+                                    List<ChecklistOrderOverviewModel> models = new List<ChecklistOrderOverviewModel>();
+                                    try
+                                    {
+                                        models = JsonConvert.DeserializeObject<List<ChecklistOrderOverviewModel>>(checklistObj.OrderOverviewProducts);
+                                    } 
+                                    catch
+                                    {
+                                        models = new List<ChecklistOrderOverviewModel>();
+                                    }
+                                    if (models != null && models.Any())
+                                    {
+                                        await _orderOverviewServices.ModifyOrderOverviewRowsFromChecklist(checklistObj.Order_Id, checklistObj.Id, models);
+                                    }
+                                }
                             }
                         }
                         break;
@@ -305,6 +328,24 @@ namespace Avalia.Urdal.API.Services
                             {
                                 checklistObj.Status = status;
                                 await _offerChecklistRepository.Update(checklistObj);
+
+                                if (updateOrderOverview && checklistObj.Status == 2 && !string.IsNullOrEmpty(checklistObj.OrderOverviewProducts))
+                                {
+                                    List<ChecklistOrderOverviewModel> models = new List<ChecklistOrderOverviewModel>();
+                                    try
+                                    {
+                                        models = JsonConvert.DeserializeObject<List<ChecklistOrderOverviewModel>>(checklistObj.OrderOverviewProducts);
+                                    }
+                                    catch
+                                    {
+                                        models = new List<ChecklistOrderOverviewModel>();
+                                    }
+
+                                    if (models != null && models.Any())
+                                    {
+                                        await _offerOrderOverviewServices.ModifyOrderOverviewRowsFromChecklist(checklistObj.Offer_Id, checklistObj.Id, models);
+                                    }
+                                }
                             }
                         }
                         break;

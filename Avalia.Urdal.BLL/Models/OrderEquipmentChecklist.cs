@@ -26,6 +26,7 @@ namespace Avalia.Urdal.BLL.Models
         public int ModuleChecklistId { get; set; }
         public int ModuleId { get; set; }
         public int Status { get; set; }
+        public bool? UpdateOrderOverview { get; set; }
     }
 
     public class ChecklistPdfUploadModel

@@ -170,12 +170,12 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<HseChecklist>> UpdateStatus([FromBody] ChecklistStatusModel model)
         {
             if (model == null) return BadRequest();
-            await _checklistServices.UpdateChecklistStatus(model.ModuleId, model.ModuleChecklistId, model.Status);
+            await _checklistServices.UpdateChecklistStatus(model.ModuleId, model.ModuleChecklistId, model.Status, model.UpdateOrderOverview ?? false);
             return Ok();
         }
 
 
-        [HttpPut]
+        [HttpPost]
         [Route("upload_pdf_to_dms")]
         public async Task<ActionResult<HseChecklist>> UploadPdfToDms([FromBody] ChecklistPdfUploadModel model)
         {
