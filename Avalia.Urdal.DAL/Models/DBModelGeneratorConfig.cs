@@ -5281,6 +5281,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? DeliveryTerms_Id { get; set; }
         public virtual string DeliveryTermName { get; set; }
         public virtual string PaymentMethodBankDetailData { get; set; }
+        public virtual bool? DoReverseStock {get;set;}
     }
 
     /// <summary>
@@ -6242,6 +6243,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? CostAccountId { get; set; }
         public virtual bool? IsCredited { get; set; }
         public virtual bool? IsInformation { get; set; }
+        public virtual int? ParentInvoiceItemId {get;set;}
     }
 
     /// <summary>
