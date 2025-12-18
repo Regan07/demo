@@ -101,6 +101,7 @@ BEGIN
 			Supplier_Address.Country as Supplier_Country,
 
 			[OrderCustomer].Name as Order_CustomerName
+			, WOS.Name as SegmentName
 
 			FROM [WarehouseOrder]
 
@@ -113,6 +114,7 @@ BEGIN
 			LEFT JOIN BuildingAddress ON [WarehouseOrder].FacilityBuildingAddress = BuildingAddress.Id
 			LEFT JOIN Contact AS SupplierContact ON [WarehouseOrder].SupplierContactId = SupplierContact.Id
 			LEFT JOIN WarehouseOrderType AS WOT ON WOT.Id = [WarehouseOrder].TypeId
+			LEFT JOIN WarehouseOrderSegment AS WOS ON WOS.Id = [WarehouseOrder].SegmentId
 
 			LEFT JOIN Customer AS DeliverToCustomer ON [WarehouseOrder].DeliverTo = DeliverToCustomer.Id
 

@@ -28,6 +28,7 @@ BEGIN
 				WOT.Name as TypeName,
 
 				[User].Name as Responsible_Name,
+				WOS.Name as SegmentName,
 
 			(Select 
 				SUM((WarehouseOrderItem.Qty * WarehouseOrderItem.UnitQty) * IIF(WarehouseOrderItem.Discounted is not null and WarehouseOrderItem.Discounted != 0, WarehouseOrderItem.Discounted, WarehouseOrderItem.CostPrice)) 
@@ -83,6 +84,7 @@ BEGIN
 			LEFT JOIN BuildingAddress ON [WarehouseOrder].FacilityBuildingAddress = BuildingAddress.Id
 			LEFT JOIN Contact AS SupplierContact ON [WarehouseOrder].SupplierContactId = SupplierContact.Id
 			LEFT JOIN WarehouseOrderType AS WOT ON WOT.Id = [WarehouseOrder].TypeId
+			LEFT JOIN WarehouseOrderSegment AS WOS ON WOS.Id = [WarehouseOrder].SegmentId
 
 			LEFT JOIN Customer AS DeliverToCustomer ON [WarehouseOrder].DeliverTo = DeliverToCustomer.Id
 
