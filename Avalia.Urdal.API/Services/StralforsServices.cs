@@ -522,7 +522,7 @@ namespace Avalia.Urdal.API.Services
 
                         StralforsAdditionalDocumentReference attadr = new StralforsAdditionalDocumentReference();
                         attadr.Id = new StralforsId() { Value = item.FileName };
-                        attadr.DocumentType = "layout";
+                        attadr.DocumentType = "attachment";
 
                         if (!string.IsNullOrEmpty(attachmentContent))
                         {
@@ -533,7 +533,7 @@ namespace Avalia.Urdal.API.Services
 
                             StralforsAttachment att = new StralforsAttachment() { EmbeddedDocumentBinaryObject = attedbo };
                             attadr.Attachment = att;
-                            invoiceAttachments.Add(attadr);
+                            //invoiceAttachments.Add(attadr); // disable adding of attachments since the invoice merged PDFs is already attached
                         }
                     }
                 }
