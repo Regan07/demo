@@ -99,7 +99,15 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IInvoiceServices invoiceServices,
             int id, InvoiceItemBulkSave items)
         {
-            return await invoiceServices.AddOrUpdateInvoiceItems(id, items);
+            var invoiceObj = await _invoiceRepository.GetById(id);
+            if(invoiceObj.Type == Constants.INVOICE_TYPE_CREDITNOTE && invoiceObj.Invoice_Ref != null && invoiceObj.Invoice_Ref != 0)
+            {
+                return await invoiceServices.BulkSaveForCreditNote(id, items, true);
+            }
+            else
+            {
+                return await invoiceServices.AddOrUpdateInvoiceItems(id, items);
+            }
         }
 
         [HttpPost]

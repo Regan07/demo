@@ -107,13 +107,6 @@
               <tr>
                 <th width="40%" class="dashed-border">
                   <span style="float: right">:</span>
-                  {{lang_otherRef}}
-                </th>
-                <td width="60%" class="text-left pl-3">{{payload_otherref}}</td>
-              </tr>
-              <tr>
-                <th width="40%" class="dashed-border">
-                  <span style="float: right">:</span>
                   {{lang_deliveryTerms}}
                 </th>
                 <td width="60%" class="text-left pl-3">{{payload_deliveryterm}}</td>

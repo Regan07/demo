@@ -1672,7 +1672,7 @@ namespace Avalia.Urdal.API.Services
                 invoiceActivity.ErrorMessage = ex.Message;
             }
 
-            if (!string.IsNullOrEmpty(status) && (type == Constants.INVOICE_COMPLETION_TYPE_STRALFORS_EFAKTURA || type == Constants.INVOICE_COMPLETION_TYPE_STRALFORS_EHF || type == Constants.INVOICE_COMPLETION_TYPE_STRALFORS_WEMAILNO))
+            if (!string.IsNullOrEmpty(status) && (type == Constants.INVOICE_COMPLETION_TYPE_STRALFORS_EFAKTURA || type == Constants.INVOICE_COMPLETION_TYPE_STRALFORS_EHF || type == Constants.INVOICE_COMPLETION_TYPE_STRALFORS_WEMAILNO || type == Constants.INVOICE_COMPLETION_TYPE_STRALFORS_EMAIL))
             {
                 invoiceActivity.MailStatus = status;
             }
@@ -2079,7 +2079,7 @@ namespace Avalia.Urdal.API.Services
             return newObj;
         }
 
-        public async Task<InvoiceAndInvoiceItems> BulkSaveForCreditNote(int id, InvoiceItemBulkSave items)
+        public async Task<InvoiceAndInvoiceItems> BulkSaveForCreditNote(int id, InvoiceItemBulkSave items, bool fromBulkSaveMethod = false)
         {
             InvoiceAndInvoiceItems response = new InvoiceAndInvoiceItems();
             List<InvoiceItem> result = new List<InvoiceItem>();
@@ -2089,6 +2089,13 @@ namespace Avalia.Urdal.API.Services
                 if (invoiceObj == null)
                 {
                     throw new Exception("No Invoice found!");
+                }
+
+                if(!fromBulkSaveMethod)
+                {
+                    //save it in db once
+                    invoiceObj.DoReverseStock = items.DoStockReverse;
+                    invoiceObj =  await _invoiceRepository.Update(invoiceObj);
                 }
 
                 if (invoiceObj.Invoice_Ref == null || invoiceObj.Invoice_Ref == 0)
@@ -2114,10 +2121,28 @@ namespace Avalia.Urdal.API.Services
                     var relatedParentRecords = await _orderOverviewRepository.GetMultiple(x => x.Invoice_Item_Id != null && selectAllRelatedParentIds.Contains(x.Invoice_Item_Id ?? 0));
                     foreach (var item in allInvoiceItems)
                     {
+                        InvoiceItem newInvoiceItemObj = null;
                         var parentInvoiceItemObj = parentInvoiceItems.FirstOrDefault(x => x.Id == item.Id);
-                        item.Invoice_Id = id;
-                        item.Id = 0;
-                        var newInvoiceItemObj = await _invoiceItemRepository.Add(item);
+                        if(fromBulkSaveMethod && item.Id != 0 && item.ParentInvoiceItemId != null && item.ParentInvoiceItemId != 0)
+                        {
+                            //so for sure in this scenario the record is already saved in db
+                            newInvoiceItemObj = item;
+                            parentInvoiceItemObj = parentInvoiceItems.FirstOrDefault(x => x.Id == item.ParentInvoiceItemId);
+
+                            //in this scenario set the do stock reverse flag from DB
+                            items.DoStockReverse = invoiceObj.DoReverseStock ?? false;
+                        }
+                        else
+                        {
+                            
+                            item.Invoice_Id = id;
+                            item.Id = 0;
+                            if(parentInvoiceItemObj != null)
+                            {
+                                item.ParentInvoiceItemId = parentInvoiceItemObj.Id;
+                            }
+                            newInvoiceItemObj = await _invoiceItemRepository.Add(item);
+                        }
 
                         //set the matching invoice item to iscredited true
                         var parentOverview = new OrderOverview();

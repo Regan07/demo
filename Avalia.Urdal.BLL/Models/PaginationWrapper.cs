@@ -113,6 +113,9 @@ namespace Avalia.Urdal.BLL.Models
         public int SubSupplier { get; set; }
         public int Status { get; set; }
         public int IsFavorite { get; set; }
+        public int ShowStockItemOnly { get; set; }
+        public int ShowRentItemOnly { get; set; }
+        public string Type { get; set; }
     }
 
     public class ChecklistTemplatePaginationRequest : PaginationRequest 
@@ -420,6 +423,8 @@ namespace Avalia.Urdal.BLL.Models
         public List<int> ids { get; set; }
         // New: filter by WarehouseOrderType IDs (matches stored proc @type JSON int array)
         public List<int> typeIds { get; set; }
+        // Optional: Search by ProductNumber in WarehouseOrderItem
+        public string searchByProductNumber { get; set; }
     }
 
     public class CCSheetPaginationRequest : PaginationRequest
