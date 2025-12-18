@@ -3596,16 +3596,30 @@ namespace Avalia.Urdal.API.Services
                     var respectiveInvoiceObj = await _invoicesRepository.GetById(invoice.Invoice_Ref ?? 0);
                     if (respectiveInvoiceObj != null)
                     {
-                        string date = invoice.Invoice_Date.Value.ToString(_tripletexDateFormat);
-                        string url = $"{tripletexConfiguration.Api_Url}/invoice/{respectiveInvoiceObj.Tripletex_Id}/:createCreditNote?date={date}&sendToCustomer=false";
-                        string response = await MakePOSTORPUTRequest(url, _sessionToken, null, true);
-                        var tripleTexResponseObj = JsonConvert.DeserializeObject<TripletexResponse<TripletexInvoice>>(response);
-                        if (tripleTexResponseObj != null && tripleTexResponseObj.value != null)
+                        try
                         {
-                            var tripletexInvoiceObj = tripleTexResponseObj.value;
-                            invoice.Tripletex_Id = tripletexInvoiceObj.id.ToString();
-                            invoice.Tripletex_Url = tripletexInvoiceObj.url;
-                            return await _invoicesRepository.Update(invoice);
+                            string date = invoice.Invoice_Date.Value.ToString(_tripletexDateFormat);
+                            string url = $"{tripletexConfiguration.Api_Url}/invoice/{respectiveInvoiceObj.Tripletex_Id}/:createCreditNote?date={date}&sendToCustomer=false";
+                            string response = await MakePOSTORPUTRequest(url, _sessionToken, null, true);
+                            var tripleTexResponseObj = JsonConvert.DeserializeObject<TripletexResponse<TripletexInvoice>>(response);
+                            if (tripleTexResponseObj != null && tripleTexResponseObj.value != null)
+                            {
+                                var tripletexInvoiceObj = tripleTexResponseObj.value;
+                                invoice.Tripletex_Id = tripletexInvoiceObj.id.ToString();
+                                invoice.Tripletex_Url = tripletexInvoiceObj.url;
+                                return await _invoicesRepository.Update(invoice);
+                            }
+                        }
+                        catch
+                        {
+                            //if the invoice sync fails then reset the invoice to draft again.
+                            invoice.Number = null;
+                            invoice.Status = Constants.INVOICE_STATUS_DRAFT;
+                            await _invoicesRepository.Update(invoice);
+
+                            _logger.LogInfo($"Invoice id: {invoice.Id} , Model posted : {JsonConvert.SerializeObject(tripletexInvoice)}");
+
+                            throw;
                         }
                     }
                 }
