@@ -9060,9 +9060,6 @@ namespace Avalia.Urdal.DAL.Models
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
         public virtual int Id { get; set; }
         public virtual int OrderId { get; set; }
-        public virtual int StartingNumber { get; set; }
-        public virtual int? AdjustmentBy { get; set; }
-        public virtual int? OrderDateToShow { get; set; }
         public virtual int UserId { get; set; }
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
