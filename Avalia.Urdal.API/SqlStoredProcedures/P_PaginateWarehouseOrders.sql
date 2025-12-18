@@ -9,7 +9,8 @@
 	@type varchar(MAX),
 	@typeIds varchar(MAX),
 	@ids varchar(MAX),
-	@warehouseIds varchar(max)
+	@warehouseIds varchar(max),
+	@searchByProductNumber varchar(255) = NULL
 AS
 BEGIN
 	-- SET NOCOUNT ON added to prevent extra result sets from
@@ -20,11 +21,26 @@ BEGIN
     DECLARE @CommonSearchQuery NVARCHAR(MAX);
 	DECLARE @supplierOrderTotal NVARCHAR(MAX);
 	DECLARE @adjustmentOrderTotal NVARCHAR(MAX);
+	DECLARE @ProductNumberSearchCondition NVARCHAR(MAX);
+
+	-- Conditionally add ProductNumber search condition only if searching by ProductNumber
+	SET @ProductNumberSearchCondition = ''
+	
+	IF @searchByProductNumber IS NOT NULL AND LTRIM(RTRIM(@searchByProductNumber)) <> ''
+	BEGIN
+		-- Use EXISTS for better performance - only checks if related item exists
+		SET @ProductNumberSearchCondition = ' AND EXISTS (
+			SELECT 1 FROM WarehouseOrderItem WITH (NOLOCK)
+			WHERE WarehouseOrderItem.OrderId = ResultsWithRowNumbers.Id 
+			AND WarehouseOrderItem.ProductNumber LIKE ''%''+@searchByProductNumber+''%''
+		)'
+	END
 
 	SET @CommonSearchQuery = '
 	   WHERE 
 		(
-		   Number LIKE ''%''+@search+''%'' 
+			@search = '''' OR 
+			Number LIKE ''%''+@search+''%'' 
 			OR OrderDate LIKE ''%''+@search+''%'' 
 			OR Estimated_Date LIKE ''%''+@search+''%'' 
 			OR Confirmed_Date LIKE ''%''+@search+''%'' 
@@ -36,8 +52,9 @@ BEGIN
 			OR Labeled LIKE ''%''+@search+''%'' 
 			OR FacilityAddress_ShortName LIKE ''%''+@search+''%'' 
 			OR FacilityBuildingAddress_Address  LIKE ''%''+@search+''%'' 
-			OR Internal_Comments  LIKE ''%''+@search+''%'' 
+			OR Internal_Comments  LIKE ''%''+@search+''%''
 		)
+		' + @ProductNumberSearchCondition + '
     '
 
 	SET @supplierOrderTotal = '(Select 
@@ -137,8 +154,8 @@ BEGIN
     WHERE RowNum BETWEEN (@offset + 1) AND (@limit + @offset)
     '
 
-	EXEC sp_executesql @SqlQuery, N'@offset int, @limit int, @search varchar(255), @sortcolumn NVARCHAR(MAX), @sortOrder NVARCHAR(MAX),  @status varchar(MAX), @type varchar(MAX), @ids varchar(MAX), @warehouseIds varchar(MAX), @typeIds varchar(MAX)',
-                                    @offset, @limit, @search, @sortcolumn, @sortOrder,  @status, @type, @ids, @warehouseIds, @typeIds
+	EXEC sp_executesql @SqlQuery, N'@offset int, @limit int, @search varchar(255), @sortcolumn NVARCHAR(MAX), @sortOrder NVARCHAR(MAX),  @status varchar(MAX), @type varchar(MAX), @ids varchar(MAX), @warehouseIds varchar(MAX), @typeIds varchar(MAX), @searchByProductNumber varchar(255)',
+                                    @offset, @limit, @search, @sortcolumn, @sortOrder,  @status, @type, @ids, @warehouseIds, @typeIds, @searchByProductNumber
 
 
     EXEC sp_recompile P_PaginateWarehouseOrders
