@@ -309,6 +309,101 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
+        [Route("creategroup")]
+        public async Task<ActionResult<OrderOverview>> CreateGroup(
+            [FromBody] CreateGroupRequest request,
+            [FromServices] IDBRepository<ProductUnit> productUnitRepository,
+            [FromServices] IDBRepository<ProductTax> productTaxRepository)
+        {
+            if (request == null || request.Order_Id == 0)
+            {
+                return BadRequest("Order ID is required");
+            }
+
+            var orderObj = await _ordersRepository.GetById(request.Order_Id);
+            if (orderObj == null)
+            {
+                return NotFound("Order not found");
+            }
+
+            int userId = _authServices.GetUserId();
+
+            // Get default unit
+            var defaultUnit = await productUnitRepository.GetSingle(x => x.IsDefault == true);
+            
+            // Get default VAT
+            var defaultVat = await productTaxRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
+
+            // Generate a random color (simplified approach - using a hash of timestamp)
+            var random = new Random();
+            var colors = new[] { "rgba(255, 99, 71, 0.5)", "rgba(255, 165, 0, 0.5)", "rgba(255, 255, 0, 0.5)", "rgba(0, 128, 0, 0.5)" };
+            var color = colors[random.Next(colors.Length)];
+
+            // Calculate minimum order index
+            var allItems = await _dBRepository.GetMultiple(x => x.Order_Id == request.Order_Id);
+            int newOrderIndex = 0;
+            if (allItems != null && allItems.Any())
+            {
+                var indices = allItems.Select(x => x.Order_Index ?? 0).ToList();
+                var minIndex = indices.Any() ? indices.Min() : 0;
+                newOrderIndex = minIndex - 1;
+            }
+
+            // Create the new group
+            var newGroup = new OrderOverview
+            {
+                Order_Id = request.Order_Id,
+                Color = color,
+                Is_Parent_Row = true,
+                Parent_Row = null,
+                Qty = 1,
+                To_Invoice = 1,
+                Unit_Id = defaultUnit?.Id,
+                Discount = 0,
+                Sum_Ex_Vat = 0,
+                Price = 0,
+                Description = "",
+                Earning_Percentage = 0,
+                Order_Index = newOrderIndex,
+                Created_By = userId,
+                Created_On = DateTime.Now,
+                Modified_By = userId,
+                Modified_On = DateTime.Now,
+                Entry_Type = 0,
+                Entry_Id = 0
+            };
+
+            // Set VAT if it's a fixed price order
+            if (orderObj.IsFixedPriceOrder == true && defaultVat != null)
+            {
+                newGroup.Vat = defaultVat.Percentage;
+                newGroup.VatCode = defaultVat.Id;
+                newGroup.AddToFixedPriceRow = true;
+            }
+
+            // Save the new group
+            var savedGroup = await _dBRepository.Add(newGroup);
+
+            // Update selected items to belong to this group
+            if (request.SelectedItemIds != null && request.SelectedItemIds.Any())
+            {
+                var selectedItems = await _dBRepository.GetMultiple(x => request.SelectedItemIds.Contains(x.Id));
+                foreach (var item in selectedItems)
+                {
+                    item.Parent_Row = savedGroup.Id;
+                    item.Color = color;
+                    item.Modified_By = userId;
+                    item.Modified_On = DateTime.Now;
+                    await _dBRepository.Update(item);
+                }
+            }
+
+            await _syncForIntegrations.SyncOrderProducts(orderObj);
+
+            return Ok(savedGroup);
+        }
+
+        [HttpPost]
         [Route("bulk_save_for_fixed_rows")]
         public async Task<ActionResult<List<OrderOverview>>> Bulk_Save_For_Fixed_Rows(List<OrderOverview> orderLines)
         {

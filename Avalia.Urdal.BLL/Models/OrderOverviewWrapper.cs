@@ -87,4 +87,10 @@ namespace Avalia.Urdal.BLL.Models
         public int OrderId { get; set; }
         public List<OrderOverview> OrderOverviews { get; set; }
     }
+
+    public class CreateGroupRequest
+    {
+        public int Order_Id { get; set; }
+        public List<int> SelectedItemIds { get; set; }
+    }
 }
