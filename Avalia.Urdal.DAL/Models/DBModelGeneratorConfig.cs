@@ -2744,6 +2744,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? FieldOfExpertiseId { get; set; }
         public virtual bool? IsInformation { get; set; }
         public virtual bool? IsWorkshopMaterial { get; set; }
+        public virtual int? Parent_Row { get; set; }
     }
 
     /// <summary>
@@ -3828,6 +3829,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string ProductNumber { get; set; }
         public virtual string GeneratedCode { get; set; }
         public virtual bool? IsInformation { get; set; }
+        public virtual int? Parent_Row { get; set; }
     }
 
     /// <summary>

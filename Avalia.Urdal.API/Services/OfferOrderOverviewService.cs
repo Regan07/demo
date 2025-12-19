@@ -1012,6 +1012,19 @@ namespace Avalia.Urdal.API.Services
             orderOverview.Number = orderProduct.Number;
             orderOverview.IsInformation = orderProduct.IsInformation;
 
+            // Copy Parent_Row reference and Color from parent row if Parent_Row is set
+            if (orderProduct.Parent_Row != null && orderProduct.Parent_Row > 0)
+            {
+                orderOverview.Parent_Row = orderProduct.Parent_Row;
+                
+                // Find and copy Color from parent row
+                var parentRow = await _offerOrderOverviewRepository.GetById(orderProduct.Parent_Row ?? 0);
+                if (parentRow != null && !string.IsNullOrEmpty(parentRow.Color))
+                {
+                    orderOverview.Color = parentRow.Color;
+                }
+            }
+
             List<int> additionalRateTaxProductIds = new List<int>();
             var productObj = await _productsRepository.GetById(orderProduct.ProductId ?? 0);
             // decimal productTax = 0;

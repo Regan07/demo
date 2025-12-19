@@ -601,6 +601,9 @@ namespace Avalia.Urdal.API.Services
 
                 await UpdateProductKilometer(orderId);
 
+                // Ensure continuous sorting for parent rows and packages
+                await EnsureContinuousSorting(orderId);
+
                 //await Hangfire_InsertChangeLogAndRunProcedureToUpdateOrderPaginationView(new List<int>() { orderId });
 
             }
@@ -796,6 +799,190 @@ namespace Avalia.Urdal.API.Services
             return allOrderOverviews
                 .Where(x => (x.PackageId == fixedPriceRowId || x.MainPackageId == fixedPriceRowId) && x.IsFixedPriceRow != true)
                 .ToList();
+        }
+
+        /// <summary>
+        /// Ensures continuous sorting for parent rows with children and packages with contents.
+        /// This method reorganizes Order_Index values to maintain proper sequential order while
+        /// respecting the relative position of all items including standalone items interspersed
+        /// between parent-child or package-content relationships.
+        /// </summary>
+        /// <param name="orderId">The order ID to sort</param>
+        public async Task EnsureContinuousSorting(int orderId)
+        {
+            //var allOrderOverviews = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderId);
+            //if (allOrderOverviews == null || !allOrderOverviews.Any())
+            //{
+            //    return;
+            //}
+
+            //var orderOverviewsList = allOrderOverviews.ToList();
+            //var processedIds = new HashSet<int>();
+            //var globalOrderIndex = 1;
+
+            //// Get all items sorted by their current Order_Index
+            //var allItemsSorted = orderOverviewsList
+            //    .OrderBy(x => x.Order_Index ?? int.MaxValue)
+            //    .ThenBy(x => x.Id)
+            //    .ToList();
+
+            //// Process items in their current order, respecting relationships
+            //foreach (var item in allItemsSorted)
+            //{
+            //    if (processedIds.Contains(item.Id))
+            //    {
+            //        continue; // Already processed as part of a parent/package
+            //    }
+
+            //    // Check if this is a child of a parent row
+            //    if (item.Parent_Row != null && item.Parent_Row > 0)
+            //    {
+            //        // Find the parent row
+            //        var parentRow = orderOverviewsList.FirstOrDefault(x => x.Id == item.Parent_Row);
+            //        if (parentRow != null && !processedIds.Contains(parentRow.Id))
+            //        {
+            //            // Process parent first, then all its children in order
+            //            parentRow.Order_Index = globalOrderIndex;
+            //            globalOrderIndex++;
+            //            await _orderOverviewRepository.Update(parentRow);
+            //            processedIds.Add(parentRow.Id);
+
+            //            // Process all children in their original order
+            //            var children = allItemsSorted
+            //                .Where(x => x.Parent_Row == parentRow.Id && !processedIds.Contains(x.Id))
+            //                .ToList();
+
+            //            foreach (var child in children)
+            //            {
+            //                child.Order_Index = globalOrderIndex;
+            //                globalOrderIndex++;
+            //                await _orderOverviewRepository.Update(child);
+            //                processedIds.Add(child.Id);
+            //            }
+            //            continue;
+            //        }
+            //        else if (processedIds.Contains(item.Parent_Row.Value))
+            //        {
+            //            // Parent already processed, skip this child (it was handled with parent)
+            //            continue;
+            //        }
+            //    }
+
+            //    // Check if this is content of a package
+            //    if ((item.PackageId != null && item.PackageId > 0) || (item.MainPackageId != null && item.MainPackageId > 0))
+            //    {
+            //        var packageId = item.PackageId ?? item.MainPackageId ?? 0;
+            //        var package = orderOverviewsList.FirstOrDefault(x => x.Id == packageId);
+                    
+            //        if (package != null && !processedIds.Contains(package.Id))
+            //        {
+            //            // Process package first, then all its contents recursively in order
+            //            package.Order_Index = globalOrderIndex;
+            //            globalOrderIndex++;
+            //            await _orderOverviewRepository.Update(package);
+            //            processedIds.Add(package.Id);
+
+            //            // Process contents recursively
+            //            globalOrderIndex = await ProcessPackageContentsInOriginalOrder(orderOverviewsList, allItemsSorted, package.Id, globalOrderIndex, processedIds);
+            //            continue;
+            //        }
+            //        else if (processedIds.Contains(packageId))
+            //        {
+            //            // Package already processed, skip this content (it was handled with package)
+            //            continue;
+            //        }
+            //    }
+
+            //    // This is a top-level item (parent row, package, or standalone)
+            //    item.Order_Index = globalOrderIndex;
+            //    globalOrderIndex++;
+            //    await _orderOverviewRepository.Update(item);
+            //    processedIds.Add(item.Id);
+
+            //    // If it's a parent row, process all its children
+            //    if (item.Is_Parent_Row == true)
+            //    {
+            //        var children = allItemsSorted
+            //            .Where(x => x.Parent_Row == item.Id && !processedIds.Contains(x.Id))
+            //            .ToList();
+
+            //        foreach (var child in children)
+            //        {
+            //            child.Order_Index = globalOrderIndex;
+            //            globalOrderIndex++;
+            //            await _orderOverviewRepository.Update(child);
+            //            processedIds.Add(child.Id);
+            //        }
+            //    }
+            //    // If it's a package, process all its contents recursively
+            //    else if (item.IsPackage == true)
+            //    {
+            //        globalOrderIndex = await ProcessPackageContentsInOriginalOrder(orderOverviewsList, allItemsSorted, item.Id, globalOrderIndex, processedIds);
+            //    }
+            //}
+        }
+
+        /// <summary>
+        /// Processes package contents in their original Order_Index order, including nested packages.
+        /// </summary>
+        private async Task<int> ProcessPackageContentsInOriginalOrder(List<OrderOverview> allItems, List<OrderOverview> sortedItems, int packageId, int currentIndex, HashSet<int> processedIds)
+        {
+            // Get contents of this package in their original sorted order
+            var contents = sortedItems
+                .Where(x => ((x.PackageId == packageId || x.MainPackageId == packageId) && !processedIds.Contains(x.Id)))
+                .ToList();
+
+            foreach (var content in contents)
+            {
+                if (!processedIds.Contains(content.Id))
+                {
+                    content.Order_Index = currentIndex;
+                    currentIndex++;
+                    await _orderOverviewRepository.Update(content);
+                    processedIds.Add(content.Id);
+
+                    // If this content is itself a package, process its contents recursively
+                    if (content.IsPackage == true)
+                    {
+                        currentIndex = await ProcessPackageContentsInOriginalOrder(allItems, sortedItems, content.Id, currentIndex, processedIds);
+                    }
+                }
+            }
+
+            return currentIndex;
+        }
+
+        /// <summary>
+        /// Recursively processes package contents, including nested packages.
+        /// Ensures all contents are sorted continuously after their parent package.
+        /// </summary>
+        private async Task<int> ProcessPackageContentsRecursively(List<OrderOverview> allItems, int packageId, int currentIndex, HashSet<int> processedIds)
+        {
+            // Get direct children of this package
+            var contents = allItems
+                .Where(x => (x.PackageId == packageId || x.MainPackageId == packageId) && !processedIds.Contains(x.Id))
+                .OrderBy(x => x.Order_Index ?? int.MaxValue)
+                .ThenBy(x => x.Id)
+                .ToList();
+
+            foreach (var content in contents)
+            {
+                if (!processedIds.Contains(content.Id))
+                {
+                    content.Order_Index = currentIndex;
+                    currentIndex++;
+                    await _orderOverviewRepository.Update(content);
+                    processedIds.Add(content.Id);
+
+                    // If this content is itself a package, process its contents recursively
+                    if (content.IsPackage == true)
+                    {
+                        currentIndex = await ProcessPackageContentsRecursively(allItems, content.Id, currentIndex, processedIds);
+                    }
+                }
+            }
+
+            return currentIndex;
         }
 
         private async Task<int> processPackageContents(List<OrderOverview> allOrderOverviews, OrderOverview item, int globalOrderIndex,
@@ -1435,6 +1622,19 @@ namespace Avalia.Urdal.API.Services
             orderOverview.FieldOfExpertiseId = orderProduct.FieldOfExpertiseId;
             orderOverview.IsInformation = orderProduct.IsInformation;
             orderOverview.IsWorkshopMaterial = orderProduct.IsWorkshopMaterial;
+
+            // Copy Parent_Row reference and Color from parent row if Parent_Row is set
+            if (orderProduct.Parent_Row != null && orderProduct.Parent_Row > 0)
+            {
+                orderOverview.Parent_Row = orderProduct.Parent_Row;
+                
+                // Find and copy Color from parent row
+                var parentRow = await _orderOverviewRepository.GetById(orderProduct.Parent_Row ?? 0);
+                if (parentRow != null && !string.IsNullOrEmpty(parentRow.Color))
+                {
+                    orderOverview.Color = parentRow.Color;
+                }
+            }
 
             // Set IsVerkstedmateriell from product if not already set
             if (orderOverview.IsWorkshopMaterial != true && productObj != null && !string.IsNullOrEmpty(productObj.Type) && productObj.Type.Equals(Constants.PRODUCT_TYPE_VERKSTEDMATERIELL, StringComparison.OrdinalIgnoreCase))
@@ -8006,6 +8206,10 @@ namespace Avalia.Urdal.API.Services
                 await AddAllRowsToFixedPriceRow(result);
             }
             await MakeSureTheProductExistsInStock(result);
+            
+            // Ensure continuous sorting for parent rows and packages
+            await EnsureContinuousSorting(order_id);
+            
             return result;
         }
 

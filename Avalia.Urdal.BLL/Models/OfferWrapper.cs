@@ -77,4 +77,10 @@ namespace Avalia.Urdal.BLL.Models
         public bool WithInspectionChecklist { get; set;}
         public List<string> SharepointAttachmentIds { get; set; }
     }
+
+    public class CreateOfferGroupRequest
+    {
+        public int Offer_Id { get; set; }
+        public List<int> SelectedItemIds { get; set; }
+    }
 }

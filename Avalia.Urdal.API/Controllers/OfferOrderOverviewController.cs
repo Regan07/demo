@@ -853,5 +853,189 @@ namespace Avalia.Urdal.API.Controllers
             }
             return true;
         }
+
+        [HttpPost]
+        [Route("creategroup")]
+        public async Task<ActionResult<OfferOrderOverview>> CreateGroup(
+            [FromBody] CreateOfferGroupRequest request,
+            [FromServices] IDBRepository<ProductUnit> productUnitRepository,
+            [FromServices] IDBRepository<ProductTax> productTaxRepository)
+        {
+            if (request == null || request.Offer_Id == 0)
+            {
+                return BadRequest("Offer ID is required");
+            }
+
+            var offerObj = await _offersRepository.GetById(request.Offer_Id);
+            if (offerObj == null)
+            {
+                return NotFound("Offer not found");
+            }
+
+            int userId = _authServices.GetUserId();
+
+            // Get default unit
+            var defaultUnit = await productUnitRepository.GetSingle(x => x.IsDefault == true);
+            
+            // Get default VAT
+            var defaultVat = await productTaxRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
+
+            // Generate a random color (simplified approach - using a hash of timestamp)
+            var random = new Random();
+            var colors = new[] { "#ff634780", "#ffa50080", "#ffff0080", "#00800080" };
+            var color = colors[random.Next(colors.Length)];
+
+            // Calculate minimum order index
+            var allItems = await _offerOrderRepository.GetMultiple(x => x.Offer_Id == request.Offer_Id);
+            int newOrderIndex = 0;
+            if (allItems != null && allItems.Any())
+            {
+                var indices = allItems.Select(x => x.Order_Index ?? 0).ToList();
+                var minIndex = indices.Any() ? indices.Min() : 0;
+                newOrderIndex = minIndex - 1;
+            }
+
+            // Create the new group with all required properties
+            var newGroup = new OfferOrderOverview
+            {
+                Offer_Id = request.Offer_Id,
+                Color = color,
+                Is_Parent_Row = true,
+                Parent_Row = null,
+                Qty = 1,
+                To_Invoice = 1,
+                Unit_Id = defaultUnit?.Id,
+                Discount = 0,
+                Sum_Ex_Vat = 0,
+                Price = 0,
+                Description = "",
+                Earning_Percentage = 0,
+                Order_Index = newOrderIndex,
+                Created_By = userId,
+                Created_On = DateTime.Now,
+                Modified_By = userId,
+                Modified_On = DateTime.Now,
+                Entry_Type = 0,
+                Entry_Id = 0,
+                Invoice_Id = null,
+                Is_Excluded = false,
+                Number = "",
+                Net_Price = null,
+                Base_Price = null,
+                Cost = null,
+                DB = null,
+                DG = null,
+                IsPackage = false,
+                PackageId = null,
+                MainPackageId = null
+            };
+
+            // Set VAT and fixed price row properties if it's a fixed price offer
+            if (offerObj.IsFixedPriceOffer == true && defaultVat != null)
+            {
+                newGroup.Vat = defaultVat.Percentage;
+                newGroup.VatCode = defaultVat.Id;
+                newGroup.AddToFixedPriceRow = true;
+            }
+            else
+            {
+                newGroup.AddToFixedPriceRow = false;
+            }
+
+            // Save the new group
+            var savedGroup = await _offerOrderRepository.Add(newGroup);
+
+            // Set order index for the new group
+            await _offerOverviewServices.SetOrderIndexForNewRows(savedGroup);
+
+            // Update selected items to belong to this group
+            if (request.SelectedItemIds != null && request.SelectedItemIds.Any())
+            {
+                var selectedItems = await _offerOrderRepository.GetMultiple(x => request.SelectedItemIds.Contains(x.Id));
+                foreach (var item in selectedItems)
+                {
+                    item.Parent_Row = savedGroup.Id;
+                    item.Color = color;
+                    item.Modified_By = userId;
+                    item.Modified_On = DateTime.Now;
+                    await _offerOrderRepository.Update(item);
+                }
+            }
+
+            // Return the complete saved group
+            return Ok(new { 
+                id = savedGroup.Id,
+                success = true,
+                message = "Group created successfully"
+            });
+        }
+
+        [HttpPost]
+        [Route("create_information_line/{offerId}")]
+        public async Task<ActionResult> CreateInformationLine(int offerId)
+        {
+            var offerObj = await _offersRepository.GetById(offerId);
+            if (offerObj == null)
+            {
+                return NotFound("Offer not found");
+            }
+
+            int userId = _authServices.GetUserId();
+
+            // Calculate maximum order index to place at bottom
+            var allItems = await _offerOrderRepository.GetMultiple(x => x.Offer_Id == offerId);
+            int newOrderIndex = Int32.MaxValue;
+            if (allItems != null && allItems.Any())
+            {
+                var indices = allItems.Select(x => x.Order_Index ?? 0).ToList();
+                newOrderIndex = indices.Any() ? indices.Max() + 1 : 1;
+            }
+
+            // Create information line with all required properties
+            var informationLine = new OfferOrderOverview
+            {
+                Offer_Id = offerId,
+                IsInformation = true,
+                Number = "i",
+                Description = "Information", // Will be localized on frontend
+                Qty = 1,
+                To_Invoice = 1,
+                Net_Price = null,
+                Base_Price = null,
+                Price = null,
+                Sum_Ex_Vat = null,
+                Vat = null,
+                VatCode = null,
+                Discount = null,
+                Earning_Percentage = null,
+                Unit_Id = null,
+                Entry_Type = 0,
+                Entry_Id = 0,
+                Order_Index = newOrderIndex,
+                Created_By = userId,
+                Created_On = DateTime.Now,
+                Modified_By = userId,
+                Modified_On = DateTime.Now,
+                Invoice_Id = null,
+                Is_Excluded = false,
+                Is_Parent_Row = false,
+                Parent_Row = null,
+                IsPackage = false,
+                PackageId = null,
+                MainPackageId = null
+            };
+
+            // Save the information line
+            var savedLine = await _offerOrderRepository.Add(informationLine);
+
+            // Set order index
+            await _offerOverviewServices.SetOrderIndexForNewRows(savedLine);
+
+            return Ok(new { 
+                id = savedLine.Id,
+                success = true,
+                message = "Information line created successfully"
+            });
+        }
     }
 }
