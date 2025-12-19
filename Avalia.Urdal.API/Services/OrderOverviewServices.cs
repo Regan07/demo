@@ -3666,10 +3666,7 @@ namespace Avalia.Urdal.API.Services
         }
 
 
-        public async Task ModifyOrderOverviewRowsFromChecklist(
-           int orderId,
-           int orderchecklist_id,
-           List<ChecklistOrderOverviewModel> checklistOrderOverviews)
+        public async Task ModifyOrderOverviewRowsFromChecklist(int orderId, int orderchecklist_id, List<ChecklistOrderOverviewModel> checklistOrderOverviews)
         {
             if (checklistOrderOverviews != null)
             {

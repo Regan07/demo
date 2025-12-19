@@ -2882,6 +2882,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string PdfPageSize { get; set; }
 
         public virtual bool? ShowCompleteActionOnInspection { get; set; }
+        public virtual bool? ShowCompleteAndCloseBtn { get; set; }
+
     }
 
     /// <summary>

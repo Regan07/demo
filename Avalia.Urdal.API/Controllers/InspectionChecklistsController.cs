@@ -341,18 +341,7 @@ namespace Avalia.Urdal.API.Controllers
 
                         if (System.IO.File.Exists(pdfFile))
                         {
-                            inspectionObj = await sharePointFolderServices.SyncInspectionFolder(inspectionObj);
-                            await inspectionRepository.Update(inspectionObj);
-
-                            string subFolderName = await _dbRepositoryProcedure.GetFolderNameForDMSByModule((int)ModuleIdConstants.CHECKLIST) ?? "Checklists";
-                            var checklistFolderPath = await documentManagementServices.FindOrCreateFolder(inspectionObj.SharePoint_Id, inspectionObj.AzureSharePath, subFolderName);
-                            var uploadedFile = await documentManagementServices.UploadFile(checklistFolderPath, pdfFile, new Dictionary<string, object>());
-                            if (uploadedFile != null)
-                            {
-                                newObj.SharePoint_Id = uploadedFile.SharePointId;
-                                newObj.AzureSharePath = uploadedFile.AzurePath;
-                                await _dBRepository.Update(newObj);
-                            }
+                            await _checklistServices.UploadChecklistPdfToDMS((int)ModuleIdConstants.INSPECTION, newObj.Id, pdfFile);
                         }
                         else
                         {
