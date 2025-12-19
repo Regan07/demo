@@ -127,6 +127,27 @@ BEGIN
 						OR ((@zipfrom = 0 AND @zipto > 0) AND (TRY_CAST(Customer.PostCode as int) <= @zipto))
 					))
 				))
+				AND (@orderlistType != ''my_order'' OR (
+					(@user_id = OrderPaginationView.Responsible_Id AND ResponsibleStatus.OrderId IS NOT NULL AND EXISTS(SELECT 1 FROM #ShowInPWAMyOrderStatusIds s WHERE s.Status = ResponsibleStatus.UserState))
+					OR 
+					(CurrentUserParticipantStatus.OrderId IS NOT NULL AND EXISTS(SELECT 1 FROM #ShowInPWAMyOrderStatusIds s WHERE s.Status = CurrentUserParticipantStatus.UserState))
+				))
+				AND (@orderlistType != ''user'' OR (
+					@user_id = OrderPaginationView.Responsible_Id
+					OR @user_id = OrderPaginationView.ProjectLead_Id
+					OR CurrentUserParticipantStatus.OrderId IS NOT NULL
+				))
+				AND (@orderlistType != ''unassigned'' OR OrderPaginationView.Status = 1)
+				AND (@orderlistType != ''all'' OR (
+					(
+						(@user_id = OrderPaginationView.Responsible_Id AND ResponsibleStatus.OrderId IS NOT NULL AND EXISTS(SELECT 1 FROM #ShowInPWAMyOrderStatusIds s WHERE s.Status = ResponsibleStatus.UserState))
+						OR 
+						(CurrentUserParticipantStatus.OrderId IS NOT NULL AND EXISTS(SELECT 1 FROM #ShowInPWAMyOrderStatusIds s WHERE s.Status = CurrentUserParticipantStatus.UserState))
+					)
+					OR (@canSeeUnAssigned = 1 AND @canSeeOthersOrder = 1)
+					OR (@canSeeUnAssigned = 1 AND OrderPaginationView.Status = 1)
+					OR (@canSeeOthersOrder = 1 AND OrderPaginationView.Status != 1)
+				))
 				AND
 				(
 					OrderPaginationView.Number LIKE ''%''+@search+''%''
@@ -157,21 +178,6 @@ BEGIN
 								SELECT value FROM OPENJSON(Participant)
 							) AS common_values) > 0)
 				)
-				-- 20233 my order should return only ongoing (stateId: 2) orders
-				AND (@orderlistType != ''user'' OR (@orderlistType = ''user'' AND IsUserIncluded = 1))
-				AND (@orderlistType != ''my_order'' OR (@orderlistType = ''my_order'' AND IsMyOrder = 1))
-				AND (@orderlistType != ''unassigned'' OR (@orderlistType = ''unassigned'' AND Status = 1))
-				AND (
-						@orderlistType != ''all''
-						OR  (@orderlistType = ''all''
-							AND (
-									(IsMyOrder = 1)
-								OR (@canSeeUnAssigned = 1 and @canSeeOthersOrder = 1)
-								or (@canSeeUnAssigned = 1 and (Status = 1))
-								or (@canSeeOthersOrder = 1 and (Status != 1 ))
-								)
-							)
-					)
 				AND (@latestbookingstatus = '''' OR (LatestBookingStatus in (SELECT value FROM OPENJSON(@latestbookingstatus))))  -- booking status filter (multiple)
 				AND (Status_IsRemovedFromOrderList IS NULL OR Status_IsRemovedFromOrderList = 0)
 	'

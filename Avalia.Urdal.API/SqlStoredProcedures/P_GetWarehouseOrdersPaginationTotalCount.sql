@@ -9,7 +9,8 @@
 	@type varchar(MAX),
 	@typeIds varchar(MAX),
 	@ids varchar(MAX),
-	@warehouseIds varchar(max)
+	@warehouseIds varchar(max),
+	@searchByProductNumber varchar(255) = NULL
 
 AS
 BEGIN
@@ -28,6 +29,7 @@ BEGIN
 				WOT.Name as TypeName,
 
 				[User].Name as Responsible_Name,
+				WOS.Name as SegmentName,
 
 			(Select 
 				SUM((WarehouseOrderItem.Qty * WarehouseOrderItem.UnitQty) * IIF(WarehouseOrderItem.Discounted is not null and WarehouseOrderItem.Discounted != 0, WarehouseOrderItem.Discounted, WarehouseOrderItem.CostPrice)) 
@@ -83,6 +85,7 @@ BEGIN
 			LEFT JOIN BuildingAddress ON [WarehouseOrder].FacilityBuildingAddress = BuildingAddress.Id
 			LEFT JOIN Contact AS SupplierContact ON [WarehouseOrder].SupplierContactId = SupplierContact.Id
 			LEFT JOIN WarehouseOrderType AS WOT ON WOT.Id = [WarehouseOrder].TypeId
+			LEFT JOIN WarehouseOrderSegment AS WOS ON WOS.Id = [WarehouseOrder].SegmentId
 
 			LEFT JOIN Customer AS DeliverToCustomer ON [WarehouseOrder].DeliverTo = DeliverToCustomer.Id
 
@@ -106,7 +109,8 @@ BEGIN
 	AS ResultsWithRowNumbers
 	WHERE 
 		(
-		   Number LIKE '%'+@search+'%' 
+			@search = '' OR 
+			Number LIKE '%'+@search+'%' 
 			OR OrderDate LIKE '%'+@search+'%' 
 			OR Estimated_Date LIKE '%'+@search+'%' 
 			OR Confirmed_Date LIKE '%'+@search+'%' 
@@ -118,8 +122,14 @@ BEGIN
 			OR Labeled LIKE '%'+@search+'%' 
 			OR FacilityAddress_ShortName LIKE '%'+@search+'%' 
 			OR FacilityBuildingAddress_Address  LIKE '%'+@search+'%' 
-			OR Internal_Comments  LIKE '%'+@search+'%' 
-		)) AS ResultsWithRowNumbers_2
+			OR Internal_Comments  LIKE '%'+@search+'%'
+		)
+		AND (@searchByProductNumber IS NULL OR LTRIM(RTRIM(@searchByProductNumber)) = '' OR EXISTS (
+			SELECT 1 FROM WarehouseOrderItem WITH (NOLOCK) 
+			WHERE WarehouseOrderItem.OrderId = ResultsWithRowNumbers.Id 
+			AND WarehouseOrderItem.ProductNumber LIKE '%'+@searchByProductNumber+'%'
+		))
+	) AS ResultsWithRowNumbers_2
 		
 	EXEC sp_recompile P_GetWarehouseOrdersPaginationTotalCount
 
