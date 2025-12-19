@@ -1002,6 +1002,11 @@ namespace Avalia.Urdal.API.Services
                 {
                     if (channels.Contains("WeMailNO")) allowedChannels.Add("WeMailNO");
                 }
+                else if (invoiceParams.Email)
+                {
+                    if (!string.IsNullOrEmpty(customerEmail) && channels.Contains("eMail")) allowedChannels.Add("eMail");
+                    if (channels.Contains("WeMailNO")) allowedChannels.Add("WeMailNO");
+                }
                 else
                 {
                     if (invoiceParams.IsEinvoice)
