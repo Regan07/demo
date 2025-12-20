@@ -627,9 +627,9 @@ namespace Avalia.Urdal.API.Services
                         };
                         machineData.hourCounter = 1;
                         var machineObj = await CreateMachine(machineData);
-                        if (machineObj != null)
+                        if (machineObj != null && !string.IsNullOrEmpty(customerObj.OrganizationNumber))
                         {
-                            await UpdateOwnership(machineObj.Machine_Id, commonSetting.OrganizationNumber ?? null);
+                            await UpdateOwnership(machineObj.Machine_Id, customerObj.OrganizationNumber);
                         }
                         return machineObj;
                     }
