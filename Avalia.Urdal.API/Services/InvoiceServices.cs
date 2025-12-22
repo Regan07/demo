@@ -584,7 +584,7 @@ namespace Avalia.Urdal.API.Services
             return invoice;
         }
 
-        public async Task<ActionResult<StralforsValidationErrorList>> ValidateStralfors(int invoice_id)
+        public async Task<ActionResult<StralforsValidationErrorList>> ValidateStralfors(int invoice_id, StralforsValidationRequest request)
         {
             var lang = _authServices.GetSystemLang();
             var translations = await _translationRepository.GetAll();
@@ -592,6 +592,12 @@ namespace Avalia.Urdal.API.Services
             StralforsValidationErrorList result = new StralforsValidationErrorList();
 
             Invoice invoice = await _invoiceRepository.GetById(invoice_id);
+
+            DateTime? dueDate = invoice.Due_Date;
+            if (request.DueDate != null)
+            {
+                dueDate = request.DueDate;
+            }
 
             if (invoice != null)
             {
@@ -612,6 +618,7 @@ namespace Avalia.Urdal.API.Services
                 string t_errValidEmail = TranslationHelper.GetTextByTranslationKey("message.stralfors.errValidEmail", lang, translations);
                 string t_errInvalidEmailFormat = TranslationHelper.GetTextByTranslationKey("message.stralfors.errInvalidEmailFormat", lang, translations);
                 string t_errOrgNotExist = TranslationHelper.GetTextByTranslationKey("message.stralfors.ehfNotAvailable", lang, translations);
+                string t_errInvalidDueDate = TranslationHelper.GetTextByTranslationKey("message.stralfors.errInvalidDueDate", lang, translations);
 
                 bool fieldDisabled = false;
 
@@ -722,6 +729,23 @@ namespace Avalia.Urdal.API.Services
                                 customerDetailfields.Add(formatValidationErrorMessage(t_errInvalidEmailFormat, string.Empty, customerData));
                                 fieldDisabled = true;
                             }
+                        }
+                    }
+
+                    // invoice due date
+                    if ((bool)request.IsEInvoice)
+                    {
+                        if (dueDate.HasValue && dueDate.Value.Date < DateTime.Now.Date)
+                        {
+                            customerDetailfields.Add(formatValidationErrorMessage(t_errInvalidDueDate, string.Empty, customerData));
+                            fieldDisabled = true;
+                        }
+                    } else
+                    {
+                        if (request.Type == Constants.INVOICE_TYPE_INVOICE && dueDate.HasValue && dueDate.Value.Date < DateTime.Now.Date)
+                        {
+                            customerDetailfields.Add(formatValidationErrorMessage(t_errInvalidDueDate, string.Empty, customerData));
+                            fieldDisabled = true;
                         }
                     }
 

@@ -40,6 +40,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
         bool TestFunc(string num);
         Task<InvoiceAndInvoiceItems> BulkSaveForCreditNote(int id, InvoiceItemBulkSave items, bool fromBulkSaveMethod = false);
         Task ClearRentalInvoiceIssuesOnSucessfulInvoiceCreation(int orderId);
-        Task<ActionResult<StralforsValidationErrorList>> ValidateStralfors(int invoice_id);
+        Task<ActionResult<StralforsValidationErrorList>> ValidateStralfors(int invoice_id, StralforsValidationRequest request);
     }
 }
