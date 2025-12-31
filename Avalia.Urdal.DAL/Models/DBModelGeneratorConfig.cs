@@ -9738,6 +9738,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string CustomFieldsData { get; set; }
         public virtual string LastReceviedMailId { get; set; }
         public virtual string ModuleRelations { get; set; }
+        public virtual string OpenProject_Link { get; set; }
         public virtual DateTime? Created_At { get; set; }
         public virtual DateTime? Modified_At { get; set; }
     }

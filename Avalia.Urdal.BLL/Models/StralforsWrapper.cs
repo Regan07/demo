@@ -52,4 +52,11 @@ namespace Avalia.Urdal.BLL.Models
         public bool Disabled { get; set; }
         public List<string> Messages { get; set; }
     }
+
+    public class StralforsValidationRequest
+    {
+        public int? Type { get; set; }
+        public bool? IsEInvoice { get; set; }
+        public DateTime? DueDate { get; set; }
+    }
 }

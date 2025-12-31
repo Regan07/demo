@@ -318,6 +318,10 @@ BEGIN
 		EquipmentPaginationView.Swl,
 		EquipmentPaginationView.Model_Details,
 
+		EquipmentPaginationView.HourMeter,
+		EquipmentPaginationView.Daily_Checklist_Id,
+		EquipmentPaginationView.DeactivateNotification,
+
         EquipmentPaginationView.CalculatedNextVisitDate AS Next_Visit, -- Equipment.CalculatedNextVisitDate AS Next_Visit,
         EquipmentPaginationView.Responsible_Id, -- Equipment.Responsible_Id,
 
@@ -458,7 +462,11 @@ BEGIN
 		Unit_Placement,
 		Swl,
 		Model_Details,
-        
+
+		HourMeter,
+        Daily_Checklist_Id,
+		DeactivateNotification,
+
 		Category_Name,
         Building_Name,
         Building_Zip,
@@ -521,6 +529,9 @@ BEGIN
 				Unit_Placement,
 				Swl,
 				Model_Details,
+				HourMeter,
+				Daily_Checklist_Id,
+				DeactivateNotification,
                 Refrigerant_Name,
                 Customer_Id,
                 Customer_Name,
