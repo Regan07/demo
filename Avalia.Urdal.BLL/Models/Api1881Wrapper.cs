@@ -13,10 +13,13 @@ namespace Avalia.Urdal.BLL.Models
 
     public class Api1881Contact
     {
+        public string id { get; set; }
         public string name { get; set; }
         public string type { get; set; }
         public string organizationNumber { get; set; }
         public string infoUrl { get; set; }
+        public string postCode { get; set; }
+        public string postArea { get; set; }
         public Api1881Geography geography { get; set; }
         public Api1881LegalInformation legalInformation { get; set; }
         public List<Api1881ContactPoint> contactPoints { get; set; }

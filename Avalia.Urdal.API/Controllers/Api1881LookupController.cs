@@ -29,5 +29,23 @@ namespace Avalia.Urdal.API.Controllers
             var contacts = await _api1881Services.GetContacts(phonenumber, ipAddress);
             return contacts;
         }
+
+        [HttpGet]
+        [Route("search")]
+        public async Task<ActionResult<List<Api1881Contact>>> SearchContacts([FromQuery] string name)
+        {
+            string ipAddress = Request.HttpContext.Connection.RemoteIpAddress.ToString();
+            var contacts = await _api1881Services.SearchContactsByName(name, ipAddress);
+            return contacts;
+        }
+
+        [HttpGet]
+        [Route("get_contact/{id}")]
+        public async Task<ActionResult<Api1881Contact>> GetContactById(string id)
+        {
+            string ipAddress = Request.HttpContext.Connection.RemoteIpAddress.ToString();
+            var contact = await _api1881Services.GetContactById(id, ipAddress);
+            return contact;
+        }
     }
 }

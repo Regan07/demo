@@ -47,8 +47,7 @@ namespace Avalia.Urdal.API.Services
             {
                 throw new Exception("No phone number is mentioned.");
             }
-            string url = _api1881Configuration.ApiUrl;
-            url = string.Format(url, phoneNumber);
+            string url = $"https://services.api1881.no/lookup/phonenumber/{phoneNumber}";
             string response = null;
             if (_configuration.GetValue<bool>("IsDebugMode"))
             {
@@ -85,6 +84,138 @@ namespace Avalia.Urdal.API.Services
                 }
             }
             return contacts;
+        }
+
+        public async Task<List<Api1881Contact>> SearchContactsByName(string name, string ipAddress)
+        {
+            List<Api1881Contact> contacts = new List<Api1881Contact>();
+            if (string.IsNullOrEmpty(name))
+            {
+                throw new Exception("No name is mentioned.");
+            }
+
+            // Build search URL for API1881
+            string url = $"https://services.api1881.no/search/person?query={Uri.EscapeDataString(name)}";
+            string response = null;
+            if (_configuration.GetValue<bool>("IsDebugMode"))
+            {
+                var filePath = Path.Combine(_hostingEnvironment.WebRootPath, "sample1881response.txt");
+                response = File.ReadAllText(filePath);
+            }
+            else
+            {
+                response = MakeGETRequest(url, _api1881Configuration.AccessToken);
+
+                //update count in config
+                var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
+                if (systemConfig != null)
+                {
+                    if (systemConfig.TotalRequestMadeFor1881 == null)
+                    {
+                        systemConfig.TotalRequestMadeFor1881 = 0;
+                    }
+                    systemConfig.TotalRequestMadeFor1881 = systemConfig.TotalRequestMadeFor1881 + 1;
+                    await _systemConfigurationRepository.Update(systemConfig);
+                }
+
+                //log it on webhook
+                reportActionByWebhook(ipAddress);
+            }
+
+            if (!string.IsNullOrEmpty(response))
+            {
+                var responseModel = JsonConvert.DeserializeObject<Api1881ResponseModel>(response);
+                if (responseModel != null && responseModel.contacts != null)
+                {
+                    contacts = responseModel.contacts;
+
+                    // If results are small, enrich each contact by fetching full details by id
+                    if (contacts.Count > 0 && contacts.Count <= 5)
+                    {
+                        var tasks = new List<Task<Api1881Contact>>();
+                        foreach (var c in contacts)
+                        {
+                            if (!string.IsNullOrEmpty(c.id))
+                            {
+                                tasks.Add(GetContactById(c.id, ipAddress));
+                            }
+                            else
+                            {
+                                tasks.Add(Task.FromResult<Api1881Contact>(null));
+                            }
+                        }
+
+                        var detailed = await Task.WhenAll(tasks);
+                        for (int i = 0; i < detailed.Length; i++)
+                        {
+                            if (detailed[i] != null)
+                            {
+                                contacts[i] = detailed[i];
+                            }
+                        }
+                    }
+                }
+            }
+            return contacts;
+        }
+
+        public async Task<Api1881Contact> GetContactById(string id, string ipAddress)
+        {
+            Api1881Contact contact = null;
+            if (string.IsNullOrEmpty(id))
+            {
+                throw new Exception("No id is mentioned.");
+            }
+
+            string url = $"https://services.api1881.no/lookup/id/{Uri.EscapeDataString(id)}";
+            string response = null;
+            if (_configuration.GetValue<bool>("IsDebugMode"))
+            {
+                var filePath = Path.Combine(_hostingEnvironment.WebRootPath, "sample1881response.txt");
+                response = File.ReadAllText(filePath);
+            }
+            else
+            {
+                response = MakeGETRequest(url, _api1881Configuration.AccessToken);
+
+                //update count in config
+                var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
+                if (systemConfig != null)
+                {
+                    if (systemConfig.TotalRequestMadeFor1881 == null)
+                    {
+                        systemConfig.TotalRequestMadeFor1881 = 0;
+                    }
+                    systemConfig.TotalRequestMadeFor1881 = systemConfig.TotalRequestMadeFor1881 + 1;
+                    await _systemConfigurationRepository.Update(systemConfig);
+                }
+
+                //log it on webhook
+                reportActionByWebhook(ipAddress);
+            }
+
+            if (!string.IsNullOrEmpty(response))
+            {
+                // Try wrapper first (some endpoints return { contacts: [...] })
+                try
+                {
+                    var responseModel = JsonConvert.DeserializeObject<Api1881ResponseModel>(response);
+                    if (responseModel != null && responseModel.contacts != null && responseModel.contacts.Count > 0)
+                    {
+                        contact = responseModel.contacts[0];
+                    }
+                    else
+                    {
+                        contact = JsonConvert.DeserializeObject<Api1881Contact>(response);
+                    }
+                }
+                catch
+                {
+                    contact = JsonConvert.DeserializeObject<Api1881Contact>(response);
+                }
+            }
+
+            return contact;
         }
 
         private void reportActionByWebhook(string ip)

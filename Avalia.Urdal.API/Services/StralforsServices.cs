@@ -688,7 +688,7 @@ namespace Avalia.Urdal.API.Services
                     if (projectAddress != null)
                     {
                         StralforsDeliveryAddress sda = new StralforsDeliveryAddress();
-                        sda.Id = customer.OrganizationNumber.Trim();
+                        sda.Id = !string.IsNullOrEmpty(customer.OrganizationNumber) ? customer.OrganizationNumber.Trim() : "NA";
                         sda.StreetName = !string.IsNullOrEmpty(projectAddress.Address1) ? projectAddress.Address1.Trim() : "NA";
                         sda.CityName = !string.IsNullOrEmpty(projectAddress.City) ? projectAddress.City.Trim() : "NA";
                         sda.PostalZone = !string.IsNullOrEmpty(projectAddress.PostCode) ? projectAddress.PostCode.Trim() : "0";
