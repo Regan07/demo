@@ -100,7 +100,8 @@ BEGIN
 						OfferPaginationView.Total_Ex_Vat,
 						OfferPaginationView.Total_Incl_Vat,
 						OfferPaginationView.Total_Cost,
-						OfferPaginationView.Total_Invoiced_Cost
+						OfferPaginationView.Total_Invoiced_Cost,
+						OfferPaginationView.VatChoice
 
 						FROM OfferPaginationView
 						WHERE 
