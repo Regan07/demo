@@ -165,6 +165,33 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
+        [HttpPut]
+        [Route("update_status")]
+        public async Task<ActionResult<HseChecklist>> UpdateStatus([FromBody] ChecklistStatusModel model)
+        {
+            if (model == null) return BadRequest();
+            await _checklistServices.UpdateChecklistStatus(model.ModuleId, model.ModuleChecklistId, model.Status, model.UpdateOrderOverview ?? false);
+            return Ok();
+        }
+
+
+        [HttpPost]
+        [Route("upload_pdf_to_dms")]
+        public async Task<ActionResult<HseChecklist>> UploadPdfToDms([FromBody] ChecklistPdfUploadModel model)
+        {
+            if (model == null) return BadRequest();
+
+            string basePath = CommonHelper.GetTempFolderPath();
+            string filePath = Path.Combine(basePath, model.FileName);
+            if (!System.IO.File.Exists(filePath))
+            {
+                return NotFound();
+            }
+
+            await _checklistServices.UploadChecklistPdfToDMS(model.ModuleId, model.ModuleChecklistId, filePath);
+            return Ok();
+        }
+
         [HttpPost]
         [Route("query")]
         public async Task<ActionResult<dynamic>> Query(

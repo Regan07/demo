@@ -1782,7 +1782,7 @@ namespace Avalia.Urdal.API.Services
             }
 
             //when invoice is created, if order is in controlled state, then change it to invoiced
-            if ((obj.Type == Constants.INVOICE_TYPE_INVOICE || obj.Type == Constants.INVOICE_TYPE_VIPPS_INVOICE) && obj.Status == Constants.INVOICE_STATUS_COMPLETED)
+            if ((newObj.Type == Constants.INVOICE_TYPE_INVOICE || newObj.Type == Constants.INVOICE_TYPE_VIPPS_INVOICE) && newObj.Status == Constants.INVOICE_STATUS_COMPLETED)
             {
                 if (orderObj != null)
                 {
