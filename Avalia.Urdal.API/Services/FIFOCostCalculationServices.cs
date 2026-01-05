@@ -57,7 +57,10 @@ namespace Avalia.Urdal.API.Services
 
             decimal costPrice = totalStockCount > 0 ? totalStockValue / totalStockCount : 0;
 
-            if (totalStockCount == 0)
+            // Fallback only when considerReserved=false and stock is 0
+            // This handles negative stock scenarios (oversold/over-adjusted)
+            // When considerReserved=true, we must respect the deductions and not use fallback
+            if (totalStockCount == 0 && !considerReserved)
             {
                 totalStockCount = (list.Sum(x => x.ReceivedQty + x.AdjustedQty)) ?? 0;
             }
