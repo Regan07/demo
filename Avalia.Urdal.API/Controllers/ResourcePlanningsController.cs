@@ -107,6 +107,18 @@ namespace Avalia.Urdal.API.Controllers
             var allUsersClone = CommonHelper.Clone(allUsers); // it will be used for appointments
             var userId = authServices.GetUserId();
 
+            var activeUser = await usersRepository.GetById(userId);
+            var activeUserRoleId = activeUser?.Role_Id ?? 0;
+            var activeUserPermissions = new List<string>();
+            if (activeUserRoleId > 0)
+            {
+                var rolePermissions = await permissionRepository.GetMultiple(x => x.RoleId == activeUserRoleId);
+                if (rolePermissions != null && rolePermissions.Any())
+                {
+                    activeUserPermissions = rolePermissions.Select(x => x.Action).ToList();
+                }
+            }
+
             if (isOrdersEnabled && getOrders)
             {
                 var allOrderTypes = await _orderTypesRepository.GetMultiple(x => x.ExcludeFromResourceCalendar != true);
@@ -156,7 +168,7 @@ namespace Avalia.Urdal.API.Controllers
                 if (filter.Show_UnAssigned)
                 {
                     var unAssignedOrders = filteredOrders.Where(x => x.Status == Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED).ToList();
-                    var unAssignedOrderEvents = constructUnAssignedOrders(filter, unAssignedOrders, allOrderTypes, allCustomerAddresses, allOrderStatus);
+                    var unAssignedOrderEvents = constructUnAssignedOrders(filter, unAssignedOrders, allOrderTypes, allCustomerAddresses, allOrderStatus, activeUser, activeUserPermissions);
                     if (unAssignedOrders != null && unAssignedOrders.Any())
                     {
                         resourcePlanningViewModels.AddRange(unAssignedOrderEvents);
@@ -199,7 +211,7 @@ namespace Avalia.Urdal.API.Controllers
 
                     foreach (var order in filteredOrders)
                     {
-                        
+                        bool userCanDeleteOrder = checkUserHasOrderDeletePermission(activeUser, activeUserPermissions, order);
 
                         var viewModels = new List<ResourcePlanningViewModel>();
                         if (order.OccurOnSpecificDays == true) // it occurs on selected dates
@@ -207,12 +219,12 @@ namespace Avalia.Urdal.API.Controllers
                             var currentOrderPlans = allOrdersPlans.Where(x => x.OrderId == order.Id);
                             if (currentOrderPlans != null && currentOrderPlans.Any())
                             {
-                                viewModels = await constructForSelectedDayOccurance(order, allUsers, currentOrderPlans, allPlans, allOrderTypes, allCustomerAddresses, orderCustomers, orderProjects, allOrderStatus);
+                                viewModels = await constructForSelectedDayOccurance(order, allUsers, currentOrderPlans, allPlans, allOrderTypes, allCustomerAddresses, orderCustomers, orderProjects, allOrderStatus, userCanDeleteOrder);
                             }
                         }
                         else
                         {
-                            viewModels = await constructForEveryDayOccurance(order, allUsers, allDates, allPlans, allOrderTypes, allCustomerAddresses, orderCustomers, orderProjects, allOrderStatus, includeProjectLeaderAlsoInMyOrders);
+                            viewModels = await constructForEveryDayOccurance(order, allUsers, allDates, allPlans, allOrderTypes, allCustomerAddresses, orderCustomers, orderProjects, allOrderStatus, includeProjectLeaderAlsoInMyOrders, userCanDeleteOrder);
                         }
                         if (viewModels != null && viewModels.Any())
                         {
@@ -223,7 +235,7 @@ namespace Avalia.Urdal.API.Controllers
 
                 calendarView.OrdersView = resourcePlanningViewModels;
             }
-
+            // Construct Appointments
             List<AppointmentView> appointmentViewModels = new List<AppointmentView>();
             if (getAppointments)
             {
@@ -402,6 +414,7 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
             }
+            // Construct Hours
             List<HourView> hourViewModels = new List<HourView>();
             if (getHours)
             {
@@ -472,6 +485,7 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
             }
+            // Construnct Tasks
             List<TaskView> taskViewModels = new List<TaskView>();
             if (getTasks)
             {
@@ -537,6 +551,7 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
             }
+            //
             calendarView.OrdersView = resourcePlanningViewModels;
             if(calendarView.OrdersView != null && calendarView.OrdersView.Count > 0)
             {
@@ -669,7 +684,9 @@ namespace Avalia.Urdal.API.Controllers
             return result;
         }
 
-        private List<ResourcePlanningViewModel> constructUnAssignedOrders(ResourcePlanningFilter filter, List<Order> unassignedOrders, IEnumerable<OrderType> allOrderTyes, IEnumerable<CustomerAddress> allCustomerAddresses, IEnumerable<OrderStatusList> allOrderStatus)
+        private List<ResourcePlanningViewModel> constructUnAssignedOrders(ResourcePlanningFilter filter, List<Order> unassignedOrders, 
+                                                                        IEnumerable<OrderType> allOrderTyes, IEnumerable<CustomerAddress> allCustomerAddresses,
+                                                                        IEnumerable<OrderStatusList> allOrderStatus, User activeUser, List<string> activeUserPermissions)
         {
             List<ResourcePlanningViewModel> resultModels = new List<ResourcePlanningViewModel>();
 
@@ -722,25 +739,24 @@ namespace Avalia.Urdal.API.Controllers
 
             foreach (var order in selectedOrders)
             {
+                bool userCanDeleteOrder = checkUserHasOrderDeletePermission(activeUser, activeUserPermissions, order);
                 foreach (var item in allDates)
                 {
                     bool addEvent = false;
                     //check if order falls between the current date
-                    if (order.StartDate != null && order.EndDate != null
-                        && order.StartDate.Value.Date <= item.Date && order.EndDate.Value.Date >= item.Date)
+                    if (order.StartDate != null && order.EndDate != null && order.StartDate.Value.Date <= item.Date && order.EndDate.Value.Date >= item.Date)
                     {
                         addEvent = true;
                     }
-                    else if (order.StartDate != null && order.EndDate == null
-                        && order.StartDate.Value.Date == item.Date)
+                    else if (order.StartDate != null && order.EndDate == null && order.StartDate.Value.Date == item.Date)
                     {
                         addEvent = true;
                     }
-                    else if (order.StartDate == null && order.EndDate != null
-                        && order.EndDate.Value.Date == item.Date)
+                    else if (order.StartDate == null && order.EndDate != null && order.EndDate.Value.Date == item.Date)
                     {
                         addEvent = true;
                     }
+
                     if (addEvent)
                     {
                         ResourcePlanningViewModel viewModel = new ResourcePlanningViewModel();
@@ -784,6 +800,11 @@ namespace Avalia.Urdal.API.Controllers
                             viewModel.IsNotPlanned = orderStatus.IsNotPlanned;
                             viewModel.OrderStatusColor = orderStatus.Color;
                         }
+
+                        viewModel.RecordId = order.Id;
+                        viewModel.ModuleId = (int)ModuleIdConstants.ORDER;
+                        viewModel.CanDelete = userCanDeleteOrder;
+
                         resultModels.Add(viewModel);
                     }
                 }
@@ -793,24 +814,18 @@ namespace Avalia.Urdal.API.Controllers
             return resultModels;
         }
 
-        private async Task<List<ResourcePlanningViewModel>> constructForEveryDayOccurance(Order order, IEnumerable<DTO_UserSimplefiedModelWithColor> allUsers,
-            List<DateTime> allDates, IEnumerable<ResourcePlanning> allResourcePlannings, IEnumerable<OrderType> allOrderTyes, IEnumerable<CustomerAddress> allCustomerAddresses,
-            IEnumerable<DTO_CustomerSimplifiedModel> orderCustomers,
-            IEnumerable<DTO_ProjectSimplifiedModelWithName> orderProjects, IEnumerable<OrderStatusList> allOrderStatus, bool includeProjectLeaderAlsoInMyOrders)
+
+        private async Task<List<ResourcePlanningViewModel>> constructForEveryDayOccurance(Order order, IEnumerable<DTO_UserSimplefiedModelWithColor> allUsers, List<DateTime> allDates, 
+                                                        IEnumerable<ResourcePlanning> allResourcePlannings, IEnumerable<OrderType> allOrderTyes, IEnumerable<CustomerAddress> allCustomerAddresses,
+                                                        IEnumerable<DTO_CustomerSimplifiedModel> orderCustomers, IEnumerable<DTO_ProjectSimplifiedModelWithName> orderProjects, IEnumerable<OrderStatusList> allOrderStatus, 
+                                                        bool includeProjectLeaderAlsoInMyOrders, bool userCanDeleteOrder)
         {
             List<ResourcePlanningViewModel> resourcePlanningViewModels = new List<ResourcePlanningViewModel>();
 
             List<DTO_UserSimplefiedModelWithColor> employees = new List<DTO_UserSimplefiedModelWithColor>();
+            
             var orderUserIds = new List<int>();
-            if (!string.IsNullOrEmpty(order.Responsible_Status))
-            {
-                var responsible = JsonConvert.DeserializeObject<OrderStateModel>(order.Responsible_Status);
-                if (responsible != null && responsible.state == 2)  // #20233: 2 - ongoing state
-                {
-
-                }
-                orderUserIds.Add(order.Responsible_Id ?? 0);
-            }
+            orderUserIds.Add(order.Responsible_Id ?? 0);
 
             if (!string.IsNullOrEmpty(order.Participant_Status))
             {
@@ -818,15 +833,6 @@ namespace Avalia.Urdal.API.Controllers
                 if (participants != null && participants.Any())
                 {
                     var ongoingParticipants = participants.Select(x => x.userid).ToList();
-
-                    //21.02.2025 : 25359 - as discussed here, this completed order list filter should not happen for resource planner
-                    //if (filter.ShowAllMyOrders == true) // #22505
-                    //{
-
-                    //} else
-                    //{
-                    //    ongoingParticipants = participants.Where(x => x.state == 2).Select(x => x.userid).ToList(); // #20233: 2 - ongoing state
-                    //}
                     orderUserIds.AddRange(ongoingParticipants);
                 }
             }
@@ -840,23 +846,19 @@ namespace Avalia.Urdal.API.Controllers
                                 .Select(group => group.First())
                                 .ToList(); // select & remove duplications from list
 
-
             foreach (var item in allDates)
             {
                 bool addEvent = false;
                 //check if order falls between the current date
-                if (order.StartDate != null && order.EndDate != null
-                    && order.StartDate.Value.Date <= item.Date && order.EndDate.Value.Date >= item.Date)
+                if (order.StartDate != null && order.EndDate != null && order.StartDate.Value.Date <= item.Date && order.EndDate.Value.Date >= item.Date)
                 {
                     addEvent = true;
                 }
-                else if (order.StartDate != null && order.EndDate == null
-                    && order.StartDate.Value.Date == item.Date)
+                else if (order.StartDate != null && order.EndDate == null && order.StartDate.Value.Date == item.Date)
                 {
                     addEvent = true;
                 }
-                else if (order.StartDate == null && order.EndDate != null
-                    && order.EndDate.Value.Date == item.Date)
+                else if (order.StartDate == null && order.EndDate != null && order.EndDate.Value.Date == item.Date)
                 {
                     addEvent = true;
                 }
@@ -937,6 +939,9 @@ namespace Avalia.Urdal.API.Controllers
                             viewModel.IsNotPlanned = orderStatus.IsNotPlanned;
                             viewModel.OrderStatusColor = orderStatus.Color;
                         }
+
+                        viewModel.CanDelete = userCanDeleteOrder;
+
                         resourcePlanningViewModels.Add(viewModel);
                     }
                 }
@@ -958,10 +963,12 @@ namespace Avalia.Urdal.API.Controllers
 
         private async Task<List<ResourcePlanningViewModel>> constructForSelectedDayOccurance(Order order, IEnumerable<DTO_UserSimplefiedModelWithColor> allUsers,
             IEnumerable<OrderPlan> currentOrderPlans, IEnumerable<ResourcePlanning> allResourcePlannings, IEnumerable<OrderType> allOrderTyes, IEnumerable<CustomerAddress> allCustomerAddresses,
-            IEnumerable<DTO_CustomerSimplifiedModel> orderCustomers,
-            IEnumerable<DTO_ProjectSimplifiedModelWithName> orderProjects, IEnumerable<OrderStatusList> allOrderStatus)
+            IEnumerable<DTO_CustomerSimplifiedModel> orderCustomers, IEnumerable<DTO_ProjectSimplifiedModelWithName> orderProjects, IEnumerable<OrderStatusList> allOrderStatus,
+            bool userCanDeleteOrder)
         {
             List<ResourcePlanningViewModel> resourcePlanningViewModels = new List<ResourcePlanningViewModel>();
+
+
             
             foreach (var orderPlan in currentOrderPlans)
             {
@@ -983,14 +990,14 @@ namespace Avalia.Urdal.API.Controllers
                         viewModel.EmployeeId = userObj.Id;
 
                         //add it in DB
-                        var newObj = await _dBRepository.Add(viewModel);
-                        viewModel.Id = newObj.Id;
+                        resourcePlanObj = await _dBRepository.Add(viewModel);
+                        viewModel.Id = resourcePlanObj.Id;
 
                         // Add Order Responsible and Participants
-                        viewModel.Responsible_id = order.Responsible_Id ?? default(int);
+                        viewModel.Responsible_id = order.Responsible_Id ?? 0;
                         viewModel.Participant = order.Participant;
 
-                        allResourcePlannings.Append(newObj);
+                        allResourcePlannings.Append(resourcePlanObj);
                     }
                     viewModel.OrderName = order.Name ?? String.Empty;
                     viewModel.OrderStatus = order.Status;
@@ -1034,13 +1041,6 @@ namespace Avalia.Urdal.API.Controllers
                         }
                     }
 
-                    //var customerObj = allCustomers.FirstOrDefault(x => x.Id == order.CustomerId);
-                    //if (customerObj != null)
-                    //{
-                    //    viewModel.PostCode = customerObj.PostCode ?? string.Empty;
-                    //    viewModel.City = customerObj.City ?? string.Empty;
-                    //}
-
                     var orderType = allOrderTyes.FirstOrDefault(x => x.Id == order.Type_Id);
                     if (orderType != null)
                     {
@@ -1053,10 +1053,81 @@ namespace Avalia.Urdal.API.Controllers
                         viewModel.IsNotPlanned = orderStatus.IsNotPlanned;
                         viewModel.OrderStatusColor = orderStatus.Color;
                     }
+
+                    viewModel.RecordId = resourcePlanObj.Id;
+                    viewModel.ModuleId = (int)ModuleIdConstants.ORDER_PLAN;
+                    viewModel.CanDelete = userCanDeleteOrder;
+
                     resourcePlanningViewModels.Add(viewModel);
                 }
             }
             return resourcePlanningViewModels;
+        }
+
+        private bool checkUserHasOrderDeletePermission(User userObj, List<string> userPermissions, Order order)
+        {
+            string ordersFullAccess = "orders_full_access";
+            if (userPermissions.Contains(ordersFullAccess) || userObj.IsAdmin == true)
+            {
+                return true;
+            }
+            
+            //
+            bool isUnassignedOrder = false;
+            bool isMyOrder = false;
+            //
+            var orderParticipants = new List<int>();
+            if (!string.IsNullOrEmpty(order.Participant_Status))
+            {
+                try
+                {
+                    var participants = JsonConvert.DeserializeObject<List<OrderStateModel>>(order.Participant_Status);
+                    if (participants != null && participants.Any())
+                    {
+                        orderParticipants.AddRange(participants.Where(x => x.userid > 0).Select(x => x.userid));
+                    }
+
+                }
+                catch
+                {
+
+                }
+            }
+
+            if (order.Responsible_Id != null && order.Responsible_Id > 0)
+            {
+                orderParticipants.Add(order.Responsible_Id ?? 0);
+            }
+
+            if (order.Status == Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED)
+            {
+                isUnassignedOrder = true;
+            }
+            else if (orderParticipants.Contains(userObj.Id))
+            {
+                isMyOrder = true;//my order
+            }
+
+            //
+            bool canDelete = false;
+
+            string deleteMyOwn = "orders_delete";
+            string deleteOthers = "orders_delete_others";
+            //
+            if (userPermissions.Contains(deleteMyOwn) && userPermissions.Contains(deleteOthers))
+            {
+                canDelete = true;
+            }
+            else if (userPermissions.Contains(deleteMyOwn) && isMyOrder)
+            {
+                canDelete = true;
+            } 
+            else if (userPermissions.Contains(deleteOthers) && (!isMyOrder || isUnassignedOrder))
+            {
+                canDelete = true;
+            }
+
+             return canDelete;
         }
 
         [HttpPost]
