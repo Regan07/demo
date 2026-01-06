@@ -487,8 +487,8 @@ namespace Avalia.Urdal.API.Controllers
                     if (unitObj != null)
                     {
                         decimal qty = unitObj.Qty ?? 1;
-                        supplierProductPackage.MinQty = unitObj.MinQty;
-                        supplierProductPackage.OrderQty = unitObj.OrderQty;
+                        // supplierProductPackage.MinQty = unitObj.MinQty;
+                        // supplierProductPackage.OrderQty = unitObj.OrderQty;
                         supplierProductPackage.UnitId = unitObj.UnitId;
                         supplierProductPackage.UnitQty = unitObj.Qty;
                         supplierProductPackage.UnitMatrixId = unitObj.Id;
@@ -496,6 +496,11 @@ namespace Avalia.Urdal.API.Controllers
                         supplierProductPackage.CostPriceNOK = supplierProductPackage.CostPriceNOK;
                         supplierProductPackage.Discounted = supplierProductPackage.Discounted;
                     }
+
+
+                    var productWarehouseLocation = productDefaultWarehouses.FirstOrDefault(x => x.ProductId == supplierProductPackage.ProductId);
+                    supplierProductPackage.MinQty = productWarehouseLocation?.MinQty ?? 0;
+                    supplierProductPackage.OrderQty = productWarehouseLocation?.OrderQty ?? 0;
 
                     //if the product's currency is different then do the conversion
                     decimal supplierOrderExchangeRate = 0;
