@@ -2985,6 +2985,11 @@ namespace Avalia.Urdal.API.Services
                 {
                     await _powerOfficeServices.SyncHoursToPowerOffice(hours);
                 }
+
+                if(_enabledIntegrations != null && _enabledIntegrations.Contains(Integrations.UNIMICRO))
+                {
+                    await _uniMicroServices.SyncHours(hours);
+                }
             }
         }
 
