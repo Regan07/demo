@@ -2566,10 +2566,6 @@ namespace Avalia.Urdal.API.Services
                     decimal minQty = 0;
                     if (unitMatrixObj != null)
                     {
-                        if (unitMatrixObj.OrderQty != null && unitMatrixObj.OrderQty > 0)
-                        {
-                            orderQty = unitMatrixObj.Qty ?? 1;
-                        }
                         // warehouseOrderItem.Qty = unitMatrixObj.OrderQty ?? unitMatrixObj.Qty ?? 1;
                         warehouseOrderItem.UnitId = unitMatrixObj.Id;
                         warehouseOrderItem.UnitQty = unitMatrixObj.Qty;
@@ -2585,10 +2581,7 @@ namespace Avalia.Urdal.API.Services
                             orderQty = productwarehouseLocation.OrderQty ?? 1;
                         }
 
-                        if (productwarehouseLocation.MinQty != null && productwarehouseLocation.MinQty > 0)
-                        {
-                            minQty = productwarehouseLocation.MinQty ?? 0;
-                        }
+                        minQty = productwarehouseLocation.MinQty ?? 0;
                     }
 
                     warehouseOrderItem.Qty = orderQty;

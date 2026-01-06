@@ -3588,7 +3588,7 @@ namespace Avalia.Urdal.API.Services
             return productInStockModels;
         }
 
-        public async Task<List<PackageProductWithSupplierName>> GetProductsForBackOrder(List<int> supplierIds)
+        public async Task<List<PackageProductWithSupplierName>> GetProductsForBackOrder(List<int> supplierIds, int warehouseid)
         {
             var orderMaterials = await _orderMaterialManipulations.GetMultipleWithProjection<DTO_OrderOverviewSimplifiedModelWithBackOrderModel>(x =>
                                         x.Product_Id.HasValue && x.Product_Id > 0 &&
@@ -3628,6 +3628,8 @@ namespace Avalia.Urdal.API.Services
             var warehouseReceivedOrders = await _receivedOrdersManipulations.GetMultiple(x => checkMaterialsHaveReceivedTheStock.Contains(x.ProductId));
 
             var productsList = await _productManipulations.GetMultiple(x => involvedProducts.Contains(x.Id));
+
+            var productWarehouseLocations = await _productWarehouseLocationsManipulations.GetMultiple(x => x.WarehouseId == warehouseid && involvedProducts.Contains(x.Id));
 
             var allWorkflows = await _productWorkFlowRepository.GetAll();
 
@@ -3703,7 +3705,7 @@ namespace Avalia.Urdal.API.Services
                                     if (toBeSuggested > 0)
                                     {
                                         // Suggest the remaining quantity to be added
-                                        PackageProductWithSupplierName materialItem = suggestMaterialForBackOrder(productModel, materialProduct, saleOrderObj, productUnitMatices, productUnits, getAllProductSuppliers, allWorkflows, currencyListObj, allCustomers);
+                                        PackageProductWithSupplierName materialItem = suggestMaterialForBackOrder(productModel, materialProduct, saleOrderObj, productWarehouseLocations, productUnitMatices, productUnits, getAllProductSuppliers, allWorkflows, currencyListObj, allCustomers);
                                         materialItem.SuggestQty = toBeSuggested;
                                         materialItem.Product.Available = qtyOnStock;
                                         getProductWithMinStock.Add(materialItem);
@@ -3713,7 +3715,7 @@ namespace Avalia.Urdal.API.Services
                                 else
                                 {
                                     // Suggest the whole quantity of the material product
-                                    PackageProductWithSupplierName materialItem = suggestMaterialForBackOrder(productModel, materialProduct, saleOrderObj, productUnitMatices, productUnits, getAllProductSuppliers, allWorkflows, currencyListObj, allCustomers);
+                                    PackageProductWithSupplierName materialItem = suggestMaterialForBackOrder(productModel, materialProduct, saleOrderObj, productWarehouseLocations, productUnitMatices, productUnits, getAllProductSuppliers, allWorkflows, currencyListObj, allCustomers);
                                     materialItem.SuggestQty = materialProduct.Qty ?? 0;
                                     materialItem.Product.Available = qtyOnStock;
                                     getProductWithMinStock.Add(materialItem);
@@ -3787,6 +3789,7 @@ namespace Avalia.Urdal.API.Services
             Product productModel,
             DTO_OrderOverviewSimplifiedModelWithBackOrderModel materialProduct,
             DTO_OrderSimplifiedModelWithName saleOrderObj,
+            IEnumerable<ProductWarehouseLocation> productWarehouseLocations,
             IEnumerable<UnitMatrix> productUnitMatices,
             IEnumerable<ProductUnit> productUnits,
             IEnumerable<ProductSupplier> getProductSuppliers,
@@ -3817,13 +3820,17 @@ namespace Avalia.Urdal.API.Services
             var unitObj = packageProduct.UnitMatrices.FirstOrDefault(x => x.UnitId == materialProduct.Unit_Id);
             if (unitObj != null)
             {
-                productObj.MinQty = unitObj.MinQty;
-                productObj.OrderQty = unitObj.OrderQty;
+                // productObj.MinQty = unitObj.MinQty;
+                // productObj.OrderQty = unitObj.OrderQty;
                 productObj.UnitId = unitObj.UnitId;
                 productObj.UnitQty = unitObj.Qty;
                 productObj.UnitMatrixId = unitObj.Id;
 
             }
+
+            var productWarehouseLocation = productWarehouseLocations.FirstOrDefault(x => x.ProductId == productModel.Id);
+            productObj.MinQty = productWarehouseLocation?.MinQty ?? 0;
+            productObj.OrderQty = productWarehouseLocation?.OrderQty ?? 0;
 
             var isGenerateWIN = allWorkflows.FirstOrDefault(x => x.Id == productObj.Workflow_Id);
             if (isGenerateWIN != null && isGenerateWIN.Is_Generate_WIN != null && (bool)isGenerateWIN.Is_Generate_WIN)
