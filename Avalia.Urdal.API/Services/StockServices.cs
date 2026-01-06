@@ -725,6 +725,15 @@ namespace Avalia.Urdal.API.Services
                 productSuppliersLookup = getProductSuppliers.GroupBy(x => x.ProductId).ToDictionary(g => g.Key, g => g.FirstOrDefault());
             }
 
+            // Create lookup for warehouse-specific min/order qty settings
+            var productWarehouseLocationsLookup = new Dictionary<int, ProductWarehouseLocation>();
+            if (productDefaultWarehouses != null && productDefaultWarehouses.Any())
+            {
+                productWarehouseLocationsLookup = productDefaultWarehouses
+                    .GroupBy(x => x.ProductId)
+                    .ToDictionary(g => g.Key, g => g.FirstOrDefault());
+            }
+
             // Process each product
             foreach (var product in getAllSupplierProducts)
             {
@@ -760,12 +769,23 @@ namespace Avalia.Urdal.API.Services
                     }
                 }
 
-                // Process supplier unit
+                // Process supplier unit and get warehouse-specific min/order qty
                 var unitObj = packageProduct.UnitMatrices.FirstOrDefault(x => x.IsSupplier == true);
+                decimal warehouseMinQty = 0;
+                decimal warehouseOrderQty = 0;
+                
+                // Get min/order qty from ProductWarehouseLocation
+                if (productWarehouseLocationsLookup.TryGetValue(product.Id, out var warehouseLocation))
+                {
+                    warehouseMinQty = warehouseLocation.MinQty ?? 0;
+                    warehouseOrderQty = warehouseLocation.OrderQty ?? 0;
+                }
+                
                 if (unitObj != null)
                 {
                     decimal qty = unitObj.Qty ?? 0;
-                    decimal minqty = unitObj.MinQty ?? 0;
+                    // Use warehouse-specific minQty only
+                    decimal minqty = warehouseMinQty; // unitObj.MinQty ?? 0;
                     minStock = qty * minqty;
                 }
 
@@ -790,8 +810,9 @@ namespace Avalia.Urdal.API.Services
                     var workflow = allWorkflowsLookup.TryGetValue(product.Workflow_Id ?? 0, out var isGenerateWIN) ? isGenerateWIN.Is_Generate_WIN : false;
 
                     var productObj = _mapper.Map<ProductWithWorkflowWIN>(product);
-                    productObj.MinQty = unitObj?.MinQty;
-                    productObj.OrderQty = unitObj?.OrderQty;
+                    // Use warehouse-specific min/order qty only
+                    productObj.MinQty = warehouseMinQty;
+                    productObj.OrderQty = warehouseOrderQty;
                     productObj.UnitId = unitObj?.UnitId;
                     productObj.UnitQty = unitObj?.Qty;
                     productObj.UnitMatrixId = unitObj?.Id;

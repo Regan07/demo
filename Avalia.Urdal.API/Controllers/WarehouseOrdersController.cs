@@ -527,6 +527,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<WarehouseOrder> warehouseOrdersRepository,
             [FromServices] ICurrencyServices currencyServices,
             [FromServices] IDBRepository<CurrencyList> currencyListRepository,
+            [FromServices] IDBRepository<Customer> customerRepository,
             WarehouseSupplierOrderBulkSaveModel model)
         {
             if (model != null && model.Items != null && model.Items.Count > 0)
@@ -537,7 +538,7 @@ namespace Avalia.Urdal.API.Controllers
                 var supplierIds = model.Items.Select(x => x.SupplierId);
                 supplierIds = supplierIds.Distinct();
 
-                var suppliers = await warehouseOrdersRepository.GetMultipleWithProjection<DTO_CustomerSimplifiedModelWithCurrencyId>(x => supplierIds.Contains(x.Id));
+                var suppliers = await customerRepository.GetMultipleWithProjection<DTO_CustomerSimplifiedModelWithCurrencyId>(x => supplierIds.Contains(x.Id));
 
                 int defaultCurrencyId = 0;
                 var defaultCurrency = await currencyServices.GetDefaultCurrency();
