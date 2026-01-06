@@ -37,9 +37,11 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<OrderOverview> _orderOverviewRepository;
         private readonly IDBRepository<InvoiceItem> _invoiceItemsRepository;
         private readonly IDBRepository<WorkType> _workTypesRepository;
+        private readonly IDBRepository<HourCostMatrix> _hourCostMatrixRepository;
         private readonly IDBRepository<Hour> _hoursRepository;
         private readonly IDBRepository<Product> _productsRepository;
         private readonly IDBRepository<CurrencyList> _currencyListRepository;
+        private readonly IDBRepository<Currency> _currencyRepository;
         private readonly IDBRepository<SystemConfiguration> _systemConfigurationRepository;
         private readonly IDBRepository<HourIntegrationReference> _hourIntegrationReferenceRepository;
         private readonly IDBRepository<SalesAccount> _salesAccountRepository;
@@ -63,11 +65,13 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<InvoiceItem> invoiceItemsRepository,
             IDBRepository<Product> productsRepository,
             IDBRepository<WorkType> workTypesRepository,
+            IDBRepository<HourCostMatrix> hourCostMatrixRepository,
             IDBRepository<Hour> hoursRepository,
             IDBRepository<CurrencyList> currencyListRepository,
             IDBRepository<SystemConfiguration> systemConfigurationRepository,
             IDBRepository<HourIntegrationReference> hourIntegrationReferenceRepository,
             IDBRepository<SalesAccount> salesAccountRepository,
+            IDBRepository<Currency> currencyRepository,
             ILoggerManager logger)
         {
             _configuration = configuration;
@@ -86,11 +90,13 @@ namespace Avalia.Urdal.API.Services
             _invoiceItemsRepository = invoiceItemsRepository;
             _productsRepository = productsRepository;
             _workTypesRepository = workTypesRepository;
+            _hourCostMatrixRepository = hourCostMatrixRepository;
             _hoursRepository = hoursRepository;
             _currencyListRepository = currencyListRepository;
             _systemConfigurationRepository = systemConfigurationRepository;
             _hourIntegrationReferenceRepository = hourIntegrationReferenceRepository;
             _salesAccountRepository = salesAccountRepository;
+            _currencyRepository = currencyRepository;
             _logger = logger;
         }
 
@@ -359,6 +365,15 @@ namespace Avalia.Urdal.API.Services
                 uniMicroCustomer.Info.Name = customer.Name;
                 uniMicroCustomer.WebUrl = customer.Website;
 
+                //set payment term
+                if(customer.PaymentTerm != null && customer.PaymentTerm != 0)
+                {
+                    var uniPaymentTerm = await GetPaymentTerm((int)customer.PaymentTerm);
+                    if (uniPaymentTerm != null)
+                    {
+                        uniMicroCustomer.PaymentTermsID = uniPaymentTerm.ID;
+                    }
+                }
 
                 if (!string.IsNullOrEmpty(customer.Address))
                 {
@@ -389,6 +404,16 @@ namespace Avalia.Urdal.API.Services
                 uniMicroCustomer.WebUrl = customer.Website;
                 uniMicroCustomer.ReminderEmailAddress = customer.Email;
                 uniMicroCustomer.Info.Name = customer.Name;
+
+                //set payment term
+                if(customer.PaymentTerm != null && customer.PaymentTerm != 0)
+                {
+                    var uniPaymentTerm = await GetPaymentTerm((int)customer.PaymentTerm);
+                    if (uniPaymentTerm != null)
+                    {
+                        uniMicroCustomer.PaymentTermsID = uniPaymentTerm.ID;
+                    }
+                }
 
                 if (!string.IsNullOrEmpty(customer.Phone))
                 {
@@ -1064,6 +1089,24 @@ namespace Avalia.Urdal.API.Services
             throw new Exception($"Currency with code '{currencyCode}' not found in UniMicro.");
         }
 
+        public virtual async Task<UniMicroPaymentTerm> GetPaymentTerm(int days)
+        {
+            var response = await MakeAPIRequest("GET", "api/biz/terms?action=get-payment-terms", null);
+            if (!string.IsNullOrEmpty(response))
+            {
+                var paymentTerms = JsonConvert.DeserializeObject<List<UniMicroPaymentTerm>>(response);
+                if (paymentTerms != null && paymentTerms.Any())
+                {
+                    var matchingTerm = paymentTerms.FirstOrDefault(x => x.CreditDays == days);
+                    if (matchingTerm != null)
+                    {
+                        return matchingTerm;
+                    }
+                }
+            }
+            return null;
+        }
+
         public async Task<Invoice> SyncInvoice(Invoice invoice, IEnumerable<InvoiceItem> invoiceItems)
         {
             if (invoice.Type == Constants.INVOICE_TYPE_INVOICE || invoice.Type == Constants.INVOICE_TYPE_VIPPS_INVOICE)
@@ -1685,16 +1728,16 @@ namespace Avalia.Urdal.API.Services
         {
             try
             {
-                if (hours == null || !hours.Any())
-                {
-                    throw new Exception("No hours provided for sync");
-                }
-
                 // Check if hours sync to UniMicro is enabled
                 var uniMicroConfig = await getUniMicroConfiguration();
                 if (uniMicroConfig.SyncHoursToUni != true)
                 {
                     _logger.LogInfo("SyncHoursToUni is disabled in UniMicroConfiguration. Skipping hours sync.");
+                    return null;
+                }
+                
+                if (hours == null || !hours.Any())
+                {
                     return null;
                 }
 
@@ -1720,6 +1763,9 @@ namespace Avalia.Urdal.API.Services
 
                 // Get all work types
                 var allWorkTypes = await _workTypesRepository.GetAll();
+                var hourCostMatrices = await _hourCostMatrixRepository.GetAll();
+                var allCurrenciesList = await _currencyListRepository.GetAll();
+                var allCurrencies = await _currencyRepository.GetAll();
 
                 // Validation: Ensure all hours have a valid WorkType with Ext_Account_No set
                 var validationErrors = new List<string>();
@@ -1775,12 +1821,6 @@ namespace Avalia.Urdal.API.Services
                     }
                 }
 
-                // Add account 5991 for the balancing line
-                if (!extAccountNumbers.Contains(5991))
-                {
-                    extAccountNumbers.Add(5991);
-                }
-
                 // Fetch accounts from UniMicro
                 var uniMicroAccounts = await GetAccountsByNumbers(extAccountNumbers.ToArray());
                 
@@ -1807,6 +1847,12 @@ namespace Avalia.Urdal.API.Services
                     throw new Exception($"The following account numbers do not exist in UniMicro: {string.Join(", ", missingAccounts)}. Please ensure these accounts exist in UniMicro before syncing hours.");
                 }
 
+                // Add account 5991 for the balancing line
+                if (!extAccountNumbers.Contains(5991))
+                {
+                    extAccountNumbers.Add(5991);
+                }
+
                 // Group hours by Order (Project) to create one journal entry per project
                 var hoursByOrder = hoursToSync.GroupBy(h => h.Order_Id);
 
@@ -1815,7 +1861,7 @@ namespace Avalia.Urdal.API.Services
                 {
                     Description = $"Project hours - {DateTime.Now.ToString("yyyy-MM-dd")}",
                     ExternalSource = "Digitool",
-                    IsExternal = true,
+                 //   IsExternal = true,
                     DraftLines = new List<JournalEntryLineDraft>()
                 };
 
@@ -1849,6 +1895,31 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
 
+                    int currencyCodeId = 1; // Default to NOK
+                    decimal currencyExchangeRate = 1;
+                    if(order.InvoiceCurrencyId != null)
+                    {
+                        var currencyObj = allCurrenciesList.FirstOrDefault(x => x.Id == order.InvoiceCurrencyId);
+                        if(currencyObj != null)
+                        {
+                            var uniCurrency = await GetCurrency(currencyObj.Name);
+                            if(uniCurrency != null && uniCurrency.ID > 0)
+                            {
+                                currencyCodeId = uniCurrency.ID;
+                            }
+
+                            var currencyExchangeRateList = await _currencyRepository.GetMultiple(x => x.CurrencyId == order.InvoiceCurrencyId);
+                            if (currencyExchangeRateList != null && currencyExchangeRateList.Count() > 0)
+                            {
+                                var currencyExchangeObj = currencyExchangeRateList.OrderByDescending(x => x.ValidFrom).FirstOrDefault(x => x.ValidFrom <= DateTime.Today);
+                                if (currencyExchangeObj != null)
+                                {
+                                    currencyExchangeRate = currencyExchangeObj.ExchangeRate;
+                                }
+                            }
+                        }
+                    }
+
                     // Calculate total cost for this order's hours
                     foreach (var hour in orderHours)
                     {
@@ -1867,7 +1938,16 @@ namespace Avalia.Urdal.API.Services
                         }
 
                         decimal hourAmount = hour.Amount ?? 0;
-                        decimal hourRate = workType.Price ?? 0;
+                        decimal hourRate = 0;
+                        var hourCostMartix = hourCostMatrices.FirstOrDefault(x => x.UserId == hour.User_Id && x.WorktypeId == hour.Work_Id);
+                        if (hourCostMartix != null && hourCostMartix.Price != null && hourCostMartix.Price != 0)
+                        {
+                            hourRate = hourCostMartix.Price ?? 0;
+                        }
+                        else if(workType != null)
+                        {
+                            hourRate = workType.Sale_Price != null ? (decimal)workType.Sale_Price : 0;
+                        }
                         decimal costAmount = hourAmount * hourRate;
 
                         if (costAmount <= 0)
@@ -1887,22 +1967,19 @@ namespace Avalia.Urdal.API.Services
                             AccountID = lineAccountId,
                             Amount = costAmount,
                             AmountCurrency = costAmount,
-                            CurrencyCodeID = 1, // NOK - default currency
-                            CurrencyExchangeRate = 1,
+                            CurrencyCodeID = currencyCodeId, // NOK - default currency
+                            CurrencyExchangeRate = currencyExchangeRate,
                             Description = $"{workType.Name} - {hourAmount}h - Order: {order.Number}",
-                            FinancialDate = hour.Start_Date?.ToString(_uniMicroDateFormat) ?? DateTime.Now.ToString(_uniMicroDateFormat),
-                            RegisteredDate = DateTime.Now.ToString(_uniMicroDateFormat),
-                            VatDate = hour.Start_Date?.ToString(_uniMicroDateFormat) ?? DateTime.Now.ToString(_uniMicroDateFormat),
-                            VatTypeID = 0, // No VAT for internal project costs
-                            VatPercent = 0,
-                            VatDeductionPercent = 0,
-                            TaxBasisAmount = 0,
-                            TaxBasisAmountCurrency = 0,
-                            Dimensions = new UniMicroDimensionsForInvoice
+                            FinancialDate = hour.Start_Date?.ToString(_uniMicroDateFormat) ?? DateTime.Now.ToString(_uniMicroDateFormat)
+                        };
+
+                        if(order.UniMicro_Id > 0)
+                        {
+                            draftLine.Dimensions = new UniMicroDimensionsForInvoice
                             {
                                 ProjectID = order.UniMicro_Id
-                            }
-                        };
+                            };
+                        }
 
                         journalEntry.DraftLines.Add(draftLine);
                         totalAmount += costAmount;
@@ -1919,31 +1996,31 @@ namespace Avalia.Urdal.API.Services
                 // Add balancing credit line (opposite side of the entry)
                 var balancingLine = new JournalEntryLineDraft
                 {
-                    AccountID = accountLookup[5991],
+                    AccountID = 173,//5991,//accountLookup[],
                     Amount = -totalAmount, // Negative to balance the debit
                     AmountCurrency = -totalAmount,
                     CurrencyCodeID = 1,
                     CurrencyExchangeRate = 1,
                     Description = "Project cost balancing entry",
-                    FinancialDate = DateTime.Now.ToString(_uniMicroDateFormat),
-                    RegisteredDate = DateTime.Now.ToString(_uniMicroDateFormat),
-                    VatDate = DateTime.Now.ToString(_uniMicroDateFormat),
-                    VatTypeID = 0,
-                    VatPercent = 0,
-                    VatDeductionPercent = 0,
-                    TaxBasisAmount = 0,
-                    TaxBasisAmountCurrency = 0
+                    FinancialDate = new DateTime(2025, 12, 03).ToString(_uniMicroDateFormat)
                 };
 
                 journalEntry.DraftLines.Add(balancingLine);
 
-                // Post to UniMicro API
-                var response = await MakeAPIRequest("POST", "api/biz/journalentries", journalEntry);
+                var journalentries = new List<JournalEntry>();
+                journalentries.Add(journalEntry);
 
+                // Post to UniMicro API
+                var response = await MakeAPIRequest("POST", "api/biz/journalentries?action=book-journal-entries", journalentries);
+                _logger.LogInfo($"UniMicro API response: {response}");
                 if (!string.IsNullOrEmpty(response))
                 {
-                    var createdJournalEntry = JsonConvert.DeserializeObject<JournalEntry>(response);
-                    
+                    var createdJournalEntries = JsonConvert.DeserializeObject<List<JournalEntry>>(response);
+                    if(createdJournalEntries == null || !createdJournalEntries.Any())
+                    {
+                        throw new Exception("UniMicro did not return any created journal entries");
+                    }
+                    var createdJournalEntry = createdJournalEntries.FirstOrDefault();
                     if (createdJournalEntry != null && createdJournalEntry.ID > 0)
                     {
                         // Update hours with UniMicro reference in HourIntegrationReference table

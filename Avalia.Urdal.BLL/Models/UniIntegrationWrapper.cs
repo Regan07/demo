@@ -13,48 +13,48 @@ namespace Avalia.Urdal.BLL.Models
     {
         public string Description { get; set; }
         public List<JournalEntryLineDraft> DraftLines { get; set; }
-        public string ExternalReference { get; set; }
-        public string ExternalSource { get; set; }
-        public int FinancialYearID { get; set; }
+        // public string ExternalReference { get; set; }
+         public string ExternalSource { get; set; }
+        // public int FinancialYearID { get; set; }
         public int ID { get; set; }
-        public bool IsExternal { get; set; }
-        public Accrual JournalEntryAccrual { get; set; }
-        public int JournalEntryAccrualID { get; set; }
-        public string JournalEntryDraftGroup { get; set; }
-        public string JournalEntryNumber { get; set; }
-        public int JournalEntryNumberNumeric { get; set; }
-        public List<JournalEntryLine> Lines { get; set; }
-        public int NumberSeriesID { get; set; }
-        public int NumberSeriesTaskID { get; set; }
-        public int StatusCode { get; set; }
+        //public bool IsExternal { get; set; }
+        // public Accrual JournalEntryAccrual { get; set; }
+        // public int JournalEntryAccrualID { get; set; }
+        // public string JournalEntryDraftGroup { get; set; }
+        // public string JournalEntryNumber { get; set; }
+        // public int JournalEntryNumberNumeric { get; set; }
+        // public List<JournalEntryLine> Lines { get; set; }
+        // public int NumberSeriesID { get; set; }
+        // public int NumberSeriesTaskID { get; set; }
+        // public int StatusCode { get; set; }
     }
 
     public class JournalEntryLine
     {
-        public int AccountID { get; set; }
-        public Accrual Accrual { get; set; }
-        public int AccrualID { get; set; }
-        public decimal Amount { get; set; }
-        public decimal AmountCurrency { get; set; }
-        public int BatchNumber { get; set; }
-        public CostAllocation CostAllocation { get; set; }
-        public int CostAllocationID { get; set; }
-        public int CurrencyCodeID { get; set; }
-        public decimal CurrencyExchangeRate { get; set; }
-        public int CustomerInvoiceID { get; set; }
-        public int CustomerOrderID { get; set; }
-        public string Description { get; set; }
-        public Dimensions Dimensions { get; set; }
-        public int DimensionsID { get; set; }
-        public DateOnly DueDate { get; set; }
-        public DateOnly FinancialDate { get; set; }
-        public int ID { get; set; }
-        public string InvoiceNumber { get; set; }
-        public bool IsExternal { get; set; }
-        public ItemSource ItemSource { get; set; }
-        public int ItemSourceID { get; set; }
-        public JournalEntry JournalEntry { get; set; }
-        public int JournalEntryID { get; set; }
+        // public int AccountID { get; set; }
+        // public Accrual Accrual { get; set; }
+        // public int AccrualID { get; set; }
+        // public decimal Amount { get; set; }
+        // public decimal AmountCurrency { get; set; }
+        // public int BatchNumber { get; set; }
+        // public CostAllocation CostAllocation { get; set; }
+        // public int CostAllocationID { get; set; }
+        // public int CurrencyCodeID { get; set; }
+        // public decimal CurrencyExchangeRate { get; set; }
+        // public int CustomerInvoiceID { get; set; }
+        // public int CustomerOrderID { get; set; }
+        // public string Description { get; set; }
+        // public Dimensions Dimensions { get; set; }
+        // public int DimensionsID { get; set; }
+        // public DateOnly DueDate { get; set; }
+        // public DateOnly FinancialDate { get; set; }
+        // public int ID { get; set; }
+        // public string InvoiceNumber { get; set; }
+        // public bool IsExternal { get; set; }
+        // public ItemSource ItemSource { get; set; }
+        // public int ItemSourceID { get; set; }
+        // public JournalEntry JournalEntry { get; set; }
+        // public int JournalEntryID { get; set; }
         public JournalEntryLineDraft JournalEntryLineDraft { get; set; }
         public int JournalEntryLineDraftID { get; set; }
         public string JournalEntryNumber { get; set; }
@@ -101,18 +101,7 @@ namespace Avalia.Urdal.BLL.Models
         public decimal CurrencyExchangeRate { get; set; }
         public string Description { get; set; }
         public UniMicroDimensionsForInvoice Dimensions { get; set; }
-        public int DimensionsID { get; set; }
-        public string DueDate { get; set; }
         public string FinancialDate { get; set; }
-        public int ID { get; set; }
-        public string RegisteredDate { get; set; }
-        public int SubAccountID { get; set; }
-        public decimal TaxBasisAmount { get; set; }
-        public decimal TaxBasisAmountCurrency { get; set; }
-        public string VatDate { get; set; }
-        public decimal VatDeductionPercent { get; set; }
-        public decimal VatPercent { get; set; }
-        public int VatTypeID { get; set; }
     }
 
     public class Accrual
@@ -219,6 +208,7 @@ namespace Avalia.Urdal.BLL.Models
         public string OrgNumber { get; set; }
         public bool? IsPrivate { get; set; }
         public UniMicroCustomerInfoModel Info { get; set; }
+        public int? PaymentTermsID {get;set;}
         public string ReminderEmailAddress { get; set; }
         public string WebUrl { get; set; }
     }
@@ -412,45 +402,45 @@ namespace Avalia.Urdal.BLL.Models
     }
 
 
-    public class UniMicroCustomerOrder
-    {
-        public string ShippingCountryCode { get; set; }
-        public int CreditDays { get; set; }
-        public string DeliveryMethod { get; set; }
-        public string ShippingCountry { get; set; }
-        public string SupplierOrgNumber { get; set; }
-        public int StatusCode { get; set; }
-        public DateTime? UpdatedAt { get; set; }
-        public string InvoiceAddressLine1 { get; set; }
+    // public class UniMicroCustomerOrder
+    // {
+    //     public string ShippingCountryCode { get; set; }
+    //     public int CreditDays { get; set; }
+    //     public string DeliveryMethod { get; set; }
+    //     public string ShippingCountry { get; set; }
+    //     public string SupplierOrgNumber { get; set; }
+    //     public int StatusCode { get; set; }
+    //     public DateTime? UpdatedAt { get; set; }
+    //     public string InvoiceAddressLine1 { get; set; }
 
-        [JsonConverter(typeof(NumericConverter<double>))]
-        public double? ContributionPercent { get; set; }
+    //     [JsonConverter(typeof(NumericConverter<double>))]
+    //     public double? ContributionPercent { get; set; }
 
-        [JsonConverter(typeof(NumericConverter<double>))]
-        public double PayableRoundingCurrencyAmount { get; set; }
-        public string FreeTxt { get; set; }
-        public bool UpdateCurrencyOnToInvoice { get; set; }
+    //     [JsonConverter(typeof(NumericConverter<double>))]
+    //     public double PayableRoundingCurrencyAmount { get; set; }
+    //     public string FreeTxt { get; set; }
+    //     public bool UpdateCurrencyOnToInvoice { get; set; }
 
-        [JsonConverter(typeof(NumericConverter<double>))]
-        public double TaxInclusiveAmount { get; set; }
+    //     [JsonConverter(typeof(NumericConverter<double>))]
+    //     public double TaxInclusiveAmount { get; set; }
 
-        [JsonConverter(typeof(NumericConverter<double>))]
-        public double CurrencyExchangeRate { get; set; }
-        public int PaymentTermsID { get; set; }
-        public string PaymentTerm { get; set; }
-        public string OrderDate { get; set; }
-        public bool ReadyToInvoice { get; set; }
-        public int CustomerID { get; set; }
-        public int OrderNumber { get; set; }
-        public int ID { get; set; }
-        public string EmailAddress { get; set; }
-        public string YourReference { get; set; }
-        public string OurReference { get; set; }
-        public string Comment { get; set; }
-        public string CreatedBy { get; set; }
-        public UniMicroDimensionsForInvoice DefaultDimensions { get; set; }
-        public List<UniMicroCustomerOrderItem> Items { get; set; }
-    }
+    //     [JsonConverter(typeof(NumericConverter<double>))]
+    //     public double CurrencyExchangeRate { get; set; }
+    //     public int PaymentTermsID { get; set; }
+    //     public string PaymentTerm { get; set; }
+    //     public string OrderDate { get; set; }
+    //     public bool ReadyToInvoice { get; set; }
+    //     public int CustomerID { get; set; }
+    //     public int OrderNumber { get; set; }
+    //     public int ID { get; set; }
+    //     public string EmailAddress { get; set; }
+    //     public string YourReference { get; set; }
+    //     public string OurReference { get; set; }
+    //     public string Comment { get; set; }
+    //     public string CreatedBy { get; set; }
+    //     public UniMicroDimensionsForInvoice DefaultDimensions { get; set; }
+    //     public List<UniMicroCustomerOrderItem> Items { get; set; }
+    // }
 
     public class UniMicroCustomerOrderItem
     {
@@ -605,6 +595,14 @@ namespace Avalia.Urdal.BLL.Models
         public int ID { get; set; }
         public string Code { get; set; }
         public string Name { get; set; }
+    }
+
+    public class UniMicroPaymentTerm
+    {
+        public int CreditDays { get; set; }
+        public int ID { get; set; }
+        public string Name { get; set; }
+        public int TermsType { get; set; }
     }
 
     public class UniMicroEventResponse

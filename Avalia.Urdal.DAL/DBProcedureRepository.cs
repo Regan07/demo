@@ -1247,8 +1247,25 @@ namespace Avalia.Urdal.DAL
                 await _con.OpenAsync();
 
                 string _query = string.Empty;
-                _query = @"BEGIN IF NOT EXISTS (SELECT * FROM Customer WHERE UniMicro_Id = @uniMicroId) 
+                _query = @"BEGIN IF NOT EXISTS (SELECT * FROM Customer WHERE UniMicro_Id = @uniMicroId And (IsCustomer = 1 OR IsPrivateCustomer = 1)) 
                                     BEGIN INSERT INTO Customer (UniMicro_Id, CreatedAt) OUTPUT Inserted.Id VALUES (@uniMicroId, GETDATE()) END ELSE SELECT Customer.Id FROM Customer WHERE UniMicro_Id = @uniMicroId END";
+                DynamicParameters parameters = new DynamicParameters();
+
+                parameters.Add("@uniMicroId", uniMicroId);
+                var result = await _con.QueryAsync<int>(_query, parameters, commandType: CommandType.Text);
+                return result.FirstOrDefault();
+            }
+        }
+
+        public async Task<int> UpsertSupplierForUniMicro(int uniMicroId)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                await _con.OpenAsync();
+
+                string _query = string.Empty;
+                _query = @"BEGIN IF NOT EXISTS (SELECT * FROM Customer WHERE UniMicro_Id = @uniMicroId AND IsSupplier = 1) 
+                                    BEGIN INSERT INTO Customer (UniMicro_Id, IsSupplier, CreatedAt) OUTPUT Inserted.Id VALUES (@uniMicroId, 1, GETDATE()) END ELSE SELECT Customer.Id FROM Customer WHERE UniMicro_Id = @uniMicroId AND IsSupplier = 1 END";
                 DynamicParameters parameters = new DynamicParameters();
 
                 parameters.Add("@uniMicroId", uniMicroId);
