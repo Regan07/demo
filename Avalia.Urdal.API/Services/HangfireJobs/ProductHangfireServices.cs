@@ -256,6 +256,10 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             IDBRepository<ProductEarningGroup> _productEarningGroupRepository = new DBRepository<ProductEarningGroup>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             IDBRepository<MaterialSetting> _materialSettingRepository = new DBRepository<MaterialSetting>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
+            IDBRepository<EquipmentType> _equipmentTypeRepository = new DBRepository<EquipmentType>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            IDBRepository<EquipmentFabricate> _equipmentFabricateRepository = new DBRepository<EquipmentFabricate>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            IDBRepository<EquipmentModel> _equipmentModelRepository = new DBRepository<EquipmentModel>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+
             IDBRepository<EnabledIntegration> _enabledIntegrationsRepository = new DBRepository<EnabledIntegration>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             IDBRepository<SystemConfiguration_V2> _systemConfigV2 = new DBRepository<SystemConfiguration_V2>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             IDBRepository<Product> _productRepostiory = new DBRepository<Product>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
@@ -276,6 +280,9 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             var allMaterialSettings = await _materialSettingRepository.GetAll();
             var systemConfig = await _systemConfigV2.GetSingle(x => x.KeyName == Constants.ENABLEHOSE_GENERATION);
             var allProducts = new List<DTO_ProductSimplifiedModel>();
+            var allEquipmentTypes = await _equipmentTypeRepository.GetAll();
+            var allEquipmentFabricates = await _equipmentFabricateRepository.GetAll();
+            var allEquipmentModels = await _equipmentModelRepository.GetAll();
 
             bool hoseEnabled = bool.TryParse(systemConfig?.Value, out var parsed) && parsed;
             if (hoseEnabled)
@@ -635,6 +642,18 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 }
 
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "Non stock item";
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "Equipment Type";
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "Equipment Fabricate";
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "Equipment Model";
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
 
@@ -1018,6 +1037,45 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = products[i].IsNonStockableItem?.ToString();
                     columnIndex++;
+
+                    // Equipment Type
+                    string equipmentType = string.Empty;
+                    if (products[i].EquipmentTypeId != 0)
+                    {
+                        var eqType = allEquipmentTypes.FirstOrDefault(x => x.Id == products[i].EquipmentTypeId);
+                        if (eqType != null)
+                        {
+                            equipmentType = eqType.Name;
+                        }
+                    }
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentType;
+                    columnIndex++;
+
+                    // Equipment Fabricate
+                    string equipmentFabricate = string.Empty;
+                    if (products[i].EquipmentFabricateId != 0)
+                    {
+                        var eqFab = allEquipmentFabricates.FirstOrDefault(x => x.Id == products[i].EquipmentFabricateId);
+                        if (eqFab != null)
+                        {
+                            equipmentFabricate = eqFab.Name;
+                        }
+                    }
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentFabricate;
+                    columnIndex++;
+
+                    // Equipment Model
+                    string equipmentModel = string.Empty;
+                    if (products[i].EquipmentModelId != 0)
+                    {
+                        var eqModel = allEquipmentModels.FirstOrDefault(x => x.Id == products[i].EquipmentModelId);
+                        if (eqModel != null)
+                        {
+                            equipmentModel = eqModel.Name;
+                        }
+                    }
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentModel;
+                    columnIndex++;
                 }
 
                 for (int i = 1; i <= columnIndex; i++)
@@ -1296,6 +1354,24 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     existingObj.CarbonSleeveProductId = product.CarbonSleeveProductId;
                     existingObj.StainlessSleeveProductId = product.StainlessSleeveProductId;
                     existingObj.IsNonStockableItem = product.IsNonStockableItem;
+
+                    // Equipment Type
+                    if (product.EquipmentTypeId != null && product.EquipmentTypeId != 0)
+                    {
+                        existingObj.EquipmentTypeId = product.EquipmentTypeId;
+                    }
+
+                    // Equipment Fabricate
+                    if (product.EquipmentFabricateId != null && product.EquipmentFabricateId != 0)
+                    {
+                        existingObj.EquipmentFabricateId = product.EquipmentFabricateId;
+                    }
+
+                    // Equipment Model
+                    if (product.EquipmentModelId != null && product.EquipmentModelId != 0)
+                    {
+                        existingObj.EquipmentModelId = product.EquipmentModelId;
+                    }
 
                     // Prices
                     if (canDoThePricesUpdateNow)
@@ -1644,6 +1720,10 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             IDBRepository<MaterialSetting> _materialSettingRepository = new DBRepository<MaterialSetting>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             IDBRepository<Product> _productRepostiory = new DBRepository<Product>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
+            IDBRepository<EquipmentType> _equipmentTypeRepository = new DBRepository<EquipmentType>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            IDBRepository<EquipmentFabricate> _equipmentFabricateRepository = new DBRepository<EquipmentFabricate>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            IDBRepository<EquipmentModel> _equipmentModelRepository = new DBRepository<EquipmentModel>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+
             var allCurrencyList = await _currencyManipulations.GetAll();
             var allCurrencyNames = await _currencyNamesRepository.GetAll();
             var allUnitMatrixes = await _unitMatrixRepository.GetAll();
@@ -1659,6 +1739,10 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             var allProductCategories = await _productCategoryRepository.GetAll();
             var allProductEarningGroups = await _productEarningGroupRepository.GetAll();
             var allMaterials = await _materialSettingRepository.GetAll();
+
+            var allEquipmentTypes = await _equipmentTypeRepository.GetAll();
+            var allEquipmentFabricates = await _equipmentFabricateRepository.GetAll();
+            var allEquipmentModels = await _equipmentModelRepository.GetAll();
 
             var systemConfig = await _systemConfigV2.GetSingle(x => x.KeyName == Constants.ENABLEHOSE_GENERATION);
 
@@ -2088,6 +2172,31 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                         }
 
                         model.IsNonStockableItem = CommonHelper.ParseStringToBoolean(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                        columnIndex++;
+
+                        // Equipment Type
+                        var equipmentType = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        if (!string.IsNullOrEmpty(equipmentType))
+                        {
+                            model.EquipmentTypeId = allEquipmentTypes.FirstOrDefault(x => x.Name == equipmentType.Trim())?.Id;
+                        }
+                        columnIndex++;
+
+                        // Equipment Fabricate
+                        var equipmentFabricate = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        if (!string.IsNullOrEmpty(equipmentFabricate))
+                        {
+                            model.EquipmentFabricateId = allEquipmentFabricates.FirstOrDefault(x => x.Name == equipmentFabricate.Trim())?.Id;
+                        }
+                        columnIndex++;
+
+                        // Equipment Model
+                        var equipmentModel= cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        if (!string.IsNullOrEmpty(equipmentModel))
+                        {
+                            model.EquipmentModelId = allEquipmentModels.FirstOrDefault(x => x.Name == equipmentModel.Trim())?.Id;
+                        }
+                        columnIndex++;
 
                         // model.IsActive = true;
                         ProductWithSupplier productWithSupplier = new ProductWithSupplier();
