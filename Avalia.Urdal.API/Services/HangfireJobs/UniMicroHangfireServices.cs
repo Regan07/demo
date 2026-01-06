@@ -13,6 +13,12 @@ using System;
 using System.Threading.Tasks;
 using System.Linq;
 using Microsoft.Extensions.Configuration;
+using System.Collections.Generic;
+using System.IdentityModel.Tokens.Jwt;
+using System.Net.Http;
+using System.Net.Http.Headers;
+using System.Text;
+using System.Net;
 
 namespace Avalia.Urdal.API.Services.HangfireJobs
 {
@@ -24,6 +30,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
         private readonly IDBBackgroundActionsManager _backgroundActionsManager;
         private readonly IMapper _mapper;
         private readonly IAdminDBRepository<Tenant> _adminRepository;
+        private readonly IUniMicroAPIConfiguration _uniMicroAPIConfiguration;
 
         public UniMicroHangfireServices(
             ILoggerManager logger,
@@ -31,7 +38,8 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             IConnectionStringProvider connectionStringProvider,
             IDBBackgroundActionsManager backgroundActionsManager,
             IMapper mapper,
-            IAdminDBRepository<Tenant> adminRepository)
+            IAdminDBRepository<Tenant> adminRepository,
+            IUniMicroAPIConfiguration uniMicroAPIConfiguration)
         {
             _logger = logger;
             _configuration = configuration;
@@ -39,6 +47,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             _backgroundActionsManager = backgroundActionsManager;
             _mapper = mapper;
             _adminRepository = adminRepository;
+            _uniMicroAPIConfiguration = uniMicroAPIConfiguration;
         }
 
         [AutomaticRetry(Attempts = 0)]
@@ -61,6 +70,8 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                             IDBRepository<Contact> _contactRepository = new DBRepository<Contact>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                             IDBRepository<CustomerAddress> _customerAddressRepository = new DBRepository<CustomerAddress>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                             IDBProcedureRepository _procedureRepository = new DBProcedureRepository(_configuration, _connectionStringProvider, tenant);
+                            IDBRepository<UniMicroConfiguration> _uniMicroConfigRepository = new DBRepository<UniMicroConfiguration>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                            IUnimicroTokenServices _unimicroTokenServices = new UnimicroTokenServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _uniMicroAPIConfiguration, _logger);
 
                             // Upsert customer placeholder - creates or returns existing customer by UniMicro_Id
                             var customerObjId = await _procedureRepository.UpsertCustomerForUniMicro(uniMicroCustomer.ID);
@@ -68,6 +79,18 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
                             // Map UniMicro customer to Digitool customer
                             existingCustomer.UniMicro_Id = uniMicroCustomer.ID;
+
+                            if(uniMicroCustomer.PaymentTermsID != null && uniMicroCustomer.PaymentTermsID != 0)
+                            {
+                                var paymentTerm = await GetPaymentTerm(
+                                                                _uniMicroConfigRepository, 
+                                                                _unimicroTokenServices,
+                                                                (int)uniMicroCustomer.PaymentTermsID);
+                                if(paymentTerm != null)
+                                {
+                                    existingCustomer.PaymentTerm = paymentTerm.CreditDays;
+                                }
+                            }
 
                             existingCustomer.Custom_Number = uniMicroCustomer.CustomerNumber;
 
@@ -212,6 +235,105 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             }
         }
 
+        
+        public virtual async Task<UniMicroPaymentTerm> GetPaymentTerm(
+            IDBRepository<UniMicroConfiguration> _uniMicroConfigRepository,
+            IUnimicroTokenServices _unimicroTokenServices,
+            int Id)
+        {
+            var response = await MakeAPIRequest(_uniMicroConfigRepository, _unimicroTokenServices, "GET", $"api/biz/terms/{Id}", null);
+            if (!string.IsNullOrEmpty(response))
+            {
+                var paymentTerm = JsonConvert.DeserializeObject<UniMicroPaymentTerm>(response);
+                if (paymentTerm != null)
+                {
+                    return paymentTerm;
+                }
+            }
+            return null;
+        }
+
+        protected virtual async Task<string> MakeAPIRequest(
+            IDBRepository<UniMicroConfiguration> _uniMicroConfigRepository,
+            IUnimicroTokenServices _unimicroTokenServices,
+            string method, string url, object formData)
+        {
+            try
+            {
+
+                var _uniMicroConfiguration = await _uniMicroConfigRepository.GetSingle(x => x.Id != 0);
+
+                if (_uniMicroConfiguration == null)
+                {
+                    throw new Exception("UniMicro configuration is missing");
+                }
+
+                var uniMicroConfigurationObj = await _unimicroTokenServices.RenewRefreshToken(_uniMicroConfiguration);
+
+                uniMicroConfigurationObj = await _uniMicroConfigRepository.Update(uniMicroConfigurationObj);
+
+                if (string.IsNullOrEmpty(uniMicroConfigurationObj.RefreshToken))
+                {
+                    throw new Exception("UniMicro: Authentication failed (Refresh token is missing).");
+                }
+
+                if (string.IsNullOrEmpty(_uniMicroConfiguration.AccessToken)) throw new Exception("Accesstoken missing in uni configuration");
+                string accessToken = _uniMicroConfiguration.AccessToken;
+                var jwtSecurityToken = new JwtSecurityToken(accessToken);
+                jwtSecurityToken.Payload.TryGetValue("AppFramework", out var baseUrl);
+                jwtSecurityToken.Payload.TryGetValue("companyKey", out var companyKey);
+
+                // if (companyKey == null)
+                // {
+                //     companyKey = "751c432e-b50e-4f6b-b0b9-85f2e9da3356";//Only for local
+                // }
+
+                HttpClient httpClient = new HttpClient();
+                httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", $"{accessToken}");
+                if(companyKey != null)
+                {
+                    httpClient.DefaultRequestHeaders.Add("companykey", $"{companyKey}");
+                }
+
+                HttpResponseMessage response = new HttpResponseMessage();
+                var uri = new Uri(baseUrl + url);
+
+                var jsonData = JsonConvert.SerializeObject(formData);
+                StringContent content = new StringContent(jsonData, Encoding.UTF8, "application/json");
+
+                _logger.LogInfo($"UNI {method} - ur: {url}, body: {jsonData}");
+
+                switch (method)
+                {
+                    case "GET":
+                        response = await httpClient.GetAsync(uri);
+                        break;
+                    case "POST":
+                        response = await httpClient.PostAsync(uri, content);
+                        break;
+                    case "PUT":
+                        response = await httpClient.PutAsync(uri, content);
+                        break;
+                    case "DELETE":
+                        await httpClient.DeleteAsync(uri);
+                        break;
+                }
+                if(response.IsSuccessStatusCode)
+                {
+                    return await response.Content.ReadAsStringAsync();
+                }
+                else
+                {
+                    throw new Exception($"Failed with status code {response.StatusCode}");
+                }
+            }
+            catch (WebException ex)
+            {
+
+                throw new Exception("UniMicro error: " + ex.ToString() + "  Error Message: " + ex.Message);
+            }
+        }
+
         [AutomaticRetry(Attempts = 0)]
         public async Task SyncProductFromUniMicroWithHangfire(
             string domain,
@@ -296,6 +418,176 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             catch (Exception ex)
             {
                 _logger.LogError("SyncProductFromUniMicroWithHangfire() - " + ex.ToString());
+            }
+        }
+
+        [AutomaticRetry(Attempts = 0)]
+        public async Task SyncSupplierFromUniMicroWithHangfire(
+            string domain,
+            UniMicroEventResponse model)
+        {
+            try
+            {
+                var strVal = model.Entity?.ToString();
+                if (!string.IsNullOrEmpty(strVal))
+                {
+                    var tenant = await _adminRepository.GetSingle(x => x.Domain.ToLower() == domain.ToLower());
+                    if (tenant != null)
+                    {
+                        var uniMicroSupplier = JsonConvert.DeserializeObject<UniMicroSupplierModel>(strVal);
+                        if (uniMicroSupplier != null && uniMicroSupplier.ID > 0)
+                        {
+                            IDBRepository<Customer> _customerRepository = new DBRepository<Customer>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                            IDBRepository<Contact> _contactRepository = new DBRepository<Contact>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                            IDBRepository<CustomerAddress> _customerAddressRepository = new DBRepository<CustomerAddress>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                            IDBProcedureRepository _procedureRepository = new DBProcedureRepository(_configuration, _connectionStringProvider, tenant);
+
+                            // Upsert supplier placeholder - creates or returns existing supplier by UniMicro_Id
+                            var supplierObjId = await _procedureRepository.UpsertSupplierForUniMicro(uniMicroSupplier.ID);
+                            var existingSupplier = await _customerRepository.GetById(supplierObjId);
+
+                            // Map UniMicro supplier to Digitool customer (with IsSupplier flag)
+                            existingSupplier.UniMicro_Id = uniMicroSupplier.ID;
+                            existingSupplier.Custom_Number = uniMicroSupplier.SupplierNumber;
+                            existingSupplier.Name = uniMicroSupplier.Info?.Name;
+                            existingSupplier.OrganizationNumber = uniMicroSupplier.OrgNumber;
+                            existingSupplier.IsSupplier = true;
+                            existingSupplier.UpdatedAt = DateTime.Now;
+                            
+                            if (uniMicroSupplier.Info?.DefaultEmail != null)
+                            {
+                                var emailObj = JsonConvert.DeserializeObject<dynamic>(uniMicroSupplier.Info.DefaultEmail.ToString());
+                                if (emailObj?.EmailAddress != null)
+                                {
+                                    existingSupplier.Email = emailObj.EmailAddress.ToString();
+                                }
+                            }
+
+                            if (uniMicroSupplier.Info?.DefaultPhone != null)
+                            {
+                                var phoneObj = JsonConvert.DeserializeObject<dynamic>(uniMicroSupplier.Info.DefaultPhone.ToString());
+                                if (phoneObj?.PhoneNumber != null)
+                                {
+                                    existingSupplier.Phone = phoneObj.PhoneNumber.ToString();
+                                }
+                            }
+
+                            // Handle addresses
+                            if (uniMicroSupplier.Info?.InvoiceAddress != null)
+                            {
+                                var invoiceAddress = JsonConvert.DeserializeObject<UniMicroAddressModel>(uniMicroSupplier.Info.InvoiceAddress.ToString());
+                                if (invoiceAddress != null)
+                                {
+                                    existingSupplier.Address = invoiceAddress.AddressLine1;
+                                    existingSupplier.PostCode = invoiceAddress.PostalCode;
+                                    existingSupplier.City = invoiceAddress.City;
+                                }
+                            }
+
+                            // Save or update supplier
+                            if (existingSupplier.Id == 0)
+                            {
+                                await _customerRepository.Add(existingSupplier);
+                            }
+                            else
+                            {
+                                await _customerRepository.Update(existingSupplier);
+                            }
+
+                            // Sync contacts
+                            if (uniMicroSupplier.Info?.Contacts != null && uniMicroSupplier.Info.Contacts.Any())
+                            {
+                                foreach (var contactData in uniMicroSupplier.Info.Contacts)
+                                {
+                                    var contactObj = JsonConvert.DeserializeObject<dynamic>(contactData.ToString());
+                                    if (contactObj?.ID != null)
+                                    {
+                                        int contactId = (int)contactObj.ID;
+                                        var existingContact = await _contactRepository.GetSingle(x => x.UniMicro_Id == contactId);
+                                        
+                                        if (existingContact == null)
+                                        {
+                                            existingContact = new Contact
+                                            {
+                                                Customer_Id = existingSupplier.Id
+                                            };
+                                        }
+
+                                        existingContact.UniMicro_Id = contactId;
+                                        
+                                        // Parse name into FirstName and LastName
+                                        var name = contactObj.Name?.ToString();
+                                        if (!string.IsNullOrEmpty(name))
+                                        {
+                                            var nameParts = name.Split(' ', 2);
+                                            existingContact.FirstName = nameParts[0];
+                                            if (nameParts.Length > 1)
+                                            {
+                                                existingContact.LastName = nameParts[1];
+                                            }
+                                        }
+                                        
+                                        existingContact.Email = contactObj.Email?.ToString();
+                                        existingContact.MobilePhone = contactObj.PhoneNumber?.ToString();
+
+                                        if (existingContact.Id == 0)
+                                        {
+                                            await _contactRepository.Add(existingContact);
+                                        }
+                                        else
+                                        {
+                                            await _contactRepository.Update(existingContact);
+                                        }
+                                    }
+                                }
+                            }
+
+                            // Sync addresses
+                            if (uniMicroSupplier.Info?.Addresses != null && uniMicroSupplier.Info.Addresses.Any())
+                            {
+                                foreach (var addressData in uniMicroSupplier.Info.Addresses)
+                                {
+                                    var addressObj = JsonConvert.DeserializeObject<UniMicroAddressModel>(addressData.ToString());
+                                    if (addressObj != null && addressObj.ID > 0)
+                                    {
+                                        int uniMicroAddressId = addressObj.ID;
+                                        var existingAddress = await _customerAddressRepository.GetSingle(x => x.UniMicro_Id == uniMicroAddressId);
+                                        
+                                        if (existingAddress == null)
+                                        {
+                                            existingAddress = new CustomerAddress
+                                            {
+                                                Customer_Id = existingSupplier.Id
+                                            };
+                                        }
+
+                                        existingAddress.UniMicro_Id = addressObj.ID;
+                                        existingAddress.Address1 = addressObj.AddressLine1;
+                                        existingAddress.Address2 = addressObj.AddressLine2;
+                                        existingAddress.PostCode = addressObj.PostalCode;
+                                        existingAddress.City = addressObj.City;
+                                        existingAddress.Country = addressObj.Country;
+
+                                        if (existingAddress.Id == 0)
+                                        {
+                                            await _customerAddressRepository.Add(existingAddress);
+                                        }
+                                        else
+                                        {
+                                            await _customerAddressRepository.Update(existingAddress);
+                                        }
+                                    }
+                                }
+                            }
+
+                            _logger.LogInfo($"Successfully synced supplier from UniMicro: {uniMicroSupplier.ID} - {existingSupplier.Name}");
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError("SyncSupplierFromUniMicroWithHangfire() - " + ex.ToString());
             }
         }
     }
