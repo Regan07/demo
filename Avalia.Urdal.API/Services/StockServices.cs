@@ -3629,7 +3629,7 @@ namespace Avalia.Urdal.API.Services
 
             var productsList = await _productManipulations.GetMultiple(x => involvedProducts.Contains(x.Id));
 
-            var productWarehouseLocations = await _productWarehouseLocationsManipulations.GetMultiple(x => x.WarehouseId == warehouseid && involvedProducts.Contains(x.Id));
+            var productWarehouseLocations = await _productWarehouseLocationsManipulations.GetMultiple(x => x.WarehouseId == warehouseid);
 
             var allWorkflows = await _productWorkFlowRepository.GetAll();
 
