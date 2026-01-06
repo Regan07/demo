@@ -46,6 +46,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<UnitMatrix> _unitMatrixManipulations;
         private readonly IDBRepository<ProductUnit> _unitsRepository;
         private readonly IDBRepository<Product> _productRepository;
+        private readonly IDBRepository<ProductWarehouseLocation> _productWarehouseLocationRepository;
         private readonly IDBRepository<WarehouseLocation> _warehouseLocationRepository;
         private readonly IDBRepository<WarehouseLocationGroup> _warehouseLocationGroupRepository;
         private readonly IDBRepository<Invoice> _invoiceRepository;
@@ -92,6 +93,7 @@ namespace Avalia.Urdal.API.Services
              IDBRepository<CurrencyList> currencyListManipulations,
              IDBRepository<Currency> currenciesRepository,
              IDBRepository<WarehousePurchaseOrder> purchaseOrdersRepository,
+             IDBRepository<ProductWarehouseLocation> productWarehouseLocationRepository,
              IDBRepository<ProductSupplier> productSuppliersRepository,
              IDBRepository<CustomerAddress> customerAddressRepository,
              IDBRepository<Product> productsRepository,
@@ -139,6 +141,7 @@ namespace Avalia.Urdal.API.Services
             _currencyListManipulations = currencyListManipulations;
             _currenciesRepository = currenciesRepository;
             _productSuppliersRepository = productSuppliersRepository;
+            _productWarehouseLocationRepository = productWarehouseLocationRepository;
             _purchaseOrdersRepository = purchaseOrdersRepository;
             _customerAddressRepository = customerAddressRepository;
             _productsRepository = productsRepository;
@@ -2502,12 +2505,16 @@ namespace Avalia.Urdal.API.Services
                 return;
             }
 
+            int warehouseId = warehouseOrder.WarehouseId;
+
             // Get ProductSupplier data for accurate pricing
             var productIds = autoAddProducts.Select(p => p.Id).ToList();
             var productSuppliers = await _productSuppliersRepository.GetMultiple(ps => 
                 productIds.Contains(ps.ProductId.Value) && 
                 ps.SupplierId == warehouseOrder.SupplierId &&
                 ps.Active == true);
+
+            var productWarehouseLocations = await _productWarehouseLocationRepository.GetMultiple(x => warehouseId == x.WarehouseId && productIds.Contains(x.ProductId));
 
             // Get all currencies and supplier currency ID
             var listOfCurrencies = await _currenciesRepository.GetAll();
@@ -2555,13 +2562,37 @@ namespace Avalia.Urdal.API.Services
                     };
 
                     // Set unit information if available from supplier unit matrix
+                    decimal orderQty = 1;
+                    decimal minQty = 0;
                     if (unitMatrixObj != null)
                     {
-                        warehouseOrderItem.Qty = unitMatrixObj.OrderQty ?? unitMatrixObj.Qty ?? 1;
+                        if (unitMatrixObj.OrderQty != null && unitMatrixObj.OrderQty > 0)
+                        {
+                            orderQty = unitMatrixObj.Qty ?? 1;
+                        }
+                        // warehouseOrderItem.Qty = unitMatrixObj.OrderQty ?? unitMatrixObj.Qty ?? 1;
                         warehouseOrderItem.UnitId = unitMatrixObj.Id;
                         warehouseOrderItem.UnitQty = unitMatrixObj.Qty;
-                        warehouseOrderItem.MinQty = unitMatrixObj.MinQty;
+                        // warehouseOrderItem.MinQty = unitMatrixObj.MinQty;
                     }
+
+                    warehouseOrderItem.Qty = orderQty;
+                    var productwarehouseLocation = productWarehouseLocations.FirstOrDefault(x => x.ProductId == product.Id);
+                    if (productwarehouseLocation != null)
+                    {
+                        if (productwarehouseLocation.OrderQty != null && productwarehouseLocation.OrderQty > 0)
+                        {
+                            orderQty = productwarehouseLocation.OrderQty ?? 1;
+                        }
+
+                        if (productwarehouseLocation.MinQty != null && productwarehouseLocation.MinQty > 0)
+                        {
+                            minQty = productwarehouseLocation.MinQty ?? 0;
+                        }
+                    }
+
+                    warehouseOrderItem.Qty = orderQty;
+                    warehouseOrderItem.MinQty = minQty;
 
                     // Apply currency conversion if product currency differs from order currency
                     if (productSupplier?.CurrencyId != null && productSupplier.CurrencyId != 0 && 
