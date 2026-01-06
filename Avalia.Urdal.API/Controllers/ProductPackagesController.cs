@@ -248,6 +248,10 @@ namespace Avalia.Urdal.API.Controllers
                         }
                     }
 
+                    var productWarehouseLocation = productDefaultWarehouses.FirstOrDefault(x => x.ProductId == getProduct.Id);
+                    productObj.MinQty = productWarehouseLocation?.MinQty ?? 0;
+                    productObj.OrderQty = productWarehouseLocation?.OrderQty ?? 0;
+
                     var getSupplier = productSuppliersObj.FirstOrDefault(x => x.ProductId == getProduct.Id && x.SupplierId == supplierId);
                     if (getSupplier != null)
                     {
@@ -257,8 +261,8 @@ namespace Avalia.Urdal.API.Controllers
                         if (unitObj != null)
                         {
                             decimal qty = unitObj.Qty ?? 1;
-                            productObj.MinQty = unitObj.MinQty;
-                            productObj.OrderQty = unitObj.OrderQty;
+                            // productObj.MinQty = unitObj.MinQty;
+                            // productObj.OrderQty = unitObj.OrderQty;
                             productObj.UnitId = unitObj.UnitId;
                             productObj.UnitQty = unitObj.Qty;
                             productObj.UnitMatrixId = unitObj.Id;
