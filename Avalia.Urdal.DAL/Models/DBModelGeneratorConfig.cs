@@ -3167,6 +3167,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string CustomerEmail { get; set; }
         public virtual string CustomerPhone { get; set; }
         public virtual string CustomerPhone_Dialcode { get; set; }
+        public virtual string VatChoice { get; set; }
     }
 
     /// <summary>
@@ -6678,6 +6679,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? PriceFromByCustomerId { get; set; }
         public virtual string CustomComment { get; set; }
         public virtual string RentalInvoiceType { get; set; }
+        public virtual string VatChoice { get; set; }
         public virtual bool? IsGroupHours { get; set; }
     }
 

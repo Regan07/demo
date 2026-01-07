@@ -295,6 +295,7 @@ BEGIN
             OrderPaginationView.DeliveryTerm,
             OrderPaginationView.VismaBusiness_Id,
 			OrderPaginationView.InvoiceCurrencyId,
+			OrderPaginationView.VatChoice,
 			OrderPaginationView.Type,
 			OrderPaginationView.Standard,
 			OrderPaginationView.DepartmentName,
