@@ -476,7 +476,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 share.RecordIds = share.RecordIds.Distinct().ToList();
 
-                recepients = await readRecepients(share.ModuleId, share.RecordIds, (bool)share.SelectMobile, (bool)share.SelectWorkphone);
+                recepients = await readRecepients(share.ModuleId, share.RecordIds, share.SelectMobile, share.SelectWorkphone);
             }
             return recepients;
         }
@@ -522,9 +522,13 @@ namespace Avalia.Urdal.API.Controllers
             return result;
         }
 
-        private async Task<List<ModuleReceordAndRecepients>> readRecepients(int moduleId, List<int> recordIds, bool selectMobile = true, bool selectWorkphone = false)
+        private async Task<List<ModuleReceordAndRecepients>> readRecepients(int moduleId, List<int> recordIds, bool? selectMobile = true, bool? selectWorkphone = false)
         {
             var recepients = new List<ModuleReceordAndRecepients>();
+
+            selectMobile = selectMobile ?? true;
+            selectWorkphone = selectWorkphone ?? false;
+
             if (moduleId == (int)ModuleIdConstants.CUSTOMER)
             {
                 var records = await _customerRepository.GetMultiple(x => recordIds.Contains(x.Id));
