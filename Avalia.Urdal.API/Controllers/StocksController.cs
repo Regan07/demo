@@ -1059,10 +1059,10 @@ namespace Avalia.Urdal.API.Controllers
 
                 // Get min/order qty from ProductWarehouseLocation only
                 var defaultWarehouseLocation = productDefaultWarehouses.FirstOrDefault(x => x.ProductId == productId);
-                productObj.MinQty = defaultWarehouseLocation?.MinQty ?? 0;
+                decimal minqty = defaultWarehouseLocation?.MinQty ?? 0;
+                productObj.MinQty = minqty;
                 productObj.OrderQty = defaultWarehouseLocation?.OrderQty ?? 0;
                 
-                decimal minqty = defaultWarehouseLocation.MinQty ?? 0;
                 minStock = (qty * minqty);
 
                 var onCustomerOrderQty = _stockServices.GetOnCustomerStockValuePerProduct(getAllSupplierProducts[i].Id, orderMaterials.Where(x => x.Product_Id == getAllSupplierProducts[i].Id));
