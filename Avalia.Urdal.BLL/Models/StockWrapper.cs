@@ -207,6 +207,7 @@ namespace Avalia.Urdal.BLL.Models
         public string MainSupplierName { get; set; }
         public int MainSupplierId { get; set; }
         public string WarehouseName { get; set; }
+        public int? WarehouseId { get; set; }
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal Available { get; set; }

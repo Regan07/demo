@@ -725,6 +725,15 @@ namespace Avalia.Urdal.API.Services
                 productSuppliersLookup = getProductSuppliers.GroupBy(x => x.ProductId).ToDictionary(g => g.Key, g => g.FirstOrDefault());
             }
 
+            // Create lookup for warehouse-specific min/order qty settings
+            var productWarehouseLocationsLookup = new Dictionary<int, ProductWarehouseLocation>();
+            if (productDefaultWarehouses != null && productDefaultWarehouses.Any())
+            {
+                productWarehouseLocationsLookup = productDefaultWarehouses
+                    .GroupBy(x => x.ProductId)
+                    .ToDictionary(g => g.Key, g => g.FirstOrDefault());
+            }
+
             // Process each product
             foreach (var product in getAllSupplierProducts)
             {
@@ -760,12 +769,23 @@ namespace Avalia.Urdal.API.Services
                     }
                 }
 
-                // Process supplier unit
+                // Process supplier unit and get warehouse-specific min/order qty
                 var unitObj = packageProduct.UnitMatrices.FirstOrDefault(x => x.IsSupplier == true);
+                decimal warehouseMinQty = 0;
+                decimal warehouseOrderQty = 0;
+                
+                // Get min/order qty from ProductWarehouseLocation
+                if (productWarehouseLocationsLookup.TryGetValue(product.Id, out var warehouseLocation))
+                {
+                    warehouseMinQty = warehouseLocation.MinQty ?? 0;
+                    warehouseOrderQty = warehouseLocation.OrderQty ?? 0;
+                }
+                
                 if (unitObj != null)
                 {
                     decimal qty = unitObj.Qty ?? 0;
-                    decimal minqty = unitObj.MinQty ?? 0;
+                    // Use warehouse-specific minQty only
+                    decimal minqty = warehouseMinQty; // unitObj.MinQty ?? 0;
                     minStock = qty * minqty;
                 }
 
@@ -790,8 +810,9 @@ namespace Avalia.Urdal.API.Services
                     var workflow = allWorkflowsLookup.TryGetValue(product.Workflow_Id ?? 0, out var isGenerateWIN) ? isGenerateWIN.Is_Generate_WIN : false;
 
                     var productObj = _mapper.Map<ProductWithWorkflowWIN>(product);
-                    productObj.MinQty = unitObj?.MinQty;
-                    productObj.OrderQty = unitObj?.OrderQty;
+                    // Use warehouse-specific min/order qty only
+                    productObj.MinQty = warehouseMinQty;
+                    productObj.OrderQty = warehouseOrderQty;
                     productObj.UnitId = unitObj?.UnitId;
                     productObj.UnitQty = unitObj?.Qty;
                     productObj.UnitMatrixId = unitObj?.Id;
@@ -1029,6 +1050,13 @@ namespace Avalia.Urdal.API.Services
             List<int> warehouseIds = reportRequestModel.WarehouseIds;
 
             var unitMatrices = await _unitMatrixManipulations.GetAll();
+            var allProductWarehouseLocations = await _productWarehouseLocationsManipulations.GetAll();
+            if (warehouseIds != null && warehouseIds.Any())
+            {
+                allProductWarehouseLocations = allProductWarehouseLocations.Where(x => warehouseIds.Contains(x.WarehouseId)).ToList();
+            }
+
+            var allWarehouses = await _warehouseManipulations.GetAll();
             var getProducts = await _productManipulations.GetMultipleWithProjection<DTO_ProductSimplifiedModelWithNameAndGroupId>(x => x.StockItem == true);
             var allStockProductsAsync = await _stockManipulations.GetMultiple(x => x.OnStock > 0);
             var allStockProducts = allStockProductsAsync.GroupBy(x => x.ProductId).ToList();
@@ -1106,7 +1134,13 @@ namespace Avalia.Urdal.API.Services
             foreach (var item in getRecords)
             {
                 var productId = item.Key;
+                
                 var getProduct = getProducts.FirstOrDefault(x => x.Id == productId);
+                if (getProduct == null)
+                {
+                    continue; // if the product not found then skip followings
+                }
+
                 var saleUnit = unitMatrices.FirstOrDefault(x => x.ProductId == productId && x.IsSaleUnit == true);
                 var supplierUnits = unitMatrices.Where(x => x.ProductId == productId && x.IsSupplier == true).ToList();
 
@@ -1120,7 +1154,8 @@ namespace Avalia.Urdal.API.Services
                     }
                 }
 
-
+                var productGroup = getGroups.FirstOrDefault(x => x.Id == getProduct.Group_Id);
+                var productGroupName = productGroup?.Name ?? string.Empty;
 
                 if (getProduct != null && warehouseIds != null && warehouseIds.Count > 0)
                 {
@@ -1135,78 +1170,56 @@ namespace Avalia.Urdal.API.Services
                 {
                     var sameProductInvoicedLines = orderOverviewItems.Where(x => x.Product_Id == productId);
 
-
                     var currentReceivedItems = allReceivedOrderItems.Where(x => x.ProductId == productId).ToList();
-                    if (currentReceivedItems == null)
-                    {
-                        currentReceivedItems = new List<DTO_WarehouseReceivedOrderSimplifiedModel> { };
-                    }
-                    decimal productStock = 0;
-                    foreach (var currentReceivedItem in currentReceivedItems)
-                    {
-                        decimal receivedQties = currentReceivedItem.ReceivedQty;
-                        decimal adjustedQties = currentReceivedItem.AdjustedQty ?? 0;
-                        var stock = receivedQties + adjustedQties;
-                        if (stock > 0)
-                        {
-                            productStock = productStock + stock;
-                        }
-                    }
-
+                    decimal productStockOverAllWarehouse = calculateAvailableCount(currentReceivedItems);
+                    
                     foreach (var supplierUnit in supplierUnits)
                     {
-                        if (getProduct != null)
+                        ProductUsageResponse usage = new ProductUsageResponse();
+                        usage.ProductId = getProduct.Id;
+                        usage.ProductNumber = getProduct.Number;
+                        usage.ProductDescription = getProduct.Name;
+                        usage.ProductGroupName = productGroupName;
+                        usage.SalesUnit = saleUnitName;
+                        usage.StockItem = getProduct.StockItem ?? false;
+
+                        // find supplier obj
+                        var getSupplierRecord = getProductSupplier.FirstOrDefault(x => x.ProductId == getProduct.Id);
+                        if (getSupplierRecord != null)
                         {
-
-
-                            ProductUsageResponse usage = new ProductUsageResponse();
-                            usage.ProductId = getProduct.Id;
-                            usage.ProductNumber = getProduct.Number;
-                            usage.ProductDescription = getProduct.Name;
-
-                            var getGroup = getGroups.FirstOrDefault(x => x.Id == getProduct.Group_Id);
-                            usage.ProductGroupName = getGroup != null ? getGroup.Name : string.Empty;
-
-                            var getSupplierRecord = getProductSupplier.FirstOrDefault(x => x.ProductId == getProduct.Id);
-                            if (getSupplierRecord != null)
+                            var getSupplierObj = getCustomers.FirstOrDefault(x => x.Id == getSupplierRecord.SupplierId);
+                            if (getSupplierObj != null)
                             {
-                                var getSupplierObj = getCustomers.FirstOrDefault(x => x.Id == getSupplierRecord.SupplierId);
-                                if (getSupplierObj != null)
-                                {
-                                    usage.MainSupplierName = getSupplierObj.Name;
-                                    usage.MainSupplierId = getSupplierObj.Id;
-                                }
+                                usage.MainSupplierName = getSupplierObj.Name;
+                                usage.MainSupplierId = getSupplierObj.Id;
                             }
-                            //
-                            usage.ProductGroupName = getGroup != null ? getGroup.Name : string.Empty;
-                            usage.Available = productStock;
-                            usage.StockItem = getProduct.StockItem ?? false;
-                            
-                            //
-                            usage.SalesUnit = saleUnitName;
-                            //
-                            var supplierUnitObj = unitsList.FirstOrDefault(x => x.Id == supplierUnit.UnitId);
-                            usage.OrderUnit = supplierUnitObj != null ? supplierUnitObj.Name : string.Empty;
-                            
-                            //
-                            usage.MinimumQty = supplierUnit.MinQty ?? 0;
-                            usage.OrderQty = supplierUnit.OrderQty ?? 0;
-                            usage.PackageQty = supplierUnit.Qty ?? 0;
+                        }
 
-                            var usageQty = item.Sum(x => x.Qty);
-                            usage.MonthsUsage = usageQty;
-                            var costPrice = item.Sum(x => x.CostPriceNOK);
-                            var soldQty = usageQty * -1;
-                            if (soldQty > 0)
+                        // find supplier unit obj
+                        var supplierUnitObj = unitsList.FirstOrDefault(x => x.Id == supplierUnit.UnitId);
+                        usage.PackageQty = supplierUnit.Qty ?? 0;
+                        usage.OrderUnit = supplierUnitObj?.Name ?? string.Empty;
+
+                        bool includeUsageInReport = false;
+                        var sameUnitInvoicedLines = sameProductInvoicedLines.Where(x => x.Unit_Id == supplierUnit.UnitId);
+                        if (reportRequestModel.InvoicedFilter != null && reportRequestModel.InvoicedFilter > 0)
+                        {
+                            if (sameProductInvoicedLines.Any() && sameUnitInvoicedLines.Any())
                             {
-                                usage.CostPerUnit = (costPrice / soldQty) ?? 0;
+                                includeUsageInReport = true;
                             }
+                        }
+                        else
+                        {
+                            includeUsageInReport = true;
+                        }
 
+                        if (includeUsageInReport)
+                        {
                             // Add total cost and total sale price calculations - filter by same unit
-                            var sameUnitInvoicedLines = sameProductInvoicedLines.Where(x => x.Unit_Id == supplierUnit.UnitId);
                             decimal totalCost = 0;
                             decimal totalSalePrice = 0;
-                            
+
                             if (sameUnitInvoicedLines != null && sameUnitInvoicedLines.Any())
                             {
                                 totalCost = sameUnitInvoicedLines.Sum(x => (x.Qty ?? 0) * (x.Net_Price ?? 0));
@@ -1216,22 +1229,64 @@ namespace Avalia.Urdal.API.Services
                             usage.Total_Cost = totalCost;
                             usage.Total_Sale_Price = totalSalePrice;
 
-                            if (reportRequestModel.InvoicedFilter != null && reportRequestModel.InvoicedFilter > 0)
+                            // Find ProductWarehouseLocation by ProductId and UnitId
+                            var productWarehouseLocations = allProductWarehouseLocations.Where(x => x.ProductId == productId && x.UnitId == supplierUnit.UnitId);
+                            if (productWarehouseLocations != null && productWarehouseLocations.Any())
                             {
-                                bool productAndUnitExistsInOrderOverviewFilteredList = sameProductInvoicedLines.Any() && sameUnitInvoicedLines.Any();
-                                if (productAndUnitExistsInOrderOverviewFilteredList)
+                                foreach (var productWarehouseLocation in productWarehouseLocations)
                                 {
                                     var model = CommonHelper.Clone(usage);
+
+                                    var warehouseObj = allWarehouses.FirstOrDefault(x => x.Id == productWarehouseLocation.WarehouseId);
+                                    model.WarehouseName = warehouseObj?.Name ?? string.Empty;
+                                    
+                                    // 
+                                    model.MinimumQty = productWarehouseLocation.MinQty ?? 0;
+                                    model.OrderQty = productWarehouseLocation.OrderQty ?? 0;
+
+                                    // Calculate Available count based on stock
+                                    var currentWarehouseReceivedItems = currentReceivedItems.Where(x => x.WarehouseId == productWarehouseLocation.WarehouseId).ToList();
+                                    decimal productStockOnWarehouse = calculateAvailableCount(currentWarehouseReceivedItems);
+                                    model.Available = productStockOverAllWarehouse;
+
+                                    //
+                                    var warehouseUsageItems = item.Where(x => x.WarehouseId == productWarehouseLocation.WarehouseId);
+                                    var usageQty = warehouseUsageItems.Sum(x => x.Qty);
+                                    model.MonthsUsage = usageQty;
+                                    var costPrice = warehouseUsageItems.Sum(x => x.CostPriceNOK);
+                                    var soldQty = usageQty * -1;
+                                    if (soldQty > 0)
+                                    {
+                                        model.CostPerUnit = (costPrice / soldQty) ?? 0;
+                                    }
+
                                     usageList.Add(model);
                                 }
                             } 
                             else
                             {
                                 var model = CommonHelper.Clone(usage);
+
+                                //
+                                model.MinimumQty = 0;
+                                model.OrderQty = 0;
+                                
+                                //
+                                model.Available = productStockOverAllWarehouse;
+
+                                //
+                                var usageQty = item.Sum(x => x.Qty);
+                                model.MonthsUsage = usageQty;
+                                var costPrice = item.Sum(x => x.CostPriceNOK);
+                                var soldQty = usageQty * -1;
+                                if (soldQty > 0)
+                                {
+                                    model.CostPerUnit = (costPrice / soldQty) ?? 0;
+                                }
+
                                 usageList.Add(model);
+
                             }
-
-
                         }
                     }
                 }
@@ -1242,6 +1297,25 @@ namespace Avalia.Urdal.API.Services
                 return usageList.Where(x => supplierIds.Contains(x.MainSupplierId)).OrderBy(x => x.ProductNumber).ToList();
             }
             return usageList.OrderBy(x => x.ProductNumber).ToList();
+        }
+
+        private decimal calculateAvailableCount(List<DTO_WarehouseReceivedOrderSimplifiedModel> receivedItems)
+        {
+            decimal availableCount = 0;
+            if (receivedItems != null && receivedItems.Any())
+            {
+                foreach (var currentReceivedItem in receivedItems)
+                {
+                    decimal receivedQties = currentReceivedItem.ReceivedQty;
+                    decimal adjustedQties = currentReceivedItem.AdjustedQty ?? 0;
+                    var stock = receivedQties + adjustedQties;
+                    if (stock > 0)
+                    {
+                        availableCount = availableCount + stock;
+                    }
+                }
+            }
+            return availableCount;
         }
 
         private IGrouping<int, ProductStockHistory> GetIGrouping(int key, ProductStockHistory item)
@@ -1409,82 +1483,130 @@ namespace Avalia.Urdal.API.Services
                 // add a new worksheet to the empty workbook
                 ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("Monthusagerapport");
                 int row = 0;
+                int columnIndex = 0;
                 //Headers
                 row++;
-                worksheet.Cells[$"A{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.reports.prodNo", lang, allTranslations);// "Prod.nr";
-                worksheet.Cells[$"A{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"B{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.customer.description", lang, allTranslations);  // "Beskrivelse";
-                worksheet.Cells[$"B{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"C{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.customer.productGroup", lang, allTranslations); // "Produktgruppe";
-                worksheet.Cells[$"C{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"D{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.reports.vendor", lang, allTranslations); // "Vendor";
-                worksheet.Cells[$"D{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"E{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.product.isStockItem", lang, allTranslations); // "Lagervare";
-                worksheet.Cells[$"E{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"F{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.product.salesUnit", lang, allTranslations); // "Salgsenhet";
-                worksheet.Cells[$"F{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"G{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.product.orderUnit", lang, allTranslations); // "Order unit";
-                worksheet.Cells[$"G{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"H{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.product.packageQty", lang, allTranslations); // "Package qty";
-                worksheet.Cells[$"H{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"I{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.product.minQty", lang, allTranslations); // "Min.ant.";
-                worksheet.Cells[$"I{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"J{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.product.orderQty", lang, allTranslations); // "Best. ant.";
-                worksheet.Cells[$"J{row}"].Style.Font.Bold = true;
                 
-                worksheet.Cells[$"K{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.product.available", lang, allTranslations); // "Tilgjengelig";
-                worksheet.Cells[$"K{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.reports.prodNo", lang, allTranslations);// "Prod.nr";
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.customer.description", lang, allTranslations);  // "Beskrivelse";
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.customer.productGroup", lang, allTranslations); // "Produktgruppe";
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
                 
-                worksheet.Cells[$"L{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.reports.usage", lang, allTranslations); // "12m forbruk";
-                worksheet.Cells[$"L{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.reports.vendor", lang, allTranslations); // "Vendor";
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+                
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.product.isStockItem", lang, allTranslations); // "Lagervare";
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+                
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.product.salesUnit", lang, allTranslations); // "Salgsenhet";
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+                
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.product.orderUnit", lang, allTranslations); // "Order unit";
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+                
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.product.packageQty", lang, allTranslations); // "Package qty";
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
 
-                worksheet.Cells[$"M{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.reports.costPerUnit", lang, allTranslations); // "Cost per unit";
-                worksheet.Cells[$"M{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.layout.warehouse", lang, allTranslations); // "Package qty";
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
 
-                worksheet.Cells[$"N{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.reports.totalInvoiced", lang, allTranslations); // "Cost per unit";
-                worksheet.Cells[$"N{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.product.minQty", lang, allTranslations); // "Min.ant.";
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+                
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.product.orderQty", lang, allTranslations); // "Best. ant.";
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+                
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.product.available", lang, allTranslations); // "Tilgjengelig";
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+                
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.reports.usage", lang, allTranslations); // "12m forbruk";
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
 
-                worksheet.Cells[$"O{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.reports.totalProfit", lang, allTranslations); // "Cost per unit";
-                worksheet.Cells[$"O{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.reports.costPerUnit", lang, allTranslations); // "Cost per unit";
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.reports.totalInvoiced", lang, allTranslations); // "Cost per unit";
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.reports.totalProfit", lang, allTranslations); // "Cost per unit";
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
 
 
 
                 foreach (var item in usageData)
                 {
+                    columnIndex = 0;
                     row++;
-                    worksheet.Cells[$"A{row}"].Value = item.ProductNumber;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.ProductNumber;
+                    columnIndex++;
 
-                    worksheet.Cells[$"B{row}"].Value = item.ProductDescription;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.ProductDescription;
+                    columnIndex++;
 
-                    worksheet.Cells[$"C{row}"].Value = item.ProductGroupName;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.ProductGroupName;
+                    columnIndex++;
 
-                    worksheet.Cells[$"D{row}"].Value = item.MainSupplierName;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.MainSupplierName;
+                    columnIndex++;
 
-                    worksheet.Cells[$"E{row}"].Value = item.StockItem;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.StockItem;
+                    columnIndex++;
 
-                    worksheet.Cells[$"F{row}"].Value = item.SalesUnit;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.SalesUnit;
+                    columnIndex++;
 
-                    worksheet.Cells[$"G{row}"].Value = item.OrderUnit;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.OrderUnit;
+                    columnIndex++;
 
-                    worksheet.Cells[$"H{row}"].Value = item.PackageQty;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.PackageQty;
+                    columnIndex++;
 
-                    worksheet.Cells[$"I{row}"].Value = item.MinimumQty;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.WarehouseName ?? string.Empty;
+                    columnIndex++;
 
-                    worksheet.Cells[$"J{row}"].Value = item.OrderQty;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.MinimumQty;
+                    columnIndex++;
 
-                    worksheet.Cells[$"K{row}"].Value = item.Available;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.OrderQty;
+                    columnIndex++;
 
-                    worksheet.Cells[$"L{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(Math.Round(item.MonthsUsage, 2, MidpointRounding.AwayFromZero), true);
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Available;
+                    columnIndex++;
 
-                    worksheet.Cells[$"L{row}"].Style.HorizontalAlignment = ExcelHorizontalAlignment.Right;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(Math.Round(item.MonthsUsage, 2, MidpointRounding.AwayFromZero), true);
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.HorizontalAlignment = ExcelHorizontalAlignment.Right;
+                    columnIndex++;
 
-                    worksheet.Cells[$"M{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(Math.Round(item.CostPerUnit, 2, MidpointRounding.AwayFromZero), true);
-                    worksheet.Cells[$"M{row}"].Style.HorizontalAlignment = ExcelHorizontalAlignment.Right;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(Math.Round(item.CostPerUnit, 2, MidpointRounding.AwayFromZero), true);
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.HorizontalAlignment = ExcelHorizontalAlignment.Right;
+                    columnIndex++;
 
-                    worksheet.Cells[$"N{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(Math.Round(item.Total_Sale_Price ?? 0, 2, MidpointRounding.AwayFromZero), true);
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(Math.Round(item.Total_Sale_Price ?? 0, 2, MidpointRounding.AwayFromZero), true);
+                    columnIndex++;
 
                     var profit = (item.Total_Sale_Price ?? 0) - (item.Total_Cost ?? 0);
-                    worksheet.Cells[$"O{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(Math.Round(profit, 2, MidpointRounding.AwayFromZero), true);
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(Math.Round(profit, 2, MidpointRounding.AwayFromZero), true);
+                    columnIndex++;
 
                 }
                 package.Save(); //Save the workbook.
@@ -3478,7 +3600,7 @@ namespace Avalia.Urdal.API.Services
             return productInStockModels;
         }
 
-        public async Task<List<PackageProductWithSupplierName>> GetProductsForBackOrder(List<int> supplierIds)
+        public async Task<List<PackageProductWithSupplierName>> GetProductsForBackOrder(List<int> supplierIds, int warehouseid)
         {
             var orderMaterials = await _orderMaterialManipulations.GetMultipleWithProjection<DTO_OrderOverviewSimplifiedModelWithBackOrderModel>(x =>
                                         x.Product_Id.HasValue && x.Product_Id > 0 &&
@@ -3518,6 +3640,8 @@ namespace Avalia.Urdal.API.Services
             var warehouseReceivedOrders = await _receivedOrdersManipulations.GetMultiple(x => checkMaterialsHaveReceivedTheStock.Contains(x.ProductId));
 
             var productsList = await _productManipulations.GetMultiple(x => involvedProducts.Contains(x.Id));
+
+            var productWarehouseLocations = await _productWarehouseLocationsManipulations.GetMultiple(x => x.WarehouseId == warehouseid);
 
             var allWorkflows = await _productWorkFlowRepository.GetAll();
 
@@ -3593,7 +3717,7 @@ namespace Avalia.Urdal.API.Services
                                     if (toBeSuggested > 0)
                                     {
                                         // Suggest the remaining quantity to be added
-                                        PackageProductWithSupplierName materialItem = suggestMaterialForBackOrder(productModel, materialProduct, saleOrderObj, productUnitMatices, productUnits, getAllProductSuppliers, allWorkflows, currencyListObj, allCustomers);
+                                        PackageProductWithSupplierName materialItem = suggestMaterialForBackOrder(productModel, materialProduct, saleOrderObj, productWarehouseLocations, productUnitMatices, productUnits, getAllProductSuppliers, allWorkflows, currencyListObj, allCustomers);
                                         materialItem.SuggestQty = toBeSuggested;
                                         materialItem.Product.Available = qtyOnStock;
                                         getProductWithMinStock.Add(materialItem);
@@ -3603,7 +3727,7 @@ namespace Avalia.Urdal.API.Services
                                 else
                                 {
                                     // Suggest the whole quantity of the material product
-                                    PackageProductWithSupplierName materialItem = suggestMaterialForBackOrder(productModel, materialProduct, saleOrderObj, productUnitMatices, productUnits, getAllProductSuppliers, allWorkflows, currencyListObj, allCustomers);
+                                    PackageProductWithSupplierName materialItem = suggestMaterialForBackOrder(productModel, materialProduct, saleOrderObj, productWarehouseLocations, productUnitMatices, productUnits, getAllProductSuppliers, allWorkflows, currencyListObj, allCustomers);
                                     materialItem.SuggestQty = materialProduct.Qty ?? 0;
                                     materialItem.Product.Available = qtyOnStock;
                                     getProductWithMinStock.Add(materialItem);
@@ -3677,6 +3801,7 @@ namespace Avalia.Urdal.API.Services
             Product productModel,
             DTO_OrderOverviewSimplifiedModelWithBackOrderModel materialProduct,
             DTO_OrderSimplifiedModelWithName saleOrderObj,
+            IEnumerable<ProductWarehouseLocation> productWarehouseLocations,
             IEnumerable<UnitMatrix> productUnitMatices,
             IEnumerable<ProductUnit> productUnits,
             IEnumerable<ProductSupplier> getProductSuppliers,
@@ -3707,13 +3832,17 @@ namespace Avalia.Urdal.API.Services
             var unitObj = packageProduct.UnitMatrices.FirstOrDefault(x => x.UnitId == materialProduct.Unit_Id);
             if (unitObj != null)
             {
-                productObj.MinQty = unitObj.MinQty;
-                productObj.OrderQty = unitObj.OrderQty;
+                // productObj.MinQty = unitObj.MinQty;
+                // productObj.OrderQty = unitObj.OrderQty;
                 productObj.UnitId = unitObj.UnitId;
                 productObj.UnitQty = unitObj.Qty;
                 productObj.UnitMatrixId = unitObj.Id;
 
             }
+
+            var productWarehouseLocation = productWarehouseLocations.FirstOrDefault(x => x.ProductId == productModel.Id);
+            productObj.MinQty = productWarehouseLocation?.MinQty ?? 0;
+            productObj.OrderQty = productWarehouseLocation?.OrderQty ?? 0;
 
             var isGenerateWIN = allWorkflows.FirstOrDefault(x => x.Id == productObj.Workflow_Id);
             if (isGenerateWIN != null && isGenerateWIN.Is_Generate_WIN != null && (bool)isGenerateWIN.Is_Generate_WIN)

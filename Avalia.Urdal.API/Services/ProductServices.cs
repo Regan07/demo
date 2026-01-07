@@ -382,6 +382,7 @@ namespace Avalia.Urdal.API.Services
                     worksheet.Cells[$"C{row}"].Value = productDefaultWarehouseLocationRecord.ProductName;
                     worksheet.Cells[$"D{row}"].Value = productDefaultWarehouseLocationRecord.WarehouseName;
                     worksheet.Cells[$"E{row}"].Value = productDefaultWarehouseLocationRecord.LocationName;
+                    
                     worksheet.Cells[$"F{row}"].Value = productDefaultWarehouseLocationRecord.UnitName;
                     worksheet.Cells[$"G{row}"].Value = productDefaultWarehouseLocationRecord.MinQty;
                     worksheet.Cells[$"H{row}"].Value = productDefaultWarehouseLocationRecord.OrderQty;

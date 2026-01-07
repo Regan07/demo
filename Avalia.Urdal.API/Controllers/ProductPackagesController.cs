@@ -248,6 +248,10 @@ namespace Avalia.Urdal.API.Controllers
                         }
                     }
 
+                    var productWarehouseLocation = productDefaultWarehouses.FirstOrDefault(x => x.ProductId == getProduct.Id);
+                    productObj.MinQty = productWarehouseLocation?.MinQty ?? 0;
+                    productObj.OrderQty = productWarehouseLocation?.OrderQty ?? 0;
+
                     var getSupplier = productSuppliersObj.FirstOrDefault(x => x.ProductId == getProduct.Id && x.SupplierId == supplierId);
                     if (getSupplier != null)
                     {
@@ -259,13 +263,6 @@ namespace Avalia.Urdal.API.Controllers
                             decimal qty = unitObj.Qty ?? 1;
                             // productObj.MinQty = unitObj.MinQty;
                             // productObj.OrderQty = unitObj.OrderQty;
-                            var defaultWarehouseLocation = productDefaultWarehouses.FirstOrDefault(x => x.ProductId == getProduct.Id && unitObj.UnitId == x.UnitId);
-                            if (defaultWarehouseLocation != null)
-                            {
-                                productObj.OrderQty = defaultWarehouseLocation.OrderQty;
-                                productObj.MinQty = defaultWarehouseLocation.MinQty;
-                            }
-
                             productObj.UnitId = unitObj.UnitId;
                             productObj.UnitQty = unitObj.Qty;
                             productObj.UnitMatrixId = unitObj.Id;
@@ -492,12 +489,6 @@ namespace Avalia.Urdal.API.Controllers
                         decimal qty = unitObj.Qty ?? 1;
                         // supplierProductPackage.MinQty = unitObj.MinQty;
                         // supplierProductPackage.OrderQty = unitObj.OrderQty;
-                        var defaultWarehouseLocation = productDefaultWarehouses.FirstOrDefault(x => x.ProductId == supplierProductPackage.ProductId && unitObj.UnitId == x.UnitId);
-                        if (defaultWarehouseLocation != null)
-                        {
-                           supplierProductPackage.OrderQty = defaultWarehouseLocation.OrderQty;
-                           supplierProductPackage.MinQty = defaultWarehouseLocation.MinQty;
-                        }
                         supplierProductPackage.UnitId = unitObj.UnitId;
                         supplierProductPackage.UnitQty = unitObj.Qty;
                         supplierProductPackage.UnitMatrixId = unitObj.Id;
@@ -505,6 +496,11 @@ namespace Avalia.Urdal.API.Controllers
                         supplierProductPackage.CostPriceNOK = supplierProductPackage.CostPriceNOK;
                         supplierProductPackage.Discounted = supplierProductPackage.Discounted;
                     }
+
+
+                    var productWarehouseLocation = productDefaultWarehouses.FirstOrDefault(x => x.ProductId == supplierProductPackage.ProductId);
+                    supplierProductPackage.MinQty = productWarehouseLocation?.MinQty ?? 0;
+                    supplierProductPackage.OrderQty = productWarehouseLocation?.OrderQty ?? 0;
 
                     //if the product's currency is different then do the conversion
                     decimal supplierOrderExchangeRate = 0;
