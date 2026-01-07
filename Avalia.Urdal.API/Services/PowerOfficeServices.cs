@@ -2961,7 +2961,22 @@ namespace Avalia.Urdal.API.Services
                 }
                 manualJournal.DepartmentCode = departmentCode;
 
-                manualJournal.VoucherDate = DateTime.Today;
+                DateTime voucherDate = DateTime.Today;
+
+                if(orderObj.OrderDate != null)
+                {
+                    voucherDate = orderObj.OrderDate.Value.Date;
+                }
+                else if(orderObj.EndDate != null)
+                {
+                    voucherDate = orderObj.EndDate.Value.Date;
+                }
+                else
+                {
+                    voucherDate = DateTime.Today;
+                }
+
+                manualJournal.VoucherDate = voucherDate;
 
                 if (orderObj != null && !string.IsNullOrEmpty(orderObj.PowerOfficeId))
                 {
@@ -3053,7 +3068,7 @@ namespace Avalia.Urdal.API.Services
                                     invoiceItem.ProductCode = productCode;
                                     invoiceItem.Description = description;
 
-                                    invoiceItem.Date = DateTime.Today;
+                                    invoiceItem.Date = voucherDate;
 
                                     invoiceItem.Amount = (item.Cost ?? 0) * -1;// set the value in negative for costaccount
                                     invoiceItem.Quantity = item.Qty != null ? (decimal)item.Qty : 0;
@@ -3095,7 +3110,7 @@ namespace Avalia.Urdal.API.Services
                                     invoiceItem.ProductCode = productCode;
                                     invoiceItem.Description = description;
 
-                                    invoiceItem.Date = DateTime.Today;
+                                    invoiceItem.Date = voucherDate;
 
                                     invoiceItem.Amount = item.Cost ?? 0;// set the value in positive for costaccount 2
                                     invoiceItem.Quantity = item.Qty != null ? (decimal)item.Qty : 0;

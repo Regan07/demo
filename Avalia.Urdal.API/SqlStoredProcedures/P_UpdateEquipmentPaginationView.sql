@@ -108,6 +108,10 @@ BEGIN
 			Equipment.Status_Id,
 			Equipment.Swl,
 			Equipment.Model_Details,
+
+			Equipment.HourMeter,
+			Equipment.Daily_Checklist_Id,
+			Equipment.DeactivateNotification,
 			
 			Equipment.EquipmentAreaId,
 			EquipmentArea.Name As EquipmentAreaName,
@@ -289,6 +293,10 @@ BEGIN
 			Target.Model_Details = Source.Model_Details,
 			Target.Status_Id = Source.Status_Id,
 
+			Target.HourMeter = Source.HourMeter,
+			Target.Daily_Checklist_Id = Source.Daily_Checklist_Id,
+			Target.DeactivateNotification = Source.DeactivateNotification,
+
 			Target.Refrigerant_Name = Source.Refrigerant_Name,
 			
 			Target.Building_Name = Source.Building_Name,
@@ -345,6 +353,8 @@ BEGIN
 			Pnr, RentalPercentage, AnsweredMessage, 
 			Model_Id, Fabricate_Id, Swl, Model_Details, Status_Id, 
 
+			HourMeter, Daily_Checklist_Id, DeactivateNotification,
+
 			Refrigerant_Name, EquipmentAreaId, EquipmentAreaName, 
 			Responsible_Id, Responsible_Name, ServiceContractId,
 			
@@ -372,6 +382,8 @@ BEGIN
 			Source.Building_Id, Source.FollowUp, Source.Year, 
 			Source.Pnr, Source.RentalPercentage, Source.AnsweredMessage, 
 			Source.Model_Id, Source.Fabricate_Id, Source.Swl, Source.Model_Details, Source.Status_Id,
+
+			Source.HourMeter, Source.Daily_Checklist_Id, Source.DeactivateNotification,
 
 			Source.Refrigerant_Name, Source.EquipmentAreaId, Source.EquipmentAreaName, 
 			Source.Responsible_Id, Source.Responsible_Name, Source.ServiceContractId,
