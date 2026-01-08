@@ -2572,6 +2572,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsInformation { get; set; }
         public virtual bool? IsWorkshopMaterial { get; set; }
         public virtual bool? IsGroupedHoursParent { get; set; }
+        public virtual bool? IsWorkshopMaterialProduct { get; set; }
+        public virtual int? WorkshopSupply { get; set; }
     }
 
     /// <summary>
@@ -2737,6 +2739,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? FieldOfExpertiseId { get; set; }
         public virtual bool? IsInformation { get; set; }
         public virtual bool? IsWorkshopMaterial { get; set; }
+        public virtual bool? IsWorkshopMaterialProduct { get; set; }
+        public virtual int? WorkshopSupply { get; set; }
     }
 
     /// <summary>
@@ -7446,6 +7450,7 @@ namespace Avalia.Urdal.DAL.Models
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? SurchargeLimit { get; set; }
         public virtual bool? CalculateBothWays { get; set; }
+        public virtual int? WorkshopSupply { get; set; }
     }
 
     /// <summary>
