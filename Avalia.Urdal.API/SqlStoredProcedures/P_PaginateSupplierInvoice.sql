@@ -49,7 +49,23 @@ BEGIN
         )
 	ORDER BY  
 		CASE WHEN @sortcolumn = 'id' AND @sortorder = 0 THEN Id END ASC,  
-		CASE WHEN @sortcolumn = 'id' AND @sortorder = 1 THEN Id END DESC
+		CASE WHEN @sortcolumn = 'id' AND @sortorder = 1 THEN Id END DESC,
+		CASE WHEN @sortcolumn = 'invoicenumber' AND @sortorder = 0 THEN InvoiceNumber END ASC,  
+		CASE WHEN @sortcolumn = 'invoicenumber' AND @sortorder = 1 THEN InvoiceNumber END DESC,
+		CASE WHEN @sortcolumn = 'supplier_name' AND @sortorder = 0 THEN SupplierName END ASC,  
+		CASE WHEN @sortcolumn = 'supplier_name' AND @sortorder = 1 THEN SupplierName END DESC,
+		CASE WHEN @sortcolumn = 'amountexcludingvat' AND @sortorder = 0 THEN AmountExcludingVat END ASC,  
+		CASE WHEN @sortcolumn = 'amountexcludingvat' AND @sortorder = 1 THEN AmountExcludingVat END DESC,
+		CASE WHEN @sortcolumn = 'amountexvatfromerp' AND @sortorder = 0 THEN AmountExVatFromERP END ASC,  
+		CASE WHEN @sortcolumn = 'amountexvatfromerp' AND @sortorder = 1 THEN AmountExVatFromERP END DESC,
+		CASE WHEN @sortcolumn = 'amount' AND @sortorder = 0 THEN Amount END ASC,  
+		CASE WHEN @sortcolumn = 'amount' AND @sortorder = 1 THEN Amount END DESC,
+		CASE WHEN @sortcolumn = 'projectname' AND @sortorder = 0 THEN Project_Name END ASC,  
+		CASE WHEN @sortcolumn = 'projectname' AND @sortorder = 1 THEN Project_Name END DESC,
+		CASE WHEN @sortcolumn = 'ordername' AND @sortorder = 0 THEN Order_Name END ASC,  
+		CASE WHEN @sortcolumn = 'ordername' AND @sortorder = 1 THEN Order_Name END DESC,
+		CASE WHEN @sortcolumn = 'accountcode' AND @sortorder = 0 THEN AccountCode END ASC,  
+		CASE WHEN @sortcolumn = 'accountcode' AND @sortorder = 1 THEN AccountCode END DESC
 		offset @offset rows  
 		FETCH NEXT @limit rows only
 
