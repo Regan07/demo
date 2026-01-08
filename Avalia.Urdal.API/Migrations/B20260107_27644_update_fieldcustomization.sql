@@ -1,0 +1,1 @@
+Update FieldCustomization Set ShowInsidePanelOnPwa = 1 where Module = 'order' and FieldName = 'vatchoice';

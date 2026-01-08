@@ -91,6 +91,9 @@ namespace Avalia.Urdal.API.Services
                 throw new System.Exception("From address is empty");
             }
 
+            // Convert images to email-safe HTML
+            body = EmailHtmlImageConverter.ConvertImagesToEmailSafeHtml(body);
+
             string userName = From.Trim();
 
             // Regex for name and email format: "Name <email@example.com>"

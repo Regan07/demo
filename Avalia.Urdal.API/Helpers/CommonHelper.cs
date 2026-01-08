@@ -49,7 +49,7 @@ namespace Avalia.Urdal.API.Helpers
         {
             // FIXED: Outlook-compatible image without object-fit
             string systemLogTagContent = $@"
-                <table width=""100%"" cellpadding=""0"" cellspacing=""0"" border=""0"" style=""margin:0; padding:0;"">
+                <table data-email-image=""true""  width=""100%"" cellpadding=""0"" cellspacing=""0"" border=""0"" style=""margin:0; padding:0;"">
                     <tr>
                         <td align=""center"" valign=""top"" style=""text-align:center; padding:20px 0;"">
                             <img src=""{systemLogo}""
