@@ -1016,6 +1016,22 @@ namespace Avalia.Urdal.API.Controllers
 
         }
 
+        [HttpPost]
+        [Route("imageurl_to_base64")]
+        public async Task<ActionResult<string>> ImageUrlToBase64(FileWrapper data)
+        {
+            var base64 = CommonHelper.ConvertFileToBase64FromUrl(data.Url).Result;
+            base64 = "data:image/png;base64," + base64;
+
+            var filePath = ModuleImagesHelper.SaveImageFromBase64(base64);
+            ModuleImagesHelper.CompressImageByHeight(filePath, 1080);
+
+            var mimeType = MimeTypeMap.GetMimeType(Path.GetExtension(filePath));
+            var newBase64 = await CommonHelper.ConvertFileToBase64(filePath);
+            newBase64 = $"data:{mimeType};base64,{newBase64}";
+            return newBase64;
+        }
+
         [HttpDelete]
         [Route("delete_checklist_preview")]
         public ActionResult<bool> DeleteChecklistPreview(string filename,

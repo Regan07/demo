@@ -22,4 +22,11 @@ namespace Avalia.Urdal.BLL.Models
         public List<GlobalNameAndEmailModel> EmailsV2 { get; set; }
     }
 
+    public class SmsRecepientModel
+    {
+        public List<int> RecordIds { get; set; }
+        public virtual int ModuleId { get; set; }
+        public bool? SelectMobile { get; set; }
+        public bool? SelectWorkphone { get; set; }
+    }
 }
