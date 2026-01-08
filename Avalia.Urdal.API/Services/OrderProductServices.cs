@@ -130,6 +130,30 @@ namespace Avalia.Urdal.API.Services
                     }
                 }
 
+                // Get product with selected workshop supply
+                var preList = list.Clone();
+                for (int i = 0; i < preList.Count; i++)
+                {
+                    var op = list[i];
+                    if (op.ProductId != null)
+                    {
+                        var prMain = await _productsRepository.GetById((int)op.ProductId);
+                        if (prMain != null && prMain.WorkshopSupply != null)
+                        {
+                            var prWorkSupp = await _productsRepository.GetById((int)prMain.WorkshopSupply);
+                            if (prWorkSupp != null && prWorkSupp.AutoAddToOrder == true)
+                            {
+                                var opWorkSupp = await CreateWorkshopSupplyOrderProduct(id, prWorkSupp.Id);
+                                if (opWorkSupp != null)
+                                {
+                                    list[i].WorkshopSupply = opWorkSupp.Id;
+                                    list.Add(opWorkSupp);
+                                }
+                            }
+                        }
+                    }
+                }
+
                 for (int i = 0; i < list.Count; i++)
                 {
                     list[i].OrderId = id;
@@ -339,6 +363,59 @@ namespace Avalia.Urdal.API.Services
                 //Sync Documents from Co Builder 
             }
             return true;
+        }
+
+        private async Task<OrderProduct> CreateWorkshopSupplyOrderProduct(int orderId, int productId)
+        {
+            var orderObj = await _ordersRepository.GetById(orderId);
+            var productObj = await _productsRepository.GetSingle(x => x.Id == productId);
+
+            if (orderObj != null && productObj != null)
+            {
+                var autoAddOrderTypes = new List<int>();
+                if (productObj.AutoAddOrderTypes != null) autoAddOrderTypes = JsonConvert.DeserializeObject<List<int>>(productObj.AutoAddOrderTypes);
+                bool canAutoAddThisProduct = false;
+                if (autoAddOrderTypes != null && autoAddOrderTypes.Any())
+                {
+                    canAutoAddThisProduct = autoAddOrderTypes.Contains(orderObj.Type_Id ?? 0);
+                }
+
+                if (canAutoAddThisProduct)
+                {
+                    OrderProduct orderProduct = new OrderProduct();
+                    orderProduct.ProductId = productObj.Id;
+                    orderProduct.Cost = productObj.CostPrice ?? 0;
+                    orderProduct.Price = productObj.SalesPrice ?? 0;
+
+                    // Handle surcharge type for verkstedmateriell products
+                    if (!string.IsNullOrEmpty(productObj.Type) &&
+                        productObj.Type.Equals(Constants.PRODUCT_TYPE_VERKSTEDMATERIELL, StringComparison.OrdinalIgnoreCase) &&
+                        !string.IsNullOrEmpty(productObj.SurchargeType) &&
+                        productObj.SurchargeType.Equals(Constants.SURCHARGE_TYPE_FIXED, StringComparison.OrdinalIgnoreCase))
+                    {
+                        orderProduct.Price = productObj.SurchargeValue ?? 0;
+                    }
+
+                    orderProduct.Qty = 1;
+                    orderProduct.ProductNumber = productObj.Number;
+                    orderProduct.Product_Text = productObj.Name;
+                    orderProduct.ProductGroupId = productObj.Group_Id;
+                    orderProduct.DateUsed = DateTime.Now;
+                    orderProduct.OrderId = orderObj.Id;
+                    orderProduct.UserId = _authServices != null ? _authServices.GetUserId() : -1;
+                    orderProduct.Earning_Percentage = orderObj.Earning_Percentage ?? 0;
+                    orderProduct.Discount = (decimal?)orderObj.Products_Discount ?? 0;
+                    orderProduct.IsPackage = productObj.IsPackage;
+                    orderProduct.HasOnlyContent = false;
+                    orderProduct.AddToFixedPriceRow = orderObj.IsFixedPriceOrder;
+                    orderProduct.WorkshopSupply = productObj.WorkshopSupply;
+                    orderProduct.IsWorkshopMaterialProduct = true;
+                    orderProduct = await _orderProductsRepository.Add(orderProduct);
+                    return orderProduct;
+                }
+            }
+
+            return null;
         }
 
         private async Task constructProductToBePicked(int orderId, List<OrderOverview> products)
