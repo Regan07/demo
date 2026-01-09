@@ -1580,7 +1580,7 @@ namespace Avalia.Urdal.API.Services
                         var orderTypeObj = await _orderTypeListRepository.GetById(orderTypeId);
                         if (orderTypeObj != null && orderTypeObj.IsRental == true)
                         {
-                            shouldSetOrderToInvoiced = false;
+                            shouldSetOrderToInvoiced = systemConfig.IsRentalOrderInvoicedOnce;
                         }
                     }
 
@@ -1788,7 +1788,7 @@ namespace Avalia.Urdal.API.Services
                         var orderTypeObj = await _orderTypeListRepository.GetById(orderTypeId);
                         if (orderTypeObj != null && orderTypeObj.IsRental == true)
                         {
-                            shouldSetOrderToInvoiced = false;
+                            shouldSetOrderToInvoiced = systemConfig.IsRentalOrderInvoicedOnce;
                         }
                     }
 
