@@ -18,9 +18,9 @@ namespace Avalia.Urdal.API.Helpers
             // 1️⃣ Collect ALL candidate image nodes first
             var imageTargets = new List<(HtmlNode img, HtmlNode replaceNode, string align)>();
 
-            // A. <figure><img/></figure>
+            // A. <figure><img/></figure> - ONLY with image_resized class
             var figures = doc.DocumentNode
-                .SelectNodes("//figure[.//img]")
+                .SelectNodes("//figure[contains(@class, 'image_resized')][.//img]")
                 ?.ToList();
 
             if (figures != null)
@@ -38,28 +38,28 @@ namespace Avalia.Urdal.API.Helpers
                 }
             }
 
-            // B. Standalone <img> (CKEditor output)
-            var imgs = doc.DocumentNode
-                .SelectNodes("//img[not(ancestor::figure)]")
-                ?.ToList();
+            // // B. Standalone <img> (CKEditor output)
+            // var imgs = doc.DocumentNode
+            //     .SelectNodes("//img[not(ancestor::figure)]")
+            //     ?.ToList();
 
-            if (imgs != null)
-            {
-                foreach (var img in imgs)
-                {
-                    // Skip images already inside email-safe tables (logos, headers)
-                    if (img.Ancestors("table").Any(t => t.GetAttributeValue("data-email-image", "") == "true"))
-                    {
-                        continue;
-                    }
+            // if (imgs != null)
+            // {
+            //     foreach (var img in imgs)
+            //     {
+            //         // Skip images already inside email-safe tables (logos, headers)
+            //         if (img.Ancestors("table").Any(t => t.GetAttributeValue("data-email-image", "") == "true"))
+            //         {
+            //             continue;
+            //         }
 
-                    imageTargets.Add((
-                        img,
-                        img,                       // replace only the img
-                        ExtractAlignment(img)
-                    ));
-                }
-            }
+            //         imageTargets.Add((
+            //             img,
+            //             img,                       // replace only the img
+            //             ExtractAlignment(img)
+            //         ));
+            //     }
+            // }
 
             // 2️⃣ Replace safely (DOM mutation happens HERE only)
             foreach (var target in imageTargets)
