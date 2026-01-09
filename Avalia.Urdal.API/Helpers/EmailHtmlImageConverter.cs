@@ -18,10 +18,10 @@ namespace Avalia.Urdal.API.Helpers
             // 1️⃣ Collect ALL candidate image nodes first
             var imageTargets = new List<(HtmlNode img, HtmlNode replaceNode, string align)>();
 
-            // A. <figure><img/></figure>
+            // A. <figure><img/></figure> - ONLY with image_resized class
             var figures = doc.DocumentNode
-                .SelectNodes("//figure[.//img]")
-                ?.ToList();
+                            .SelectNodes("//figure[.//img[contains(@class,'image_resized')] or contains(@class,'image_resized')]")
+                            ?.ToList();
 
             if (figures != null)
             {
@@ -38,9 +38,9 @@ namespace Avalia.Urdal.API.Helpers
                 }
             }
 
-            // B. Standalone <img> (CKEditor output)
+            // B. Standalone <img> with image_resized class (CKEditor output)
             var imgs = doc.DocumentNode
-                .SelectNodes("//img[not(ancestor::figure)]")
+                .SelectNodes("//img[not(ancestor::figure)][contains(@class, 'image_resized')]")
                 ?.ToList();
 
             if (imgs != null)
@@ -80,7 +80,7 @@ namespace Avalia.Urdal.API.Helpers
             if (string.IsNullOrEmpty(src))
                 return;
 
-            var width = ExtractWidth(img) ?? "300";
+            var width = ExtractWidth(img) ?? ExtractWidth(replaceNode)  ?? "300";
             width = CapWidth(width, 600); // email-safe max width
 
             var alt = img.GetAttributeValue("alt", "Image");
@@ -128,6 +128,11 @@ namespace Avalia.Urdal.API.Helpers
             if (classAttr.Contains("image-style-align-left") || styleAttr.Contains("float:left"))
             {
                 return "left";
+            }
+
+            if (styleAttr.Contains("text-align:center")) 
+            {
+                return "center";
             }
 
             return "left";

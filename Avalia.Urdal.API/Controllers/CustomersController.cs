@@ -1184,6 +1184,12 @@ namespace Avalia.Urdal.API.Controllers
                 throw new Exception("Supplier is used on supplier order.");
             }
 
+            var ordersWithInvoiceTo = await _ordersRepository.GetSingle(x => x.InvoiceTo == customer.Id);
+            if (ordersWithInvoiceTo != null)
+            {
+                throw new Exception("Customer is used in orders as invoice to customer.");
+            }
+
             return true;
         }
 
