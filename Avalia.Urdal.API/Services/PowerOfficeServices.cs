@@ -3251,7 +3251,7 @@ namespace Avalia.Urdal.API.Services
 
         #region  ManualJournal
 
-        public async Task<bool> CreateManualJournalEntry(Order orderObj, IEnumerable<OrderOverviewForERPSync> orderLines)
+        public async Task<bool> CreateManualJournalEntry(Order orderObj, IEnumerable<OrderOverviewForERPSync> orderLines, DateTime? journalDate)
         {
             if (orderLines == null || !orderLines.Any())
             {
@@ -3400,17 +3400,9 @@ namespace Avalia.Urdal.API.Services
 
                 DateTime voucherDate = DateTime.Today;
 
-                if(orderObj.OrderDate != null)
+                if(journalDate != null && journalDate.HasValue)
                 {
-                    voucherDate = orderObj.OrderDate.Value.Date;
-                }
-                else if(orderObj.EndDate != null)
-                {
-                    voucherDate = orderObj.EndDate.Value.Date;
-                }
-                else
-                {
-                    voucherDate = DateTime.Today;
+                    voucherDate = journalDate.Value.Date;
                 }
 
                 manualJournal.VoucherDate = voucherDate;

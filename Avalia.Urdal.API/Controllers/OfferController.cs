@@ -1086,6 +1086,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<bool>> SendTheOffer(
             [FromServices] ISmtpMailboxServices smtpMailboxServices,//need to change this
             [FromServices] IOfferServices offerServices,//need to change this
+            [FromServices] IPdfMergerServices pdfMergerServices,//need to change this
             [FromServices] IAdminDBRepository<Tenant> tenantsRepository,
             [FromServices] IDBRepository<SystemConfiguration> systemConfigurationRepository,
             [FromServices] IDocumentManagementServices documentManagementServices,
@@ -1095,8 +1096,6 @@ namespace Avalia.Urdal.API.Controllers
             var obj = await _offerRepository.GetById(model.OfferId);
             if (obj != null)
             {
-               
-
                 var bodyContent = await offerServices.GetOfferMailBody(obj.Id, (model.Body ?? string.Empty), model.ForApproval, false);
                 
                 var commonSetting = await _commonSettingRepository.GetSingle(x => x.Id != 0);
@@ -1118,6 +1117,43 @@ namespace Avalia.Urdal.API.Controllers
                 var preselectedAttachments = await _documentManagementServices.GetModuleAttachmentFiles((int)ModuleIdConstants.OFFER, model.OfferId);
 
                 attachments.AddRange(preselectedAttachments);
+
+                if (model.MergeAttachmentsToOfferPdf == true && preselectedAttachments != null && preselectedAttachments.Any())
+                {
+                    var tempPath = CommonHelper.GetTempFolderPath();
+                    string filesLocation = tempPath + $"offershare_attachments_{Guid.NewGuid()}/";
+                    if (!Directory.Exists(filesLocation))
+                    {
+                        Directory.CreateDirectory(filesLocation);
+                    }
+
+
+                    // Copy the offer pdf
+                    var offerPdfName = Path.GetFileName(pdfPath);
+                    var fileOrder = 1;
+                    System.IO.File.Copy(pdfPath, Path.Combine(filesLocation, $"{fileOrder}_{offerPdfName}"));
+
+                    // Copy attachments
+                    foreach (var attachment in preselectedAttachments)
+                    {
+                        fileOrder++;
+                        var sourceFilePath = attachment.PhysicalPath;
+                        var sourceFileName = Path.GetFileName(sourceFilePath);
+                        System.IO.File.Copy(sourceFilePath, Path.Combine(filesLocation, $"{fileOrder}_{sourceFileName}"));
+                    }
+
+                    // Merge all files
+                    string mergedPdfPath = Path.Combine(CommonHelper.GetTempFolderPath(), offerPdfName);
+                    pdfPath = pdfMergerServices.MergeDocuments(filesLocation, offerPdfName);
+
+                    if (!string.IsNullOrEmpty(pdfPath) && System.IO.File.Exists(pdfPath))
+                    {
+                        // Remove all other attachments and add only merged pdf
+                        attachments = new List<AttachmentModel>();
+                        AttachmentModel mergedAttachmentModel = new AttachmentModel() { OriginalFileName = Path.GetFileName(pdfPath), PhysicalPath = pdfPath };
+                        attachments.Add(mergedAttachmentModel);
+                    }
+                }
 
                 var fromUser = model.FromMailAddress;
                 if (string.IsNullOrEmpty(fromUser))
