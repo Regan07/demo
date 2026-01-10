@@ -1852,6 +1852,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? SetWarehouseOrderStatusToDraftOnCreatingFromSaleOrder { get; set; }
         public virtual bool? ShowSendSMSToAllPhoneField { get; set; }
         public virtual bool? ExpertiseFolderPerUser { get; set; }
+        public virtual bool IsRentalOrderInvoicedOnce { get; set; }
     }
 
     /// <summary>
@@ -2579,6 +2580,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsInformation { get; set; }
         public virtual bool? IsWorkshopMaterial { get; set; }
         public virtual bool? IsGroupedHoursParent { get; set; }
+        public virtual bool? IsWorkshopMaterialProduct { get; set; }
+        public virtual int? WorkshopSupply { get; set; }
     }
 
     /// <summary>
@@ -2745,6 +2748,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsInformation { get; set; }
         public virtual bool? IsWorkshopMaterial { get; set; }
         public virtual int? Parent_Row { get; set; }
+        public virtual bool? IsWorkshopMaterialProduct { get; set; }
+        public virtual int? WorkshopSupply { get; set; }
     }
 
     /// <summary>
@@ -7484,6 +7489,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? EquipmentTypeId { get; set; }
         public virtual int? EquipmentFabricateId { get; set; }
         public virtual int? EquipmentModelId { get; set; }
+        public virtual int? WorkshopSupply { get; set; }
     }
 
     /// <summary>

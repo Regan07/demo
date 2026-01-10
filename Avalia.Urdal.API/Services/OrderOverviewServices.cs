@@ -600,6 +600,7 @@ namespace Avalia.Urdal.API.Services
                 }
 
                 await UpdateProductKilometer(orderId);
+                await applySurchargeToWorkshopSupplyProduct(orderId);
 
                 // Ensure continuous sorting for parent rows and packages
                 await EnsureContinuousSorting(orderId);
@@ -1622,6 +1623,8 @@ namespace Avalia.Urdal.API.Services
             orderOverview.FieldOfExpertiseId = orderProduct.FieldOfExpertiseId;
             orderOverview.IsInformation = orderProduct.IsInformation;
             orderOverview.IsWorkshopMaterial = orderProduct.IsWorkshopMaterial;
+            orderOverview.IsWorkshopMaterialProduct = orderProduct.IsWorkshopMaterialProduct;
+            orderOverview.WorkshopSupply = orderProduct.WorkshopSupply;
 
             // Copy Parent_Row reference and Color from parent row if Parent_Row is set
             if (orderProduct.Parent_Row != null && orderProduct.Parent_Row > 0)
@@ -4511,6 +4514,70 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
+        private async Task applySurchargeToWorkshopSupplyProduct(int orderId)
+        {
+            // Get all order overview entries for this order
+            var allOrderOverviews = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderId);
+            if (allOrderOverviews == null || !allOrderOverviews.Any())
+            {
+                return;
+            }
+
+            var orderOverviewList = allOrderOverviews.ToList();
+
+            // Find all verkstedmateriell products using the flag (uninvoiced only)
+            var workshopProducts = orderOverviewList
+                .Where(x => x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT && x.Product_Id != null && x.IsWorkshopMaterialProduct == true && (x.Invoice_Id == null || x.Invoice_Id == 0))
+                .ToList();
+
+            if (!workshopProducts.Any())
+            {
+                return;
+            }
+            // Get all product IDs to fetch products in one batch
+            var productIds = workshopProducts.Select(x => x.Product_Id.Value).Distinct().ToList();
+            var products = await _productsRepository.GetMultiple(x => productIds.Contains(x.Id));
+            var productsList = products.ToList();
+
+            // Process each verkstedmateriell product
+            foreach (var verkstedmateriellProduct in workshopProducts)
+            {
+                // Get main product
+                var mainOverview = orderOverviewList.Where(x => x.WorkshopSupply == verkstedmateriellProduct.Entry_Id).First();
+                decimal totalCost = mainOverview.Cost ?? 0;
+                decimal totalPrice = mainOverview.Base_Price ?? 0;
+
+                // Get the product to check surcharge settings
+                var product = productsList.FirstOrDefault(x => x.Id == verkstedmateriellProduct.Product_Id);
+                if (product == null || string.IsNullOrEmpty(product.SurchargeType) || !product.SurchargeType.Equals(Constants.SURCHARGE_TYPE_PERCENTAGE, StringComparison.OrdinalIgnoreCase))
+                {
+                    continue; // Skip this product if no percentage surcharge configured
+                }
+
+                // Calculate surcharge amount based on total hours amount
+                var surchargePercentage = product.SurchargeValue ?? 0;
+                var calculatedSurchargeCost = totalCost * (surchargePercentage / 100);
+                var calculatedSurchargePrice = totalPrice * (surchargePercentage / 100);
+
+                // Apply surcharge limit if set and exceeded
+                if (product.SurchargeLimit != null && product.SurchargeLimit > 0 && calculatedSurchargePrice > product.SurchargeLimit)
+                {
+                    calculatedSurchargePrice = product.SurchargeLimit.Value;
+                }
+
+                // Update the Base_Price of the verkstedmateriell product
+                verkstedmateriellProduct.Cost = calculatedSurchargeCost;
+                verkstedmateriellProduct.Net_Price = calculatedSurchargeCost;
+                verkstedmateriellProduct.Base_Price = calculatedSurchargePrice;
+
+                // Recalculate all summing fields for the product row
+                var updatedProduct = DoAllSummingForOrderOverview(verkstedmateriellProduct);
+
+                // Save the updated product row
+                await _orderOverviewRepository.Update(updatedProduct);
+            }
+        }
+
         private async Task applySurchargeToVerkstedmateriellProduct(int orderId)
         {
             // Get all order overview entries for this order
@@ -4524,7 +4591,7 @@ namespace Avalia.Urdal.API.Services
 
             // Find all verkstedmateriell products using the flag (uninvoiced only)
             var workshopProducts = orderOverviewList
-                .Where(x => x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT && x.Product_Id != null && x.IsWorkshopMaterial == true && (x.Invoice_Id == null || x.Invoice_Id == 0))
+                .Where(x => x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT && x.Product_Id != null && x.IsWorkshopMaterial == true && x.IsWorkshopMaterialProduct != true && (x.Invoice_Id == null || x.Invoice_Id == 0))
                 .ToList();
 
             if (!workshopProducts.Any())
@@ -8195,9 +8262,6 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
-            var updatedItems = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == order_id);
-            result = updatedItems.ToList();
-
             await _syncForIntegrations.SyncOrderProducts(orderObj);
             await SyncHourEntries(result);
             await SyncDeviationEntries(result);
@@ -8206,6 +8270,11 @@ namespace Avalia.Urdal.API.Services
                 await AddAllRowsToFixedPriceRow(result);
             }
             await MakeSureTheProductExistsInStock(result);
+            await applySurchargeToWorkshopSupplyProduct(order_id);
+
+            var updatedItems = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == order_id);
+            result = updatedItems.ToList();
+
             
             // Ensure continuous sorting for parent rows and packages
             await EnsureContinuousSorting(order_id);
