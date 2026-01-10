@@ -508,7 +508,7 @@ namespace Avalia.Urdal.API.Services
 
                 if (attendeeuserIds != null && attendeeuserIds.Any())
                 {
-                    var participants = await _userRepository.GetMultiple(x => attendeeuserIds.Contains(x.Id) && !string.IsNullOrEmpty(x.UserName));
+                    var participants = await _userRepository.GetMultiple(x => attendeeuserIds.Contains(x.Id) && !string.IsNullOrEmpty(x.UserName) && (x.DoNotSyncOutlook == false || x.DoNotSyncOutlook == null));
                     foreach (var participant in participants)
                     {
                         attendees.Add(constructAttendee(participant.UserName));
@@ -666,7 +666,7 @@ namespace Avalia.Urdal.API.Services
             {
                 var assigneeIds = assignees.Select(x => x.UserId);
 
-                var assigneeUsers = await _userRepository.GetMultiple(x => assigneeIds.Contains(x.Id) && !string.IsNullOrEmpty(x.UserName));
+                var assigneeUsers = await _userRepository.GetMultiple(x => assigneeIds.Contains(x.Id) && !string.IsNullOrEmpty(x.UserName) && (x.DoNotSyncOutlook == false || x.DoNotSyncOutlook == null));
                 if (assigneeUsers != null && assigneeUsers.Any())
                 {
                     foreach (var assigneeUser in assigneeUsers)
@@ -834,7 +834,7 @@ namespace Avalia.Urdal.API.Services
                             if (appointment.AppointmentFor != null && appointment.AppointmentFor > 0)
                             {
                                 var responsible = await _userRepository.GetById(appointment.AppointmentFor ?? 0);
-                                if (responsible != null)
+                                if (responsible != null && (responsible.DoNotSyncOutlook == false || responsible.DoNotSyncOutlook == null))
                                 {
                                     if (outlookEventRef.Organizer != null && responsible.UserName != null && outlookEventRef.Organizer.ToLower() == responsible.UserName.ToLower())
                                     {
@@ -907,7 +907,7 @@ namespace Avalia.Urdal.API.Services
                             if (appointment.AppointmentFor > 0 || appointment.CreatedBy != 0)
                             {
                                 var responsible = await _userRepository.GetById(appointment.AppointmentFor ?? appointment.CreatedBy);
-                                if (responsible != null)
+                                if (responsible != null && (responsible.DoNotSyncOutlook == false || responsible.DoNotSyncOutlook == null))
                                 {
                                     // outlookEvent.TransactionId = order.Id;
                                     outlookEvent = await CreateEventOnOutlook(outlookEvent, responsible.UserName);
@@ -959,135 +959,135 @@ namespace Avalia.Urdal.API.Services
         }
 
 
-        public async Task CreateOrUpdateRecurrentEvents(Appointment appointment)
-        {
-            var tenantObj = await _tenantRepository.GetSingle(x => x.Domain == _authServices.GetDomain());
-            bool haveOutlookEventSync = false;
-            if (tenantObj != null && tenantObj.HaveOutlookEventSync == true) haveOutlookEventSync = true;
-            if (haveOutlookEventSync)
-            {
-                return;//if the outlook sync is enabled, then this is not needed as the occurrences will be synced from Outlook
-            }
-            if (appointment.IsRecurrent)
-            {
-                var eventOccuranceForAppointment = await _appointmentRecurrentRepository.GetMultiple(x => x.AppointmentId == appointment.Id && x.StartDate != null);
+        //public async Task CreateOrUpdateRecurrentEvents(Appointment appointment)
+        //{
+        //    var tenantObj = await _tenantRepository.GetSingle(x => x.Domain == _authServices.GetDomain());
+        //    bool haveOutlookEventSync = false;
+        //    if (tenantObj != null && tenantObj.HaveOutlookEventSync == true) haveOutlookEventSync = true;
+        //    if (haveOutlookEventSync)
+        //    {
+        //        return;//if the outlook sync is enabled, then this is not needed as the occurrences will be synced from Outlook
+        //    }
+        //    if (appointment.IsRecurrent)
+        //    {
+        //        var eventOccuranceForAppointment = await _appointmentRecurrentRepository.GetMultiple(x => x.AppointmentId == appointment.Id && x.StartDate != null);
 
-                var startDate = appointment.StartDate.Value.Date;
-                var endDate = appointment.RecurrentUntil.Value.Date;
+        //        var startDate = appointment.StartDate.Value.Date;
+        //        var endDate = appointment.RecurrentUntil.Value.Date;
 
-                var listOfDaysForEvents = new List<DateTime>();
+        //        var listOfDaysForEvents = new List<DateTime>();
 
-                switch (appointment.RecurrentType)
-                {
-                    case BLL.Models.Constants.APPOINTMENT_RECURRENT_TYPE_DAY:
-                        while (startDate <= endDate)
-                        {
-                            listOfDaysForEvents.Add(startDate);
-                            startDate = startDate.AddDays(appointment.RecurrentInterval.Value);
-                        }
-                        break;
-                    case BLL.Models.Constants.APPOINTMENT_RECURRENT_TYPE_WEEK:
-                        var daysOfWeekIndices = JsonConvert.DeserializeObject<List<int>>(appointment.RecurrentPeriod);
-                        int interval = appointment.RecurrentInterval ?? 0;
+        //        switch (appointment.RecurrentType)
+        //        {
+        //            case BLL.Models.Constants.APPOINTMENT_RECURRENT_TYPE_DAY:
+        //                while (startDate <= endDate)
+        //                {
+        //                    listOfDaysForEvents.Add(startDate);
+        //                    startDate = startDate.AddDays(appointment.RecurrentInterval.Value);
+        //                }
+        //                break;
+        //            case BLL.Models.Constants.APPOINTMENT_RECURRENT_TYPE_WEEK:
+        //                var daysOfWeekIndices = JsonConvert.DeserializeObject<List<int>>(appointment.RecurrentPeriod);
+        //                int interval = appointment.RecurrentInterval ?? 0;
 
-                        while (startDate <= endDate)
-                        {
-                            for (int i = 0; i < 7; i++)
-                            {
-                                DateTime currentDay = startDate.AddDays(i);
-                                if (currentDay <= endDate)
-                                {
-                                    if (daysOfWeekIndices.Contains((int)currentDay.DayOfWeek))
-                                    {
-                                        listOfDaysForEvents.Add(currentDay);
-                                    }
-                                }
-                            }
+        //                while (startDate <= endDate)
+        //                {
+        //                    for (int i = 0; i < 7; i++)
+        //                    {
+        //                        DateTime currentDay = startDate.AddDays(i);
+        //                        if (currentDay <= endDate)
+        //                        {
+        //                            if (daysOfWeekIndices.Contains((int)currentDay.DayOfWeek))
+        //                            {
+        //                                listOfDaysForEvents.Add(currentDay);
+        //                            }
+        //                        }
+        //                    }
 
-                            // Move to the next week
-                            startDate = startDate.AddDays(7 * interval);
-                        }
-                        break;
-                    case BLL.Models.Constants.APPOINTMENT_RECURRENT_TYPE_MONTH:
-                        while (startDate <= endDate)
-                        {
-                            listOfDaysForEvents.Add(startDate);
-                            startDate = startDate.AddMonths(appointment.RecurrentInterval.Value);
+        //                    // Move to the next week
+        //                    startDate = startDate.AddDays(7 * interval);
+        //                }
+        //                break;
+        //            case BLL.Models.Constants.APPOINTMENT_RECURRENT_TYPE_MONTH:
+        //                while (startDate <= endDate)
+        //                {
+        //                    listOfDaysForEvents.Add(startDate);
+        //                    startDate = startDate.AddMonths(appointment.RecurrentInterval.Value);
 
-                            // Check if the new start date is after the end date
-                            if (startDate > endDate)
-                            {
-                                break;
-                            }
-                        }
-                        break;
-                    default:
-                        break;
-                }
+        //                    // Check if the new start date is after the end date
+        //                    if (startDate > endDate)
+        //                    {
+        //                        break;
+        //                    }
+        //                }
+        //                break;
+        //            default:
+        //                break;
+        //        }
 
-                if (listOfDaysForEvents != null && listOfDaysForEvents.Count > 0)
-                {
-                    List<AppointmentOccurrence> listOfRecurrances = new List<AppointmentOccurrence>();
-                    // add events to recurrent table!
-                    foreach (var recurrentEvent in listOfDaysForEvents)
-                    {
-                        DateTime? eventStart = null;
-                        DateTime? eventEnd = null;
+        //        if (listOfDaysForEvents != null && listOfDaysForEvents.Count > 0)
+        //        {
+        //            List<AppointmentOccurrence> listOfRecurrances = new List<AppointmentOccurrence>();
+        //            // add events to recurrent table!
+        //            foreach (var recurrentEvent in listOfDaysForEvents)
+        //            {
+        //                DateTime? eventStart = null;
+        //                DateTime? eventEnd = null;
 
-                        string recurrentUntil = string.Empty;
-                        string inputString1 = CommonHelper.FormatDate(recurrentEvent, "yyyy-MM-dd");
+        //                string recurrentUntil = string.Empty;
+        //                string inputString1 = CommonHelper.FormatDate(recurrentEvent, "yyyy-MM-dd");
 
-                        if (DateTime.TryParseExact(appointment.StartAt, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime parsedTime1))
-                        {
-                            recurrentUntil = inputString1 + CommonHelper.FormatDate(parsedTime1, "HH:mm:ss");
-                            if (DateTime.TryParseExact(recurrentUntil, "yyyy-MM-ddHH:mm:ss", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime parsedDateTime2))
-                            {
-                                eventStart = parsedDateTime2;
-                            }
-                        }
+        //                if (DateTime.TryParseExact(appointment.StartAt, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime parsedTime1))
+        //                {
+        //                    recurrentUntil = inputString1 + CommonHelper.FormatDate(parsedTime1, "HH:mm:ss");
+        //                    if (DateTime.TryParseExact(recurrentUntil, "yyyy-MM-ddHH:mm:ss", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime parsedDateTime2))
+        //                    {
+        //                        eventStart = parsedDateTime2;
+        //                    }
+        //                }
 
-                        string recurrentUntil1 = string.Empty;
-                        string inputString2 = CommonHelper.FormatDate(recurrentEvent, "yyyy-MM-dd");
+        //                string recurrentUntil1 = string.Empty;
+        //                string inputString2 = CommonHelper.FormatDate(recurrentEvent, "yyyy-MM-dd");
 
-                        if (DateTime.TryParseExact(appointment.EndAt, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime parsedTime2))
-                        {
-                            recurrentUntil1 = inputString2 + CommonHelper.FormatDate(parsedTime2, "HH:mm:ss");
-                            if (DateTime.TryParseExact(recurrentUntil1, "yyyy-MM-ddHH:mm:ss", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime parsedDateTime2))
-                            {
-                                eventEnd = parsedDateTime2;
-                            }
-                        }
+        //                if (DateTime.TryParseExact(appointment.EndAt, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime parsedTime2))
+        //                {
+        //                    recurrentUntil1 = inputString2 + CommonHelper.FormatDate(parsedTime2, "HH:mm:ss");
+        //                    if (DateTime.TryParseExact(recurrentUntil1, "yyyy-MM-ddHH:mm:ss", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime parsedDateTime2))
+        //                    {
+        //                        eventEnd = parsedDateTime2;
+        //                    }
+        //                }
 
-                        if (!eventOccuranceForAppointment.Any(x => x.StartDate.Value.Date == eventStart.Value.Date))
-                        {
-                            AppointmentOccurrence recurrance = new AppointmentOccurrence();
-                            recurrance.AppointmentId = appointment.Id;
-                            recurrance.StartDate = eventStart;
-                            recurrance.EndDate = eventEnd;
-                            recurrance.CreatedOn = DateTime.Now;
-                            recurrance.UpdatedOn = DateTime.Now;
-                            recurrance.CreatedBy = _authServices.GetUserId();
-                            recurrance.UpdatedBy = _authServices.GetUserId();
-                            listOfRecurrances.Add(recurrance);
-                        }
-                    }
-                    await _appointmentRecurrentRepository.AddMultiple(listOfRecurrances);
-                }
-                // Remove events when it is changed on UI!
+        //                if (!eventOccuranceForAppointment.Any(x => x.StartDate.Value.Date == eventStart.Value.Date))
+        //                {
+        //                    AppointmentOccurrence recurrance = new AppointmentOccurrence();
+        //                    recurrance.AppointmentId = appointment.Id;
+        //                    recurrance.StartDate = eventStart;
+        //                    recurrance.EndDate = eventEnd;
+        //                    recurrance.CreatedOn = DateTime.Now;
+        //                    recurrance.UpdatedOn = DateTime.Now;
+        //                    recurrance.CreatedBy = _authServices.GetUserId();
+        //                    recurrance.UpdatedBy = _authServices.GetUserId();
+        //                    listOfRecurrances.Add(recurrance);
+        //                }
+        //            }
+        //            await _appointmentRecurrentRepository.AddMultiple(listOfRecurrances);
+        //        }
+        //        // Remove events when it is changed on UI!
 
-                if (eventOccuranceForAppointment != null)
-                {
-                    foreach (var occuranceItem in eventOccuranceForAppointment)
-                    {
-                        bool hasOccurance = listOfDaysForEvents.Exists(x => occuranceItem.StartDate.Value.Date == x.Date);
-                        if (!hasOccurance) // if no occurance then just remove it!
-                        {
-                            await _appointmentRecurrentRepository.Delete(occuranceItem);
-                        }
-                    }
-                }
-            }
-        }
+        //        if (eventOccuranceForAppointment != null)
+        //        {
+        //            foreach (var occuranceItem in eventOccuranceForAppointment)
+        //            {
+        //                bool hasOccurance = listOfDaysForEvents.Exists(x => occuranceItem.StartDate.Value.Date == x.Date);
+        //                if (!hasOccurance) // if no occurance then just remove it!
+        //                {
+        //                    await _appointmentRecurrentRepository.Delete(occuranceItem);
+        //                }
+        //            }
+        //        }
+        //    }
+        //}
 
         //whatever logic changes done here , need to be done in OutlookHangfireServices as well
         public async Task CreateOrUpdateRecurrentEvents(Appointment appointment, Microsoft.Graph.Event mainEvent, string username, SystemConfiguration systemConfig)
@@ -1275,7 +1275,7 @@ namespace Avalia.Urdal.API.Services
                         responsibleUsers = JsonConvert.DeserializeObject<List<int>>(appointment.Responsible);
                         if (responsibleUsers != null && responsibleUsers.Any())
                         {
-                            var participants = await _userRepository.GetMultiple(x => responsibleUsers.Contains(x.Id) && !string.IsNullOrEmpty(x.UserName));
+                            var participants = await _userRepository.GetMultiple(x => responsibleUsers.Contains(x.Id) && !string.IsNullOrEmpty(x.UserName) && (x.DoNotSyncOutlook == false || x.DoNotSyncOutlook == null));
                             foreach (var participant in participants)
                             {
                                 attendees.Add(constructAttendee(participant.UserName));
@@ -1569,68 +1569,68 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        public async Task<List<Microsoft.Graph.Event>> ReadEventsOutlookCalendar(string username, DateTime startDateTime, DateTime endDateTime)
-        {
-            var _graphClient = await initialize(username);
+        //public async Task<List<Microsoft.Graph.Event>> ReadEventsOutlookCalendar(string username, DateTime startDateTime, DateTime endDateTime)
+        //{
+        //    var _graphClient = await initialize(username);
 
-            var events = new List<Microsoft.Graph.Event>();
-            if (_graphClient != null)
-            {
+        //    var events = new List<Microsoft.Graph.Event>();
+        //    if (_graphClient != null)
+        //    {
 
-                var options = new List<QueryOption>
-                {
-                    new QueryOption("startDateTime", CommonHelper.FormatDate(startDateTime)),
-                    new QueryOption("endDateTime", CommonHelper.FormatDate(endDateTime))
-                };
+        //        var options = new List<QueryOption>
+        //        {
+        //            new QueryOption("startDateTime", CommonHelper.FormatDate(startDateTime)),
+        //            new QueryOption("endDateTime", CommonHelper.FormatDate(endDateTime))
+        //        };
 
-                var items = await _graphClient.Me.Calendar.Events.Request(options).GetAsync();
-                if (items != null)
-                {
+        //        var items = await _graphClient.Me.Calendar.Events.Request(options).GetAsync();
+        //        if (items != null)
+        //        {
 
-                    events.AddRange(items.CurrentPage.ToList());
+        //            events.AddRange(items.CurrentPage.ToList());
 
-                    if (items.NextPageRequest != null)
-                    {
-                        bool isNextPageAvailable = true;
-                        var queryOptions = new List<QueryOption>
-                        {
-                            new QueryOption("startDateTime", CommonHelper.FormatDate(startDateTime)),
-                            new QueryOption("endDateTime", CommonHelper.FormatDate(endDateTime))
-                        };
-                        foreach (var query in items.NextPageRequest.QueryOptions)
-                        {
-                            queryOptions.Add(new QueryOption(query.Name, query.Value));
-                        }
-                        while (isNextPageAvailable)
-                        {
-                            var nextPageItems = await _graphClient.Me.Calendar.Events.Request(queryOptions).GetAsync();
+        //            if (items.NextPageRequest != null)
+        //            {
+        //                bool isNextPageAvailable = true;
+        //                var queryOptions = new List<QueryOption>
+        //                {
+        //                    new QueryOption("startDateTime", CommonHelper.FormatDate(startDateTime)),
+        //                    new QueryOption("endDateTime", CommonHelper.FormatDate(endDateTime))
+        //                };
+        //                foreach (var query in items.NextPageRequest.QueryOptions)
+        //                {
+        //                    queryOptions.Add(new QueryOption(query.Name, query.Value));
+        //                }
+        //                while (isNextPageAvailable)
+        //                {
+        //                    var nextPageItems = await _graphClient.Me.Calendar.Events.Request(queryOptions).GetAsync();
 
 
-                            events.AddRange(nextPageItems.CurrentPage.ToList());
+        //                    events.AddRange(nextPageItems.CurrentPage.ToList());
 
-                            if (nextPageItems.NextPageRequest == null)
-                            {
-                                isNextPageAvailable = false;
-                            }
-                            else
-                            {
-                                queryOptions = new List<QueryOption>
-                                {
-                                    new QueryOption("startDateTime", CommonHelper.FormatDate(startDateTime)),
-                                    new QueryOption("endDateTime", CommonHelper.FormatDate(endDateTime))
-                                };
-                                foreach (var query in items.NextPageRequest.QueryOptions)
-                                {
-                                    queryOptions.Add(new QueryOption(query.Name, query.Value));
-                                }
-                            }
-                        }
-                    }
-                }
-            }
+        //                    if (nextPageItems.NextPageRequest == null)
+        //                    {
+        //                        isNextPageAvailable = false;
+        //                    }
+        //                    else
+        //                    {
+        //                        queryOptions = new List<QueryOption>
+        //                        {
+        //                            new QueryOption("startDateTime", CommonHelper.FormatDate(startDateTime)),
+        //                            new QueryOption("endDateTime", CommonHelper.FormatDate(endDateTime))
+        //                        };
+        //                        foreach (var query in items.NextPageRequest.QueryOptions)
+        //                        {
+        //                            queryOptions.Add(new QueryOption(query.Name, query.Value));
+        //                        }
+        //                    }
+        //                }
+        //            }
+        //        }
+        //    }
 
-            return events;
+        //    return events;
 
-        }
+        //}
     }
 }
