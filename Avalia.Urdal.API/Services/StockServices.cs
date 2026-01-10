@@ -3164,7 +3164,10 @@ namespace Avalia.Urdal.API.Services
                         stockObj = await _stockManipulations.Add(stockObj);
                     }
 
-                    await MakeTheStockMovement(order, locationChange, allProducts.ToList(), systemConfig, allCustomers.ToList(), allCurrencies.ToList(), allReceivedOrders.ToList(), allWorkflows.ToList());
+                    if (locationChange.Qty > 0)
+                    {
+                        await MakeTheStockMovement(order, locationChange, allProducts.ToList(), systemConfig, allCustomers.ToList(), allCurrencies.ToList(), allReceivedOrders.ToList(), allWorkflows.ToList());
+                    }
                 }
                 else
                 {
