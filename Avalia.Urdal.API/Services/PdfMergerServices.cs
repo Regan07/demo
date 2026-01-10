@@ -14,29 +14,12 @@ namespace Avalia.Urdal.API.Services
 {
     public class PdfMergerServices : IPdfMergerServices
     {
-        private string[] images = new string[] { ".jpg", ".png", ".jpeg", ".tiff", ".bmp" };
-        private string[] docs = new string[] { ".doc", ".docx" };
-        private string txt = ".txt";
-        private string[] excels = new string[] { ".xls", ".xlsx" };
-        private string targetLocation = string.Empty;
-        private readonly ISpireDocServices _spireDocServices;
-
         private readonly IConfiguration _configuration;
 
-        public PdfMergerServices(IConfiguration configuration, ISpireDocServices spireDocServices)
+        public PdfMergerServices(IConfiguration configuration)
         {
             _configuration = configuration;
-            _spireDocServices = spireDocServices;
         }
-
-        //public string MergeDocuments(string filesLocation, string destFileName, bool isDocumentToPdf = false)
-        //{
-        //    var tempPath = CommonHelper.GetTempFolderPath();
-        //    if (isDocumentToPdf) destFileName = $"{Path.GetFileNameWithoutExtension(destFileName)}.pdf";
-        //    string outputFile = tempPath + destFileName;
-        //    string outPutFile = MergeDocuments(filesLocation, outputFile, destFileName);
-        //    return outputFile;
-        //}
 
         public string MergeDocuments(string filesLocation, string destFileName, bool isDocumentToPdf = false)
         {
