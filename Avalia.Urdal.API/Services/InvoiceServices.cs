@@ -1910,7 +1910,7 @@ namespace Avalia.Urdal.API.Services
                         }
 
                         //add history
-                        await addOrderHistory(orderObj, "Invoice created");
+                        await addOrderHistory(orderObj, $"Invoice {newObj.Number} created");
                     }
                 }
 
@@ -1929,7 +1929,7 @@ namespace Avalia.Urdal.API.Services
                         }
 
                         //add history
-                        await addOrderHistory(orderObj, "Credit note created");
+                        await addOrderHistory(orderObj, $"Credit note {newObj.Number} created");
                     }
                 }
             }
