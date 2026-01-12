@@ -226,6 +226,8 @@ namespace Avalia.Urdal.BLL.Models
         public List<InspectionSettingFilter> InspectionFilters { get; set; }
         public string Number { get; set; }
         public List<string> CitiesFilter { get; set; }
+        public DateTime? Warrantydue_From { get; set; }
+        public DateTime? Warrantydue_To { get; set; }
     }
 
     public class EquipmentDetailFilter
