@@ -93,6 +93,8 @@ namespace Avalia.Urdal.API.Controllers
                         IDBRepository<OrderStatusList> orderStatusListRepository = new DBRepository<OrderStatusList>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                         IDBRepository<CalendarMeetingState> calendatMeetingStateRepository = new DBRepository<CalendarMeetingState>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                         IDBRepository<User> userRepository = new DBRepository<User>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                        IDBRepository<Appointment> appointmentRepository = new DBRepository<Appointment>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                        IDBRepository<OrderPlan> orderPlanRepository = new DBRepository<OrderPlan>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
                         customerBooking = await customerBookingRepository.GetById(openbookinglink.CustomerBookingId);
 
@@ -130,7 +132,7 @@ namespace Avalia.Urdal.API.Controllers
                                 result.Logo = systemConfig != null ? systemConfig.Logo : "";
                                 result.IsOpen = _bookingServices.IsBookingOpen(booking);
                                 result.CanRespond = _bookingServices.CanRespond(customerBooking);
-                                result.AvailableSlots = await _bookingServices.GetAvailableTimeSlots(booking, customerBookings, userRepository, orderRepository, orderStatusListRepository, calendatMeetingStateRepository);
+                                result.AvailableSlots = await _bookingServices.GetAvailableTimeSlots(booking, customerBookings, userRepository, orderRepository, orderStatusListRepository, calendatMeetingStateRepository, appointmentRepository, orderPlanRepository);
                             }
                         }
                     }
@@ -185,6 +187,8 @@ namespace Avalia.Urdal.API.Controllers
                 IDBRepository<OrderHistory> orderHistoriesRepository = new DBRepository<OrderHistory>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                 IDBRepository<Appointment> appointmentRepository = new DBRepository<Appointment>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                 IDBRepository<Customer> customerRepository = new DBRepository<Customer>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                IDBRepository<OrderPlan> orderPlanRepository = new DBRepository<OrderPlan>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                IDBRepository<SystemConfiguration> systemConfigurationRepository = new DBRepository<SystemConfiguration>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
                 var smtpMailboxServices = new SmtpMailboxServices(_smtpConfiguration, configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                 var smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
@@ -194,7 +198,7 @@ namespace Avalia.Urdal.API.Controllers
                 IDBRepository<CalendarMeetingState> calendarMeetingRepository = new DBRepository<CalendarMeetingState>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
                 model.CustomerBookingId = openbookinglink.CustomerBookingId;
-                var result = await _bookingServices.Respond(model, bookingRepository, customerBookingRepository, orderRepository, orderEquipmentsRepository, orderHistoriesRepository, appointmentRepository, userRepository, orderStatusListRepository, calendarMeetingRepository, customerRepository, smtpConfiguration);
+                var result = await _bookingServices.Respond(model, bookingRepository, customerBookingRepository, orderRepository, orderEquipmentsRepository, orderHistoriesRepository, appointmentRepository, userRepository, orderStatusListRepository, calendarMeetingRepository, customerRepository, orderPlanRepository, systemConfigurationRepository, smtpConfiguration);
                 return result;
             }
 
