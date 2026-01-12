@@ -48,7 +48,9 @@
 	@inspectionTypeColumnNameForSort varchar(max),
 	@citiesfilter varchar(MAX) = '',
 	@inspectionFiltersJson NVARCHAR(MAX) = '',
-	@detailFiltersJson NVARCHAR(MAX) = ''
+	@detailFiltersJson NVARCHAR(MAX) = '',
+	@warrantyDueFrom varchar(50),
+    @warrantyDueTo varchar(50)
 
 AS
 BEGIN
@@ -560,6 +562,7 @@ BEGIN
             FROM Records
             WHERE
             ((@followupFrom = '1950-01-01 00:00:00' AND @followupTo = '9999-01-01 00:00:00') OR (FollowUp >= CONVERT(DATETIME, @followupFrom, 102) AND FollowUp <= CONVERT(DATETIME, @followupTo, 102)))
+            AND ((@warrantyDueFrom = '1950-01-01 00:00:00' AND @warrantyDueTo = '9999-01-01 00:00:00') OR (Warrenty_Due >= CONVERT(DATETIME, @warrantyDueFrom, 102) AND Warrenty_Due <= CONVERT(DATETIME, @warrantyDueTo, 102)))
             AND ((@zipfrom = 0 AND @zipto = 0) OR
                     (@zipfrom > 0 AND @zipto > 0 AND TRY_CAST(Customer_Zip as int) >= @zipfrom AND TRY_CAST(Customer_Zip as int) <= @zipto) OR
                     (@zipfrom > 0 AND @zipto = 0 AND TRY_CAST(Customer_Zip as int) >= @zipfrom) OR
