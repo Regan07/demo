@@ -1955,6 +1955,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsDnB { get; set; }
         public virtual bool? SyncOrderToUni { get; set; }
         public virtual bool? SyncHoursToUni { get; set; }
+        public virtual DateTime? SupplierInvoicesSyncedAt { get; set; }
     }
 
     /// <summary>
@@ -9134,6 +9135,7 @@ namespace Avalia.Urdal.DAL.Models
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? EstimatedHours { get; set; }
         public virtual long? Duett_Id { get; set; }
+        public virtual int? UniMicroId { get; set; }
     }
 
     /// <summary>
