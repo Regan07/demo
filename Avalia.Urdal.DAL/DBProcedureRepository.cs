@@ -1295,7 +1295,7 @@ namespace Avalia.Urdal.DAL
             }
         }
 
-        public async Task<int> UpsertServiceContractForUniMicro(int uniMicroId)
+        public async Task<int> UpsertServiceContractForUniMicro(int uniMicroId, string name)
         {
             using (var _con = new SqlConnection(_connString))
             {
@@ -1303,11 +1303,12 @@ namespace Avalia.Urdal.DAL
 
                 string _query = string.Empty;
                 _query = @"BEGIN IF NOT EXISTS (SELECT * FROM ServiceContract WHERE UniMicroId = @uniMicroId) 
-                                    BEGIN INSERT INTO ServiceContract (UniMicroId, CreatedOn) OUTPUT Inserted.Id 
-                                        VALUES (@uniMicroId, GETDATE()) END ELSE SELECT ServiceContract.Id FROM ServiceContract WHERE UniMicroId = @uniMicroId END";
+                                    BEGIN INSERT INTO ServiceContract (UniMicroId, Name, CreatedOn) OUTPUT Inserted.Id 
+                                        VALUES (@uniMicroId, @name, GETDATE()) END ELSE SELECT ServiceContract.Id FROM ServiceContract WHERE UniMicroId = @uniMicroId END";
                 DynamicParameters parameters = new DynamicParameters();
 
                 parameters.Add("@uniMicroId", uniMicroId);
+                parameters.Add("@name", name);
                 var result = await _con.QueryAsync<int>(_query, parameters, commandType: CommandType.Text);
                 return result.FirstOrDefault();
             }

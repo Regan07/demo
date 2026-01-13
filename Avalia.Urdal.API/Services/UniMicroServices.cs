@@ -45,6 +45,8 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<SystemConfiguration> _systemConfigurationRepository;
         private readonly IDBRepository<HourIntegrationReference> _hourIntegrationReferenceRepository;
         private readonly IDBRepository<SalesAccount> _salesAccountRepository;
+        private readonly IDBRepository<ServiceContract> _serviceContractRepository;
+        private readonly IAuthServices _authServices;
         private readonly ILoggerManager _logger;
         private readonly string _uniMicroDateFormat = "yyyy-MM-dd";
 
@@ -71,7 +73,9 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<SystemConfiguration> systemConfigurationRepository,
             IDBRepository<HourIntegrationReference> hourIntegrationReferenceRepository,
             IDBRepository<SalesAccount> salesAccountRepository,
+            IDBRepository<ServiceContract> serviceContractRepository,
             IDBRepository<Currency> currencyRepository,
+            IAuthServices authServices,
             ILoggerManager logger)
         {
             _configuration = configuration;
@@ -96,7 +100,9 @@ namespace Avalia.Urdal.API.Services
             _systemConfigurationRepository = systemConfigurationRepository;
             _hourIntegrationReferenceRepository = hourIntegrationReferenceRepository;
             _salesAccountRepository = salesAccountRepository;
+            _serviceContractRepository = serviceContractRepository;
             _currencyRepository = currencyRepository;
+            _authServices = authServices;
             _logger = logger;
         }
 
@@ -1212,9 +1218,6 @@ namespace Avalia.Urdal.API.Services
             }
             uniMicroInvoice.OurReference = invoice.OurReferenceName ?? String.Empty;
             uniMicroInvoice.YourReference = invoice.Your_Reference;
-            uniMicroInvoice.Comment = CommonHelper.StripHTML(invoice.Comments);
-            uniMicroInvoice.PaymentInfoTypeID = 5;//need to verify
-            uniMicroInvoice.DistributionPlanID = 5;//need to verify
 
             var orderObj = await _orderRepository.GetById(invoice.Order_Id);
             if (orderObj != null && orderObj.UniMicro_Id > 0)
@@ -1222,6 +1225,20 @@ namespace Avalia.Urdal.API.Services
                 uniMicroInvoice.DefaultDimensions = new UniMicroDimensionsForInvoice();
                 uniMicroInvoice.DefaultDimensions.ProjectID = orderObj.UniMicro_Id;
             }
+
+            //for bergen_air domain, set the your reference from the service contract if available
+            var domain = _authServices.GetDomain();
+            if((domain == "bergen_air_no" || domain == "urdal") && orderObj != null && orderObj.ServiceContractId != null)
+            {
+                var serviceContractObj = await _serviceContractRepository.GetById(orderObj.ServiceContractId ?? 0);
+                if(serviceContractObj != null && serviceContractObj.Number != null)
+                {
+                    uniMicroInvoice.YourReference = serviceContractObj.Number.Value.ToString();
+                }
+            }
+            uniMicroInvoice.Comment = CommonHelper.StripHTML(invoice.Comments);
+            uniMicroInvoice.PaymentInfoTypeID = 5;//need to verify
+            uniMicroInvoice.DistributionPlanID = 5;//need to verify
 
             uniMicroInvoice.Items = new List<UniMicroInvoiceItem>();
 
@@ -1671,10 +1688,10 @@ namespace Avalia.Urdal.API.Services
                 jwtSecurityToken.Payload.TryGetValue("AppFramework", out var baseUrl);
                 jwtSecurityToken.Payload.TryGetValue("companyKey", out var companyKey);
 
-                // if (companyKey == null)
-                // {
-                //     companyKey = "751c432e-b50e-4f6b-b0b9-85f2e9da3356";//Only for local
-                // }
+                if (companyKey == null)
+                {
+                    companyKey = "751c432e-b50e-4f6b-b0b9-85f2e9da3356";//Only for local
+                }
 
                 HttpClient httpClient = new HttpClient();
                 httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", $"{accessToken}");

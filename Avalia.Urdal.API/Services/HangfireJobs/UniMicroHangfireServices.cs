@@ -611,16 +611,19 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                             IDBRepository<Customer> _customerRepository = new DBRepository<Customer>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                             IDBProcedureRepository _procedureRepository = new DBProcedureRepository(_configuration, _connectionStringProvider, tenant);
 
+                            // Prepare name for service contract
+                            string serviceContractName = !string.IsNullOrEmpty(uniMicroOrder.OurReference) 
+                                ? uniMicroOrder.OurReference 
+                                : $"Ordrenr. {uniMicroOrder.OrderNumber}";
+
                             // Upsert service contract - creates or returns existing by UniMicroId
-                            var serviceContractId = await _procedureRepository.UpsertServiceContractForUniMicro(uniMicroOrder.ID);
+                            var serviceContractId = await _procedureRepository.UpsertServiceContractForUniMicro(uniMicroOrder.ID, serviceContractName);
                             var existingServiceContract = await _serviceContractRepository.GetById(serviceContractId);
 
                             // Map UniMicro Order to Digitool ServiceContract
                             existingServiceContract.UniMicroId = uniMicroOrder.ID;
                             existingServiceContract.Number = uniMicroOrder.OrderNumber;
-                            existingServiceContract.Name = !string.IsNullOrEmpty(uniMicroOrder.OurReference) 
-                                ? uniMicroOrder.OurReference 
-                                : $"Order {uniMicroOrder.OrderNumber}";
+                            existingServiceContract.Name = serviceContractName;
                             
                             // Map dates
                             existingServiceContract.StartDate = uniMicroOrder.OrderDate;
@@ -639,6 +642,11 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                             // Map comments
                             existingServiceContract.Comment = uniMicroOrder.Comment;
                             existingServiceContract.InternalComment = uniMicroOrder.InternalNote;
+
+                            if(existingServiceContract.Status == null)
+                            {
+                                existingServiceContract.Status = 1; // Default to active
+                            }
 
                             // Save or update service contract
                             if (existingServiceContract.Id == 0)
