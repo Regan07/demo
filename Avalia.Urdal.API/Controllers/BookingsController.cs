@@ -49,7 +49,9 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<OrderStatusList> _orderStatusListRepository;
         private readonly IDBRepository<CalendarMeetingState> _calendarMeetingStateRepository;
         private readonly IDBRepository<Appointment> _appointmentRepository;
+        private readonly IDBRepository<OrderPlan> _orderPlanRepository;
         private readonly IDBRepository<User> _userRepository;
+        private readonly IDBRepository<SystemConfiguration> _systemConfigurationRepository;
         private readonly IDBProcedureRepository _dBProcedureRepository;
         private readonly IBookingServices _bookingServices;
         private readonly IBookingHangfireServices _bookingHangfireService;
@@ -77,7 +79,9 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<OrderStatusList> orderStatusListRepository,
             IDBRepository<CalendarMeetingState> calendarMeetingStateRepository,
             IDBRepository<Appointment> appointmentRepository,
+            IDBRepository<OrderPlan> orderPlanRepository,
             IDBRepository<User> userRepository,
+            IDBRepository<SystemConfiguration> systemConfigurationRepository,
             IDBProcedureRepository dBProcedureRepository,
             IBookingServices bookingServices,
             IBookingHangfireServices bookingHangfireService,
@@ -105,7 +109,9 @@ namespace Avalia.Urdal.API.Controllers
             _orderStatusListRepository = orderStatusListRepository;
             _calendarMeetingStateRepository = calendarMeetingStateRepository;
             _appointmentRepository = appointmentRepository;
+            _orderPlanRepository = orderPlanRepository;
             _userRepository = userRepository;
+            _systemConfigurationRepository = systemConfigurationRepository;
             _dBProcedureRepository = dBProcedureRepository;
             _bookingHangfireService = bookingHangfireService;
             _bookingServices = bookingServices;
@@ -216,7 +222,7 @@ namespace Avalia.Urdal.API.Controllers
                 customerBookings = await _customerBookingRepository.GetMultiple(x => x.MainBookingId == id);
 
                 var result = new BookingDetails() { Booking = booking };
-                result.AvailableSlots = await _bookingServices.GetAvailableTimeSlots(booking, customerBookings, _userRepository, _orderRepository, _orderStatusListRepository, _calendarMeetingStateRepository);
+                result.AvailableSlots = await _bookingServices.GetAvailableTimeSlots(booking, customerBookings, _userRepository, _orderRepository, _orderStatusListRepository, _calendarMeetingStateRepository, _appointmentRepository, _orderPlanRepository);
                 return result;
             }
             else
@@ -247,7 +253,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<BookingAppointmentResponse>> Respond(BookingBookAppointmentModel model)
         {
             var smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
-            var result = await _bookingServices.Respond(model, _dBRepository, _customerBookingRepository, _orderRepository, _orderEquipmentsRepository, _orderHistoriesRepository, _appointmentRepository, _userRepository, _orderStatusListRepository, _calendarMeetingStateRepository, _customerRepository, smtpConfiguration);
+            var result = await _bookingServices.Respond(model, _dBRepository, _customerBookingRepository, _orderRepository, _orderEquipmentsRepository, _orderHistoriesRepository, _appointmentRepository, _userRepository, _orderStatusListRepository, _calendarMeetingStateRepository, _customerRepository, _orderPlanRepository, _systemConfigurationRepository, smtpConfiguration);
             return result;
         }
 
