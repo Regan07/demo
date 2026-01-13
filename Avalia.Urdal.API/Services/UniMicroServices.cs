@@ -1228,7 +1228,7 @@ namespace Avalia.Urdal.API.Services
 
             //for bergen_air domain, set the your reference from the service contract if available
             var domain = _authServices.GetDomain();
-            if((domain == "bergen_air_no" || domain == "urdal") && orderObj != null && orderObj.ServiceContractId != null)
+            if(domain == "bergen_air_no" && orderObj != null && orderObj.ServiceContractId != null)
             {
                 var serviceContractObj = await _serviceContractRepository.GetById(orderObj.ServiceContractId ?? 0);
                 if(serviceContractObj != null && serviceContractObj.Number != null)
@@ -1688,10 +1688,10 @@ namespace Avalia.Urdal.API.Services
                 jwtSecurityToken.Payload.TryGetValue("AppFramework", out var baseUrl);
                 jwtSecurityToken.Payload.TryGetValue("companyKey", out var companyKey);
 
-                if (companyKey == null)
-                {
-                    companyKey = "751c432e-b50e-4f6b-b0b9-85f2e9da3356";//Only for local
-                }
+                // if (companyKey == null)
+                // {
+                //     companyKey = "751c432e-b50e-4f6b-b0b9-85f2e9da3356";//Only for local
+                // }
 
                 HttpClient httpClient = new HttpClient();
                 httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", $"{accessToken}");
