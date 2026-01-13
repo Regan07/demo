@@ -635,7 +635,7 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        public async Task<List<BookingAvailableSlotWithUser>> GetAvailableTimeSlots (Booking booking, IEnumerable<CustomerBooking> customerBookings, IDBRepository<User> userRepository, IDBRepository<Order> orderRepository, IDBRepository<OrderStatusList> orderStatusListRepository, IDBRepository<CalendarMeetingState> calendarMeetingRepository)
+        public async Task<List<BookingAvailableSlotWithUser>> GetAvailableTimeSlots (Booking booking, IEnumerable<CustomerBooking> customerBookings, IDBRepository<User> userRepository, IDBRepository<Order> orderRepository, IDBRepository<OrderStatusList> orderStatusListRepository, IDBRepository<CalendarMeetingState> calendarMeetingRepository, IDBRepository<Appointment> appointmentRepository, IDBRepository<OrderPlan> orderPlanRepository)
         {
             List<BookingAvailableSlotWithUser> data = new List<BookingAvailableSlotWithUser>();
             List<DateTime> availableSlots = new List<DateTime>();
@@ -681,7 +681,7 @@ namespace Avalia.Urdal.API.Services
             var openOrderIds = allOpenOrders.Select(o => o.Id).Distinct().ToList();
 
             // get appointments
-            var allAppointments = (await _appointmentRepository.GetMultiple(x =>
+            var allAppointments = (await appointmentRepository.GetMultiple(x =>
                 !closedAppointmentStatus.Contains((int)x.Status) && 
                 (x.StartDate != null || x.EndDate != null) &&
                 (
@@ -717,7 +717,7 @@ namespace Avalia.Urdal.API.Services
             List<OrderPlan> orderPlans = new List<OrderPlan>();
             if (openOrderIds.Any())
             {
-                var plansForOrders = (await _orderPlanRepository.GetMultiple(p => openOrderIds.Contains(p.OrderId)))?.ToList() ?? new List<OrderPlan>();
+                var plansForOrders = (await orderPlanRepository.GetMultiple(p => openOrderIds.Contains(p.OrderId)))?.ToList() ?? new List<OrderPlan>();
                 // filter by booking date range (compare date portion in-memory)
                 var fromDate = ((DateTime)booking.BookingStart).Date;
                 var toDate = ((DateTime)booking.BookingEnd).Date;
@@ -931,6 +931,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<OrderStatusList> orderStatusListRepository,
             IDBRepository<CalendarMeetingState> calendarMeetingRepository,
             IDBRepository<Customer> customerRepository,
+            IDBRepository<OrderPlan> orderPlanRepository,
+            IDBRepository<SystemConfiguration> systemConfigurationRepository,
             SmtpConfiguration smtpConfiguration
         )
         {
@@ -978,7 +980,7 @@ namespace Avalia.Urdal.API.Services
                     // Create order
                     if (booking != null && booking.AutoCreateOrders == true && customerBooking.Accepted == 1 && customerBooking.GeneratedOrderId == null)
                     {
-                        var order = await GenerateOrder(booking, customerBooking, orderRepository, orderEquipmentsRepository, orderHistoriesRepository, customerBookingRepository, appointmentRepository, userRepository, orderStatusListRepository, calendarMeetingRepository);
+                        var order = await GenerateOrder(booking, customerBooking, orderRepository, orderEquipmentsRepository, orderHistoriesRepository, customerBookingRepository, appointmentRepository, userRepository, orderStatusListRepository, calendarMeetingRepository, orderPlanRepository, systemConfigurationRepository);
                         if (order != null)
                         {
                             customerBooking.GeneratedOrderId = order.Id;
@@ -1012,13 +1014,15 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Appointment> appointmentRepository,
             IDBRepository<User> userRepository,
             IDBRepository<OrderStatusList> orderStatusListRepository,
-            IDBRepository<CalendarMeetingState> calendarMeetingRepository
+            IDBRepository<CalendarMeetingState> calendarMeetingRepository,
+            IDBRepository<OrderPlan> orderPlanRepository,
+            IDBRepository<SystemConfiguration> systemConfigurationRepository
         )
         {
             var endDateTime = customerBooking.AcceptedStartTime.Value.AddHours((double)booking.MinSlotLength);
             var orderObj = new Order();
 
-            orderObj.Number = await getOrderNumber(orderRepository);
+            orderObj.Number = await getOrderNumber(orderRepository, systemConfigurationRepository);
             orderObj.CustomerId = (int)customerBooking.CustomerId;
             orderObj.Type_Id = booking.GeneratedOrderType;
             orderObj.StartDate = customerBooking.AcceptedStartTime;
@@ -1031,7 +1035,7 @@ namespace Avalia.Urdal.API.Services
             orderObj.Created_On = DateTime.Now;
             orderObj.Description = customerBooking.CustomerComment;
 
-            var availableSlots = await GetAvailableTimeSlots(booking, new List<CustomerBooking> { customerBooking }, userRepository, orderRepository, orderStatusListRepository, calendarMeetingRepository);
+            var availableSlots = await GetAvailableTimeSlots(booking, new List<CustomerBooking> { customerBooking }, userRepository, orderRepository, orderStatusListRepository, calendarMeetingRepository, appointmentRepository, orderPlanRepository);
             var selectedSlot = availableSlots.Find(x => x.Slot == customerBooking.AcceptedStartTime);
 
             var assigneeId = 0;
@@ -1459,10 +1463,10 @@ namespace Avalia.Urdal.API.Services
             return true;
         }
 
-        private async Task<int> getOrderNumber(IDBRepository<Order> orderRepository)
+        private async Task<int> getOrderNumber(IDBRepository<Order> orderRepository, IDBRepository<SystemConfiguration> systemConfigRepository)
         {
             var allRecords = await orderRepository.GetAllWithProjection<DTO_OrderSimplifiedModel>();
-            var systemConfig = (await _systemConfigRepository.GetAll()).FirstOrDefault();
+            var systemConfig = (await systemConfigRepository.GetAll()).FirstOrDefault();
             return OrderHelper.GetNextOrderNumber(allRecords, _authServices.GetDomain(), systemConfig);
         }
 
