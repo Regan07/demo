@@ -5112,6 +5112,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? NotifyEmailContactId { get; set; }
         public virtual int? NotifySMSContactId { get; set; }
         public virtual int? ReginnId { get; set; }
+        public virtual string Vin { get; set; }
     }
 
     /// <summary>

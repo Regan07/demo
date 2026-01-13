@@ -228,6 +228,7 @@ namespace Avalia.Urdal.BLL.Models
         public List<string> CitiesFilter { get; set; }
         public DateTime? Warrantydue_From { get; set; }
         public DateTime? Warrantydue_To { get; set; }
+        public string Vin { get; set; }
     }
 
     public class EquipmentDetailFilter

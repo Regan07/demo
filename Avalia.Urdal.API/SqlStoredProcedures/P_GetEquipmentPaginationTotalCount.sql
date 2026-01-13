@@ -50,7 +50,8 @@
 	@inspectionFiltersJson NVARCHAR(MAX) = '',
 	@detailFiltersJson NVARCHAR(MAX) = '',
 	@warrantyDueFrom varchar(50),
-    @warrantyDueTo varchar(50)
+    @warrantyDueTo varchar(50),
+	@vin varchar(max)
 
 AS
 BEGIN
@@ -318,6 +319,7 @@ BEGIN
 
 		EquipmentPaginationView.Unit_Placement,
 		EquipmentPaginationView.Swl,
+		EquipmentPaginationView.Vin,
 		EquipmentPaginationView.Model_Details,
 
 		EquipmentPaginationView.HourMeter,
@@ -446,6 +448,7 @@ BEGIN
 		AND (@order_id = 0 OR EquipmentPaginationView.EquipmentId in (Select OrderEquipment.Equipment_Id FROM OrderEquipment Where OrderEquipment.Order_Id = @order_id))
 		AND (@offer_id = 0 OR EquipmentPaginationView.EquipmentId in (Select OfferEquipment.Equipment_Id FROM OfferEquipment Where OfferEquipment.Offer_Id = @offer_id))
         AND (@number = '' OR EquipmentPaginationView.Number LIKE '%'+@number+'%')
+        AND (@vin = '' OR EquipmentPaginationView.Vin LIKE '%'+@vin+'%')
     ),
     Records AS (
         Select Distinct
@@ -463,6 +466,7 @@ BEGIN
 
 		Unit_Placement,
 		Swl,
+		Vin,
 		Model_Details,
 
 		HourMeter,
@@ -530,6 +534,7 @@ BEGIN
 				Info,
 				Unit_Placement,
 				Swl,
+				Vin,
 				Model_Details,
 				HourMeter,
 				Daily_Checklist_Id,
@@ -582,6 +587,7 @@ BEGIN
                 OR Building_Zip LIKE '%'+@search+'%'
                 OR Pnr LIKE '%'+@search+'%'
 				OR Swl LIKE '%'+@search+'%'
+				OR Vin LIKE '%'+@search+'%'
                 OR Model_Details LIKE '%'+@search+'%'
                 OR Building_City LIKE '%'+@search+'%'
                 OR Customer_Name LIKE '%'+@search+'%'
