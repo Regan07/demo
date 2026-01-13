@@ -590,5 +590,75 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 _logger.LogError("SyncSupplierFromUniMicroWithHangfire() - " + ex.ToString());
             }
         }
+
+        [AutomaticRetry(Attempts = 0)]
+        public async Task SyncOrderFromUniMicroWithHangfire(
+            string domain,
+            UniMicroEventResponse model)
+        {
+            try
+            {
+                var strVal = model.Entity?.ToString();
+                if (!string.IsNullOrEmpty(strVal))
+                {
+                    var tenant = await _adminRepository.GetSingle(x => x.Domain.ToLower() == domain.ToLower());
+                    if (tenant != null)
+                    {
+                        var uniMicroOrder = JsonConvert.DeserializeObject<UniMicroOrderModel>(strVal);
+                        if (uniMicroOrder != null && uniMicroOrder.ID > 0)
+                        {
+                            IDBRepository<ServiceContract> _serviceContractRepository = new DBRepository<ServiceContract>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                            IDBRepository<Customer> _customerRepository = new DBRepository<Customer>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                            IDBProcedureRepository _procedureRepository = new DBProcedureRepository(_configuration, _connectionStringProvider, tenant);
+
+                            // Upsert service contract - creates or returns existing by UniMicroId
+                            var serviceContractId = await _procedureRepository.UpsertServiceContractForUniMicro(uniMicroOrder.ID);
+                            var existingServiceContract = await _serviceContractRepository.GetById(serviceContractId);
+
+                            // Map UniMicro Order to Digitool ServiceContract
+                            existingServiceContract.UniMicroId = uniMicroOrder.ID;
+                            existingServiceContract.Number = uniMicroOrder.OrderNumber;
+                            existingServiceContract.Name = !string.IsNullOrEmpty(uniMicroOrder.OurReference) 
+                                ? uniMicroOrder.OurReference 
+                                : $"Order {uniMicroOrder.OrderNumber}";
+                            
+                            // Map dates
+                            existingServiceContract.StartDate = uniMicroOrder.OrderDate;
+                            existingServiceContract.EndDate = uniMicroOrder.DeliveryDate;
+
+                            // Map customer if CustomerID exists
+                            if (uniMicroOrder.CustomerID.HasValue && uniMicroOrder.CustomerID.Value > 0)
+                            {
+                                var customer = await _customerRepository.GetSingle(x => x.UniMicro_Id == uniMicroOrder.CustomerID.Value);
+                                if (customer != null)
+                                {
+                                    existingServiceContract.CustomerId = customer.Id;
+                                }
+                            }
+
+                            // Map comments
+                            existingServiceContract.Comment = uniMicroOrder.Comment;
+                            existingServiceContract.InternalComment = uniMicroOrder.InternalNote;
+
+                            // Save or update service contract
+                            if (existingServiceContract.Id == 0)
+                            {
+                                await _serviceContractRepository.Add(existingServiceContract);
+                                _logger.LogInfo($"Created new service contract from UniMicro order: {uniMicroOrder.ID} - {existingServiceContract.Name}");
+                            }
+                            else
+                            {
+                                await _serviceContractRepository.Update(existingServiceContract);
+                                _logger.LogInfo($"Updated service contract from UniMicro order: {uniMicroOrder.ID} - {existingServiceContract.Name}");
+                            }
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError("SyncOrderFromUniMicroWithHangfire() - " + ex.ToString());
+            }
+        }
     }
 }

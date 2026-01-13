@@ -114,6 +114,7 @@ namespace Avalia.Urdal.DAL.Interfaces
 
         Task<int> UpsertCustomerForUniMicro(int uniMicroId);
         Task<int> UpsertProductForUniMicro(int uniMicroId);
+        Task<int> UpsertServiceContractForUniMicro(int uniMicroId);
 
         Task<int> UpsertOutlookEventReference(string outlookEventId, string iCalUid, int moduleId, int recordId, string subject, string organizerEmailAddress, DateTime startDate, string startTime, string endTime);
 
