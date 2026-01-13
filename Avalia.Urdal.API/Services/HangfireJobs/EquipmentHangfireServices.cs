@@ -1083,6 +1083,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
             parameters.Add("@status", paginationRequest.Status ?? -1);
             parameters.Add("@number", string.IsNullOrEmpty(paginationRequest.Number) ? string.Empty : paginationRequest.Number);
+            parameters.Add("@vin", string.IsNullOrEmpty(paginationRequest.Vin) ? string.Empty : paginationRequest.Vin);
 
 
             IDBProcedureRepository _dBProcedureRepository = new DBProcedureRepository(_configuration, _connectionStringProvider, tenant);
