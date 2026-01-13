@@ -7,6 +7,8 @@ namespace Avalia.Urdal.API.Services
     {
         Task<string> GetUserCertificateNumber(int userId);
         Task<UserMenusResponse> GetUserMenusForWeb(int userId);
-        UserMobileAppMenusResponse GetUserMenusFor_MobileWeb(string language);
+        Task<UserMobileAppMenusResponse> GetUserMenusFor_MobileWeb(string language);
+
+        Task<string> GenerateIFrameSsoTokenForUserAsync(int userId, string domain, string purpose = "iframe");
     }
 }
