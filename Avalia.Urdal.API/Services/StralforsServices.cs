@@ -462,7 +462,7 @@ namespace Avalia.Urdal.API.Services
                 if (!string.IsNullOrEmpty(getInvoice.InvoiceEHF.ReferenceComment))
                 {
                     StralforsInvoiceDocumentReference idr = new StralforsInvoiceDocumentReference();
-                    idr.Id = getInvoice.InvoiceEHF.ReferenceComment;
+                    idr.Id = getInvoice.InvoiceEHF.ReferenceComment.Trim();
                     StralforsBillingReference br = new StralforsBillingReference();
                     br.InvoiceDocumentReference = idr;
                     lbr.Add(br);
@@ -472,7 +472,7 @@ namespace Avalia.Urdal.API.Services
                 {
                     // InvoiceDocumentReference
                     StralforsInvoiceDocumentReference idr = new StralforsInvoiceDocumentReference();
-                    idr.Id = !string.IsNullOrEmpty(getInvoice.InvoiceEHF.Ref_Invoice_Number) ? getInvoice.InvoiceEHF.Ref_Invoice_Number : "NA";
+                    idr.Id = !string.IsNullOrEmpty(getInvoice.InvoiceEHF.Ref_Invoice_Number) ? getInvoice.InvoiceEHF.Ref_Invoice_Number.Trim() : "NA";
                     StralforsBillingReference br = new StralforsBillingReference();
                     br.InvoiceDocumentReference = idr;
                     lbr.Add(br);
