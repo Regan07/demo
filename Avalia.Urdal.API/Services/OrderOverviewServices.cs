@@ -45,6 +45,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBBackgroundActionsManager _backgroundActionsManager;
 
         private readonly IDBRepository<Order> _ordersRepository;
+        private readonly IDBRepository<OrderStatusList> _orderStatusRepo;
         private readonly IDBRepository<ChangeLog> _changeLogRepository;
         private readonly IDBRepository<Customer> _customersRepository;
         private readonly IDBRepository<CustomerAddress> _customersAddressRepository;
@@ -124,6 +125,7 @@ namespace Avalia.Urdal.API.Services
             IDBBackgroundActionsManager backgroundActionsManager,
             IConnectionStringProvider connectionStringProvider,
             IDBRepository<Order> ordersRepository,
+            IDBRepository<OrderStatusList> orderStatusRepo,
             IDBRepository<ChangeLog> changeLogRepository,
             IDBRepository<Customer> customersRepository,
             IDBRepository<CustomerAddress> customersAddressRepository,
@@ -200,6 +202,7 @@ namespace Avalia.Urdal.API.Services
             _mapper = mapper;
 
             _ordersRepository = ordersRepository;
+            _orderStatusRepo = orderStatusRepo;
             _changeLogRepository = changeLogRepository;
             _customersRepository = customersRepository;
             _customersAddressRepository = customersAddressRepository;
@@ -7503,7 +7506,7 @@ namespace Avalia.Urdal.API.Services
         public async Task<string> ProvisionExportAsXlsx(OrderOverviewProvisionRequestModel request, IEnumerable<OrderOverviewProvisionReportResult> records, string reportLogoUrl, IEnumerable<DAL.Models.Translation> translations, string lang)
         {
             List<string> _excelColumns = new List<string>() { "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z" };
-            List<string> columns = new List<string>() { "ordernumber", "orderdepartment", "created_on", "week", "employeename", "employeedepartment", "productname", "qty", "net_price", "employeekickback" };
+            List<string> columns = new List<string>() { "ordernumber", "orderstatus", "orderdepartment", "created_on", "week", "employeename", "employeedepartment", "productname", "qty", "net_price", "employeekickback" };
 
             string fileName = "Provision_Rapport_";
             fileName += DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss");
@@ -7543,6 +7546,7 @@ namespace Avalia.Urdal.API.Services
 
                 var employeeText = TranslationHelper.GetTextByTranslationKey("message.timer.employee", lang, translations);
                 var orderNumberText = TranslationHelper.GetTextByTranslationKey("message.order.number", lang, translations);
+                var orderStatusText = TranslationHelper.GetTextByTranslationKey("message.common.status", lang, translations);
                 var orderDeptText = TranslationHelper.GetTextByTranslationKey("message.invoice.orderDepartment", lang, translations);
                 var createdOnText = TranslationHelper.GetTextByTranslationKey("message.document.datecreated", lang, translations);
                 var weekText = TranslationHelper.GetTextByTranslationKey("message.calendar.week", lang, translations);
@@ -7592,6 +7596,9 @@ namespace Avalia.Urdal.API.Services
                             {
                                 case "ordernumber":
                                     title = orderNumberText;
+                                    break;
+                                case "orderstatus":
+                                    title = orderStatusText;
                                     break;
                                 case "orderdepartment":
                                     title = orderDeptText;
@@ -7645,6 +7652,9 @@ namespace Avalia.Urdal.API.Services
                                 {
                                     case "ordernumber":
                                         value = string.IsNullOrEmpty(item.OrderNumber) ? string.Empty : item.OrderNumber;
+                                        break;
+                                    case "orderstatus":
+                                        value = item.OrderStatus > 0 ? await getOrderStatusTextById(item.OrderStatus, lang) : string.Empty;
                                         break;
                                     case "orderdepartment":
                                         value = string.IsNullOrEmpty(item.OrderDepartment) ? string.Empty : item.OrderDepartment;
@@ -8261,6 +8271,27 @@ namespace Avalia.Urdal.API.Services
                     }
                 }
             }
+        }
+        private async Task<string> getOrderStatusTextById(int status, string lang)
+        {
+            var statusText = "";
+            if (status > 0)
+            {
+                var statusObj = await _orderStatusRepo.GetSingle(x => x.Status == status);
+                if (statusObj != null)
+                {
+                    statusText = statusObj.Name;
+                    if (statusObj.Status < 8)
+                    {
+                        var translationObj = await _translationRepository.GetSingle(x => x.SectionKey == "orderStatus" && x.Key == statusObj.Name);
+                        if (translationObj != null)
+                        {
+                            statusText = lang == "en" ? translationObj.En_Value : translationObj.No_Value;
+                        }
+                    }
+                }
+            }
+            return statusText;
         }
     }
 }

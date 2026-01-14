@@ -4,7 +4,8 @@
 @departmentIds varchar(max),
 @employeeIds varchar(max),
 @dateFrom datetime,
-@dateTill datetime
+@dateTill datetime,
+@kickbackOnly int
 
 AS
 BEGIN
@@ -19,6 +20,7 @@ BEGIN
 		, [Order].Number AS OrderNumber
 		, [Order].DepartmentId AS OrderDepartmentId
 		, OrderDepartment.Name AS OrderDepartment
+		, [Order].Status AS OrderStatus
 		, [Order].Created_On
 		, [User].Id AS EmployeeId
 		, [User].Name AS EmployeeName
@@ -29,6 +31,7 @@ BEGIN
 		, [OrderOverview].Qty
 		, [OrderOverview].Net_Price
 		, [OrderOverview].EmployeeKickback
+		, [OrderOverview].Created_On AS Item_Created_On
 	FROM [Order]
 	JOIN [OrderOverview] ON [OrderOverview].Order_Id = [Order].Id
 	LEFT JOIN [User] ON [User].Id = [OrderOverview].Created_By
@@ -39,6 +42,7 @@ BEGIN
 	AND (@employeeIds = '' OR ([OrderOverview].Created_By IN (SELECT value FROM OPENJSON(@employeeIds))))
 	AND ([OrderOverview].Created_On >= @dateFrom OR @dateFrom IS NULL)
 	AND ([OrderOverview].Created_On <= @dateTill OR @dateTill IS NULL)
+	AND (@kickbackOnly = 0 OR (@kickbackOnly = 1 AND [OrderOverview].EmployeeKickback IS NOT NULL AND [OrderOverview].EmployeeKickback > 0))
 
 EXEC sp_recompile P_GetProvisionReport
 
