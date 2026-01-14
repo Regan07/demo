@@ -22,6 +22,7 @@ namespace Avalia.Urdal.BLL.Models
         //Auth elements
         public const string USERNAME = "user_username";
         public const string ID = "user_id";
+        public const string TENANT_ID = "tenant_id";
         public const string PERMISSIONS = "user_permissions";
         public const string DEPARTMENT = "user_department";
         public const string IS_ADMIN = "is_admin";
