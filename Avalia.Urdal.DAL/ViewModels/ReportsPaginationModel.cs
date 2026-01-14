@@ -112,6 +112,9 @@ namespace Avalia.Urdal.DAL.ViewModels
         public decimal? Net_Price { get; set; }
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
+        public decimal? Sum_Ex_Vat { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? EmployeeKickback { get; set; }
         public DateTime? Item_Created_On { get; set; }
     }
