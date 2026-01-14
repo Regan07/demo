@@ -30,6 +30,7 @@ BEGIN
 		, [OrderOverview].Number AS ProductNumber
 		, [OrderOverview].Qty
 		, [OrderOverview].Net_Price
+		, [OrderOverview].Sum_Ex_Vat
 		, [OrderOverview].EmployeeKickback
 		, [OrderOverview].Created_On AS Item_Created_On
 	FROM [Order]
