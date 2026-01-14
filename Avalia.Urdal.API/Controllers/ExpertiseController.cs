@@ -1,7 +1,9 @@
 ﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.BLL.Models;
+using Avalia.Urdal.API.Services;
+using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
 using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DAL.ViewModels;
@@ -10,17 +12,20 @@ using Avalia.Urdal.DTO.Projections;
 using Dapper;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Configuration;
+using Microsoft.IdentityModel.Tokens;
 using OfficeOpenXml;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
+using Shark.PdfConvert;
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
-using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
-using Avalia.Urdal.API.Services;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -32,20 +37,30 @@ namespace Avalia.Urdal.API.Controllers
     {
         private readonly IDBRepository<Expertise> _dBRepository;
         private readonly IDBRepository<ExpertiseType> _expertiseTypeRepository;
+        private readonly IDBRepository<ExpertiseSubtype> _expertiseSubtypeRepository;
         private readonly IDBRepository<User> _userRepository;
+        private readonly IDBRepository<Department> _departmentRepository;
         private readonly IDBRepository<Translation> _translationRepository;
         private readonly IModuleFolderServices _sharePointFolderServices;
         private readonly IDocumentManagementServices _documentManagementServices;
         private readonly IDBProcedureRepository _dBProcedureRepository;
         private readonly IAuthServices _authServices;
+        private readonly IConfiguration _configuration;
+        private readonly IWebHostEnvironment _hostingEnvironment;
+        private readonly IDBRepository<SystemConfiguration> _systemConfigurationRepository;
         public ExpertiseController(IDBRepository<Expertise> dBRepository,
             IDBRepository<ExpertiseType> expertiseTypeRepository,
+            IDBRepository<ExpertiseSubtype> expertiseSubtypeRepository,
             IDBRepository<User> userRepository,
+            IDBRepository<Department> departmentRepository,
             IDBRepository<Translation> translationRepository,
             IDBProcedureRepository dBProcedureRepository,
             IModuleFolderServices sharePointFolderServices,
             IDocumentManagementServices documentManagementServices,
-            IAuthServices authServices)
+            IAuthServices authServices,
+            IConfiguration configuration,
+            IWebHostEnvironment hostingEnvironment,
+            IDBRepository<SystemConfiguration> systemConfigurationRepository)
         {
             _sharePointFolderServices = sharePointFolderServices;
             _documentManagementServices = documentManagementServices;
@@ -53,8 +68,13 @@ namespace Avalia.Urdal.API.Controllers
             _translationRepository = translationRepository;
             _dBRepository = dBRepository;
             _expertiseTypeRepository = expertiseTypeRepository;
+            _expertiseSubtypeRepository = expertiseSubtypeRepository;
             _userRepository = userRepository;
+            _departmentRepository = departmentRepository;
             _authServices = authServices;
+            _configuration = configuration;
+            _hostingEnvironment = hostingEnvironment;
+            _systemConfigurationRepository = systemConfigurationRepository;
         }
 
         [HttpGet]
@@ -70,6 +90,7 @@ namespace Avalia.Urdal.API.Controllers
             var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
+                obj = await _sharePointFolderServices.SyncExpertiseFolder(obj); // 27074 - This is to constantly check if the flag for expertise sub folder is checked, and then sync
                 return obj;
             }
             else
@@ -132,6 +153,7 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@userId", paginationRequest.UserId ?? 0);
             parameters.Add("@typeId", paginationRequest.TypeId ?? 0);
             parameters.Add("@progressId", paginationRequest.ProgressId ?? 0);
+            parameters.Add("@subtypeId", paginationRequest.SubtypeId ?? 0);
 
             expertisePaginationResult.items = await _dBProcedureRepository.PaginateExpertise(parameters);
             expertisePaginationResult.total = expertisePaginationResult.items != null && expertisePaginationResult.items.Any() ? (expertisePaginationResult.items.FirstOrDefault().Total ?? 0) : 0;
@@ -186,7 +208,7 @@ namespace Avalia.Urdal.API.Controllers
 
             var dbName = authServices.GetDbName();
 
-            await notificationHangfireServices.CreateJobToExpertiseExpiredReminder(dbName, obj.Id);
+            // await notificationHangfireServices.CreateJobToExpertiseExpiredReminder(dbName, obj.Id);
 
             return newObj;
         }
@@ -208,17 +230,17 @@ namespace Avalia.Urdal.API.Controllers
 
                 if (oldTitle != newObj.Title)
                 {
-                    await _documentManagementServices.RenameFolder(newObj.SharePoint_Id, newObj.AzureSharePath, oldTitle, newObj.Title);
+                    //await _documentManagementServices.RenameFolder(newObj.SharePoint_Id, newObj.AzureSharePath, oldTitle, newObj.Title);
                 }
 
                 var newObjClone = CommonHelper.Clone(newObj);
 
-                if ((oldObjClone.Notification != newObjClone.Notification))
-                {
-                    var dbName = authServices.GetDbName();
+                //if ((oldObjClone.Notification != newObjClone.Notification))
+                //{
+                //    var dbName = authServices.GetDbName();
 
-                    await notificationHangfireServices.CreateJobToExpertiseExpiredReminder(dbName, obj.Id);
-                }
+                //    await notificationHangfireServices.CreateJobToExpertiseExpiredReminder(dbName, obj.Id);
+                //}
 
                 return newObj;
             }
@@ -285,6 +307,13 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
+        [Route("generate_pdf/{id}")]
+        public async Task<ActionResult<string>> GeneratePdfAsync(int id)
+        {
+            return Path.GetFileName(await GeneratePdfReportAsync(id));
+        }
+
+        [HttpPost]
         [Route("check_if_same_already_exists")]
         public async Task<bool> ExportXlsx(Expertise expertiseObj)
         {
@@ -335,18 +364,27 @@ namespace Avalia.Urdal.API.Controllers
                 int row = 0;
                 //Headers
                 row++;
-                worksheet.Cells[$"A{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.documents.title", lang, translations); // "Title";
+                // "Title";
+                worksheet.Cells[$"A{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.documents.title", lang, translations);
                 worksheet.Cells[$"A{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"B{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.hse.user", lang, translations);  // "Employee";
+                // "Employee";
+                worksheet.Cells[$"B{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.hse.user", lang, translations);
                 worksheet.Cells[$"B{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"C{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.hse.expertiseType", lang, translations);  // "Expertise Type";
+                // "Expertise Type";
+                worksheet.Cells[$"C{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.hse.expertiseType", lang, translations);
                 worksheet.Cells[$"C{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"D{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.hse.expires", lang, translations);  // "Expires";
+                //
+                worksheet.Cells[$"D{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.hse.expires", lang, translations);
                 worksheet.Cells[$"D{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"E{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.customer.description", lang, translations);  // "Description";
+                //
+                worksheet.Cells[$"E{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.customer.description", lang, translations);
                 worksheet.Cells[$"E{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"F{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.hse.expertiseProgress", lang, translations);  // "Expertise Type";
+                //
+                worksheet.Cells[$"F{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.hse.expertiseProgress", lang, translations);
                 worksheet.Cells[$"F{row}"].Style.Font.Bold = true;
+                //
+                worksheet.Cells[$"G{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.employee.certificateNumber", lang, translations);
+                worksheet.Cells[$"G{row}"].Style.Font.Bold = true;
 
 
                 if (expertises.Any())
@@ -355,41 +393,174 @@ namespace Avalia.Urdal.API.Controllers
                     foreach (var expertise in expertises)
                     {
                         row++;
-                        worksheet.Cells[$"A{row}"].Value = expertise.Title;
+                        worksheet.Cells[$"A{row}"].Value = expertise.Title ?? string.Empty;
 
-                        if (!string.IsNullOrEmpty(expertise.User_Name))
-                        {
-                            worksheet.Cells[$"B{row}"].Value = expertise.User_Name;
-                        }
+                        worksheet.Cells[$"B{row}"].Value = expertise.User_Name ?? string.Empty;
 
-                        if (!string.IsNullOrEmpty(expertise.Type_Name))
-                        {
-                            worksheet.Cells[$"C{row}"].Value = expertise.Type_Name;
-                        }
+                        worksheet.Cells[$"C{row}"].Value = expertise.Type_Name ?? string.Empty;
 
-                        if (expertise.Expires != null)
-                        {
-                            worksheet.Cells[$"D{row}"].Value = expertise.Expires.Value.ToString("dd.MM.yyyy");
-                        }
+                        worksheet.Cells[$"D{row}"].Value = expertise.Expires != null ? expertise.Expires.Value.ToString("dd.MM.yyyy") : string.Empty;
 
-                        if (!string.IsNullOrEmpty(expertise.Description))
-                        {
-                            worksheet.Cells[$"E{row}"].Value = expertise.Description;
-                        }
+                        worksheet.Cells[$"E{row}"].Value = expertise.Description ?? string.Empty;
 
-                        if (!string.IsNullOrEmpty(expertise.Progress_Name))
-                        {
-                            worksheet.Cells[$"F{row}"].Value = expertise.Progress_Name;
-                        }
+                        worksheet.Cells[$"F{row}"].Value = expertise.Progress_Name ?? string.Empty;
+
+                        worksheet.Cells[$"G{row}"].Value = expertise.CertificateNumber ?? string.Empty;
                     }
                 }
 
-                for (int i = 1; i <= 6; i++)
+                for (int i = 1; i <= 7; i++)
                 {
                     worksheet.Column(i).AutoFit();
                 }
                 package.Save(); //Save the workbook.
             }
+            return filePath;
+        }
+
+        private async Task<string> GeneratePdfReportAsync(int id)
+        {
+            var user = await _userRepository.GetById(id);
+            var department = await _departmentRepository.GetById(user.Employee_DepartmentId ?? 0);
+
+            var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
+            if (systemConfig == null)
+            {
+                systemConfig = new SystemConfiguration();
+            }
+
+            string tenantLogo = _configuration["WebAPIUrl"] + systemConfig.Logo;
+            string digitoolLogo = _configuration["WebAPIUrl"] + "images/digitool.png";
+
+            /* Content */
+            string contentString = string.Empty;
+            string contentPath = _hostingEnvironment.WebRootPath + "/expertisePDFTemplates/expertiseContent.txt";
+
+            if (System.IO.File.Exists(contentPath))
+            {
+                contentString = System.IO.File.ReadAllText(contentPath);
+            }
+
+            if (!string.IsNullOrEmpty(contentString))
+            {
+                var expertise = await _dBRepository.GetMultiple(x => x.UserId == id);
+
+                //var expandedExpertise = new List<Expertise>();
+                //foreach (var item in expertise)
+                //{
+                //    for (int i = 0; i < 50; i++)
+                //    {
+                //        expandedExpertise.Add(item);
+                //    }
+                //}
+                //expertise = expandedExpertise.ToList();
+
+                var groupedExpertise = expertise.GroupBy(x => x.ExpertiseType);
+                var allExpertiseTypes = await _expertiseTypeRepository.GetAll();
+                var allExpertiseSubtypes = await _expertiseSubtypeRepository.GetAll();
+
+                var expertiseString = string.Empty;
+                expertiseString += "<table class='competency-table'><tbody>";
+                foreach (var group in groupedExpertise)
+                {
+                    var firstItem = group.FirstOrDefault();
+                    var firstType = allExpertiseTypes.FirstOrDefault(x => x.Id == (firstItem.ExpertiseType ?? 0));
+
+                    expertiseString += "<tr>";
+                    expertiseString += "<td colspan='4' class='expertise-type'>" + firstType.Name + "</td>";
+                    expertiseString += "</tr>";
+
+                    foreach (var item in group.ToList())
+                    {
+                        var subtype = allExpertiseSubtypes.FirstOrDefault(x => x.Id == (item.SubtypeId ?? 0));
+
+                        var title = item.Title;
+                        if (subtype != null)
+                        {
+                            title = subtype.Name;
+                        }
+                        if (!string.IsNullOrEmpty(item.CertificateNumber))
+                        {
+                            title += " (" + item.CertificateNumber.Trim() + ")";
+                        }
+
+                        expertiseString += "<tr>";
+                        expertiseString += "<td width='40%' class='expertise-td'>- " + title + "</td>";
+                        expertiseString += "<td width='15%' class='expertise-td'>" + (item.Achieved != null ? item.Achieved.Value.ToString("dd.MM.yyyy") : "") + "</td>";
+                        expertiseString += "<td width='30%' class='expertise-td'>" + item.IssuedBy + "</td>";
+                        expertiseString += "<td width='15%' class='expertise-td'>" + (item.Expires != null ? item.Expires.Value.ToString("dd.MM.yyyy") : "") + "</td>";
+                        expertiseString += "</tr>";
+                    }
+
+                    expertiseString += "<tr>";
+                    expertiseString += "<td colspan='4' class='expertise-type'>&nbsp;</td>";
+                    expertiseString += "</tr>";
+                }
+                expertiseString += "</tbody></table>";
+
+                contentString = contentString.Replace("{{user_name}}", user.Name);
+                contentString = contentString.Replace("{{user_birthdate}}", user.Date_Of_Birth != null ? user.Date_Of_Birth.Value.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture) : "");
+
+                string departmentName = string.Empty;
+                if (department != null)
+                {
+                    departmentName = department.Name;
+                }
+                contentString = contentString.Replace("{{user_department}}", departmentName);
+
+                string userImage = string.Empty;
+                if (!string.IsNullOrEmpty(user.ImageUrl))
+                {
+                    string userImageUrl = _configuration["WebAPIUrl"] + user.ImageUrl;
+                    userImage = "<img class='employee-picture' src='" + userImageUrl + "' />";
+                }
+                contentString = contentString.Replace("{{user_image}}", userImage);
+
+                contentString = contentString.Replace("{{expertise_data}}", expertiseString);
+            }
+
+            /* Header */
+            var headerTemplatepath = _hostingEnvironment.WebRootPath + "/expertisePDFTemplates/expertiseHeader.txt";
+            string headerString = string.Empty;
+            if (System.IO.File.Exists(headerTemplatepath))
+            {
+                headerString = System.IO.File.ReadAllText(headerTemplatepath);
+            }
+
+            if (!string.IsNullOrEmpty(headerString))
+            {
+                headerString = headerString.Replace("{{tenant_logo}}", tenantLogo);
+                headerString = headerString.Replace("{{digitool_logo}}", digitoolLogo);
+            }
+
+            /* Footer */
+            var footerTemplatepath = _hostingEnvironment.WebRootPath + "/expertisePDFTemplates/expertiseFooter.txt";
+            string footerString = string.Empty;
+            if (System.IO.File.Exists(footerTemplatepath))
+            {
+                footerString = System.IO.File.ReadAllText(footerTemplatepath);
+            }
+
+            if (!string.IsNullOrEmpty(footerString))
+            {
+                footerString = footerString.Replace("{{generated_date}}", DateTime.Now.ToString("dd.MM.yyyy.HH.mm.ss"));
+            }
+
+            string tempDir = CommonHelper.GetTempFolderPath();
+            string fileNameWrapper = "Expertise_" + DateTime.Now.ToString("dd.MM.yyyy.HH.mm.ss");
+            string filePath = tempDir + fileNameWrapper + ".pdf";
+
+            var pdfSetting = new PdfConversionSettings
+            {
+                Title = $"{_configuration["SystemName"]} Expertise Report",
+                Content = contentString,
+                OutputPath = filePath,
+                PageFooterHtml = footerString,
+                PageHeaderHtml = headerString,
+                PdfToolPath = _configuration["WkHtmlExePath"]
+            };
+            PdfConvert.Convert(pdfSetting);
+
             return filePath;
         }
     }

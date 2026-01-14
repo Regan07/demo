@@ -10,6 +10,7 @@ using System.Linq;
 using System.Reflection;
 using System.Text;
 using System.Threading.Tasks;
+using Avalia.Urdal.DAL.Infrastructure;
 
 namespace Avalia.Urdal.DAL
 {
@@ -227,7 +228,7 @@ namespace Avalia.Urdal.DAL
 
         private static Variable[] GetVariables(Type type)
         {
-            var propertyValues = type.GetProperties();
+            var propertyValues = TypeMetadataCache.GetProperties(type);
             var result = new Variable[propertyValues.Length];
             for (int i = 0; i < propertyValues.Length; i++)
             {

@@ -3637,6 +3637,11 @@ BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'reports', N'showReportForPoweroffice', N'Show report for Poweroffice', N'Show report for Poweroffice', N'Show report for Poweroffice', N'Show report for Poweroffice')
 END;
 
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'lockForEditing')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'lockForEditing', N'Lock for editing', N'lås for redigering', N'Lock for editing', N'Lock for editing')
+END;
+
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'noFilters')
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'noFilters', N'No filters', N'Ufiltrert', N'No filters', N'No filters')
@@ -3861,4 +3866,15 @@ END;
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'reports' AND [Key] = 'includeProjectNumber')
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'reports', N'includeProjectNumber', N'Include project number', N'Include project number', N'Include project number', N'Include project number')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'employee' AND [Key] = 'o365')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'employee', N'o365', N'O365', N'O365', N'O365', N'O365')
+END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'employee' AND [Key] = 'sendMailWithO365')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'employee', N'sendMailWithO365', N'Enable mail sending with O365', N'Enable mail sending with O365', N'Enable mail sending with O365', N'Enable mail sending with O365')
 END;

@@ -10,6 +10,7 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string Supplier_Name { get; set; }
         public string Supplier_Email { get; set; }
         public string Responsible_Name { get; set; }
+        public string TypeName { get; set; }
         public string Supplier_Language { get; set; }
         public string Supplier_Address { get; set; }
         public string Supplier_Address2 { get; set; }
@@ -40,6 +41,7 @@ namespace Avalia.Urdal.DAL.ViewModels
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? WarehouseOrderTotalSum { get; set; }
+        public string SegmentName { get; set; }
         public string Order_CustomerName { get; set; }
     }
 }

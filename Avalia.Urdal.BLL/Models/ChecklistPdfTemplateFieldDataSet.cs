@@ -1,4 +1,6 @@
-﻿using System.Collections.Generic;
+﻿using Avalia.Urdal.DAL.Models;
+using System.Collections.Generic;
+using System.Reflection.Metadata;
 
 namespace Avalia.Urdal.BLL.Models
 {
@@ -15,6 +17,11 @@ namespace Avalia.Urdal.BLL.Models
         public string ModuleName { get; set; }
         public int ModuleId { get; set; }
         public int ModuleChecklistId { get; set; }
+    }
+
+    public class ChecklistTemplateViewModel : CheckList
+    {
+        public string CertificateLogo { get; set; }
     }
 
 
@@ -72,5 +79,31 @@ namespace Avalia.Urdal.BLL.Models
         public bool isactive { get; set; }
         public string label { get; set; }
         public string value { get; set; }
+    }
+
+    public class ChecklistAPI_MultipleIds
+    {
+        public List<string> ids { get; set; }
+    }
+
+    public class ChecklistAPI_ChecklistWithDocuments
+    {
+        public string Checklist_Id { get; set; }
+        public string Checklist_Name { get; set; }
+        public List<ChecklistAPI_Document> Documents { get; set; }
+    }
+
+    public class ChecklistAPI_Document
+    {
+        public string _id { get; set; }
+        public string Modified_At { get; set; }
+        public string Checklist_Template_Id { get; set; }
+        public string Checklist_Id { get; set; }
+        public string Property_Id { get; set; }
+        public string File_Guid { get; set; }
+        public string File_Original_Name { get; set; }
+
+        public string SubPropertyName { get; set; } // this is for machine service component and service component
+        public string BlobUrl { get; set; }
     }
 }

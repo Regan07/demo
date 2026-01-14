@@ -1,8 +1,13 @@
-﻿using Avalia.Urdal.BLL.Models;
+﻿using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.BLL.Models;
+using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Configuration;
+using Newtonsoft.Json;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -13,16 +18,25 @@ namespace Avalia.Urdal.API.Services
     {
         private readonly IDBRepository<DefaultMailContent> _defaultMailContentManipulations;
         private readonly IDBRepository<DefaultSmsContent> _defaultSmsContentManipulations;
+        private readonly IAdminDBRepository<Tenant> _tenantsRepository;
         private readonly IModuleFolderServices _moduleFolderServices;
+        private readonly IAuthServices _authServices;
+        private readonly IConfiguration _configuration;
         public DefaultMailContentServices(
             IDBRepository<DefaultMailContent> defaultMailContentManipulations,
             IDBRepository<DefaultSmsContent> defaultSmsContentManipulations,
-            IModuleFolderServices moduleFolderServices
+            IAdminDBRepository<Tenant> tenantsRepository,
+            IModuleFolderServices moduleFolderServices,
+            IAuthServices authServices,
+            IConfiguration configuration
             )
         {
             _defaultSmsContentManipulations = defaultSmsContentManipulations;
             _defaultMailContentManipulations = defaultMailContentManipulations;
             _moduleFolderServices = moduleFolderServices;
+            _authServices = authServices;
+            _configuration = configuration;
+            _tenantsRepository = tenantsRepository;
         }
         public async Task<string> GetBodyContent(MailContentGetModel obj, bool removeFooter = false)
         {
@@ -33,7 +47,7 @@ namespace Avalia.Urdal.API.Services
             if (defaultMailContent != null)
             {
                 string footerPlaceholder = "{" + Constants.STANDARD_FOOTER + "}";
-                body = defaultMailContent.Content;
+                body = defaultMailContent.Content ?? string.Empty;
                 if (obj.Action == "order_service_report_with_checklists")
                 {
                     var serviceReportWithChecklistDownloadPlaceholeder = "{ServiceReportWithChecklistDownloadLink}";
@@ -101,15 +115,26 @@ namespace Avalia.Urdal.API.Services
                         moduleFieldValues = await _moduleFolderServices.GetSharepointModuleFieldValues(module, recordId, new Dictionary<string, string>(), 0, 0, userId);
                         break;
                 }
+
+                var runTimePlaceHolders = new List<string>() { "{ApprovalButtons}", "{SystemLogo}" };
+
                 foreach (var moduleField in moduleFields)
                 {
                     string placeholder = "{" + moduleField.Name + "}";
-                    if (body.Contains(placeholder))
+
+                    if (runTimePlaceHolders.Contains(placeholder))
                     {
-                        var keyValuePair = moduleFieldValues.FirstOrDefault(x => x.Key == moduleField.Name);
-                        var valueToSet = keyValuePair.Value != null ? keyValuePair.Value.ToString() : "";
-                        valueToSet = valueToSet.Replace(System.Environment.NewLine, "<br/>");
-                        body = body.Replace(placeholder, valueToSet);
+                       // don't replace
+                    } 
+                    else
+                    {
+                        if (body.Contains(placeholder))
+                        {
+                            var keyValuePair = moduleFieldValues.FirstOrDefault(x => x.Key == moduleField.Name);
+                            var valueToSet = keyValuePair.Value != null ? keyValuePair.Value.ToString() : "";
+                            valueToSet = valueToSet.Replace(System.Environment.NewLine, "<br/>");
+                            body = body.Replace(placeholder, valueToSet);
+                        }
                     }
                 }
             }

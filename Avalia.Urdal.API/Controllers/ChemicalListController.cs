@@ -29,27 +29,19 @@ namespace Avalia.Urdal.API.Controllers
     public class ChemicalListController : ControllerBase
     {
         private readonly IDBRepository<ChemicalList> _dBRepository;
-        private readonly IDBRepository<ChemicalListRisk> _chemicalListRisksRepository;
-        private readonly IDBRepository<ChemicalListCategory> _chemicalListCategoryRepository;
-        private readonly IDBRepository<ChemicalListDanger> _chemicalListDangerRepository;
         private readonly IDocumentManagementServices _documentManagementServices;
-        private readonly IDBProcedureRepository _dBProcedureRepository;
         private readonly IModuleFolderServices _sharePointFolderServices;
-        public ChemicalListController(IDBRepository<ChemicalList> dBRepository,
-            IDBRepository<ChemicalListRisk> chemicalListRisksRepository,
-            IDBRepository<ChemicalListCategory> chemicalListCategoryRepository,
-            IDBRepository<ChemicalListDanger> chemicalListDangerRepository,
+        private readonly IChemicalListServices _chemicalListServices;
+        public ChemicalListController(
+            IDBRepository<ChemicalList> dBRepository,
             IDocumentManagementServices documentManagementServices,
-            IDBProcedureRepository dBProcedureRepository,
-            IModuleFolderServices sharePointFolderServices)
+            IModuleFolderServices sharePointFolderServices,
+            IChemicalListServices chemicalListServices)
         {
             _dBRepository = dBRepository;
-            _chemicalListRisksRepository = chemicalListRisksRepository;
-            _chemicalListCategoryRepository = chemicalListCategoryRepository;
-            _chemicalListDangerRepository = chemicalListDangerRepository;
-            _dBProcedureRepository = dBProcedureRepository;
             _documentManagementServices = documentManagementServices;
             _sharePointFolderServices = sharePointFolderServices;
+            _chemicalListServices = chemicalListServices;
         }
 
         [HttpGet]
@@ -61,7 +53,7 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet("{id}")]
-        public async Task<ActionResult<ChemicalList>> Get([FromServices] IModuleFolderServices sharePointFolderServices, int id)
+        public async Task<ActionResult<ChemicalList>> Get(int id)
         {
             var obj = await _dBRepository.GetById(id);
             if (obj != null)
@@ -88,15 +80,15 @@ namespace Avalia.Urdal.API.Controllers
         [Route("paginate_filter")]
         public async Task<ActionResult<PaginationResponse<ChemicalListPaginationModel>>> PaginateAndFilter(ChemicalListPaginationRequest paginationRequest)
         {
-            return await PaginateChemicalLists(paginationRequest);
+            return await _chemicalListServices.PaginateChemicalLists(paginationRequest);
         }
 
 
         [HttpPost]
-        public async Task<ActionResult<ChemicalList>> Post([FromServices] IModuleFolderServices sharePointFolderServices, ChemicalList obj)
+        public async Task<ActionResult<ChemicalList>> Post(ChemicalList obj)
         {
             //sync to sharepoint
-            obj = await sharePointFolderServices.SyncChemicalListFolder(obj);
+            obj = await _sharePointFolderServices.SyncChemicalListFolder(obj);
 
             var newObj = await _dBRepository.Add(obj);
             return newObj;
@@ -144,7 +136,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("delete_multiple")]
         public async Task<ActionResult<bool>> DeleteMultiple(MultipleIntIds ids)
         {
-            if (ids != null && ids.ids != null)
+            if (ids != null && ids.ids != null  && ids.ids.Any())
             {
                 return await _dBRepository.DeleteMultiple(x => ids.ids.Contains(x.Id));
             }
@@ -158,185 +150,9 @@ namespace Avalia.Urdal.API.Controllers
         [Route("export")]
         public async Task<string> ExportXlsx(ChemicalListPaginationRequest paginationRequest)
         {
-            var chemicalLists = await PaginateChemicalLists(paginationRequest);
-            var filePath = await ConstructXlsx(chemicalLists.items);
+            var chemicalLists = await _chemicalListServices.PaginateChemicalLists(paginationRequest);
+            var filePath = await _chemicalListServices.ConstructXlsx(chemicalLists.items);
             return Path.GetFileName(filePath);
-        }
-
-
-        private async Task<string> ConstructXlsx(IEnumerable<ChemicalListPaginationModel> chemicalLists)
-        {
-            string tempDir = CommonHelper.GetTempFolderPath();
-            string filePath = tempDir + "Chemical_Lists_Report_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
-            FileInfo file = new FileInfo(filePath);
-
-            using (ExcelPackage package = new ExcelPackage(file))
-            {
-                // add a new worksheet to the empty workbook
-                ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("ProductSuppliersPrices");
-                int row = 0;
-                //Headers
-                row++;
-                worksheet.Cells[$"A{row}"].Value = "Supplier";
-                worksheet.Cells[$"A{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"B{row}"].Value = "Name";
-                worksheet.Cells[$"B{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"C{row}"].Value = "Revised Date";
-                worksheet.Cells[$"C{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"D{row}"].Value = "Risks";
-                worksheet.Cells[$"D{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"E{row}"].Value = "Category";
-                worksheet.Cells[$"E{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"F{row}"].Value = "Danger";
-                worksheet.Cells[$"F{row}"].Style.Font.Bold = true;
-
-
-                if (chemicalLists.Any())
-                {
-                    var allRisks = await _chemicalListRisksRepository.GetAll();
-                    var allCategories = await _chemicalListCategoryRepository.GetAll();
-                    var allDangers = await _chemicalListDangerRepository.GetAll();
-
-                    foreach (var chemicalList in chemicalLists)
-                    {
-                        row++;
-
-                        if (!string.IsNullOrEmpty(chemicalList.Supplier_Name))
-                        {
-                            worksheet.Cells[$"A{row}"].Value = chemicalList.Supplier_Name;
-                        }
-
-                        worksheet.Cells[$"B{row}"].Value = chemicalList.Name;
-
-                        if (chemicalList.ActFra != null)
-                        {
-                            worksheet.Cells[$"C{row}"].Value = chemicalList.ActFra.Value.ToString("dd.MM.yyyy");
-                        }
-
-                        string risk = string.Empty;
-                        if (!string.IsNullOrEmpty(chemicalList.Risk_Ids))
-                        {
-                            var riskIds = JsonConvert.DeserializeObject<List<int>>(chemicalList.Risk_Ids);
-                            if (riskIds != null && riskIds.Any())
-                            {
-                                var riskObjs = allRisks.Where(x => riskIds.Contains(x.Id));
-                                if (riskObjs != null & riskObjs.Count() > 0)
-                                {
-                                    risk = String.Join(", ", riskObjs.Select(x => x.Name).ToArray());
-                                }
-                            }
-                        }
-
-                        worksheet.Cells[$"D{row}"].Value = risk;
-
-                        string category = string.Empty;
-                        if (!string.IsNullOrEmpty(chemicalList.Category_Ids))
-                        {
-                            var categoryIds = JsonConvert.DeserializeObject<List<int>>(chemicalList.Category_Ids);
-                            if (categoryIds != null && categoryIds.Any())
-                            {
-                                var categoryObjs = allCategories.Where(x => categoryIds.Contains(x.Id));
-                                if (categoryObjs != null & categoryObjs.Any())
-                                {
-                                    category = String.Join(", ", categoryObjs.Select(x => x.Name).ToArray());
-                                }
-                            }
-                        }
-
-                        worksheet.Cells[$"E{row}"].Value = category;
-
-                        string danger = string.Empty;
-                        if (!string.IsNullOrEmpty(chemicalList.Danger_Ids))
-                        {
-                            var dangerIds = JsonConvert.DeserializeObject<List<int>>(chemicalList.Danger_Ids);
-                            if (dangerIds != null && dangerIds.Any())
-                            {
-                                var dangerObjs = allDangers.Where(x => dangerIds.Contains(x.Id));
-                                if (dangerObjs != null & dangerObjs.Any())
-                                {
-                                    danger = String.Join(", ", dangerObjs.Select(x => x.Name).ToArray());
-                                }
-                            }
-                        }
-
-                        worksheet.Cells[$"F{row}"].Value = danger;
-                    }
-                }
-
-                for (int i = 1; i <= 5; i++)
-                {
-                    worksheet.Column(i).AutoFit();
-                }
-                package.Save(); //Save the workbook.
-            }
-            return filePath;
-        }
-
-        private async Task<PaginationResponse<ChemicalListPaginationModel>> PaginateChemicalLists(ChemicalListPaginationRequest paginationRequest)
-        {
-            string searchTerm = string.Empty;
-            int sortOrder = 0;//0 - ASC , 1 - DESC
-            if (paginationRequest.descending)
-            {
-                sortOrder = 1;
-            }
-
-            int start = paginationRequest.page;
-            int length = paginationRequest.rowsPerPage;
-
-            if (!string.IsNullOrEmpty(paginationRequest.search))
-            {
-                searchTerm = paginationRequest.search;
-            }
-
-            PaginationResponse<ChemicalListPaginationModel> expertisePaginationResult = new PaginationResponse<ChemicalListPaginationModel>();
-
-            if (length <= 0) length = Int32.MaxValue;
-            if (length == 0) length = 1;//for safety
-
-            int offset = (start * length) - length;
-            if (offset < 0) offset = 0;
-            DynamicParameters parameters = new DynamicParameters();
-
-            parameters.Add("@offset", offset);
-            parameters.Add("@limit", length);
-            parameters.Add("@search", searchTerm);
-
-            parameters.Add("@sortcolumn", paginationRequest.sortBy);
-            parameters.Add("@order", sortOrder);
-            parameters.Add("@supplierid", paginationRequest.supplierid);
-
-            parameters.Add("@revision_from", paginationRequest.Revision_From != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.Revision_From) : "1950-01-01 00:00:00");//take last 20 years if date is null
-            parameters.Add("@revision_to", paginationRequest.Revision_To != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.Revision_To) : "9999-01-01 00:00:00");//"9999-01-01 00:00:00"
-
-            var riskIds = string.Empty;
-            if (paginationRequest.Risk_Ids != null && paginationRequest.Risk_Ids.Any())
-            {
-                riskIds = JsonConvert.SerializeObject(paginationRequest.Risk_Ids);
-            }
-            parameters.Add("@riskIds", riskIds);
-
-            var dangerIds = string.Empty;
-            if (paginationRequest.Danger_Ids != null && paginationRequest.Danger_Ids.Any())
-            {
-                dangerIds = JsonConvert.SerializeObject(paginationRequest.Danger_Ids);
-            }
-            parameters.Add("@dangerIds", dangerIds);
-
-            var categoryIds = string.Empty;
-            if (paginationRequest.Category_Ids != null && paginationRequest.Category_Ids.Any())
-            {
-                categoryIds = JsonConvert.SerializeObject(paginationRequest.Category_Ids);
-            }
-            parameters.Add("@categoryIds", categoryIds);
-
-            var allResults = await _dBProcedureRepository.PaginateChemicalList(parameters);
-
-
-            expertisePaginationResult.items = allResults;
-            expertisePaginationResult.total = allResults != null && allResults.Count() > 0 ? allResults.FirstOrDefault().Total : 0;
-
-            return expertisePaginationResult;
         }
     }
 }

@@ -22,6 +22,19 @@ namespace Avalia.Urdal.DAL.ViewModels
         public int Total { get; set; }
     }
 
+    public class ChecklistNameSyncRequestModel
+    {
+        public int ModuleId { get; set; }
+        public int ModuleChecklistId { get; set; }
+    }
+
+    public class ChecklistNameSyncResponseModel
+    {
+        public string Name { get; set; }
+        public bool? NameEdited { get; set; }
+
+    }
+
     public class AllModuleChecklistPagiantionModel
     {
         public int Id { get; set; }
@@ -35,6 +48,7 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string Equipment_Barcode { get; set; }
         public string Equipment_Model_Name { get; set; }
         public string Equipment_Fabricate_Name { get; set; }
+        public string Equipment_Info { get; set; }
         public string Equipment_Pnr { get; set; }
 
         [JsonConverter(typeof(NumericConverter<decimal>))]

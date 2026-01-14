@@ -1,8 +1,23 @@
 ﻿using Avalia.Urdal.DAL.Models;
 using System;
+using System.Collections.Generic;
 
 namespace Avalia.Urdal.DAL.ViewModels
 {
+
+    public class EquipmentSelectSearchResult
+    {
+        public int Id { get; set; }
+        public string Machine { get; set; }
+        public string Number { get; set; }
+        public int? Pnr { get; set; }
+        public string Serial_Number { get; set; }
+        public int? Model_Id { get; set; }
+        public int? Fabricate_Id { get; set; }
+        public string Model_Name { get; set; }
+        public string Fabricate_Name { get; set; }
+        public int? Customer_Id { get; set; }
+    }
     public class EquipmentPaginationModel : Equipment
     {
         public string Building_Name { get; set; }
@@ -55,10 +70,12 @@ namespace Avalia.Urdal.DAL.ViewModels
         public int? CustomerBookingId { get; set; }
         public int? LatestBookingStatus { get; set; }
         public string EquipmentAreaName { get; set; }
-        public string ServiceContractNumber { get; set; }
-        public string ServiceContractName { get; set; }
+        public string ServiceContractIds { get; set; }
         public string Number { get; set; }
-
+        public List<ServiceContract> ServiceContracts { get; set; }
+        public int LatestOpenOrderId { get; set; }
+        public int LatestOpenOrderNumber { get; set; }
+        public string LatestOpenOrderName { get; set; }
         //
         // public int Total { get; set; }
     }

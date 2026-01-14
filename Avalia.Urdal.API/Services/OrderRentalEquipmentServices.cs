@@ -41,6 +41,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<RentalPauseAndResume> _rentalResumeAndPauseRepository;
         private readonly IDBRepository<SystemConfiguration> _systemConfigRepository;
         private readonly IDBRepository<ProductWorkFlow> _productWorkflowRepository;
+        private readonly IDBRepository<Currency> _currencyRepository;
         private readonly IDBProcedureRepository _dBProcedureRepository;
         private readonly IOrderOverviewServices _orderOverviewServices;
 
@@ -65,6 +66,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<RentalPauseAndResume> rentalResumeAndPauseRepository,
             IDBRepository<SystemConfiguration> systemConfigRepository,
             IDBRepository<ProductWorkFlow> productWorkflowRepository,
+            IDBRepository<Currency> currencyRepository,
             IDBProcedureRepository dBProcedureRepository,
             IOrderOverviewServices orderOverviewServices)
         {
@@ -90,6 +92,7 @@ namespace Avalia.Urdal.API.Services
             _systemConfigRepository = systemConfigRepository;
             _orderOverviewServices = orderOverviewServices;
             _productWorkflowRepository = productWorkflowRepository;
+            _currencyRepository = currencyRepository;
         }
 
         public async Task<OrderRentalEquipment> SaveRentalWithRentalProducts(OrderRentalEquipment obj)
@@ -128,8 +131,25 @@ namespace Avalia.Urdal.API.Services
                 {
                     obj.RentalPeriod = Constants.RENTAL_PRICE_PERIOD_DAY;
                 }
+                obj.SkipWeekends = 0;
 
                 var newObj = await _rentalEquipmentsRepository.Add(obj);
+
+                decimal activeExchangeRate = 1;
+                if (orderObj.InvoiceCurrencyId != null && orderObj.InvoiceCurrencyId > 0)
+                {
+                    var listOfCurrencies = await _currencyRepository.GetAll();
+                    var currencies = listOfCurrencies.Where(x => x.CurrencyId == orderObj.InvoiceCurrencyId);
+                    if (currencies != null && currencies.Any())
+                    {
+                        var currencyList = currencies.OrderByDescending(x => x.ValidFrom).ToList();
+                        var currencyExchangeRate = currencyList.Find(x => x.ValidFrom <= DateTime.Today);
+                        if (currencyExchangeRate != null)
+                        {
+                            activeExchangeRate = currencyExchangeRate.ExchangeRate;
+                        }
+                    }
+                }
 
                 // Get products!
                 var equipmentProducts = await _equipmentProductsRepository.GetMultiple(x => x.Equipment_Id == obj.EquipmentId && x.IsRentalProduct);
@@ -148,7 +168,7 @@ namespace Avalia.Urdal.API.Services
                         if (equipmentProduct.ParentId == null || equipmentProduct.ParentId == 0)
                         {
 
-                            var rentalProduct = await createOrderRentalEquipmentFromRentalProduct(newObj, equipmentProduct, null, allProducts);
+                            var rentalProduct = await createOrderRentalEquipmentFromRentalProduct(newObj, equipmentProduct, null, allProducts, activeExchangeRate);
                             rentalProducts.Add(rentalProduct);
 
                             var childRows = equipmentProducts.Where(x => x.ParentId == equipmentProduct.Id);
@@ -156,8 +176,7 @@ namespace Avalia.Urdal.API.Services
                             {
                                 foreach (var childProduct in childRows)
                                 {
-
-                                    var rentalChildProduct = await createOrderRentalEquipmentFromRentalProduct(newObj, childProduct, rentalProduct, allProducts);
+                                    var rentalChildProduct = await createOrderRentalEquipmentFromRentalProduct(newObj, childProduct, rentalProduct, allProducts, activeExchangeRate);
                                     rentalProducts.Add(rentalChildProduct);
                                 }
                             }
@@ -176,17 +195,19 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        public async Task<OrderRentalEquipmentProduct> createOrderRentalEquipmentFromRentalProduct(OrderRentalEquipment rentalEquipment, EquipmentProduct product, OrderRentalEquipmentProduct parentProduct, IEnumerable<DTO_ProductSimplifiedModelWithPriceAndVat> allProducts)
+        public async Task<OrderRentalEquipmentProduct> createOrderRentalEquipmentFromRentalProduct(OrderRentalEquipment rentalEquipment, EquipmentProduct product,
+        OrderRentalEquipmentProduct parentProduct, IEnumerable<DTO_ProductSimplifiedModelWithPriceAndVat> allProducts, decimal activeExchangeRate)
         {
             OrderRentalEquipmentProduct rentalProduct = JsonConvert.DeserializeObject<OrderRentalEquipmentProduct>(JsonConvert.SerializeObject(product));
+            rentalProduct.Id = 0;
             rentalProduct.RentalId = rentalEquipment.Id;
 
             // Get product price and set it!
             var productObj = allProducts.FirstOrDefault(x => x.Id == product.ProductId);
             if (productObj != null)
             {
-                rentalProduct.ProductNumber = productObj.Number;
-                rentalProduct.ProductName = productObj.Name;
+                rentalProduct.ProductNumber = string.IsNullOrEmpty(rentalProduct.ProductNumber) ? productObj.Number : rentalProduct.ProductNumber;
+                rentalProduct.ProductName = string.IsNullOrEmpty(rentalProduct.ProductName) ? productObj.Name : rentalProduct.ProductName;
 
                 if (productObj.SalesPrice != null)
                 {
@@ -217,6 +238,11 @@ namespace Avalia.Urdal.API.Services
                 {
                     rentalProduct.PriceExVat = ((parentProduct.PriceExVat ?? 0) * (rentalProduct.InsuranceValue ?? 0)) / 100;
                 }
+            }
+
+            if (rentalProduct.PriceExVat != null && rentalProduct.PriceExVat != 0)
+            {
+                rentalProduct.PriceExVat = Math.Round( (decimal)rentalProduct.PriceExVat / activeExchangeRate, 2, MidpointRounding.AwayFromZero);
             }
 
             rentalProduct = await _rentalProductsRepository.Add(rentalProduct);
@@ -683,6 +709,29 @@ namespace Avalia.Urdal.API.Services
 
         private decimal calculateRentalQty(OrderRentalEquipmentReportResult rentalEquipment, DateTime rentalStartDate, DateTime rentalEndDate, IEnumerable<RentalPauseAndResume> allRentalPauseAndResumes, IEnumerable<Holiday> allHolidays)
         {
+            var pausePeriods = new List<(DateTime pauseStart, DateTime pauseEnd)>();
+            DateTime effectivePauseStart, effectivePauseEnd;
+            int pausedDays = 0;
+            var rentalPauseResumeData = allRentalPauseAndResumes.Where(x => x.OrderRentalEquipmentId == rentalEquipment.Id);
+            if (rentalPauseResumeData != null && rentalPauseResumeData.Any())
+            {
+                foreach (var pauseData in rentalPauseResumeData)
+                {
+                    var pausedAt = pauseData.PausedOn;
+                    var resumedAt = pauseData.ResumedOn != null ? (DateTime)pauseData.ResumedOn : DateTime.Now.Date;
+
+                    // Only count pause days that fall within the current rental period
+                    effectivePauseStart = pausedAt > rentalStartDate ? pausedAt : rentalStartDate;
+                    effectivePauseEnd = resumedAt < rentalEndDate ? resumedAt : rentalEndDate;
+
+                    // Only add pause days if the pause period overlaps with current rental period
+                    if (effectivePauseStart <= effectivePauseEnd && pausedAt <= rentalEndDate && resumedAt >= rentalStartDate)
+                    {
+                        pausedDays += ((effectivePauseEnd - effectivePauseStart).Days + 1);
+                        pausePeriods.Add((effectivePauseStart, effectivePauseEnd));
+                    }
+                }
+            }
 
             decimal calcualtedTotalDaysOfRental = 0;
             if (rentalEquipment.RentalPeriod == Constants.RENTAL_PRICE_PERIOD_DAY)
@@ -691,20 +740,7 @@ namespace Avalia.Urdal.API.Services
                 int totalDays = (rentalEndDate.Date - rentalStartDate.Date).Days + 1;
 
                 // check for pause and resume information subtract the days
-                var pausedDays = 0;
-                var rentalPauseResumeData = allRentalPauseAndResumes.Where(x => x.OrderRentalEquipmentId == rentalEquipment.Id);
-                if (rentalPauseResumeData != null && rentalPauseResumeData.Any())
-                {
-                    var pauseForRental = rentalPauseResumeData.Where(x => x.OrderRentalEquipmentId == rentalEquipment.Id && x.PausedOn != null).OrderBy(x => x.PausedOn).ToList();
-
-                    foreach (var pauseData in pauseForRental)
-                    {
-                        var pausedAt = pauseData.PausedOn;
-                        var resumedAt = pauseData.ResumedOn != null ? (DateTime)pauseData.ResumedOn : DateTime.Now.Date;
-                        pausedDays += ((resumedAt - pausedAt).Days + 1);
-                    }
-                    totalDays = totalDays - pausedDays;
-                }
+                totalDays = totalDays - pausedDays;
 
                 var allDatesBetweenStartAndEnd = CommonHelper.GetAllBetweenDates(rentalStartDate.Date, rentalEndDate.Date);
                 //skip holidays in the rental period
@@ -722,10 +758,21 @@ namespace Avalia.Urdal.API.Services
                 }
 
                 //skip weekends in the rental period
-                if (rentalEquipment.SkipWeekends == true)
+                int skipWeekendsOption = rentalEquipment.SkipWeekends ?? Constants.SKIP_WEEKENDS_NONE;
+                if (skipWeekendsOption == Constants.SKIP_WEEKENDS_WEEKENDS)
                 {
                     var weekendsCount = allDatesBetweenStartAndEnd.Where(d => d.DayOfWeek == DayOfWeek.Saturday || d.DayOfWeek == DayOfWeek.Sunday).Count();
                     totalDays = totalDays - weekendsCount;
+                }
+                else if (skipWeekendsOption == Constants.SKIP_WEEKENDS_SATURDAY)
+                {
+                    var saturdaysCount = allDatesBetweenStartAndEnd.Where(d => d.DayOfWeek == DayOfWeek.Saturday).Count();
+                    totalDays = totalDays - saturdaysCount;
+                }
+                else if (skipWeekendsOption == Constants.SKIP_WEEKENDS_SUNDAY)
+                {
+                    var sundaysCount = allDatesBetweenStartAndEnd.Where(d => d.DayOfWeek == DayOfWeek.Sunday).Count();
+                    totalDays = totalDays - sundaysCount;
                 }
 
                 calcualtedTotalDaysOfRental = totalDays;
@@ -733,11 +780,11 @@ namespace Avalia.Urdal.API.Services
             }
             else if (rentalEquipment.RentalPeriod == Constants.RENTAL_PRICE_PERIOD_WEEK)
             {
-                calcualtedTotalDaysOfRental = CommonHelper.GetQtyForRental(rentalStartDate.Date, rentalEndDate.Date, Constants.RENTAL_PRICE_PERIOD_WEEK);
+                calcualtedTotalDaysOfRental = CommonHelper.GetQtyForRental(rentalStartDate.Date, rentalEndDate.Date, Constants.RENTAL_PRICE_PERIOD_WEEK, pausePeriods);
             }
             else if (rentalEquipment.RentalPeriod == Constants.RENTAL_PRICE_PERIOD_MONTH)
             {
-                calcualtedTotalDaysOfRental = CommonHelper.GetQtyForRental(rentalStartDate.Date, rentalEndDate.Date, Constants.RENTAL_PRICE_PERIOD_MONTH);
+                calcualtedTotalDaysOfRental = CommonHelper.GetQtyForRental(rentalStartDate.Date, rentalEndDate.Date, Constants.RENTAL_PRICE_PERIOD_MONTH, pausePeriods);
             }
             return calcualtedTotalDaysOfRental;
         }

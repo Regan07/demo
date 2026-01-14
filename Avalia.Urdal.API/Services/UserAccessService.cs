@@ -1,11 +1,16 @@
 ﻿using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL;
+using Avalia.Urdal.DAL.AdminModels;
+using Avalia.Urdal.DAL.DBBackgroundActions;
+using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
 using Dapper;
 using Microsoft.Extensions.Configuration;
+using Newtonsoft.Json;
+using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Data.SqlClient;
@@ -19,7 +24,9 @@ namespace Avalia.Urdal.API.Services
         private readonly IConfiguration _configuration;
         private IDbConnection _con;
         private readonly ITenantProvider _tenantProvider;
+        private readonly IDBBackgroundActionsManager _backgroundActionsManager;
         private readonly IConnectionStringProvider _connectionStringProvider;
+        private readonly IDBRepository<User> _userRepo;
         private readonly IDBRepository<Module> _customTilesRepo;
         private readonly IDBRepository<ExpertiseType> _expertiseTypeRepository;
         private readonly IDBRepository<Expertise> _expertiseRepository;
@@ -28,7 +35,9 @@ namespace Avalia.Urdal.API.Services
         public UserAccessService(IConfiguration configuration,
             ITenantProvider tenantProvider,
             IConnectionStringProvider connectionStringProvider,
+            IDBBackgroundActionsManager backgroundActionsManager,
             IDBRepository<Module> customTilesRepo,
+            IDBRepository<User> userRepo,
             IDBRepository<ExpertiseType> expertiseTypeRepository,
             IDBRepository<Expertise> expertiseRepository,
             IDBRepository<Wiki> wikiRepo)
@@ -37,6 +46,7 @@ namespace Avalia.Urdal.API.Services
             _tenantProvider = tenantProvider;
             _connectionStringProvider = connectionStringProvider;
             _customTilesRepo = customTilesRepo;
+            _userRepo = userRepo;
             _expertiseRepository = expertiseRepository;
             _expertiseTypeRepository = expertiseTypeRepository;
             _wikiRepo = wikiRepo;
@@ -44,6 +54,33 @@ namespace Avalia.Urdal.API.Services
             var connectionStringId = _tenantProvider.GetConnectionStringId();
             string connString = _connectionStringProvider.GetConnectionString(connectionStringId);
             string dbName = _tenantProvider.GetDBName();
+            connString = string.Format(connString, dbName);
+            _con = new SqlConnection(connString);
+        }
+
+        public UserAccessService(IConfiguration configuration,
+           IDBBackgroundActionsManager backgroundActionsManager,
+           IConnectionStringProvider connectionStringProvider,
+           Tenant tenant)
+        {
+            _configuration = configuration;
+            _backgroundActionsManager = backgroundActionsManager;
+            _connectionStringProvider = connectionStringProvider;
+            _customTilesRepo = new DBRepository<Module>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _userRepo = new DBRepository<User>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _expertiseRepository = new DBRepository<Expertise>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _expertiseTypeRepository = new DBRepository<ExpertiseType>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _wikiRepo = new DBRepository<Wiki>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+
+            //
+            string dbName = tenant.DBName;
+            string connectionStringId = tenant.ConnectionString;
+            string connString = _connectionStringProvider.GetConnectionString(connectionStringId);
+
+            if (string.IsNullOrEmpty(connString))
+            {
+                throw new Exception("No connection string found!");
+            }
             connString = string.Format(connString, dbName);
             _con = new SqlConnection(connString);
         }
@@ -66,14 +103,66 @@ namespace Avalia.Urdal.API.Services
             return string.Empty;
         }
 
-        public async Task<UserMenusResponse> GetUserMenusForWeb()
+        private async Task<IEnumerable<Module>> getAccessibleUserMenus(IEnumerable<Module> customTiles, int userId)
+        {
+            var userObj = await _userRepo.GetById(userId);
+            var roleId = userObj?.Role_Id ?? 0;
+            
+            List<Module> accessibleCustomTiles = new List<Module>();
+            if (roleId > 0)
+            {
+                if (customTiles != null && customTiles.Any())
+                {
+                    foreach (var customTile in customTiles)
+                    {
+                        var accessibleRoles = new List<int>();
+                        if (!string.IsNullOrEmpty(customTile.UserRolesAccess))
+                        {
+                            try
+                            {
+                                accessibleRoles = JsonConvert.DeserializeObject<List<int>>(customTile.UserRolesAccess);
+                            } 
+                            catch
+                            {
+                                accessibleRoles = new List<int>();
+                            }
+                        }
+
+                        if (accessibleRoles != null && accessibleRoles.Any())
+                        {
+                            if (accessibleRoles.Contains(roleId))
+                            {
+                                accessibleCustomTiles.Add(customTile);
+                            }
+                        }
+                        else
+                        {
+                            accessibleCustomTiles.Add(customTile);
+                        }
+                    }
+                }
+
+            } else
+            {
+                accessibleCustomTiles = customTiles.ToList();
+            }
+            
+
+            return accessibleCustomTiles;
+        }
+
+        public async Task<UserMenusResponse> GetUserMenusForWeb(int userId)
         {
             UserMenusResponse userMenusResponse = new UserMenusResponse();
             List<UserMenus> mainMenus = new List<UserMenus>();
             List<UserMenus> settingsMenus = new List<UserMenus>();
 
             // construct custom tiles menus
-            userMenusResponse.custom_tiles = await _customTilesRepo.GetMultiple(x => x.IsEnabled && x.Type == 2);
+            var customTiles = await _customTilesRepo.GetMultiple(x => x.IsEnabled && x.Type == 2);
+
+            customTiles = await getAccessibleUserMenus(customTiles, userId);
+
+            userMenusResponse.custom_tiles = customTiles;
             userMenusResponse.Wikis = await _wikiRepo.GetMultiple(x => x.Status == "published" && x.OrderId == 0);
 
             foreach(var wiki in userMenusResponse.Wikis)

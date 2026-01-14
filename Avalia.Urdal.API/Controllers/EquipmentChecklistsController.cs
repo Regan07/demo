@@ -35,12 +35,14 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<DrainFill> _drainFillRepository;
         private readonly ILoggerManager _logger;
         private readonly IChecklistServices _checklistServices;
+        private readonly IDBProcedureRepository _dbRepositoryProcedure;
         public EquipmentChecklistsController(IDBRepository<EquipmentChecklist> dBRepository,
             IConfiguration configuration,
             IDBRepository<DrainFill> drainFillRepository,
             IDBRepository<EquipmentRefrigerantDetail> equipmentRefrigerantRepository,
             ILoggerManager logger,
-            IChecklistServices checklistServices)
+            IChecklistServices checklistServices,
+            IDBProcedureRepository dbRepositoryProcedure)
         {
             _dBRepository = dBRepository;
             _configuration = configuration;
@@ -48,6 +50,7 @@ namespace Avalia.Urdal.API.Controllers
             _logger = logger;
             _equipmentRefrigerantRepository = equipmentRefrigerantRepository;
             _checklistServices = checklistServices;
+            _dbRepositoryProcedure = dbRepositoryProcedure;
         }
 
         [HttpGet]
@@ -431,10 +434,16 @@ namespace Avalia.Urdal.API.Controllers
             obj.Updated_On = DateTime.Now;
             obj.Updated_By = userId;
             obj.Created_By_CertificateNumber = await userAccessServices.GetUserCertificateNumber(userId);
-            obj.CircleCount = circleNo;
+            obj.CircleCount = circleNo == 0 ? 1 : circleNo;
             var newObj = await _dBRepository.Add(obj);
+
+            await _checklistServices.SyncChecklistName((int)ModuleIdConstants.EQUIPMENT, newObj.Id);
+            
+            newObj = await _dBRepository.GetById(newObj.Id);
+
             return newObj;
         }
+
 
         [HttpPut]
         [Route("update_name")]
@@ -495,6 +504,10 @@ namespace Avalia.Urdal.API.Controllers
                 var userId = authServices.GetUserId();
                 obj.Updated_By = userId;
                 var newObj = await _dBRepository.Update(obj);
+
+                await _checklistServices.SyncChecklistName((int)ModuleIdConstants.EQUIPMENT, newObj.Id);
+
+                newObj = await _dBRepository.GetById(newObj.Id);
 
                 if (newObj.Status == Constants.CHECKLIST_STATUS_COMPLETED)
                 {
@@ -559,19 +572,7 @@ namespace Avalia.Urdal.API.Controllers
 
                             if (System.IO.File.Exists(pdfFile))
                             {
-                                equipmentObj = await sharePointFolderServices.SyncEquipmentFolder(equipmentObj);
-                                string subFolderName = "Checklists";
-                                var checklistFolderPath = await documentManagementServices.FindOrCreateFolder(equipmentObj.SharePoint_Id, equipmentObj.AzureSharePath, subFolderName);
-                                if (!string.IsNullOrEmpty(checklistFolderPath))
-                                {
-                                    var uploadedFile = await documentManagementServices.UploadFile(checklistFolderPath, pdfFile, new Dictionary<string, object>());
-                                    if (uploadedFile != null)
-                                    {
-                                        newObj.SharePoint_Id = uploadedFile.SharePointId;
-                                        newObj.AzureSharePath = uploadedFile.AzurePath;
-                                        await _dBRepository.Update(newObj);
-                                    }
-                                }
+                                await _checklistServices.UploadChecklistPdfToDMS((int)ModuleIdConstants.EQUIPMENT, newObj.Id, pdfFile);
                             }
                             else
                             {

@@ -784,6 +784,8 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<List<Hour>>> BulkSave(
             [FromServices] IOrderOverviewServices orderOverviewServices,
             [FromServices] ITimeAndLeaveServices timeAndLeaveServices,
+            [FromServices] IDBRepository<OrderStatusList> _orderStatusRepository,
+            [FromServices] IDBRepository<Order> _orderRepository,
             List<Hour> hours)
         {
             var result = new List<Hour>();
@@ -792,19 +794,40 @@ namespace Avalia.Urdal.API.Controllers
 
             var fieldOfExpertiseId = await getCurrentUserFieldOfExpertiseId();
 
+            var lockedOrderStatus = await _orderStatusRepository.GetMultiple(x => x.IsLocked == true);
+            var lockerOrderStatusIds = lockedOrderStatus.Select(x => x.Id).ToList();
+
+            if (lockerOrderStatusIds != null && lockerOrderStatusIds.Any())
+            {
+                var orderIdsFromHour = hours.Select(x => x.Order_Id).Distinct().ToList();
+                if (orderIdsFromHour != null && orderIdsFromHour.Any())
+                {
+                    var lockedOrder = await _orderRepository.GetSingle(x => orderIdsFromHour.Contains(x.Id)
+                                                                        && x.Status != null && x.Status > 0
+                                                                        && lockerOrderStatusIds.Contains(x.Status ?? 0));
+                    if (lockedOrder != null)
+                    {
+                        throw new Exception("Failed: Hours order status is locked");
+                    }
+
+                }
+            }
+
+            var hasHourWOUser = hours.FirstOrDefault(x => x.User_Id == null || x.User_Id == 0);
+            if (hasHourWOUser != null)
+            {
+                throw new Exception("Failed: Hour entry can not be added without user.");
+            }
+
             foreach (var hour in hours)
             {
                 var obj = CommonHelper.Clone(hour);
 
-                if (obj.User_Id == null || obj.User_Id == 0)
-                {
-                    throw new Exception("Hour entry can not be added without user.");
-                }
-
                 obj.Created_At = DateTime.Now;
-                obj.Updated_At = obj.Created_At;
+                obj.Updated_At = DateTime.Now;
                 obj.Updated_By = userId;
-                obj.CreatedBy = obj.Updated_By;
+                obj.CreatedBy = userId;
+                //
                 if (obj.Break_Hr == null) obj.Break_Hr = 0;
 
                 if (obj.Amount == 0)
@@ -871,6 +894,8 @@ namespace Avalia.Urdal.API.Controllers
         [Route("bulk_update")]
         public async Task<IEnumerable<Hour>> BulkUpdate(
            [FromServices] IDBRepository<Order> orderRepo,
+           [FromServices] IDBRepository<OrderStatusList> _orderStatusRepository,
+           [FromServices] IDBRepository<Order> _orderRepository,
            [FromServices] IOrderOverviewServices orderOverviewServices,
            BulkUpdate bulkUpdate)
         {
@@ -878,20 +903,42 @@ namespace Avalia.Urdal.API.Controllers
             var parameters = bulkUpdate.parameters;
             var ids = bulkUpdate.ids;
             var systemConfig = await _systemConfigRepository.GetSingle(x => x.Id != 0);
-            if (parameters != null && parameters.Count > 0 && ids != null && ids.Count > 0)
+            if (parameters != null && parameters.Any() && ids != null && ids.Any())
             {
 
                 var enabledIntegrations = await _syncForIntegrations.GetEnabledIntegrations();
 
                 var userId = _authServices.GetUserId();
-                var objs = await _dBRepository.GetMultiple(x => ids.Contains(x.Id));
-                var hasHourWOUser = objs.FirstOrDefault(x => x.User_Id == null || x.User_Id == 0);
-                if (hasHourWOUser != null) throw new Exception("Hour entry can not be added without user.");
+                var hoursToUpdate = await _dBRepository.GetMultiple(x => ids.Contains(x.Id));
+                var hasHourWOUser = hoursToUpdate.FirstOrDefault(x => x.User_Id == null || x.User_Id == 0);
+                if (hasHourWOUser != null)
+                {
+                    throw new Exception("Failed: Hour entry can not be added without user.");
+                }
+
+                var lockedOrderStatus = await _orderStatusRepository.GetMultiple(x => x.IsLocked == true);
+                var lockerOrderStatusIds = lockedOrderStatus.Select(x => x.Id).ToList();
+
+                if (lockerOrderStatusIds != null && lockerOrderStatusIds.Any())
+                {
+                    var orderIdsFromHour = hoursToUpdate.Select(x => x.Order_Id).Distinct().ToList();
+                    if (orderIdsFromHour != null && orderIdsFromHour.Any())
+                    {
+                        var lockedOrder = await _orderRepository.GetSingle(x => orderIdsFromHour.Contains(x.Id)
+                                                                            && x.Status != null && x.Status > 0
+                                                                            && lockerOrderStatusIds.Contains(x.Status ?? 0));
+                        if (lockedOrder != null)
+                        {
+                            throw new Exception("Failed: Hours order status is locked");
+                        }
+
+                    }
+                }
 
                 var approvedHoursToSyncOnTripletex = new List<Hour>();
                 var removeHoursFromTripletex = new List<Hour>();
 
-                foreach (var obj in objs)
+                foreach (var obj in hoursToUpdate)
                 {
                     obj.Updated_At = DateTime.Now;
                     obj.Updated_By = userId;
@@ -954,13 +1001,12 @@ namespace Avalia.Urdal.API.Controllers
                         await deleteRespectiveOrderOverviewRecord(newObj);
                     }
                 }
+                //sync to order overview
+                await orderOverviewServices.AdddOrUpdateFromHour(result);
 
                 // sync approved hours, to tripletex!
                 await _syncForIntegrations.SyncTheApprovedHour(approvedHoursToSyncOnTripletex);
                 await _syncForIntegrations.RemoveTheHourEntry(removeHoursFromTripletex);
-
-                //sync to order overview
-                await orderOverviewServices.AdddOrUpdateFromHour(result);
 
                 // sync approved hours in cordel
                 if (enabledIntegrations.Contains(Integrations.CORDEL))

@@ -134,8 +134,10 @@ namespace Avalia.Urdal.BLL.Models
     {
         public List<int> SupplierIds { get; set; }
         public List<int> ProductGroupIds { get; set; }
+        public List<int> WarehouseIds { get; set; }
         public DateTime FromDate { get; set; }
         public DateTime ToDate { get; set; }
+        public int? InvoicedFilter { get; set; }
     }
 
     public class InventoryRecord
@@ -170,6 +172,8 @@ namespace Avalia.Urdal.BLL.Models
     public class OpenOrder
     {
         public int OrderId { get; set; }
+        public List<int> OrderOverviewIds { get; set; }
+        public bool IsSaleOrder { get; set; }
         public string OrderNumber { get; set; }
         public string CustomerName { get; set; }
 
@@ -178,6 +182,12 @@ namespace Avalia.Urdal.BLL.Models
         public DateTime? OrderDate { get; set; }
         public DateTime? EstimateDeliveryDate { get; set; }
         public string Type { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public decimal? ProductCostPrice { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public decimal? ProductSalesPrice { get; set; }
     }
 
     public class OpenOrderData
@@ -218,6 +228,13 @@ namespace Avalia.Urdal.BLL.Models
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal CostPerUnit { get; set; }
+
+        // 
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public decimal? Total_Cost { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public decimal? Total_Sale_Price { get; set; }
     }
 
     public class WarehouseReservedStockForSaleOrder

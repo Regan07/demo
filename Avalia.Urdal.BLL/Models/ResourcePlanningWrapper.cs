@@ -79,6 +79,11 @@ namespace Avalia.Urdal.BLL.Models
         public bool? IsNotPlanned { get; set; }
         public string OrderStatusColor { get; set; }
         public string EquipmentNumber { get; set; }
+        
+        // 
+        public int RecordId { get; set; }
+        public int ModuleId { get; set; }
+        public bool? CanDelete { get; set; }
     }
 
     public class ResourcePlaningSaveResult
@@ -116,6 +121,8 @@ namespace Avalia.Urdal.BLL.Models
         public int EquipmentCategoryId { get; set; }
         public int EquipmentTypeId { get; set; }
         public bool AvailableOnly { get; set; }
+        public DateTime? AvailableOnDate { get; set; }
+        public List<EquipmentDetailFilter> DetailFilters { get; set; }
     }
 
 

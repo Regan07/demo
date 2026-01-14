@@ -6,13 +6,17 @@ using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DAL.ViewModels;
+using Avalia.Urdal.DTO;
 using Avalia.Urdal.DTO.Projections;
 using Dapper;
 using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
+using OfficeOpenXml;
+using OfficeOpenXml.Drawing;
 using Spire.Doc.Interface;
 using System;
 using System.Collections.Generic;
+using System.Drawing;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
@@ -35,6 +39,11 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<User> _usersRepository;
         private readonly IDBRepository<UserSignature> _userSignatureRepository;
         private readonly IAzureBlobServices _azureBlobServices;
+        private readonly IAuthServices _authServices;
+        private readonly IDBRepository<Translation> _translationRepository;
+        private readonly IDBRepository<CommonSetting> _commonSettingsRepository;
+        private readonly IDBRepository<InspectionHistory> _inspectionHistoryRepository;
+        private readonly ISyncForIntegrations _syncForIntegrationService;
 
         private readonly IModuleFolderServices _sharePointFolderServices;
         private readonly IChecklistApiServices _checklistApiServices;
@@ -56,6 +65,10 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<OrderHourPricing> orderHourPricingRepository,
             IDBRepository<User> usersRepository,
             IDBRepository<UserSignature> userSignatureRepository,
+            IDBRepository<Translation> translationRepository,
+            IDBRepository<CommonSetting> commonSettingsRepository,
+            IDBRepository<InspectionHistory> inspectionHistoryRepository,
+            ISyncForIntegrations syncForIntegrationService,
 
             IAzureBlobServices azureBlobServices,
             IAuthServices authServices,
@@ -89,6 +102,12 @@ namespace Avalia.Urdal.API.Services
             _dBProcedureRepository = dBProcedureRepository;
 
             _orderOverviewServices = orderOverviewServices;
+
+            _authServices = authServices;
+            _translationRepository = translationRepository;
+            _commonSettingsRepository = commonSettingsRepository;
+            _inspectionHistoryRepository = inspectionHistoryRepository;
+            _syncForIntegrationService = syncForIntegrationService;
         }
 
         public DynamicParameters GetPaginationParams(InspectionSearchRequest paginationRequest)
@@ -146,7 +165,14 @@ namespace Avalia.Urdal.API.Services
             parameters.Add("@nextInspectionDateFrom", paginationRequest.NextInspectionDate_From);
             parameters.Add("@nextInspectionDateTill", paginationRequest.NextInspectionDate_Till);
 
+            parameters.Add("@orderDateFrom", paginationRequest.OrderDate_From);
+            parameters.Add("@orderDateTill", paginationRequest.OrderDate_Till);
+
+            parameters.Add("@havingOrderFilter", paginationRequest.HavingOrderFilter ?? -1);
+
             parameters.Add("@typeId", paginationRequest.TypeId ?? 0);
+
+            parameters.Add("@workTypeId", paginationRequest.WorkTypeId ?? 0);
 
             parameters.Add("@equipmentareaid", paginationRequest.EquipmentAreaId ?? 0);
 
@@ -198,7 +224,7 @@ namespace Avalia.Urdal.API.Services
                     var equipmentInspectionDetail = allEquipmentInspectionDetails.FirstOrDefault(x => x.EquipmentId == equipment.Id);
                     if (equipmentInspectionDetail != null)
                     {
-                        var inspection = await createInspectionUsingEquipment(equipment, equipmentInspectionDetail, model.OrderId ?? 0, model.InspectionDate, model.InspectionBy);
+                        var inspection = await createInspectionUsingEquipment(equipment, equipmentInspectionDetail, model.OrderId ?? 0, model.InspectionDate, model.InspectionBy, model.WorkTypeId ?? 0);
                         if (inspection != null) createdInspections.Add(inspection);
                     }
                 }
@@ -248,7 +274,7 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        public async Task<List<Inspection>> CreateInspectionsFromOrder(List<Order> orders, int controltype_id, DateTime? inspectionDate, int? inspectionBy)
+        public async Task<List<Inspection>> CreateInspectionsFromOrder(List<Order> orders, int controltype_id, DateTime? inspectionDate, int? inspectionBy, int? workTypeId)
         {
             var createdInspections = new List<Inspection>();
             if (orders != null && orders.Any())
@@ -274,7 +300,7 @@ namespace Avalia.Urdal.API.Services
                             var equipmentInspectionDetail = allEquipmentInspectionDetails.FirstOrDefault(x => x.EquipmentId == equipment.Id);
                             if (equipmentInspectionDetail != null)
                             {
-                                var inspection = await createInspectionUsingEquipment(equipment, equipmentInspectionDetail, order.Id, inspectionDate, inspectionBy);
+                                var inspection = await createInspectionUsingEquipment(equipment, equipmentInspectionDetail, order.Id, inspectionDate, inspectionBy, workTypeId);
                                 if (inspection != null) createdInspections.Add(inspection);
                             }
                         }
@@ -285,7 +311,7 @@ namespace Avalia.Urdal.API.Services
             return createdInspections;
         }
 
-        private async Task<Inspection> createInspectionUsingEquipment(Equipment equipment, EquipmentInspectionDetail inspectionDetail, int orderId, DateTime? inspectionDate, int? inspectionBy)
+        private async Task<Inspection> createInspectionUsingEquipment(Equipment equipment, EquipmentInspectionDetail inspectionDetail, int orderId, DateTime? inspectionDate, int? inspectionBy, int? workTypeId)
         {
             if (inspectionDetail != null && inspectionDetail.ChecklistId != null && inspectionDetail.ChecklistId > 0)
             {
@@ -293,6 +319,7 @@ namespace Avalia.Urdal.API.Services
                 {
                     EquipmentId = equipment.Id,
                     Date = DateTime.Now,
+                    WorkTypeId = workTypeId,
                     ChecklistTemplateId = inspectionDetail != null ? inspectionDetail.ChecklistId : 0,
                     CustomerId = equipment.Customer_Id,
                     Status = Constants.INSPECTION_STATUS_NOT_CONTROLLED,
@@ -621,77 +648,6 @@ namespace Avalia.Urdal.API.Services
             return result;
         }
 
-        public async Task<List<EquipmentInspectionDetailViewModel>> FilterInspecitonDetails(List<InspectionSettingFilter> filters, int equipmentId)
-        {
-
-            var allInspectionDetails = await ReadEquipmentInspectionDetails(equipmentId);
-
-            bool controlTypeFilterApplied = false;
-
-            var filteredEquipments = new Dictionary<int, List<int>>();
-            var equipmentInspectionDetails = new List<EquipmentInspectionDetailViewModel>();
-            foreach (var filter in filters)
-            {
-                var controlTypeRecords = allInspectionDetails.Where(x => x.ControlTypeId == filter.InspectionControlTypeId);
-                if (controlTypeRecords != null && controlTypeRecords.Any())
-                {
-                    if (filter.NextVisitFrom != null || filter.NextVisitTo != null)
-                    {
-                        controlTypeFilterApplied = true;
-                        filter.IsFilterApplied = true;
-                        if (filter.NextVisitFrom != null)
-                        {
-                            controlTypeRecords = controlTypeRecords.Where(x => x.CalculatedNextVisitDate != null
-                                            && x.CalculatedNextVisitDate.Value.Date >= filter.NextVisitFrom.Value.Date);
-                        }
-                        if (filter.NextVisitTo != null)
-                        {
-                            controlTypeRecords = controlTypeRecords.Where(x => x.CalculatedNextVisitDate != null
-                                            && x.CalculatedNextVisitDate.Value.Date <= filter.NextVisitTo.Value.Date);
-                        }
-                    }
-
-                    if (filter.LastVisitFrom != null || filter.LastVisitTo != null)
-                    {
-                        controlTypeFilterApplied = true;
-                        filter.IsFilterApplied = true;
-                        if (filter.LastVisitFrom != null)
-                        {
-                            controlTypeRecords = controlTypeRecords.Where(x => x.CalculatedLastVisitDate != null
-                                            && x.CalculatedLastVisitDate.Value.Date >= filter.LastVisitFrom.Value.Date);
-                        }
-                        if (filter.LastVisitTo != null)
-                        {
-                            controlTypeRecords = controlTypeRecords.Where(x => x.CalculatedLastVisitDate != null
-                                            && x.CalculatedLastVisitDate.Value.Date <= filter.LastVisitTo.Value.Date);
-                        }
-                    }
-
-                    if (filter.InspectionStatus != null && filter.InspectionStatus.Any())
-                    {
-                        controlTypeFilterApplied = true;
-                        filter.IsFilterApplied = true;
-                        controlTypeRecords = controlTypeRecords.Where(x => !string.IsNullOrEmpty(x.Status) && filter.InspectionStatus.Contains(x.Status));
-                    }
-
-                    if (filter.IsFilterApplied == true && controlTypeRecords != null && controlTypeRecords.Any())
-                    {
-                        // filter.FilteredEquipmentIds = new List<int>() { };
-                        equipmentInspectionDetails.AddRange(controlTypeRecords);
-                        // equipmentIds.AddRange(controlTypeRecords.Select(x => x.EquipmentId));
-                    }
-                }
-            }
-
-            if (controlTypeFilterApplied)
-            {
-                return equipmentInspectionDetails;
-            }
-            else
-            {
-                return null;
-            }
-        }
 
         public async Task<bool> IsSameControlNumberExists(int inspectionId, string inspectionNumber)
         {
@@ -747,6 +703,286 @@ namespace Avalia.Urdal.API.Services
             
 
             return userSignature;
+        }
+
+        public async Task<IEnumerable<InspectionReportResult>> GetInspectionReport(InspectionReportFilter filter)
+        {
+            DynamicParameters parameters = new DynamicParameters();
+            var customerIds = string.Empty;
+            if (filter.CustomerIds != null && filter.CustomerIds.Any())
+            {
+                customerIds = JsonConvert.SerializeObject(filter.CustomerIds);
+            }
+            parameters.Add("@customerIds", customerIds);
+
+            var inspectorIds = string.Empty;
+            if (filter.InspectorIds != null && filter.InspectorIds.Any())
+            {
+                inspectorIds = JsonConvert.SerializeObject(filter.InspectorIds);
+            }
+            parameters.Add("@inspectorIds", inspectorIds);
+
+            parameters.Add("@completedOnly", filter.CompletedOnly);
+            parameters.Add("@lastInspectionFromDate", filter.LastInspectionFromDate != null ? CommonHelper.GetSQLDateTime((DateTime)filter.LastInspectionFromDate) : "1950-01-01 00:00:00");//take last 20 years if date is null
+            parameters.Add("@lastInspectionTillDate", filter.LastInspectionTillDate != null ? CommonHelper.GetSQLDateTime((DateTime)filter.LastInspectionTillDate) : "9999-01-01 00:00:00");//"9999-01-01 00:00:00"
+
+            var results = await _dBProcedureRepository.GetInspectionReport(parameters);
+            return results;
+        }
+
+        public async Task<string> GetInspectionReportsAsXlsx(IEnumerable<InspectionReportResult> records)
+        {
+            string reportName = "Rapport_Inspeksjoner_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
+            string tempDir = CommonHelper.GetTempFolderPath();
+            string filePath = tempDir + reportName;//
+            FileInfo file = new FileInfo(filePath);
+
+            var lang = _authServices.GetSystemLang();
+
+
+            var translations = await _translationRepository.GetAll();
+
+            var commonSetting = await _commonSettingsRepository.GetSingle(x => x.Id > 0);
+            var reportLogoUrl = string.Empty;
+            if (commonSetting != null && !string.IsNullOrEmpty(commonSetting.Report_Logo))
+            {
+                reportLogoUrl = commonSetting.Report_Logo;
+            }
+
+            var allUsers = await _usersRepository.GetAll();
+
+            using (ExcelPackage package = new ExcelPackage(file))
+            {
+                ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("Rapport");
+                int row = 0;
+
+                if (!string.IsNullOrEmpty(reportLogoUrl))
+                {
+                    var imagePath = await CommonHelper.SaveImageFromUrl(reportLogoUrl);
+                    if (System.IO.File.Exists(imagePath))
+                    {
+                        var fileInfo = new FileInfo(imagePath);
+                        Image img = Image.FromFile(imagePath);
+
+                        decimal height = 100;
+                        decimal width = (img.Width / img.Height) * height;
+                        ExcelPicture pic = worksheet.Drawings.AddPicture("img", fileInfo);
+
+                        pic.AdjustPositionAndSize();
+                        pic.SetPosition(1, 1);
+                        pic.SetSize((int)width, (int)height);
+                        row = 5;
+                    }
+                }
+
+                row++;
+                var columnIndex = 0;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.customer.customer", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex = columnIndex + 1;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.equipment", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex = columnIndex + 1;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.order.id", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex = columnIndex + 1;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.controlNumber", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex = columnIndex + 1;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.inspectionDate", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex = columnIndex + 1;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.inspectedBy", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex = columnIndex + 1;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.category", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+
+                columnIndex = columnIndex + 1;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.type", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex = columnIndex + 1;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.status", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex = columnIndex + 1;
+
+                foreach (var item in records)
+                {
+                    row++;
+                    columnIndex = 0;
+
+                    var statusText = "";
+                    if (!string.IsNullOrEmpty(item.Status))
+                    {
+                        switch (item.Status)
+                        {
+                            case "not_controlled":
+                                {
+                                    statusText = TranslationHelper.GetTextByTranslationKey("message.common.notControlled", lang, translations);
+                                    break;
+                                }
+                            case "not_approved":
+                                {
+                                    statusText = TranslationHelper.GetTextByTranslationKey("message.common.notApproved", lang, translations);
+                                    break;
+                                }
+                            case "approved":
+                                {
+                                    statusText = TranslationHelper.GetTextByTranslationKey("message.common.approved", lang, translations);
+                                    break;
+                                }
+                            case "approved_with_remarks":
+                                {
+                                    statusText = TranslationHelper.GetTextByTranslationKey("message.common.approvedWithRemarks", lang, translations);
+                                    break;
+                                }
+                            case "repaired_approved":
+                                {
+                                    statusText = TranslationHelper.GetTextByTranslationKey("message.common.repairedApproved", lang, translations);
+                                    break;
+                                }
+                            case "repaired_approved_with_remarks":
+                                {
+                                    statusText = TranslationHelper.GetTextByTranslationKey("message.common.repairedApprovedWithRemarks", lang, translations);
+                                    break;
+                                }
+                            case "overdue":
+                                {
+                                    statusText = TranslationHelper.GetTextByTranslationKey("message.common.Overdue", lang, translations);
+                                    break;
+                                }
+                        }
+                    }
+
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.CustomerName;
+
+                    columnIndex += 1;
+                    string equipmentName = string.Join("-", new[] { item.EquipmentNumber, item.EquipmentMachine, item.EquipmentSerialNumber }.Where(s => !string.IsNullOrWhiteSpace(s)));
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentName;
+
+                    columnIndex += 1;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Id;
+
+                    columnIndex += 1;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.ControlNumber;
+
+                    columnIndex += 1;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.LastInspectionDate != null ? item.LastInspectionDate.Value.ToString("dd.MM.yyyy") : string.Empty;
+
+                    columnIndex += 1;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.InspectedByName;
+
+                    columnIndex += 1;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.EquipmentCategoryName;
+
+                    columnIndex += 1;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.EquipmentTypeName;
+
+                    columnIndex += 1;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = statusText;
+
+                    //columnIndex += 1;
+                    //string responsibleName = string.Empty;
+                    //if (item.Order_Responsible_Id != null)
+                    //{
+                    //    var userObj = allUsers.FirstOrDefault(x => x.Id == item.Order_Responsible_Id);
+                    //    if (userObj != null)
+                    //    {
+                    //        responsibleName = userObj.Name;
+                    //    }
+                    //}
+                    //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = responsibleName;
+                }
+
+                for (int i = 1; i <= columnIndex + 1; i++)
+                {
+                    worksheet.Column(i).AutoFit();
+                }
+
+                package.Save();
+            }
+            return filePath;
+        }
+        public async Task<int> CreateInspectionHistory(InspectionHistoryStatusModel inspectionHistoryStatusModel, string pdfPath)
+        {
+            if (inspectionHistoryStatusModel == null || inspectionHistoryStatusModel.InspectionId == 0)
+            {
+                return 0;
+            }
+
+            var inspectionObj = await _inspectionRepository.GetById(inspectionHistoryStatusModel.InspectionId);
+            if (inspectionObj != null)
+            {
+                InspectionHistory inspectionHistory = null;
+                if (inspectionHistoryStatusModel.InspectionHistoryId != null && inspectionHistoryStatusModel.InspectionHistoryId > 0)
+                {
+                    inspectionHistory = await _inspectionHistoryRepository.GetById(inspectionHistoryStatusModel.InspectionHistoryId.Value);
+                }
+
+                if (inspectionHistory == null)
+                {
+                    inspectionHistory = new InspectionHistory();
+                }
+
+                inspectionHistory.Inspection_Id = inspectionObj.Id;
+                inspectionHistory.WorkTypeId = inspectionObj.WorkTypeId;
+                inspectionHistory.Type = Constants.INSPECTION_HISTORY_TYPE_ARCHIVE;
+                inspectionHistory.CreatedBy = _authServices.GetUserId();
+                inspectionHistory.CreatedAt = DateTime.Now;
+                inspectionHistory.Subject = String.Empty;
+                inspectionHistory.FileName = String.Empty;
+                inspectionHistory.StatusFrom = inspectionHistoryStatusModel.StatusFrom;
+                inspectionHistory.StatusTo = inspectionHistoryStatusModel.StatusTo;
+
+                if (!string.IsNullOrEmpty(pdfPath))
+                {
+                    string fileName = Path.GetFileName(pdfPath);
+                    inspectionHistory.FileName = Path.GetFileNameWithoutExtension(fileName);
+
+                    //upload the invoice pdf to sharepoint 
+                    var docUploadResult = await UploadInspectionHistoryPdfToDMS(inspectionObj, fileName);
+                    if (docUploadResult != null)
+                    {
+                        if (!string.IsNullOrEmpty(docUploadResult.SharePointId))
+                        {
+                            inspectionHistory.SharePointId = docUploadResult.SharePointId;
+                        }
+                        else if (!string.IsNullOrEmpty(docUploadResult.AzurePath))
+                        {
+                            inspectionHistory.AzurePath = docUploadResult.AzurePath;
+                        }
+                    }
+                }
+
+                if (inspectionHistory.Id > 0)
+                {
+                    inspectionHistory = await _inspectionHistoryRepository.Update(inspectionHistory);
+                }
+                else
+                {
+                    inspectionHistory = await _inspectionHistoryRepository.Add(inspectionHistory);
+                }
+
+                //add action & action documents on DigiQuip
+                var tenantDomain = _authServices.GetDomain();
+                if (!string.IsNullOrEmpty(pdfPath) && System.IO.File.Exists(pdfPath))
+                {
+                    await _syncForIntegrationService.SyncInspectionToDigiQuip(inspectionHistory.Id, inspectionObj, pdfPath, tenantDomain);
+                    await _syncForIntegrationService.SyncInspectionToReginn(inspectionHistory.Id, inspectionObj, pdfPath, tenantDomain);
+                }
+
+                return inspectionHistory.Id;
+            }
+            return 0;
         }
     }
 }

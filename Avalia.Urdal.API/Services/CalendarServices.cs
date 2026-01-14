@@ -27,6 +27,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Contact> _contactRepository;
         private readonly IDBRepository<Lead> _leadRepository;
         private readonly IAuthServices _authServices;
+        private readonly IMailServices _mailServices;
 
         public CalendarServices(ISmsServices smsServices,
             IDefaultMailContentServices defaultMailContentServices,
@@ -38,7 +39,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Customer> customerRepository,
             IDBRepository<LeadContact> leadContactRepository,
             IDBRepository<Contact> contactRepository,
-            IDBRepository<Lead> leadRepository)
+            IDBRepository<Lead> leadRepository,
+            IMailServices mailServices)
         {
             _smsServices = smsServices;
             _authServices = authServices;
@@ -51,6 +53,7 @@ namespace Avalia.Urdal.API.Services
             _leadRepository = leadRepository;
             _contactRepository = contactRepository;
             _leadContactRepository = leadContactRepository;
+            _mailServices = mailServices;
         }
 
         public async Task<AppointmentNotificationView> GetNotificationOfAppointmentContentAndSend(Appointment appointment, string action)
@@ -78,7 +81,7 @@ namespace Avalia.Urdal.API.Services
                             {
                                 var dbName = _authServices.GetDbName();
                                 var tenantObj = await _tenantRepository.GetSingle(x => x.DBName == dbName);
-                                if (tenantObj != null && tenantObj.HaveOutlookEventSync == true)
+                                if (tenantObj != null && tenantObj.HaveOutlookEventSync == true && (appointmentForUser.DoNotSyncOutlook == false || appointmentForUser.DoNotSyncOutlook == null))
                                 {
                                     notificationWillSendByOutlook = true;
                                 }
@@ -230,7 +233,7 @@ namespace Avalia.Urdal.API.Services
         private async Task SendMail(AppointmentNotificationView notificationView)
         {
             var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
-            MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, notificationView.Attendees, null, null, notificationView.Subject, notificationView.Body, null);
+            await _mailServices.SendMail(_smtpConfiguration, _smtpConfiguration.From, notificationView.Attendees, null, null, notificationView.Subject, notificationView.Body, null, false, (int)ModuleIdConstants.APPOINTMENT, notificationView.Appointment.Id);
         }
 
         private async Task<AppointmentNotificationView> SmsForAppointment(Appointment appointment, string action)

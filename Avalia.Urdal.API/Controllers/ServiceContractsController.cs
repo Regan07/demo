@@ -27,6 +27,7 @@ using Newtonsoft.Json;
 using GoApi.Client;
 using System.Security.Cryptography;
 using Avalia.Urdal.DTO.Projections;
+using NuGet.Packaging.Signing;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -38,6 +39,7 @@ namespace Avalia.Urdal.API.Controllers
     {
         private readonly IAuthServices _authServices;
         private readonly IDBRepository<ServiceContract> _dbRepository;
+        private readonly IDBRepository<EquipmentServiceContract> _equipmentServiceContractRepository;
         private readonly IServiceContractServices _serviceContractService;
         private readonly IDBProcedureRepository _dBProcedureRepository;
 
@@ -45,13 +47,15 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<ServiceContract> dbRepository,
             IServiceContractServices serviceContractService,
             IDBProcedureRepository dBProcedureRepository,
-            IAuthServices authServices
+            IAuthServices authServices,
+            IDBRepository<EquipmentServiceContract> equipmentServiceContractRepository
         )
         {
             _serviceContractService = serviceContractService;
             _dbRepository = dbRepository;
             _dBProcedureRepository = dBProcedureRepository;
             _authServices = authServices;
+            _equipmentServiceContractRepository = equipmentServiceContractRepository;
         }
 
         [HttpGet]
@@ -128,7 +132,11 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<ServiceContract>> Post([FromServices] IModuleFolderServices sharePointFolderServices, ServiceContract obj)
         {
             var userId = _authServices.GetUserId();
-            obj.Number = await _serviceContractService.GetNextServiceContractNumber();
+            // Only auto-generate number if not provided and not from 2-way sync
+            if (!obj.Number.HasValue || obj.Number.Value == 0)
+            {
+                obj.Number = await _serviceContractService.GetNextServiceContractNumber();
+            }
             obj.CreatedOn = DateTime.Now;
             obj.CreatedBy = userId;
             obj = await sharePointFolderServices.SyncServiceContractFolder(obj);
@@ -167,17 +175,7 @@ namespace Avalia.Urdal.API.Controllers
             if (obj != null)
             {
                 await _dbRepository.Delete(obj);
-
-                var equipments = await equipmentRepository.GetMultiple(x => x.ServiceContractId != null && x.ServiceContractId > 0 && x.ServiceContractId == obj.Id);
-                if (equipments != null && equipments.Any()) 
-                {
-                    foreach (var equipment in equipments)
-                    {
-                        equipment.ServiceContractId = null;
-                        await equipmentRepository.Update(equipment);
-                    }
-                }
-
+                await _equipmentServiceContractRepository.DeleteMultiple(x => x.ServiceContractId == obj.Id);
                 return true;
             }
             else
@@ -195,18 +193,7 @@ namespace Avalia.Urdal.API.Controllers
             if (ids != null && ids.ids != null)
             {
                 await _dbRepository.DeleteMultiple(x => ids.ids.Contains(x.Id));
-
-
-                var equipments = await equipmentRepository.GetMultiple(x => x.ServiceContractId != null && x.ServiceContractId > 0 && ids.ids.Contains(x.ServiceContractId ?? 0));
-                if (equipments != null && equipments.Any())
-                {
-                    foreach (var equipment in equipments)
-                    {
-                        equipment.ServiceContractId = null;
-                        await equipmentRepository.Update(equipment);
-                    }
-                }
-
+                await _equipmentServiceContractRepository.DeleteMultiple(x => ids.ids.Contains(x.ServiceContractId));
                 return true;
             }
             else
@@ -267,6 +254,13 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<List<ServiceContractHistory>>> GetHistoryForLead(int id)
         {
             return await _serviceContractService.GetServiceContractHisory(id);
+        }
+
+        [HttpPost]
+        [Route("create_orders")]
+        public async Task<bool> Copy(ServiceContractCreateOrderRequest request)
+        {
+            return await _serviceContractService.CreateOrderFromServiceContracts(request);
         }
     }
 }

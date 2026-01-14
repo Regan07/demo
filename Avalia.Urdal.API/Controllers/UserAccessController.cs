@@ -1,7 +1,8 @@
 ﻿using Avalia.Urdal.API.Filters;
-using Avalia.Urdal.BLL.Models;
-using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Services;
+using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
@@ -9,6 +10,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Net;
 using System.Threading.Tasks;
@@ -24,11 +26,11 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<UserAccess> _userAccessDb;
         private readonly IUserAccessService _userAccessService;
         private readonly IAuthServices _authServices;
-        private int userId = 0;
+        private int _userId = 0;
         public UserAccessController(IDBRepository<UserAccess> userAccessDb, IAuthServices authServices, IUserAccessService userAccessService)
         {
             _authServices = authServices;
-            userId = _authServices.GetUserId();
+            _userId = _authServices.GetUserId();
             _userAccessDb = userAccessDb;
             _userAccessService = userAccessService;
         }
@@ -37,7 +39,56 @@ namespace Avalia.Urdal.API.Controllers
         [Route("get_user_menus")]
         public async Task<ActionResult<UserMenusResponse>> GetUserMenusForWeb()
         {
-            return await _userAccessService.GetUserMenusForWeb();
+            return await _userAccessService.GetUserMenusForWeb(_userId);
+        }
+
+        [HttpGet]
+        [Route("check_required_settings_configured")]
+        public async Task<ActionResult<Dictionary<string, string>>> CheckRequiredSettingsConfigured(
+            [FromServices] IDocumentManagementServices documentManagementServices,
+            [FromServices] IDBRepository<SharePointSetting> sharepointsettingRepo,
+            [FromServices] IDBRepository<EnabledIntegration> enabledIntegrationsRepository,
+            [FromServices] IDBRepository<UniMicroConfiguration> uniMicroConfigRepo)
+        {
+            var result = new Dictionary<string, string>();
+            var isAdmin = _authServices.IsAdmin();
+
+            if (isAdmin)
+            {
+                // check uni integration enabled
+                var integrationsObj = await enabledIntegrationsRepository.GetSingle(x => x.Id != 0);
+                var enabledIntegrations = CustomerHelper.GetParsedEnabledIntegrations(integrationsObj);
+                if (enabledIntegrations != null && enabledIntegrations.Any())
+                {
+                    if (enabledIntegrations.Contains(Integrations.UNIMICRO))
+                    {
+                        var uniMicroConfigurationObj = await uniMicroConfigRepo.GetSingle(x => x.Id != 0);
+
+                        if (uniMicroConfigurationObj != null && !string.IsNullOrEmpty(uniMicroConfigurationObj.RefreshToken))
+                        {
+                            // result.Add(Integrations.UNIMICRO, "Unimicro setting tokens expired"); // for testing added
+                        }
+                        else
+                        {
+                            result.Add(Integrations.UNIMICRO, "Unimicro setting tokens expired");
+                        }
+                    }
+                }
+
+                // check sharepoint setting
+                var dmsType = await documentManagementServices.getDMSType();
+                var isSPUserFromAnotherDomain = _authServices.IsSharePointUserFromAnotherDomain();
+                if (dmsType == Constants.DMS_TYPE_SHAREPOINT && !isSPUserFromAnotherDomain)
+                {
+                    var sharePointSettingObj = await sharepointsettingRepo.GetSingle(x => x.Id != 0);
+                    if (sharePointSettingObj == null || !string.IsNullOrEmpty(sharePointSettingObj.ErrorMessage))
+                    {
+                        result.Add("sharepoint", "SharePoint setting tokens expired");
+                    }
+                }
+            }
+
+            return result;
         }
 
         [HttpGet]
@@ -67,13 +118,13 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         if (item.Id == 0)//insert
                         {
-                            userAccess.CreatedBy = userId;
+                            userAccess.CreatedBy = _userId;
                             userAccess.CreatedOn = DateTime.Now;
                             await _userAccessDb.Add(userAccess);
                         }
                         else
                         {
-                            userAccess.UpdatedBy = userId;
+                            userAccess.UpdatedBy = _userId;
                             userAccess.UpdatedOn = DateTime.Now;
                             await _userAccessDb.Update(userAccess);
                         }
@@ -81,7 +132,7 @@ namespace Avalia.Urdal.API.Controllers
                     else
                     {
                         userAccess.ID = _webPage.ID;
-                        userAccess.UpdatedBy = userId;
+                        userAccess.UpdatedBy = _userId;
                         userAccess.UpdatedOn = DateTime.Now;
                         await _userAccessDb.Update(userAccess);
                     }

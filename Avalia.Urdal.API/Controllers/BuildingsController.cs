@@ -34,17 +34,20 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<Equipment> _equipmentRepository;
         private readonly IDBRepository<OrderBuilding> _orderBuildingsRepository;
         private readonly IDBRepository<CustomerBuilding> _customerBuildingsRepository;
+        private readonly IDBRepository<CustomerAddress> _customerAddressRepository;
 
         public BuildingsController(IDBRepository<Building> dBRepository,
             IDBRepository<BuildingHistory> buildingHistoriesRepository,
             IDBRepository<Equipment> equipmentRepository,
             IDBRepository<OrderBuilding> orderBuildingsRepository,
-            IDBRepository<CustomerBuilding> customerBuildingsRepository)
+            IDBRepository<CustomerBuilding> customerBuildingsRepository,
+            IDBRepository<CustomerAddress> customerAddressRepository)
         {
             _dBRepository = dBRepository;
             _buildingHistoriesRepository = buildingHistoriesRepository;
             _equipmentRepository = equipmentRepository;
             _orderBuildingsRepository = orderBuildingsRepository;
+            _customerAddressRepository = customerAddressRepository;
             _customerBuildingsRepository = customerBuildingsRepository;
         }
 
@@ -92,6 +95,28 @@ namespace Avalia.Urdal.API.Controllers
             return results;
         }
 
+        [HttpGet]
+        [Route("get_matched_building_by_customer_address/{customer_address_id}")]
+        public async Task<Building> GetMatchedBuildingByCustomerAddress(int customer_address_id)
+        {
+            if (customer_address_id > 0)
+            {
+                var customerAddress = await _customerAddressRepository.GetById(customer_address_id);
+                if (customerAddress != null)
+                {
+                    var address = customerAddress.Address1 ?? string.Empty;
+                    var zip = customerAddress.PostCode ?? string.Empty;
+                    var city = customerAddress.City ?? string.Empty;
+
+
+                    var buildingObj = await findBuildingByAddress(address, city, zip);
+
+                    return buildingObj;
+                }
+            }
+
+            return null;
+        }
 
         [HttpGet]
         [Route("get_unrelated_by_customer/{customer_id}")]
@@ -276,6 +301,9 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@zipfrom", paginationRequest.ZipFrom != null && paginationRequest.ZipFrom > 0 ? paginationRequest.ZipFrom : 0);
             parameters.Add("@zipto", paginationRequest.ZipTo != null && paginationRequest.ZipTo > 0 ? paginationRequest.ZipTo : 0);
 
+            parameters.Add("@serviceintervalfrom", paginationRequest.ServiceIntervalFrom != null && paginationRequest.ServiceIntervalFrom > 0 ? paginationRequest.ServiceIntervalFrom : 0);
+            parameters.Add("@serviceintervalto", paginationRequest.ServiceIntervalTo != null && paginationRequest.ServiceIntervalTo > 0 ? paginationRequest.ServiceIntervalTo : 0);
+
             productsPaginationResult.items = await dBProcedureRepository.PaginateBuildings(parameters);
             productsPaginationResult.total = productsPaginationResult.items != null && productsPaginationResult.items.Any() ? (int)productsPaginationResult.items.FirstOrDefault().Total : 0;
             return productsPaginationResult;
@@ -291,20 +319,30 @@ namespace Avalia.Urdal.API.Controllers
             return newObj;
         }
 
+        private async Task<Building> findBuildingByAddress(string address, string city, string zip)
+        {
+            var buildingObj = await _dBRepository.GetSingle(x => x.Address != null && x.Address.ToLower() == address
+                                                                   && x.Zip != null && x.Zip.ToLower() == zip
+                                                                   && x.City != null && x.City.ToLower() == city);
+
+            return buildingObj;
+        }
+
         [HttpPost]
         [Route("check_for_duplication")]
         public async Task<ActionResult<bool>> CheckDuplication(Building obj)
         {
-            string address = obj.Address != null ? obj.Address.ToLower() : string.Empty;
+            string address = obj?.Address != null ? obj.Address.ToLower() : string.Empty;
             string zip = obj.Zip != null ? obj.Zip.ToLower() : string.Empty;
             string city = obj.City != null ? obj.City.ToLower() : string.Empty;
-            var buildingObj = await _dBRepository.GetSingle(x => x.Id != obj.Id && x.Address != null &&
-                                    x.Zip != null && x.City != null && x.Address.ToLower() == address
-                                    && x.Zip.ToLower() == zip && x.City.ToLower() == city);
-            if (buildingObj != null)
+
+            var buildingObj = await findBuildingByAddress(address, city, zip);
+            if (buildingObj != null && buildingObj.Id != obj.Id)
             {
+                // duplicated facility exists
                 return true;
             }
+
             return false;
         }
 
@@ -424,6 +462,22 @@ namespace Avalia.Urdal.API.Controllers
             }
             await _dBRepository.AddMultiple(dummyBuildings);
             return true;
+        }
+
+        [HttpPut]
+        [Route("update_specific_properties/{id}")]
+        public async Task<ActionResult<Building>> UpdateSpecific(int id, Dictionary<string, object> parameters)
+        {
+            var obj = await _dBRepository.GetById(id);
+            if (obj != null)
+            {
+                var newObj = await _dBRepository.Update(obj, parameters);
+                return newObj;
+            }
+            else
+            {
+                return NotFound();
+            }
         }
 
         #region Private_Method

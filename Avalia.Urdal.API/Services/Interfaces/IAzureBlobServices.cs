@@ -6,7 +6,8 @@ namespace Avalia.Urdal.API.Services.Interfaces
 {
     public interface IAzureBlobServices
     {
-        Task<string> UploadFile(string filePath);
+        Task<List<DBAuditLog>> GetDBAuditLogArchiveAsync(string tableName, int recordId);
+        Task<string> UploadFile(string filePath, int? expiresInDays = null);
 
         Task DeleteFile(string blobUrl);
         Task<string> UploadFileFromBase64(string base64Data);

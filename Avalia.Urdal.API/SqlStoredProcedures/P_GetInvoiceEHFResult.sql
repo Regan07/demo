@@ -11,6 +11,7 @@ SET NOCOUNT ON;
 -- Insert statements for procedure here
 SELECT Invoice.Id, Invoice.Customer_Id, Invoice.Number, Invoice.Invoice_Date, Invoice.Your_Reference, Invoice.Your_Contact,
 Invoice.Due_Date, Invoice.Completed_Date, Invoice.Payment_Term, Invoice.Total_Sum, Invoice.Rounding_Value, Invoice.Comments,
+Invoice.Tasks_Performed,
 Invoice.ReferenceComment,
 Invoice.CustomerData as CustomerData,
 Invoice.CustomerAddressData as CustomerAddressData,
@@ -31,7 +32,8 @@ WHERE Invoice.Id = @invoice_id
 SELECT InvoiceItem.Id as InvoiceItem_Id, InvoiceItem.Product_Id, InvoiceItem.Qty, InvoiceItem.Price, InvoiceItem.Vat, InvoiceItem.Sum_Ex_Vat,
 InvoiceItem.ProductUnitName as UnitName, InvoiceItem.Description as ProductDescription, InvoiceItem.Comments,
 IIF(InvoiceItem.Number is null, InvoiceItem.ProductNumber, InvoiceItem.Number) as Number,
-InvoiceItem.Product_Id as Product_Id FROM InvoiceItem
+InvoiceItem.Product_Id as Product_Id,
+InvoiceItem.IsInformation FROM InvoiceItem
 WHERE InvoiceItem.Invoice_Id = @invoice_id AND (InvoiceItem.Parent_Row is null OR InvoiceItem.Parent_Row = 0)
  
 
@@ -39,5 +41,8 @@ SELECT ROUND(SUM(InvoiceItem.Sum_Ex_Vat), 2) as Invoice_Sum_Ex_Total FROM Invoic
 AND (InvoiceItem.Parent_Row is null OR InvoiceItem.Parent_Row = 0)
 SELECT ROUND(SUM(InvoiceItem.Sum_Ex_Vat * InvoiceItem.Vat / 100), 2) as Invoice_MVA FROM InvoiceItem WHERE InvoiceItem.Invoice_Id = @invoice_id
 AND (InvoiceItem.Parent_Row is null OR InvoiceItem.Parent_Row = 0)
+
+
+EXEC sp_recompile [P_GetInvoiceEHFResult]
 
 END

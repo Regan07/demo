@@ -8,6 +8,8 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System;
 using System.Collections.Generic;
+using System.IO;
+using System.Linq;
 using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
@@ -54,36 +56,38 @@ namespace Avalia.Urdal.API.Controllers
             {
                 obj = new BoligmappaConfiguration();
             }
-            if (!string.IsNullOrEmpty(obj.RefreshToken) && obj.ExpiresIn <= DateTime.Now)
-            {
-                obj = await _boligmappaServices.GetAccessTokenFromRefreshToken(obj);
-            }
+            //if (!string.IsNullOrEmpty(obj.RefreshToken) && obj.ExpiresIn <= DateTime.Now)
+            //{
+            //    obj = await _boligmappaServices.GetAccessTokenFromRefreshToken(obj);
+            //}
             return obj;
         }
 
 
         [HttpPost]
-        public async Task<ActionResult<BoligmappaConfiguration>> Post(BoligmappaConfiguration obj, string code)
+        public async Task<ActionResult<BoligmappaConfiguration>> Post(BoligmappaConfiguration obj)
         {
             var existingObj = await _commonManipulations.GetSingle(x => x.Id != 0);
-            if (existingObj == null)
+            if (existingObj != null)
             {
-                existingObj = await _commonManipulations.Add(obj);
+                obj.Id = existingObj.Id;
             }
+
+            obj = await _boligmappaServices.SaveTokensUsingCredentials(obj);
+
+            obj.LastLoggedInAt = DateTime.Now;
+
+            if (obj.Id == 0)
+            {
+                obj = await _commonManipulations.Add(obj);
+            } 
             else
             {
-                existingObj = await _commonManipulations.Update(existingObj);
+                obj = await _commonManipulations.Update(obj);
             }
-            if (!string.IsNullOrEmpty(code))
-            {
-                existingObj = await _boligmappaServices.GetAccessTokenFromCode(existingObj, code);
 
-                existingObj.LastLoggedInAt = DateTime.Now;
-
-                existingObj = await _commonManipulations.Update(existingObj);
-            }
             
-            return existingObj;
+            return obj;
         }
 
         [HttpGet]
@@ -112,6 +116,66 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<List<BoligmappaRoom>>> GetDocumentTypes(string boligmappa_number)
         {
             return await _boligmappaServices.GetRooms(boligmappa_number);
+        }
+
+        [HttpGet]
+        [Route("get_files/{boligmappa_number}")]
+        public async Task<ActionResult<List<BoligmappaFile>>> GetFiles(string boligmappa_number)
+        {
+            if (string.IsNullOrEmpty(boligmappa_number))
+            {
+                return BadRequest("Boligmappa number is required");
+            }
+
+            var result = await _boligmappaServices.GetFiles(boligmappa_number);
+            return result;
+        }
+
+        [HttpDelete]
+        [Route("delete_file/{boligmappa_number}/{file_id}")]
+        public async Task<ActionResult<bool>> DeleteFile(string boligmappa_number, int file_id)
+        {
+            if (string.IsNullOrEmpty(boligmappa_number))
+            {
+                return BadRequest("Boligmappa number is required");
+            }
+
+            if (file_id <= 0)
+            {
+                return BadRequest("Valid file ID is required");
+            }
+
+            var result = await _boligmappaServices.DeleteFile(boligmappa_number, file_id);
+            
+            if (!result)
+            {
+                return NotFound("File not found or could not be deleted");
+            }
+
+            return Ok(result);
+        }
+
+        [HttpGet]
+        [Route("download_file/{file_id}")]
+        public async Task<ActionResult<string>> DownloadFile(int file_id, string fileName)
+        {
+            try
+            {
+
+                // Download file and store in temp storage
+                var tempFileName = await _boligmappaServices.DownloadFile(file_id, fileName);
+
+                if (string.IsNullOrEmpty(tempFileName))
+                {
+                    return NotFound("File could not be downloaded");
+                }
+                
+                return Path.GetFileName(tempFileName);
+            }
+            catch
+            {
+                return StatusCode(500, $"Could not download file with ID {file_id}");
+            }
         }
 
         [HttpGet]

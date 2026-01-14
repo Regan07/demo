@@ -154,6 +154,8 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@rentend_from", paginationRequest.RentEnd_From);
             parameters.Add("@rentend_till", paginationRequest.RentEnd_Till);
 
+            parameters.Add("@rentalinvoicetype", paginationRequest.RentalInvoiceType);
+
             PaginationResponse<OrderEquipmentRental> todoPaginationResult = new PaginationResponse<OrderEquipmentRental>();
             todoPaginationResult.items = await dBProcedureRepository.PaginateOrderEquipmentRental(parameters);
             todoPaginationResult.total = todoPaginationResult.items != null && todoPaginationResult.items.Count() > 0 ? (int)todoPaginationResult.items.FirstOrDefault().Total : 0;
@@ -187,6 +189,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("share_rental_report")]
         public async Task<ActionResult<bool>> ShareReport(
             [FromServices] ISmtpMailboxServices smtpMailboxServices,
+            [FromServices] IMailServices mailServices,
             OrderRentalEquipmentReportsShareModel shareReportModel)
         {
             List<AttachmentModel> attachments = new List<AttachmentModel>();
@@ -229,7 +232,7 @@ namespace Avalia.Urdal.API.Controllers
 
             string body = string.Empty;
             string subject = $"{_configuration["SystemName"]} Utleierapport";
-            MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, subject, body, attachments);
+            await mailServices.SendMail(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, subject, body, attachments);
             return true;
         }
 
@@ -458,6 +461,10 @@ namespace Avalia.Urdal.API.Controllers
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
 
                 columnIndex = columnIndex + 1;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.rentalInvoiceType", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+
+                columnIndex = columnIndex + 1;
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.invoice.days", lang, translations);
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
 
@@ -508,6 +515,25 @@ namespace Avalia.Urdal.API.Controllers
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.RentalPeriod != null ? item.RentalPeriod : string.Empty;
 
                     columnIndex += 1;
+                    var rentalInvoiceTypeText = string.Empty;
+                    if (!string.IsNullOrEmpty(item.RentalInvoiceType))
+                    {
+                        if (item.RentalInvoiceType == "advance_invoicing")
+                        {
+                            rentalInvoiceTypeText = "Forskuddsfakturering";
+                        }
+                        else if (item.RentalInvoiceType == "post_payment_invoicing")
+                        {
+                            rentalInvoiceTypeText = "Etterskuddsvis fakturering";
+                        }
+                    }
+                    else
+                    {
+                        rentalInvoiceTypeText = "Etterskuddsvis fakturering"; // Default to post_payment_invoicing
+                    }
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = rentalInvoiceTypeText;
+
+                    columnIndex += 1;
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.RentalDays != null ? item.RentalDays : string.Empty;
 
 
@@ -549,14 +575,14 @@ namespace Avalia.Urdal.API.Controllers
                 sumCell.Style.Fill.BackgroundColor.SetColor(colFromHexForSum);
                 sumCell.Style.Font.Bold = true;
                 
-                worksheet.Cells[$"K{row}"].Value = records.Sum(x => x.PricePerRental ?? 0);
-                worksheet.Cells[$"K{row}"].Style.Numberformat.Format = "# ###.00";
-
-                worksheet.Cells[$"L{row}"].Value = records.Sum(x => x.PriceOneTime ?? 0);
+                worksheet.Cells[$"L{row}"].Value = records.Sum(x => x.PricePerRental ?? 0);
                 worksheet.Cells[$"L{row}"].Style.Numberformat.Format = "# ###.00";
 
-                worksheet.Cells[$"M{row}"].Value = records.Sum(x => x.Total ?? 0);
+                worksheet.Cells[$"M{row}"].Value = records.Sum(x => x.PriceOneTime ?? 0);
                 worksheet.Cells[$"M{row}"].Style.Numberformat.Format = "# ###.00";
+
+                worksheet.Cells[$"N{row}"].Value = records.Sum(x => x.Total ?? 0);
+                worksheet.Cells[$"N{row}"].Style.Numberformat.Format = "# ###.00";
 
                 for (int i = 1; i <= columnIndex + 1; i++)
                 {

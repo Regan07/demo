@@ -7,7 +7,6 @@ using Avalia.Urdal.DTO.DashbaordCalender;
 using Avalia.Urdal.DTO.Production;
 using Avalia.Urdal.DTO.Project;
 using Avalia.Urdal.DTO.Projections;
-using Avalia.Urdal.DTO.ToDo;
 using Dapper;
 using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
@@ -58,7 +57,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-               await _con.OpenAsync();
+                await _con.OpenAsync();
                 return await _con.QueryAsync<HourDetailModel>($"P_GetHoursWithFiltersInDetails", parameters, commandType: CommandType.StoredProcedure);
             }
         }
@@ -67,7 +66,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-               await _con.OpenAsync();
+                await _con.OpenAsync();
                 return await _con.QueryAsync<ReportResultOffer>($"P_GetOffersWithFiltersForReport", parameters, commandType: CommandType.StoredProcedure);
             }
         }
@@ -76,8 +75,8 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-               await _con.OpenAsync();
-                var result = await _con.QueryAsync<OfferPerProduct>($"P_GetOfferReportPerProduct",parameters, commandType: CommandType.StoredProcedure);
+                await _con.OpenAsync();
+                var result = await _con.QueryAsync<OfferPerProduct>($"P_GetOfferReportPerProduct", parameters, commandType: CommandType.StoredProcedure);
                 return result;
             }
         }
@@ -86,7 +85,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-               await _con.OpenAsync();
+                await _con.OpenAsync();
                 return await _con.QueryAsync<HourDetailModel>($"P_GetHoursWithFiltersInDetails_Report", parameters, commandType: CommandType.StoredProcedure);
             }
         }
@@ -95,7 +94,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-               await _con.OpenAsync();
+                await _con.OpenAsync();
                 string procedure = forPWa ? "P_PaginateOrdersForPWA" : "P_PaginateOrders";
                 return await _con.QueryAsync<OrderPaginationModel>(procedure, parameters, commandType: CommandType.StoredProcedure);
             }
@@ -106,7 +105,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-               await _con.OpenAsync();
+                await _con.OpenAsync();
                 string procedure = forPWa ? "P_GetOrderPaginationTotalCountForPWA" : "P_GetOrderPaginationTotalCount";
                 var orderCountResult = await _con.QueryAsync<int>(procedure, parameters, commandType: CommandType.StoredProcedure);
                 return orderCountResult.FirstOrDefault();
@@ -118,7 +117,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-               await _con.OpenAsync();
+                await _con.OpenAsync();
                 return await _con.QueryAsync<OrderPaginationModel>("P_PaginateOrdersForPWA", parameters, commandType: CommandType.StoredProcedure);
             }
         }
@@ -127,7 +126,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-               await _con.OpenAsync();
+                await _con.OpenAsync();
                 string procedure = "P_GetOfferPaginationTotalCount";
                 var orderCountResult = await _con.QueryAsync<int>(procedure, parameters, commandType: CommandType.StoredProcedure);
                 return orderCountResult.FirstOrDefault();
@@ -139,7 +138,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-               await _con.OpenAsync();
+                await _con.OpenAsync();
                 return await _con.QueryAsync<OfferPaginationModel>("P_PaginateOffers", parameters, commandType: CommandType.StoredProcedure);
             }
         }
@@ -148,7 +147,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-               await _con.OpenAsync();
+                await _con.OpenAsync();
                 return await _con.QueryAsync<ExpensePaginationModel>("P_PaginateExpenses", parameters, commandType: CommandType.StoredProcedure);
             }
         }
@@ -157,7 +156,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-               await _con.OpenAsync();
+                await _con.OpenAsync();
                 var result = await _con.QueryAsync<int>("P_GetProjectPaginationTotalCount", parameters, commandType: CommandType.StoredProcedure);
                 return result.FirstOrDefault();
             }
@@ -167,7 +166,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-               await _con.OpenAsync();
+                await _con.OpenAsync();
                 return await _con.QueryAsync<ChecklistPaginationModel>("P_PaginateChecklist", parameters, commandType: CommandType.StoredProcedure);
             }
         }
@@ -176,24 +175,25 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-               await _con.OpenAsync();
+                await _con.OpenAsync();
                 return await _con.QueryAsync<ProjectPaginationModel>("P_PaginateProjects", parameters, commandType: CommandType.StoredProcedure);
             }
         }
 
-        public async Task<IEnumerable<ProductPaginationModel>> PaginateProducts(DynamicParameters parameters)
+        public async Task<IEnumerable<ProductPaginationModel>> PaginateProducts(DynamicParameters parameters, bool isSimplified = false)
         {
             using (var _con = new SqlConnection(_connString))
             {
-               await _con.OpenAsync();
-                return await _con.QueryAsync<ProductPaginationModel>("P_PaginateProducts", parameters, commandType: CommandType.StoredProcedure);
+                var procedureName = isSimplified ? "P_PaginateProductsSimplified" : "P_PaginateProductsWithView";
+                await _con.OpenAsync();
+                return await _con.QueryAsync<ProductPaginationModel>(procedureName, parameters, commandType: CommandType.StoredProcedure);
             }
         }
         public async Task<int> GetPaginateProductsCount(DynamicParameters parameters)
         {
             using (var _con = new SqlConnection(_connString))
             {
-               await _con.OpenAsync();
+                await _con.OpenAsync();
                 var orderCountResult = await _con.QueryAsync<int>("P_GetProductPaginationTotalCount", parameters, commandType: CommandType.StoredProcedure);
                 return orderCountResult.FirstOrDefault();
             }
@@ -222,7 +222,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-               await _con.OpenAsync();
+                await _con.OpenAsync();
                 return await _con.QueryAsync<HoursInDetail>("P_GetHoursWithFiltersInDetails", parameters, commandType: CommandType.StoredProcedure);
             }
         }
@@ -231,7 +231,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-               await _con.OpenAsync();
+                await _con.OpenAsync();
                 return await _con.QueryAsync<ProductUsageLocationWithNoStockResult>("P_GetLocationsWithNoStockForReport", parameters, commandType: CommandType.StoredProcedure);
             }
         }
@@ -240,7 +240,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-               await _con.OpenAsync();
+                await _con.OpenAsync();
                 return await _con.QueryAsync<HoursInDetail>("P_GetHoursWithFiltersForReport", parameters, commandType: CommandType.StoredProcedure);
             }
         }
@@ -249,7 +249,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-               await _con.OpenAsync();
+                await _con.OpenAsync();
                 var result = await _con.QueryAsync<decimal>("P_GetTotalHoursBetweenDates", parameters, commandType: CommandType.StoredProcedure);
                 var value = result?.FirstOrDefault();
                 if (value == null)
@@ -264,7 +264,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+                await _con.OpenAsync();
                 return await _con.QueryAsync<EquipmentDetailFilteredResponseModel>("P_GetFilteredEquipmentDetails", parameters, commandType: CommandType.StoredProcedure);
             }
         }
@@ -273,7 +273,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+                await _con.OpenAsync();
                 return await _con.QueryAsync<EquipmentInspectionDetail>("P_GetFilteredEquipmentInspectionDetails", parameters, commandType: CommandType.StoredProcedure);
             }
         }
@@ -282,7 +282,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-               await _con.OpenAsync();
+                await _con.OpenAsync();
                 return await _con.QueryAsync<UniMicroReportViewModel>("P_GetExternalReports", null, commandType: CommandType.StoredProcedure);
             }
         }
@@ -290,7 +290,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-               await _con.OpenAsync();
+                await _con.OpenAsync();
                 var results = await _con.QueryAsync<EventPaginationModel>("P_PaginateEvents", parameters, commandType: CommandType.StoredProcedure);
                 return results.ToList();
             }
@@ -300,7 +300,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-               await _con.OpenAsync();
+                await _con.OpenAsync();
                 var orderCountResult = await _con.QueryAsync<int>("P_GetEventPaginationTotalCount", parameters, commandType: CommandType.StoredProcedure);
                 return orderCountResult.FirstOrDefault();
             }
@@ -309,7 +309,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-               await _con.OpenAsync();
+                await _con.OpenAsync();
 
                 string _query = string.Empty;
                 _query = @"SELECT ISNULL(MAX(Custom_Number), 0) FROM Customer";
@@ -319,13 +319,13 @@ namespace Avalia.Urdal.DAL
             }
         }
 
-        public async Task<IEnumerable<CustomerPaginationModel>> PaginateCustomers(DynamicParameters parameters, bool forReports = false)
+        public async Task<IEnumerable<CustomerPaginationModel>> PaginateCustomers(DynamicParameters parameters)
         {
             using (var _con = new SqlConnection(_connString))
             {
                 await _con.OpenAsync();
                 string procedureName = "P_PaginateCustomers";
-                if (forReports) procedureName = "P_PaginateCustomersForReport";
+                //if (forReports) procedureName = "P_PaginateCustomersForReport";
 
                 var results = await _con.QueryAsync<CustomerPaginationModel>(procedureName, parameters, commandType: CommandType.StoredProcedure);
                 return results.ToList();
@@ -336,7 +336,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-               await _con.OpenAsync();
+                await _con.OpenAsync();
                 var orderCountResult = await _con.QueryAsync<int>("P_GetCustomerPaginationTotalCount", parameters, commandType: CommandType.StoredProcedure);
                 return orderCountResult.FirstOrDefault();
             }
@@ -346,7 +346,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-               await _con.OpenAsync();
+                await _con.OpenAsync();
                 var results = await _con.QueryAsync<InvoicePaginationModel>("P_PaginateInvoice", parameters, commandType: CommandType.StoredProcedure);
                 return results.ToList();
             }
@@ -356,7 +356,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-               await _con.OpenAsync();
+                await _con.OpenAsync();
                 var orderCountResult = await _con.QueryAsync<int>("P_GetInvoicePaginationTotalCount", parameters, commandType: CommandType.StoredProcedure);
                 return orderCountResult.FirstOrDefault();
             }
@@ -366,7 +366,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-               await _con.OpenAsync();
+                await _con.OpenAsync();
                 return await _con.QueryAsync<ExpertisePaginationModel>("P_PaginateExpertise", parameters, commandType: CommandType.StoredProcedure);
             }
         }
@@ -375,7 +375,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-               await _con.OpenAsync();
+                await _con.OpenAsync();
                 return await _con.QueryAsync<PagianteUserExpertiseResult>("P_PaginateExpertiseMatrixView", parameters, commandType: CommandType.StoredProcedure);
             }
         }
@@ -384,7 +384,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-               await _con.OpenAsync();
+                await _con.OpenAsync();
                 return await _con.QueryAsync<DeviationMeasurePaginationModel>("P_PaginateDeviationMeasure", parameters, commandType: CommandType.StoredProcedure);
             }
         }
@@ -393,7 +393,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-               await _con.OpenAsync();
+                await _con.OpenAsync();
                 return await _con.QueryAsync<ChemicalListPaginationModel>("P_PaginateChemicalList", parameters, commandType: CommandType.StoredProcedure);
             }
         }
@@ -402,7 +402,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-               await _con.OpenAsync();
+                await _con.OpenAsync();
                 return await _con.QueryAsync<ContactPaginationModel>("P_PaginateContacts", parameters, commandType: CommandType.StoredProcedure);
             }
         }
@@ -411,7 +411,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+                await _con.OpenAsync();
                 return await _con.QueryAsync<MailSentHistoryPaginationModel>("P_PaginateMailSentHistory", parameters, commandType: CommandType.StoredProcedure);
             }
         }
@@ -420,7 +420,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+                await _con.OpenAsync();
                 return await _con.QueryAsync<SmsSentTrackPaginationModel>("P_PaginateSmsSentTrack", parameters, commandType: CommandType.StoredProcedure);
             }
         }
@@ -429,7 +429,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-               await _con.OpenAsync();
+                await _con.OpenAsync();
                 return await _con.QueryAsync<EquipmentPaginationModel>("P_PaginateEquipments", parameters, commandType: CommandType.StoredProcedure);
             }
         }
@@ -438,12 +438,21 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-               await _con.OpenAsync();
+                await _con.OpenAsync();
                 var orderCountResult = await _con.QueryAsync<int>("P_GetEquipmentPaginationTotalCount", parameters, commandType: CommandType.StoredProcedure);
                 return orderCountResult.FirstOrDefault();
             }
         }
 
+
+        public async Task<IEnumerable<EquipmentSelectSearchResult>> SearchEquipments(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                await _con.OpenAsync();
+                return await _con.QueryAsync<EquipmentSelectSearchResult>("P_SearchEquipments", parameters, commandType: CommandType.StoredProcedure);
+            }
+        }
 
         public async Task UpdateEquipmentLastVisitFromInspection(int equipmentId)
         {
@@ -466,11 +475,87 @@ namespace Avalia.Urdal.DAL
             }
         }
 
+        public async Task UpdateProductPaginationView()
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                await _con.OpenAsync();
+                //trigger the procedure to update view table
+                await _con.QueryAsync($"P_UpdateProductPaginationView", commandType: CommandType.StoredProcedure);
+            }
+        }
+
+        public async Task UpdateOrderPaginationView()
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                await _con.OpenAsync();
+                //trigger the procedure to update view table
+                await _con.QueryAsync($"P_UpdateOrderPaginationView", commandType: CommandType.StoredProcedure);
+            }
+        }
+
+        public async Task UpdateCustomerPaginationView()
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                await _con.OpenAsync();
+                //trigger the procedure to update view table
+                await _con.QueryAsync($"P_UpdateCustomerPaginationView", commandType: CommandType.StoredProcedure);
+            }
+        }
+
+        public async Task DeleteOrderFromPaginationView(int orderId)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                await _con.OpenAsync();
+                // Delete the order from the pagination view table
+                await _con.ExecuteAsync("DELETE FROM OrderPaginationView WHERE OrderId = @OrderId", new { OrderId = orderId });
+            }
+        }
+
+        public async Task DeleteCustomerFromPaginationView(int customerId)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                await _con.OpenAsync();
+                await _con.ExecuteAsync("DELETE FROM CustomerPaginationView WHERE Id = @CustomerId", new { CustomerId = customerId });
+            }
+        }
+
+        public async Task DeleteProductFromPaginationView(int productId)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                await _con.OpenAsync();
+                await _con.ExecuteAsync("DELETE FROM ProductPaginationView WHERE ProductId = @ProductId", new { ProductId = productId });
+            }
+        }
+
+        public async Task DeleteEquipmentFromPaginationView(int equipmentId)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                await _con.OpenAsync();
+                await _con.ExecuteAsync("DELETE FROM EquipmentPaginationView WHERE EquipmentId = @EquipmentId", new { EquipmentId = equipmentId });
+            }
+        }
+
+        public async Task DeleteOfferFromPaginationView(int offerId)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                await _con.OpenAsync();
+                await _con.ExecuteAsync("DELETE FROM OfferPaginationView WHERE OfferId = @OfferId", new { OfferId = offerId });
+            }
+        }
+
         public async Task<IEnumerable<InternalEquipmentViewModel>> PaginateInternalEquipments(DynamicParameters parameters)
         {
             using (var _con = new SqlConnection(_connString))
             {
-               await _con.OpenAsync();
+                await _con.OpenAsync();
                 return await _con.QueryAsync<InternalEquipmentViewModel>("P_PaginateInternalEquipments", parameters, commandType: CommandType.StoredProcedure);
             }
         }
@@ -480,7 +565,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-               await _con.OpenAsync();
+                await _con.OpenAsync();
                 return await _con.QueryAsync<EquipmentPaginationModel>("P_PaginateOrderEquipments", parameters, commandType: CommandType.StoredProcedure);
             }
         }
@@ -489,7 +574,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-               await _con.OpenAsync();
+                await _con.OpenAsync();
                 return await _con.QueryAsync<DrainFillReportsResult>("P_GetDrainFillReport", parameters, commandType: CommandType.StoredProcedure);
             }
         }
@@ -497,7 +582,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-               await _con.OpenAsync();
+                await _con.OpenAsync();
                 return await _con.QueryAsync<CustomerCallHistoryReportResult>("P_GetCallHistoryReport", parameters, commandType: CommandType.StoredProcedure);
             }
         }
@@ -506,7 +591,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-               await _con.OpenAsync();
+                await _con.OpenAsync();
                 return await _con.QueryAsync<EquipmentKickbackResult>("P_GetEquipmentKickbackReport", parameters, commandType: CommandType.StoredProcedure);
             }
         }
@@ -514,7 +599,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-               await _con.OpenAsync();
+                await _con.OpenAsync();
                 return await _con.QueryAsync<OrderOverviewSaleReportResult>("P_GetOrderOverviewSaleReport", parameters, commandType: CommandType.StoredProcedure);
             }
         }
@@ -523,7 +608,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-               await _con.OpenAsync();
+                await _con.OpenAsync();
                 return await _con.QueryAsync<OrderRentalEquipmentReportResult>("P_GetOrderRentalEquipmentReport", parameters, commandType: CommandType.StoredProcedure);
             }
         }
@@ -532,7 +617,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+                await _con.OpenAsync();
                 return await _con.QueryAsync<OrderOverviewProvisionReportResult>("P_GetProvisionReport", parameters, commandType: CommandType.StoredProcedure);
             }
         }
@@ -542,17 +627,19 @@ namespace Avalia.Urdal.DAL
             using (var _con = new SqlConnection(_connString))
             {
                await _con.OpenAsync();
-                var result = await _con.QueryMultipleAsync($"P_GetInvoiceEHFResult", parameters, commandType: CommandType.StoredProcedure);
-                var invoiceEHF = await result.ReadAsync<InvoiceEHF>();
-                var invoiceItemEHF = await result.ReadAsync<InvoiceItemEHF>();
-                var getInvoiceSumEx = await result.ReadAsync<decimal?>();
-                var getInvoiceMVA = await result.ReadAsync<decimal?>();
-                InvoiceResultEHF invoiceResultEHF = new InvoiceResultEHF();
-                invoiceResultEHF.InvoiceEHF = invoiceEHF.FirstOrDefault();
-                invoiceResultEHF.ListOfInvoiceItemEHF = invoiceItemEHF;
-                invoiceResultEHF.GetInvoiceSumExVat = getInvoiceSumEx.FirstOrDefault();
-                invoiceResultEHF.GetInvoiceMVA = getInvoiceMVA.FirstOrDefault();
-                return invoiceResultEHF;
+                using (var multi = await _con.QueryMultipleAsync($"P_GetInvoiceEHFResult", parameters, commandType: CommandType.StoredProcedure))
+                {
+                    var invoiceEHF = await multi.ReadAsync<InvoiceEHF>();
+                    var invoiceItemEHF = await multi.ReadAsync<InvoiceItemEHF>();
+                    var getInvoiceSumEx = await multi.ReadAsync<decimal?>();
+                    var getInvoiceMVA = await multi.ReadAsync<decimal?>();
+                    InvoiceResultEHF invoiceResultEHF = new InvoiceResultEHF();
+                    invoiceResultEHF.InvoiceEHF = invoiceEHF.FirstOrDefault();
+                    invoiceResultEHF.ListOfInvoiceItemEHF = invoiceItemEHF;
+                    invoiceResultEHF.GetInvoiceSumExVat = getInvoiceSumEx.FirstOrDefault();
+                    invoiceResultEHF.GetInvoiceMVA = getInvoiceMVA.FirstOrDefault();
+                    return invoiceResultEHF;
+                }
             }
         }
 
@@ -561,16 +648,18 @@ namespace Avalia.Urdal.DAL
             using (var _con = new SqlConnection(_connString))
             {
                await _con.OpenAsync();
-                var result = await _con.QueryMultipleAsync($"P_GetDashboardDataForPcKasse", parameters, commandType: CommandType.StoredProcedure);
-                var salesByEmployees = await result.ReadAsync<PcKasseSalesDashboard>();
-                var salesByProducts = await result.ReadAsync<PcKasseSalesDashboard>();
-                var salesByProductGroups = await result.ReadAsync<PcKasseSalesDashboard>();
+                using (var multi = await _con.QueryMultipleAsync($"P_GetDashboardDataForPcKasse", parameters, commandType: CommandType.StoredProcedure))
+                {
+                    var salesByEmployees = await multi.ReadAsync<PcKasseSalesDashboard>();
+                    var salesByProducts = await multi.ReadAsync<PcKasseSalesDashboard>();
+                    var salesByProductGroups = await multi.ReadAsync<PcKasseSalesDashboard>();
 
-                PcKasseDashboard pcKasseDashboard = new PcKasseDashboard();
-                pcKasseDashboard.SalesByEmployees = salesByEmployees;
-                pcKasseDashboard.SalesByProducts = salesByProducts;
-                pcKasseDashboard.SalesByProductGroup = salesByProductGroups;
-                return pcKasseDashboard;
+                    PcKasseDashboard pcKasseDashboard = new PcKasseDashboard();
+                    pcKasseDashboard.SalesByEmployees = salesByEmployees;
+                    pcKasseDashboard.SalesByProducts = salesByProducts;
+                    pcKasseDashboard.SalesByProductGroup = salesByProductGroups;
+                    return pcKasseDashboard;
+                }
             }
         }
 
@@ -578,18 +667,26 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-               await _con.OpenAsync();
+                await _con.OpenAsync();
                 var result = await _con.QueryAsync<int>("P_GetBuildingPaginationTotalCount", parameters, commandType: CommandType.StoredProcedure);
                 return result.FirstOrDefault();
             }
         }
 
-        public async Task<IEnumerable<BuildingPaginationModel>> PaginateBuildings(DynamicParameters parameters)
+        public async Task<IReadOnlyList<BuildingPaginationModel>> PaginateBuildings(DynamicParameters parameters)
         {
             using (var _con = new SqlConnection(_connString))
             {
                await _con.OpenAsync();
-                return await _con.QueryAsync<BuildingPaginationModel>("P_PaginateBuildings", parameters, commandType: CommandType.StoredProcedure);
+                // Explicit buffered materialization (buffered=true by default) and timeout set; safe disposal of connection
+                // Dapper buffered (default true) materialization with explicit timeout
+                var rows = await _con.QueryAsync<BuildingPaginationModel>(
+                    "P_PaginateBuildings",
+                    parameters,
+                    commandTimeout: 60,
+                    commandType: CommandType.StoredProcedure);
+                // rows is already a List<T> (buffered) from Dapper; returning directly avoids an extra copy
+                return rows.AsList();
             }
         }
 
@@ -597,7 +694,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-               await _con.OpenAsync();
+                await _con.OpenAsync();
                 return await _con.QueryAsync<OrderPaginationModel>("P_GetMyOrders", parameters, commandType: CommandType.StoredProcedure);
             }
         }
@@ -606,16 +703,16 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-               await _con.OpenAsync();
+                await _con.OpenAsync();
                 return await _con.QueryAsync<UserActiveOrderPaginationModel>("P_GetMyOrdersWithGlobalState", parameters, commandType: CommandType.StoredProcedure);
             }
         }
-        
+
         public async Task<IEnumerable<OrderPaginationModel>> GetMyProjectsWithGlobalState(DynamicParameters parameters)
         {
             using (var _con = new SqlConnection(_connString))
             {
-               await _con.OpenAsync();
+                await _con.OpenAsync();
                 return await _con.QueryAsync<OrderPaginationModel>("P_GetMyProjectsWithGlobalState", parameters, commandType: CommandType.StoredProcedure);
             }
         }
@@ -632,7 +729,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-               await _con.OpenAsync();
+                await _con.OpenAsync();
                 return await _con.QueryAsync<OrderPaginationModel>("P_GetOrders", parameters, commandType: CommandType.StoredProcedure);
             }
         }
@@ -641,7 +738,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-               await _con.OpenAsync();
+                await _con.OpenAsync();
                 var result = await _con.QueryAsync<OrderDetailViewModel>("P_GetOrderDetailView", parameters, commandType: CommandType.StoredProcedure);
                 return result.FirstOrDefault();
             }
@@ -651,7 +748,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-               await _con.OpenAsync();
+                await _con.OpenAsync();
                 var result = await _con.QueryAsync<InspectionDetailViewModel>("P_GetInspectionDetailView", parameters, commandType: CommandType.StoredProcedure);
                 return result.FirstOrDefault();
             }
@@ -661,7 +758,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-               await _con.OpenAsync();
+                await _con.OpenAsync();
                 var result = await _con.QueryAsync<EquipmentDetailViewModel>("P_GetEquipmentDetailView", parameters, commandType: CommandType.StoredProcedure);
                 return result;
             }
@@ -671,7 +768,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-               await _con.OpenAsync();
+                await _con.OpenAsync();
                 var records = await _con.QueryAsync<OrderOverviewViewModel>("P_GetOrderOverview", parameters, commandType: CommandType.StoredProcedure);
 
                 if (!include_package_content)
@@ -694,12 +791,39 @@ namespace Avalia.Urdal.DAL
             }
         }
 
+        public async Task<IEnumerable<CustomerOverviewModel>> GetCustomerOrderOverviewView(DynamicParameters parameters, bool include_package_content = false)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                await _con.OpenAsync();
+                var records = await _con.QueryAsync<CustomerOverviewModel>("P_GetCustomerOrderOverview", parameters, commandType: CommandType.StoredProcedure);
+
+                if (!include_package_content)
+                {
+                    records = records.Where(x => (x.PackageId == null || x.PackageId == 0)
+                                                    && (x.MainPackageId == null || x.MainPackageId == 0));
+                }
+                //if (records.Any())
+                //{
+                //    foreach (var item in records)
+                //    {
+                //        if (!string.IsNullOrEmpty(item.PackingListData))
+                //        {
+                //            item.PackingListDataModel = JsonConvert.DeserializeObject<List<OrderOverviewWithPackModel>>(item.PackingListData);
+                //            item.TotalPackedQty = item.PackingListDataModel.Sum(x => x.PackedQty);
+                //        }
+                //    }
+                //}
+                return records;
+            }
+        }
+
 
         public async Task<IEnumerable<OfferOrderOverviewViewModel>> GetOfferOverviewView(DynamicParameters parameters, bool include_package_content = false)
         {
             using (var _con = new SqlConnection(_connString))
             {
-               await _con.OpenAsync();
+                await _con.OpenAsync();
                 var records = await _con.QueryAsync<OfferOrderOverviewViewModel>("P_GetOfferOfferOrderOverview", parameters, commandType: CommandType.StoredProcedure);
                 if (!include_package_content)
                 {
@@ -714,7 +838,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-               await _con.OpenAsync();
+                await _con.OpenAsync();
                 return await _con.QueryAsync<OrderPaginationModelWithCompleted>("P_GetMyOrdersIncludingCompletedOrders", parameters, commandType: CommandType.StoredProcedure);
             }
         }
@@ -723,7 +847,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-               await _con.OpenAsync();
+                await _con.OpenAsync();
                 return await _con.QueryAsync<CustomerRelateBuildingModel>("P_GetBuildingsForCustomerRelation", parameters, commandType: CommandType.StoredProcedure);
             }
         }
@@ -732,7 +856,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-               await _con.OpenAsync();
+                await _con.OpenAsync();
                 try
                 {
                     var result = await _con.QueryAsync<int?>("P_GetLastEquipmentNumber", null, commandType: CommandType.StoredProcedure);
@@ -765,7 +889,7 @@ namespace Avalia.Urdal.DAL
                 }
 
                 int nextNumber = 1;
-               await _con.OpenAsync();
+                await _con.OpenAsync();
                 try
                 {
                     string query = $"SELECT COALESCE(MAX(TRY_CONVERT(int, SUBSTRING(ControlNumber, CHARINDEX('-', ControlNumber) + 1, LEN(ControlNumber)))), 0) FROM Inspection WHERE ControlNumber LIKE '{currentDate}%'";
@@ -798,7 +922,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-               await _con.OpenAsync();
+                await _con.OpenAsync();
                 return await _con.QueryAsync<OpencartSaleOrderPaginationModel>("P_PaginateOpencart", parameters, commandType: CommandType.StoredProcedure);
             }
         }
@@ -806,7 +930,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-               await _con.OpenAsync();
+                await _con.OpenAsync();
                 return await _con.QueryAsync<ShopboxBasketsPaginationModel>("P_PaginateShopboxBaskets", parameters, commandType: CommandType.StoredProcedure);
             }
         }
@@ -815,16 +939,25 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-               await _con.OpenAsync();
+                await _con.OpenAsync();
                 return await _con.QueryAsync<InvoiceItemsForERPSync>("P_GetInvoiceItemsForERPSync", parameters, commandType: CommandType.StoredProcedure);
             }
         }
 
-        public async Task<IEnumerable<DTO_OrderOverviewSimplifiedModelForStockListPage>> GetOrderOverviewForStockListPage(List<int> productIds = null, List<int> warehouseIds = null, List<int> locationIds = null)
+        public async Task<IEnumerable<OrderOverviewForERPSync>> GetOrderOverviewForERPSync(DynamicParameters parameters)
         {
             using (var _con = new SqlConnection(_connString))
             {
-               await _con.OpenAsync();
+                await _con.OpenAsync();
+                return await _con.QueryAsync<OrderOverviewForERPSync>("P_GetOrderOverviewForERPSync", parameters, commandType: CommandType.StoredProcedure);
+            }
+        }
+
+        public async Task<IEnumerable<OrderOverviewSimplifiedModelForStockListPage>> GetOrderOverviewForStockListPage(List<int> productIds = null, List<int> warehouseIds = null, List<int> locationIds = null)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                await _con.OpenAsync();
 
                 string warehouses = warehouseIds != null && warehouseIds.Count > 0 ? JsonConvert.SerializeObject(warehouseIds) : string.Empty;
                 string locations = locationIds != null && locationIds.Count > 0 ? JsonConvert.SerializeObject(locationIds) : string.Empty;
@@ -834,7 +967,7 @@ namespace Avalia.Urdal.DAL
                 parameters.Add("@productIds", products);
                 parameters.Add("@warehouseIds", warehouses);
                 parameters.Add("@locationIds", locations);
-                return await _con.QueryAsync<DTO_OrderOverviewSimplifiedModelForStockListPage>("P_GetOrderOverviewsForStockListPage", parameters, commandType: CommandType.StoredProcedure);
+                return await _con.QueryAsync<OrderOverviewSimplifiedModelForStockListPage>("P_GetOrderOverviewsForStockListPage", parameters, commandType: CommandType.StoredProcedure);
             }
         }
 
@@ -842,7 +975,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-               await _con.OpenAsync();
+                await _con.OpenAsync();
                 return await _con.QueryAsync<InvoiceReserveModel>("P_GetOrderFinancialData", parameters, commandType: CommandType.StoredProcedure);
             }
         }
@@ -851,7 +984,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+                await _con.OpenAsync();
                 return await _con.QueryAsync<FGasReportModel>("P_GetFGasReport", parameters, commandType: CommandType.StoredProcedure);
             }
         }
@@ -906,6 +1039,15 @@ namespace Avalia.Urdal.DAL
             }
         }
 
+        //public async Task<IEnumerable<int>> FilterEquipmentInspectionDetails(DynamicParameters parameters)
+        //{
+        //    using (var _con = new SqlConnection(_connString))
+        //    {
+        //        await _con.OpenAsync();
+        //        return await _con.QueryAsync<int>("P_FilterEquipmentInspectionDetails", parameters, commandType: CommandType.StoredProcedure);
+        //    }
+        //}
+
         #endregion
 
         #region orderimage
@@ -913,7 +1055,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-               await _con.OpenAsync();
+                await _con.OpenAsync();
 
                 string _query = @"select 
 		                        Img.*,
@@ -949,7 +1091,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-               await _con.OpenAsync();
+                await _con.OpenAsync();
 
                 string _query = @"select 
 		                        Img.*,
@@ -985,7 +1127,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-               await _con.OpenAsync();
+                await _con.OpenAsync();
 
                 string _query = @"select 
 		                        Img.*,
@@ -1029,7 +1171,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-               await _con.OpenAsync();
+                await _con.OpenAsync();
 
                 string _query = string.Empty;
                 _query = @"BEGIN IF NOT EXISTS (SELECT * FROM Customer WHERE Tripletex_Id = @tripletexid) 
@@ -1042,11 +1184,45 @@ namespace Avalia.Urdal.DAL
             }
         }
 
+        public async Task<int> UpsertOrderForShopify(long shopifyId, int orderNumber)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                await _con.OpenAsync();
+                string _query = string.Empty;
+                _query = @"BEGIN IF NOT EXISTS (SELECT * FROM [Order] WHERE ShopifyId = @shopifyId) 
+                                BEGIN INSERT INTO [Order] (Number, ShopifyId, CustomerId) OUTPUT Inserted.Id VALUES (@orderNumber, @shopifyId, 0) END ELSE SELECT [Order].Id FROM [Order] WHERE ShopifyId = @shopifyId END";
+                DynamicParameters parameters = new DynamicParameters();
+
+                parameters.Add("@shopifyId", shopifyId);
+                parameters.Add("@orderNumber", orderNumber);
+                var result = await _con.QueryAsync<int>(_query, parameters, commandType: CommandType.Text);
+                return result.FirstOrDefault();
+            }
+        }
+
+        public async Task<int> UpsertCustomerForShopify(long shopifyId)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                await _con.OpenAsync();
+
+                string _query = string.Empty;
+                _query = @"BEGIN IF NOT EXISTS (SELECT * FROM Customer WHERE ShopifyId = @shopifyId) 
+                                    BEGIN INSERT INTO Customer (ShopifyId) OUTPUT Inserted.Id VALUES (@shopifyId) END ELSE SELECT Customer.Id FROM Customer WHERE ShopifyId = @shopifyId END";
+                DynamicParameters parameters = new DynamicParameters();
+
+                parameters.Add("@shopifyId", shopifyId);
+                var result = await _con.QueryAsync<int>(_query, parameters, commandType: CommandType.Text);
+                return result.FirstOrDefault();
+            }
+        }
+
         public async Task<int> UpsertProductForTripletex(string tripletexId)
         {
             using (var _con = new SqlConnection(_connString))
             {
-               await _con.OpenAsync();
+                await _con.OpenAsync();
 
                 string _query = string.Empty;
                 _query = @"BEGIN IF NOT EXISTS (SELECT * FROM Product WHERE Tripletex_Id = @tripletexid) 
@@ -1064,11 +1240,66 @@ namespace Avalia.Urdal.DAL
             }
         }
 
+        public async Task<int> UpsertCustomerForUniMicro(int uniMicroId)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                await _con.OpenAsync();
+
+                string _query = string.Empty;
+                _query = @"BEGIN IF NOT EXISTS (SELECT * FROM Customer WHERE UniMicro_Id = @uniMicroId And (IsCustomer = 1 OR IsPrivateCustomer = 1)) 
+                                    BEGIN INSERT INTO Customer (UniMicro_Id, CreatedAt) OUTPUT Inserted.Id VALUES (@uniMicroId, GETDATE()) END ELSE SELECT Customer.Id FROM Customer WHERE UniMicro_Id = @uniMicroId END";
+                DynamicParameters parameters = new DynamicParameters();
+
+                parameters.Add("@uniMicroId", uniMicroId);
+                var result = await _con.QueryAsync<int>(_query, parameters, commandType: CommandType.Text);
+                return result.FirstOrDefault();
+            }
+        }
+
+        public async Task<int> UpsertSupplierForUniMicro(int uniMicroId)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                await _con.OpenAsync();
+
+                string _query = string.Empty;
+                _query = @"BEGIN IF NOT EXISTS (SELECT * FROM Customer WHERE UniMicro_Id = @uniMicroId AND IsSupplier = 1) 
+                                    BEGIN INSERT INTO Customer (UniMicro_Id, IsSupplier, CreatedAt) OUTPUT Inserted.Id VALUES (@uniMicroId, 1, GETDATE()) END ELSE SELECT Customer.Id FROM Customer WHERE UniMicro_Id = @uniMicroId AND IsSupplier = 1 END";
+                DynamicParameters parameters = new DynamicParameters();
+
+                parameters.Add("@uniMicroId", uniMicroId);
+                var result = await _con.QueryAsync<int>(_query, parameters, commandType: CommandType.Text);
+                return result.FirstOrDefault();
+            }
+        }
+
+        public async Task<int> UpsertProductForUniMicro(int uniMicroId)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                await _con.OpenAsync();
+
+                string _query = string.Empty;
+                _query = @"BEGIN IF NOT EXISTS (SELECT * FROM Product WHERE UniMicro_Id = @uniMicroId) 
+                                    BEGIN INSERT INTO Product (Is_Rate, UniMicro_Id, IsPackage, BatchRequired, Tripletex_Id, CreatedAt) OUTPUT Inserted.Id 
+                                        VALUES (@israte, @uniMicroId, @ispackage, @batchRequired, '', GETDATE()) END ELSE SELECT Product.Id FROM Product WHERE UniMicro_Id = @uniMicroId END";
+                DynamicParameters parameters = new DynamicParameters();
+
+                parameters.Add("@israte", false);
+                parameters.Add("@uniMicroId", uniMicroId);
+                parameters.Add("@ispackage", false);
+                parameters.Add("@batchRequired", false);
+                var result = await _con.QueryAsync<int>(_query, parameters, commandType: CommandType.Text);
+                return result.FirstOrDefault();
+            }
+        }
+
         public async Task<int> UpsertCustomerAddressForTripletex(int customerId, string tripletexId)
         {
             using (var _con = new SqlConnection(_connString))
             {
-               await _con.OpenAsync();
+                await _con.OpenAsync();
 
                 string _query = string.Empty;
                 _query = @"BEGIN IF NOT EXISTS (SELECT * FROM CustomerAddress WHERE Tripletex_Id = @tripletexid) 
@@ -1085,17 +1316,17 @@ namespace Avalia.Urdal.DAL
         public async Task<int> UpsertOutlookEventReference(string outlookEventId, string iCalUid, int moduleId, int recordId,
                                                             string subject, string organizerEmailAddress, DateTime startDate, string startTime, string endTime)
         {
-            if(!string.IsNullOrEmpty(subject))
+            if (!string.IsNullOrEmpty(subject))
             {
                 subject = subject.Trim();
             }
-            if(!string.IsNullOrEmpty(organizerEmailAddress)) 
+            if (!string.IsNullOrEmpty(organizerEmailAddress))
             {
                 organizerEmailAddress = organizerEmailAddress.Trim();
             }
             using (var _con = new SqlConnection(_connString))
             {
-               await _con.OpenAsync();
+                await _con.OpenAsync();
 
                 string _query = string.Empty;
                 _query = @"BEGIN IF NOT EXISTS (SELECT * FROM OutlookEventReference 
@@ -1136,7 +1367,7 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
         {
             using (var _con = new SqlConnection(_connString))
             {
-               await _con.OpenAsync();
+                await _con.OpenAsync();
 
                 string _query = string.Empty;
                 _query = @"BEGIN IF NOT EXISTS (SELECT * FROM Appointment WHERE ICalUId = @iCalUid) 
@@ -1168,7 +1399,7 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
         {
             using (var _con = new SqlConnection(_connString))
             {
-               await _con.OpenAsync();
+                await _con.OpenAsync();
                 DynamicParameters parameters = new DynamicParameters();
                 var result = await _con.QueryAsync<int>("P_SetNotificationsInQueueEmail", parameters, commandType: CommandType.StoredProcedure);
                 return result.FirstOrDefault();
@@ -1178,7 +1409,7 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
         {
             using (var _con = new SqlConnection(_connString))
             {
-               await _con.OpenAsync();
+                await _con.OpenAsync();
                 string query = "select Id,rel_id,notification_type from NotificationsQueueEmail where notification_status='pending'";
                 DynamicParameters parameters = new DynamicParameters();
                 return await _con.QueryAsync<NotificationsQueueEmailModel>(query, parameters, commandType: CommandType.Text);
@@ -1191,7 +1422,7 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
         {
             using (var _con = new SqlConnection(_connString))
             {
-               await _con.OpenAsync();
+                await _con.OpenAsync();
                 return await _con.QueryAsync<ToDoPaginationModel>("P_PaginateTasks", parameters, commandType: CommandType.StoredProcedure);
             }
         }
@@ -1200,7 +1431,7 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
         {
             using (var _con = new SqlConnection(_connString))
             {
-               await _con.OpenAsync();
+                await _con.OpenAsync();
                 return await _con.QueryAsync<InspectionPaginationModel>("P_PaginateInspections", parameters, commandType: CommandType.StoredProcedure);
             }
         }
@@ -1218,7 +1449,7 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
         {
             using (var _con = new SqlConnection(_connString))
             {
-               await _con.OpenAsync();
+                await _con.OpenAsync();
                 return await _con.QueryAsync<OrderEquipmentRental>("P_PaginateOrderRentalEquipment", parameters, commandType: CommandType.StoredProcedure);
             }
         }
@@ -1229,7 +1460,7 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
         {
             using (var _con = new SqlConnection(_connString))
             {
-               await _con.OpenAsync();
+                await _con.OpenAsync();
                 DynamicParameters parameters = new DynamicParameters();
 
                 string query = @"DECLARE @MinYear INT;
@@ -1307,7 +1538,7 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
         {
             using (var _con = new SqlConnection(_connString))
             {
-               await _con.OpenAsync();
+                await _con.OpenAsync();
                 if (userId == 0)
                 {
                     return null;
@@ -1348,7 +1579,7 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
         {
             using (var _con = new SqlConnection(_connString))
             {
-               await _con.OpenAsync();
+                await _con.OpenAsync();
                 string query = @"
                     select _hour.Id,_hour.State,isnull(_hour.Break_Hr,0.0) as Break_Hr,isnull(_hour.Amount,0.0) as Amount, _hour.Start_Date,_hour.End_Date,DATEDIFF( DAY,_hour.Start_Date, _hour.End_Date) AS total_days,responsible.Name as FullName,aType.Name as AbsenceType from [Hour] as _hour
                     inner join
@@ -1366,23 +1597,25 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
         {
             using (var _con = new SqlConnection(_connString))
             {
-               await _con.OpenAsync();
+                await _con.OpenAsync();
                 ProjectsBudgetDashboardOverviewModel projectsBudgetDashboardOverviewModel = new ProjectsBudgetDashboardOverviewModel();
-                var result = await _con.QueryMultipleAsync($"P_GetProjectsBudgetDashboardOverview", parameters, commandType: CommandType.StoredProcedure);
-                var budgetResult = await result.ReadAsync<ProjectsBudgetDashboardOverviewModel>();
-                var invoiceResult = await result.ReadAsync<QuarterObject>();
-                var costResult = await result.ReadAsync<QuarterObject>();
-                var hourCostResult = await result.ReadAsync<QuarterObject>();
+                using (var multi = await _con.QueryMultipleAsync($"P_GetProjectsBudgetDashboardOverview", parameters, commandType: CommandType.StoredProcedure))
+                {
+                    var budgetResult = await multi.ReadAsync<ProjectsBudgetDashboardOverviewModel>();
+                    var invoiceResult = await multi.ReadAsync<QuarterObject>();
+                    var costResult = await multi.ReadAsync<QuarterObject>();
+                    var hourCostResult = await multi.ReadAsync<QuarterObject>();
 
-                projectsBudgetDashboardOverviewModel = budgetResult.FirstOrDefault();
-                projectsBudgetDashboardOverviewModel.InvoiceResultByQuarter = new List<QuarterObject>();
-                projectsBudgetDashboardOverviewModel.CostResultByQuarter = new List<QuarterObject>();
-                projectsBudgetDashboardOverviewModel.HourCostResultByQuarter = new List<QuarterObject>();
+                    projectsBudgetDashboardOverviewModel = budgetResult.FirstOrDefault();
+                    projectsBudgetDashboardOverviewModel.InvoiceResultByQuarter = new List<QuarterObject>();
+                    projectsBudgetDashboardOverviewModel.CostResultByQuarter = new List<QuarterObject>();
+                    projectsBudgetDashboardOverviewModel.HourCostResultByQuarter = new List<QuarterObject>();
 
-                projectsBudgetDashboardOverviewModel.InvoiceResultByQuarter = invoiceResult.ToList();
-                projectsBudgetDashboardOverviewModel.CostResultByQuarter = costResult.ToList();
-                projectsBudgetDashboardOverviewModel.HourCostResultByQuarter = hourCostResult.ToList();
-                return projectsBudgetDashboardOverviewModel;
+                    projectsBudgetDashboardOverviewModel.InvoiceResultByQuarter = invoiceResult.ToList();
+                    projectsBudgetDashboardOverviewModel.CostResultByQuarter = costResult.ToList();
+                    projectsBudgetDashboardOverviewModel.HourCostResultByQuarter = hourCostResult.ToList();
+                    return projectsBudgetDashboardOverviewModel;
+                }
             }
         }
 
@@ -1390,7 +1623,7 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
         {
             using (var _con = new SqlConnection(_connString))
             {
-               await _con.OpenAsync();
+                await _con.OpenAsync();
                 string query = @"
                     Select CustomerCallHistory.Id
 	                    ,CustomerCallHistory.UserId
@@ -1414,7 +1647,8 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
                 if (ResultGroupTypeList.Contains(filter.ResultGroupType))
                 {
                     query += "AND (@userIds = '' OR (CustomerCallHistory.UserId IN (SELECT value FROM OPENJSON(@userIds))))";
-                } else
+                }
+                else
                 {
                     query += @"
                             AND (@userIds = '' OR ([Lead].Responsible IN (SELECT value FROM OPENJSON(@userIds)) OR [Lead].SecondaryResponsibleId IN (SELECT value FROM OPENJSON(@userIds))))
@@ -1438,7 +1672,7 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
         {
             using (var _con = new SqlConnection(_connString))
             {
-               await _con.OpenAsync();
+                await _con.OpenAsync();
                 string query = @"
                     Select MailSentHistory.*
 	                    ,MailTemplate.Title as MailTemplateName
@@ -1584,6 +1818,15 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
             }
         }
 
+        public async Task<IEnumerable<ProductSearchModel>> SearchForProductSimplified(DynamicParameters parameters)//added
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                await _con.OpenAsync();
+                return await _con.QueryAsync<ProductSearchModel>("P_SearchForProductSimplified", parameters, commandType: CommandType.StoredProcedure);
+            }
+        }
+
         public async Task<IEnumerable<ProductWithSupplierModel>> SearchProductWithSupplier(DynamicParameters parameters)//added
         {
             using (var _con = new SqlConnection(_connString))
@@ -1607,15 +1850,17 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
             using (var _con = new SqlConnection(_connString))
             {
                 await _con.OpenAsync();
-                var result = await _con.QueryMultipleAsync($"P_GetProductStockRecords", parameters, commandType: CommandType.StoredProcedure);
-                var productInfo = await result.ReadAsync<ProductStockInfo>();
-                var customerOrders = await result.ReadAsync<ProductCustomerOrder>();
-                var supplierOrders = await result.ReadAsync<ProductSupplierOrder>();
-                ProductWrapper productWrapper = new ProductWrapper();
-                productWrapper.ProuductInfo = productInfo;
-                productWrapper.CustomerOrders = customerOrders;
-                productWrapper.SupplierOrders = supplierOrders;
-                return productWrapper;
+                using (var multi = await _con.QueryMultipleAsync($"P_GetProductStockRecords", parameters, commandType: CommandType.StoredProcedure))
+                {
+                    var productInfo = await multi.ReadAsync<ProductStockInfo>();
+                    var customerOrders = await multi.ReadAsync<ProductCustomerOrder>();
+                    var supplierOrders = await multi.ReadAsync<ProductSupplierOrder>();
+                    ProductWrapper productWrapper = new ProductWrapper();
+                    productWrapper.ProuductInfo = productInfo;
+                    productWrapper.CustomerOrders = customerOrders;
+                    productWrapper.SupplierOrders = supplierOrders;
+                    return productWrapper;
+                }
             }
         }
 
@@ -1675,7 +1920,7 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
             }
         }
 
-        
+
 
         public async Task<IEnumerable<string>> ReadCitiesFromAllLeads()
         {
@@ -1929,6 +2174,16 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
             }
         }
 
+        public async Task<int> ExecuteCustomNonQuery(string _query, DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                await _con.OpenAsync();
+                var affectedRows = await _con.ExecuteAsync(_query, parameters, commandType: CommandType.Text);
+                return affectedRows;
+            }
+        }
+
         public async Task<IEnumerable<CCSheetCountHistoryModel>> GetCCSheetCountHistory(DynamicParameters parameters)
         {
             using (var _con = new SqlConnection(_connString))
@@ -1944,6 +2199,24 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
             {
                 await _con.OpenAsync();
                 return await _con.QueryAsync<WarehouseTransactionResponse>("P_GetWarehouseTransactionRecords", parameters, commandType: CommandType.StoredProcedure);
+            }
+        }
+
+        public async Task<IEnumerable<EquipmentWithLastInspectionReportResult>> GetEquipmentWithLastInspectionReport(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                await _con.OpenAsync();
+                return await _con.QueryAsync<EquipmentWithLastInspectionReportResult>("P_GetEquipmentWithLastInspectionReport", parameters, commandType: CommandType.StoredProcedure);
+            }
+        }
+
+        public async Task<IEnumerable<InspectionReportResult>> GetInspectionReport(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                await _con.OpenAsync();
+                return await _con.QueryAsync<InspectionReportResult>("P_GetInspectionReport", parameters, commandType: CommandType.StoredProcedure);
             }
         }
 
@@ -1982,7 +2255,7 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
                 foreach (var placeholder in placeholders)
                 {
                     var command = new SqlCommand(placeholder.DataSource, connection);
-                    if(!string.IsNullOrEmpty(paramName))
+                    if (!string.IsNullOrEmpty(paramName))
                     {
                         command.Parameters.AddWithValue(paramName, paramIdValue);
                     }
@@ -2016,7 +2289,7 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
                               ,[ShopifyProductVariant].[CreatedBy]
                               ,[ShopifyProductVariant].[UpdatedOn]
                               ,[ShopifyProductVariant].[UpdatedBy]
-                          FROM [Urdal].[dbo].[ShopifyProductVariant]
+                          FROM [ShopifyProductVariant]
                           LEFT JOIN [Product] SourceProduct ON SourceProduct.Id = [ShopifyProductVariant].[SourceProductId]
                           LEFT JOIN [Product] VariantProduct ON VariantProduct.Id = [ShopifyProductVariant].[ProductId]
                           WHERE [ShopifyProductVariant].ProductId = @productId";
@@ -2046,7 +2319,7 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
                               ,[ShopifyProductVariant].[CreatedBy]
                               ,[ShopifyProductVariant].[UpdatedOn]
                               ,[ShopifyProductVariant].[UpdatedBy]
-                          FROM [Urdal].[dbo].[ShopifyProductVariant]
+                          FROM [ShopifyProductVariant]
                           LEFT JOIN [Product] SourceProduct ON SourceProduct.Id = [ShopifyProductVariant].[SourceProductId]
                           LEFT JOIN [Product] VariantProduct ON VariantProduct.Id = [ShopifyProductVariant].[ProductId]
                           WHERE [ShopifyProductVariant].VariantId = @variantId";
@@ -2056,6 +2329,89 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
                 return result.FirstOrDefault();
             }
         }
+
+        public async Task<List<ProductStockSummary>> GetTotalStockByProduct(List<int> productIds)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                await _con.OpenAsync();
+
+                string query = @"
+                SELECT ProductId, SUM(OnStock) AS TotalStock
+                FROM [Stock]
+                WHERE ProductId IN @productIds
+                GROUP BY ProductId";
+
+                DynamicParameters parameters = new DynamicParameters();
+                parameters.Add("@productIds", productIds); // productIds is List<int>
+
+                var result = await _con.QueryAsync<ProductStockSummary>(query, parameters);
+                return result.ToList();
+            }
+        }
         #endregion
+
+        #region Sharepoint/Azure_Document_Name
+        public async Task<string> GetFolderNameForDMSByModule(int moduleId)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                await _con.OpenAsync();
+
+                const string query = @"SELECT [FolderName] FROM [ModuleFoldersForDMS] WHERE Module_Id = @moduleId";
+
+                var parameters = new DynamicParameters();
+                parameters.Add("@moduleId", moduleId);
+
+                var result = await _con.QueryAsync<string>(query, parameters, commandType: CommandType.Text);
+                return result.FirstOrDefault();
+            }
+        }
+        #endregion
+
+        #region Ticketing
+        public async Task<IEnumerable<TicketModelForPagination>> PaginateTickets(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                await _con.OpenAsync();
+                return await _con.QueryAsync<TicketModelForPagination>("P_PaginateTickets", parameters, commandType: CommandType.StoredProcedure);
+            }
+        }
+        #endregion Ticketing
+        public async Task<List<RestOrderModel>> GetRestOrderDetails(int orderId)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                await _con.OpenAsync();
+
+                string query = @"
+                    SELECT
+                        RestOrder.Id,
+                        RestOrder.Number,
+                        RestOrder.Created_On,
+                        RestOrder.Created_By,
+                        CreatedByUser.Name as Created_By_Name
+                    FROM [Order] OriginalOrder
+                    LEFT JOIN [Order] RestOrder ON RestOrder.RestCreatedFrom = OriginalOrder.Id
+                    LEFT JOIN [User] CreatedByUser ON CreatedByUser.Id = RestOrder.Created_By
+                    WHERE OriginalOrder.Id = @orderId AND RestOrder.Id IS NOT NULL";
+
+                DynamicParameters parameters = new DynamicParameters();
+                parameters.Add("@orderId", orderId);
+
+                var results = await _con.QueryAsync<RestOrderModel>(query, parameters, commandType: CommandType.Text);
+                return results.ToList();
+            }
+        }
+
+        public async Task<IEnumerable<SupplierInvoicePaginationModel>> PaginateSupplierInvoice(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                await _con.OpenAsync();
+                return await _con.QueryAsync<SupplierInvoicePaginationModel>("P_PaginateSupplierInvoice", parameters, commandType: CommandType.StoredProcedure);
+            }
+        }
     }
 }

@@ -6,7 +6,7 @@ using System.Linq;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using AutoMapper;
-using Avalia.Urdal.DTO.Projections;
+using Avalia.Urdal.DTO;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -19,14 +19,15 @@ namespace Avalia.Urdal.API.Services
         }
 
         #region FIFO_USED_UNDER_CCSHEET
-        public FIFOStockValue CalculateWeightedAvgCost(List<WarehouseReceivedOrder> list, bool considerReserved, List<DTO_OrderOverviewSimplifiedModelForStockListPage> reservedList)
+        public FIFOStockValue CalculateWeightedAvgCost(List<WarehouseReceivedOrder> list, bool considerReserved, List<OrderOverviewSimplifiedModelForStockListPage> reservedList)
         {
             var warehouseReceivedOrders = _mapper.Map<List<WarehouseReceivedOrderWrapperForCost>>(list);
 
             decimal? reservedQty = 0;
             if (considerReserved && reservedList.Any())
             {
-                reservedQty = reservedList.Sum(x => x.Qty ?? 0);
+                // Calculate unpacked quantity only: Qty - PackedQty (handles partial packing)
+                reservedQty = reservedList.Sum(x => (x.Qty ?? 0) - (x.PackedQty ?? 0));
             }
 
             FIFOStockValue fIFOStockValue = new FIFOStockValue();
@@ -56,7 +57,10 @@ namespace Avalia.Urdal.API.Services
 
             decimal costPrice = totalStockCount > 0 ? totalStockValue / totalStockCount : 0;
 
-            if (totalStockCount == 0)
+            // Fallback only when considerReserved=false and stock is 0
+            // This handles negative stock scenarios (oversold/over-adjusted)
+            // When considerReserved=true, we must respect the deductions and not use fallback
+            if (totalStockCount == 0 && !considerReserved)
             {
                 totalStockCount = (list.Sum(x => x.ReceivedQty + x.AdjustedQty)) ?? 0;
             }

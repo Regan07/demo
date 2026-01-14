@@ -17,10 +17,15 @@ namespace Avalia.Urdal.DTO.Projections
         public virtual string Email { get; set; }
         public virtual string Invoice_Email { get; set; }
     }
+    public class DTO_CustomerSimplifiedModelWithCity : DTO_CustomerSimplifiedModel
+    {
+        public virtual string City { get; set; }
+    }
 
     public class DTO_CustomerSimplifiedModelWithCurrencyId : DTO_IdEntity
     {
         public virtual int? CurrencyId { get; set; }
+        public virtual string Name { get; set; }
     }
 
     public class DTO_CustomerSimplifiedModelWithCustomNumber : DTO_IdEntity
@@ -63,6 +68,10 @@ namespace Avalia.Urdal.DTO.Projections
     public class DTO_CustomerSimplifiedModelWithShopboxId : DTO_CustomerSimplifiedModel
     {
         public virtual int? Shopbox_Id { get; set; }
+    }
+    public class DTO_CustomerSimplifiedModelWithExternalId : DTO_CustomerSimplifiedModel
+    {
+        public virtual string External_Id { get; set; }
     }
 
     public class DTO_CustomerSimplifiedModelWithPriority : DTO_IdEntity

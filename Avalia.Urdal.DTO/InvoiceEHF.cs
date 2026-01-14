@@ -41,6 +41,7 @@ namespace Avalia.Urdal.DTO
         public string ProjectData { get; set; }
 
         public string Comments { get; set; }
+        public string Tasks_Performed { get; set; }
         public string PaymentMethodBankDetailData { get; set; }
     }
 
@@ -92,6 +93,7 @@ namespace Avalia.Urdal.DTO
         public string Locale { get; set; }
         public bool IsEinvoice { get; set; }
         public bool Print { get; set; }
+        public bool Email { get; set; }
         public bool UseStralforsApi { get; set; }
     }
     public class InvoiceAttachmentsRequest
@@ -129,6 +131,7 @@ namespace Avalia.Urdal.DTO
         public string FileUrl { get; set; }
         public string FileId { get; set; }
         public int Position { get; set; }
+        public string Source { get; set; }
 
     }
 }

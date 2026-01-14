@@ -143,6 +143,7 @@ namespace Avalia.Urdal.BLL.Models
 
         public string SharePoint_Id { get; set; }
         public int? Responsible_Id { get; set; }
+        public string ResponsibleName { get; set; }
         public string Participant { get; set; }
         public int? ProjectLead_Id { get; set; }
         public string ProjectLeadName { get; set; }
@@ -257,8 +258,12 @@ namespace Avalia.Urdal.BLL.Models
         public DateTime? End { get; set; }
         public List<string> SelectedColumns { get; set; }
         public bool ShowOnlyUnInvoiced { get; set; }
+        public int? InvoicedFilter { get; set; }
         public bool SaveReport { get; set; }
+        // public bool? InvoicedOnly { get; set; }
         public string Locale { get; set; }
+        public int? ProjectLeadId { get; set; }
+        public int? AddedById { get; set; }
     }
 
     public class OrderProductReportResultView

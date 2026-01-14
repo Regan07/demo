@@ -9,12 +9,12 @@ namespace Avalia.Urdal.API.Services.Interfaces
     {
         Task<List<string>> GetEnabledIntegrations();
         Task<Customer> On_CustomerCreate(Customer customer);
-        Task<Customer> On_CustomerUpdate(Customer customer);
+        Task<Customer> On_CustomerUpdate(Customer customer, bool dontTriggerBackgroundActions = false);
         Task<Customer> On_CustomerDelete(Customer customer);
         Task<List<Customer>> On_CustomerDelete(List<Customer> customers);
         Task On_CustomerPriorityUpdate(long companyId, int oldCustomerPriority, int newCustomerPriority);
 
-        Task<CustomerAddress> On_CustomerAddressUpdate(Customer customer, CustomerAddress customerAddress);
+        Task<CustomerAddress> On_CustomerAddressUpdate(Customer customer, CustomerAddress customerAddress, bool dontTriggerBackgroundActions = false);
         Task<CustomerAddress> On_CustomerAddressDelete(CustomerAddress customerAddress);
 
         Task<Project> On_ProjectCreate(Project project);
@@ -31,7 +31,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<List<Product>> On_ProductDelete(List<Product> products);
         Task<bool> On_ProductSalePriceUpdate(List<int> productIds);
         Task<bool> On_ProductUpdateAndSyncFixedPrice(List<int> productIds);
-        Task<bool> On_ProductUpdateWhenGroupModified(Product product, int oldGroupId = 0);
 
         Task<Order> On_OrderCreate(Order order, bool syncManually = false);
         Task<Order> On_OrderUpdate(Order order, bool createManually = false);
@@ -57,7 +56,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
 
 
         Task<bool> On_ProductImport(List<Product> product);
-        Task<bool> OnStock_Update(int productId, int whsIdToSyncWithSb, int whsIdToSyncWithOc);
+        Task<bool> OnStock_Update(DTO_ProductSimplifiedManageReturnAndTakeOut product, int whsIdToSyncWithSb, int whsIdToSyncWithOc);
 
         Task<WorkType> AddUpdateWorkTypeForIntegrations(WorkType obj);
 
@@ -69,6 +68,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task MakeSureEquipmentExtraDimension(Equipment equipment);
 
         Task SyncInspectionToDigiQuip(int inspectionHistoryId, Inspection inspection, string filePath, string tenantDomain);
+        Task SyncInspectionToReginn(int inspectionHistoryId, Inspection inspection, string filePath, string tenantDomain);
 
         Task SyncAllCustomerPriorityAsCatalogs();
         Task On_DiscountGroupsDiscountUpdate(List<DiscountGroup> discountGroups);

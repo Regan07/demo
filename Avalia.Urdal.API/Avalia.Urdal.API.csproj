@@ -19,6 +19,7 @@
     <PackageReference Include="CsvHelper" Version="15.0.5" />
     <PackageReference Include="dbup" Version="5.0.8" />
     <PackageReference Include="EPPlus" Version="4.5.2.1" />
+    <PackageReference Include="FuzzySharp" Version="2.0.2" />
     <PackageReference Include="GenFu" Version="1.6.0" />
     <PackageReference Include="Hangfire.AspNetCore" Version="1.8.12" />
     <PackageReference Include="Hangfire.SqlServer" Version="1.8.12" />
@@ -33,6 +34,7 @@
     <PackageReference Include="Microsoft.Graph" Version="4.49.0" />
     <PackageReference Include="Microsoft.SqlServer.SqlManagementObjects" Version="171.30.0" />
     <PackageReference Include="Microsoft.VisualStudio.Web.CodeGeneration.Design" Version="6.0.16" />
+    <PackageReference Include="MimeKit" Version="2.4.0" />
     <PackageReference Include="MsgReader" Version="5.4.4" />
     <PackageReference Include="NewRelic.Agent.Api" Version="10.17.0" />
     <PackageReference Include="NLog.Extensions.Logging" Version="5.3.4" />
@@ -56,14 +58,6 @@
     <PackageReference Include="System.ServiceModel.NetTcp" Version="6.0.0" />
     <PackageReference Include="System.ServiceModel.Security" Version="6.0.0" />
     <PackageReference Include="TimeZoneConverter" Version="6.1.0" />
-  </ItemGroup>
-  
-  <ItemGroup>
-    <ProjectReference Include="..\Avalia.Urdal.BLL\Avalia.Urdal.BLL.csproj" />
-    <ProjectReference Include="..\Avalia.Urdal.Cache\Avalia.Urdal.Cache.csproj" />
-    <ProjectReference Include="..\Avalia.Urdal.DAL\Avalia.Urdal.DAL.csproj" />
-    <ProjectReference Include="..\Avalia.Urdal.DTO\Avalia.Urdal.DTO.csproj" />
-    <ProjectReference Include="..\Avalia.Urdal.Extensions\Avalia.Urdal.Extensions.csproj" />
   </ItemGroup>
 
   <ItemGroup>
@@ -116,6 +110,9 @@
 
   <ItemGroup>
     <None Update="AdminMigrations\001_create_tenant_table.sql">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
+    <None Update="LanguageMigrations\071_avalia_transparency_api_.sql">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
     <None Update="license.elic.xml">
@@ -488,6 +485,14 @@
 
   <ItemGroup>
     <Folder Include="wwwroot\images\digitool\lakks\" />
+  </ItemGroup>
+  
+  <ItemGroup>
+    <ProjectReference Include="..\Avalia.Urdal.BLL\Avalia.Urdal.BLL.csproj" />
+    <ProjectReference Include="..\Avalia.Urdal.Cache\Avalia.Urdal.Cache.csproj" />
+    <ProjectReference Include="..\Avalia.Urdal.DAL\Avalia.Urdal.DAL.csproj" />
+    <ProjectReference Include="..\Avalia.Urdal.DTO\Avalia.Urdal.DTO.csproj" />
+    <ProjectReference Include="..\Avalia.Urdal.Extensions\Avalia.Urdal.Extensions.csproj" />
   </ItemGroup>
 
 </Project>

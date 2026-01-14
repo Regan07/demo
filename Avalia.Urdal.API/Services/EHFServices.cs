@@ -200,6 +200,10 @@ namespace Avalia.Urdal.API.Services
                     paymentAutoCode = null;
                 }
 
+
+                var systemConfigForEHF = await _systemConfigV2Repository.GetSingle(x => x.KeyName == Constants.INCLUDE_TASK_PERFORMED_IN_EHF);
+                bool includeTaskPerformedInEHF = bool.TryParse(systemConfigForEHF?.Value, out var parsed) && parsed;
+
                 XNamespace rootXmlns = $"urn:oasis:names:specification:ubl:schema:xsd:{nameSpace}";
                 XmlWriterSettings settings = new XmlWriterSettings();
                 settings.Indent = true;
@@ -228,6 +232,23 @@ namespace Avalia.Urdal.API.Services
                 {
                     Directory.CreateDirectory(xmlFilePath);
                 }
+
+                var notes = new List<string>();
+                if (!string.IsNullOrWhiteSpace(getInvoice.InvoiceEHF.Comments))
+                    notes.Add(getInvoice.InvoiceEHF.Comments);
+
+                if (includeTaskPerformedInEHF)
+                {
+                    if (!string.IsNullOrWhiteSpace(getInvoice.InvoiceEHF.Tasks_Performed))
+                        notes.Add(getInvoice.InvoiceEHF.Tasks_Performed);
+                }
+
+                string combinedNotes = string.Join("\n", notes);
+                var finalNoteContent = CommonHelper.StripHTML(combinedNotes);
+                var noteElement = !string.IsNullOrWhiteSpace(finalNoteContent)
+                    ? new XElement(cbcXmlns + "Note", finalNoteContent)
+                    : null;
+
                 string xmlFile = Path.Combine(xmlFilePath, ehfFileName);
                 XmlDocument doc = new XmlDocument();
                 XElement root = new XElement(rootXmlns + rootNode,
@@ -241,7 +262,7 @@ namespace Avalia.Urdal.API.Services
                     (invoiceParams.Type == 1 && getInvoice.InvoiceEHF.Due_Date != null) ? new XElement(cbcXmlns + "DueDate", getInvoice.InvoiceEHF.Due_Date.Value.ToString("yyyy-MM-dd")) : null,
                     (invoiceParams.Type == 2 && getInvoice.InvoiceEHF.Invoice_Date != null) ? new XElement(cbcXmlns + "TaxPointDate", getInvoice.InvoiceEHF.Invoice_Date.Value.ToString("yyyy-MM-dd")) : null,
                     new XElement(cbcXmlns + typeCode, typeCodeValue),
-                    (!string.IsNullOrEmpty(getInvoice.InvoiceEHF.Comments) && !string.IsNullOrWhiteSpace(getInvoice.InvoiceEHF.Comments)) ? new XElement(cbcXmlns + "Note", CommonHelper.StripHTML(getInvoice.InvoiceEHF.Comments)) : null,
+                    noteElement,
                     new XElement(cbcXmlns + "DocumentCurrencyCode", currency),
                     !string.IsNullOrEmpty(getInvoice.InvoiceEHF.Your_Contact) ? new XElement(cbcXmlns + "AccountingCost", getInvoice.InvoiceEHF.Your_Contact) : null,
                     !string.IsNullOrEmpty(getInvoice.InvoiceEHF.Your_Reference) ? new XElement(cbcXmlns + "BuyerReference", getInvoice.InvoiceEHF.Your_Reference) : null,
@@ -250,7 +271,7 @@ namespace Avalia.Urdal.API.Services
                     invoiceParams.IsEinvoice ? AddAdditionalReferenceForEinvoice() : null,
 
                     // If only it is an normal EHF then we add below elements if not then we don't show it (because it was throwing validation exception from the validator if it is eFaktura)
-                    !invoiceParams.IsEinvoice ? OtherInvoiceEHFReferenceBelowAdditionDocumentRef(getInvoice, invoiceParams) : null,
+                    !invoiceParams.IsEinvoice ? OtherInvoiceEHFReferenceBelowAdditionDocumentRef(getInvoice, invoiceParams, systemConfig) : null,
 
                     !string.IsNullOrEmpty(invoiceParams.AttachmentContent) ? new XElement(cacXmlns + "AdditionalDocumentReference",
                        new XElement(cbcXmlns + "ID", "Invoice"),
@@ -660,19 +681,28 @@ namespace Avalia.Urdal.API.Services
             return new XElement(cacXmlns + "AdditionalDocumentReference", new XElement(cbcXmlns + "ID", "elektroniskB2Cfaktura"));
         }
 
-        private List<XElement> OtherInvoiceEHFReferenceBelowAdditionDocumentRef(InvoiceResultEHF getInvoice, InvoiceParams invoiceParams)
+        private List<XElement> OtherInvoiceEHFReferenceBelowAdditionDocumentRef(InvoiceResultEHF getInvoice, InvoiceParams invoiceParams, SystemConfiguration systemConfig)
         {
             List<XElement> listOfElements = new List<XElement>();
             //Invoice 
             listOfElements.Add(new XElement(cacXmlns + "InvoicePeriod",
-                        getInvoice.InvoiceEHF.Invoice_Date != null ? new XElement(cbcXmlns + "StartDate", getInvoice.InvoiceEHF.Invoice_Date.Value.ToString("yyyy-MM-dd")) : null,
-                        getInvoice.InvoiceEHF.Due_Date != null ? new XElement(cbcXmlns + "EndDate", getInvoice.InvoiceEHF.Due_Date.Value.ToString("yyyy-MM-dd")) : null
-                    ));
+                    getInvoice.InvoiceEHF.Invoice_Date != null ? new XElement(cbcXmlns + "StartDate", getInvoice.InvoiceEHF.Invoice_Date.Value.ToString("yyyy-MM-dd")) : null,
+                    getInvoice.InvoiceEHF.Due_Date != null ? new XElement(cbcXmlns + "EndDate", getInvoice.InvoiceEHF.Due_Date.Value.ToString("yyyy-MM-dd")) : null
+                ));
 
             //OrderRef
-            listOfElements.Add(new XElement(cacXmlns + "OrderReference",
-                            new XElement(cbcXmlns + "ID", getInvoice.InvoiceEHF.Order_Number)
-                        ));
+            if (systemConfig != null && systemConfig.UseYourReferenceInOrderReferenceEhf == true)
+            {
+                listOfElements.Add(new XElement(cacXmlns + "OrderReference",
+                    new XElement(cbcXmlns + "ID", getInvoice.InvoiceEHF.Your_Reference != null ? getInvoice.InvoiceEHF.Your_Reference : "NA"),
+                    new XElement(cbcXmlns + "SalesOrderID", getInvoice.InvoiceEHF.Order_Number)
+                ));
+            } else
+            {
+                listOfElements.Add(new XElement(cacXmlns + "OrderReference",
+                    new XElement(cbcXmlns + "ID", getInvoice.InvoiceEHF.Order_Number)
+                ));
+            }
 
             //InvoiceDocumentReference
             listOfElements.Add(invoiceParams.Type == 2 && !string.IsNullOrEmpty(getInvoice.InvoiceEHF.Ref_Invoice_Number) ? new XElement(cacXmlns + "BillingReference",
@@ -682,9 +712,17 @@ namespace Avalia.Urdal.API.Services
                         ) : null);
 
             //OriginatorDocumentReference
-            listOfElements.Add(invoiceParams.Type == 1 && !string.IsNullOrEmpty(getInvoice.InvoiceEHF.ReferenceComment) ? new XElement(cacXmlns + "OriginatorDocumentReference",
-                            new XElement(cbcXmlns + "ID", getInvoice.InvoiceEHF.ReferenceComment)
-                        ) : null);
+            if (systemConfig != null && systemConfig.UseYourReferenceInOrderReferenceEhf == true)
+            {
+                listOfElements.Add(invoiceParams.Type == 1 && !string.IsNullOrEmpty(getInvoice.InvoiceEHF.Your_Reference) ? new XElement(cacXmlns + "OriginatorDocumentReference",
+                    new XElement(cbcXmlns + "ID", getInvoice.InvoiceEHF.Your_Reference)
+                ) : null);
+            } else
+            {
+                listOfElements.Add(invoiceParams.Type == 1 && !string.IsNullOrEmpty(getInvoice.InvoiceEHF.ReferenceComment) ? new XElement(cacXmlns + "OriginatorDocumentReference",
+                    new XElement(cbcXmlns + "ID", getInvoice.InvoiceEHF.ReferenceComment)
+                ) : null);
+            }
 
             //ContractDocumentReference
             listOfElements.Add(!string.IsNullOrEmpty(getInvoice.InvoiceEHF.Your_Contact) ? new XElement(cacXmlns + "ContractDocumentReference",

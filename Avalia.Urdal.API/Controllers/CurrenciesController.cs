@@ -31,15 +31,18 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<CurrencyList> _currencyListManipulations;
         private readonly IDBRepository<Currency> _commonManipulations;
         private readonly IProductServices _productServices;
+        private readonly ICurrencyHangfireServices _currencyHangfireServices;
         public CurrenciesController(IDBRepository<Currency> commonManipulations,
             IDBRepository<CurrencyList> currencyListManipulations,
             IDBRepository<ProductSupplier> productSupplierManipulations,
-            IProductServices productServices)
+            IProductServices productServices,
+            ICurrencyHangfireServices currencyHangfireServices)
         {
             _commonManipulations = commonManipulations;
             _currencyListManipulations = currencyListManipulations;
             _productSupplierManipulations = productSupplierManipulations;
             _productServices = productServices;
+            _currencyHangfireServices = currencyHangfireServices;
         }
 
         [HttpGet]
@@ -136,10 +139,48 @@ namespace Avalia.Urdal.API.Controllers
 
             if (update_all_prices)
             {
-                Hangfire.BackgroundJob.Enqueue(() => productHangfireServices.UpdateAllProductsOnCurrencyUpdate(newObj.Id, authServices.GetUserId(), authServices.GetDbName()));
+                new Hangfire.BackgroundJobClient().Create(
+                    Hangfire.Common.Job.FromExpression(() => productHangfireServices.UpdateAllProductsOnCurrencyUpdate(newObj.Id, authServices.GetUserId(), authServices.GetDbName())),
+                    new Hangfire.States.EnqueuedState("critical")
+                );
             }
 
             return newObj;
+        }
+
+        [HttpPost]
+        [Route("bulk_create")]
+        public async Task<ActionResult<List<Currency>>> Bulk_Create(
+            [FromServices] IProductHangfireServices productHangfireServices,
+            [FromServices] IAuthServices authServices,
+            List<Currency> currencies, bool update_all_prices = false)
+        {
+            List<Currency> newObj = new List<Currency>();
+            foreach (var currency in currencies)
+            {
+                currency.CreatedAt = DateTime.Now;
+                var obj = await _commonManipulations.Add(currency);
+
+                if (update_all_prices)
+                {
+                    new Hangfire.BackgroundJobClient().Create(
+                        Hangfire.Common.Job.FromExpression(() => productHangfireServices.UpdateAllProductsOnCurrencyUpdate(obj.Id, authServices.GetUserId(), authServices.GetDbName())),
+                        new Hangfire.States.EnqueuedState("critical")
+                    );
+                }
+
+                newObj.Add(obj);
+            }
+            
+            return newObj;
+        }
+
+        [HttpPost]
+        [Route("update_currency_from_norges")]
+        public bool TriggerAutoUpdateCurrenciesHangire()
+        {
+            _currencyHangfireServices.AutoUpdateAllCurrencies();
+            return true;
         }
 
         [HttpPut("{id}")]
@@ -159,7 +200,10 @@ namespace Avalia.Urdal.API.Controllers
                     if ((oldObj.ValidFrom != newObj.ValidFrom)
                         || (oldObj.ExchangeRate != newObj.ExchangeRate))
                     {
-                        Hangfire.BackgroundJob.Enqueue(() => productHangfireServices.UpdateAllProductsOnCurrencyUpdate(newObj.Id, authServices.GetUserId(), authServices.GetDbName()));
+                        new Hangfire.BackgroundJobClient().Create(
+                            Hangfire.Common.Job.FromExpression(() => productHangfireServices.UpdateAllProductsOnCurrencyUpdate(newObj.Id, authServices.GetUserId(), authServices.GetDbName())),
+                            new Hangfire.States.EnqueuedState("critical")
+                        );
                     }
                 }
 
@@ -174,11 +218,11 @@ namespace Avalia.Urdal.API.Controllers
         [HttpDelete("{id}")]
         public async Task<ActionResult<bool>> Delete(int id)
         {
-            var obj = await _commonManipulations.GetById(id);
-            if (obj != null)
+            var rate = await _commonManipulations.GetById(id);
+            if (rate != null)
             {
-                await checkIfCurrencyHaveBeenUsed(obj.Id);
-                return await _commonManipulations.Delete(obj);
+                await deleteExchangeRate(rate);
+                return true;
             }
             else
             {
@@ -190,13 +234,15 @@ namespace Avalia.Urdal.API.Controllers
         [Route("delete_multiple")]
         public async Task<ActionResult<bool>> DeleteMultiple(MultipleIntIds ids)
         {
-            if (ids != null && ids.ids != null)
+            if (ids != null && ids.ids != null && ids.ids.Any())
             {
-                foreach (var currencyId in ids.ids)
+                var exchageRates = await _commonManipulations.GetMultiple(x => ids.ids.Contains(x.Id));
+                foreach (var rate in exchageRates) 
                 {
-                    await checkIfCurrencyHaveBeenUsed(currencyId);
+                    await deleteExchangeRate(rate);
                 }
-                return await _commonManipulations.DeleteMultiple(x => ids.ids.Contains(x.Id));
+
+                return true;
             }
             else
             {
@@ -225,14 +271,32 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
-        private async Task<bool> checkIfCurrencyHaveBeenUsed(int currencyId)
+        private async Task<bool> deleteExchangeRate(Currency exchangeRate)
         {
-            var obj = await _productSupplierManipulations.GetMultiple(x => x.CurrencyId == currencyId);
-            if (obj.Count() > 0)
+            bool canDelete = false;
+            var exchangeRateExistsForSameCurrency = await _commonManipulations.GetSingle(x => x.CurrencyId == exchangeRate.CurrencyId && x.Id != exchangeRate.Id);
+            if (exchangeRateExistsForSameCurrency != null)
+            {
+                canDelete = true;
+            } 
+            else
+            {
+                var currencyUsedProduct = await _productSupplierManipulations.GetSingle(x => x.CurrencyId == exchangeRate.CurrencyId);
+                if (currencyUsedProduct == null)
+                {
+                    canDelete = true;
+                }
+            }
+
+            if (canDelete)
+            {
+                await _commonManipulations.Delete(exchangeRate);
+                return true;
+            } 
+            else
             {
                 throw new Exception("Currency has been used so it can't be deleted!");
             }
-            return false;
         }
 
     }

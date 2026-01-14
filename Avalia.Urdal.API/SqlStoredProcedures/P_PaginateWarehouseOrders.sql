@@ -5,10 +5,12 @@
 	@search varchar(255),
 	@sortcolumn NVARCHAR(MAX),  
     @sortOrder NVARCHAR(MAX),  
-	@status varchar(50),
-	@type varchar(50),
+	@status varchar(MAX),
+	@type varchar(MAX),
+	@typeIds varchar(MAX),
 	@ids varchar(MAX),
-	@warehouseIds varchar(max)
+	@warehouseIds varchar(max),
+	@searchByProductNumber varchar(255) = NULL
 AS
 BEGIN
 	-- SET NOCOUNT ON added to prevent extra result sets from
@@ -19,11 +21,26 @@ BEGIN
     DECLARE @CommonSearchQuery NVARCHAR(MAX);
 	DECLARE @supplierOrderTotal NVARCHAR(MAX);
 	DECLARE @adjustmentOrderTotal NVARCHAR(MAX);
+	DECLARE @ProductNumberSearchCondition NVARCHAR(MAX);
+
+	-- Conditionally add ProductNumber search condition only if searching by ProductNumber
+	SET @ProductNumberSearchCondition = ''
+	
+	IF @searchByProductNumber IS NOT NULL AND LTRIM(RTRIM(@searchByProductNumber)) <> ''
+	BEGIN
+		-- Use EXISTS for better performance - only checks if related item exists
+		SET @ProductNumberSearchCondition = ' AND EXISTS (
+			SELECT 1 FROM WarehouseOrderItem WITH (NOLOCK)
+			WHERE WarehouseOrderItem.OrderId = ResultsWithRowNumbers.Id 
+			AND WarehouseOrderItem.ProductNumber LIKE ''%''+@searchByProductNumber+''%''
+		)'
+	END
 
 	SET @CommonSearchQuery = '
 	   WHERE 
 		(
-		   Number LIKE ''%''+@search+''%'' 
+			@search = '''' OR 
+			Number LIKE ''%''+@search+''%'' 
 			OR OrderDate LIKE ''%''+@search+''%'' 
 			OR Estimated_Date LIKE ''%''+@search+''%'' 
 			OR Confirmed_Date LIKE ''%''+@search+''%'' 
@@ -35,8 +52,9 @@ BEGIN
 			OR Labeled LIKE ''%''+@search+''%'' 
 			OR FacilityAddress_ShortName LIKE ''%''+@search+''%'' 
 			OR FacilityBuildingAddress_Address  LIKE ''%''+@search+''%'' 
-			OR Internal_Comments  LIKE ''%''+@search+''%'' 
+			OR Internal_Comments  LIKE ''%''+@search+''%''
 		)
+		' + @ProductNumberSearchCondition + '
     '
 
 	SET @supplierOrderTotal = '(Select 
@@ -59,6 +77,7 @@ BEGIN
 			[WarehouseOrder].*,
 
 			[User].Name as Responsible_Name,
+			WOT.Name as TypeName,
 
 			IIF([WarehouseOrder].Type = ''adjustment'', '+ @adjustmentOrderTotal +', '+ @supplierOrderTotal +')  as WarehouseOrderTotalSum,
 
@@ -99,6 +118,7 @@ BEGIN
 			Supplier_Address.Country as Supplier_Country,
 
 			[OrderCustomer].Name as Order_CustomerName
+			, WOS.Name as SegmentName
 
 			FROM [WarehouseOrder]
 
@@ -110,6 +130,8 @@ BEGIN
 			LEFT JOIN Building as [FA] ON [WarehouseOrder].FacilityAddress = [FA].Id
 			LEFT JOIN BuildingAddress ON [WarehouseOrder].FacilityBuildingAddress = BuildingAddress.Id
 			LEFT JOIN Contact AS SupplierContact ON [WarehouseOrder].SupplierContactId = SupplierContact.Id
+			LEFT JOIN WarehouseOrderType AS WOT ON WOT.Id = [WarehouseOrder].TypeId
+			LEFT JOIN WarehouseOrderSegment AS WOS ON WOS.Id = [WarehouseOrder].SegmentId
 
 			LEFT JOIN Customer AS DeliverToCustomer ON [WarehouseOrder].DeliverTo = DeliverToCustomer.Id
 
@@ -120,8 +142,9 @@ BEGIN
 
 			WHERE [WarehouseOrder].Id != 0
 				AND  (@ids = '''' OR ([WarehouseOrder].Id IN (SELECT value FROM OPENJSON(@ids))))
-				AND (@status = '''' OR [WarehouseOrder].[Status] = @status)
-				AND (@type = '''' OR [WarehouseOrder].[Type] = @type)
+				AND (@status = '''' OR ([WarehouseOrder].[Status] IN (SELECT value FROM OPENJSON(@status))))
+				AND (@type = '''' OR ([WarehouseOrder].[Type] IN (SELECT value FROM OPENJSON(@type))))
+				AND (@typeIds = '''' OR ([WarehouseOrder].[TypeId] IN (SELECT value FROM OPENJSON(@typeIds))))
 				AND (
 				([WarehouseOrder].[Type] = ''transfer'' AND (WarehouseId IN (SELECT value FROM OPENJSON(@warehouseIds)) OR DestinationWarehouseId IN (SELECT value FROM OPENJSON(@warehouseIds))))
 					OR
@@ -133,8 +156,8 @@ BEGIN
     WHERE RowNum BETWEEN (@offset + 1) AND (@limit + @offset)
     '
 
-	EXEC sp_executesql @SqlQuery, N'@offset int, @limit int, @search varchar(255), @sortcolumn NVARCHAR(MAX), @sortOrder NVARCHAR(MAX),  @status varchar(50), @type varchar(50), @ids varchar(MAX), @warehouseIds varchar(MAX)',
-                                    @offset, @limit, @search, @sortcolumn, @sortOrder,  @status, @type, @ids, @warehouseIds
+	EXEC sp_executesql @SqlQuery, N'@offset int, @limit int, @search varchar(255), @sortcolumn NVARCHAR(MAX), @sortOrder NVARCHAR(MAX),  @status varchar(MAX), @type varchar(MAX), @ids varchar(MAX), @warehouseIds varchar(MAX), @typeIds varchar(MAX), @searchByProductNumber varchar(255)',
+                                    @offset, @limit, @search, @sortcolumn, @sortOrder,  @status, @type, @ids, @warehouseIds, @typeIds, @searchByProductNumber
 
 
     EXEC sp_recompile P_PaginateWarehouseOrders

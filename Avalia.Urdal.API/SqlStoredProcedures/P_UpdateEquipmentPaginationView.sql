@@ -106,6 +106,12 @@ BEGIN
 			Equipment.Model_Id,
 			Equipment.Fabricate_Id,
 			Equipment.Status_Id,
+			Equipment.Swl,
+			Equipment.Model_Details,
+
+			Equipment.HourMeter,
+			Equipment.Daily_Checklist_Id,
+			Equipment.DeactivateNotification,
 			
 			Equipment.EquipmentAreaId,
 			EquipmentArea.Name As EquipmentAreaName,
@@ -161,7 +167,7 @@ BEGIN
         JOIN @UpdateChanges cl ON Equipment.Id = cl.PrimaryKeyValue
         -- LEFT JOIN EquipmentStatusList ON EquipmentStatusList.Id = (CASE WHEN @order_id = 0 THEN 0 ELSE (Select TOP(1) OrderEquipment.StatusId FROM OrderEquipment Where OrderEquipment.Order_Id = @order_id AND OrderEquipment.Equipment_Id = Equipment.Id) END)
 		LEFT JOIN EquipmentFabricate ON Equipment.Fabricate_Id = EquipmentFabricate.Id
-		LEFT JOIN EquipmentModel ON Equipment.Model_Id = EquipmentModel.Id
+		LEFT JOIN EquipmentModel ON Equipment.Model_Id = EquipmentModel.Id AND (Equipment.Fabricate_Id IS NULL OR Equipment.Fabricate_Id = 0 OR EquipmentModel.FabricateId = Equipment.Fabricate_Id)
 		LEFT JOIN Customer ON Equipment.Customer_Id = Customer.Id
 		LEFT JOIN CustomerPriority ON Customer.Priority = CustomerPriority.Id
 		LEFT JOIN Building ON Equipment.Building_Id = Building.Id
@@ -283,7 +289,13 @@ BEGIN
 
 			Target.Model_Id = Source.Model_Id,
 			Target.Fabricate_Id = Source.Fabricate_Id,
+			Target.Swl = Source.Swl,
+			Target.Model_Details = Source.Model_Details,
 			Target.Status_Id = Source.Status_Id,
+
+			Target.HourMeter = Source.HourMeter,
+			Target.Daily_Checklist_Id = Source.Daily_Checklist_Id,
+			Target.DeactivateNotification = Source.DeactivateNotification,
 
 			Target.Refrigerant_Name = Source.Refrigerant_Name,
 			
@@ -339,7 +351,9 @@ BEGIN
 			
 			Building_Id, FollowUp, Year, 
 			Pnr, RentalPercentage, AnsweredMessage, 
-			Model_Id, Fabricate_Id, Status_Id, 
+			Model_Id, Fabricate_Id, Swl, Model_Details, Status_Id, 
+
+			HourMeter, Daily_Checklist_Id, DeactivateNotification,
 
 			Refrigerant_Name, EquipmentAreaId, EquipmentAreaName, 
 			Responsible_Id, Responsible_Name, ServiceContractId,
@@ -367,7 +381,9 @@ BEGIN
 			
 			Source.Building_Id, Source.FollowUp, Source.Year, 
 			Source.Pnr, Source.RentalPercentage, Source.AnsweredMessage, 
-			Source.Model_Id, Source.Fabricate_Id, Source.Status_Id,
+			Source.Model_Id, Source.Fabricate_Id, Source.Swl, Source.Model_Details, Source.Status_Id,
+
+			Source.HourMeter, Source.Daily_Checklist_Id, Source.DeactivateNotification,
 
 			Source.Refrigerant_Name, Source.EquipmentAreaId, Source.EquipmentAreaName, 
 			Source.Responsible_Id, Source.Responsible_Name, Source.ServiceContractId,

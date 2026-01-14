@@ -30,13 +30,19 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<InternalEquipmentChecklist> _dBRepository;
         private readonly IConfiguration _configuration;
         private readonly IDBRepository<DrainFill> _drainFillRepository;
+        private readonly IDBProcedureRepository _dbRepositoryProcedure;
+        private readonly IChecklistServices _checklistServices;
         public InternalEquipmentChecklistsController(IDBRepository<InternalEquipmentChecklist> dBRepository,
             IConfiguration configuration,
-            IDBRepository<DrainFill> drainFillRepository)
+            IDBRepository<DrainFill> drainFillRepository,
+            IChecklistServices checklistServices,
+            IDBProcedureRepository dbRepositoryProcedure)
         {
             _dBRepository = dBRepository;
             _configuration = configuration;
             _drainFillRepository = drainFillRepository;
+            _dbRepositoryProcedure = dbRepositoryProcedure;
+            _checklistServices = checklistServices;
         }
 
         [HttpGet]
@@ -179,35 +185,12 @@ namespace Avalia.Urdal.API.Controllers
             obj.Updated_By = userId;
             obj.Created_By_CertificateNumber = await userAccessServices.GetUserCertificateNumber(userId);
             var newObj = await _dBRepository.Add(obj);
-            return newObj;
-        }
 
-        [HttpPut]
-        [Route("update_name")]
-        public async Task<ActionResult<InternalEquipmentChecklist>> Post(
-            [FromServices] IAuthServices authServices,
-            OrderEquipmentChecklistRenameModel model)
-        {
-            if (!string.IsNullOrEmpty(model.Name))
-            {
-                var checklistObj = await _dBRepository.GetSingle(x => x.Id == model.Id);
-                if (checklistObj != null)
-                {
-                    checklistObj.Updated_On = DateTime.Now;
-                    checklistObj.NameEdited = model.NameEdited;
-                    checklistObj.Name = model.Name;
-                    checklistObj.Updated_By = authServices.GetUserId();
-                    return await _dBRepository.Update(checklistObj);
-                }
-                else
-                {
-                    return NotFound();
-                }
-            }
-            else
-            {
-                throw new Exception("Name Required");
-            }
+            await _checklistServices.SyncChecklistName((int)ModuleIdConstants.INTERNAL_EQUIPMENT, newObj.Id);
+            
+            newObj = await _dBRepository.GetById(newObj.Id);
+
+            return newObj;
         }
 
         [HttpPut("{id}")]
@@ -236,6 +219,10 @@ namespace Avalia.Urdal.API.Controllers
                 var userId = authServices.GetUserId();
                 obj.Updated_By = userId;
                 var newObj = await _dBRepository.Update(obj);
+
+                await _checklistServices.SyncChecklistName((int)ModuleIdConstants.INTERNAL_EQUIPMENT, newObj.Id);
+
+                newObj = await _dBRepository.GetById(newObj.Id);
 
                 if (newObj.Status == Constants.CHECKLIST_STATUS_COMPLETED)
                 {
@@ -270,19 +257,7 @@ namespace Avalia.Urdal.API.Controllers
 
                             if (System.IO.File.Exists(pdfFile))
                             {
-                                equipmentObj = await sharePointFolderServices.SyncInternalEquipmentFolder(equipmentObj);
-                                string subFolderName = "Checklists";
-                                var checklistFolderPath = await documentManagementServices.FindOrCreateFolder(equipmentObj.SharePoint_Id, equipmentObj.AzureSharePath, subFolderName);
-                                if (!string.IsNullOrEmpty(checklistFolderPath))
-                                {
-                                    var uploadedFile = await documentManagementServices.UploadFile(checklistFolderPath, pdfFile, new Dictionary<string, object>());
-                                    if (uploadedFile != null)
-                                    {
-                                        newObj.SharePoint_Id = uploadedFile.SharePointId;
-                                        newObj.AzureSharePath = uploadedFile.AzurePath;
-                                        await _dBRepository.Update(newObj);
-                                    }
-                                }
+                                await _checklistServices.UploadChecklistPdfToDMS((int)ModuleIdConstants.INTERNAL_EQUIPMENT, newObj.Id, pdfFile);
                             }
                             else
                             {

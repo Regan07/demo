@@ -62,7 +62,7 @@ namespace Avalia.Urdal.DAL.AdminModels
         public virtual string ChangeType { get; set; }
         public virtual string Resource { get; set; }
         public virtual string NotificationUrl { get; set; }
-        public virtual DateTime? ExpiresAt { get; set; }
+        public virtual DateTimeOffset? ExpiresAt { get; set; }
         public virtual DateTime? Created_At { get; set; }
     }
 
@@ -169,6 +169,8 @@ namespace Avalia.Urdal.DAL.AdminModels
         public virtual int? AuthenticationMethod { get; set; }
         public virtual string Tenants { get; set; }
         public virtual bool? IsCustomerUser { get; set; }
+        public DateTime? GraphWebHookRenewAt { get; set; }
+        public virtual bool? SendMailWithO365 { get; set; }
     }
 
     /// <summary>
@@ -233,9 +235,28 @@ namespace Avalia.Urdal.DAL.AdminModels
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
         public virtual int Id { get; set; }
         public virtual string AppId { get; set; }
-        public virtual string AppSecret { get; set;}
-        public virtual string AccessToken { get; set;}
-        public virtual DateTime? AccessTokenExpiresAt { get;set;}
+        public virtual string AppSecret { get; set; }
+        public virtual string AccessToken { get; set; }
+        public virtual DateTime? AccessTokenExpiresAt { get; set; }
+    }
+    
+    [Table("TenantApiCredential", Schema = "dbo")]
+    public class TenantApiCredential
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public int Id { get; set; }
+        public int TenantId { get; set; }
+        public string ClientId { get; set; }
+        public string ClientSecret { get; set; }
+        public bool IsActive { get; set; }
+        public DateTime CreatedAt { get; set; }
+        public int CreatedBy { get; set; }
+        public DateTime? ExpiresAt { get; set; }
+        public DateTime? LastUsedAt { get; set; }
+        public long UsageCount { get; set; }
+        public int RateLimitPerHour { get; set; }
+        public string AllowedScopes { get; set; }
     }
 }
 

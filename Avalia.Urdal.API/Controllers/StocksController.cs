@@ -115,35 +115,8 @@ namespace Avalia.Urdal.API.Controllers
         [Route("get_paginate_filter_count")]
         public async Task<ActionResult<int>> GetPaginateAndFilterCount(StockListFilter paginationRequest)
         {
-            if (paginationRequest.rowsPerPage <= 0) paginationRequest.rowsPerPage = Int32.MaxValue - 1;
-            var myWarehouses = await _warehousServices.GetMyWarehouses();
-
-            var allWarehouseLocations = new List<WarehouseLocation>();
-            if (!string.IsNullOrEmpty(paginationRequest.LocationSearchTerm))
-            {
-                var locations = await _warehouseLocationManipulations.GetMultiple(x => !string.IsNullOrEmpty(x.Name) && x.Name.ToLower().Contains(paginationRequest.LocationSearchTerm.ToLower()));
-                allWarehouseLocations = locations.ToList();
-            }
-            if (myWarehouses != null && myWarehouses.Count() > 0)
-            {
-                paginationRequest.WarehouseIds = myWarehouses.Select(x => x.Id).ToList();
-
-                if (paginationRequest.WarehouseIds != null && paginationRequest.WarehouseIds.Any())
-                {
-                    var filteredLocationIds = allWarehouseLocations.Where(x => paginationRequest.WarehouseIds.Contains(x.WarehouseId)).Select(x => x.Id);
-                    paginationRequest.LocationIds = filteredLocationIds.ToList();
-
-                    // just take only the location's warehouse not any all my warehouses when location search performed!
-                    if (allWarehouseLocations != null && allWarehouseLocations.Any())
-                    {
-                        paginationRequest.WarehouseIds = allWarehouseLocations.Select(x => x.WarehouseId).ToList();
-                    }
-                }
-
-                var parameters = constructPaginationParams(paginationRequest, myWarehouses);
-                return await _dBProcedureRepository.GetPaginateStocksCount(parameters);
-            }
-            else return 0;
+            var result = await stockFilter(paginationRequest);
+            return result?.items?.Count() ?? 0;
         }
 
         private async Task<PaginationResponse<StockWrapper>> stockFilter(StockListFilter paginationRequest)
@@ -290,13 +263,6 @@ namespace Avalia.Urdal.API.Controllers
             var filePath = await _stockServices.ExportTurnoverData(model);
             return Path.GetFileName(filePath);
         }
-
-        //[HttpGet]
-        //[Route("update_existing_available_for_product")]
-        //public ActionResult<bool> UpdateAvailableValueOnProduct()
-        //{
-        //    return _stockServices.UpdateAvailableQtyOnExistingProducts(new List<int>(0), new List<Product>());
-        //}
 
         [HttpPost]
         [Route("generate_excel_monthusage")]
@@ -465,7 +431,8 @@ namespace Avalia.Urdal.API.Controllers
                     else productInStock.Location_Name = "";
 
                     var getCustomerOrderMaterials = getAllOrderMaterials.Where(x => x.WarehouseId == warehouse_id && x.Product_Id == product_id);
-                    var reservedQty = getCustomerOrderMaterials.Sum(x => x.Qty ?? 0);
+                    // Calculate unpacked quantity only: Qty - PackedQty (handles partial packing)
+                    var reservedQty = getCustomerOrderMaterials.Sum(x => (x.Qty ?? 0) - (x.PackedQty ?? 0));
 
                     //calculate the available always before the below code
                     productInStock.Available = stock.OnStock - reservedQty;
@@ -531,7 +498,8 @@ namespace Avalia.Urdal.API.Controllers
                 var listOfStocks = item.ToList();
 
                 var getCustomerOrderMaterials = getAllOrderMaterials.Where(x => x.WarehouseId == warehouse_id && x.Product_Id == product_id && x.LocationId == item.Key.LocationId);
-                var reservedQty = getCustomerOrderMaterials.Sum(x => x.Qty ?? 0);
+                // Calculate unpacked quantity only: Qty - PackedQty (handles partial packing)
+                var reservedQty = getCustomerOrderMaterials.Sum(x => (x.Qty ?? 0) - (x.PackedQty ?? 0));
                 var stockAndCost = new FIFOStockValue();
                 if (ccSheetObj.IncludeReservedProducts != null && (bool)ccSheetObj.IncludeReservedProducts)
                 {
@@ -623,7 +591,8 @@ namespace Avalia.Urdal.API.Controllers
                         productInStock.On_Stock = onStock;
 
                         var getCustomerOrderMaterials = getAllOrderMaterials.Where(x => x.LocationId == locationid && x.Product_Id == product_id);
-                        var reservedQty = getCustomerOrderMaterials.Sum(x => x.Qty ?? 0);
+                        // Calculate unpacked quantity only: Qty - PackedQty (handles partial packing)
+                        var reservedQty = getCustomerOrderMaterials.Sum(x => (x.Qty ?? 0) - (x.PackedQty ?? 0));
 
                         //calculate the available always before the below code
                         productInStock.Available = (onStock ?? 0) - reservedQty;
@@ -683,7 +652,8 @@ namespace Avalia.Urdal.API.Controllers
                     var listOfStocks = item.ToList();
 
                     var getCustomerOrderMaterials = getAllOrderMaterials.Where(x => x.LocationId == locationid && x.Product_Id == product_id);
-                    var reservedQty = getCustomerOrderMaterials.Sum(x => x.Qty ?? 0);
+                    // Calculate unpacked quantity only: Qty - PackedQty (handles partial packing)
+                    var reservedQty = getCustomerOrderMaterials.Sum(x => (x.Qty ?? 0) - (x.PackedQty ?? 0));
 
                     var stockAndCost = new FIFOStockValue();
                     if (ccSheetObj.IncludeReservedProducts != null && (bool)ccSheetObj.IncludeReservedProducts)

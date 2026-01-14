@@ -1,6 +1,7 @@
 ﻿using AutoMapper;
 using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.BLL.Models.Production;
+using Avalia.Urdal.BLL.Models.Ticketing;
 using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.CustomerPortalModels;
 using Avalia.Urdal.DAL.Models;
@@ -112,6 +113,27 @@ namespace Avalia.Urdal.BLL
             CreateMap<StockPickReportProduct, StockPickReportForMail>();
             CreateMap<Contact, ContactSimplifiedModel>();
             CreateMap<ShopifyProductVariant, ShopifyVariantModel>();
+            CreateMap<MailAttachment, MailAttachmentModel>();
+
+            CreateMap<AvaliaTransparencySupplier, AvaliaTransparencySupplierForUpdate>();
+            CreateMap<TripletexCustomer, TripletexSupplier>();
+
+            CreateMap<DAL.Models.Timer, TimerWithDateTimeNow>();
+
+            CreateMap<Order, DTO_OrderSimplifiedModelWithName>();
+            CreateMap<DTO_TripletexSupplierInvoiceOrderLines, DTO_TripletexSupplierInvoiceOrderLinesViewModel>();
+            
+            // Duett carrier mappings
+            CreateMap<DuettCarrier, DuettCarrierModelForPostAndPut>()
+                .ForMember(dest => dest.carrierId, opt => opt.MapFrom(src => src.id));
+            
+            // Duett order mappings - convert between models with different carrier types
+            // Map all base properties and handle carriers transformation
+            CreateMap<DuettOrderModelWithCarriers, DuettOrderForPost>()
+                .ForMember(dest => dest.carriers, opt => opt.MapFrom(src => 
+                    src.carriers != null 
+                        ? src.carriers.Select(c => new DuettCarrierModelForPostAndPut { carrierId = c.id }).ToList() 
+                        : null));
         }
     }
 }

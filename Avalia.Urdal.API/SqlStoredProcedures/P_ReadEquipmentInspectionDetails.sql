@@ -39,7 +39,7 @@ BEGIN
                     CASE 
                         WHEN InspectionControlType.SetDueDateToEndOfMonth = 1 THEN 
                             EOMONTH(DATEADD(MONTH, COALESCE(EID.ServiceInterval, 0), EID.CalculatedLastVisitDate))
-                        ELSE 
+                        ELSE
                             DATEADD(MONTH, COALESCE(EID.ServiceInterval, 0), EID.CalculatedLastVisitDate)
                     END
                 ELSE NULL

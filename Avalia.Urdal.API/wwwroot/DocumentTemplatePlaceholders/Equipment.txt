@@ -24,6 +24,9 @@
 {"title":"Kuldemedie CO2(t)","name":"RefrigerentDetailsCo2Total"},
 {"title":"Pnr","name":"Pnr"},
 {"title":"Kunde Navn","name":"customer_name"},
+{"title":"Kunde First","name":"CustomerFirstName"},
+{"title":"Kunde Middle","name":"CustomerMiddleName"},
+{"title":"Kunde Last","name":"CustomerLastName"},
 {"title":"Kunde nummer","name":"customer_number"},
 {"title":"Kunde Telefon","name":"customer_phone"},
 {"title":"Kunde E-post","name":"customer_email"},
@@ -32,13 +35,20 @@
 {"title":"Kunde Poststed","name":"customer_city"},
 {"title":"Kontakt Navn","name":"contact_name"},
 {"title":"Kontakt E-post","name":"contact_email"},
+{"title":"Kontakt Telefon","name":"contact_phone"},
 {"title":"Anleggs Adresse","name":"building_address"},
 {"title":"Anleggs Poststed","name":"building_city"},
 {"title":"Anleggs Postnummer","name":"building_zip"},
 {"title":"Ordre nummer","name":"order_number"},
 {"title":"Ordre kontakt navn","name":"order_contact_name"},
+
 {"title":"Kontrollnummer","name":"Inspection_ControlNumber"},
 {"title":"Kontrolldato","name":"Inspection_Date"},
+
+{"title":"Inspection Type","name":"Inspection_ControlTypeName"},
+{"title":"Inspection Work Type","name":"Inspection_WorkTypeName"},
+{"title":"Inspection Work Type Value","name":"Inspection_WorkTypeValue"},
+
 {"title":"Kontrollert av","name":"Inspection_InspectedbyName"},
 {"title":"Kontroll contact","name":"Inspection_ContactName"}
 ]
