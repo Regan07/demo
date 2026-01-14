@@ -2220,6 +2220,7 @@ namespace Avalia.Urdal.API.Controllers
             DynamicParameters parameters = new DynamicParameters();
             parameters.Add("@dateFrom", request.DateFrom);
             parameters.Add("@dateTill", request.DateTill);
+            parameters.Add("@kickbackOnly", request.KickbackOnly == true ? 1 : 0);
 
             var orderIds = string.Empty;
             if (request.OrderIds != null && request.OrderIds.Any())
