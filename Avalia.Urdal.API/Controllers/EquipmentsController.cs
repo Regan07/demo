@@ -1198,6 +1198,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<EquipmentPart> equipmentPartRepository,
             [FromServices] IDBRepository<EquipmentDetailType> equipmentDetailTypesRepository,
             [FromServices] IDBRepository<EquipmentRefrigerantDetail> equipmentRefrigerantDetailRepository,
+            [FromServices] IDBRepository<RelatedEquipmentParts> relatedEquipmentPartRepository,
             [FromBody] List<int> equipmentIds)
         {
             var copiedNewEquipmentIds = new List<int>();
@@ -1211,6 +1212,7 @@ namespace Avalia.Urdal.API.Controllers
                 var allEquipmentParts = await equipmentPartRepository.GetAll();
                 var allEquipmentDetailTypes = await equipmentDetailTypesRepository.GetAll();
                 var allEquipmentRefrigerantDetails = await equipmentRefrigerantDetailRepository.GetAll();
+                var allEquipmentRelatedParts = await relatedEquipmentPartRepository.GetAll();
 
                 var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
 
@@ -1278,6 +1280,9 @@ namespace Avalia.Urdal.API.Controllers
                             newObj.HourMeter = null;
                             newObj.FollowUp = null;
                         }
+
+                        newObj.Serial_Number = string.Empty; // #27707 - serial number should always be empty
+
                         //sync to sharepoint
                         newObj = await sharePointFolderServices.SyncEquipmentFolder(newObj);
                         newObj = await _dBRepository.Add(newObj);
@@ -1345,6 +1350,20 @@ namespace Avalia.Urdal.API.Controllers
                                 parts.Add(item);
                             }
                             await equipmentPartRepository.AddMultiple(parts);
+                        }
+
+                        // #27707 - copy related equipments
+                        var relatedEquipmentParts = allEquipmentRelatedParts.Where(x => x.EquipmentId == equipment.Id);
+                        if (relatedEquipmentParts.Any())
+                        {
+                            List<RelatedEquipmentParts> relatedParts = new List<RelatedEquipmentParts>();
+                            foreach (var item in relatedEquipmentParts)
+                            {
+                                item.Id = 0;
+                                item.EquipmentId = newObj.Id;
+                                relatedParts.Add(item);
+                            }
+                            await relatedEquipmentPartRepository.AddMultiple(relatedParts);
                         }
 
                         copiedNewEquipmentIds.Add(newObj.Id);

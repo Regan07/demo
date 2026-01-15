@@ -458,15 +458,15 @@ namespace Avalia.Urdal.API.Services
 
                 var lbr = new List<StralforsBillingReference>();
 
-                // #27534 - Add Reference
-                if (!string.IsNullOrEmpty(getInvoice.InvoiceEHF.ReferenceComment))
-                {
-                    StralforsInvoiceDocumentReference idr = new StralforsInvoiceDocumentReference();
-                    idr.Id = getInvoice.InvoiceEHF.ReferenceComment.Trim();
-                    StralforsBillingReference br = new StralforsBillingReference();
-                    br.InvoiceDocumentReference = idr;
-                    lbr.Add(br);
-                }
+                // #27534 - Add Reference (Commented since billing reference cannot have multiple values)
+                //if (!string.IsNullOrEmpty(getInvoice.InvoiceEHF.ReferenceComment))
+                //{
+                //    StralforsInvoiceDocumentReference idr = new StralforsInvoiceDocumentReference();
+                //    idr.Id = getInvoice.InvoiceEHF.ReferenceComment.Trim();
+                //    StralforsBillingReference br = new StralforsBillingReference();
+                //    br.InvoiceDocumentReference = idr;
+                //    lbr.Add(br);
+                //}
 
                 if (invoiceParams.Type == 2)
                 {
