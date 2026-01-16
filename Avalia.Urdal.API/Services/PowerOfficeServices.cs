@@ -3258,19 +3258,19 @@ namespace Avalia.Urdal.API.Services
                 return false;
             }
 
-            // //check if all orderLines are set with CostAccount, if not throw error
-            // var linesWithoutCostAccount = orderLines.Where(x => x.CostAccountNumber == null || x.CostAccountNumber == 0).ToList();
-            // if (linesWithoutCostAccount != null && linesWithoutCostAccount.Count > 0)
-            // {
-            //     throw new Exception("Cannot proceed. Some of the order lines are not set with Kostnadssted!");
-            // }
+            //check if all orderLines are set with CostAccount, if not throw error
+            var linesWithoutCostAccount = orderLines.Where(x => x.CostAccountNumber == null || x.CostAccountNumber == 0).ToList();
+            if (linesWithoutCostAccount != null && linesWithoutCostAccount.Count > 0)
+            {
+                throw new Exception("Cannot proceed. Some of the order lines are not set with Kostnadssted!");
+            }
 
-            // //also check if all orderLines are set with WarehouseCostAccountNumber
-            // var linesWithoutWarehouseCostAccount = orderLines.Where(x => x.WarehouseCostAccountNumber == null || x.WarehouseCostAccountNumber == 0).ToList();
-            // if (linesWithoutWarehouseCostAccount != null && linesWithoutWarehouseCostAccount.Count > 0)
-            // {
-            //     throw new Exception("Cannot proceed. Some of the order lines are not set with Lagerkostnadssted!");
-            // }
+            //also check if all orderLines are set with WarehouseCostAccountNumber
+            var linesWithoutWarehouseCostAccount = orderLines.Where(x => x.WarehouseCostAccountNumber == null || x.WarehouseCostAccountNumber == 0).ToList();
+            if (linesWithoutWarehouseCostAccount != null && linesWithoutWarehouseCostAccount.Count > 0)
+            {
+                throw new Exception("Cannot proceed. Some of the order lines are not set with Lagerkostnadssted!");
+            }
 
             ManualJournalVoucher manualJournal = new ManualJournalVoucher();
             try
@@ -3447,133 +3447,134 @@ namespace Avalia.Urdal.API.Services
                                 dimensionCode = await MakSureCustomDimensionExists(equipmentObjForInvoiceItem, _powerOfficeConfiguration.DimensionOrdinal);
                             }
                         }
-                        if (_powerOfficeConfiguration.SyncCostAccountOnInvoice != null && (bool)_powerOfficeConfiguration.SyncCostAccountOnInvoice)
+                        string productCode = null;
+                        string description = null;
+                        if (item.CostAccountId != null && item.CostAccountId != 0 && item.WarehouseCostAccountNumber != null && item.WarehouseCostAccountNumber != 0)
                         {
-                            string productCode = null;
-                            string description = null;
-                            if (item.CostAccountId != null && item.CostAccountId != 0 && item.WarehouseCostAccountNumber != null && item.WarehouseCostAccountNumber != 0)
+
+                            string External_Id = await getInvoiceItemExternal_IdFromProductOrWorkType(item.Product_Id);
+                            if (!string.IsNullOrEmpty(External_Id))
                             {
-
-                                string External_Id = await getInvoiceItemExternal_IdFromProductOrWorkType(item.Product_Id);
-                                if (!string.IsNullOrEmpty(External_Id))
+                                var poProductId = CommonHelper.ParseStringToLong(External_Id);
+                                if (poProductId != 0)
                                 {
-                                    var poProductId = CommonHelper.ParseStringToLong(External_Id);
-                                    if (poProductId != 0)
+                                    var powerOfficeProductObj = powerOfficeProducts.FirstOrDefault(x => x.Id == poProductId);
+                                    if (powerOfficeProductObj != null)
                                     {
-                                        var powerOfficeProductObj = powerOfficeProducts.FirstOrDefault(x => x.Id == poProductId);
-                                        if (powerOfficeProductObj != null)
+                                        productCode = powerOfficeProductObj.Code;
+                                        description = item.Description;
+                                    }
+                                    else
+                                    {
+                                        try
                                         {
-                                            productCode = powerOfficeProductObj.Code;
-                                            description = item.Description;
-                                        }
-                                        else
-                                        {
-                                            try
+                                            var poProduct = api.Product.Get(poProductId);
+                                            if (poProduct != null)
                                             {
-                                                var poProduct = api.Product.Get(poProductId);
-                                                if (poProduct != null)
-                                                {
-                                                    productCode = poProduct.Code;
-                                                    description = item.Description;
-                                                }
-                                            }
-                                            catch
-                                            {
-
+                                                productCode = poProduct.Code;
+                                                description = item.Description;
                                             }
                                         }
-                                    }
-
-                                }
-                                else if (!string.IsNullOrEmpty(item.Description))
-                                {
-                                    description = item.Description;
-                                }
-
-                                //set cost account line 1
-                                {
-                                    ManualJournalVoucherLine invoiceItem = new ManualJournalVoucherLine();
-
-                                    invoiceItem.ProductCode = productCode;
-                                    invoiceItem.Description = description;
-
-                                    invoiceItem.Date = voucherDate;
-
-                                    invoiceItem.Amount = (item.Cost ?? 0) * -1;// set the value in negative for costaccount
-                                    invoiceItem.Quantity = item.Qty != null ? (decimal)item.Qty : 0;
-                                    long accountCode = item.CostAccountNumber ?? 0;
-                                    invoiceItem.AccountCode = accountCode;//
-                                    invoiceItem.VatCode = "0";
-
-                                    // Set dimensions for invoice items based on equipment
-                                    if (!string.IsNullOrEmpty(dimensionCode))
-                                    {
-                                        var dimensionOrdinal = _powerOfficeConfiguration.DimensionOrdinal ?? 1;
-                                        if (dimensionOrdinal == 1)
+                                        catch
                                         {
-                                            invoiceItem.Dim1Code = dimensionCode;
-                                        }
-                                        else if (dimensionOrdinal == 2)
-                                        {
-                                            invoiceItem.Dim2Code = dimensionCode;
-                                        }
-                                        else if (dimensionOrdinal == 3)
-                                        {
-                                            invoiceItem.Dim3Code = dimensionCode;
+
                                         }
                                     }
-
-                                    // Set department code for invoice items based on order line department
-                                    if (powerOfficeDepartmentCodeObj != null && !string.IsNullOrEmpty(powerOfficeDepartmentCodeObj.Code))
-                                    {
-                                        invoiceItem.DepartmentCode = powerOfficeDepartmentCodeObj.Code;
-                                    }
-
-                                    lines.Add(invoiceItem);
                                 }
 
-                                //set cost account line 2
-                                {
-                                    ManualJournalVoucherLine invoiceItem = new ManualJournalVoucherLine();
-
-                                    invoiceItem.ProductCode = productCode;
-                                    invoiceItem.Description = description;
-
-                                    invoiceItem.Date = voucherDate;
-
-                                    invoiceItem.Amount = item.Cost ?? 0;// set the value in positive for costaccount 2
-                                    invoiceItem.Quantity = item.Qty != null ? (decimal)item.Qty : 0;
-                                    long accountCode = item.WarehouseCostAccountNumber ?? 0;
-                                    invoiceItem.AccountCode = accountCode;//
-                                    invoiceItem.VatCode = "0";
-
-                                    // Set dimensions for invoice items based on equipment
-                                    if (!string.IsNullOrEmpty(dimensionCode))
-                                    {
-                                        var dimensionOrdinal = _powerOfficeConfiguration.DimensionOrdinal ?? 1;
-                                        if (dimensionOrdinal == 1)
-                                        {
-                                            invoiceItem.Dim1Code = dimensionCode;
-                                        }
-                                        else if (dimensionOrdinal == 2)
-                                        {
-                                            invoiceItem.Dim2Code = dimensionCode;
-                                        }
-                                        else if (dimensionOrdinal == 3)
-                                        {
-                                            invoiceItem.Dim3Code = dimensionCode;
-                                        }
-                                    }
-
-                                    // Set department code for invoice items based on order line department
-                                    if (powerOfficeDepartmentCodeObj != null && !string.IsNullOrEmpty(powerOfficeDepartmentCodeObj.Code))
-                                    {
-                                        invoiceItem.DepartmentCode = powerOfficeDepartmentCodeObj.Code;
-                                    }
-
-                                    lines.Add(invoiceItem);
-                                }
                             }
+                            else if (!string.IsNullOrEmpty(item.Description))
+                            {
+                                description = item.Description;
+                            }
+
+                            //set cost account line 1
+                            {
+                                ManualJournalVoucherLine invoiceItem = new ManualJournalVoucherLine();
+
+                                invoiceItem.ProductCode = productCode;
+                                invoiceItem.Description = description;
+
+                                invoiceItem.Date = voucherDate;
+
+                                invoiceItem.Amount = (item.Cost ?? 0) * -1;// set the value in negative for costaccount
+                                invoiceItem.Quantity = item.Qty != null ? (decimal)item.Qty : 0;
+                                long accountCode = item.CostAccountNumber ?? 0;
+                                invoiceItem.AccountCode = accountCode;//
+                                invoiceItem.VatCode = "0";
+
+                                // Set dimensions for invoice items based on equipment
+                                if (!string.IsNullOrEmpty(dimensionCode))
+                                {
+                                    var dimensionOrdinal = _powerOfficeConfiguration.DimensionOrdinal ?? 1;
+                                    if (dimensionOrdinal == 1)
+                                    {
+                                        invoiceItem.Dim1Code = dimensionCode;
+                                    }
+                                    else if (dimensionOrdinal == 2)
+                                    {
+                                        invoiceItem.Dim2Code = dimensionCode;
+                                    }
+                                    else if (dimensionOrdinal == 3)
+                                    {
+                                        invoiceItem.Dim3Code = dimensionCode;
+                                    }
+                                }
+
+                                // Set department code for invoice items based on order line department
+                                if (powerOfficeDepartmentCodeObj != null && !string.IsNullOrEmpty(powerOfficeDepartmentCodeObj.Code))
+                                {
+                                    invoiceItem.DepartmentCode = powerOfficeDepartmentCodeObj.Code;
+                                }
+
+                                lines.Add(invoiceItem);
+                            }
+
+                            //set cost account line 2
+                            {
+                                ManualJournalVoucherLine invoiceItem = new ManualJournalVoucherLine();
+
+                                invoiceItem.ProductCode = productCode;
+                                invoiceItem.Description = description;
+
+                                invoiceItem.Date = voucherDate;
+
+                                invoiceItem.Amount = item.Cost ?? 0;// set the value in positive for costaccount 2
+                                invoiceItem.Quantity = item.Qty != null ? (decimal)item.Qty : 0;
+                                long accountCode = item.WarehouseCostAccountNumber ?? 0;
+                                invoiceItem.AccountCode = accountCode;//
+                                invoiceItem.VatCode = "0";
+
+                                // Set dimensions for invoice items based on equipment
+                                if (!string.IsNullOrEmpty(dimensionCode))
+                                {
+                                    var dimensionOrdinal = _powerOfficeConfiguration.DimensionOrdinal ?? 1;
+                                    if (dimensionOrdinal == 1)
+                                    {
+                                        invoiceItem.Dim1Code = dimensionCode;
+                                    }
+                                    else if (dimensionOrdinal == 2)
+                                    {
+                                        invoiceItem.Dim2Code = dimensionCode;
+                                    }
+                                    else if (dimensionOrdinal == 3)
+                                    {
+                                        invoiceItem.Dim3Code = dimensionCode;
+                                    }
+                                }
+
+                                // Set department code for invoice items based on order line department
+                                if (powerOfficeDepartmentCodeObj != null && !string.IsNullOrEmpty(powerOfficeDepartmentCodeObj.Code))
+                                {
+                                    invoiceItem.DepartmentCode = powerOfficeDepartmentCodeObj.Code;
+                                }
+
+                                lines.Add(invoiceItem);
+                            }
+                        }
+                        else
+                        {
+                            throw new Exception($"Cannot proceed. {item.Number}-{item.Description} is not set with Kostnadssted or Lagerkostnadssted!");
                         }
                     }
                 }
