@@ -7860,6 +7860,21 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
 
+                    // #27699 employeekickback computation
+                    if (item.Product_Id != null && item.Product_Id > 0)
+                    {
+                        var productObj = await _productsRepository.GetById((int)item.Product_Id);
+                        if (productObj != null && productObj.ProvisionRateBy == "percentage")
+                        {
+                            var percentage = productObj.ProvisionValue;
+                            if (percentage > 0)
+                            {
+                                var employeeKickback = item.Cost * (percentage / 100);
+                                item.EmployeeKickback = employeeKickback;
+                            }
+                        }
+                    }
+
                     if (item.Id == 0)
                     {
                         item.Created_By = userId;
