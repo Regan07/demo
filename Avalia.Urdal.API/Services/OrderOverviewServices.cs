@@ -7848,7 +7848,7 @@ namespace Avalia.Urdal.API.Services
         public async Task<string> ProvisionExportAsXlsx(OrderOverviewProvisionRequestModel request, IEnumerable<OrderOverviewProvisionReportResult> records, string reportLogoUrl, IEnumerable<DAL.Models.Translation> translations, string lang)
         {
             List<string> _excelColumns = new List<string>() { "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z" };
-            List<string> columns = new List<string>() { "ordernumber", "orderstatus", "orderdepartment", "created_on", "week", "employeename", "employeedepartment", "productname", "qty", "net_price", "employeekickback" };
+            List<string> columns = new List<string>() { "ordernumber", "orderstatus", "orderdepartment", "created_on", "week", "employeename", "employeedepartment", "productname", "qty", "sum_ex_vat", "employeekickback" };
 
             string fileName = "Provision_Rapport_";
             fileName += DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss");
@@ -7963,7 +7963,7 @@ namespace Avalia.Urdal.API.Services
                                 case "qty":
                                     title = quantityText;
                                     break;
-                                case "net_price":
+                                case "sum_ex_vat":
                                     title = priceExVatText;
                                     break;
                                 case "employeekickback":
@@ -8019,13 +8019,13 @@ namespace Avalia.Urdal.API.Services
                                     case "qty":
                                         value = item.Qty;
                                         break;
-                                    case "net_price":
+                                    case "sum_ex_vat":
                                         {
-                                            var net_amount = Math.Round(item.Net_Price ?? 0, 2, MidpointRounding.AwayFromZero);
+                                            var sum_ex_vat = Math.Round(item.Sum_Ex_Vat ?? 0, 2, MidpointRounding.AwayFromZero);
                                             value = 0;
-                                            if (net_amount != 0)
+                                            if (sum_ex_vat != 0)
                                             {
-                                                value = net_amount;
+                                                value = sum_ex_vat;
                                             }
                                             worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ##0.00";
                                         }
