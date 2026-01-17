@@ -82,9 +82,10 @@ namespace Avalia.Urdal.API.Services
         public async Task<string> GenerateIFrameSsoTokenForUserAsync(int userId, string domain, string purpose = "sso_iframe")
         {
             var tenant = await _tenantRepo.GetSingle(x => x.Domain.ToLower() == domain.ToLower());
-
-            if (tenant != null)
+            var userObj = await _userRepo.GetById(userId);
+            if (tenant != null && userObj != null)
             {
+                
                 var claims = new[]
                 {
                     // User identity
@@ -96,6 +97,9 @@ namespace Avalia.Urdal.API.Services
 
                     // Token intent / scope
                     new Claim("purpose", purpose),
+
+                    //Email
+                    new Claim("email", userObj.UserName),
 
                     // Replay protection
                     new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
