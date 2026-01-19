@@ -41,6 +41,7 @@ namespace Avalia.Urdal.BLL.Models
         public string EmployeeIds { get; set; }
         public DateTime? DateFrom { get; set; }
         public DateTime? DateTill { get; set; }
+        public bool? KickbackOnly { get; set; }
     }
 
     public class OrderOverviewProvisionReportShareModel : OrderOverviewProvisionRequestModel
