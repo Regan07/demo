@@ -731,6 +731,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsCustomer { get; set; }
         public virtual bool? IsActive { get; set; }
         public virtual int? Custom_Number { get; set; }
+        public virtual int? Supplier_Number { get; set; }
         public virtual string Agreement_Number { get; set; }
         public virtual int? Contact_Id { get; set; }
         public virtual string Invoice_Email { get; set; }
