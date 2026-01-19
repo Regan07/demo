@@ -26,8 +26,10 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<LeadAddress> _leadAddressRepository;
         private readonly IDBRepository<User> _userRepository;
         private readonly IDBRepository<LeadStatus> _leadStatusRepository;
+        private readonly IDBRepository<LeadSecondaryStatus> _leadSecondaryStatusRepository;
         private readonly IAuthServices _authServices;
         private readonly IDBRepository<LeadHistory> _leadHistoryRepo;
+        private readonly IDBRepository<Translation> _translationRepo;
 
 
         public LeadService(IDBRepository<Lead> leadRepository,
@@ -36,17 +38,21 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<User> userRepository,
             IDBRepository<LeadStatus> leadStatusRepository,
             IDBRepository<LeadAddress> leadAddressRepository,
+            IDBRepository<LeadSecondaryStatus> leadSecondaryStatusRepository,
             IAuthServices authServices,
-            IDBRepository<LeadHistory> leadHistoryRepo)
+            IDBRepository<LeadHistory> leadHistoryRepo,
+            IDBRepository<Translation> translationRepo)
         {
             _leadRepository = leadRepository;
             _leadContactRepository = leadContactRepository;
             _leadAddressRepository = leadAddressRepository;
             _userRepository = userRepository;
+            _leadSecondaryStatusRepository = leadSecondaryStatusRepository;
             _leadStatusRepository = leadStatusRepository;
             _customerManipulations = customerManipulations;
             _authServices = authServices;
             _leadHistoryRepo = leadHistoryRepo;
+            _translationRepo = translationRepo;
         }
 
         public async Task<bool> IsCustomerNameExists(int id, string name)
@@ -62,7 +68,12 @@ namespace Avalia.Urdal.API.Services
         {
             var allLeadContacts = await _leadContactRepository.GetAllWithProjection<DTO_LeadContactSimplifiedModelWithMainContact>();
             var allLeadStatus = await _leadStatusRepository.GetAll();
+            var allLeadSecStatus = await _leadStatusRepository.GetAll();
             var allUsers = await _userRepository.GetAllWithProjection<DTO_UserSimplifiedModel>();
+            var translations = await _translationRepo.GetAll();
+            var allSecondayStatus = await _leadSecondaryStatusRepository.GetAll();
+
+            var lang = _authServices.GetSystemLang();
 
             string tempDir = CommonHelper.GetTempFolderPath();
             string filePath = tempDir + "Lead_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
@@ -74,85 +85,184 @@ namespace Avalia.Urdal.API.Services
                 int row = 0;
                 //headers
                 row++;
-                worksheet.Cells[$"A{row}"].Value = "Id";
-                worksheet.Cells[$"A{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"B{row}"].Value = "Orgnr";
-                worksheet.Cells[$"B{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"C{row}"].Value = "Kommentar";
-                worksheet.Cells[$"C{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"D{row}"].Value = "Firmanavn";
-                worksheet.Cells[$"D{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"E{row}"].Value = "Telefon";
-                worksheet.Cells[$"E{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"F{row}"].Value = "E-post";
-                worksheet.Cells[$"F{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"G{row}"].Value = "Kontaktperson firstname";
-                worksheet.Cells[$"G{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"H{row}"].Value = "Kontaktperson lastname";
-                worksheet.Cells[$"H{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"I{row}"].Value = "Kontaktperson email";
-                worksheet.Cells[$"I{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"J{row}"].Value = "Kontaktperson phone";
-                worksheet.Cells[$"J{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"K{row}"].Value = "Responsible";
-                worksheet.Cells[$"K{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"L{row}"].Value = "Status";
-                worksheet.Cells[$"L{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"M{row}"].Value = "Antall ansatte";
-                worksheet.Cells[$"M{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"N{row}"].Value = "Selskaps form";
-                worksheet.Cells[$"N{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"O{row}"].Value = "Address";
-                worksheet.Cells[$"O{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"P{row}"].Value = "Post";
-                worksheet.Cells[$"P{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"Q{row}"].Value = "City";
-                worksheet.Cells[$"Q{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"R{row}"].Value = "Bransjekode";
-                worksheet.Cells[$"R{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"S{row}"].Value = "bransjeteks";
-                worksheet.Cells[$"S{row}"].Style.Font.Bold = true;
+                int columnIndex = 0;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "Id";
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+                
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.customer.organizationNumber", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+                
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.description", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+                
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "Firmanavn";
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+                
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.customer.phone", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+                
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.customer.email", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+                
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "Kontaktperson firstname";
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+                
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "Kontaktperson lastname";
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+                
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "Kontaktperson email";
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+                
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "Kontaktperson phone";
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+                
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.primaryResponsible", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+                
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "Status";
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.lead.noOfEmp", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.lead.companyFrom", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+                
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.customer.address", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+                
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.customer.zip", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+                
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.customer.city", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+                
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.lead.industryCode", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+                
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.lead.industryText", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.secondaryResponsible", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.lead.secondaryStatus", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
 
                 foreach (var item in leads)
                 {
                     row++;
-                    worksheet.Cells[$"A{row}"].Value = item.Id;
-                    worksheet.Cells[$"B{row}"].Value = item.OrganizationNumber;
-                    worksheet.Cells[$"C{row}"].Value = item.Description;
-                    worksheet.Cells[$"D{row}"].Value = item.Name;
-                    worksheet.Cells[$"E{row}"].Value = item.Phone;
-                    worksheet.Cells[$"F{row}"].Value = item.Email;
+                    columnIndex = 0;
+                    
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Id; // A
+                    columnIndex++;
+                    
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.OrganizationNumber; // B
+                    columnIndex++;
+
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Description; // C
+                    columnIndex++;
+
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Name; // D
+                    columnIndex++;
+
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Phone; // E
+                    columnIndex++;
+
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Email; // F
+                    columnIndex++;
 
                     var contactObj = allLeadContacts.FirstOrDefault(x => x.LeadId == item.Id && x.IsMain);
-                    worksheet.Cells[$"G{row}"].Value = contactObj != null ? contactObj.FirstName : string.Empty;
-                    worksheet.Cells[$"H{row}"].Value = contactObj != null ? contactObj.LastName : string.Empty;
-                    worksheet.Cells[$"I{row}"].Value = contactObj != null ? contactObj.Email : string.Empty;
-                    worksheet.Cells[$"J{row}"].Value = contactObj != null ? contactObj.MobilePhone : string.Empty;
-                    
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = contactObj != null ? contactObj.FirstName : string.Empty; // G
+                    columnIndex++;
+
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = contactObj != null ? contactObj.LastName : string.Empty; // H
+                    columnIndex++;
+
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = contactObj != null ? contactObj.Email : string.Empty; // I
+                    columnIndex++;
+
+
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = contactObj != null ? contactObj.MobilePhone : string.Empty; // J
+                    columnIndex++;
+
                     string responsibleName = string.Empty;
                     if (item.Responsible != null && item.Responsible > 0)
                     {
                         responsibleName = allUsers.FirstOrDefault(x => x.Id == item.Responsible)?.Name;
                     }
-                    worksheet.Cells[$"K{row}"].Value = responsibleName ?? string.Empty;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = responsibleName ?? string.Empty; // K
+                    columnIndex++;
 
                     string statusName = string.Empty;
                     if (item.Status != null && item.Status > 0)
                     {
                         statusName = allLeadStatus.FirstOrDefault(x => x.Id == item.Status)?.Name;
                     }
-                    worksheet.Cells[$"L{row}"].Value = statusName ?? string.Empty;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = statusName ?? string.Empty; // L
+                    columnIndex++;
 
-                    worksheet.Cells[$"M{row}"].Value = item.NoOfEmployees;
-                    worksheet.Cells[$"N{row}"].Value = item.CompanyFrom;
-                    worksheet.Cells[$"O{row}"].Value = item.Address;
-                    worksheet.Cells[$"P{row}"].Value = item.PostCode;
-                    worksheet.Cells[$"Q{row}"].Value = item.City;
-                    worksheet.Cells[$"R{row}"].Value = item.IndustryCode;
-                    worksheet.Cells[$"S{row}"].Value = item.IndustryText;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.NoOfEmployees; // M
+                    columnIndex++;
+
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.CompanyFrom; // N
+                    columnIndex++;
+
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Address ?? string.Empty; // O
+                    columnIndex++;
+
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.PostCode ?? string.Empty; // P
+                    columnIndex++;
+
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.City ?? string.Empty; // Q
+                    columnIndex++;
+
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.IndustryCode ?? string.Empty; // R
+                    columnIndex++;
+
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.IndustryText ?? string.Empty; // S
+                    columnIndex++;
+
+                    string secondaryStatusName = string.Empty;
+                    if (item.SecondaryStatus != null && item.SecondaryStatus > 0)
+                    {
+                        secondaryStatusName = allSecondayStatus.FirstOrDefault(x => x.Id == item.SecondaryStatus)?.Name;
+                    }
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = secondaryStatusName ?? string.Empty;
+                    columnIndex++;
+
+
+                    string secondaryResponsibleName = string.Empty;
+                    if (item.SecondaryResponsibleId != null && item.SecondaryResponsibleId > 0)
+                    {
+                        secondaryResponsibleName = allUsers.FirstOrDefault(x => x.Id == item.SecondaryResponsibleId)?.Name;
+                    }
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = secondaryResponsibleName ?? string.Empty;
+                    columnIndex++;
                 }
 
-                for (int i = 1; i <= 19; i++)
+                for (int i = 1; i <= columnIndex; i++)
                 {
                     worksheet.Column(i).AutoFit();
                 }
@@ -196,6 +306,8 @@ namespace Avalia.Urdal.API.Services
             var allLeadContacts = await _leadContactRepository.GetAllWithProjection<DTO_LeadContactSimplifiedModel>();
             var allUsers = await _userRepository.GetAllWithProjection<DTO_UserSimplifiedModel>();
             var allLeadStatus = await _leadStatusRepository.GetAll();
+            var allLeadSecondaryStatus = await _leadSecondaryStatusRepository.GetAll();
+
             FileInfo file = new FileInfo(filePath);
             using (ExcelPackage package = new ExcelPackage(file))
             {
@@ -244,8 +356,24 @@ namespace Avalia.Urdal.API.Services
                         model.Address = cells[$"O{row}"].Text;
                         model.PostCode = cells[$"P{row}"].Text;
                         model.City = cells[$"Q{row}"].Text;
+
                         model.IndustryCode = cells[$"R{row}"].Text;
                         model.IndustryText = cells[$"S{row}"].Text;
+                        
+                        // Responsible
+                        var secondaryResponsibleName = cells[$"T{row}"].Text;
+                        if (!string.IsNullOrEmpty(secondaryResponsibleName))
+                        {
+                            model.SecondaryResponsibleId = allUsers.FirstOrDefault(x => x.Name == secondaryResponsibleName)?.Id;
+                        }
+
+                        // Status
+                        var secondaryStatusName = cells[$"U{row}"].Text;
+                        if (!string.IsNullOrEmpty(secondaryStatusName))
+                        {
+                            model.SecondaryStatus = allLeadSecondaryStatus.FirstOrDefault(x => x.Name == secondaryStatusName)?.Id;
+                        }
+
                         models.Add(model);
                     }
                     else
@@ -309,6 +437,9 @@ namespace Avalia.Urdal.API.Services
                     existingObj.City = item.City;
                     existingObj.IndustryCode = item.IndustryCode;
                     existingObj.IndustryText = item.IndustryText;
+
+                    existingObj.SecondaryResponsibleId = item.SecondaryResponsibleId;
+                    existingObj.SecondaryStatus = item.SecondaryStatus;
 
                     if (existingObj.Id == 0)
                     {
