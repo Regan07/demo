@@ -244,14 +244,6 @@ namespace Avalia.Urdal.API.Services
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.IndustryText ?? string.Empty; // S
                     columnIndex++;
 
-                    string secondaryStatusName = string.Empty;
-                    if (item.SecondaryStatus != null && item.SecondaryStatus > 0)
-                    {
-                        secondaryStatusName = allSecondayStatus.FirstOrDefault(x => x.Id == item.SecondaryStatus)?.Name;
-                    }
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = secondaryStatusName ?? string.Empty;
-                    columnIndex++;
-
 
                     string secondaryResponsibleName = string.Empty;
                     if (item.SecondaryResponsibleId != null && item.SecondaryResponsibleId > 0)
@@ -259,6 +251,14 @@ namespace Avalia.Urdal.API.Services
                         secondaryResponsibleName = allUsers.FirstOrDefault(x => x.Id == item.SecondaryResponsibleId)?.Name;
                     }
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = secondaryResponsibleName ?? string.Empty;
+                    columnIndex++;
+
+                    string secondaryStatusName = string.Empty;
+                    if (item.SecondaryStatus != null && item.SecondaryStatus > 0)
+                    {
+                        secondaryStatusName = allSecondayStatus.FirstOrDefault(x => x.Id == item.SecondaryStatus)?.Name;
+                    }
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = secondaryStatusName ?? string.Empty;
                     columnIndex++;
                 }
 
