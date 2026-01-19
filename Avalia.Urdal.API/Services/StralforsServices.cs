@@ -403,13 +403,13 @@ namespace Avalia.Urdal.API.Services
 
                 invoice.AccountingCost = !string.IsNullOrEmpty(getInvoice.InvoiceEHF.Your_Contact) ? getInvoice.InvoiceEHF.Your_Contact.Trim() : null;
 
-                if (systemConfig != null && systemConfig.UseYourReferenceInOrderReferenceEhf == true)
+                if (systemConfig != null && systemConfig.FieldInOrderReferenceEhf == Constants.STALFORS_ORDER_REFERENCE_DEFAULT)
                 {
-                    invoice.BuyerReference = getInvoice.InvoiceEHF.Order_Number;
+                    invoice.BuyerReference = !string.IsNullOrEmpty(getInvoice.InvoiceEHF.Your_Reference) ? getInvoice.InvoiceEHF.Your_Reference.Trim() : "NA";
                 }
                 else
                 {
-                    invoice.BuyerReference = !string.IsNullOrEmpty(getInvoice.InvoiceEHF.Your_Reference) ? getInvoice.InvoiceEHF.Your_Reference.Trim() : "NA";
+                    invoice.BuyerReference = getInvoice.InvoiceEHF.Order_Number;
                 }
 
                 invoice.InvoiceTypeCode = typeCodeValue;
@@ -446,9 +446,13 @@ namespace Avalia.Urdal.API.Services
 
                 // OrderReference
                 StralforsOrderReference or = new StralforsOrderReference();
-                if (systemConfig != null && systemConfig.UseYourReferenceInOrderReferenceEhf == true)
+                if (systemConfig != null && systemConfig.FieldInOrderReferenceEhf == Constants.STALFORS_ORDER_REFERENCE_YOURREFERENCE)
                 {
                     or.Id = !string.IsNullOrEmpty(getInvoice.InvoiceEHF.Your_Reference) ? getInvoice.InvoiceEHF.Your_Reference.Trim() : "NA";
+                }
+                else if (systemConfig != null && systemConfig.FieldInOrderReferenceEhf == Constants.STALFORS_ORDER_REFERENCE_REFERENCECOMMENT)
+                {
+                    or.Id = !string.IsNullOrEmpty(getInvoice.InvoiceEHF.ReferenceComment) ? getInvoice.InvoiceEHF.ReferenceComment.Trim() : "NA";
                 }
                 else
                 {

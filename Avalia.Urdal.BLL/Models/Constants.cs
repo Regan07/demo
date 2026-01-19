@@ -648,5 +648,9 @@ namespace Avalia.Urdal.BLL.Models
         // New pricing source type constants
         public const string PRICING_SOURCE_ORDER_CUSTOMER = "OrderCustomer";
         public const string PRICING_SOURCE_INVOICE_TO = "InvoiceTo";
+
+        public const string STALFORS_ORDER_REFERENCE_DEFAULT = "default";
+        public const string STALFORS_ORDER_REFERENCE_YOURREFERENCE = "your_reference";
+        public const string STALFORS_ORDER_REFERENCE_REFERENCECOMMENT = "referencecomment";
     }
 }
