@@ -1853,6 +1853,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? ShowSendSMSToAllPhoneField { get; set; }
         public virtual bool? ExpertiseFolderPerUser { get; set; }
         public virtual bool IsRentalOrderInvoicedOnce { get; set; }
+        public virtual string FieldInOrderReferenceEhf { get; set; }
     }
 
     /// <summary>

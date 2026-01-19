@@ -95,6 +95,9 @@ namespace Avalia.Urdal.API.Services
                     // Tenant context (single canonical claim)
                     new Claim(Constants.TENANT_ID, tenant.Id.ToString()),
 
+                    //Email
+                    new Claim("email", userObj.UserName),
+
                     // Token intent / scope
                     new Claim("purpose", purpose),
 
