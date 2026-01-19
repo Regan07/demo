@@ -663,7 +663,8 @@ namespace Avalia.Urdal.API.Services
             }
             else
             {
-                throw new Exception(response.Data);
+                return null;
+                //throw new Exception(response.Data);
             }
         }
 
@@ -692,7 +693,8 @@ namespace Avalia.Urdal.API.Services
             }
             else
             {
-                throw new Exception(response.Data);
+                return null;
+                //throw new Exception(response.Data);
             }
         }
 
@@ -778,7 +780,8 @@ namespace Avalia.Urdal.API.Services
             }
             else
             {
-                throw new Exception(response.Data);
+                return null;
+                //throw new Exception(response.Data);
             }
         }
 
@@ -808,7 +811,8 @@ namespace Avalia.Urdal.API.Services
             }
             else
             {
-                throw new Exception(response.Data);
+                return null;
+                //throw new Exception(response.Data);
             }
         }
 
@@ -860,7 +864,8 @@ namespace Avalia.Urdal.API.Services
             }
             else
             {
-                throw new Exception(response.Data);
+                return null;
+                //throw new Exception(response.Data);
             }
         }
 
