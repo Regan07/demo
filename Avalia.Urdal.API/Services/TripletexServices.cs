@@ -479,14 +479,21 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<TripletexCustomerAndSupplierSyncResponse> SyncCustomerOrSupplier(Customer customer)
         {
-            if(customer.IsSupplier != null && customer.IsSupplier == true)
+            // Check if entity is both customer and supplier
+            if(customer.IsCustomer == true && customer.IsSupplier == true)
+            {
+                var response = await SyncCustomerAndSupplier(customer);
+                return response;
+            }
+            else if(customer.IsSupplier != null && customer.IsSupplier == true)
             {
                 var response = await SyncSupplier(customer);
                 return new TripletexCustomerAndSupplierSyncResponse
                 {
                     id = response.id,
                     url = response.url,
-                    customerNumber = response.supplierNumber,
+                    customerNumber = response.customerNumber,
+                    supplierNumber = response.supplierNumber,
                     postalAddress = response.postalAddress,
                     physicalAddress = response.physicalAddress
                 };
@@ -499,6 +506,7 @@ namespace Avalia.Urdal.API.Services
                     id = response.id,
                     url = response.url,
                     customerNumber = response.customerNumber,
+                    supplierNumber = response.supplierNumber,
                     postalAddress = response.postalAddress,
                     physicalAddress = response.physicalAddress
                 };
@@ -507,11 +515,11 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<TripletexCustomer> SyncCustomer(Customer customer)
         {
-            if(!string.IsNullOrEmpty(customer.Tripletex_Url) && customer.Tripletex_Url.Contains("/supplier/"))
-            {
-                // in case the customer is already synced as customer, we cannot sync it as supplier
-                throw new Exception("This entity is already synced as Supplier in Tripletex. Cannot sync the same entity as Customer.");
-            }
+            // if(!string.IsNullOrEmpty(customer.Tripletex_Url) && customer.Tripletex_Url.Contains("/supplier/"))
+            // {
+            //     // in case the customer is already synced as customer, we cannot sync it as supplier
+            //     throw new Exception("This entity is already synced as Supplier in Tripletex. Cannot sync the same entity as Customer.");
+            // }
 
             string _sessionToken = await returnSessionToken();
             var tripletexConfiguration = await getTripletexConfiguration();
@@ -567,11 +575,11 @@ namespace Avalia.Urdal.API.Services
         public async Task<TripletexSupplier> SyncSupplier(Customer customer)
         {
 
-            if(!string.IsNullOrEmpty(customer.Tripletex_Url) && customer.Tripletex_Url.Contains("/customer/"))
-            {
-                // in case the customer is already synced as customer, we cannot sync it as supplier
-                throw new Exception("This entity is already synced as Customer in Tripletex. Cannot sync the same entity as Supplier.");
-            }
+            // if(!string.IsNullOrEmpty(customer.Tripletex_Url) && customer.Tripletex_Url.Contains("/customer/"))
+            // {
+            //     // in case the customer is already synced as customer, we cannot sync it as supplier
+            //     throw new Exception("This entity is already synced as Customer in Tripletex. Cannot sync the same entity as Supplier.");
+            // }
 
             string _sessionToken = await returnSessionToken();
             var tripletexConfiguration = await getTripletexConfiguration();
@@ -620,6 +628,74 @@ namespace Avalia.Urdal.API.Services
             else
             {
                 throw new Exception("Something went wrong during tripletex syncing!");
+            }
+        }
+
+        public async Task<TripletexCustomerAndSupplierSyncResponse> SyncCustomerAndSupplier(Customer customer)
+        {
+            string _sessionToken = await returnSessionToken();
+            var tripletexConfiguration = await getTripletexConfiguration();
+            
+            // Map customer data to Tripletex customer format with both flags enabled
+            var tripletexCustomerPayload = await mapCustomerToTripletexCustomer(customer, _sessionToken, tripletexConfiguration);
+            var tripletexCustomer = tripletexCustomerPayload.TripletexCustomer;
+            
+            // Set both flags to true for dual sync
+            tripletexCustomer.isCustomer = true;
+            tripletexCustomer.isSupplier = true;
+            
+            string response = string.Empty;
+            string url = tripletexConfiguration.Api_Url + "/customer";
+            
+            if (tripletexCustomer.id == 0)
+            {
+                response = await MakePOSTORPUTRequest(url, _sessionToken, tripletexCustomer);
+            }
+            else
+            {
+                url = url + $"/{tripletexCustomer.id}";
+                response = await MakePOSTORPUTRequest(url, _sessionToken, tripletexCustomer, true);
+            }
+            
+            var tripleTexResponseObj = JsonConvert.DeserializeObject<TripletexResponse<TripletexCustomer>>(response);
+            if (tripleTexResponseObj != null && tripleTexResponseObj.value != null)
+            {
+                // Update the postal address id in digitool
+                if (tripletexCustomerPayload.PostalAddressDigitoolId != null && tripletexCustomerPayload.PostalAddressDigitoolId > 0)
+                {
+                    var customerAddress = await _customerAddressRepository.GetById((int)tripletexCustomerPayload.PostalAddressDigitoolId);
+                    if (customerAddress != null && tripleTexResponseObj.value != null && tripleTexResponseObj.value.postalAddress != null)
+                    {
+                        customerAddress.Tripletex_Id = tripleTexResponseObj.value.postalAddress.id.ToString();
+                        await _customerAddressRepository.Update(customerAddress);
+                    }
+                }
+
+                // Update the physical address id in digitool
+                if (tripletexCustomerPayload.PhysicalAddressDigitoolId != null && tripletexCustomerPayload.PhysicalAddressDigitoolId > 0)
+                {
+                    var customerAddress = await _customerAddressRepository.GetById((int)tripletexCustomerPayload.PhysicalAddressDigitoolId);
+                    if (customerAddress != null && tripleTexResponseObj.value != null && tripleTexResponseObj.value.physicalAddress != null)
+                    {
+                        customerAddress.Tripletex_Id = tripleTexResponseObj.value.physicalAddress.id.ToString();
+                        await _customerAddressRepository.Update(customerAddress);
+                    }
+                }
+
+                // Return both customer and supplier numbers
+                return new TripletexCustomerAndSupplierSyncResponse
+                {
+                    id = tripleTexResponseObj.value.id,
+                    url = tripleTexResponseObj.value.url,
+                    customerNumber = tripleTexResponseObj.value.customerNumber,
+                    supplierNumber = tripleTexResponseObj.value.supplierNumber,
+                    postalAddress = tripleTexResponseObj.value.postalAddress,
+                    physicalAddress = tripleTexResponseObj.value.physicalAddress
+                };
+            }
+            else
+            {
+                throw new Exception("Something went wrong during tripletex dual customer/supplier syncing!");
             }
         }
 
@@ -1101,14 +1177,9 @@ namespace Avalia.Urdal.API.Services
                 customerObj.IsActive = true;
             }
             customerObj.Name = tripletexObj.name;
-            // if (tripletexObj.isCustomer)
-            // {
+            
             customerObj.Custom_Number = tripletexObj.customerNumber;
-            // }
-            if (tripletexObj.isSupplier && (customerObj.Custom_Number == null || customerObj.Custom_Number == 0))//had to change this logic to solve the numbering issue
-            {
-                customerObj.Custom_Number = tripletexObj.supplierNumber;
-            }
+            customerObj.Supplier_Number = tripletexObj.supplierNumber;
 
             customerObj.IsSupplier = tripletexObj.isSupplier;
             if (tripletexObj.isPrivateIndividual)
@@ -2945,6 +3016,7 @@ namespace Avalia.Urdal.API.Services
                 customerObj.Tripletex_Id = tripletexCustomerObj.id.ToString();
                 customerObj.Tripletex_Url = tripletexCustomerObj.url;
                 customerObj.Custom_Number = tripletexCustomerObj.customerNumber;
+                customerObj.Supplier_Number = tripletexCustomerObj.supplierNumber;
                 await _customerRepository.Update(customerObj);
 
                 TripletexEntity tripletexCustomer = new TripletexEntity();

@@ -501,7 +501,6 @@ namespace Avalia.Urdal.API.Controllers
 
             var enabledIntegrations = await _syncForIntegrations.GetEnabledIntegrations();
             if (enabledIntegrations != null && (enabledIntegrations.Contains(Integrations.POWEROFFICE) 
-                                                    || enabledIntegrations.Contains(Integrations.TRIPLETEX)
                                                     || enabledIntegrations.Contains(Integrations.UNIMICRO)
                                                     ) 
                             && obj.IsSupplier.GetValueOrDefault() && (obj.IsCustomer.GetValueOrDefault() || obj.IsPrivateCustomer.GetValueOrDefault()))
@@ -538,7 +537,6 @@ namespace Avalia.Urdal.API.Controllers
                 // Validation: Prevent changing between customer and supplier types when accounting integrations are enabled
                 var enabledIntegrations = await _syncForIntegrations.GetEnabledIntegrations();
                 if (enabledIntegrations != null && (enabledIntegrations.Contains(Integrations.POWEROFFICE) 
-                                                        || enabledIntegrations.Contains(Integrations.TRIPLETEX)
                                                         || enabledIntegrations.Contains(Integrations.UNIMICRO)))
                 {
                     // Check if parameters are trying to change IsSupplier or IsCustomer (case-insensitive)
@@ -583,9 +581,9 @@ namespace Avalia.Urdal.API.Controllers
                 }
 
                 bool isCustomNumberUpdated = false;
-                if (newObj.Custom_Number == null || newObj.Custom_Number == 0)
+                if ((newObj.Custom_Number == null || newObj.Custom_Number == 0) || (newObj.Supplier_Number == null || newObj.Supplier_Number == 0))
                 {
-                    newObj.Custom_Number = await _customerServices.GetNextCustomerNumber();
+                    newObj = await _customerServices.AssignCustomerAndSupplierNumbers(newObj);
                     isCustomNumberUpdated = true;
                 }
 

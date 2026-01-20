@@ -2,6 +2,7 @@
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO.Projections;
 using Newtonsoft.Json;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -9,7 +10,68 @@ namespace Avalia.Urdal.API.Helpers
 {
     public class CustomerHelper
     {
+        /// <summary>
+        /// Assigns customer and supplier numbers based on IsCustomer and IsSupplier flags.
+        /// If both flags are true, uses the same number for both fields.
+        /// If only one flag is true, sets only that field's number.
+        /// On update, if a flag becomes true but number is 0, copies from the other number field.
+        /// </summary>
+        public static Customer AssignCustomerAndSupplierNumbers(
+            Customer customer,
+            string tenantDomain,
+            List<string> enabledIntegrations,
+            IEnumerable<DTO_CustomerSimplifiedModelWithCustomNumber> allRecords,
+            AutoGenerateNumber autoGenerateNumber)
+        {
+            bool needsCustomerNumber = customer.IsCustomer == true && (customer.Custom_Number == null || customer.Custom_Number == 0);
+            bool needsSupplierNumber = customer.IsSupplier == true && (customer.Supplier_Number == null || customer.Supplier_Number == 0);
+
+            // If both flags are true, use the same number for both
+            if (customer.IsCustomer == true && customer.IsSupplier == true)
+            {
+                // If both numbers are missing, generate a new one and use it for both
+                if (needsCustomerNumber && needsSupplierNumber)
+                {
+                    int newNumber = GetNextAvailableNumber(tenantDomain, enabledIntegrations, allRecords, autoGenerateNumber);
+                    customer.Custom_Number = newNumber;
+                    customer.Supplier_Number = newNumber;
+                }
+                // If only customer number is missing, copy from supplier
+                else if (needsCustomerNumber && !needsSupplierNumber)
+                {
+                    customer.Custom_Number = customer.Supplier_Number;
+                }
+                // If only supplier number is missing, copy from customer
+                else if (!needsCustomerNumber && needsSupplierNumber)
+                {
+                    customer.Supplier_Number = customer.Custom_Number;
+                }
+                // Both numbers already set - do nothing
+            }
+            // Only IsCustomer is true
+            else if (customer.IsCustomer == true && needsCustomerNumber)
+            {
+                customer.Custom_Number = GetNextAvailableNumber(tenantDomain, enabledIntegrations, allRecords, autoGenerateNumber);
+            }
+            // Only IsSupplier is true
+            else if (customer.IsSupplier == true && needsSupplierNumber)
+            {
+                customer.Supplier_Number = GetNextAvailableNumber(tenantDomain, enabledIntegrations, allRecords, autoGenerateNumber);
+            }
+
+            return customer;
+        }
+
+        /// <summary>
+        /// Backward compatibility method - returns next customer number as int.
+        /// Use AssignCustomerAndSupplierNumbers for new code.
+        /// </summary>
         public static int GetNextCustomerNumber(string tenantDomain, List<string> enabledIntegrations, IEnumerable<DTO_CustomerSimplifiedModelWithCustomNumber> allRecords, AutoGenerateNumber autoGenerateNumber)
+        {
+            return GetNextAvailableNumber(tenantDomain, enabledIntegrations, allRecords, autoGenerateNumber);
+        }
+
+        private static int GetNextAvailableNumber(string tenantDomain, List<string> enabledIntegrations, IEnumerable<DTO_CustomerSimplifiedModelWithCustomNumber> allRecords, AutoGenerateNumber autoGenerateNumber)
         {
             int numStarts = 200000;
 
@@ -23,7 +85,10 @@ namespace Avalia.Urdal.API.Helpers
             int maxNumber = 0;
             if (allRecords != null && allRecords.Any())
             {
-                maxNumber = allRecords.Max(x => x.Custom_Number ?? 0);
+                // Check max of both customer and supplier numbers to avoid conflicts
+                int maxCustomerNumber = allRecords.Max(x => x.Custom_Number ?? 0);
+                int maxSupplierNumber = allRecords.Max(x => x.Supplier_Number ?? 0);
+                maxNumber = Math.Max(maxCustomerNumber, maxSupplierNumber);
             }
             if (maxNumber < numStarts)
             {

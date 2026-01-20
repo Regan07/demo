@@ -129,7 +129,7 @@ namespace Avalia.Urdal.API.Services
                 List<string> _enabledIntegrations = CustomerHelper.GetParsedEnabledIntegrations(integrationsObj);
                 var allCustomers = await _customerRepository.GetAllWithProjection<DTO_CustomerSimplifiedModelWithCustomNumber>();
                 var autoGenerateNumberObj = await _autoGenerateNumberRepository.GetSingle(x => x.Id != 0);
-                customer.Custom_Number = CustomerHelper.GetNextCustomerNumber(_tenantDomain, _enabledIntegrations, allCustomers, autoGenerateNumberObj);
+                customer = CustomerHelper.AssignCustomerAndSupplierNumbers(customer, _tenantDomain, _enabledIntegrations, allCustomers, autoGenerateNumberObj);
                 var createdCustomer = await _customerRepository.Add(customer);
                 autoGenerateNumberObj = await UpdateLastCustomerNumberOnAutoGenerateNumberTable(createdCustomer.Custom_Number ?? 0);
 
