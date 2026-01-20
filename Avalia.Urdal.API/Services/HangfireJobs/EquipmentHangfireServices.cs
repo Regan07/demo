@@ -1047,6 +1047,9 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             parameters.Add("@followupFrom", paginationRequest.Followup_From != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.Followup_From) : "1950-01-01 00:00:00");//take last 20 years if date is null
             parameters.Add("@followupTo", paginationRequest.Followup_To != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.Followup_To) : "9999-01-01 00:00:00");//"9999-01-01 00:00:00"
 
+            parameters.Add("@warrantyDueFrom", paginationRequest.Warrantydue_From != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.Warrantydue_From) : "1950-01-01 00:00:00");//take last 20 years if date is null
+            parameters.Add("@warrantyDueTo", paginationRequest.Warrantydue_To != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.Warrantydue_To) : "9999-01-01 00:00:00");//"9999-01-01 00:00:00"
+
             parameters.Add("@zipfrom", paginationRequest.ZipFrom != null && paginationRequest.ZipFrom > 0 ? paginationRequest.ZipFrom : 0);
             parameters.Add("@zipto", paginationRequest.ZipTo != null && paginationRequest.ZipTo > 0 ? paginationRequest.ZipTo : 0);
 
@@ -1083,6 +1086,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
             parameters.Add("@status", paginationRequest.Status ?? -1);
             parameters.Add("@number", string.IsNullOrEmpty(paginationRequest.Number) ? string.Empty : paginationRequest.Number);
+            parameters.Add("@vin", string.IsNullOrEmpty(paginationRequest.Vin) ? string.Empty : paginationRequest.Vin);
 
 
             IDBProcedureRepository _dBProcedureRepository = new DBProcedureRepository(_configuration, _connectionStringProvider, tenant);

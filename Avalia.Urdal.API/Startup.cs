@@ -241,12 +241,14 @@ namespace Avalia.Urdal.API
             services.AddSingleton<IPDODataConfiguration>(Configuration.GetSection("PDODataConfiguration").Get<PDODataConfiguration>());
             services.AddSingleton<ISharePointFolderNames>(Configuration.GetSection("SharePointFolderNames").Get<SharePointFolderNames>());
             services.AddSingleton<IHolidayAPIConfiguration>(Configuration.GetSection("HolidayAPIConfiguration").Get<HolidayAPIConfiguration>());
+            
             services.AddSingleton<IGraphAPIConfiguration>(Configuration.GetSection("GraphAPIConfig").Get<GraphAPIConfiguration>());
             services.AddSingleton<IGraphAPIConfigForNewMsConsent>(Configuration.GetSection("GraphAPIConfigForNewMsConsent").Get<GraphAPIConfigForNewMsConsent>());
             services.AddSingleton<IChecklistApiConfiguration>(Configuration.GetSection("ChecklistApiConfiguration").Get<ChecklistApiConfiguration>());
             services.AddSingleton<IProcessDiagramApiConfiguration>(Configuration.GetSection("ProcessDiagramApiConfiguration").Get<ProcessDiagramApiConfiguration>());
             services.AddSingleton<IUniMicroAPIConfiguration>(Configuration.GetSection("UniMicroAPIConfiguration").Get<UniMicroAPIConfiguration>());
             services.AddSingleton<IFikenAPIConfiguration>(Configuration.GetSection("FikenAPIConfiguration").Get<FikenAPIConfiguration>());
+            
             services.AddSingleton<IBoligmappaAPIConfiguration>(Configuration.GetSection("BoligmappaAPIConfiguration").Get<BoligmappaAPIConfiguration>());
             services.AddSingleton<IStralforsAPIConfiguration>(Configuration.GetSection("StralforsAPIConfiguration").Get<StralforsAPIConfiguration>());
             services.AddSingleton<IVismaEAccountingAPIConfiguration>(Configuration.GetSection("VismaEAccountingAPIConfiguration").Get<VismaEAccountingAPIConfiguration>());
@@ -254,14 +256,16 @@ namespace Avalia.Urdal.API
             services.AddSingleton<ICompelloEInvoiceConfiguration>(Configuration.GetSection("CompelloEInvoiceConfiguration").Get<CompelloEInvoiceConfiguration>());
             services.AddSingleton<IDnbAPIConfiguration>(Configuration.GetSection("DnbAPIConfiguration").Get<DnbAPIConfiguration>());
             services.AddSingleton<INorgesBankAPIConfiguration>(Configuration.GetSection("NorgesBankAPIConfiguration").Get<NorgesBankAPIConfiguration>());
+            
             services.AddSingleton<IDBServerOptions>(Configuration.GetSection("DBServerOptions").Get<DBServerOptions>());
             services.AddSingleton<IDigiQuipAppSettings>(Configuration.GetSection("DigiQuipAppSettings").Get<DigiQuipAppSettings>());
             services.AddSingleton<ILakksVismaSyncOrderlinesConfig>(Configuration.GetSection("LakksVismaSyncOrderlinesConfig").Get<LakksVismaSyncOrderlinesConfig>());
             services.AddSingleton<ICookieConfiguration>(Configuration.GetSection("CookieConfiguration").Get<CookieConfiguration>());
             services.AddSingleton<IMicrosoftIMAPConfig>(Configuration.GetSection("MicrosoftIMAPConfig").Get<MicrosoftIMAPConfig>());
+            services.AddSingleton<IReginnAPIConfiguration>(Configuration.GetSection("ReginnAPIConfiguration").Get<ReginnAPIConfiguration>());
+           
             services.Configure<ApiAuthenticationConfig>(Configuration.GetSection("ApiAuthentication"));
             services.AddScoped<StaticTokenAuthFilter>();
-            services.AddSingleton<IReginnAPIConfiguration>(Configuration.GetSection("ReginnAPIConfiguration").Get<ReginnAPIConfiguration>());
 
 
             services.AddScoped<IConnectionStringProvider, ConnectionStringProvider>();

@@ -24,6 +24,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task DeleteProject(Project project);
         // Hours Services
         Task<JournalEntry> SyncHours(List<Hour> hours);
+        Task<string> GetSupplierInvoicePreview(int uniMicro_SupplierInvoiceId);
 
     }
 }

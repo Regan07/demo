@@ -1245,6 +1245,8 @@ namespace Avalia.Urdal.API.Controllers
 
                     if (System.IO.File.Exists(pdfPath))
                     {
+                        //convert to pdf/a
+                        pdfPath = _pdfMergerServices.ConvertPdfTo_A_Pdf(pdfPath);
 
                         fileName = Path.GetFileName(pdfPath);
                         // 
@@ -1451,6 +1453,10 @@ namespace Avalia.Urdal.API.Controllers
                 pdfSettings.PageFooterHtml = CommonHelper.Base64Decode(footer);
             }
             PdfConvert.Convert(pdfSettings);
+
+            //convert to pdf/a
+            filePath = _pdfMergerServices.ConvertPdfTo_A_Pdf(filePath);
+
             return filePath;
         }
 

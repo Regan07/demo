@@ -11,6 +11,7 @@ using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
 using System.IdentityModel.Tokens.Jwt;
+using System.IO;
 using System.Linq;
 using System.Net;
 using System.Net.Http;
@@ -45,6 +46,8 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<SystemConfiguration> _systemConfigurationRepository;
         private readonly IDBRepository<HourIntegrationReference> _hourIntegrationReferenceRepository;
         private readonly IDBRepository<SalesAccount> _salesAccountRepository;
+        private readonly IDBRepository<ServiceContract> _serviceContractRepository;
+        private readonly IAuthServices _authServices;
         private readonly ILoggerManager _logger;
         private readonly string _uniMicroDateFormat = "yyyy-MM-dd";
 
@@ -71,7 +74,9 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<SystemConfiguration> systemConfigurationRepository,
             IDBRepository<HourIntegrationReference> hourIntegrationReferenceRepository,
             IDBRepository<SalesAccount> salesAccountRepository,
+            IDBRepository<ServiceContract> serviceContractRepository,
             IDBRepository<Currency> currencyRepository,
+            IAuthServices authServices,
             ILoggerManager logger)
         {
             _configuration = configuration;
@@ -96,7 +101,9 @@ namespace Avalia.Urdal.API.Services
             _systemConfigurationRepository = systemConfigurationRepository;
             _hourIntegrationReferenceRepository = hourIntegrationReferenceRepository;
             _salesAccountRepository = salesAccountRepository;
+            _serviceContractRepository = serviceContractRepository;
             _currencyRepository = currencyRepository;
+            _authServices = authServices;
             _logger = logger;
         }
 
@@ -1212,9 +1219,6 @@ namespace Avalia.Urdal.API.Services
             }
             uniMicroInvoice.OurReference = invoice.OurReferenceName ?? String.Empty;
             uniMicroInvoice.YourReference = invoice.Your_Reference;
-            uniMicroInvoice.Comment = CommonHelper.StripHTML(invoice.Comments);
-            uniMicroInvoice.PaymentInfoTypeID = 5;//need to verify
-            uniMicroInvoice.DistributionPlanID = 5;//need to verify
 
             var orderObj = await _orderRepository.GetById(invoice.Order_Id);
             if (orderObj != null && orderObj.UniMicro_Id > 0)
@@ -1222,6 +1226,20 @@ namespace Avalia.Urdal.API.Services
                 uniMicroInvoice.DefaultDimensions = new UniMicroDimensionsForInvoice();
                 uniMicroInvoice.DefaultDimensions.ProjectID = orderObj.UniMicro_Id;
             }
+
+            //for bergen_air domain, set the your reference from the service contract if available
+            var domain = _authServices.GetDomain();
+            if(domain == "bergen_air_no"  && orderObj != null && orderObj.ServiceContractId != null)
+            {
+                var serviceContractObj = await _serviceContractRepository.GetById(orderObj.ServiceContractId ?? 0);
+                if(serviceContractObj != null && serviceContractObj.Number != null)
+                {
+                    uniMicroInvoice.YourReference = serviceContractObj.Number.Value.ToString();
+                }
+            }
+            uniMicroInvoice.Comment = CommonHelper.StripHTML(invoice.Comments);
+            uniMicroInvoice.PaymentInfoTypeID = 5;//need to verify
+            uniMicroInvoice.DistributionPlanID = 5;//need to verify
 
             uniMicroInvoice.Items = new List<UniMicroInvoiceItem>();
 
@@ -2067,6 +2085,185 @@ namespace Avalia.Urdal.API.Services
 
         #endregion Hours
 
+        #region SupplierInvoice
+
+        public async Task<string> GetSupplierInvoicePreview(int uniMicro_SupplierInvoiceId)
+        {
+            try
+            {
+                var domain = _authServices.GetDomain();
+                var filePath = $"{_configuration["FilesStorageLocation"]}SupplierInvoicePreview/{domain}/";
+
+                // Delete 2 days before created files
+                CommonHelper.DeleteTempFiles(filePath, DateTime.Now.AddDays(-2), null);
+
+                if (!Directory.Exists(filePath))
+                {
+                    Directory.CreateDirectory(filePath);
+                }
+
+                // Get files for the supplier invoice
+                var filesEndpoint = $"api/biz/files/supplierinvoice/{uniMicro_SupplierInvoiceId}/";
+                var filesResponse = await MakeAPIRequest("GET", filesEndpoint, null);
+
+                if (string.IsNullOrEmpty(filesResponse))
+                {
+                    throw new Exception($"No files found for supplier invoice {uniMicro_SupplierInvoiceId}");
+                }
+
+                // Deserialize response to list of file objects
+                var files = JsonConvert.DeserializeObject<List<UniMicroFileResponse>>(filesResponse);
+                
+                if (files == null || files.Count == 0)
+                {
+                    throw new Exception($"No files found for supplier invoice {uniMicro_SupplierInvoiceId}");
+                }
+
+                // Take the first file
+                var file = files[0];
+                
+                // Determine file extension based on ContentType or file name
+                string fileExtension = ".pdf"; // default
+                if (file.ContentType == "bis/billing:3.0" || 
+                    (!string.IsNullOrEmpty(file.Name) && file.Name.EndsWith(".xml", StringComparison.OrdinalIgnoreCase)))
+                {
+                    fileExtension = ".xml";
+                }
+                else if (file.ContentType == "application/pdf" || 
+                         (!string.IsNullOrEmpty(file.Name) && file.Name.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase)))
+                {
+                    fileExtension = ".pdf";
+                }
+
+                // Get download URL
+                var downloadEndpoint = $"api/biz/files/supplierinvoice/{uniMicro_SupplierInvoiceId}/{file.ID}?action=download";
+                var downloadResponse = await MakeAPIRequest("GET", downloadEndpoint, null);
+
+                if (string.IsNullOrEmpty(downloadResponse))
+                {
+                    throw new Exception($"Failed to get download URL for file {file.ID}");
+                }
+
+                // Download the file
+                byte[] fileBytes;
+                using (HttpClient httpClient = new HttpClient())
+                {
+                    fileBytes = await httpClient.GetByteArrayAsync(downloadResponse);
+                }
+
+                // If the file is XML, check for embedded PDF content
+                if (fileExtension == ".xml")
+                {
+                    try
+                    {
+                        // Detect encoding - handle BOM and different encodings
+                        string xmlContent;
+                        
+                        // Check for UTF-8 BOM
+                        if (fileBytes.Length >= 3 && fileBytes[0] == 0xEF && fileBytes[1] == 0xBB && fileBytes[2] == 0xBF)
+                        {
+                            // UTF-8 with BOM - skip the BOM
+                            xmlContent = System.Text.Encoding.UTF8.GetString(fileBytes, 3, fileBytes.Length - 3);
+                        }
+                        else if (fileBytes.Length >= 2 && fileBytes[0] == 0xFF && fileBytes[1] == 0xFE)
+                        {
+                            // UTF-16 LE BOM
+                            xmlContent = System.Text.Encoding.Unicode.GetString(fileBytes, 2, fileBytes.Length - 2);
+                        }
+                        else if (fileBytes.Length >= 2 && fileBytes[0] == 0xFE && fileBytes[1] == 0xFF)
+                        {
+                            // UTF-16 BE BOM
+                            xmlContent = System.Text.Encoding.BigEndianUnicode.GetString(fileBytes, 2, fileBytes.Length - 2);
+                        }
+                        else
+                        {
+                            // No BOM - try UTF-8
+                            xmlContent = System.Text.Encoding.UTF8.GetString(fileBytes);
+                        }
+                        
+                        // Trim whitespace and validate it looks like XML
+                        xmlContent = xmlContent.Trim();
+                        if (string.IsNullOrEmpty(xmlContent) || !xmlContent.StartsWith("<"))
+                        {
+                            _logger.LogWarn($"Downloaded content doesn't appear to be valid XML. Saving as-is.");
+                        }
+                        else
+                        {
+                            // Parse XML to check for embedded PDF
+                            var xmlDoc = new System.Xml.XmlDocument();
+                            xmlDoc.LoadXml(xmlContent);
+                            
+                            // Create namespace manager for the XML namespaces
+                            var nsmgr = new System.Xml.XmlNamespaceManager(xmlDoc.NameTable);
+                            nsmgr.AddNamespace("cbc", "urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2");
+                            
+                            // Look for EmbeddedDocumentBinaryObject with mimeCode="application/pdf"
+                            var embeddedPdfNode = xmlDoc.SelectSingleNode("//cbc:EmbeddedDocumentBinaryObject[@mimeCode='application/pdf']", nsmgr);
+                            
+                            if (embeddedPdfNode != null)
+                            {
+                                // Extract base64 content and convert to bytes
+                                string base64Content = embeddedPdfNode.InnerText;
+                                fileBytes = Convert.FromBase64String(base64Content);
+                                fileExtension = ".pdf"; // Change extension to PDF
+                                
+                                _logger.LogInfo($"Extracted embedded PDF from XML for supplier invoice {uniMicro_SupplierInvoiceId}");
+                            }
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        _logger.LogWarn($"Could not extract embedded PDF from XML: {ex.Message}. Saving as XML.");
+                    }
+                }
+
+                // Save the file to disk
+                string fullFilePath = Path.Combine(filePath, $"{uniMicro_SupplierInvoiceId}{fileExtension}");
+                await File.WriteAllBytesAsync(fullFilePath, fileBytes);
+                
+                _logger.LogInfo($"Successfully downloaded supplier invoice preview to: {fullFilePath}");
+
+                return fullFilePath;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError($"Error getting supplier invoice preview for invoice {uniMicro_SupplierInvoiceId}: {ex.Message}");
+                throw;
+            }
+        }
+
+        #endregion SupplierInvoice
     }
+}
+
+// Response models for UniMicro file operations
+public class UniMicroFileResponse
+{
+    public string Name { get; set; }
+    public string Description { get; set; }
+    public string PermaLink { get; set; }
+    public string StorageReference { get; set; }
+    public string UploadSlot { get; set; }
+    public string ContentType { get; set; }
+    public string Md5 { get; set; }
+    public int? Pages { get; set; }
+    public long? Size { get; set; }
+    public object FileTags { get; set; }
+    public object EntityLinks { get; set; }
+    public object OCRData { get; set; }
+    public string encryptionID { get; set; }
+    public int? StatusCode { get; set; }
+    public object CustomValues { get; set; }
+    public int ID { get; set; }
+    public bool Deleted { get; set; }
+    public DateTime? CreatedAt { get; set; }
+    public DateTime? UpdatedAt { get; set; }
+    public string CreatedBy { get; set; }
+    public string UpdatedBy { get; set; }
+}
+
+public class UniMicroDownloadUrlResponse
+{
+    public string Url { get; set; }
 }
 

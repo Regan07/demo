@@ -18,7 +18,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<BookingNotificationView> EmailForBooking(Booking booking, CustomerBooking customerBooking, Customer customer, string action, int templateId);
         Task<BookingNotificationView> SmsForBooking(Booking obj, CustomerBooking customerBooking, Customer customer, string action, int templateId);
         Task CancelBookingHangfireJob(int id);
-        Task<List<BookingAvailableSlotWithUser>> GetAvailableTimeSlots(Booking booking, IEnumerable<CustomerBooking> customerBookings, IDBRepository<User> userRepository, IDBRepository<Order> orderRepository, IDBRepository<OrderStatusList> orderStatusListRepository, IDBRepository<CalendarMeetingState> calendarMeetingRepository);
+        Task<List<BookingAvailableSlotWithUser>> GetAvailableTimeSlots(Booking booking, IEnumerable<CustomerBooking> customerBookings, IDBRepository<User> userRepository, IDBRepository<Order> orderRepository, IDBRepository<OrderStatusList> orderStatusListRepository, IDBRepository<CalendarMeetingState> calendarMeetingRepository, IDBRepository<Appointment> appointmentRepository, IDBRepository<OrderPlan> orderPlanRepository);
         Task<List<User>> GetAvailableUsers(DateTime from, DateTime to, string fromTime, string toTime);
         Task<bool> CanReceiveNotification(Booking booking, CustomerBooking customerBooking);
         Task<bool> CanReceiveNotificationBeforeCreate(int CustomerId, int RecordId, int ModuleId, string ZipSart, string ZipEnd, DateTime? BookingStart, DateTime? BookingEnd);
@@ -34,6 +34,8 @@ namespace Avalia.Urdal.API.Services.Interfaces
             IDBRepository<OrderStatusList> orderStatusListRepository,
             IDBRepository<CalendarMeetingState> calendarMeetingRepository,
             IDBRepository<Customer> customerRepository,
+            IDBRepository<OrderPlan> orderPlanRepository,
+            IDBRepository<SystemConfiguration> systemConfigurationRepository,
             SmtpConfiguration smtpConfiguration
         );
         Task<Order> GenerateOrder(
@@ -46,7 +48,9 @@ namespace Avalia.Urdal.API.Services.Interfaces
             IDBRepository<Appointment> appointmentRepository,
             IDBRepository<User> userRepository,
             IDBRepository<OrderStatusList> orderStatusListRepository,
-            IDBRepository<CalendarMeetingState> calendarMeetingRepository
+            IDBRepository<CalendarMeetingState> calendarMeetingRepository,
+            IDBRepository<OrderPlan> orderPlanRepository,
+            IDBRepository<SystemConfiguration> systemConfigRepository
         );
         bool CanRespond(CustomerBooking model);
         bool IsBookingOpen(Booking model);
