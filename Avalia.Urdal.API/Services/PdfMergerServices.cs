@@ -90,7 +90,7 @@ namespace Avalia.Urdal.API.Services
                 using (Process process = new Process())
                 {
                     process.StartInfo.UseShellExecute = false;
-                    process.StartInfo.FileName = _configuration["PdfMergerLibLocation"];
+                    process.StartInfo.FileName = _configuration["NewPdfMergerLibLocation"];
                     process.StartInfo.CreateNoWindow = false;
                     process.StartInfo.RedirectStandardOutput = true;
                     process.StartInfo.RedirectStandardError = true;
