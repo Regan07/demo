@@ -77,6 +77,12 @@ BEGIN
 	
 	IF OBJECT_ID('tempdb..#CurrentUserOrdersWithResponsibleInfo') IS NOT NULL DROP TABLE #CurrentUserOrdersWithResponsibleInfo;
 	CREATE TABLE #CurrentUserOrdersWithResponsibleInfo (OrderId INT, [Status] int, UserId int, UserState int);
+
+	-- Create temp table for statuses that should be shown on PWA My Order page
+	IF OBJECT_ID('tempdb..#ShowInPWAMyOrderStatusIds') IS NOT NULL DROP TABLE #ShowInPWAMyOrderStatusIds;
+	CREATE TABLE #ShowInPWAMyOrderStatusIds (Status INT);
+	INSERT INTO #ShowInPWAMyOrderStatusIds (Status)
+	SELECT Status FROM dbo.OrderStatusList WHERE ShowInPWAMyOrderPage = 1;
 	
 	--
 	INSERT INTO #CurrentUserOrdersWithParticipantInfo (OrderId, [Status], UserId, UserState)
@@ -289,6 +295,7 @@ BEGIN
             OrderPaginationView.DeliveryTerm,
             OrderPaginationView.VismaBusiness_Id,
 			OrderPaginationView.InvoiceCurrencyId,
+			OrderPaginationView.VatChoice,
 			OrderPaginationView.Type,
 			OrderPaginationView.Standard,
 			OrderPaginationView.DepartmentName,
@@ -329,8 +336,8 @@ BEGIN
 			IIF((@user_id = OrderPaginationView.Responsible_Id)
 						OR (@user_id = OrderPaginationView.ProjectLead_Id)
 						OR (@user_id = CurrentUserParticipantStatus.UserId), 1, 0) As IsUserIncluded,
-			IIF((@user_id = OrderPaginationView.Responsible_Id AND ResponsibleStatus.UserState = 2)
-						OR (@user_id = CurrentUserParticipantStatus.UserId AND CurrentUserParticipantStatus.UserState = 2), 1, 0) As IsMyOrder,
+			IIF((@user_id = OrderPaginationView.Responsible_Id AND EXISTS(SELECT 1 FROM #ShowInPWAMyOrderStatusIds s WHERE s.Status = ResponsibleStatus.UserState))
+					OR (@user_id = CurrentUserParticipantStatus.UserId AND EXISTS(SELECT 1 FROM #ShowInPWAMyOrderStatusIds s WHERE s.Status = CurrentUserParticipantStatus.UserState)), 1, 0) As IsMyOrder,
 			OrderPaginationView.Is_UnAssigned,
 			OrderPaginationView.StatusFilter,
 			OrderPaginationView.BookingId,
@@ -423,9 +430,6 @@ BEGIN
 					OR OrderPaginationView.ProjectName LIKE ''%''+@search+''%''
 					OR OrderPaginationView.ProjectAddress_Info LIKE ''%''+@search+''%''
 					OR OrderPaginationView.DuettOrderNumber LIKE ''%''+@search+''%''
-
-					OR (OrderPaginationView.OrderId IN (Select OrderEquipment.Order_Id from OrderEquipment WHERE OrderEquipment.Equipment_Id IN
-								(Select Equipment.Id from Equipment WHERE Equipment.Number LIKE ''%''+@search+''%'' OR Equipment.Serial_Number LIKE ''%''+@search+''%'' OR Equipment.Barcode LIKE ''%''+@search+''%'')))
 				)
 			
 			) AS OrderRecords --just adding some content here
@@ -476,6 +480,10 @@ BEGIN
 		@bookingsentconfirmation, @latestbookingstatus, @showInvoicedStateWithUninvoicedLinesOnly, @citiesfilter, @customerwantservicecontract, @enoughStockForPacking, @rentalinvoicetype;
 	
 
+	-- Clean up temporary tables
+	IF OBJECT_ID('tempdb..#CurrentUserOrdersWithParticipantInfo') IS NOT NULL DROP TABLE #CurrentUserOrdersWithParticipantInfo;
+	IF OBJECT_ID('tempdb..#CurrentUserOrdersWithResponsibleInfo') IS NOT NULL DROP TABLE #CurrentUserOrdersWithResponsibleInfo;
+	IF OBJECT_ID('tempdb..#ShowInPWAMyOrderStatusIds') IS NOT NULL DROP TABLE #ShowInPWAMyOrderStatusIds;
 	EXEC sp_recompile P_PaginateOrders
 
 END;

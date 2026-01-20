@@ -1,4 +1,5 @@
 ﻿using Avalia.Urdal.API.Helpers;
+using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.AdminModels;
@@ -9,11 +10,16 @@ using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
 using Dapper;
 using Microsoft.Extensions.Configuration;
+using Microsoft.IdentityModel.Tokens;
+using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Data.SqlClient;
+using System.IdentityModel.Tokens.Jwt;
 using System.Linq;
+using System.Security.Claims;
+using System.Text;
 using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Services
@@ -21,37 +27,40 @@ namespace Avalia.Urdal.API.Services
     public class UserAccessService : IUserAccessService
     {
         private readonly IConfiguration _configuration;
-        private IDbConnection _con;
         private readonly ITenantProvider _tenantProvider;
         private readonly IDBBackgroundActionsManager _backgroundActionsManager;
         private readonly IConnectionStringProvider _connectionStringProvider;
+        private readonly IDBProcedureRepository _dBProcedureRepository;
+
+        private readonly IDBRepository<User> _userRepo;
         private readonly IDBRepository<Module> _customTilesRepo;
         private readonly IDBRepository<ExpertiseType> _expertiseTypeRepository;
         private readonly IDBRepository<Expertise> _expertiseRepository;
         private readonly IDBRepository<Wiki> _wikiRepo;
+        private readonly IAdminDBRepository<Tenant> _tenantRepo;
 
         public UserAccessService(IConfiguration configuration,
             ITenantProvider tenantProvider,
             IConnectionStringProvider connectionStringProvider,
             IDBBackgroundActionsManager backgroundActionsManager,
             IDBRepository<Module> customTilesRepo,
+            IDBRepository<User> userRepo,
             IDBRepository<ExpertiseType> expertiseTypeRepository,
             IDBRepository<Expertise> expertiseRepository,
-            IDBRepository<Wiki> wikiRepo)
+            IDBRepository<Wiki> wikiRepo,
+            IAdminDBRepository<Tenant> tenantRepo,
+            IDBProcedureRepository dBProcedureRepository)
         {
             _configuration = configuration;
             _tenantProvider = tenantProvider;
             _connectionStringProvider = connectionStringProvider;
             _customTilesRepo = customTilesRepo;
+            _userRepo = userRepo;
             _expertiseRepository = expertiseRepository;
             _expertiseTypeRepository = expertiseTypeRepository;
+            _dBProcedureRepository = dBProcedureRepository;
+            _tenantRepo = tenantRepo;
             _wikiRepo = wikiRepo;
-
-            var connectionStringId = _tenantProvider.GetConnectionStringId();
-            string connString = _connectionStringProvider.GetConnectionString(connectionStringId);
-            string dbName = _tenantProvider.GetDBName();
-            connString = string.Format(connString, dbName);
-            _con = new SqlConnection(connString);
         }
 
         public UserAccessService(IConfiguration configuration,
@@ -62,22 +71,55 @@ namespace Avalia.Urdal.API.Services
             _configuration = configuration;
             _backgroundActionsManager = backgroundActionsManager;
             _connectionStringProvider = connectionStringProvider;
-            _customTilesRepo = new DBRepository<Module>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant); ;
-            _expertiseRepository = new DBRepository<Expertise>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant); ;
-            _expertiseTypeRepository = new DBRepository<ExpertiseType>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant); ;
-            _wikiRepo = new DBRepository<Wiki>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _customTilesRepo = new DBRepository<Module>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _userRepo = new DBRepository<User>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _expertiseRepository = new DBRepository<Expertise>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _expertiseTypeRepository = new DBRepository<ExpertiseType>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _wikiRepo = new DBRepository<Wiki>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _tenantRepo = new AdminDBRepository<Tenant>(_configuration);
+        }
 
-            //
-            string dbName = tenant.DBName;
-            string connectionStringId = tenant.ConnectionString;
-            string connString = _connectionStringProvider.GetConnectionString(connectionStringId);
-
-            if (string.IsNullOrEmpty(connString))
+        public async Task<string> GenerateIFrameSsoTokenForUserAsync(int userId, string domain, string purpose = "sso_iframe")
+        {
+            var tenant = await _tenantRepo.GetSingle(x => x.Domain.ToLower() == domain.ToLower());
+            var userObj = await _userRepo.GetById(userId);
+            if (tenant != null)
             {
-                throw new Exception("No connection string found!");
+                var claims = new[]
+                {
+                    // User identity
+                    new Claim(JwtRegisteredClaimNames.Sub, userId.ToString()),
+                    new Claim(Constants.ID, userId.ToString()),
+
+                    // Tenant context (single canonical claim)
+                    new Claim(Constants.TENANT_ID, tenant.Id.ToString()),
+
+                    //Email
+                    new Claim("email", userObj.UserName),
+
+                    // Token intent / scope
+                    new Claim("purpose", purpose),
+
+                    // Replay protection
+                    new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
+                };
+
+                var issuer = _configuration["SsoJwt:Issuer"];
+                var audience = _configuration["SsoJwt:Audience"];
+                var signingKey = _configuration["SsoJwt:SigningKey"];
+
+                var token = new JwtSecurityToken(
+                    issuer: issuer,
+                    audience: audience,
+                    claims: claims,
+                    notBefore: DateTime.UtcNow,
+                    expires: DateTime.UtcNow.AddMinutes(2), // ⏱️ short-lived
+                    signingCredentials: new SigningCredentials(new SymmetricSecurityKey(Encoding.UTF8.GetBytes(signingKey)), SecurityAlgorithms.HmacSha256));
+
+                return new JwtSecurityTokenHandler().WriteToken(token);
             }
-            connString = string.Format(connString, dbName);
-            _con = new SqlConnection(connString);
+
+            return null;
         }
 
         public async Task<string> GetUserCertificateNumber(int userId)
@@ -98,14 +140,66 @@ namespace Avalia.Urdal.API.Services
             return string.Empty;
         }
 
-        public async Task<UserMenusResponse> GetUserMenusForWeb()
+        private async Task<IEnumerable<Module>> getAccessibleUserMenus(IEnumerable<Module> customTiles, int userId)
+        {
+            var userObj = await _userRepo.GetById(userId);
+            var roleId = userObj?.Role_Id ?? 0;
+            
+            List<Module> accessibleCustomTiles = new List<Module>();
+            if (roleId > 0)
+            {
+                if (customTiles != null && customTiles.Any())
+                {
+                    foreach (var customTile in customTiles)
+                    {
+                        var accessibleRoles = new List<int>();
+                        if (!string.IsNullOrEmpty(customTile.UserRolesAccess))
+                        {
+                            try
+                            {
+                                accessibleRoles = JsonConvert.DeserializeObject<List<int>>(customTile.UserRolesAccess);
+                            } 
+                            catch
+                            {
+                                accessibleRoles = new List<int>();
+                            }
+                        }
+
+                        if (accessibleRoles != null && accessibleRoles.Any())
+                        {
+                            if (accessibleRoles.Contains(roleId))
+                            {
+                                accessibleCustomTiles.Add(customTile);
+                            }
+                        }
+                        else
+                        {
+                            accessibleCustomTiles.Add(customTile);
+                        }
+                    }
+                }
+
+            } else
+            {
+                accessibleCustomTiles = customTiles.ToList();
+            }
+            
+
+            return accessibleCustomTiles;
+        }
+
+        public async Task<UserMenusResponse> GetUserMenusForWeb(int userId)
         {
             UserMenusResponse userMenusResponse = new UserMenusResponse();
             List<UserMenus> mainMenus = new List<UserMenus>();
             List<UserMenus> settingsMenus = new List<UserMenus>();
 
             // construct custom tiles menus
-            userMenusResponse.custom_tiles = await _customTilesRepo.GetMultiple(x => x.IsEnabled && x.Type == 2);
+            var customTiles = await _customTilesRepo.GetMultiple(x => x.IsEnabled && x.Type == 2);
+
+            customTiles = await getAccessibleUserMenus(customTiles, userId);
+
+            userMenusResponse.custom_tiles = customTiles;
             userMenusResponse.Wikis = await _wikiRepo.GetMultiple(x => x.Status == "published" && x.OrderId == 0);
 
             foreach(var wiki in userMenusResponse.Wikis)
@@ -134,7 +228,7 @@ namespace Avalia.Urdal.API.Services
                                 wp.TranslationKey as translationkey 
                                 from WebPage as wp where (Is_Mobile_Page is null OR Is_Mobile_Page = 0) and wp.IsEnabled = 1";
 
-                var _data = _con.Query<UserMenus>(query, parameters, commandType: CommandType.Text).ToList();
+                var _data = await _dBProcedureRepository.ExecuteCustomScript<UserMenus>(query, parameters);
                 var nonSettingChildMenus = _data.Where(x => x.Parent_Id == 0 && x.isSettings == false).OrderBy(x => x.Order_No);
                 var fieldOfExpertiseSertting = _data.FirstOrDefault(x => x.to == "/field_of_expertises");
                 foreach (var item in nonSettingChildMenus)
@@ -187,7 +281,8 @@ namespace Avalia.Urdal.API.Services
             }
             return userMenusResponse;
         }
-        public UserMobileAppMenusResponse GetUserMenusFor_MobileWeb(string language)
+
+        public async Task<UserMobileAppMenusResponse> GetUserMenusFor_MobileWeb(string language)
         {
             UserMobileAppMenusResponse userMenusResponse = new UserMobileAppMenusResponse();
             List<UserMenus> mainMenus = new List<UserMenus>();
@@ -219,7 +314,8 @@ namespace Avalia.Urdal.API.Services
 
                 webParameters.Add("@language", language);
 
-                var _webData = _con.Query<UserMenus>(webQuery, webParameters, commandType: CommandType.Text).ToList();
+
+                var _webData = await _dBProcedureRepository.ExecuteCustomScript<UserMenus>(webQuery, webParameters);
                 foreach (var item in _webData.Where(x => x.Parent_Id == 0).OrderBy(x => x.Order_No))
                 {
                     bool _hasChildPage = false;
@@ -282,7 +378,7 @@ namespace Avalia.Urdal.API.Services
                                         from Modules where [Type] = 2 and IsEnabled = 1 and ShowInPWA = 1";
 
 
-                var _data = _con.Query<UserMenus>(query, parameters, commandType: CommandType.Text).ToList();
+                var _data = await _dBProcedureRepository.ExecuteCustomScript<UserMenus>(query, parameters);
                 foreach (var item in _data.Where(x => x.Parent_Id == 0).OrderBy(x => x.Order_No))
                 {
                     bool _hasChildPage = false;

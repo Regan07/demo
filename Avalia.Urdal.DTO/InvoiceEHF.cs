@@ -93,6 +93,7 @@ namespace Avalia.Urdal.DTO
         public string Locale { get; set; }
         public bool IsEinvoice { get; set; }
         public bool Print { get; set; }
+        public bool Email { get; set; }
         public bool UseStralforsApi { get; set; }
     }
     public class InvoiceAttachmentsRequest

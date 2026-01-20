@@ -810,6 +810,8 @@ namespace Avalia.Urdal.DAL.Models
         public bool? IsBlacklisted { get; set; }
         public virtual DateTime? LastServiceDate { get; set; }
         public virtual DateTime? NextServiceDate { get; set; }
+        public virtual string AdditionalComments1 { get; set; }
+        public virtual string AdditionalComments2 { get; set; }
 
     }
 
@@ -1943,6 +1945,9 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? ExpiresIn { get; set; }
         public virtual string LoggedUserName { get; set; }
         public virtual bool? IsDnB { get; set; }
+        public virtual bool? SyncOrderToUni { get; set; }
+        public virtual bool? SyncHoursToUni { get; set; }
+        public virtual DateTime? SupplierInvoicesSyncedAt { get; set; }
     }
 
     /// <summary>
@@ -2871,6 +2876,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsPdfLandscape { get; set; }
         public virtual string PdfPageSize { get; set; }
 
+        public virtual bool? ShowCompleteAndCloseBtn { get; set; }
+
     }
 
     /// <summary>
@@ -3161,6 +3168,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string CustomerEmail { get; set; }
         public virtual string CustomerPhone { get; set; }
         public virtual string CustomerPhone_Dialcode { get; set; }
+        public virtual string VatChoice { get; set; }
     }
 
     /// <summary>
@@ -3229,6 +3237,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Building_Ids { get; set; }
         public virtual long? ShopifyCompanyContactId { get; set; }
         public virtual string ShopifyCompanyContactErrorMessage { get; set; }
+        public virtual bool? ReceiveAutomaticNotificationScheduledForEquipment { get; set; }
 
     }
 
@@ -5276,6 +5285,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? DeliveryTerms_Id { get; set; }
         public virtual string DeliveryTermName { get; set; }
         public virtual string PaymentMethodBankDetailData { get; set; }
+        public virtual bool? DoReverseStock {get;set;}
     }
 
     /// <summary>
@@ -5545,6 +5555,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? ShowInsideHseSubMenu { get; set; }
         public virtual int? WebMenu_Order_No { get; set; }
         public virtual bool? ShowAsIframe { get; set; }
+        public virtual string UserRolesAccess { get; set; }
+        public virtual string Module_Ids { get; set; }
     }
 
     /// <summary>
@@ -6127,6 +6139,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string PowerOfficeId { get; set; }
         public virtual DateTime? CreatedOn { get; set; }
         public virtual DateTime? UpdatedOn { get; set; }
+        public virtual string UniMicroId { get; set; }
     }
 
     /// <summary>
@@ -6236,6 +6249,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? CostAccountId { get; set; }
         public virtual bool? IsCredited { get; set; }
         public virtual bool? IsInformation { get; set; }
+        public virtual int? ParentInvoiceItemId {get;set;}
     }
 
     /// <summary>
@@ -6666,6 +6680,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? PriceFromByCustomerId { get; set; }
         public virtual string CustomComment { get; set; }
         public virtual string RentalInvoiceType { get; set; }
+        public virtual string VatChoice { get; set; }
         public virtual bool? IsGroupHours { get; set; }
     }
 
@@ -7005,6 +7020,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsLocked { get; set; }
         public virtual bool? IsCancelled { get; set; }
         public virtual bool? IsRemovedFromOrderList { get; set; }
+        public virtual bool? ShowInPWAMyOrderPage { get; set; }
         public virtual bool Release_Reserved_Stock { get; set; }
         public virtual bool? SetStatusOnAccept { get; set; }
         public virtual bool? SetStatusOnDecline { get; set; }
@@ -7430,6 +7446,7 @@ namespace Avalia.Urdal.DAL.Models
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? SurchargeLimit { get; set; }
+        public virtual bool? CalculateBothWays { get; set; }
     }
 
     /// <summary>
@@ -9012,6 +9029,7 @@ namespace Avalia.Urdal.DAL.Models
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? EstimatedHours { get; set; }
         public virtual long? Duett_Id { get; set; }
+        public virtual int? UniMicroId { get; set; }
     }
 
     /// <summary>
@@ -9564,6 +9582,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string CustomFieldsData { get; set; }
         public virtual string LastReceviedMailId { get; set; }
         public virtual string ModuleRelations { get; set; }
+        public virtual string OpenProject_Link { get; set; }
         public virtual DateTime? Created_At { get; set; }
         public virtual DateTime? Modified_At { get; set; }
     }
@@ -10340,6 +10359,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Id { get; set; }
         public virtual string MainWorkHourStart { get; set; }
         public virtual string MainWorkHourEnd { get; set; }
+        public virtual bool? ShowAbsenceType { get; set; }
     }
 
     /// <summary>

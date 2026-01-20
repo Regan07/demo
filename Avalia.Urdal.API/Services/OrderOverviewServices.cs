@@ -45,6 +45,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBBackgroundActionsManager _backgroundActionsManager;
 
         private readonly IDBRepository<Order> _ordersRepository;
+        private readonly IDBRepository<OrderStatusList> _orderStatusRepo;
         private readonly IDBRepository<ChangeLog> _changeLogRepository;
         private readonly IDBRepository<Customer> _customersRepository;
         private readonly IDBRepository<CustomerAddress> _customersAddressRepository;
@@ -124,6 +125,7 @@ namespace Avalia.Urdal.API.Services
             IDBBackgroundActionsManager backgroundActionsManager,
             IConnectionStringProvider connectionStringProvider,
             IDBRepository<Order> ordersRepository,
+            IDBRepository<OrderStatusList> orderStatusRepo,
             IDBRepository<ChangeLog> changeLogRepository,
             IDBRepository<Customer> customersRepository,
             IDBRepository<CustomerAddress> customersAddressRepository,
@@ -200,6 +202,7 @@ namespace Avalia.Urdal.API.Services
             _mapper = mapper;
 
             _ordersRepository = ordersRepository;
+            _orderStatusRepo = orderStatusRepo;
             _changeLogRepository = changeLogRepository;
             _customersRepository = customersRepository;
             _customersAddressRepository = customersAddressRepository;
@@ -455,19 +458,29 @@ namespace Avalia.Urdal.API.Services
                                 }
                                 OrderIndexReference orderIndexObj = new OrderIndexReference();
 
-                                var indexData = 0;
-                                if (currentPackageChildren.Any())
+                                // Only auto-calculate OrderIndex if not provided from frontend
+                                if (orderProduct.OrderIndex == null || orderProduct.OrderIndex == 0)
                                 {
-                                    indexData = currentPackageChildren.Max(x => (x.Order_Index ?? 0));
+                                    var indexData = 0;
+                                    if (currentPackageChildren.Any())
+                                    {
+                                        indexData = currentPackageChildren.Max(x => (x.Order_Index ?? 0));
+                                    }
+                                    else
+                                    {
+                                        indexData = getLastOrderIndexOnThisPackage(orderObj.Id, orderOverviews);
+                                    }
+
+                                    int orderIndex = indexData;
+                                    orderIndex = orderIndex + 1;
+                                    orderIndexObj.order_index = orderIndex;
                                 }
                                 else
                                 {
-                                    indexData = getLastOrderIndexOnThisPackage(orderObj.Id, orderOverviews);
+                                    // Use OrderIndex from frontend
+                                    orderIndexObj.order_index = orderProduct.OrderIndex.Value;
                                 }
-
-                                int orderIndex = indexData;
-                                orderIndex = orderIndex + 1;
-                                orderIndexObj.order_index = orderIndex;
+                                
                                 await insertAllPackageContentIntoOrderOverview(orderProduct, parentRow, orderOverviews, orderObj, defaultUnit, defaultVat, defaultSaleAccount, defaultCostAccount, customerSaleTypeObj, fixedSalePriceItems,
                                      allProductWarehouseLocations, allWarehouses, allWarehouseLocations, exchangeRate, fromVismaLakksSync, results, paddingIndex, orderIndexObj, userFieldOfExpertiseId, hoseModel);
 
@@ -526,19 +539,24 @@ namespace Avalia.Urdal.API.Services
                             var parentRow = await _orderOverviewRepository.GetById((int)orderProduct.PackageId);
                             var currentPackageChildren = orderOverviews.Where(x => x.IsFixedPriceRow != true && (x.PackageId != null && x.PackageId == parentRow.Id) || (x.MainPackageId != null && x.MainPackageId == parentRow.Id)).ToList();
 
-                            var indexData = 0;
-                            if (currentPackageChildren.Any())
+                            // Only auto-calculate OrderIndex if not provided from frontend
+                            if (orderProduct.OrderIndex == null || orderProduct.OrderIndex == 0)
                             {
-                                indexData = currentPackageChildren.Max(x => (x.Order_Index ?? 0));
-                            }
-                            else
-                            {
-                                indexData = getLastOrderIndexOnThisPackage(orderObj.Id, orderOverviews);
-                            }
+                                var indexData = 0;
+                                if (currentPackageChildren.Any())
+                                {
+                                    indexData = currentPackageChildren.Max(x => (x.Order_Index ?? 0));
+                                }
+                                else
+                                {
+                                    indexData = getLastOrderIndexOnThisPackage(orderObj.Id, orderOverviews);
+                                }
 
-                            int orderIndex = indexData;
-                            orderIndex = orderIndex + 1;
-                            orderProduct.OrderIndex = orderIndex;
+                                int orderIndex = indexData;
+                                orderIndex = orderIndex + 1;
+                                orderProduct.OrderIndex = orderIndex;
+                            }
+                            
                             var newProduct = await constructProductFromOrderOverview(orderOverviews, orderProduct, orderObj, defaultUnit, defaultVat, defaultSaleAccount, defaultCostAccount, customerSaleTypeObj, fixedSalePriceItems,
                                                                     allProductWarehouseLocations, allWarehouses, allWarehouseLocations, exchangeRate, fromVismaLakksSync, results, false, userFieldOfExpertiseId);
                             if (newProduct != null)
@@ -960,6 +978,13 @@ namespace Avalia.Urdal.API.Services
                                 if (product != null && product.CalculateDistanceOnOrder == true && !(bool)product.StockItem && !string.IsNullOrEmpty(product.UseAddress) && orderOverview.CalculatedDistance == null)
                                 {
                                     var calculatedDistance = await _googleServices.GetDistanceInKilometers(tenantAddress, product.UseAddress == "customer" ? customerAddress : projectAddress);
+                                    calculatedDistance = Math.Round(calculatedDistance, 2, MidpointRounding.AwayFromZero);
+
+                                    if (product.CalculateBothWays == true)
+                                    {
+                                        calculatedDistance = calculatedDistance * 2;
+                                    }
+
                                     orderOverview.CalculatedDistance = Math.Round(calculatedDistance, 2, MidpointRounding.AwayFromZero);
 
                                     orderOverview.Qty = orderOverview.CalculatedDistance;
@@ -1034,6 +1059,46 @@ namespace Avalia.Urdal.API.Services
                                 FROM OrderOverview o
                                 JOIN RowsToUpdate r ON o.Id = r.Id;";
             return queryToGetResults;
+        }
+
+        /// <summary>
+        /// Shifts Order_Index values of existing rows to make room for a new product being inserted at a specific position.
+        /// All rows with Order_Index >= insertPosition will be incremented by 1.
+        /// Uses bulk SQL update for performance.
+        /// IMPORTANT: This should only be called for NEW products (Id == 0) with explicit OrderIndex from frontend.
+        /// </summary>
+        /// <param name="orderId">The order ID</param>
+        /// <param name="insertPosition">The position where the new product will be inserted</param>
+        private async Task ShiftOrderIndicesForInsertion(int orderId, int insertPosition)
+        {
+            if (_dBProcedureRepository != null)
+            {
+                // Use bulk SQL update for better performance
+                // This shifts ALL existing rows with Order_Index >= insertPosition by +1
+                var parameters = new DynamicParameters();
+                parameters.Add("@OrderId", orderId);
+                parameters.Add("@InsertPosition", insertPosition);
+
+                string query = @"UPDATE OrderOverview 
+                                SET Order_Index = Order_Index + 1  
+                                WHERE Order_Id = @OrderId 
+                                AND Order_Index >= @InsertPosition";
+                
+                await _dBProcedureRepository.ExecuteCustomScript<bool>(query, parameters);
+            }
+            else
+            {
+                // Fallback to individual updates if procedure repository not available
+                var rowsToShift = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderId && x.Order_Index >= insertPosition);
+                if (rowsToShift != null && rowsToShift.Any())
+                {
+                    foreach (var row in rowsToShift)
+                    {
+                        row.Order_Index = (row.Order_Index ?? 0) + 1;
+                        await _orderOverviewRepository.Update(row);
+                    }
+                }
+            }
         }
 
         private async Task<bool> insertAllPackageContentIntoOrderOverview(OrderProduct orderProduct,
@@ -1116,7 +1181,11 @@ namespace Avalia.Urdal.API.Services
                     // Insert all the contents along with package!
                     if (parentRow == null)
                     {
-                        orderProduct.OrderIndex = getLastOrderIndexOnThisPackage(orderObj.Id, orderOverviews) + 1;
+                        // Only auto-calculate OrderIndex if not provided from frontend
+                        if (orderProduct.OrderIndex == null || orderProduct.OrderIndex == 0)
+                        {
+                            orderProduct.OrderIndex = getLastOrderIndexOnThisPackage(orderObj.Id, orderOverviews) + 1;
+                        }
                         orderIndexObj.order_index = (orderProduct.OrderIndex ?? 0);
                     }
                     var addedContent = await constructProductFromOrderOverview(orderOverviews, orderProduct, orderObj, defaultUnit, defaultVat, defaultSaleAccount, defaultCostAccount, customerSaleType, fixesSalePriceItems,
@@ -1764,6 +1833,9 @@ namespace Avalia.Urdal.API.Services
                 if (orderProduct.OrderIndex != null && orderProduct.OrderIndex != 0)
                 {
                     orderOverview.Order_Index = orderProduct.OrderIndex;
+                    
+                    // Shift existing rows to make room for the new product at the specified position
+                    await ShiftOrderIndicesForInsertion(orderObj.Id, orderProduct.OrderIndex.Value);
                 }
 
                 if (orderHasFixedPriceRowsEnabled(orderObj))
@@ -3605,10 +3677,7 @@ namespace Avalia.Urdal.API.Services
         }
 
 
-        public async Task ModifyOrderOverviewRowsFromChecklist(
-           int orderId,
-           int orderchecklist_id,
-           List<ChecklistOrderOverviewModel> checklistOrderOverviews)
+        public async Task ModifyOrderOverviewRowsFromChecklist(int orderId, int orderchecklist_id, List<ChecklistOrderOverviewModel> checklistOrderOverviews)
         {
             if (checklistOrderOverviews != null)
             {
@@ -7437,7 +7506,7 @@ namespace Avalia.Urdal.API.Services
         public async Task<string> ProvisionExportAsXlsx(OrderOverviewProvisionRequestModel request, IEnumerable<OrderOverviewProvisionReportResult> records, string reportLogoUrl, IEnumerable<DAL.Models.Translation> translations, string lang)
         {
             List<string> _excelColumns = new List<string>() { "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z" };
-            List<string> columns = new List<string>() { "ordernumber", "orderdepartment", "created_on", "week", "employeename", "employeedepartment", "productname", "qty", "net_price", "employeekickback" };
+            List<string> columns = new List<string>() { "ordernumber", "orderstatus", "orderdepartment", "created_on", "week", "employeename", "employeedepartment", "productname", "qty", "sum_ex_vat", "employeekickback" };
 
             string fileName = "Provision_Rapport_";
             fileName += DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss");
@@ -7477,6 +7546,7 @@ namespace Avalia.Urdal.API.Services
 
                 var employeeText = TranslationHelper.GetTextByTranslationKey("message.timer.employee", lang, translations);
                 var orderNumberText = TranslationHelper.GetTextByTranslationKey("message.order.number", lang, translations);
+                var orderStatusText = TranslationHelper.GetTextByTranslationKey("message.common.status", lang, translations);
                 var orderDeptText = TranslationHelper.GetTextByTranslationKey("message.invoice.orderDepartment", lang, translations);
                 var createdOnText = TranslationHelper.GetTextByTranslationKey("message.document.datecreated", lang, translations);
                 var weekText = TranslationHelper.GetTextByTranslationKey("message.calendar.week", lang, translations);
@@ -7527,6 +7597,9 @@ namespace Avalia.Urdal.API.Services
                                 case "ordernumber":
                                     title = orderNumberText;
                                     break;
+                                case "orderstatus":
+                                    title = orderStatusText;
+                                    break;
                                 case "orderdepartment":
                                     title = orderDeptText;
                                     break;
@@ -7548,7 +7621,7 @@ namespace Avalia.Urdal.API.Services
                                 case "qty":
                                     title = quantityText;
                                     break;
-                                case "net_price":
+                                case "sum_ex_vat":
                                     title = priceExVatText;
                                     break;
                                 case "employeekickback":
@@ -7580,6 +7653,9 @@ namespace Avalia.Urdal.API.Services
                                     case "ordernumber":
                                         value = string.IsNullOrEmpty(item.OrderNumber) ? string.Empty : item.OrderNumber;
                                         break;
+                                    case "orderstatus":
+                                        value = item.OrderStatus > 0 ? await getOrderStatusTextById(item.OrderStatus, lang) : string.Empty;
+                                        break;
                                     case "orderdepartment":
                                         value = string.IsNullOrEmpty(item.OrderDepartment) ? string.Empty : item.OrderDepartment;
                                         break;
@@ -7601,13 +7677,13 @@ namespace Avalia.Urdal.API.Services
                                     case "qty":
                                         value = item.Qty;
                                         break;
-                                    case "net_price":
+                                    case "sum_ex_vat":
                                         {
-                                            var net_amount = Math.Round(item.Net_Price ?? 0, 2, MidpointRounding.AwayFromZero);
+                                            var sum_ex_vat = Math.Round(item.Sum_Ex_Vat ?? 0, 2, MidpointRounding.AwayFromZero);
                                             value = 0;
-                                            if (net_amount != 0)
+                                            if (sum_ex_vat != 0)
                                             {
-                                                value = net_amount;
+                                                value = sum_ex_vat;
                                             }
                                             worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ##0.00";
                                         }
@@ -7780,6 +7856,21 @@ namespace Avalia.Urdal.API.Services
                             if (locationObj.WarehouseId != item.WarehouseId)
                             {
                                 item.LocationId = 0;
+                            }
+                        }
+                    }
+
+                    // #27699 employeekickback computation
+                    if (item.Product_Id != null && item.Product_Id > 0)
+                    {
+                        var productObj = await _productsRepository.GetById((int)item.Product_Id);
+                        if (productObj != null && productObj.ProvisionRateBy == "percentage")
+                        {
+                            var percentage = productObj.ProvisionValue;
+                            if (percentage > 0)
+                            {
+                                var employeeKickback = item.Cost * (percentage / 100);
+                                item.EmployeeKickback = employeeKickback;
                             }
                         }
                     }
@@ -8195,6 +8286,27 @@ namespace Avalia.Urdal.API.Services
                     }
                 }
             }
+        }
+        private async Task<string> getOrderStatusTextById(int status, string lang)
+        {
+            var statusText = "";
+            if (status > 0)
+            {
+                var statusObj = await _orderStatusRepo.GetSingle(x => x.Status == status);
+                if (statusObj != null)
+                {
+                    statusText = statusObj.Name;
+                    if (statusObj.Status < 8)
+                    {
+                        var translationObj = await _translationRepository.GetSingle(x => x.SectionKey == "orderStatus" && x.Key == statusObj.Name);
+                        if (translationObj != null)
+                        {
+                            statusText = lang == "en" ? translationObj.En_Value : translationObj.No_Value;
+                        }
+                    }
+                }
+            }
+            return statusText;
         }
     }
 }

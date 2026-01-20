@@ -233,11 +233,12 @@ namespace Avalia.Urdal.API.Services
                 {
                     try
                     {
-                        var newContactObj = await _tripletexServices.SyncCustomer(customer);
+                        var newContactObj = await _tripletexServices.SyncCustomerOrSupplier(customer);
                         if (newContactObj != null)
                         {
                             customer.Tripletex_Id = newContactObj.id.ToString();
                             customer.Tripletex_Url = newContactObj.url;
+                            customer.Custom_Number = newContactObj.customerNumber;
                         }
                     }
                     catch (Exception ex)
@@ -271,7 +272,7 @@ namespace Avalia.Urdal.API.Services
                 {
                     try
                     {
-                        var newContactObj = await _uniMicroServices.SyncCustomer(customer);
+                        var newContactObj = await _uniMicroServices.SyncCustomerOrSupplier(customer);
                         if (newContactObj != null && newContactObj.ID > 0)
                         {
                             customer.UniMicro_Id = newContactObj.ID;
@@ -491,11 +492,12 @@ namespace Avalia.Urdal.API.Services
                 {
                     try
                     {
-                        var customerObj = await _tripletexServices.SyncCustomer(customer);
+                        var customerObj = await _tripletexServices.SyncCustomerOrSupplier(customer);
                         if (customerObj != null && string.IsNullOrEmpty(customer.Tripletex_Id))
                         {
                             customer.Tripletex_Id = customerObj.id.ToString();
                             customer.Tripletex_Url = customerObj.url;
+                            customer.Custom_Number = customerObj.customerNumber;
                             updateNeeded = true;
                         }
                         if (!string.IsNullOrEmpty(customer.Tripletex_Id))
@@ -564,10 +566,11 @@ namespace Avalia.Urdal.API.Services
                 {
                     try
                     {
-                        var newContactObj = await _uniMicroServices.SyncCustomer(customer);
+                        var newContactObj = await _uniMicroServices.SyncCustomerOrSupplier(customer);
                         if (newContactObj != null && newContactObj.ID > 0)
                         {
                             customer.UniMicro_Id = newContactObj.ID;
+                            customer.Custom_Number = newContactObj.CustomerNumber;
                             updateNeeded = true;
                         }
                         if (customer.UniMicro_Id > 0)
@@ -952,13 +955,14 @@ namespace Avalia.Urdal.API.Services
                     {
                         //sync to tripletex
                         updateNeeded = true;
-                        var customerObj = await _tripletexServices.SyncCustomer(customer);
+                        var customerObj = await _tripletexServices.SyncCustomerOrSupplier(customer);
                         if (customerObj != null)
                         {
                             if (string.IsNullOrEmpty(customer.Tripletex_Id))
                             {
                                 customer.Tripletex_Id = customerObj.id.ToString();
                                 customer.Tripletex_Url = customerObj.url;
+                                customer.Custom_Number = customerObj.customerNumber;
                                 customer = await _customersRepository.Update(customer, dontTriggerBackgroundActions);
                             }
 
@@ -1033,7 +1037,7 @@ namespace Avalia.Urdal.API.Services
                 {
                     try
                     {
-                        var newCustomerObj = await _uniMicroServices.SyncCustomer(customer);
+                        var newCustomerObj = await _uniMicroServices.SyncCustomerOrSupplier(customer);
                         if (newCustomerObj.ID > 0)
                         {
                             updateNeeded = true;
@@ -1143,7 +1147,7 @@ namespace Avalia.Urdal.API.Services
             {
                 if (customerObj != null)
                 {
-                    await _uniMicroServices.SyncCustomer(customerObj);
+                    await _uniMicroServices.SyncCustomerOrSupplier(customerObj);
                 }
             }
 
@@ -1151,7 +1155,7 @@ namespace Avalia.Urdal.API.Services
             {
                 if (customerObj != null)
                 {
-                    await _uniMicroServices.SyncCustomer(customerObj);
+                    await _uniMicroServices.SyncCustomerOrSupplier(customerObj);
                 }
             }
             if (_enabledIntegrations.Contains(Integrations.DUETT))
@@ -1194,7 +1198,7 @@ namespace Avalia.Urdal.API.Services
 
             if (_enabledIntegrations.Contains(Integrations.UNIMICRO))
             {
-                await _uniMicroServices.DeleteCustomer(customer);
+                await _uniMicroServices.DeleteCustomerOrSupplier(customer);
             }
 
             if (_enabledIntegrations.Contains(Integrations.TWENTY_FOUR_SEVEN))
@@ -1284,7 +1288,7 @@ namespace Avalia.Urdal.API.Services
             {
                 foreach (var customer in deletableCustomers)
                 {
-                    await _uniMicroServices.DeleteCustomer(customer);
+                    await _uniMicroServices.DeleteCustomerOrSupplier(customer);
                 }
             }
             if (_enabledIntegrations.Contains(Integrations.DUETT))
@@ -1494,7 +1498,7 @@ namespace Avalia.Urdal.API.Services
                 var customerObj = await _customersRepository.GetSingle(x => x.Id == contact.Customer_Id);
                 if (customerObj != null)
                 {
-                    var newContactObj = await _uniMicroServices.SyncCustomer(customerObj);
+                    var newContactObj = await _uniMicroServices.SyncCustomerOrSupplier(customerObj);
                 }
             }
 
@@ -1568,7 +1572,7 @@ namespace Avalia.Urdal.API.Services
                 var customerObj = await _customersRepository.GetSingle(x => x.Id == contact.Customer_Id);
                 if (customerObj != null)
                 {
-                    var newContactObj = await _uniMicroServices.SyncCustomer(customerObj);
+                    var newContactObj = await _uniMicroServices.SyncCustomerOrSupplier(customerObj);
                 }
             }
             if (_enabledIntegrations.Contains(Integrations.FIKEN))
@@ -1634,7 +1638,7 @@ namespace Avalia.Urdal.API.Services
                 var customerObj = await _customersRepository.GetSingle(x => x.Id == contact.Customer_Id);
                 if (customerObj != null)
                 {
-                    var newContactObj = await _uniMicroServices.SyncCustomer(customerObj);
+                    var newContactObj = await _uniMicroServices.SyncCustomerOrSupplier(customerObj);
                 }
             }
             if (_enabledIntegrations.Contains(Integrations.DUETT))
@@ -2916,6 +2920,11 @@ namespace Avalia.Urdal.API.Services
                 if (await checkPowerofficeSyncEnabled(_enabledIntegrations))
                 {
                     await _powerOfficeServices.SyncHoursToPowerOffice(hours);
+                }
+
+                if(_enabledIntegrations != null && _enabledIntegrations.Contains(Integrations.UNIMICRO))
+                {
+                    await _uniMicroServices.SyncHours(hours);
                 }
             }
         }

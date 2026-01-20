@@ -1497,7 +1497,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IPowerOfficeServices powerOfficeServices,
             [FromServices] IDBRepository<OrderOverviewIntegrationReference> integrationReferenceRepository,
             int orderId,
-            [FromBody] List<int> orderLinesIds)
+            [FromBody] List<int> orderLinesIds, DateTime? journal_date)
         {
             var orderObj = await _ordersRepository.GetById(orderId);
             if (orderObj == null)
@@ -1544,7 +1544,7 @@ namespace Avalia.Urdal.API.Controllers
                 return BadRequest("No order lines selected for journal entry");
             }
 
-            var result = await powerOfficeServices.CreateManualJournalEntry(orderObj, orderLines);
+            var result = await powerOfficeServices.CreateManualJournalEntry(orderObj, orderLines, journal_date);
 
             //do stock reduction as we do during invoicing
             // call reverse packinglist to put back the stock!
@@ -1913,6 +1913,7 @@ namespace Avalia.Urdal.API.Controllers
             DynamicParameters parameters = new DynamicParameters();
             parameters.Add("@dateFrom", request.DateFrom);
             parameters.Add("@dateTill", request.DateTill);
+            parameters.Add("@kickbackOnly", request.KickbackOnly == true ? 1 : 0);
 
             var orderIds = string.Empty;
             if (request.OrderIds != null && request.OrderIds.Any())

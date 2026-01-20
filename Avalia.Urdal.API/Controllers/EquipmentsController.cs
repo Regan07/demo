@@ -2018,6 +2018,77 @@ namespace Avalia.Urdal.API.Controllers
                         {
                             model.IsActive = bulkUpdate.IsActive;
                         }
+                        else // Bulk update of fields
+                        {
+                            if (!string.IsNullOrEmpty(bulkUpdate.EditedProperty) && !string.IsNullOrWhiteSpace(bulkUpdate.EditedProperty))
+                            {
+                                var editedFields = bulkUpdate.EditedProperty.Split(",");
+                                if (editedFields != null && editedFields.Length > 0)
+                                {
+                                    foreach(string fieldName in editedFields)
+                                    {
+                                        switch(fieldName)
+                                        {
+                                            case "customer_id":
+                                                model.Customer_Id = bulkUpdate.Customer_Id;
+                                                break;
+                                            case "building_id":
+                                                model.Building_Id = bulkUpdate.Building_Id;
+                                                break;
+                                            case "number":
+                                                model.Number = bulkUpdate.Number;
+                                                break;
+                                            case "machine":
+                                                model.Machine = bulkUpdate.Machine;
+                                                break;
+                                            case "categoryid":
+                                                model.CategoryId = bulkUpdate.CategoryId;
+                                                break;
+                                            case "type_id":
+                                                model.Type_Id = bulkUpdate.Type_Id;
+                                                break;
+                                            case "fabricate_id":
+                                                model.Fabricate_Id = bulkUpdate.Fabricate_Id;
+                                                break;
+                                            case "model_id":
+                                                model.Model_Id = bulkUpdate.Model_Id;
+                                                break;
+                                            case "year":
+                                                model.Year = bulkUpdate.Year;
+                                                break;
+                                            case "hourmeter":
+                                                model.HourMeter = bulkUpdate.HourMeter;
+                                                break;
+                                            case "location":
+                                                model.Location = bulkUpdate.Location;
+                                                break;
+                                            case "daily_checklist_id":
+                                                model.Daily_Checklist_Id = bulkUpdate.Daily_Checklist_Id;
+                                                break;
+                                            case "swl":
+                                                model.Swl = bulkUpdate.Swl;
+                                                break;
+                                            case "deactivatenotification":
+                                                model.DeactivateNotification = bulkUpdate.DeactivateNotification;
+                                                break;
+                                            case "unit_placement":
+                                                model.Unit_Placement = bulkUpdate.Unit_Placement;
+                                                break;
+                                            case "info":
+                                                model.Info = bulkUpdate.Info;
+                                                break;
+                                            case "comment":
+                                                model.Comment = bulkUpdate.Comment;
+                                                break;
+                                            case "isactive":
+                                                model.IsActive = bulkUpdate.IsActive;
+                                                break;
+                                        }
+                                    }
+                                }
+                            }
+                            
+                        }
 
                         model.UpdatedBy = userId;
                         var newObj = await _dBRepository.Update(model);

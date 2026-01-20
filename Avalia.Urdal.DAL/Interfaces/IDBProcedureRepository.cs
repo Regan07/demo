@@ -98,6 +98,7 @@ namespace Avalia.Urdal.DAL.Interfaces
         Task<IEnumerable<NotificationsQueueEmailModel>> GetNotificationsFromQueue();
         // Task<ToDoResult> GetToDoPaginationList(DynamicParameters parameters);
         Task<IEnumerable<CustomerCallHistoryReportResult>> GetCallHistoryReport(DynamicParameters parameters);
+        Task<int> UpsertSupplierForUniMicro(int uniMicroId);
         Task<IEnumerable<EquipmentKickbackResult>> GetEquipmentKickbackReport(DynamicParameters parameters);
         Task<IEnumerable<ToDoPaginationModel>> PaginateTasks(DynamicParameters parameters);
         Task<IEnumerable<InspectionPaginationModel>> PaginateInspections(DynamicParameters parameters);
@@ -110,6 +111,10 @@ namespace Avalia.Urdal.DAL.Interfaces
         Task<int> UpsertCustomerForTripletex(string tripletexId);
         Task<int> UpsertProductForTripletex(string tripletexId);
         Task<int> UpsertCustomerAddressForTripletex(int customerId, string tripletexId);
+
+        Task<int> UpsertCustomerForUniMicro(int uniMicroId);
+        Task<int> UpsertProductForUniMicro(int uniMicroId);
+        Task<int> UpsertServiceContractForUniMicro(int uniMicroId, string name);
 
         Task<int> UpsertOutlookEventReference(string outlookEventId, string iCalUid, int moduleId, int recordId, string subject, string organizerEmailAddress, DateTime startDate, string startTime, string endTime);
 

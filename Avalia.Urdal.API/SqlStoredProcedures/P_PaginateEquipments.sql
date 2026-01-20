@@ -337,6 +337,10 @@ BEGIN
 		EquipmentPaginationView.Swl,
 		EquipmentPaginationView.Model_Details,
 
+		EquipmentPaginationView.HourMeter,
+		EquipmentPaginationView.Daily_Checklist_Id,
+		EquipmentPaginationView.DeactivateNotification,
+
 		EquipmentPaginationView.IsServiceAgreement,
 		EquipmentPaginationView.AirVolume_Supply,
 		EquipmentPaginationView.AirVolume_Deduction,
@@ -364,7 +368,9 @@ BEGIN
 
 		EquipmentPaginationView.InspectionDate,
 
+        EquipmentPaginationView.Fabricate_Id,
         EquipmentPaginationView.Fabricate_Name,
+		EquipmentPaginationView.Model_Id,
 		EquipmentPaginationView.Model_Name,
 		EquipmentPaginationView.Category_Name,
 		EquipmentPaginationView.Type_Name,
@@ -423,7 +429,10 @@ BEGIN
 		(SELECT STRING_AGG(ServiceContract.Id, '','')
 		FROM ServiceContract
 		LEFT JOIN EquipmentServiceContract ON EquipmentServiceContract.ServiceContractId = ServiceContract.Id
-		WHERE EquipmentServiceContract.EquipmentId = EquipmentPaginationView.EquipmentId) As ServiceContractIds
+		WHERE EquipmentServiceContract.EquipmentId = EquipmentPaginationView.EquipmentId) As ServiceContractIds,
+		[LatestOpenOrder].Id As LatestOpenOrderId,
+		[LatestOpenOrder].Number as LatestOpenOrderNumber,
+		[LatestOpenOrder].Name as LatestOpenOrderName
 
     FROM EquipmentPaginationView
     LEFT JOIN #SortControlTypeDate ON #SortControlTypeDate.EquipmentId = EquipmentPaginationView.EquipmentId
@@ -450,6 +459,16 @@ BEGIN
 	LEFT JOIN Customer AS OrderCustomer ON OrderCustomer.Id = [Order].CustomerId
 	--LEFT JOIN (SELECT TOP 1 * FROM EquipmentChecklist WHERE Order_Id = @order_id) EC ON EquipmentPaginationView.EquipmentId = EC.Equipment_Id
 	LEFT JOIN (SELECT Note.EquipmentId, MAX(Note.CreatedOn) AS CreatedOn FROM Note GROUP BY Note.EquipmentId) AS EquipmentLastNote ON EquipmentPaginationView.EquipmentId = EquipmentLastNote.EquipmentId
+	LEFT JOIN [Order] AS LatestOpenOrder ON [LatestOpenOrder].Id = (
+		SELECT TOP(1) [Order].Id
+		FROM [Order]
+		JOIN [OrderEquipment] ON [OrderEquipment].Order_Id = [Order].Id
+		JOIN [OrderStatusList] ON [OrderStatusList].Id = [Order].Status
+		WHERE [OrderEquipment].Equipment_Id = EquipmentPaginationView.EquipmentId
+			AND ([OrderStatusList].IsClosed != 1 OR [OrderStatusList].IsClosed IS NULL)
+			AND ([OrderStatusList].IsCancelled != 1 OR [OrderStatusList].IsCancelled IS NULL)
+		ORDER BY [Order].Created_On DESC
+	)
     WHERE 
 		(@orderEquipmentStatusId = 0 OR @orderEquipmentStatusId = EquipmentStatusList.Id)
 		AND (@customer_id = 0 OR @customer_id = EquipmentPaginationView.Customer_Id) -- customer filter
@@ -501,12 +520,15 @@ BEGIN
         EquipmentStatusId,
         EquipmentStatus,
         Hours_Per_Visit,
+		CategoryId,
         Category_Name,
         Building_Name,
         Building_Zip,
         Building_Id,
         Building_City,
+		Fabricate_Id,
         Fabricate_Name,
+		Model_Id,
         Model_Name,
         SharePoint_Id,
         Checklist_Id,
@@ -530,6 +552,9 @@ BEGIN
         IsServiceAgreement,
 		Swl,
 		Model_Details,
+		HourMeter,
+		Daily_Checklist_Id,
+		DeactivateNotification,
         -- IsChecklistCreated,
         AvailableForRental,
         Pnr,
@@ -568,7 +593,10 @@ BEGIN
         BookingId,
         CustomerBookingId,
         LatestBookingStatus,
-		ServiceContractIds
+		ServiceContractIds,
+		LatestOpenOrderId,
+		LatestOpenOrderNumber,
+		LatestOpenOrderName
 
 
         FROM EquipmentRecords
@@ -637,10 +665,13 @@ BEGIN
                 Install_Date,
                 Warrenty_Due,
                 Hours_Per_Visit,
+				Fabricate_Id,
                 Fabricate_Name,
+				Model_Id,
                 Model_Name,
                 SharePoint_Id,
                 Checklist_Id,
+				CategoryId,
                 Category_Name,
                 EquipmentStatusId,
                 EquipmentStatus,
@@ -663,6 +694,9 @@ BEGIN
 				InspectionDate,
 				Swl,
 				Model_Details,
+				HourMeter,
+				Daily_Checklist_Id,
+				DeactivateNotification,
                 IsServiceAgreement,
                 Building_Name,
                 Building_Zip,
@@ -702,7 +736,10 @@ BEGIN
 				controltype_sort_date,
                 CustomerBookingId,
                 LatestBookingStatus,
-				ServiceContractIds
+				ServiceContractIds,
+				LatestOpenOrderId,
+				LatestOpenOrderNumber,
+				LatestOpenOrderName
             FROM Records
             WHERE
             ((@followupFrom = ''1950-01-01 00:00:00'' AND @followupTo = ''9999-01-01 00:00:00'') OR (FollowUp >= CONVERT(DATETIME, @followupFrom, 102) AND FollowUp <= CONVERT(DATETIME, @followupTo, 102)))

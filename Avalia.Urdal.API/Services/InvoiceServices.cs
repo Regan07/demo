@@ -584,7 +584,7 @@ namespace Avalia.Urdal.API.Services
             return invoice;
         }
 
-        public async Task<ActionResult<StralforsValidationErrorList>> ValidateStralfors(int invoice_id)
+        public async Task<ActionResult<StralforsValidationErrorList>> ValidateStralfors(int invoice_id, StralforsValidationRequest request)
         {
             var lang = _authServices.GetSystemLang();
             var translations = await _translationRepository.GetAll();
@@ -592,6 +592,12 @@ namespace Avalia.Urdal.API.Services
             StralforsValidationErrorList result = new StralforsValidationErrorList();
 
             Invoice invoice = await _invoiceRepository.GetById(invoice_id);
+
+            DateTime? dueDate = invoice.Due_Date;
+            if (request.DueDate != null)
+            {
+                dueDate = request.DueDate;
+            }
 
             if (invoice != null)
             {
@@ -612,6 +618,7 @@ namespace Avalia.Urdal.API.Services
                 string t_errValidEmail = TranslationHelper.GetTextByTranslationKey("message.stralfors.errValidEmail", lang, translations);
                 string t_errInvalidEmailFormat = TranslationHelper.GetTextByTranslationKey("message.stralfors.errInvalidEmailFormat", lang, translations);
                 string t_errOrgNotExist = TranslationHelper.GetTextByTranslationKey("message.stralfors.ehfNotAvailable", lang, translations);
+                string t_errInvalidDueDate = TranslationHelper.GetTextByTranslationKey("message.stralfors.errInvalidDueDate", lang, translations);
 
                 bool fieldDisabled = false;
 
@@ -722,6 +729,23 @@ namespace Avalia.Urdal.API.Services
                                 customerDetailfields.Add(formatValidationErrorMessage(t_errInvalidEmailFormat, string.Empty, customerData));
                                 fieldDisabled = true;
                             }
+                        }
+                    }
+
+                    // invoice due date
+                    if ((bool)request.IsEInvoice)
+                    {
+                        if (dueDate.HasValue && dueDate.Value.Date < DateTime.Now.Date)
+                        {
+                            customerDetailfields.Add(formatValidationErrorMessage(t_errInvalidDueDate, string.Empty, customerData));
+                            fieldDisabled = true;
+                        }
+                    } else
+                    {
+                        if (request.Type == Constants.INVOICE_TYPE_INVOICE && dueDate.HasValue && dueDate.Value.Date < DateTime.Now.Date)
+                        {
+                            customerDetailfields.Add(formatValidationErrorMessage(t_errInvalidDueDate, string.Empty, customerData));
+                            fieldDisabled = true;
                         }
                     }
 
@@ -1672,7 +1696,7 @@ namespace Avalia.Urdal.API.Services
                 invoiceActivity.ErrorMessage = ex.Message;
             }
 
-            if (!string.IsNullOrEmpty(status) && (type == Constants.INVOICE_COMPLETION_TYPE_STRALFORS_EFAKTURA || type == Constants.INVOICE_COMPLETION_TYPE_STRALFORS_EHF || type == Constants.INVOICE_COMPLETION_TYPE_STRALFORS_WEMAILNO))
+            if (!string.IsNullOrEmpty(status) && (type == Constants.INVOICE_COMPLETION_TYPE_STRALFORS_EFAKTURA || type == Constants.INVOICE_COMPLETION_TYPE_STRALFORS_EHF || type == Constants.INVOICE_COMPLETION_TYPE_STRALFORS_WEMAILNO || type == Constants.INVOICE_COMPLETION_TYPE_STRALFORS_EMAIL))
             {
                 invoiceActivity.MailStatus = status;
             }
@@ -1758,7 +1782,7 @@ namespace Avalia.Urdal.API.Services
             }
 
             //when invoice is created, if order is in controlled state, then change it to invoiced
-            if ((obj.Type == Constants.INVOICE_TYPE_INVOICE || obj.Type == Constants.INVOICE_TYPE_VIPPS_INVOICE) && obj.Status == Constants.INVOICE_STATUS_COMPLETED)
+            if ((newObj.Type == Constants.INVOICE_TYPE_INVOICE || newObj.Type == Constants.INVOICE_TYPE_VIPPS_INVOICE) && newObj.Status == Constants.INVOICE_STATUS_COMPLETED)
             {
                 if (orderObj != null)
                 {
@@ -2079,7 +2103,7 @@ namespace Avalia.Urdal.API.Services
             return newObj;
         }
 
-        public async Task<InvoiceAndInvoiceItems> BulkSaveForCreditNote(int id, InvoiceItemBulkSave items)
+        public async Task<InvoiceAndInvoiceItems> BulkSaveForCreditNote(int id, InvoiceItemBulkSave items, bool fromBulkSaveMethod = false)
         {
             InvoiceAndInvoiceItems response = new InvoiceAndInvoiceItems();
             List<InvoiceItem> result = new List<InvoiceItem>();
@@ -2089,6 +2113,13 @@ namespace Avalia.Urdal.API.Services
                 if (invoiceObj == null)
                 {
                     throw new Exception("No Invoice found!");
+                }
+
+                if(!fromBulkSaveMethod)
+                {
+                    //save it in db once
+                    invoiceObj.DoReverseStock = items.DoStockReverse;
+                    invoiceObj =  await _invoiceRepository.Update(invoiceObj);
                 }
 
                 if (invoiceObj.Invoice_Ref == null || invoiceObj.Invoice_Ref == 0)
@@ -2114,10 +2145,28 @@ namespace Avalia.Urdal.API.Services
                     var relatedParentRecords = await _orderOverviewRepository.GetMultiple(x => x.Invoice_Item_Id != null && selectAllRelatedParentIds.Contains(x.Invoice_Item_Id ?? 0));
                     foreach (var item in allInvoiceItems)
                     {
+                        InvoiceItem newInvoiceItemObj = null;
                         var parentInvoiceItemObj = parentInvoiceItems.FirstOrDefault(x => x.Id == item.Id);
-                        item.Invoice_Id = id;
-                        item.Id = 0;
-                        var newInvoiceItemObj = await _invoiceItemRepository.Add(item);
+                        if(fromBulkSaveMethod && item.Id != 0 && item.ParentInvoiceItemId != null && item.ParentInvoiceItemId != 0)
+                        {
+                            //so for sure in this scenario the record is already saved in db
+                            newInvoiceItemObj = item;
+                            parentInvoiceItemObj = parentInvoiceItems.FirstOrDefault(x => x.Id == item.ParentInvoiceItemId);
+
+                            //in this scenario set the do stock reverse flag from DB
+                            items.DoStockReverse = invoiceObj.DoReverseStock ?? false;
+                        }
+                        else
+                        {
+                            
+                            item.Invoice_Id = id;
+                            item.Id = 0;
+                            if(parentInvoiceItemObj != null)
+                            {
+                                item.ParentInvoiceItemId = parentInvoiceItemObj.Id;
+                            }
+                            newInvoiceItemObj = await _invoiceItemRepository.Add(item);
+                        }
 
                         //set the matching invoice item to iscredited true
                         var parentOverview = new OrderOverview();
@@ -4767,6 +4816,10 @@ namespace Avalia.Urdal.API.Services
                         worksheet.Cells[$"K{row}"].Style.Font.Bold = true;
                         worksheet.Cells[$"L{row}"].Value = "Status";
                         worksheet.Cells[$"L{row}"].Style.Font.Bold = true;
+                        worksheet.Cells[$"M{row}"].Value = "Deres ref";
+                        worksheet.Cells[$"M{row}"].Style.Font.Bold = true;
+                        worksheet.Cells[$"N{row}"].Value = "Ref";
+                        worksheet.Cells[$"N{row}"].Style.Font.Bold = true;
 
                         foreach (var invoice in invoices)
                         {
@@ -4812,6 +4865,9 @@ namespace Avalia.Urdal.API.Services
                             }
 
                             worksheet.Cells[$"L{row}"].Value = completionType;
+
+                            worksheet.Cells[$"M{row}"].Value = invoice.Your_Contact;
+                            worksheet.Cells[$"N{row}"].Value = invoice.ReferenceComment;
                         }
                         row++;
 
@@ -4824,7 +4880,7 @@ namespace Avalia.Urdal.API.Services
                         worksheet.Cells[$"I{row}"].Value = sumWVat == null ? string.Empty : CommonHelper.FormatNumberToNorwegianFormat((double)sumWVat);
                         worksheet.Cells[$"I{row}"].Style.HorizontalAlignment = ExcelHorizontalAlignment.Right;
 
-                        for (int i = 1; i <= 11; i++)
+                        for (int i = 1; i <= 14; i++)
                         {
                             worksheet.Column(i).Width = 20;
                         }

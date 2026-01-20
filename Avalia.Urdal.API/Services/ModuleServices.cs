@@ -319,12 +319,23 @@ namespace Avalia.Urdal.API.Services
 
                             // customer
                             string customerName = string.Empty;
+                            string customerFirstName = string.Empty;
+                            string customerMiddleName = string.Empty;
+                            string customerLastName = string.Empty;
                             if (obj.CustomerId > 0)
                             {
                                 var customerObj = await _customerRepository.GetById(obj.CustomerId);
                                 if (customerObj != null)
                                 {
                                     customerName = customerObj.Name;
+                                    var nameParts = splitName(customerName);
+                                    if (nameParts != null)
+                                    {
+                                        customerFirstName = nameParts.FirstName ?? string.Empty;
+                                        customerMiddleName = nameParts.MiddleName ?? string.Empty;
+                                        customerLastName = nameParts.LastName ?? string.Empty;
+                                    }
+
                                     var customerAddresses = await _customerAddressRepository.GetMultiple(x => x.Customer_Id == customerObj.Id);
                                     if (customerAddresses != null && customerAddresses.Any())
                                     {
@@ -359,6 +370,9 @@ namespace Avalia.Urdal.API.Services
                             }
                             moduleFieldValues["customer"] = customerName;
                             moduleFieldValues["CustomerName"] = customerName;
+                            moduleFieldValues["CustomerFirstName"] = customerFirstName;
+                            moduleFieldValues["CustomerMiddleName"] = customerMiddleName;
+                            moduleFieldValues["CustomerLastName"] = customerLastName;
 
                             // invoiceto customer
                             string invoiceToCustomerName = string.Empty;
@@ -406,16 +420,22 @@ namespace Avalia.Urdal.API.Services
 
                             // contact
                             string contactName = string.Empty;
+                            string contactEmail = string.Empty;
+                            string contactPhone = string.Empty;
                             if (obj.Contact_Id != null && obj.Contact_Id > 0)
                             {
                                 var contactObj = await _contactRepository.GetById(obj.Contact_Id ?? 0);
                                 if (contactObj != null)
                                 {
                                     contactName = $"{contactObj.FirstName} {contactObj.LastName}";
+                                    contactEmail = contactObj.Email;
+                                    contactPhone = $"{contactObj.Phone_Dialcode} {contactObj.MobilePhone}";
                                 }
                             }
                             moduleFieldValues["contact"] = contactName;
                             moduleFieldValues["contactname"] = contactName;
+                            moduleFieldValues["contact_email"] = contactEmail;
+                            moduleFieldValues["contact_phone"] = contactPhone;
 
                             // responsible
                             string responsibleName = string.Empty;
@@ -841,6 +861,9 @@ namespace Avalia.Urdal.API.Services
 
                             // Customer data
                             string customerName = string.Empty;
+                            string customerFirstName = string.Empty;
+                            string customerMiddleName = string.Empty;
+                            string customerLastName = string.Empty;
                             string customerNumber = string.Empty;
                             string customerPhone = string.Empty;
                             string customerEmail = string.Empty;
@@ -851,6 +874,7 @@ namespace Avalia.Urdal.API.Services
 
                             string contactName = string.Empty;
                             string contactEmail = string.Empty;
+                            string contactPhone = string.Empty;
 
                             if (obj.Customer_Id > 0)
                             {
@@ -858,6 +882,15 @@ namespace Avalia.Urdal.API.Services
                                 if (customerObj != null)
                                 {
                                     customerName = customerObj.Name;
+
+                                    var nameParts = splitName(customerName);
+                                    if (nameParts != null)
+                                    {
+                                        customerFirstName = nameParts.FirstName ?? string.Empty;
+                                        customerMiddleName = nameParts.MiddleName ?? string.Empty;
+                                        customerLastName = nameParts.LastName ?? string.Empty;
+                                    }
+
                                     customerPhone = $"{customerObj.Phone_Dialcode} {customerObj.Phone}";
                                     customerEmail = customerObj.Email;
                                     customerAddress = customerObj.Address;
@@ -876,11 +909,16 @@ namespace Avalia.Urdal.API.Services
                                             List<string> strings = new List<string>() { customerContact.FirstName, customerContact.LastName };
                                             contactName = string.Join(' ', strings.Where(x => !string.IsNullOrEmpty(x)));
                                             contactEmail = customerContact.Email;
+                                            contactPhone = $"{customerContact.Phone_Dialcode} {customerContact.MobilePhone}";
                                         }
                                     }
                                 }
                             }
                             moduleFieldValues["customer_name"] = customerName;
+                            moduleFieldValues["CustomerFirstName"] = customerFirstName;
+                            moduleFieldValues["CustomerMiddleName"] = customerMiddleName;
+                            moduleFieldValues["CustomerLastName"] = customerLastName;
+
                             moduleFieldValues["customer_phone"] = customerPhone;
                             moduleFieldValues["customer_email"] = customerEmail;
                             moduleFieldValues["customer_number"] = customerNumber;
@@ -891,6 +929,7 @@ namespace Avalia.Urdal.API.Services
 
                             moduleFieldValues["contact_name"] = contactName;
                             moduleFieldValues["contact_email"] = contactEmail;
+                            moduleFieldValues["contact_phone"] = contactPhone;
 
                             // Building address
                             string buildingAddress = string.Empty;
@@ -922,12 +961,23 @@ namespace Avalia.Urdal.API.Services
 
                             // customer
                             string customerName = string.Empty;
+                            string customerFirstName = string.Empty;
+                            string customerMiddleName = string.Empty;
+                            string customerLastName = string.Empty;
                             if (obj.Customer_Id > 0)
                             {
                                 var customerObj = await _customerRepository.GetById(obj.Customer_Id ?? 0);
                                 if (customerObj != null)
                                 {
                                     customerName = customerObj.Name;
+                                    var nameParts = splitName(customerName);
+                                    if (nameParts != null)
+                                    {
+                                        customerFirstName = nameParts.FirstName ?? string.Empty;
+                                        customerMiddleName = nameParts.MiddleName ?? string.Empty;
+                                        customerLastName = nameParts.LastName ?? string.Empty;
+                                    }
+
                                     if (string.IsNullOrEmpty(customerObj.City))
                                     {
                                         var customerAddresses = await _customerAddressRepository.GetMultiple(x => x.Customer_Id == customerObj.Id);
@@ -962,6 +1012,9 @@ namespace Avalia.Urdal.API.Services
                             }
                             moduleFieldValues["customer"] = customerName;
                             moduleFieldValues["CustomerName"] = customerName;
+                            moduleFieldValues["CustomerFirstName"] = customerFirstName;
+                            moduleFieldValues["CustomerMiddleName"] = customerMiddleName;
+                            moduleFieldValues["CustomerLastName"] = customerLastName;
 
                             // user
                             string createdByName = string.Empty;
@@ -2007,6 +2060,40 @@ namespace Avalia.Urdal.API.Services
             return statusText;
         }
 
+        private NameParts splitName(string fullName)
+        {
+            if (string.IsNullOrWhiteSpace(fullName))
+            {
+                return new NameParts();
+            }
 
+            // Split by whitespace and remove empty entries
+            var parts = fullName.Trim()
+                .Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+
+            var result = new NameParts();
+
+            if (parts.Length == 1)
+            {
+                // Only one name provided - treat as first name
+                result.FirstName = parts[0];
+            }
+            else if (parts.Length == 2)
+            {
+                // Two names - first and last
+                result.FirstName = parts[0];
+                result.LastName = parts[1];
+            }
+            else if (parts.Length >= 3)
+            {
+                // Three or more names
+                result.FirstName = parts[0];
+                result.LastName = parts[parts.Length - 1];
+                // Everything in between is middle name
+                result.MiddleName = string.Join(" ", parts.Skip(1).Take(parts.Length - 2));
+            }
+
+            return result;
+        }
     }
 }

@@ -456,14 +456,31 @@ namespace Avalia.Urdal.API.Services
                 }
                 invoice.OrderReference = or;
 
+                var lbr = new List<StralforsBillingReference>();
+
+                // #27534 - Add Reference (Commented since billing reference cannot have multiple values)
+                //if (!string.IsNullOrEmpty(getInvoice.InvoiceEHF.ReferenceComment))
+                //{
+                //    StralforsInvoiceDocumentReference idr = new StralforsInvoiceDocumentReference();
+                //    idr.Id = getInvoice.InvoiceEHF.ReferenceComment.Trim();
+                //    StralforsBillingReference br = new StralforsBillingReference();
+                //    br.InvoiceDocumentReference = idr;
+                //    lbr.Add(br);
+                //}
+
                 if (invoiceParams.Type == 2)
                 {
                     // InvoiceDocumentReference
                     StralforsInvoiceDocumentReference idr = new StralforsInvoiceDocumentReference();
-                    idr.Id = !string.IsNullOrEmpty(getInvoice.InvoiceEHF.Ref_Invoice_Number) ? getInvoice.InvoiceEHF.Ref_Invoice_Number : "NA";
+                    idr.Id = !string.IsNullOrEmpty(getInvoice.InvoiceEHF.Ref_Invoice_Number) ? getInvoice.InvoiceEHF.Ref_Invoice_Number.Trim() : "NA";
                     StralforsBillingReference br = new StralforsBillingReference();
                     br.InvoiceDocumentReference = idr;
-                    invoice.BillingReference = new List<StralforsBillingReference>() { br };
+                    lbr.Add(br);
+                }
+
+                if (lbr != null && lbr.Count > 0)
+                {
+                    invoice.BillingReference = lbr;
                 }
 
                 // AdditionalDocumentReference
@@ -522,7 +539,7 @@ namespace Avalia.Urdal.API.Services
 
                         StralforsAdditionalDocumentReference attadr = new StralforsAdditionalDocumentReference();
                         attadr.Id = new StralforsId() { Value = item.FileName };
-                        attadr.DocumentType = "layout";
+                        attadr.DocumentType = "attachment";
 
                         if (!string.IsNullOrEmpty(attachmentContent))
                         {
@@ -533,7 +550,7 @@ namespace Avalia.Urdal.API.Services
 
                             StralforsAttachment att = new StralforsAttachment() { EmbeddedDocumentBinaryObject = attedbo };
                             attadr.Attachment = att;
-                            invoiceAttachments.Add(attadr);
+                            //invoiceAttachments.Add(attadr); // disable adding of attachments since the invoice merged PDFs is already attached
                         }
                     }
                 }
@@ -688,7 +705,7 @@ namespace Avalia.Urdal.API.Services
                     if (projectAddress != null)
                     {
                         StralforsDeliveryAddress sda = new StralforsDeliveryAddress();
-                        sda.Id = customer.OrganizationNumber.Trim();
+                        sda.Id = !string.IsNullOrEmpty(customer.OrganizationNumber) ? customer.OrganizationNumber.Trim() : "NA";
                         sda.StreetName = !string.IsNullOrEmpty(projectAddress.Address1) ? projectAddress.Address1.Trim() : "NA";
                         sda.CityName = !string.IsNullOrEmpty(projectAddress.City) ? projectAddress.City.Trim() : "NA";
                         sda.PostalZone = !string.IsNullOrEmpty(projectAddress.PostCode) ? projectAddress.PostCode.Trim() : "0";
@@ -929,8 +946,8 @@ namespace Avalia.Urdal.API.Services
                     line.LineExtensionAmount = new StralforsLineExtensionAmount() { CurrencyId = currency, Value = lineSumExVat };
                     line.Item = new StralforsItem()
                     {
-                        Description = (!string.IsNullOrEmpty(invoiceItem.Comments) && !string.IsNullOrWhiteSpace(invoiceItem.Comments)) ? invoiceItem.Comments.Trim() : null,
-                        Name = (!string.IsNullOrEmpty(invoiceItem.ProductDescription) && !string.IsNullOrWhiteSpace(invoiceItem.ProductDescription)) ? invoiceItem.ProductDescription.Trim() : "NA",
+                        Description = (!string.IsNullOrEmpty(invoiceItem.Comments) && !string.IsNullOrWhiteSpace(invoiceItem.Comments)) ? SanitizeString(invoiceItem.Comments.Trim()) : null,
+                        Name = (!string.IsNullOrEmpty(invoiceItem.ProductDescription) && !string.IsNullOrWhiteSpace(invoiceItem.ProductDescription)) ? SanitizeString(invoiceItem.ProductDescription.Trim()) : "NA",
                         SellersItemIdentification = new StralforsSellersItemIdentification() { id = !string.IsNullOrEmpty(invoiceItem.Number) ? invoiceItem.Number.Trim() : "NA" },
                         ClassifiedTaxCategory = new StralforsClassifiedTaxCategory()
                         {
@@ -1000,6 +1017,11 @@ namespace Avalia.Urdal.API.Services
 
                 if (invoiceParams.Print)
                 {
+                    if (channels.Contains("WeMailNO")) allowedChannels.Add("WeMailNO");
+                }
+                else if (invoiceParams.Email)
+                {
+                    if (!string.IsNullOrEmpty(customerEmail) && channels.Contains("eMail")) allowedChannels.Add("eMail");
                     if (channels.Contains("WeMailNO")) allowedChannels.Add("WeMailNO");
                 }
                 else
@@ -1518,6 +1540,33 @@ namespace Avalia.Urdal.API.Services
                 }
             }
             return false;
+        }
+
+        private string SanitizeString(string input)
+        {
+            if (string.IsNullOrEmpty(input))
+                return input;
+
+            // Array of unwanted characters (you can add more as needed)
+            char[] unwantedCharacters = new char[]
+            {
+                '\u0002',  // Start of Text (STX)
+                '\u0003',  // End of Text (ETX)
+                '\u0000',  // Null character
+                '\u0001',  // Start of Heading
+                '\u0004',  // End of Transmission
+                '\u0005',  // Enquiry
+                '\u0006',  // Acknowledge
+                '\u0007',  // Bell
+                '\u0008',  // Backspace
+                '\u000B',  // Vertical Tab
+                '\u000C',  // Form Feed
+                '\u000E',  // Shift Out
+                '\u000F',  // Shift In
+                '\u007F',  // Delete
+            };
+
+            return new string(input.Where(c => !unwantedCharacters.Contains(c)).ToArray());
         }
     }
 }

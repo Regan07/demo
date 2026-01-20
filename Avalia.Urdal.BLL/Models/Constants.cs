@@ -22,6 +22,7 @@ namespace Avalia.Urdal.BLL.Models
         //Auth elements
         public const string USERNAME = "user_username";
         public const string ID = "user_id";
+        public const string TENANT_ID = "tenant_id";
         public const string PERMISSIONS = "user_permissions";
         public const string DEPARTMENT = "user_department";
         public const string IS_ADMIN = "is_admin";
@@ -136,6 +137,7 @@ namespace Avalia.Urdal.BLL.Models
         public const int INVOICE_COMPLETION_TYPE_STRALFORS_EFAKTURA = 10;
         public const int INVOICE_COMPLETION_TYPE_STRALFORS_EHF = 11;
         public const int INVOICE_COMPLETION_TYPE_STRALFORS_WEMAILNO = 12;
+        public const int INVOICE_COMPLETION_TYPE_STRALFORS_EMAIL = 13;
         public const int INVOICE_COMPLETION_TYPE_STRALFORS_TRACKER = 20;
         public const string INVOICE_STRALFORS_STATUS_SENT = "EHF Sent";
         public const string INVOICE_STRALFORS_STATUS_FAILED = "EHF Failed";
@@ -465,6 +467,7 @@ namespace Avalia.Urdal.BLL.Models
         public const int INVOICE_PDF_TEMPLATE_HK_MASKINSERVICE = 18;
         public const int INVOICE_PDF_TEMPLATE_STRYSSE_MEK_AS = 19;
         public const int INVOICE_PDF_TEMPLATE_NORFLO = 20;
+        public const int INVOICE_PDF_TEMPLATE_SANDHAUG = 21;
 
         // Lead excel import
         public const string LEAD_IMPORT_DUPLICATES_IN_EXCEL = "duplicates_from_excel";

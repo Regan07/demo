@@ -9,8 +9,8 @@ namespace Avalia.Urdal.API.Services.Interfaces
     {
         Task<UniMicroActiveUserModel> GetActiveUser();
         // Customer Services
-        Task<UniMicroCustomerModel> SyncCustomer(Customer customer);
-        Task DeleteCustomer(Customer customer);
+        Task<UniMicroCustomerSupplierSyncResponse> SyncCustomerOrSupplier(Customer customer);
+        Task DeleteCustomerOrSupplier(Customer customer);
         // Product Services
         Task<UniMicroProduct> SyncProduct(Product product);
         Task<UniMicroProduct> SyncWorkTypeAsProduct(WorkType product);
@@ -22,6 +22,9 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<UniMicroProject> SyncProject(Project project);
         Task<UniMicroProject> SyncProjectFromOrder(Order order);
         Task DeleteProject(Project project);
+        // Hours Services
+        Task<JournalEntry> SyncHours(List<Hour> hours);
+        Task<string> GetSupplierInvoicePreview(int uniMicro_SupplierInvoiceId);
 
     }
 }

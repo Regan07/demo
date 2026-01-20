@@ -120,29 +120,17 @@ namespace Avalia.Urdal.API.Services
                 newObj = await _sharePointFolderServices.SyncCustomerFolder(newObj);
             }
 
-            newObj = await _customerRepository.Update(newObj, dontTriggerBackgroundActions);
+            newObj.Phone = CommonHelper.RemoveEmptySpacesFromPhone(newObj.Phone);
+            
+            newObj = await _customerRepository.Update(newObj);
             
             //
             await UpdateLastCustomerNumberOnAutoGenerateNumberTable(newObj.Custom_Number ?? 0);
 
-            //if the customer is a private customer, create a contact for the customer with same name as mentioned in the task #19528
+            // If the customer is a private customer, create/update private contact and store reference
             if (newObj.IsPrivateCustomer == true)
             {
-                Contact contact = new Contact();
-                contact.Customer_Id = newObj.Id;
-
-                string firstName = string.Empty;
-                string lastName = string.Empty;
-                CommonHelper.GetFirstAndLastNameFromName(newObj.Name, out firstName, out lastName);
-                contact.FirstName = firstName;
-                contact.LastName = lastName;
-                contact.Email = newObj.Email;
-                contact.Phone_Dialcode = newObj.Phone_Dialcode;
-                contact.Telephone = newObj.Phone;
-                contact.MobilePhone = newObj.Phone;
-                contact.IsActive = true;
-                contact.IsMain = true;
-                await _contactRepository.Add(contact, dontTriggerBackgroundActions);
+                newObj = await SyncPrivateCustomerContact(newObj);
             }
 
             return await _customerRepository.GetById(newObj.Id);
@@ -433,6 +421,57 @@ namespace Avalia.Urdal.API.Services
             }
 
             return autoGenerateNumberObj;
+        }
+
+        public async Task<Customer> SyncPrivateCustomerContact(Customer customer)
+        {
+            if (customer == null) return customer;
+            if (customer.IsPrivateCustomer == null || customer.IsPrivateCustomer == false) return customer;
+
+            Contact contact = null;
+
+            if (customer.PrivateContactId != null && customer.PrivateContactId > 0)
+            {
+                contact = await _contactRepository.GetById(customer.PrivateContactId ?? 0);
+            }
+
+            string firstName = string.Empty;
+            string lastName = string.Empty;
+            CommonHelper.GetFirstAndLastNameFromName(customer.Name, out firstName, out lastName);
+
+            if (contact == null)
+            {
+                contact = new Contact();
+                contact.Customer_Id = customer.Id;
+                contact.FirstName = firstName;
+                contact.LastName = lastName;
+                contact.Email = customer.Email;
+                contact.Phone_Dialcode = customer.Phone_Dialcode;
+                contact.Telephone = customer.Phone;
+                contact.MobilePhone = customer.Phone;
+                contact.IsActive = true;
+                contact.IsMain = true;
+                contact = await _contactRepository.Add(contact);
+
+            }
+            else
+            {
+                // Only update a limited set of fields on an existing private contact
+                contact.FirstName = firstName;
+                contact.LastName = lastName;
+                contact.MobilePhone = customer.Phone;
+                contact.Telephone = customer.Phone;
+                contact.Phone_Dialcode = customer.Phone_Dialcode;
+                contact.Email = customer.Email;
+                contact.IsActive = true;
+                contact = await _contactRepository.Update(contact);
+            }
+
+            // store the newly created contact id on customer
+            customer.PrivateContactId = contact.Id;
+            customer = await _customerRepository.Update(customer);
+
+            return customer;
         }
 
         public void UpdateDiscountAndEarning(string moduleType)

@@ -12,6 +12,7 @@ using System.Data;
 using System.Linq;
 using System.Threading.Tasks;
 using Avalia.Urdal.API.Helpers;
+using Dapper;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -46,6 +47,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<ProductAdditionalPrice> _productAdditionalPriceRepository;
         private readonly IAuthServices _authServices;
         private readonly IOrderOverviewServices _orderOverviewServices;
+        private readonly IDBProcedureRepository _dBProcedureRepository;
 
         public OfferOrderOverviewService(
             IConfiguration configuration,
@@ -76,7 +78,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<CodeGeneratedMaterial> codeGeneratedRepository,
             IDBRepository<ProductAdditionalPrice> productAdditionalPriceRepository,
             IAuthServices authServices,
-            IOrderOverviewServices orderOverviewServices)
+            IOrderOverviewServices orderOverviewServices,
+            IDBProcedureRepository dBProcedureRepository)
         {
             _configuration = configuration;
             _offersRepository = offersRepository;
@@ -108,6 +111,7 @@ namespace Avalia.Urdal.API.Services
             _productPackagesRepository = productPackagesRepository;
             _authServices = authServices;
             _orderOverviewServices = orderOverviewServices;
+            _dBProcedureRepository = dBProcedureRepository;
         }
 
         public void AdddOrUpdateFromHour(List<Hour> hours)
@@ -264,19 +268,28 @@ namespace Avalia.Urdal.API.Services
                                 }
                                 OrderIndexReference orderIndexObj = new OrderIndexReference();
 
-                                var indexData = 0;
-                                if (currentPackageChildren.Any())
+                                // Only auto-calculate OrderIndex if not provided from frontend
+                                if (orderProduct.OrderIndex == null || orderProduct.OrderIndex == 0)
                                 {
-                                    indexData = currentPackageChildren.Max(x => (x.Order_Index ?? 0));
+                                    var indexData = 0;
+                                    if (currentPackageChildren.Any())
+                                    {
+                                        indexData = currentPackageChildren.Max(x => (x.Order_Index ?? 0));
+                                    }
+                                    else
+                                    {
+                                        indexData = getLastOrderIndexOnThisPackage(offerObj.Id, orderOverviews);
+                                    }
+
+                                    int orderIndex = indexData;
+                                    orderIndex = orderIndex + 1;
+                                    orderIndexObj.order_index = orderIndex;
                                 }
                                 else
                                 {
-                                    indexData = getLastOrderIndexOnThisPackage(offerObj.Id, orderOverviews);
+                                    // Use OrderIndex from frontend
+                                    orderIndexObj.order_index = orderProduct.OrderIndex.Value;
                                 }
-
-                                int orderIndex = indexData;
-                                orderIndex = orderIndex + 1;
-                                orderIndexObj.order_index = orderIndex;
 
                                 await insertAllPackageContentIntoOrderOverview(orderProduct, parentRow, orderOverviews, offerObj, defaultUnit, defaultVat, defaultSaleAccount, customerSaleTypeObj, fixedSalePriceItems, exchangeRate, fromVismaLakksSync, paddingIndex, orderIndexObj, hoseModel);
 
@@ -322,24 +335,32 @@ namespace Avalia.Urdal.API.Services
                             {
                                 orderProduct.PaddingIndex = oneOfTheRowsForPaddingIdx.PaddingIndex;
                             }
+                            else
+                            {
+                                orderProduct.PaddingIndex = 1;
+                            }
 
                             var parentRow = await _offerOrderOverviewRepository.GetById((int)orderProduct.PackageId);
                             var currentPackageChildren = orderOverviews.Where(x => x.IsFixedPriceRow != true && (x.PackageId != null && x.PackageId == parentRow.Id) || (x.MainPackageId != null && x.MainPackageId == parentRow.Id)).ToList();
 
-
-                            var indexData = 0;
-                            if (currentPackageChildren.Any())
+                            // Only auto-calculate OrderIndex if not provided from frontend
+                            if (orderProduct.OrderIndex == null || orderProduct.OrderIndex == 0)
                             {
-                                indexData = currentPackageChildren.Max(x => (x.Order_Index ?? 0));
-                            }
-                            else
-                            {
-                                indexData = getLastOrderIndexOnThisPackage(offerObj.Id, orderOverviews);
-                            }
+                                var indexData = 0;
+                                if (currentPackageChildren.Any())
+                                {
+                                    indexData = currentPackageChildren.Max(x => (x.Order_Index ?? 0));
+                                }
+                                else
+                                {
+                                    indexData = getLastOrderIndexOnThisPackage(offerObj.Id, orderOverviews);
+                                }
 
-                            int orderIndex = indexData;
-                            orderIndex = orderIndex + 1;
-                            orderProduct.OrderIndex = orderIndex;
+                                int orderIndex = indexData;
+                                orderIndex = orderIndex + 1;
+                                orderProduct.OrderIndex = orderIndex;
+                            }
+                            
                             var newProduct = await constructProductFromOfferOverview(orderOverviews, orderProduct, offerObj, defaultUnit, defaultVat, defaultSaleAccount, exchangeRate, customerSaleTypeObj, fixedSalePriceItems, fromVismaLakksSync, false);
                             if (newProduct != null)
                             {
@@ -596,6 +617,46 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
+        /// <summary>
+        /// Shifts Order_Index values of existing rows to make room for a new product being inserted at a specific position.
+        /// All rows with Order_Index >= insertPosition will be incremented by 1.
+        /// Uses bulk SQL update for performance.
+        /// IMPORTANT: This should only be called for NEW products (Id == 0) with explicit OrderIndex from frontend.
+        /// </summary>
+        /// <param name="offerId">The order ID</param>
+        /// <param name="insertPosition">The position where the new product will be inserted</param>
+        private async Task ShiftOrderIndicesForInsertion(int offerId, int insertPosition)
+        {
+            if (_dBProcedureRepository != null)
+            {
+                // Use bulk SQL update for better performance
+                // This shifts ALL existing rows with Order_Index >= insertPosition by +1
+                var parameters = new DynamicParameters();
+                parameters.Add("@OfferId", offerId);
+                parameters.Add("@InsertPosition", insertPosition);
+
+                string query = @"UPDATE OfferOrderOverview 
+                                SET Order_Index = Order_Index + 1  
+                                WHERE Offer_Id = @OfferId 
+                                AND Order_Index >= @InsertPosition";
+                
+                await _dBProcedureRepository.ExecuteCustomScript<bool>(query, parameters);
+            }
+            else
+            {
+                // Fallback to individual updates if procedure repository not available
+                var rowsToShift = await _offerOrderOverviewRepository.GetMultiple(x => x.Offer_Id == offerId && x.Order_Index >= insertPosition);
+                if (rowsToShift != null && rowsToShift.Any())
+                {
+                    foreach (var row in rowsToShift)
+                    {
+                        row.Order_Index = (row.Order_Index ?? 0) + 1;
+                        await _offerOrderOverviewRepository.Update(row);
+                    }
+                }
+            }
+        }
+
         private async Task<OfferOrderOverview> checkIfOrderOverviewNeedTobeAddedUnderFixedPriceRowAndDoIt(Offer offerObj, OfferOrderOverview orderOverview)
         {
             if (offerObj.IsFixedPriceOffer != null && (bool)offerObj.IsFixedPriceOffer && orderOverview.AddToFixedPriceRow != null && (bool)orderOverview.AddToFixedPriceRow)
@@ -703,7 +764,11 @@ namespace Avalia.Urdal.API.Services
                     // Insert all the contents along with package!
                     if (parentRow == null)
                     {
-                        orderProduct.OrderIndex = getLastOrderIndexOnThisPackage(offerObj.Id, orderOverviews) + 1;
+                        // Only auto-calculate OrderIndex if not provided from frontend
+                        if (orderProduct.OrderIndex == null || orderProduct.OrderIndex == 0)
+                        {
+                            orderProduct.OrderIndex = getLastOrderIndexOnThisPackage(offerObj.Id, orderOverviews) + 1;
+                        }
                         orderIndexObj.order_index = (orderProduct.OrderIndex ?? 0);
                     }
                     var addedContent = await constructProductFromOfferOverview(orderOverviews, orderProduct, offerObj, defaultUnit, defaultVat, defaultSaleAccount, exchangeRate, customerSaleType, fixedSalePriceItems, fromVismaLakksSync, true);
@@ -1182,6 +1247,7 @@ namespace Avalia.Urdal.API.Services
                 if (orderProduct.OrderIndex != null && orderProduct.OrderIndex != 0)
                 {
                     orderOverview.Order_Index = orderProduct.OrderIndex;
+                    await ShiftOrderIndicesForInsertion(offerObj.Id, orderProduct.OrderIndex.Value);
                 }
 
                 //check and add the line under fixed price row

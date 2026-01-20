@@ -41,6 +41,7 @@ BEGIN
         OR TableName = 'OrderBuilding'
         OR TableName = 'TripletexSupplierInvoice'
         OR TableName = 'OrderIntegrationReference'
+        OR TableName = 'OrderOverviewIntegrationReference'
         OR TableName = 'SystemConfiguration'
         );
 
@@ -124,6 +125,7 @@ BEGIN
             [Order].DeliveryTerm,
             [Order].VismaBusiness_Id,
             [Order].InvoiceCurrencyId,
+            [Order].VatChoice,
             OrderType.Name AS Type,
             [OrderStandard].Name AS Standard,
             [Department].Name AS DepartmentName,
@@ -176,8 +178,10 @@ BEGIN
             ), 0) As LatestBookingStatus,
             -- Calculate financial totals
             (SELECT COUNT(*) FROM [OrderOverview] 
+                LEFT JOIN OrderOverviewIntegrationReference ON OrderOverviewIntegrationReference.OrderOverviewId = [OrderOverview].Id
                 WHERE Order_Id = [Order].Id 
                 AND ([OrderOverview].Invoice_Id is null OR [OrderOverview].Invoice_Id = 0)
+                AND (OrderOverviewIntegrationReference.PowerOfficeId is null)
                 AND (([OrderOverview].Is_Excluded is null OR [OrderOverview].Is_Excluded = 0) 
                 AND ([OrderOverview].Is_Excluded_From_Invoice is null OR [OrderOverview].Is_Excluded_From_Invoice = 0))
                 AND ([OrderOverview].Parent_Row is null OR [OrderOverview].Parent_Row = 0) 
@@ -360,6 +364,7 @@ BEGIN
             Target.DeliveryTerm = Source.DeliveryTerm,
             Target.VismaBusiness_Id = Source.VismaBusiness_Id,
             Target.InvoiceCurrencyId = Source.InvoiceCurrencyId,
+            Target.VatChoice = Source.VatChoice,
             Target.Type = Source.Type,
             Target.Standard = Source.Standard,
             Target.DepartmentName = Source.DepartmentName,
@@ -776,8 +781,10 @@ BEGIN
     SET target.Total_UninvoicedRows_Count = (
             SELECT COUNT(*) 
             FROM [OrderOverview] 
+            LEFT JOIN OrderOverviewIntegrationReference ON OrderOverviewIntegrationReference.OrderOverviewId = [OrderOverview].Id
             WHERE Order_Id = target.OrderId 
                 AND ([OrderOverview].Invoice_Id is null OR [OrderOverview].Invoice_Id = 0)
+                AND (OrderOverviewIntegrationReference.PowerOfficeId is null)
                 AND (([OrderOverview].Is_Excluded is null OR [OrderOverview].Is_Excluded = 0) 
                 AND ([OrderOverview].Is_Excluded_From_Invoice is null OR [OrderOverview].Is_Excluded_From_Invoice = 0))
                 AND ([OrderOverview].Parent_Row is null OR [OrderOverview].Parent_Row = 0) 
@@ -1071,6 +1078,35 @@ BEGIN
               AND uc.PrimaryKeyValue = oir.Id
         )
     ) oir_data ON TRY_CAST(opv.Number AS INT) = oir_data.OrderNumber AND oir_data.rn = 1;
+
+    -- Update Total_UninvoicedRows_Count when OrderOverviewIntegrationReference changes
+    UPDATE opv
+    SET 
+        Total_UninvoicedRows_Count = (
+            SELECT COUNT(*) 
+            FROM [OrderOverview] 
+            LEFT JOIN OrderOverviewIntegrationReference ON OrderOverviewIntegrationReference.OrderOverviewId = [OrderOverview].Id
+            WHERE Order_Id = opv.OrderId 
+                AND ([OrderOverview].Invoice_Id is null OR [OrderOverview].Invoice_Id = 0)
+                AND (OrderOverviewIntegrationReference.PowerOfficeId is null)
+                AND (([OrderOverview].Is_Excluded is null OR [OrderOverview].Is_Excluded = 0) 
+                AND ([OrderOverview].Is_Excluded_From_Invoice is null OR [OrderOverview].Is_Excluded_From_Invoice = 0))
+                AND ([OrderOverview].Parent_Row is null OR [OrderOverview].Parent_Row = 0) 
+                AND ([OrderOverview].PackageId is null OR [OrderOverview].PackageId = 0) 
+                AND ([OrderOverview].MainPackageId is null OR [OrderOverview].MainPackageId = 0)
+        ),
+        UpdatedAt = GETDATE()
+    FROM OrderPaginationView opv
+    WHERE EXISTS (
+        SELECT 1 FROM @UpdateChanges uc 
+        WHERE uc.TableName = 'OrderOverviewIntegrationReference' 
+          AND uc.PrimaryKeyValue IN (
+              SELECT ooir.Id 
+              FROM OrderOverviewIntegrationReference ooir
+              JOIN OrderOverview oo ON oo.Id = ooir.OrderOverviewId
+              WHERE oo.Order_Id = opv.OrderId
+          )
+    );
 
     -- Clean up processed changes older than 5 minutes
     DELETE FROM ChangeLog WHERE ChangeTimestamp < DATEADD(MINUTE, -5, GETDATE()) AND Processed = 1;
