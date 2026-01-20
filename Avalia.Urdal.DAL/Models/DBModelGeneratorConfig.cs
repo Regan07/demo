@@ -7447,6 +7447,9 @@ namespace Avalia.Urdal.DAL.Models
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? SurchargeLimit { get; set; }
         public virtual bool? CalculateBothWays { get; set; }
+        public virtual int? EquipmentTypeId { get; set; }
+        public virtual int? EquipmentFabricateId { get; set; }
+        public virtual int? EquipmentModelId { get; set; }
     }
 
     /// <summary>
