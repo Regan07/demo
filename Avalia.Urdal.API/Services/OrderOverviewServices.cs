@@ -4547,37 +4547,47 @@ namespace Avalia.Urdal.API.Services
             {
                 // Get main product
                 var mainOverview = orderOverviewList.Where(x => x.WorkshopSupply == verkstedmateriellProduct.Entry_Id).First();
-                decimal totalCost = mainOverview.Cost ?? 0;
-                decimal totalPrice = mainOverview.Base_Price ?? 0;
-
-                // Get the product to check surcharge settings
-                var product = productsList.FirstOrDefault(x => x.Id == verkstedmateriellProduct.Product_Id);
-                if (product == null || string.IsNullOrEmpty(product.SurchargeType) || !product.SurchargeType.Equals(Constants.SURCHARGE_TYPE_PERCENTAGE, StringComparison.OrdinalIgnoreCase))
+                if (mainOverview != null)
                 {
-                    continue; // Skip this product if no percentage surcharge configured
+                    var qty = mainOverview.Qty ?? 0;
+                    decimal totalCost = mainOverview.Cost ?? 0;
+                    decimal totalPrice = mainOverview.Base_Price ?? 0;
+
+                    // Get the product to check surcharge settings
+                    var product = productsList.FirstOrDefault(x => x.Id == verkstedmateriellProduct.Product_Id);
+                    if (product == null || string.IsNullOrEmpty(product.SurchargeType) || !product.SurchargeType.Equals(Constants.SURCHARGE_TYPE_PERCENTAGE, StringComparison.OrdinalIgnoreCase))
+                    {
+                        continue; // Skip this product if no percentage surcharge configured
+                    }
+
+                    // Calculate surcharge amount based on total hours amount
+                    var surchargePercentage = product.SurchargeValue ?? 0;
+                    var calculatedSurchargeCost = totalCost * (surchargePercentage / 100);
+                    var calculatedSurchargePrice = totalPrice * qty * (surchargePercentage / 100);
+
+                    // Apply surcharge limit if set and exceeded
+                    if (product.SurchargeLimit != null && product.SurchargeLimit > 0 && calculatedSurchargePrice > product.SurchargeLimit)
+                    {
+                        calculatedSurchargePrice = product.SurchargeLimit.Value;
+                    }
+
+                    // Apply surcharge limit if set and exceeded
+                    if (product.SurchargeLimit != null && product.SurchargeLimit > 0 && calculatedSurchargeCost > product.SurchargeLimit)
+                    {
+                        calculatedSurchargeCost = product.SurchargeLimit.Value;
+                    }
+
+                    // Update the Base_Price of the verkstedmateriell product
+                    verkstedmateriellProduct.Cost = calculatedSurchargeCost;
+                    verkstedmateriellProduct.Net_Price = calculatedSurchargeCost;
+                    verkstedmateriellProduct.Base_Price = calculatedSurchargePrice;
+
+                    // Recalculate all summing fields for the product row
+                    var updatedProduct = DoAllSummingForOrderOverview(verkstedmateriellProduct);
+
+                    // Save the updated product row
+                    await _orderOverviewRepository.Update(updatedProduct);
                 }
-
-                // Calculate surcharge amount based on total hours amount
-                var surchargePercentage = product.SurchargeValue ?? 0;
-                var calculatedSurchargeCost = totalCost * (surchargePercentage / 100);
-                var calculatedSurchargePrice = totalPrice * (surchargePercentage / 100);
-
-                // Apply surcharge limit if set and exceeded
-                if (product.SurchargeLimit != null && product.SurchargeLimit > 0 && calculatedSurchargePrice > product.SurchargeLimit)
-                {
-                    calculatedSurchargePrice = product.SurchargeLimit.Value;
-                }
-
-                // Update the Base_Price of the verkstedmateriell product
-                verkstedmateriellProduct.Cost = calculatedSurchargeCost;
-                verkstedmateriellProduct.Net_Price = calculatedSurchargeCost;
-                verkstedmateriellProduct.Base_Price = calculatedSurchargePrice;
-
-                // Recalculate all summing fields for the product row
-                var updatedProduct = DoAllSummingForOrderOverview(verkstedmateriellProduct);
-
-                // Save the updated product row
-                await _orderOverviewRepository.Update(updatedProduct);
             }
         }
 
