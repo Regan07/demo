@@ -63,6 +63,7 @@ namespace Avalia.Urdal.DAL.ViewModels
         public int? UpcomoingTaskId { get; set; }
         public bool? IsMyOrder { get; set; }
         public int? Total_UninvoicedRows_Count { get; set; }
+        public bool? HavingDraftInvoice { get; set; }
         public DateTime? UpcomoingTaskDueDate { get; set; }
         public DateTime? LastSmsSent { get; set; }
         public DateTime? LastMailSent { get; set; }
