@@ -30,6 +30,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IAdminDBRepository<Tenant> _tenantsRepository;
         private readonly IDBRepository<CheckList> _checklistsRepository;
         private readonly IDBRepository<ChecklistApiSetting> _checklistApiSettingRepository;
+        private readonly IDBRepository<AzureStorageSetting> _azureStorageSettingRepository;
         private static readonly HttpClient _httpClient = new HttpClient();
 
         public ChecklistApiServices(
@@ -39,6 +40,7 @@ namespace Avalia.Urdal.API.Services
             IChecklistApiConfiguration checklistApiConfiguration,
             IAdminDBRepository<Tenant> tenantsRepository,
             IDBRepository<CheckList> checklistsRepository,
+            IDBRepository<AzureStorageSetting> azureStorageSettingRepository,
             IDBRepository<ChecklistApiSetting> checklistApiSettingRepository)
         {
             _configuration = configuration;
@@ -47,6 +49,7 @@ namespace Avalia.Urdal.API.Services
             _checklistApiConfiguration = checklistApiConfiguration;
             _tenantsRepository = tenantsRepository;
             _checklistsRepository = checklistsRepository;
+            _azureStorageSettingRepository = azureStorageSettingRepository;
             _checklistApiSettingRepository = checklistApiSettingRepository;
         }
 
@@ -74,6 +77,40 @@ namespace Avalia.Urdal.API.Services
                 throw new Exception("No Checklist configuration found!");
             }
             return accessToken;
+        }
+
+        public async Task SyncAzureConfigOnChecklistTenant(string domain)
+        {
+            var azureSetting = await _azureStorageSettingRepository.GetSingle(x => x.Id != 0);
+            if (azureSetting != null)
+            {
+                string dbNamePrefix = _configuration["DBNamePrefix"];
+                string containerName = CommonHelper.GetAzureBlobContainerName(dbNamePrefix, domain);
+
+                ChecklistApiTenant checklistApiTenant = new ChecklistApiTenant()
+                {
+                    AzureBlob_ConnectionString = azureSetting.ConnectionString,
+                    AzureBlob_ContainerName = containerName,
+                };
+                
+                //copy it on checklist api
+                string url = $"{_checklistApiConfiguration.Url}api/tenants/update_azure_config";
+                using var request = new HttpRequestMessage(HttpMethod.Get, url);
+                request.Headers.Remove("X-AccessToken");
+                request.Headers.Add("X-AccessToken", await GetChecklistApiAccessToken());
+
+                var json = JsonConvert.SerializeObject(checklistApiTenant);
+                var data = new StringContent(json, Encoding.UTF8, "application/json");
+                
+                using var response = await _httpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead).ConfigureAwait(false);
+                var result = response.EnsureSuccessStatusCode();
+
+                if (result.IsSuccessStatusCode)
+                {
+                    //
+                }
+            }
+
         }
 
         public async Task<string> DownloadFile(string fileName, string filePath)
