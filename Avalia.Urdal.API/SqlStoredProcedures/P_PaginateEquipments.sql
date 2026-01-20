@@ -53,7 +53,8 @@ CREATE OR ALTER   PROCEDURE [dbo].[P_PaginateEquipments]
 	@inspectionFiltersJson NVARCHAR(MAX) = '',
 	@detailFiltersJson NVARCHAR(MAX) = '',
 	@warrantyDueFrom varchar(50),
-    @warrantyDueTo varchar(50)
+    @warrantyDueTo varchar(50),
+	@vin varchar(MAX)
 AS
 BEGIN
     
@@ -337,6 +338,7 @@ BEGIN
 
 		EquipmentPaginationView.Unit_Placement,
 		EquipmentPaginationView.Swl,
+		EquipmentPaginationView.Vin,
 		EquipmentPaginationView.Model_Details,
 
 		EquipmentPaginationView.HourMeter,
@@ -553,6 +555,7 @@ BEGIN
 		InspectionDate,
         IsServiceAgreement,
 		Swl,
+		Vin,
 		Model_Details,
 		HourMeter,
 		Daily_Checklist_Id,
@@ -695,6 +698,7 @@ BEGIN
 
 				InspectionDate,
 				Swl,
+				Vin,
 				Model_Details,
 				HourMeter,
 				Daily_Checklist_Id,
@@ -755,6 +759,7 @@ BEGIN
             AND (@districtSearchTerm = ''''  OR Customer_District_Address LIKE ''%''+@districtSearchTerm+''%'')
             AND (@latestbookingstatus = '''' OR (LatestBookingStatus in (SELECT value FROM OPENJSON(@latestbookingstatus))))  -- booking status filter (multiple)
 			AND (@number = '''' OR Number LIKE ''%''+@number+''%'')
+			AND (@vin = '''' OR Vin LIKE ''%''+@vin+''%'')
             AND (
                 Id LIKE ''%''+@search+''%''
 				OR Number LIKE ''%''+@search+''%''
@@ -768,6 +773,7 @@ BEGIN
                 OR Building_Zip LIKE ''%''+@search+''%''
                 OR Pnr LIKE ''%''+@search+''%''
                 OR Swl LIKE ''%''+@search+''%''
+                OR Vin LIKE ''%''+@search+''%''
                 OR Model_Details LIKE ''%''+@search+''%''
                 OR Building_City LIKE ''%''+@search+''%''
                 OR Customer_Name LIKE ''%''+@search+''%''
@@ -820,11 +826,11 @@ EXEC sp_executesql @SqlQuery,
         @followupFrom varchar(50), @followupTo varchar(50), @districtSearchTerm varchar(255), @customer_id int, @customer_customfieldid int,  @customer_ids_for_cp varchar(255), @order_id int, @offer_id int, @typeId int, @typeIds varchar(MAX), @ids varchar(MAX), 
 		@fabricateId int, @fabricateIds varchar(MAX), @modelId int, @modelIds varchar(MAX), @orderEquipmentStatusId int, @categoryId int,
         @availableForRental bit, @inspectionStatuses NVARCHAR(max), @status int, @ownStatusIds varchar(max), @detailFilterApplied int, @inspectionFilterApplied int, @responsibleIds varchar(max), @latestbookingstatus varchar(MAX),
-		@equipmentareaid int, @servicecontractid int, @customerpriorityid int, @number varchar(100), @citiesfilter varchar(MAX), @detailFiltersJson NVARCHAR(MAX), @warrantyDueFrom varchar(50), @warrantyDueTo varchar(50)',
+		@equipmentareaid int, @servicecontractid int, @customerpriorityid int, @number varchar(100), @citiesfilter varchar(MAX), @detailFiltersJson NVARCHAR(MAX), @warrantyDueFrom varchar(50), @warrantyDueTo varchar(50)', @vin varchar(MAX)',
         @offset, @limit, @search, @sortcolumn, @sortOrder, @fromdate, @tilldate, @lastVisitFromDate, @lastVisitToDate, @buildingid, @plannedfilter, @serviceagreement, @hasnodefaultchecklistonly, @zipfrom, @zipto,
         @followupFrom, @followupTo, @districtSearchTerm, @customer_id, @customer_customfieldid, @customer_ids_for_cp, @order_id, @offer_id, @typeId, @typeIds, @ids, 
 		@fabricateId, @fabricateIds, @modelId, @modelIds, @orderEquipmentStatusId, @categoryId,
-        @availableForRental, @inspectionStatuses, @status, @ownStatusIds, @detailFilterApplied, @inspectionFilterApplied, @responsibleIds, @latestbookingstatus, @equipmentareaid, @servicecontractid, @customerpriorityid, @number, @citiesfilter, @detailFiltersJson, @warrantyDueFrom, @warrantyDueTo;
+        @availableForRental, @inspectionStatuses, @status, @ownStatusIds, @detailFilterApplied, @inspectionFilterApplied, @responsibleIds, @latestbookingstatus, @equipmentareaid, @servicecontractid, @customerpriorityid, @number, @citiesfilter, @detailFiltersJson, @warrantyDueFrom, @warrantyDueTo, @vin;
 
 -- Clean up temp tables
 IF OBJECT_ID('tempdb..#InspectionFilteredEquipmentIds') IS NOT NULL
