@@ -1816,7 +1816,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                             columnIndex++;
                             if (!string.IsNullOrEmpty(productGroupName))
                             {
-                                model.Group_Id = allProductGroups.FirstOrDefault(x => x.Name == productGroupName.Trim())?.Id;
+                                model.Group_Id = allProductGroups.FirstOrDefault(x => !string.IsNullOrEmpty(x.Name) && x.Name.Trim() == productGroupName.Trim())?.Id;
                             }
                         }
                         // G
@@ -1826,7 +1826,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                             columnIndex++;
                             if (!string.IsNullOrEmpty(productCategoryName))
                             {
-                                model.CategoryId = allProductCategories.FirstOrDefault(x => x.Name == productCategoryName.Trim())?.Id;
+                                model.CategoryId = allProductCategories.FirstOrDefault(x => !string.IsNullOrEmpty(x.Name) && x.Name.Trim() == productCategoryName.Trim())?.Id;
                             }
                         }
                         // H
@@ -1836,7 +1836,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                             columnIndex++;
                             if (!string.IsNullOrEmpty(unitName))
                             {
-                                model.UnitId = allUnits.FirstOrDefault(x => x.Name == unitName.Trim())?.Id;
+                                model.UnitId = allUnits.FirstOrDefault(x => !string.IsNullOrEmpty(x.Name) && x.Name.Trim() == unitName.Trim())?.Id;
                             }
                         }
                         // I
@@ -1979,7 +1979,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                             columnIndex++;
                             if (!string.IsNullOrEmpty(supplierUnitName))
                             {
-                                var unitObj = allUnits.FirstOrDefault(x => x.Name == supplierUnitName.Trim());
+                                var unitObj = allUnits.FirstOrDefault(x => !string.IsNullOrEmpty(x.Name) && x.Name.Trim() == supplierUnitName.Trim());
                                 if (unitObj != null)
                                 {
                                     supplier.UnitId = allUnitMatrixes.FirstOrDefault(x => x.ProductId == model.Id && x.UnitId == unitObj.Id)?.Id;
@@ -2023,7 +2023,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                             columnIndex++;
                             if (!string.IsNullOrEmpty(operationTypeName))
                             {
-                                model.Operation_Type = allOperationTypes.FirstOrDefault(x => x.Name == operationTypeName.Trim())?.Id;
+                                model.Operation_Type = allOperationTypes.FirstOrDefault(x => !string.IsNullOrEmpty(x.Name) && x.Name.Trim() == operationTypeName.Trim())?.Id;
                             }
                         }
                         // AR
@@ -2033,7 +2033,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                             columnIndex++;
                             if (!string.IsNullOrEmpty(productWorkFlowName))
                             {
-                                model.Workflow_Id = allProductWorkFlows.FirstOrDefault(x => x.Name == productWorkFlowName.Trim())?.Id;
+                                model.Workflow_Id = allProductWorkFlows.FirstOrDefault(x => !string.IsNullOrEmpty(x.Name) && x.Name.Trim() == productWorkFlowName.Trim())?.Id;
                             }
                         }
                         // AS
@@ -2043,7 +2043,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                             columnIndex++;
                             if (!string.IsNullOrEmpty(prodDisplayWorkName))
                             {
-                                model.ProdDisplayWorkColumn = allWorkOrderColumns.FirstOrDefault(x => x.Name == prodDisplayWorkName.Trim())?.Id;
+                                model.ProdDisplayWorkColumn = allWorkOrderColumns.FirstOrDefault(x => !string.IsNullOrEmpty(x.Name) && x.Name.Trim() == prodDisplayWorkName.Trim())?.Id;
                             }
                         }
                         // AT
@@ -2123,7 +2123,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                             columnIndex++;
                             if (!string.IsNullOrEmpty(productEarningGroupName))
                             {
-                                model.EarningGroupId = allProductEarningGroups.FirstOrDefault(x => x.Name == productEarningGroupName.Trim())?.Id;
+                                model.EarningGroupId = allProductEarningGroups.FirstOrDefault(x => !string.IsNullOrEmpty(x.Name) && x.Name.Trim() == productEarningGroupName.Trim())?.Id;
                             }
                         }
 
@@ -2157,7 +2157,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                             var carbonSleeveProduct = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
                             if (!string.IsNullOrEmpty(carbonSleeveProduct))
                             {
-                                model.CarbonSleeveProductId = allProducts.FirstOrDefault(x => x.Number == carbonSleeveProduct.Trim())?.Id;
+                                model.CarbonSleeveProductId = allProducts.FirstOrDefault(x => !string.IsNullOrEmpty(x.Number) && x.Number.Trim() == carbonSleeveProduct.Trim())?.Id;
                             }
                             columnIndex++;
 
@@ -2165,7 +2165,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                             var stainSleeveProduct = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
                             if (!string.IsNullOrEmpty(stainSleeveProduct))
                             {
-                                model.StainlessSleeveProductId = allProducts.FirstOrDefault(x => x.Number == stainSleeveProduct.Trim())?.Id;
+                                model.StainlessSleeveProductId = allProducts.FirstOrDefault(x => !string.IsNullOrEmpty(x.Number) && x.Number.Trim() == stainSleeveProduct.Trim())?.Id;
                             }
                             columnIndex++;
                         }
@@ -2177,7 +2177,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                         var equipmentType = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
                         if (!string.IsNullOrEmpty(equipmentType))
                         {
-                            model.EquipmentTypeId = allEquipmentTypes.FirstOrDefault(x => x.Name == equipmentType.Trim())?.Id;
+                            model.EquipmentTypeId = allEquipmentTypes.FirstOrDefault(x => !string.IsNullOrEmpty(x.Name) && x.Name.Trim() == equipmentType.Trim())?.Id;
                         }
                         columnIndex++;
 
@@ -2185,7 +2185,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                         var equipmentFabricate = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
                         if (!string.IsNullOrEmpty(equipmentFabricate))
                         {
-                            model.EquipmentFabricateId = allEquipmentFabricates.FirstOrDefault(x => x.Name == equipmentFabricate.Trim())?.Id;
+                            model.EquipmentFabricateId = allEquipmentFabricates.FirstOrDefault(x => !string.IsNullOrEmpty(x.Name) && x.Name.Trim() == equipmentFabricate.Trim())?.Id;
                         }
                         columnIndex++;
 
@@ -2193,7 +2193,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                         var equipmentModel= cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
                         if (!string.IsNullOrEmpty(equipmentModel))
                         {
-                            model.EquipmentModelId = allEquipmentModels.FirstOrDefault(x => x.Name == equipmentModel.Trim())?.Id;
+                            model.EquipmentModelId = allEquipmentModels.FirstOrDefault(x => !string.IsNullOrEmpty(x.Name) && x.Name.Trim() == equipmentModel.Trim())?.Id;
                         }
                         columnIndex++;
 
