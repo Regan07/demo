@@ -14,14 +14,6 @@ namespace Avalia.Urdal.API.Services
 {
     public class PdfMergerServices : IPdfMergerServices
     {
-        private string[] images = new string[] { ".jpg", ".png", ".jpeg", ".tiff", ".bmp" };
-        private string[] docs = new string[] { ".doc", ".docx" };
-        private string txt = ".txt";
-        private string[] excels = new string[] { ".xls", ".xlsx" };
-        private const string ACTION_CONVERT = "convert";
-        private string targetLocation = string.Empty;
-        private readonly ISpireDocServices _spireDocServices;
-
         private readonly IConfiguration _configuration;
 
         public PdfMergerServices(IConfiguration configuration)
