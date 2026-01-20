@@ -15,6 +15,7 @@ namespace Avalia.Urdal.API.Services
     public class PdfMergerServices : IPdfMergerServices
     {
         private readonly IConfiguration _configuration;
+        private const string ACTION_CONVERT = "convert";
 
         public PdfMergerServices(IConfiguration configuration)
         {
