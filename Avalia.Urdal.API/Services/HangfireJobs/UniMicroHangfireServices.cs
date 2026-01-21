@@ -598,6 +598,10 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
         {
             try
             {
+                Dictionary<int, int> numberSeriesIdAndServiceTypeMapping = new Dictionary<int, int>();//would work only for Bergen Air
+                numberSeriesIdAndServiceTypeMapping.Add(19, 2);//KULDE
+                numberSeriesIdAndServiceTypeMapping.Add(22, 1);//SERVICE
+
                 var strVal = model.Entity?.ToString();
                 if (!string.IsNullOrEmpty(strVal))
                 {
@@ -605,7 +609,9 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     if (tenant != null)
                     {
                         var uniMicroOrder = JsonConvert.DeserializeObject<UniMicroOrderModel>(strVal);
-                        if (uniMicroOrder != null && uniMicroOrder.ID > 0)
+                        if (uniMicroOrder != null && uniMicroOrder.ID > 0 
+                        && uniMicroOrder.OrderNumberSeriesID != null && numberSeriesIdAndServiceTypeMapping.ContainsKey((int)uniMicroOrder.OrderNumberSeriesID)
+                        )
                         {
                             IDBRepository<ServiceContract> _serviceContractRepository = new DBRepository<ServiceContract>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                             IDBRepository<Customer> _customerRepository = new DBRepository<Customer>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
@@ -624,6 +630,9 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                             existingServiceContract.UniMicroId = uniMicroOrder.ID;
                             existingServiceContract.Number = uniMicroOrder.OrderNumber;
                             existingServiceContract.Name = serviceContractName;
+
+                            //set type based on number series
+                            existingServiceContract.Type = numberSeriesIdAndServiceTypeMapping[(int)uniMicroOrder.OrderNumberSeriesID];
                             
                             // Map dates
                             existingServiceContract.StartDate = uniMicroOrder.OrderDate;
@@ -636,6 +645,152 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                 if (customer != null)
                                 {
                                     existingServiceContract.CustomerId = customer.Id;
+                                }
+                                else
+                                {
+                                    // Customer not found - fetch from UniMicro and create
+                                    try
+                                    {
+                                        IDBRepository<UniMicroConfiguration> _uniMicroConfigRepository = new DBRepository<UniMicroConfiguration>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                                        IUnimicroTokenServices _unimicroTokenServices = new UnimicroTokenServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _uniMicroAPIConfiguration, _logger);
+                                        
+                                        var expandParams = "Info,Info.Phones,Info.DefaultPhone,Info.Addresses,Info.Emails,Info.DefaultEmail,Info.ShippingAddress,Info.InvoiceAddress,Dimensions,Info.DefaultBankAccount,Info.Contacts.Info,Info.Contacts.Info.DefaultEmail,Info.Contacts.Info.DefaultPhone";
+                                        var customerResponse = await MakeAPIRequest(_uniMicroConfigRepository, _unimicroTokenServices, "GET", $"api/biz/customers/{uniMicroOrder.CustomerID.Value}?expand={expandParams}", null);
+                                        
+                                        if (!string.IsNullOrEmpty(customerResponse))
+                                        {
+                                            var uniMicroCustomer = JsonConvert.DeserializeObject<UniMicroCustomerModel>(customerResponse);
+                                            if (uniMicroCustomer != null && uniMicroCustomer.ID > 0)
+                                            {
+                                                IDBRepository<Contact> _contactRepository = new DBRepository<Contact>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                                                IDBRepository<CustomerAddress> _customerAddressRepository = new DBRepository<CustomerAddress>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+
+                                                // Create new customer
+                                                var newCustomer = new Customer
+                                                {
+                                                    UniMicro_Id = uniMicroCustomer.ID,
+                                                    Custom_Number = uniMicroCustomer.CustomerNumber,
+                                                    Name = uniMicroCustomer.Info?.Name,
+                                                    OrganizationNumber = uniMicroCustomer.OrgNumber,
+                                                    IsCustomer = true,
+                                                    IsActive = true,
+                                                    CreatedAt = DateTime.Now,
+                                                    UpdatedAt = DateTime.Now
+                                                };
+
+                                                // Get payment term if specified
+                                                if (uniMicroCustomer.PaymentTermsID != null && uniMicroCustomer.PaymentTermsID != 0)
+                                                {
+                                                    var paymentTerm = await GetPaymentTerm(_uniMicroConfigRepository, _unimicroTokenServices, (int)uniMicroCustomer.PaymentTermsID);
+                                                    if (paymentTerm != null)
+                                                    {
+                                                        newCustomer.PaymentTerm = paymentTerm.CreditDays;
+                                                    }
+                                                }
+
+                                                // Extract email
+                                                if (uniMicroCustomer.Info?.DefaultEmail != null)
+                                                {
+                                                    var emailObj = JsonConvert.DeserializeObject<dynamic>(uniMicroCustomer.Info.DefaultEmail.ToString());
+                                                    if (emailObj?.EmailAddress != null)
+                                                    {
+                                                        newCustomer.Email = emailObj.EmailAddress.ToString();
+                                                    }
+                                                }
+
+                                                // Extract phone
+                                                if (uniMicroCustomer.Info?.DefaultPhone != null)
+                                                {
+                                                    var phoneObj = JsonConvert.DeserializeObject<dynamic>(uniMicroCustomer.Info.DefaultPhone.ToString());
+                                                    if (phoneObj?.PhoneNumber != null)
+                                                    {
+                                                        newCustomer.Phone = phoneObj.PhoneNumber.ToString();
+                                                    }
+                                                }
+
+                                                // Handle invoice address
+                                                if (uniMicroCustomer.Info?.InvoiceAddress != null)
+                                                {
+                                                    var invoiceAddress = JsonConvert.DeserializeObject<UniMicroAddressModel>(uniMicroCustomer.Info.InvoiceAddress.ToString());
+                                                    if (invoiceAddress != null)
+                                                    {
+                                                        newCustomer.Address = invoiceAddress.AddressLine1;
+                                                        newCustomer.PostCode = invoiceAddress.PostalCode;
+                                                        newCustomer.City = invoiceAddress.City;
+                                                    }
+                                                }
+
+                                                // Save new customer
+                                                newCustomer = await _customerRepository.Add(newCustomer);
+                                                existingServiceContract.CustomerId = newCustomer.Id;
+                                                
+                                                _logger.LogInfo($"Created new customer from UniMicro: {uniMicroCustomer.ID} - {newCustomer.Name}");
+
+                                                // Sync contacts if present
+                                                if (uniMicroCustomer.Info?.Contacts != null && uniMicroCustomer.Info.Contacts.Any())
+                                                {
+                                                    foreach (var contactData in uniMicroCustomer.Info.Contacts)
+                                                    {
+                                                        var contactObj = JsonConvert.DeserializeObject<dynamic>(contactData.ToString());
+                                                        if (contactObj?.ID != null)
+                                                        {
+                                                            int contactId = (int)contactObj.ID;
+                                                            var newContact = new Contact
+                                                            {
+                                                                Customer_Id = newCustomer.Id,
+                                                                UniMicro_Id = contactId
+                                                            };
+
+                                                            // Parse name into FirstName and LastName
+                                                            var name = contactObj.Name?.ToString();
+                                                            if (!string.IsNullOrEmpty(name))
+                                                            {
+                                                                var nameParts = name.Split(' ', 2);
+                                                                newContact.FirstName = nameParts[0];
+                                                                if (nameParts.Length > 1)
+                                                                {
+                                                                    newContact.LastName = nameParts[1];
+                                                                }
+                                                            }
+
+                                                            newContact.Email = contactObj.Email?.ToString();
+                                                            newContact.MobilePhone = contactObj.PhoneNumber?.ToString();
+
+                                                            await _contactRepository.Add(newContact);
+                                                        }
+                                                    }
+                                                }
+
+                                                // Sync addresses if present
+                                                if (uniMicroCustomer.Info?.Addresses != null && uniMicroCustomer.Info.Addresses.Any())
+                                                {
+                                                    foreach (var addressData in uniMicroCustomer.Info.Addresses)
+                                                    {
+                                                        var addressObj = JsonConvert.DeserializeObject<UniMicroAddressModel>(addressData.ToString());
+                                                        if (addressObj != null && addressObj.ID > 0)
+                                                        {
+                                                            var newAddress = new CustomerAddress
+                                                            {
+                                                                Customer_Id = newCustomer.Id,
+                                                                UniMicro_Id = addressObj.ID,
+                                                                Address1 = addressObj.AddressLine1,
+                                                                Address2 = addressObj.AddressLine2,
+                                                                PostCode = addressObj.PostalCode,
+                                                                City = addressObj.City,
+                                                                Country = addressObj.Country
+                                                            };
+
+                                                            await _customerAddressRepository.Add(newAddress);
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                    catch (Exception ex)
+                                    {
+                                        _logger.LogError($"Failed to create customer from UniMicro for order {uniMicroOrder.ID}: {ex.ToString()}");
+                                    }
                                 }
                             }
 
