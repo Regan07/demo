@@ -609,9 +609,37 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     if (tenant != null)
                     {
                         var uniMicroOrder = JsonConvert.DeserializeObject<UniMicroOrderModel>(strVal);
-                        if (uniMicroOrder != null && uniMicroOrder.ID > 0 
-                        && uniMicroOrder.OrderNumberSeriesID != null && numberSeriesIdAndServiceTypeMapping.ContainsKey((int)uniMicroOrder.OrderNumberSeriesID)
-                        )
+                        
+                        // Determine if we should process this order
+                        bool shouldProcess = false;
+                        int? serviceType = null;
+                        
+                        if (uniMicroOrder != null && uniMicroOrder.ID > 0 && uniMicroOrder.OrderNumber.HasValue)
+                        {
+                            // Check if OrderNumberSeriesID is mapped
+                            if (uniMicroOrder.OrderNumberSeriesID != null && numberSeriesIdAndServiceTypeMapping.ContainsKey((int)uniMicroOrder.OrderNumberSeriesID))
+                            {
+                                shouldProcess = true;
+                                serviceType = numberSeriesIdAndServiceTypeMapping[(int)uniMicroOrder.OrderNumberSeriesID];
+                            }
+                            // If OrderNumberSeriesID is null, check OrderNumber range
+                            else if (uniMicroOrder.OrderNumberSeriesID == null && uniMicroOrder.OrderNumber.HasValue)
+                            {
+                                int orderNumber = uniMicroOrder.OrderNumber.Value;
+                                if (orderNumber >= 10000 && orderNumber <= 19999)
+                                {
+                                    shouldProcess = true;
+                                    serviceType = 2; // KULDE (10XXX series)
+                                }
+                                else if (orderNumber >= 30000 && orderNumber <= 39999)
+                                {
+                                    shouldProcess = true;
+                                    serviceType = 1; // SERVICE (30XXX series)
+                                }
+                            }
+                        }
+                        
+                        if (shouldProcess)
                         {
                             IDBRepository<ServiceContract> _serviceContractRepository = new DBRepository<ServiceContract>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                             IDBRepository<Customer> _customerRepository = new DBRepository<Customer>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
@@ -631,8 +659,11 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                             existingServiceContract.Number = uniMicroOrder.OrderNumber;
                             existingServiceContract.Name = serviceContractName;
 
-                            //set type based on number series
-                            existingServiceContract.Type = numberSeriesIdAndServiceTypeMapping[(int)uniMicroOrder.OrderNumberSeriesID];
+                            //set type based on number series or order number pattern
+                            if (serviceType.HasValue)
+                            {
+                                existingServiceContract.Type = serviceType.Value;
+                            }
                             
                             // Map dates
                             existingServiceContract.StartDate = uniMicroOrder.OrderDate;
