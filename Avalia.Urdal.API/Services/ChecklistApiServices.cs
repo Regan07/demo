@@ -95,9 +95,10 @@ namespace Avalia.Urdal.API.Services
                 
                 //copy it on checklist api
                 string url = $"{_checklistApiConfiguration.Url}api/tenants/update_azure_config";
-                using var request = new HttpRequestMessage(HttpMethod.Get, url);
+                using var request = new HttpRequestMessage(HttpMethod.Put, url);
                 request.Headers.Remove("X-AccessToken");
                 request.Headers.Add("X-AccessToken", await GetChecklistApiAccessToken());
+                request.Headers.Add("x-auth-token", _checklistApiConfiguration.SuperAdminAuthToken);
 
                 var json = JsonConvert.SerializeObject(checklistApiTenant);
                 var data = new StringContent(json, Encoding.UTF8, "application/json");

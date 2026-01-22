@@ -51,7 +51,9 @@ namespace Avalia.Urdal.API.Controllers
             //make sure share
             await azureStorageServices.MakeSureShare();
 
-            await _checklistApiServices.SyncAzureConfigOnChecklistTenant(authServices.GetDomain());
+
+            var domain = authServices.GetDomain();
+            await _checklistApiServices.SyncAzureConfigOnChecklistTenant(domain);
 
             return record;
         }
