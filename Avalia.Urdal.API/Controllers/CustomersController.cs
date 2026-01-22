@@ -581,7 +581,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
 
                 bool isCustomNumberUpdated = false;
-                if ((newObj.Custom_Number == null || newObj.Custom_Number == 0) || (newObj.Supplier_Number == null || newObj.Supplier_Number == 0))
+                if (newObj.Custom_Number == null || newObj.Custom_Number == 0)
                 {
                     newObj = await _customerServices.AssignCustomerAndSupplierNumbers(newObj);
                     isCustomNumberUpdated = true;

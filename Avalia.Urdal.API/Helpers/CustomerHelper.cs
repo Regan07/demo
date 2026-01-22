@@ -23,42 +23,9 @@ namespace Avalia.Urdal.API.Helpers
             IEnumerable<DTO_CustomerSimplifiedModelWithCustomNumber> allRecords,
             AutoGenerateNumber autoGenerateNumber)
         {
-            bool needsCustomerNumber = customer.IsCustomer == true && (customer.Custom_Number == null || customer.Custom_Number == 0);
-            bool needsSupplierNumber = customer.IsSupplier == true && (customer.Supplier_Number == null || customer.Supplier_Number == 0);
-
-            // If both flags are true, use the same number for both
-            if (customer.IsCustomer == true && customer.IsSupplier == true)
-            {
-                // If both numbers are missing, generate a new one and use it for both
-                if (needsCustomerNumber && needsSupplierNumber)
-                {
-                    int newNumber = GetNextAvailableNumber(tenantDomain, enabledIntegrations, allRecords, autoGenerateNumber);
-                    customer.Custom_Number = newNumber;
-                    customer.Supplier_Number = newNumber;
-                }
-                // If only customer number is missing, copy from supplier
-                else if (needsCustomerNumber && !needsSupplierNumber)
-                {
-                    customer.Custom_Number = customer.Supplier_Number;
-                }
-                // If only supplier number is missing, copy from customer
-                else if (!needsCustomerNumber && needsSupplierNumber)
-                {
-                    customer.Supplier_Number = customer.Custom_Number;
-                }
-                // Both numbers already set - do nothing
-            }
-            // Only IsCustomer is true
-            else if (customer.IsCustomer == true && needsCustomerNumber)
-            {
-                customer.Custom_Number = GetNextAvailableNumber(tenantDomain, enabledIntegrations, allRecords, autoGenerateNumber);
-            }
-            // Only IsSupplier is true
-            else if (customer.IsSupplier == true && needsSupplierNumber)
-            {
-                customer.Supplier_Number = GetNextAvailableNumber(tenantDomain, enabledIntegrations, allRecords, autoGenerateNumber);
-            }
-
+            int newNumber = GetNextAvailableNumber(tenantDomain, enabledIntegrations, allRecords, autoGenerateNumber);
+            customer.Custom_Number = newNumber;
+            customer.Supplier_Number = newNumber;
             return customer;
         }
 

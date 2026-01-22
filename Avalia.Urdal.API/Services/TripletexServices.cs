@@ -492,7 +492,7 @@ namespace Avalia.Urdal.API.Services
                 {
                     id = response.id,
                     url = response.url,
-                    customerNumber = response.customerNumber,
+                    customerNumber = response.customerNumber != 0 ? response.customerNumber : response.supplierNumber,
                     supplierNumber = response.supplierNumber,
                     postalAddress = response.postalAddress,
                     physicalAddress = response.physicalAddress
@@ -506,7 +506,7 @@ namespace Avalia.Urdal.API.Services
                     id = response.id,
                     url = response.url,
                     customerNumber = response.customerNumber,
-                    supplierNumber = response.supplierNumber,
+                    supplierNumber = response.supplierNumber != 0 ? response.supplierNumber : response.customerNumber,
                     postalAddress = response.postalAddress,
                     physicalAddress = response.physicalAddress
                 };

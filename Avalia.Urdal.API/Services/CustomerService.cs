@@ -84,9 +84,17 @@ namespace Avalia.Urdal.API.Services
         public async Task<Customer> CreateAsync(Customer obj, bool isFromImport = false, bool createBuiliding = false, bool dontTriggerBackgroundActions = false, bool from2WaySync = false) 
         {
             //sync to sharepoint
-            if ((obj.Custom_Number == null || obj.Custom_Number == 0) || (obj.Supplier_Number == null || obj.Supplier_Number == 0))
+            if (obj.Custom_Number == null || obj.Custom_Number == 0)
             {
                 obj = await AssignCustomerAndSupplierNumbers(obj);
+            }
+            else
+            {
+                // Ensure Supplier_Number is also set if Custom_Number is provided
+                if (obj.Supplier_Number == null || obj.Supplier_Number == 0)
+                {
+                    obj.Supplier_Number = obj.Custom_Number;
+                }
             }
 
             var userId = _authServices.GetUserId();
@@ -248,6 +256,7 @@ namespace Avalia.Urdal.API.Services
                         if (item.Id == 0 && (item.Custom_Number == null || item.Custom_Number == 0))
                         {
                             item.Custom_Number = lastCustomNumber;
+                            item.Supplier_Number = lastCustomNumber;
                             lastCustomNumber++;
                         }
                         existingObj.Custom_Number = item.Custom_Number;

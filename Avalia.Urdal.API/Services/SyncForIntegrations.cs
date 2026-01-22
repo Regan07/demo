@@ -238,8 +238,8 @@ namespace Avalia.Urdal.API.Services
                         {
                             customer.Tripletex_Id = newContactObj.id.ToString();
                             customer.Tripletex_Url = newContactObj.url;
-                            customer.Custom_Number = newContactObj.customerNumber;
-                            customer.Supplier_Number = newContactObj.supplierNumber;
+                            customer.Custom_Number = newContactObj.customerNumber != 0 ? newContactObj.customerNumber : newContactObj.supplierNumber;
+                            customer.Supplier_Number = newContactObj.supplierNumber != 0 ? newContactObj.supplierNumber : newContactObj.customerNumber;
                         }
                     }
                     catch (Exception ex)
@@ -504,8 +504,8 @@ namespace Avalia.Urdal.API.Services
                         {
                             customer.Tripletex_Id = customerObj.id.ToString();
                             customer.Tripletex_Url = customerObj.url;
-                            customer.Custom_Number = customerObj.customerNumber;
-                            customer.Supplier_Number = customerObj.supplierNumber;
+                            customer.Custom_Number = customerObj.customerNumber != 0 ? customerObj.customerNumber : customerObj.supplierNumber;
+                            customer.Supplier_Number = customerObj.supplierNumber != 0 ? customerObj.supplierNumber : customerObj.customerNumber;
                             updateNeeded = true;
                         }
                         if (!string.IsNullOrEmpty(customer.Tripletex_Id))
@@ -975,8 +975,8 @@ namespace Avalia.Urdal.API.Services
                             {
                                 customer.Tripletex_Id = customerObj.id.ToString();
                                 customer.Tripletex_Url = customerObj.url;
-                                customer.Custom_Number = customerObj.customerNumber;
-                                customer.Supplier_Number = customerObj.supplierNumber;
+                                customer.Custom_Number = customerObj.customerNumber != 0 ? customerObj.customerNumber : customerObj.supplierNumber;
+                                customer.Supplier_Number = customerObj.supplierNumber != 0 ? customerObj.supplierNumber : customerObj.customerNumber;
                                 customer = await _customersRepository.Update(customer, dontTriggerBackgroundActions);
                             }
 
