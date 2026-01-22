@@ -48,6 +48,8 @@ namespace Avalia.Urdal.BLL.Models
         public List<string> PhoneNumbers { get; set; }
         public int? ModuleRecordId { get; set; }
         public bool SendFromOwnNumber { get; set; }
+        public bool? SelectMobile { get; set; }
+        public bool? SelectWorkphone { get; set; }
     }
 
 }
