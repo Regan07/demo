@@ -298,6 +298,7 @@ BEGIN
 			OrderPaginationView.DeliveryDate,
             OrderPaginationView.DeliveryTime,
             OrderPaginationView.DeliveryTerm,
+            OrderPaginationView.DeliveryTerms_Id,
             OrderPaginationView.VismaBusiness_Id,
 			OrderPaginationView.InvoiceCurrencyId,
 			OrderPaginationView.VatChoice,
