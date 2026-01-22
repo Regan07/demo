@@ -95,19 +95,30 @@ namespace Avalia.Urdal.API.Services
                     AzureBlob_ContainerName = containerName,
                     AccessToken = accessToken
                 };
-                
-                //copy it on checklist api
-                string url = $"{_checklistApiConfiguration.Url}api/tenants/update_azure_config";
-                using var request = new HttpRequestMessage(HttpMethod.Put, url);
-                request.Headers.Remove("X-AccessToken");
-                request.Headers.Add("X-AccessToken", accessToken);
-                request.Headers.Add("x-auth-token", _checklistApiConfiguration.SuperAdminAuthToken);
 
-                var json = JsonConvert.SerializeObject(checklistApiTenant);
-                var data = new StringContent(json, Encoding.UTF8, "application/json");
+                //copy it on checklist api
+
+                string url = $"{_checklistApiConfiguration.Url}api/tenants/update_azure_config";
+                var httpClient = new System.Net.Http.HttpClient();
+                // httpClient
+                httpClient.DefaultRequestHeaders.Add("X-AccessToken", accessToken);
+                httpClient.DefaultRequestHeaders.Add("x-auth-token", _checklistApiConfiguration.SuperAdminAuthToken);
+                var jsonData = JsonConvert.SerializeObject(checklistApiTenant);
+                StringContent content = new StringContent(jsonData, Encoding.UTF8, "application/json");
+                var result = await httpClient.PostAsync(url, content);
+                string resultContent = await result.Content.ReadAsStringAsync();
+
+                //string url = $"{_checklistApiConfiguration.Url}api/tenants/update_azure_config";
+                //using var request = new HttpRequestMessage(HttpMethod.Post, url);
+                //request.Headers.Remove("X-AccessToken");
+                //request.Headers.Add("X-AccessToken", accessToken);
+                //request.Headers.Add("x-auth-token", _checklistApiConfiguration.SuperAdminAuthToken);
+
+                //var json = JsonConvert.SerializeObject(checklistApiTenant);
+                //var data = new StringContent(json, Encoding.UTF8, "application/json");
                 
-                using var response = await _httpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead).ConfigureAwait(false);
-                var result = response.EnsureSuccessStatusCode();
+                // using var response = await _httpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead).ConfigureAwait(false);
+                // var result = response.EnsureSuccessStatusCode();
 
                 if (result.IsSuccessStatusCode)
                 {
