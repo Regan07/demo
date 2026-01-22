@@ -87,17 +87,20 @@ namespace Avalia.Urdal.API.Services
                 string dbNamePrefix = _configuration["DBNamePrefix"];
                 string containerName = CommonHelper.GetAzureBlobContainerName(dbNamePrefix, domain);
 
+                var accessToken = await GetChecklistApiAccessToken();
+
                 ChecklistApiTenant checklistApiTenant = new ChecklistApiTenant()
                 {
                     AzureBlob_ConnectionString = azureSetting.ConnectionString,
                     AzureBlob_ContainerName = containerName,
+                    AccessToken = accessToken
                 };
                 
                 //copy it on checklist api
                 string url = $"{_checklistApiConfiguration.Url}api/tenants/update_azure_config";
                 using var request = new HttpRequestMessage(HttpMethod.Put, url);
                 request.Headers.Remove("X-AccessToken");
-                request.Headers.Add("X-AccessToken", await GetChecklistApiAccessToken());
+                request.Headers.Add("X-AccessToken", accessToken);
                 request.Headers.Add("x-auth-token", _checklistApiConfiguration.SuperAdminAuthToken);
 
                 var json = JsonConvert.SerializeObject(checklistApiTenant);
