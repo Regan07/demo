@@ -500,7 +500,7 @@ namespace Avalia.Urdal.API.Services
                     try
                     {
                         var customerObj = await _tripletexServices.SyncCustomerOrSupplier(customer);
-                        if (customerObj != null && string.IsNullOrEmpty(customer.Tripletex_Id))
+                        if (customerObj != null)
                         {
                             customer.Tripletex_Id = customerObj.id.ToString();
                             customer.Tripletex_Url = customerObj.url;
@@ -643,7 +643,7 @@ namespace Avalia.Urdal.API.Services
                     try
                     {
                         var newContactObj = await _duettServices.SyncCustomer(customer);
-                        if (customer.Duett_Id == null && newContactObj != null && newContactObj.id > 0)
+                        if (newContactObj != null && newContactObj.id > 0)
                         {
                             customer.Duett_Id = newContactObj.id;
                             Int32 duettCustomerNumber = 0;

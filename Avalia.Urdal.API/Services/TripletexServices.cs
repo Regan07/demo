@@ -480,7 +480,7 @@ namespace Avalia.Urdal.API.Services
         public async Task<TripletexCustomerAndSupplierSyncResponse> SyncCustomerOrSupplier(Customer customer)
         {
             // Check if entity is both customer and supplier
-            if(customer.IsCustomer == true && customer.IsSupplier == true)
+            if((customer.IsCustomer == true || customer.IsPrivateCustomer == true) && customer.IsSupplier == true)
             {
                 var response = await SyncCustomerAndSupplier(customer);
                 return response;
@@ -636,66 +636,133 @@ namespace Avalia.Urdal.API.Services
             string _sessionToken = await returnSessionToken();
             var tripletexConfiguration = await getTripletexConfiguration();
             
-            // Map customer data to Tripletex customer format with both flags enabled
-            var tripletexCustomerPayload = await mapCustomerToTripletexCustomer(customer, _sessionToken, tripletexConfiguration);
-            var tripletexCustomer = tripletexCustomerPayload.TripletexCustomer;
-            
-            // Set both flags to true for dual sync
-            tripletexCustomer.isCustomer = true;
-            tripletexCustomer.isSupplier = true;
-            
             string response = string.Empty;
-            string url = tripletexConfiguration.Api_Url + "/customer";
-            
-            if (tripletexCustomer.id == 0)
+
+            if(!string.IsNullOrEmpty(customer.Tripletex_Url) && customer.Tripletex_Url.Contains("/supplier/"))
             {
-                response = await MakePOSTORPUTRequest(url, _sessionToken, tripletexCustomer);
+                // Map customer data to Tripletex customer format with both flags enabled
+                var tripletexCustomerPayload = await mapSupplierToTripletexSupplier(customer, _sessionToken, tripletexConfiguration);
+                var tripletexCustomer = tripletexCustomerPayload.TripletexSupplier;
+                
+                // Set both flags to true for dual sync
+                tripletexCustomer.isCustomer = true;
+                tripletexCustomer.isSupplier = true;
+                
+                string url = tripletexConfiguration.Api_Url + "/supplier";
+                
+                if (tripletexCustomer.id == 0)
+                {
+                    response = await MakePOSTORPUTRequest(url, _sessionToken, tripletexCustomer);
+                }
+                else
+                {
+                    url = url + $"/{tripletexCustomer.id}";
+                    response = await MakePOSTORPUTRequest(url, _sessionToken, tripletexCustomer, true);
+                }
+
+                var tripleTexResponseObj = JsonConvert.DeserializeObject<TripletexResponse<TripletexCustomer>>(response);
+                if (tripleTexResponseObj != null && tripleTexResponseObj.value != null)
+                {
+                    // Update the postal address id in digitool
+                    if (tripletexCustomerPayload.PostalAddressDigitoolId != null && tripletexCustomerPayload.PostalAddressDigitoolId > 0)
+                    {
+                        var customerAddress = await _customerAddressRepository.GetById((int)tripletexCustomerPayload.PostalAddressDigitoolId);
+                        if (customerAddress != null && tripleTexResponseObj.value != null && tripleTexResponseObj.value.postalAddress != null)
+                        {
+                            customerAddress.Tripletex_Id = tripleTexResponseObj.value.postalAddress.id.ToString();
+                            await _customerAddressRepository.Update(customerAddress);
+                        }
+                    }
+
+                    // Update the physical address id in digitool
+                    if (tripletexCustomerPayload.PhysicalAddressDigitoolId != null && tripletexCustomerPayload.PhysicalAddressDigitoolId > 0)
+                    {
+                        var customerAddress = await _customerAddressRepository.GetById((int)tripletexCustomerPayload.PhysicalAddressDigitoolId);
+                        if (customerAddress != null && tripleTexResponseObj.value != null && tripleTexResponseObj.value.physicalAddress != null)
+                        {
+                            customerAddress.Tripletex_Id = tripleTexResponseObj.value.physicalAddress.id.ToString();
+                            await _customerAddressRepository.Update(customerAddress);
+                        }
+                    }
+
+                    // Return both customer and supplier numbers
+                    return new TripletexCustomerAndSupplierSyncResponse
+                    {
+                        id = tripleTexResponseObj.value.id,
+                        url = tripleTexResponseObj.value.url,
+                        customerNumber = tripleTexResponseObj.value.customerNumber,
+                        supplierNumber = tripleTexResponseObj.value.supplierNumber,
+                        postalAddress = tripleTexResponseObj.value.postalAddress,
+                        physicalAddress = tripleTexResponseObj.value.physicalAddress
+                    };
+                }
+                else
+                {
+                    throw new Exception("Something went wrong during tripletex dual customer/supplier syncing!");
+                }
             }
             else
             {
-                url = url + $"/{tripletexCustomer.id}";
-                response = await MakePOSTORPUTRequest(url, _sessionToken, tripletexCustomer, true);
-            }
-            
-            var tripleTexResponseObj = JsonConvert.DeserializeObject<TripletexResponse<TripletexCustomer>>(response);
-            if (tripleTexResponseObj != null && tripleTexResponseObj.value != null)
-            {
-                // Update the postal address id in digitool
-                if (tripletexCustomerPayload.PostalAddressDigitoolId != null && tripletexCustomerPayload.PostalAddressDigitoolId > 0)
+                // Map customer data to Tripletex customer format with both flags enabled
+                var tripletexCustomerPayload = await mapCustomerToTripletexCustomer(customer, _sessionToken, tripletexConfiguration);
+                var tripletexCustomer = tripletexCustomerPayload.TripletexCustomer;
+                
+                // Set both flags to true for dual sync
+                tripletexCustomer.isCustomer = true;
+                tripletexCustomer.isSupplier = true;
+                
+                string url = tripletexConfiguration.Api_Url + "/customer";
+                
+                if (tripletexCustomer.id == 0)
                 {
-                    var customerAddress = await _customerAddressRepository.GetById((int)tripletexCustomerPayload.PostalAddressDigitoolId);
-                    if (customerAddress != null && tripleTexResponseObj.value != null && tripleTexResponseObj.value.postalAddress != null)
-                    {
-                        customerAddress.Tripletex_Id = tripleTexResponseObj.value.postalAddress.id.ToString();
-                        await _customerAddressRepository.Update(customerAddress);
-                    }
+                    response = await MakePOSTORPUTRequest(url, _sessionToken, tripletexCustomer);
+                }
+                else
+                {
+                    url = url + $"/{tripletexCustomer.id}";
+                    response = await MakePOSTORPUTRequest(url, _sessionToken, tripletexCustomer, true);
                 }
 
-                // Update the physical address id in digitool
-                if (tripletexCustomerPayload.PhysicalAddressDigitoolId != null && tripletexCustomerPayload.PhysicalAddressDigitoolId > 0)
+                var tripleTexResponseObj = JsonConvert.DeserializeObject<TripletexResponse<TripletexCustomer>>(response);
+                if (tripleTexResponseObj != null && tripleTexResponseObj.value != null)
                 {
-                    var customerAddress = await _customerAddressRepository.GetById((int)tripletexCustomerPayload.PhysicalAddressDigitoolId);
-                    if (customerAddress != null && tripleTexResponseObj.value != null && tripleTexResponseObj.value.physicalAddress != null)
+                    // Update the postal address id in digitool
+                    if (tripletexCustomerPayload.PostalAddressDigitoolId != null && tripletexCustomerPayload.PostalAddressDigitoolId > 0)
                     {
-                        customerAddress.Tripletex_Id = tripleTexResponseObj.value.physicalAddress.id.ToString();
-                        await _customerAddressRepository.Update(customerAddress);
+                        var customerAddress = await _customerAddressRepository.GetById((int)tripletexCustomerPayload.PostalAddressDigitoolId);
+                        if (customerAddress != null && tripleTexResponseObj.value != null && tripleTexResponseObj.value.postalAddress != null)
+                        {
+                            customerAddress.Tripletex_Id = tripleTexResponseObj.value.postalAddress.id.ToString();
+                            await _customerAddressRepository.Update(customerAddress);
+                        }
                     }
-                }
 
-                // Return both customer and supplier numbers
-                return new TripletexCustomerAndSupplierSyncResponse
+                    // Update the physical address id in digitool
+                    if (tripletexCustomerPayload.PhysicalAddressDigitoolId != null && tripletexCustomerPayload.PhysicalAddressDigitoolId > 0)
+                    {
+                        var customerAddress = await _customerAddressRepository.GetById((int)tripletexCustomerPayload.PhysicalAddressDigitoolId);
+                        if (customerAddress != null && tripleTexResponseObj.value != null && tripleTexResponseObj.value.physicalAddress != null)
+                        {
+                            customerAddress.Tripletex_Id = tripleTexResponseObj.value.physicalAddress.id.ToString();
+                            await _customerAddressRepository.Update(customerAddress);
+                        }
+                    }
+
+                    // Return both customer and supplier numbers
+                    return new TripletexCustomerAndSupplierSyncResponse
+                    {
+                        id = tripleTexResponseObj.value.id,
+                        url = tripleTexResponseObj.value.url,
+                        customerNumber = tripleTexResponseObj.value.customerNumber,
+                        supplierNumber = tripleTexResponseObj.value.supplierNumber,
+                        postalAddress = tripleTexResponseObj.value.postalAddress,
+                        physicalAddress = tripleTexResponseObj.value.physicalAddress
+                    };
+                }
+                else
                 {
-                    id = tripleTexResponseObj.value.id,
-                    url = tripleTexResponseObj.value.url,
-                    customerNumber = tripleTexResponseObj.value.customerNumber,
-                    supplierNumber = tripleTexResponseObj.value.supplierNumber,
-                    postalAddress = tripleTexResponseObj.value.postalAddress,
-                    physicalAddress = tripleTexResponseObj.value.physicalAddress
-                };
-            }
-            else
-            {
-                throw new Exception("Something went wrong during tripletex dual customer/supplier syncing!");
+                    throw new Exception("Something went wrong during tripletex dual customer/supplier syncing!");
+                }
             }
         }
 
