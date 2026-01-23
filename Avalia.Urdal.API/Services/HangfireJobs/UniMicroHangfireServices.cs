@@ -93,6 +93,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                             }
 
                             existingCustomer.Custom_Number = uniMicroCustomer.CustomerNumber;
+                            existingCustomer.Supplier_Number = uniMicroCustomer.CustomerNumber;
 
                             existingCustomer.Name = uniMicroCustomer.Info?.Name;
                             existingCustomer.OrganizationNumber = uniMicroCustomer.OrgNumber;
@@ -449,6 +450,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                             // Map UniMicro supplier to Digitool customer (with IsSupplier flag)
                             existingSupplier.UniMicro_Id = uniMicroSupplier.ID;
                             existingSupplier.Custom_Number = uniMicroSupplier.SupplierNumber;
+                            existingSupplier.Supplier_Number = uniMicroSupplier.SupplierNumber;
                             existingSupplier.Name = uniMicroSupplier.Info?.Name;
                             existingSupplier.OrganizationNumber = uniMicroSupplier.OrgNumber;
                             existingSupplier.IsSupplier = true;
@@ -701,6 +703,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                                 {
                                                     UniMicro_Id = uniMicroCustomer.ID,
                                                     Custom_Number = uniMicroCustomer.CustomerNumber,
+                                                    Supplier_Number = uniMicroCustomer.CustomerNumber,
                                                     Name = uniMicroCustomer.Info?.Name,
                                                     OrganizationNumber = uniMicroCustomer.OrgNumber,
                                                     IsCustomer = true,
