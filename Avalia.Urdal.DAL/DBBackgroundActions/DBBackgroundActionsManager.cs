@@ -394,6 +394,14 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
                         {
                             // New self-rescheduling approach: Insert changelog and schedule processor
                             await productDBActionsServices.InsertProductPaginationChangelog(record, typeof(T).Name, dbOperationType, connectionStringId, dbName);
+
+                            // #27758: update product pagination view when a supplier is deleted
+                            if (typeof(T).Name == nameof(ProductSupplier) && dbOperationType == DBOperationTypeEnum.DELETE)
+                            {
+                                int productId = GetIntPropertyValue(obj, "ProductId");
+                                await productDBActionsServices.InsertProductPaginationChangelog(productId, nameof(Product), DBOperationTypeEnum.UPDATE, connectionStringId, dbName);
+                            }
+
                             await EnsureProductPaginationProcessorScheduled(dbName, connectionStringId);
                         }
                     }
