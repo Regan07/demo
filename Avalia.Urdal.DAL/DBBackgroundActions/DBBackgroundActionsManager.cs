@@ -627,6 +627,7 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
                 case nameof(TripletexSupplierInvoice):
                 case nameof(SystemConfiguration):
                 case nameof(OrderOverviewIntegrationReference):
+                case nameof(DeliveryTerm):
                     {
                         int record = GetIntPropertyValue(obj, "Id");
                         if (record != 0)
@@ -1005,6 +1006,7 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
                 case nameof(OfferOrderOverview):
                 case nameof(Building):
                 case nameof(OfferBuilding):
+                case nameof(DeliveryTerm):
                     {
                         int record = GetIntPropertyValue(obj, "Id");
                         if (record != 0)
