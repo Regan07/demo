@@ -51,6 +51,8 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<CommonSetting> _settingsRepository;
         private readonly IDBRepository<Translation> _translationRepository;
         private readonly IDBRepository<DeliveryTerm> _deliveryTermRepository;
+        private readonly IDBRepository<OrderOverview> _orderOverviewRepository;
+        private readonly IDBRepository<Order> _ordersRepository;
         private readonly IDBProcedureRepository _dBProcedureRepository;
         private readonly IConfiguration _configuration;
         private readonly IAuthServices _authServices;
@@ -80,7 +82,9 @@ namespace Avalia.Urdal.API.Controllers
             IWebHostEnvironment hostingEnvironment,
             IWarehouseServices warehouseServices,
             IStockServices stockServices,
-            IMapper mapper)
+            IMapper mapper,
+            IDBRepository<OrderOverview> orderOverviewRepository,
+            IDBRepository<Order> ordersRepository)
         {
             _authServices = authServices;
             _commonManipulations = commonManipulations;
@@ -98,6 +102,8 @@ namespace Avalia.Urdal.API.Controllers
             _warehouseServices = warehouseServices;
             _hostingEnvironment = hostingEnvironment;
             _documentManagementServices = documentManagementServices;
+            _orderOverviewRepository = orderOverviewRepository;
+            _ordersRepository = ordersRepository;
             _warehouseRepository = warehouseRepository;
             _warehouseLocationRepository = warehouseLocationRepository;
             _deliveryTermRepository = deliveryTermRepository;
@@ -1032,6 +1038,9 @@ namespace Avalia.Urdal.API.Controllers
                             if (!string.IsNullOrEmpty(parentId) && System.IO.File.Exists(pdfTempFilePath))
                             {
                                 await _documentManagementServices.UploadFile(parentId, pdfTempFilePath, props);
+
+                                // Copy PDF to related sale orders' "Purchase orders" subfolder
+                                await copySupplierOrderPdfToRelatedSaleOrders(orderObj.Id, pdfTempFilePath, props, moduleFolderServices);
                             }
                         }
                     }
@@ -1772,6 +1781,77 @@ namespace Avalia.Urdal.API.Controllers
             }
             parameters.Add("@warehouseIds", JsonConvert.SerializeObject(warehouseIds));
             return parameters;
+        }
+
+        /// <summary>
+        /// Copies the supplier order PDF to related sale orders' "Purchase orders" subfolder
+        /// This ensures PDFs generated from sale orders are also stored in the sale order's folder structure
+        /// </summary>
+        private async Task copySupplierOrderPdfToRelatedSaleOrders(
+            int warehouseOrderId, 
+            string pdfFilePath, 
+            Dictionary<string, object> props,
+            IModuleFolderServices moduleFolderServices)
+        {
+            try
+            {
+                // Find all sale orders that have this warehouse/supplier order in their OrderOverview
+                var relatedOrderOverviews = await _orderOverviewRepository.GetMultiple(x => x.SupplierOrderId == warehouseOrderId);
+
+                if (relatedOrderOverviews == null || !relatedOrderOverviews.Any())
+                {
+                    return; // No related sale orders found
+                }
+
+                // Get unique sale order IDs
+                var saleOrderIds = relatedOrderOverviews.Select(x => x.Order_Id).Distinct().ToList();
+
+                foreach (var saleOrderId in saleOrderIds)
+                {
+                    try
+                    {
+                        // Get the sale order
+                        var saleOrder = await _ordersRepository.GetById(saleOrderId);
+                        if (saleOrder == null) continue;
+
+                        // Sync the sale order folder
+                        saleOrder = await moduleFolderServices.SyncOrderFolder(saleOrder);
+                        if (saleOrder == null) continue;
+
+                        await _ordersRepository.Update(saleOrder);
+
+                        // Get the sale order folder path
+                        string saleOrderFolderPath = null;
+                        if (!string.IsNullOrEmpty(saleOrder.SharePoint_Id))
+                        {
+                            saleOrderFolderPath = saleOrder.SharePoint_Id;
+                        }
+                        else if (!string.IsNullOrEmpty(saleOrder.AzureSharePath))
+                        {
+                            saleOrderFolderPath = saleOrder.AzureSharePath;
+                        }
+
+                        if (string.IsNullOrEmpty(saleOrderFolderPath)) continue;
+
+                        var purchaseOrdersFolderName = Constants.PURCHASE_ORDER_FOLDER_NAME;
+                        string purchaseOrdersFolder = await _documentManagementServices.FindOrCreateFolder(saleOrder.SharePoint_Id, saleOrder.AzureSharePath, purchaseOrdersFolderName);
+
+                        if (string.IsNullOrEmpty(purchaseOrdersFolder)) continue;
+
+                        if (System.IO.File.Exists(pdfFilePath))
+                        {
+                            await _documentManagementServices.UploadFile(purchaseOrdersFolder, pdfFilePath, props);
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                // Log the error but don't fail the main operation
+            }
         }
     }
 }

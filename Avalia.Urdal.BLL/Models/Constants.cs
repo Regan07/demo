@@ -648,5 +648,8 @@ namespace Avalia.Urdal.BLL.Models
         // New pricing source type constants
         public const string PRICING_SOURCE_ORDER_CUSTOMER = "OrderCustomer";
         public const string PRICING_SOURCE_INVOICE_TO = "InvoiceTo";
+
+        // Purchase order folder name
+        public const string PURCHASE_ORDER_FOLDER_NAME = "Bestillinger";
     }
 }
