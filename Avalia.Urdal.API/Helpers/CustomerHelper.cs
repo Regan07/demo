@@ -38,7 +38,7 @@ namespace Avalia.Urdal.API.Helpers
             return GetNextAvailableNumber(tenantDomain, enabledIntegrations, allRecords, autoGenerateNumber);
         }
 
-        private static int GetNextAvailableNumber(string tenantDomain, List<string> enabledIntegrations, IEnumerable<DTO_CustomerSimplifiedModelWithCustomNumber> allRecords, AutoGenerateNumber autoGenerateNumber)
+        public static int GetNextAvailableNumber(string tenantDomain, List<string> enabledIntegrations, IEnumerable<DTO_CustomerSimplifiedModelWithCustomNumber> allRecords, AutoGenerateNumber autoGenerateNumber)
         {
             int numStarts = 200000;
 
@@ -52,10 +52,7 @@ namespace Avalia.Urdal.API.Helpers
             int maxNumber = 0;
             if (allRecords != null && allRecords.Any())
             {
-                // Check max of both customer and supplier numbers to avoid conflicts
-                int maxCustomerNumber = allRecords.Max(x => x.Custom_Number ?? 0);
-                int maxSupplierNumber = allRecords.Max(x => x.Supplier_Number ?? 0);
-                maxNumber = Math.Max(maxCustomerNumber, maxSupplierNumber);
+                maxNumber = allRecords.Max(x => x.Custom_Number ?? 0);
             }
             if (maxNumber < numStarts)
             {
