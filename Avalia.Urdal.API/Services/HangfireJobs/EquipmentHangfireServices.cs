@@ -1047,6 +1047,9 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             parameters.Add("@followupFrom", paginationRequest.Followup_From != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.Followup_From) : "1950-01-01 00:00:00");//take last 20 years if date is null
             parameters.Add("@followupTo", paginationRequest.Followup_To != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.Followup_To) : "9999-01-01 00:00:00");//"9999-01-01 00:00:00"
 
+            parameters.Add("@warrantyDueFrom", paginationRequest.Warrantydue_From != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.Warrantydue_From) : "1950-01-01 00:00:00");//take last 20 years if date is null
+            parameters.Add("@warrantyDueTo", paginationRequest.Warrantydue_To != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.Warrantydue_To) : "9999-01-01 00:00:00");//"9999-01-01 00:00:00"
+
             parameters.Add("@zipfrom", paginationRequest.ZipFrom != null && paginationRequest.ZipFrom > 0 ? paginationRequest.ZipFrom : 0);
             parameters.Add("@zipto", paginationRequest.ZipTo != null && paginationRequest.ZipTo > 0 ? paginationRequest.ZipTo : 0);
 
@@ -1083,6 +1086,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
             parameters.Add("@status", paginationRequest.Status ?? -1);
             parameters.Add("@number", string.IsNullOrEmpty(paginationRequest.Number) ? string.Empty : paginationRequest.Number);
+            parameters.Add("@vin", string.IsNullOrEmpty(paginationRequest.Vin) ? string.Empty : paginationRequest.Vin);
 
 
             IDBProcedureRepository _dBProcedureRepository = new DBProcedureRepository(_configuration, _connectionStringProvider, tenant);
@@ -2413,33 +2417,46 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 IAzureStorageServices azureStorageServices = new AzureStorageServices(_configuration, _smtpConfiguration, _connectionStringProvider, _backgroundActionsManager, _mapper, _logger, _serviceScopeFactory, tenant);
                 DigiQuipServices digiQuipServices = new DigiQuipServices(_configuration, _digiQuipAppSettings, _connectionStringProvider, _backgroundActionsManager, _logger, _mapper, tenant, _secondarySharePointGraphServices, azureStorageServices);
                 ReginnServices reginnService = new ReginnServices(_reginnConfiguration, _configuration, _connectionStringProvider, _backgroundActionsManager, _logger, _mapper, tenant, _secondarySharePointGraphServices, azureStorageServices);
-
-                int count = 0;
-                foreach (var equipment in allEquipmentDbModels)
+                IDBRepository<EnabledIntegration> _enabledIntegrationRepo = new DBRepository<EnabledIntegration>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                var _enabledIntegration = await _enabledIntegrationRepo.GetSingle(x => x.Id != 0);
+                if (_enabledIntegration != null && !string.IsNullOrEmpty(_enabledIntegration.Integrations))
                 {
-                    try
-                    {
-                        EquipmentModel equipmentModel = null;
-                        if (equipment.Model_Id != null && equipment.Model_Id != 0)
-                        {
-                            equipmentModel = allModels.FirstOrDefault(x => x.Id == (int)equipment.Model_Id);
-                        }
-                        EquipmentFabricate fabricateModel = null;
-                        if (equipment.Fabricate_Id != null && equipment.Fabricate_Id != 0)
-                        {
-                            fabricateModel = allFabricates.FirstOrDefault(x => x.Id == (int)equipment.Fabricate_Id);
-                        }
+                    var integrations = JsonConvert.DeserializeObject<List<string>>(_enabledIntegration.Integrations);
 
-                        await digiQuipServices.SyncEquipment(tenant.Domain, equipment, equipmentModel, fabricateModel);
-                        await reginnService.SyncEquipment(tenant.Domain, equipment, equipmentModel, fabricateModel);
-                        count++;
-                    }
-                    catch (Exception ex)
+                    int count = 0;
+                    foreach (var equipment in allEquipmentDbModels)
                     {
-                        equipment.IntegrationErrorMessage = CommonHelper.LimitString(ex.Message, 2000);
-                        await _equipmentsRepository.Update(equipment);
+                        try
+                        {
+                            EquipmentModel equipmentModel = null;
+                            if (equipment.Model_Id != null && equipment.Model_Id != 0)
+                            {
+                                equipmentModel = allModels.FirstOrDefault(x => x.Id == (int)equipment.Model_Id);
+                            }
+                            EquipmentFabricate fabricateModel = null;
+                            if (equipment.Fabricate_Id != null && equipment.Fabricate_Id != 0)
+                            {
+                                fabricateModel = allFabricates.FirstOrDefault(x => x.Id == (int)equipment.Fabricate_Id);
+                            }
+                            if(integrations.Contains(Integrations.DIGIQUIP))
+                            {
+                                await digiQuipServices.SyncEquipment(tenant.Domain, equipment, equipmentModel, fabricateModel);
+                            }
+
+                            if(integrations.Contains(Integrations.REGINN))
+                            {
+                                await reginnService.SyncEquipment(tenant.Domain, equipment, equipmentModel, fabricateModel);
+                            }
+                            
+                            count++;
+                        }
+                        catch (Exception ex)
+                        {
+                            equipment.IntegrationErrorMessage = CommonHelper.LimitString(ex.Message, 2000);
+                            await _equipmentsRepository.Update(equipment);
+                        }
+                        await Task.Delay(1000); // Sleep for 1000 ms = 1 second
                     }
-                    await Task.Delay(1000); // Sleep for 1000 ms = 1 second
                 }
             }
             

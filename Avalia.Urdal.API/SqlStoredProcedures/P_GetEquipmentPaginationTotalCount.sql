@@ -48,7 +48,10 @@
 	@inspectionTypeColumnNameForSort varchar(max),
 	@citiesfilter varchar(MAX) = '',
 	@inspectionFiltersJson NVARCHAR(MAX) = '',
-	@detailFiltersJson NVARCHAR(MAX) = ''
+	@detailFiltersJson NVARCHAR(MAX) = '',
+	@warrantyDueFrom varchar(50),
+    @warrantyDueTo varchar(50),
+	@vin varchar(max)
 
 AS
 BEGIN
@@ -316,6 +319,7 @@ BEGIN
 
 		EquipmentPaginationView.Unit_Placement,
 		EquipmentPaginationView.Swl,
+		EquipmentPaginationView.Vin,
 		EquipmentPaginationView.Model_Details,
 
 		EquipmentPaginationView.HourMeter,
@@ -444,6 +448,7 @@ BEGIN
 		AND (@order_id = 0 OR EquipmentPaginationView.EquipmentId in (Select OrderEquipment.Equipment_Id FROM OrderEquipment Where OrderEquipment.Order_Id = @order_id))
 		AND (@offer_id = 0 OR EquipmentPaginationView.EquipmentId in (Select OfferEquipment.Equipment_Id FROM OfferEquipment Where OfferEquipment.Offer_Id = @offer_id))
         AND (@number = '' OR EquipmentPaginationView.Number LIKE '%'+@number+'%')
+        AND (@vin = '' OR EquipmentPaginationView.Vin LIKE '%'+@vin+'%')
     ),
     Records AS (
         Select Distinct
@@ -461,6 +466,7 @@ BEGIN
 
 		Unit_Placement,
 		Swl,
+		Vin,
 		Model_Details,
 
 		HourMeter,
@@ -529,6 +535,7 @@ BEGIN
 				Info,
 				Unit_Placement,
 				Swl,
+				Vin,
 				Model_Details,
 				HourMeter,
 				Daily_Checklist_Id,
@@ -560,6 +567,7 @@ BEGIN
             FROM Records
             WHERE
             ((@followupFrom = '1950-01-01 00:00:00' AND @followupTo = '9999-01-01 00:00:00') OR (FollowUp >= CONVERT(DATETIME, @followupFrom, 102) AND FollowUp <= CONVERT(DATETIME, @followupTo, 102)))
+            AND ((@warrantyDueFrom = '1950-01-01 00:00:00' AND @warrantyDueTo = '9999-01-01 00:00:00') OR (Warrenty_Due >= CONVERT(DATETIME, @warrantyDueFrom, 102) AND Warrenty_Due <= CONVERT(DATETIME, @warrantyDueTo, 102)))
             AND ((@zipfrom = 0 AND @zipto = 0) OR
                     (@zipfrom > 0 AND @zipto > 0 AND TRY_CAST(Customer_Zip as int) >= @zipfrom AND TRY_CAST(Customer_Zip as int) <= @zipto) OR
                     (@zipfrom > 0 AND @zipto = 0 AND TRY_CAST(Customer_Zip as int) >= @zipfrom) OR
@@ -580,6 +588,7 @@ BEGIN
                 OR Building_Zip LIKE '%'+@search+'%'
                 OR Pnr LIKE '%'+@search+'%'
 				OR Swl LIKE '%'+@search+'%'
+				OR Vin LIKE '%'+@search+'%'
                 OR Model_Details LIKE '%'+@search+'%'
                 OR Building_City LIKE '%'+@search+'%'
                 OR Customer_Name LIKE '%'+@search+'%'

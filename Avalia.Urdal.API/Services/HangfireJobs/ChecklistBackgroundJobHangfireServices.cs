@@ -17,6 +17,9 @@ using System.Linq;
 using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 using Avalia.Urdal.DAL.AdminModels;
 using Microsoft.SqlServer.Management.XEvent;
+using Azure.Core;
+using System.Net.Http;
+using System.Text;
 
 namespace Avalia.Urdal.API.Services.HangfireJobs
 {
@@ -26,21 +29,25 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
         private readonly IDBBackgroundActionsManager _backgroundActionsManager;
         private readonly IConnectionStringProvider _connectionStringProvider;
         private readonly ISmtpConfiguration _smtpConfiguration;
+        private readonly IChecklistApiConfiguration _checklistApiConfiguration;
         private readonly ILoggerManager _loggerManager;
 
         public ChecklistBackgroundJobHangfireServices(IConfiguration configuration,
                                             IDBBackgroundActionsManager backgroundActionsManager,
                                             IConnectionStringProvider connectionStringProvider,
                                             ISmtpConfiguration smtpConfiguration,
+                                            IChecklistApiConfiguration checklistApiConfiguration,
                                             ILoggerManager loggerManager)
         {
             _configuration = configuration;
             _backgroundActionsManager = backgroundActionsManager;
             _connectionStringProvider = connectionStringProvider;
+            _checklistApiConfiguration = checklistApiConfiguration;
             _smtpConfiguration = smtpConfiguration;
             _loggerManager = loggerManager;
         }
 
+        [AutomaticRetry(Attempts = 0)]
         public async Task<int> EnqueueBackgroundJob(ChecklistBackgroundJobScheduleModel view, int userId, string dbName)
         {
             IAdminDBRepository<Tenant> adminDBRepository = new AdminDBRepository<Tenant>(_configuration);

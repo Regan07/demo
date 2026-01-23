@@ -187,7 +187,7 @@ namespace Avalia.Urdal.BLL.Models
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal priceExcludingVatCurrency { get; set; }
-        public bool isStockItem { get; set; }
+        public bool? isStockItem { get; set; }
         public string ean { get; set; }
         public TripletexEntity productUnit { get; set; }
         public TripletexEntity account { get; set; }
