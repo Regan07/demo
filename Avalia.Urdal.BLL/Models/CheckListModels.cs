@@ -73,6 +73,10 @@ namespace Avalia.Urdal.BLL.Models
         public string DBName { get; set; }
         public string ConnectionString { get; set; }
         public bool IsActive { get; set; }
+
+        //
+        public string AzureBlob_ConnectionString { get; set; }
+        public string AzureBlob_ContainerName { get; set; }
     }
 
     public class FormCopyToNewTenantModel

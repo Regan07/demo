@@ -16,9 +16,11 @@ namespace Avalia.Urdal.API.Controllers
     public class AzureStorageSettingController : ControllerBase
     {
         private readonly IDBRepository<AzureStorageSetting> _dBRepository;
-        public AzureStorageSettingController(IDBRepository<AzureStorageSetting> dBRepository)
+        private readonly IChecklistApiServices _checklistApiServices;
+        public AzureStorageSettingController(IDBRepository<AzureStorageSetting> dBRepository, IChecklistApiServices checklistApiServices)
         {
             _dBRepository = dBRepository;
+            _checklistApiServices = checklistApiServices;
         }
 
         [HttpGet]
@@ -29,6 +31,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         public async Task<ActionResult<AzureStorageSetting>> Post(
+            [FromServices] IAuthServices authServices,
             [FromServices] IAzureStorageServices azureStorageServices,
             AzureStorageSetting model)
         {
@@ -47,6 +50,17 @@ namespace Avalia.Urdal.API.Controllers
 
             //make sure share
             await azureStorageServices.MakeSureShare();
+
+            try
+            {
+                var domain = authServices.GetDomain();
+                await _checklistApiServices.SyncAzureConfigOnChecklistTenant(domain);
+            } 
+            catch
+            {
+                //
+            }
+
 
             return record;
         }

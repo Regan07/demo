@@ -248,14 +248,8 @@ namespace Avalia.Urdal.API.Services
         {
             string dbNamePrefix = _configuration["DBNamePrefix"];
             string customerDomain = _domain;
-            if (customerDomain == "https___www_mklima_no_")//had to do this to fix for multikima tenant
-            {
-                customerDomain = "mklima-no";
-            }
-            string containerName = $"{dbNamePrefix}{customerDomain}";
-
-            containerName = containerName.Replace("_", "-");
-
+            
+            string containerName = CommonHelper.GetAzureBlobContainerName(dbNamePrefix, customerDomain);
             return containerName;
         }
 
