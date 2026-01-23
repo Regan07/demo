@@ -86,7 +86,15 @@ namespace Avalia.Urdal.API.Services
             //sync to sharepoint
             if (obj.Custom_Number == null || obj.Custom_Number == 0)
             {
-                obj.Custom_Number = await GetNextCustomerNumber();
+                obj = await AssignCustomerAndSupplierNumbers(obj);
+            }
+            else
+            {
+                // Ensure Supplier_Number is also set if Custom_Number is provided
+                if (obj.Supplier_Number == null || obj.Supplier_Number == 0)
+                {
+                    obj.Supplier_Number = obj.Custom_Number;
+                }
             }
 
             var userId = _authServices.GetUserId();
@@ -249,6 +257,7 @@ namespace Avalia.Urdal.API.Services
                         if (item.Id == 0 && (item.Custom_Number == null || item.Custom_Number == 0))
                         {
                             item.Custom_Number = lastCustomNumber;
+                            item.Supplier_Number = lastCustomNumber;
                             lastCustomNumber++;
                         }
                         existingObj.Custom_Number = item.Custom_Number;
@@ -447,6 +456,27 @@ namespace Avalia.Urdal.API.Services
             }
             var autoGenerateNumberObj = await _autoGenerateNumberRepository.GetSingle(x => x.Id != 0);
             return CustomerHelper.GetNextCustomerNumber(domain, enabledIntegrations, allRecords, autoGenerateNumberObj);
+        }
+
+        public async Task<Customer> AssignCustomerAndSupplierNumbers(Customer customer)
+        {
+            var enabledIntegrations = await _syncForIntegrations.GetEnabledIntegrations();
+            var domain = _authServices.GetDomain();
+            IEnumerable<DTO_CustomerSimplifiedModelWithCustomNumber> allRecords = null;
+            if (domain == "holtenmontasje_no")
+            {
+                allRecords = await _customerRepository.GetMultipleWithProjection<DTO_CustomerSimplifiedModelWithCustomNumber>(x => (
+                                                                                                                                        (x.IsCustomer != null && x.IsCustomer == true) || 
+                                                                                                                                        (x.IsPrivateCustomer != null && x.IsPrivateCustomer == true)
+                                                                                                                                    )
+                                                                                                                                    && (x.IsSupplier == null || x.IsSupplier == false));
+            }
+            else
+            {
+                allRecords = await _customerRepository.GetAllWithProjection<DTO_CustomerSimplifiedModelWithCustomNumber>();
+            }
+            var autoGenerateNumberObj = await _autoGenerateNumberRepository.GetSingle(x => x.Id != 0);
+            return CustomerHelper.AssignCustomerAndSupplierNumbers(customer, domain, enabledIntegrations, allRecords, autoGenerateNumberObj);
         }
 
         public async Task<AutoGenerateNumber> UpdateLastCustomerNumberOnAutoGenerateNumberTable(int customerNumber)

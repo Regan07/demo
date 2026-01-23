@@ -358,7 +358,7 @@ namespace Avalia.Urdal.API.Services
                         clonedSupplierObj.SharePoint_Link = null;
                         clonedSupplierObj.AzureSharePath = null;
 
-                        clonedSupplierObj.Custom_Number = CustomerHelper.GetNextCustomerNumber(toTenant.Domain, _enabledIntegrations, allSupplierNumbersFromTargetDB, autoGenerateNumberObj);
+                        clonedSupplierObj = CustomerHelper.AssignCustomerAndSupplierNumbers(clonedSupplierObj, toTenant.Domain, _enabledIntegrations, allSupplierNumbersFromTargetDB, autoGenerateNumberObj);
                         targetSupplier = await suppliersTargetRepo.Add(clonedSupplierObj);
                         
                         //
@@ -368,7 +368,7 @@ namespace Avalia.Urdal.API.Services
 
                         allSuppliersFromTargetDB.Add(targetSupplier);
 
-                        allSupplierNumbersFromTargetDB.Add(new DTO_CustomerSimplifiedModelWithCustomNumber() { Id = targetSupplier.Id, Custom_Number = targetSupplier.Custom_Number });
+                        allSupplierNumbersFromTargetDB.Add(new DTO_CustomerSimplifiedModelWithCustomNumber() { Id = targetSupplier.Id, Custom_Number = targetSupplier.Custom_Number, Supplier_Number = targetSupplier.Supplier_Number });
                     }
                 }
                 var clonedChemicalList = CommonHelper.Clone(chemical);
