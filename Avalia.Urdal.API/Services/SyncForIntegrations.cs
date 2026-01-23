@@ -238,7 +238,8 @@ namespace Avalia.Urdal.API.Services
                         {
                             customer.Tripletex_Id = newContactObj.id.ToString();
                             customer.Tripletex_Url = newContactObj.url;
-                            customer.Custom_Number = newContactObj.customerNumber;
+                            customer.Custom_Number = newContactObj.customerNumber != 0 ? newContactObj.customerNumber : newContactObj.supplierNumber;
+                            customer.Supplier_Number = newContactObj.supplierNumber != 0 ? newContactObj.supplierNumber : newContactObj.customerNumber;
                         }
                     }
                     catch (Exception ex)
@@ -259,6 +260,7 @@ namespace Avalia.Urdal.API.Services
                             if (newContactObj.Code != null)
                             {
                                 customer.Custom_Number = (int)newContactObj.Code;
+                                customer.Supplier_Number = customer.Custom_Number;
                             }
                         }
                     }
@@ -277,6 +279,7 @@ namespace Avalia.Urdal.API.Services
                         {
                             customer.UniMicro_Id = newContactObj.ID;
                             customer.Custom_Number = newContactObj.CustomerNumber;
+                            customer.Supplier_Number = customer.Custom_Number;
                         }
                     }
                     catch (Exception ex)
@@ -295,6 +298,7 @@ namespace Avalia.Urdal.API.Services
                         {
                             customer.Fiken_Id = newContactObj.contactId.ToString();
                             customer.Custom_Number = newContactObj.customerNumber;
+                            customer.Supplier_Number = customer.Custom_Number;
                         }
                     }
                     catch (Exception ex)
@@ -315,6 +319,7 @@ namespace Avalia.Urdal.API.Services
                             if (Int32.TryParse(newContactObj.customerNumber, NumberStyles.Any, CultureInfo.InvariantCulture, out duettCustomerNumber))
                             {
                                 customer.Custom_Number = duettCustomerNumber;
+                                customer.Supplier_Number = customer.Custom_Number;
                             }
 
                         }
@@ -399,6 +404,7 @@ namespace Avalia.Urdal.API.Services
                         {
                             customer.VismaBusiness_Id = vismaCustomer.Id;
                             customer.Custom_Number = CommonHelper.ParseStringToInt(vismaCustomer.CustomerNumber);
+                            customer.Supplier_Number = customer.Custom_Number;
                         }
                     }
                     catch (Exception ex)
@@ -417,6 +423,7 @@ namespace Avalia.Urdal.API.Services
                         {
                             customer.Cordel_Id = cordelCustomer.CustomerNumber;
                             customer.Custom_Number = cordelCustomer.CustomerNumber;
+                            customer.Supplier_Number = customer.Custom_Number;
                         }
                     }
                     catch (Exception ex)
@@ -493,11 +500,12 @@ namespace Avalia.Urdal.API.Services
                     try
                     {
                         var customerObj = await _tripletexServices.SyncCustomerOrSupplier(customer);
-                        if (customerObj != null && string.IsNullOrEmpty(customer.Tripletex_Id))
+                        if (customerObj != null)
                         {
                             customer.Tripletex_Id = customerObj.id.ToString();
                             customer.Tripletex_Url = customerObj.url;
-                            customer.Custom_Number = customerObj.customerNumber;
+                            customer.Custom_Number = customerObj.customerNumber != 0 ? customerObj.customerNumber : customerObj.supplierNumber;
+                            customer.Supplier_Number = customerObj.supplierNumber != 0 ? customerObj.supplierNumber : customerObj.customerNumber;
                             updateNeeded = true;
                         }
                         if (!string.IsNullOrEmpty(customer.Tripletex_Id))
@@ -535,6 +543,7 @@ namespace Avalia.Urdal.API.Services
                             if (customerObj.Code != null)
                             {
                                 customer.Custom_Number = (int)customerObj.Code;
+                                customer.Supplier_Number = customer.Custom_Number;
                             }
                             updateNeeded = true;
                         }
@@ -571,6 +580,7 @@ namespace Avalia.Urdal.API.Services
                         {
                             customer.UniMicro_Id = newContactObj.ID;
                             customer.Custom_Number = newContactObj.CustomerNumber;
+                            customer.Supplier_Number = customer.Custom_Number;
                             updateNeeded = true;
                         }
                         if (customer.UniMicro_Id > 0)
@@ -605,6 +615,7 @@ namespace Avalia.Urdal.API.Services
                         {
                             customer.Fiken_Id = newContactObj.contactId.ToString();
                             customer.Custom_Number = newContactObj.customerNumber;
+                            customer.Supplier_Number = customer.Custom_Number;
                             updateNeeded = true;
                             if (!string.IsNullOrEmpty(customer.Fiken_Id))
                             {
@@ -632,13 +643,14 @@ namespace Avalia.Urdal.API.Services
                     try
                     {
                         var newContactObj = await _duettServices.SyncCustomer(customer);
-                        if (customer.Duett_Id == null && newContactObj != null && newContactObj.id > 0)
+                        if (newContactObj != null && newContactObj.id > 0)
                         {
                             customer.Duett_Id = newContactObj.id;
                             Int32 duettCustomerNumber = 0;
                             if (Int32.TryParse(newContactObj.customerNumber, NumberStyles.Any, CultureInfo.InvariantCulture, out duettCustomerNumber))
                             {
                                 customer.Custom_Number = duettCustomerNumber;
+                                customer.Supplier_Number = customer.Custom_Number;
                             }
                             updateNeeded = true;
                         }
@@ -791,6 +803,7 @@ namespace Avalia.Urdal.API.Services
                         {
                             customer.VismaBusiness_Id = vismaCustomer.Id;
                             customer.Custom_Number = CommonHelper.ParseStringToInt(vismaCustomer.CustomerNumber);
+                            customer.Supplier_Number = customer.Custom_Number;
                             updateNeeded = true;
                             if (!string.IsNullOrEmpty(customer.VismaBusiness_Id))
                             {
@@ -962,7 +975,8 @@ namespace Avalia.Urdal.API.Services
                             {
                                 customer.Tripletex_Id = customerObj.id.ToString();
                                 customer.Tripletex_Url = customerObj.url;
-                                customer.Custom_Number = customerObj.customerNumber;
+                                customer.Custom_Number = customerObj.customerNumber != 0 ? customerObj.customerNumber : customerObj.supplierNumber;
+                                customer.Supplier_Number = customerObj.supplierNumber != 0 ? customerObj.supplierNumber : customerObj.customerNumber;
                                 customer = await _customersRepository.Update(customer, dontTriggerBackgroundActions);
                             }
 
@@ -1013,6 +1027,7 @@ namespace Avalia.Urdal.API.Services
                                 if (customerObj.Code != null)
                                 {
                                     customer.Custom_Number = (int)customerObj.Code;
+                                    customer.Supplier_Number = customer.Custom_Number;
                                 }
                                 updateNeeded = true;
                             }
