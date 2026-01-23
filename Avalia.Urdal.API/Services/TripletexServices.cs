@@ -2262,8 +2262,9 @@ namespace Avalia.Urdal.API.Services
                 tripletexProduct.ean = product.Barcode;
             }
 
-            tripletexProduct.isStockItem = product.StockItem ?? false;
-            //tripletexProduct.isStockItem = product.StockItem ?? false;
+            // Only set isStockItem if safe to do so (avoids Tripletex error for products without this field)
+            await SetIsStockItemSafely(tripletexProduct, product, tripletexSetting);
+
             if (product.UnitId != null && product.UnitId != 0)
             {
                 var tripletexUnit = await getTripletexUnit((int)product.UnitId);
@@ -2338,6 +2339,51 @@ namespace Avalia.Urdal.API.Services
             }
 
             return tripletexProduct;
+        }
+
+        /// <summary>
+        /// Safely sets isStockItem field only when supported by Tripletex product.
+        /// Some products don't have this field, and setting it causes API errors.
+        /// </summary>
+        private async Task SetIsStockItemSafely(TripletexProduct tripletexProduct, Product product, TripletexSetting tripletexSetting)
+        {
+            // For new products (creating), always set isStockItem
+            if (tripletexProduct.id == 0)
+            {
+                tripletexProduct.isStockItem = product.StockItem ?? false;
+                return;
+            }
+
+            // For updates, check if existing product has isStockItem field
+            try
+            {
+                string url = tripletexSetting.Api_Url + $"/product/{tripletexProduct.id}";
+                var existingProduct = await getEntity<TripletexProduct>(url);
+                
+                if (existingProduct != null && existingProduct.value != null)
+                {
+                    // Only set isStockItem if the existing product has this field (not null)
+                    if (existingProduct.value.isStockItem.HasValue)
+                    {
+                        tripletexProduct.isStockItem = product.StockItem ?? false;
+                    }
+                    else
+                    {
+                        // Leave as null - don't include in update to avoid API error
+                        tripletexProduct.isStockItem = null;
+                        _logger.LogInfo($"Product {tripletexProduct.id} does not support isStockItem field - skipping");
+                    }
+                }
+                else
+                {
+                    tripletexProduct.isStockItem = product.StockItem ?? false;
+                }
+            }
+            catch (Exception ex)
+            {
+                tripletexProduct.isStockItem = product.StockItem ?? false;
+                _logger.LogError($"Failed to check isStockItem support for product {tripletexProduct.id}: {ex.Message}");
+            }
         }
 
         private async Task<TripletexEntity> getTripletexUnit(int digitoolUnitId)
