@@ -663,7 +663,7 @@ namespace Avalia.Urdal.API.Services
                                 AttachmentContent = await CommonHelper.ConvertFileToBase64(filePath);
                             }
                         }
-                        if(!string.IsNullOrEmpty(AttachmentContent))
+                        if(!string.IsNullOrEmpty(AttachmentContent) && !string.IsNullOrWhiteSpace(AttachmentContent))
                         {
                             var _data = new XElement(cacXmlns + "AdditionalDocumentReference",
                                     new XElement(cbcXmlns + "ID", item.FileName),
