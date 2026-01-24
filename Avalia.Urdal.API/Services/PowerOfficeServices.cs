@@ -3060,7 +3060,7 @@ namespace Avalia.Urdal.API.Services
 
                                 invoiceItem.Date = voucherDate;
 
-                                invoiceItem.Amount = (item.Cost ?? 0) * -1;// set the value in negative for costaccount
+                                invoiceItem.Amount = item.Cost ?? 0;// set the value in positive for costaccount
                                 invoiceItem.Quantity = item.Qty != null ? (decimal)item.Qty : 0;
                                 long accountCode = item.CostAccountNumber ?? 0;
                                 invoiceItem.AccountCode = accountCode;//
@@ -3102,7 +3102,7 @@ namespace Avalia.Urdal.API.Services
 
                                 invoiceItem.Date = voucherDate;
 
-                                invoiceItem.Amount = item.Cost ?? 0;// set the value in positive for costaccount 2
+                                invoiceItem.Amount = (item.Cost ?? 0) * -1;// set the value in negative for costaccount 2
                                 invoiceItem.Quantity = item.Qty != null ? (decimal)item.Qty : 0;
                                 long accountCode = item.WarehouseCostAccountNumber ?? 0;
                                 invoiceItem.AccountCode = accountCode;//
@@ -3402,6 +3402,10 @@ namespace Avalia.Urdal.API.Services
             {
                 foreach (var hour in hours)
                 {
+                    if(hour.Type == "non_working")
+                    {
+                        continue;
+                    }
                     try
                     {
                         // Get user data for employee information
