@@ -284,6 +284,7 @@ BEGIN
 		
         EquipmentPaginationView.Number,
 		EquipmentPaginationView.Agreement_Number,
+		EquipmentPaginationView.CustomerReferenceNumber,
 		EquipmentPaginationView.Barcode,
 		EquipmentPaginationView.Serial_Number,
 		EquipmentPaginationView.Refrigerant_Volume,
@@ -455,6 +456,7 @@ BEGIN
         Id,
         Number,
         Agreement_Number,
+		CustomerReferenceNumber,
         Barcode,
         Serial_Number,
         Refrigerant_Volume,
@@ -516,6 +518,7 @@ BEGIN
                 Records.Id,
                 Number,
                 Agreement_Number,
+				CustomerReferenceNumber,
                 Barcode,
                 Serial_Number,
                 Refrigerant_Volume,
@@ -578,6 +581,7 @@ BEGIN
                 Id LIKE '%'+@search+'%'
 				OR Number LIKE '%'+@search+'%'
                 OR Agreement_Number LIKE '%'+@search+'%'
+                OR CustomerReferenceNumber LIKE '%'+@search+'%'
                 OR Barcode LIKE '%'+@search+'%'
                 OR Serial_Number LIKE '%'+@search+'%'
                 OR Refrigerant_Volume LIKE '%'+@search+'%'
