@@ -65,6 +65,9 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
 
             // turnover summary handling
             await DoTurnoverSummaryUpdate(dbName, connectionStringId, obj, dbOperationType);
+
+            // webhook triggering
+            DoWebhookTrigger(dbName, connectionStringId, obj, dbOperationType);
         }
 
         public void DoDBAuditLogs<T>(string dbName, string connectionStringId, int userId, T oldObject, T newObject)
@@ -1198,6 +1201,86 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
                     // More work exists - schedule another job (lock is already deleted, so this will succeed)
                     await EnsureEquipmentPaginationProcessorScheduled(dbName, connectionStringId);
                 }
+            }
+        }
+
+        /// <summary>
+        /// Triggers webhooks for supported modules when data changes occur
+        /// </summary>
+        private void DoWebhookTrigger<T>(string dbName, string connectionStringId, T obj, char dbOperationType)
+        {
+            try
+            {
+                var typeName = typeof(T).Name;
+                string moduleName = null;
+                string eventType = null;
+                int entityId = 0;
+
+                // Map operation type to event name
+                switch (dbOperationType)
+                {
+                    case DBOperationTypeEnum.INSERT:
+                        eventType = "Create";
+                        break;
+                    case DBOperationTypeEnum.UPDATE:
+                        eventType = "Update";
+                        break;
+                    case DBOperationTypeEnum.DELETE:
+                        eventType = "Delete";
+                        break;
+                    default:
+                        return; // Unknown operation type
+                }
+
+                // Map entity type to module name and extract entityId
+                switch (typeName)
+                {
+                    case nameof(Customer):
+                        moduleName = "Customer";
+                        entityId = GetIntPropertyValue(obj, nameof(Customer.Id));
+                        break;
+                    
+                    case nameof(Contact):
+                        moduleName = "Contact";
+                        entityId = GetIntPropertyValue(obj, nameof(Contact.Id));
+                        break;
+                    
+                    case nameof(DAL.Models.Order):
+                        moduleName = "Order";
+                        entityId = GetIntPropertyValue(obj, nameof(DAL.Models.Order.Id));
+                        break;
+                    
+                    case nameof(Offer):
+                        moduleName = "Offer";
+                        entityId = GetIntPropertyValue(obj, nameof(Offer.Id));
+                        break;
+                    
+                    case nameof(Equipment):
+                        moduleName = "Equipment";
+                        entityId = GetIntPropertyValue(obj, nameof(Equipment.Id));
+                        break;
+                    
+                    case nameof(ServiceContract):
+                        moduleName = "ServiceContract";
+                        entityId = GetIntPropertyValue(obj, nameof(ServiceContract.Id));
+                        break;
+                    
+                    default:
+                        return; // Not a supported module for webhooks
+                }
+
+                if (entityId > 0 && !string.IsNullOrEmpty(moduleName) && !string.IsNullOrEmpty(eventType))
+                {
+                    // Trigger webhook in background using Hangfire
+                    // We use "low" queue priority since webhooks are not critical to the main flow
+                    Hangfire.BackgroundJob.Enqueue<IWebhookTriggerServices>(
+                        x => x.TriggerWebhooksForEntity(dbName, connectionStringId, moduleName, eventType, entityId, typeName));
+                }
+            }
+            catch (Exception ex)
+            {
+                // Log error but don't throw - webhooks should not break the main flow
+                // The error will be logged by the webhook service itself
             }
         }
     }

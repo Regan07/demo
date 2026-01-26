@@ -1807,7 +1807,7 @@ namespace Avalia.Urdal.API.Services
 
                 }
 
-                var contactObj = await _customerManipulations.GetSingle(x => x.Id == invoiceObj.Customer_Id); // contactId changed into customerId
+                var contactObj = await _customerManipulations.GetSingle(x => x.Id == invoiceObj.Customer_Id); 
                 if (contactObj != null)
                 {
                     customerNumber = contactObj.Custom_Number ?? 0;
@@ -1822,7 +1822,11 @@ namespace Avalia.Urdal.API.Services
                         if (poCustomerObj != null && !string.IsNullOrEmpty(poCustomerObj.Id))
                         {
                             contactObj.External_Id = poCustomerObj.Id;
-                            if (poCustomerObj.Code != null) contactObj.Custom_Number = (int)poCustomerObj.Code;
+                            contactObj.Custom_Number = (int)poCustomerObj.Code;
+                            contactObj.Supplier_Number = (int)poCustomerObj.Code;
+
+                            customerNumber = contactObj.Custom_Number ?? 0;
+
                             contactObj = await _customerManipulations.Update(contactObj);
                         }
                     }
@@ -2348,7 +2352,8 @@ namespace Avalia.Urdal.API.Services
                         if (poCustomerObj != null && !string.IsNullOrEmpty(poCustomerObj.Id))
                         {
                             contactObj.External_Id = poCustomerObj.Id;
-                            if (poCustomerObj.Code != null) contactObj.Custom_Number = (int)poCustomerObj.Code;
+                            contactObj.Custom_Number = (int)poCustomerObj.Code;
+                            contactObj.Supplier_Number = (int)poCustomerObj.Code;
                             contactObj = await _customerManipulations.Update(contactObj);
                         }
                     }
