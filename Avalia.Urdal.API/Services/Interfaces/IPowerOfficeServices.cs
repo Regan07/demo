@@ -45,7 +45,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
 
         Task<List<string>> DownloadSupplierInoiceImage(long voucherNo, string baseFolderPath);
         Task<string> PrepareHourReportHLTFile(List<HourReportsByEmployee> hours);
-        Task<string> PrepareHourReportEXCELFile(List<HourReportsByEmployee> hours);
+        Task<string> PrepareHourReportEXCELFile(List<HourReportsByEmployee> hours, bool groupedBySalaryCode = false);
 
         Task<Invoice> BulkSync_CreateOutgoingInvoiceAndReverse(Invoice invoiceObj);
 
