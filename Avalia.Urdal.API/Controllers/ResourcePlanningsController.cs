@@ -480,6 +480,7 @@ namespace Avalia.Urdal.API.Controllers
                                         .Select(group => group.First())
                                         .ToList(); // remove duplications from list
 
+                        allowedEmployees = allowedEmployees.Where(x => x.HideFromResourcePlanner == null || x.HideFromResourcePlanner == false).ToList();
 
                         foreach (var user in allowedEmployees)
                         {
@@ -520,11 +521,11 @@ namespace Avalia.Urdal.API.Controllers
                         List<DTO_UserSimplefiedModelWithHideFromResourcePlanner> employees = new List<DTO_UserSimplefiedModelWithHideFromResourcePlanner>();
 
                         var assigneesOfTask = await taskAssigneeRepository.GetMultiple(x => x.TaskId == task.Id);
-                        if (assigneesOfTask != null && assigneesOfTask.Count() > 0)
+                        if (assigneesOfTask != null && assigneesOfTask.Any())
                         {
                             foreach (var assignee in assigneesOfTask)
                             {
-                                var user = allUsersClone.FirstOrDefault(x => x.Id == (int)assignee.UserId);
+                                var user = allUsersClone.FirstOrDefault(x => x.Id == assignee.UserId);
                                 if (user != null) employees.Add(user);
                                 if (isAdmin || haveAccessToSeeOthers)
                                 {
@@ -545,6 +546,9 @@ namespace Avalia.Urdal.API.Controllers
                                                 .Select(group => group.First())
                                                 .ToList(); // remove duplications from list
                             }
+
+                            allowedEmployees = allowedEmployees.Where(x => x.HideFromResourcePlanner == null || x.HideFromResourcePlanner == false).ToList();
+
                             foreach (var user in allowedEmployees)
                             {
                                 TaskView taskView = new();
