@@ -32,5 +32,6 @@ namespace Avalia.Urdal.DTO
         public string SortBy { get; set; }
         public bool? SortDesc { get; set; }
         public bool? IncludeProjectInReport { get; set; }
+        public bool? ShowGroupByEmployeeAndSalaryCode { get; set; }
     }
 }
