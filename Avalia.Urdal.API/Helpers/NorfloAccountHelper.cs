@@ -53,7 +53,12 @@ namespace Avalia.Urdal.API.Helpers
         {
             if(forInvoicePayload)
             {
-                return $"{accountNumber}";// $"{currencyLabel}: {accountNumber}";
+                // Remove country code prefix (e.g., NO76) and all spaces
+                // IBAN format: 2 letter country code + 2 check digits + account number
+                var processed = accountNumber.Length > 4 
+                    ? accountNumber.Substring(4) // Skip first 4 characters (country code + check digits)
+                    : accountNumber;
+                return processed.Replace(" ", ""); // Remove all spaces
             }
             return $"<p style=\"margin: 0px\">Accountnr. {currencyLabel}: {accountNumber}</p>";
         }
