@@ -82,6 +82,7 @@ namespace Avalia.Urdal.DAL.ViewModels
         public bool? EnoughStockForPacking { get; set; }
 
         public string DuettOrderNumber { get; set; }
+        public string DeliveryTerms_Name { get; set; }
     }
 
     public class OrderPaginationModelWithCompleted : OrderPaginationModel
