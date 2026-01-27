@@ -856,6 +856,8 @@ namespace Avalia.Urdal.API.Controllers
                                 .Select(group => group.First())
                                 .ToList(); // select & remove duplications from list
 
+            orderParticipants = orderParticipants.Where(x => x.HideFromResourcePlanner == null || x.HideFromResourcePlanner == false).ToList();
+
             foreach (var item in allDates)
             {
                 bool addEvent = false;
@@ -983,7 +985,7 @@ namespace Avalia.Urdal.API.Controllers
             foreach (var orderPlan in currentOrderPlans)
             {
                 var userObj = allUsers.FirstOrDefault(x => x.Id == (orderPlan.EmployeeId ?? 0));
-                if (userObj != null)
+                if (userObj != null && (userObj.HideFromResourcePlanner == null || userObj.HideFromResourcePlanner == false))
                 {
                     ResourcePlanningViewModel viewModel = new ResourcePlanningViewModel();
                     var resourcePlanObj = allResourcePlannings.FirstOrDefault(x => x.OrderId == order.Id && x.EmployeeId == orderPlan.EmployeeId && x.DateOn.Date == orderPlan.DateOn.Date);
