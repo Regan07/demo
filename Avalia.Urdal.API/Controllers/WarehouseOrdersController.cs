@@ -492,7 +492,7 @@ namespace Avalia.Urdal.API.Controllers
             obj.UpdatedOn = DateTime.Now;
             obj.Number = await warehouseServices.GetOrderNumber();
 
-            obj = await SetCurrencyRateAndCodeOnWarehouseOrder(obj);
+            obj = await  _warehouseServices.SetCurrencyRateAndCodeOnWarehouseOrder(obj);
 
             var newObj = await _commonManipulations.Add(obj);
             var oldStatus = string.Empty;
@@ -594,7 +594,7 @@ namespace Avalia.Urdal.API.Controllers
                         obj.CurrencyId = supplierObj.CurrencyId;
                     }
 
-                    obj = await SetCurrencyRateAndCodeOnWarehouseOrder(obj);
+                    obj = await _warehouseServices.SetCurrencyRateAndCodeOnWarehouseOrder(obj);
 
                     var newObj = await _commonManipulations.Add(obj);
 
@@ -630,18 +630,6 @@ namespace Avalia.Urdal.API.Controllers
                 }
             }
             return true;
-        }
-
-        private async Task<WarehouseOrder> SetCurrencyRateAndCodeOnWarehouseOrder(WarehouseOrder warehouseOrder)
-        {
-            var currencExchangeRates = await _currenciesRepository.GetMultiple(x => x.CurrencyId == warehouseOrder.CurrencyId);
-            var currencyList = currencExchangeRates.OrderByDescending(x => x.ValidFrom).ToList();
-            var currencyExchangeRate = currencyList.Find(x => x.ValidFrom <= DateTime.Today);
-            if (currencyExchangeRate != null)
-            {
-                warehouseOrder.CurrencyExchangeRate = currencyExchangeRate.ExchangeRate;
-            }
-            return warehouseOrder;
         }
 
         [HttpPost]
