@@ -1020,14 +1020,21 @@ namespace Avalia.Urdal.API.Services
             if (customerObj != null)
             {
                 var parentModule = await SyncCustomerFolder(customerObj);//create it inside of Customer
-                var moduleFolderId = parentModule.AzureSharePath;
-
-                string name = ModuleFolderNamingHelper.GetSupplierOrderFolderName(obj);
-                string oldName = getOldNameIfItIsDifferent(obj.AzureSharePath, name);
-                var sPFolder = await _azureStorageServices.FindOrCreateFolder(moduleFolderId, name, oldName);
-                if(sPFolder != null)
+                
+                // Create "Purchase orders" folder inside customer folder
+                var purchaseOrdersFolderName = Constants.PURCHASE_ORDER_FOLDER_NAME;
+                var purchaseOrdersFolder = await _azureStorageServices.FindOrCreateFolder(parentModule.AzureSharePath, purchaseOrdersFolderName, null);
+                
+                if (purchaseOrdersFolder != null)
                 {
-                    obj.AzureSharePath = sPFolder.Path;
+                    // Create warehouse order folder inside "Purchase orders" folder
+                    string name = ModuleFolderNamingHelper.GetSupplierOrderFolderName(obj);
+                    string oldName = getOldNameIfItIsDifferent(obj.AzureSharePath, name);
+                    var sPFolder = await _azureStorageServices.FindOrCreateFolder(purchaseOrdersFolder.Path, name, oldName);
+                    if(sPFolder != null)
+                    {
+                        obj.AzureSharePath = sPFolder.Path;
+                    }
                 }
             }
             return obj;

@@ -1718,15 +1718,20 @@ namespace Avalia.Urdal.API.Services
                 {
                     string name = ModuleFolderNamingHelper.GetSupplierOrderFolderName(obj);
                     var parentModule = await SyncCustomerFolder(customerObj);//create it inside of Customer
-                    var moduleFolderId = parentModule.SharePoint_Id;
-                    var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(moduleFolderId, name);
-                    if (sPFolder != null)
+                    // Create "Bestillinger" folder inside customer folder
+                    var purchaseOrdersFolderName = Constants.PURCHASE_ORDER_FOLDER_NAME;
+                    var purchaseOrdersFolder = await _sharePointGraphServices.FindOrCreateFolder(parentModule.SharePoint_Id, purchaseOrdersFolderName);
+                    if (purchaseOrdersFolder != null)
                     {
-                        obj.SharePoint_Link = sPFolder.WebUrl;
-                        obj.SharePoint_Id = sPFolder.Id;
+                        // Create warehouse order folder inside "Bestillinger" folder
+                        var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(purchaseOrdersFolder.Id, name);
+                        if (sPFolder != null)
+                        {
+                            obj.SharePoint_Link = sPFolder.WebUrl;
+                            obj.SharePoint_Id = sPFolder.Id;
+                        }
                     }
                 }
-
             }
             return obj;
         }

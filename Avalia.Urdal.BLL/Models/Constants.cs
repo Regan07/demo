@@ -661,5 +661,7 @@ namespace Avalia.Urdal.BLL.Models
         public const string STALFORS_ORDER_REFERENCE_DEFAULT = "default";
         public const string STALFORS_ORDER_REFERENCE_YOURREFERENCE = "your_reference";
         public const string STALFORS_ORDER_REFERENCE_REFERENCECOMMENT = "referencecomment";
+        // Purchase order folder name
+        public const string PURCHASE_ORDER_FOLDER_NAME = "Bestillinger";
     }
 }
