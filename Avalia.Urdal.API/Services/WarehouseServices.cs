@@ -1746,6 +1746,8 @@ namespace Avalia.Urdal.API.Services
                         var supplierObj = allSuppliers.FirstOrDefault(x => x.Id == warehouseOrder.SupplierId);
                         warehouseOrder.CurrencyId = supplierObj.CurrencyId.Value;
 
+                        warehouseOrder = await SetCurrencyRateAndCodeOnWarehouseOrder(warehouseOrder);
+
                         if (groupedBySupplier.Key.WarehouseId != null && groupedBySupplier.Key.WarehouseId != 0)
                         {
                             warehouseOrder.WarehouseId = (int)groupedBySupplier.Key.WarehouseId;
@@ -1990,6 +1992,22 @@ namespace Avalia.Urdal.API.Services
             }
 
             return true;
+        }
+
+        public async Task<WarehouseOrder> SetCurrencyRateAndCodeOnWarehouseOrder(WarehouseOrder warehouseOrder)
+        {
+            if(warehouseOrder.CurrencyId == null || warehouseOrder.CurrencyId == 0)
+            {
+                return warehouseOrder;
+            }
+            var currencExchangeRates = await _currenciesRepository.GetMultiple(x => x.CurrencyId == warehouseOrder.CurrencyId);
+            var currencyList = currencExchangeRates.OrderByDescending(x => x.ValidFrom).ToList();
+            var currencyExchangeRate = currencyList.Find(x => x.ValidFrom <= DateTime.Today);
+            if (currencyExchangeRate != null)
+            {
+                warehouseOrder.CurrencyExchangeRate = currencyExchangeRate.ExchangeRate;
+            }
+            return warehouseOrder;
         }
 
         private async Task getAllTheContentInThePackage(List<OrderOverview> overviewPackageContents, int actualId, List<OrderOverview> allChildren)

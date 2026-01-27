@@ -51,6 +51,11 @@ namespace Avalia.Urdal.DTO.Projections
         public string Color { get; set; }
     }
 
+    public class DTO_UserSimplefiedModelWithHideFromResourcePlanner : DTO_UserSimplifiedModel
+    {
+        public virtual bool? HideFromResourcePlanner { get; set; }
+    }
+
     public class DTO_UserSimplefiedModelWithCostPerHour : DTO_UserSimplifiedModel
     {
 
