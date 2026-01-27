@@ -103,7 +103,7 @@ namespace Avalia.Urdal.API.Controllers
             var isOrdersEnabled = enabledModules.Contains("orders");
 
             List<ResourcePlanningViewModel> resourcePlanningViewModels = new List<ResourcePlanningViewModel>();
-            var allUsers = await usersRepository.GetAllWithProjection<DTO_UserSimplefiedModelWithColor>();
+            var allUsers = await usersRepository.GetAllWithProjection<DTO_UserSimplefiedModelWithHideFromResourcePlanner>();
             var allUsersClone = CommonHelper.Clone(allUsers); // it will be used for appointments
             var userId = authServices.GetUserId();
 
@@ -281,14 +281,18 @@ namespace Avalia.Urdal.API.Controllers
                         }
                     }
 
+
                     // Add events for appointments based on the responsbile
                     foreach (var appointment in allAppointments)
                     {
-                        List<DTO_UserSimplefiedModelWithColor> employees = new List<DTO_UserSimplefiedModelWithColor>();
+                        List<DTO_UserSimplefiedModelWithHideFromResourcePlanner> employees = new List<DTO_UserSimplefiedModelWithHideFromResourcePlanner>();
                         if (appointment.AppointmentFor != null && appointment.AppointmentFor > 0)
                         {
                             var user = allUsersClone.FirstOrDefault(x => x.Id == (int)appointment.AppointmentFor);
-                            if (user != null) employees.Add(user);
+                            if (user != null)
+                            {
+                                employees.Add(user);
+                            }
                         }
 
                         if (!string.IsNullOrEmpty(appointment.Responsible) && appointment.Responsible != "[]")
@@ -319,7 +323,7 @@ namespace Avalia.Urdal.API.Controllers
                         DTO_CustomerSimplifiedModel customerObj = customers.FirstOrDefault(x => x.Id == customerId);
 
                         // check the permission here!
-                        List<DTO_UserSimplefiedModelWithColor> allowedEmployees = new List<DTO_UserSimplefiedModelWithColor>();
+                        List<DTO_UserSimplefiedModelWithHideFromResourcePlanner> allowedEmployees = new List<DTO_UserSimplefiedModelWithHideFromResourcePlanner>();
 
                         // If admin or has full access or permission to add for others, show all employees
                         if (isAdmin || haveAccessToSeeOthers)
@@ -340,6 +344,8 @@ namespace Avalia.Urdal.API.Controllers
                                         .GroupBy(x => x.Id)
                                         .Select(group => group.First())
                                         .ToList(); // remove duplications from list
+
+                        allowedEmployees = allowedEmployees.Where(x => x.HideFromResourcePlanner == null || x.HideFromResourcePlanner == false).ToList();
 
                         foreach (var user in allowedEmployees)
                         {
@@ -444,8 +450,8 @@ namespace Avalia.Urdal.API.Controllers
 
                     foreach (var hour in allHours)
                     {
-                        List<DTO_UserSimplefiedModelWithColor> allowedEmployees = new List<DTO_UserSimplefiedModelWithColor>();
-                        List<DTO_UserSimplefiedModelWithColor> employees = new List<DTO_UserSimplefiedModelWithColor>();
+                        List<DTO_UserSimplefiedModelWithHideFromResourcePlanner> allowedEmployees = new List<DTO_UserSimplefiedModelWithHideFromResourcePlanner>();
+                        List<DTO_UserSimplefiedModelWithHideFromResourcePlanner> employees = new List<DTO_UserSimplefiedModelWithHideFromResourcePlanner>();
                         if (hour.User_Id != null && hour.User_Id > 0)
                         {
                             var user = allUsersClone.FirstOrDefault(x => x.Id == (int)hour.User_Id);
@@ -506,8 +512,8 @@ namespace Avalia.Urdal.API.Controllers
                     bool haveAccessToSeeOthers = isAdmin;
                     foreach (var task in allTasks)
                     {
-                        List<DTO_UserSimplefiedModelWithColor> allowedEmployees = new List<DTO_UserSimplefiedModelWithColor>();
-                        List<DTO_UserSimplefiedModelWithColor> employees = new List<DTO_UserSimplefiedModelWithColor>();
+                        List<DTO_UserSimplefiedModelWithHideFromResourcePlanner> allowedEmployees = new List<DTO_UserSimplefiedModelWithHideFromResourcePlanner>();
+                        List<DTO_UserSimplefiedModelWithHideFromResourcePlanner> employees = new List<DTO_UserSimplefiedModelWithHideFromResourcePlanner>();
 
                         var assigneesOfTask = await taskAssigneeRepository.GetMultiple(x => x.TaskId == task.Id);
                         if (assigneesOfTask != null && assigneesOfTask.Count() > 0)
@@ -815,14 +821,14 @@ namespace Avalia.Urdal.API.Controllers
         }
 
 
-        private async Task<List<ResourcePlanningViewModel>> constructForEveryDayOccurance(Order order, IEnumerable<DTO_UserSimplefiedModelWithColor> allUsers, List<DateTime> allDates, 
+        private async Task<List<ResourcePlanningViewModel>> constructForEveryDayOccurance(Order order, IEnumerable<DTO_UserSimplefiedModelWithHideFromResourcePlanner> allUsers, List<DateTime> allDates, 
                                                         IEnumerable<ResourcePlanning> allResourcePlannings, IEnumerable<OrderType> allOrderTyes, IEnumerable<CustomerAddress> allCustomerAddresses,
                                                         IEnumerable<DTO_CustomerSimplifiedModel> orderCustomers, IEnumerable<DTO_ProjectSimplifiedModelWithName> orderProjects, IEnumerable<OrderStatusList> allOrderStatus, 
                                                         bool includeProjectLeaderAlsoInMyOrders, bool userCanDeleteOrder)
         {
             List<ResourcePlanningViewModel> resourcePlanningViewModels = new List<ResourcePlanningViewModel>();
 
-            List<DTO_UserSimplefiedModelWithColor> employees = new List<DTO_UserSimplefiedModelWithColor>();
+            List<DTO_UserSimplefiedModelWithHideFromResourcePlanner> employees = new List<DTO_UserSimplefiedModelWithHideFromResourcePlanner>();
             
             var orderUserIds = new List<int>();
             orderUserIds.Add(order.Responsible_Id ?? 0);
@@ -961,7 +967,7 @@ namespace Avalia.Urdal.API.Controllers
             return resourcePlanningViewModels;
         }
 
-        private async Task<List<ResourcePlanningViewModel>> constructForSelectedDayOccurance(Order order, IEnumerable<DTO_UserSimplefiedModelWithColor> allUsers,
+        private async Task<List<ResourcePlanningViewModel>> constructForSelectedDayOccurance(Order order, IEnumerable<DTO_UserSimplefiedModelWithHideFromResourcePlanner> allUsers,
             IEnumerable<OrderPlan> currentOrderPlans, IEnumerable<ResourcePlanning> allResourcePlannings, IEnumerable<OrderType> allOrderTyes, IEnumerable<CustomerAddress> allCustomerAddresses,
             IEnumerable<DTO_CustomerSimplifiedModel> orderCustomers, IEnumerable<DTO_ProjectSimplifiedModelWithName> orderProjects, IEnumerable<OrderStatusList> allOrderStatus,
             bool userCanDeleteOrder)
