@@ -30,6 +30,7 @@ BEGIN
         OR TableName = 'OfferOrderOverview'
         OR TableName = 'Building'
         OR TableName = 'OfferBuilding'
+        OR TableName = 'DeliveryTerm'
         );
 
     -- Mark processed changes
@@ -93,6 +94,8 @@ BEGIN
             ChildOrder.Number As Child_OrderNumber,
             [Offer].DeliveryTime,
             [Offer].DeliveryTerm,
+            [Offer].DeliveryTerms_Id,
+            DT.Name As DeliveryTerms_Name,
             [Offer].InvoiceCurrencyId,
             [Offer].VatChoice,
             [Offer].ServiceContractId,
@@ -151,6 +154,7 @@ BEGIN
             )
         LEFT JOIN [dbo].EquipmentFabricate EF ON EF.Id = Equipment.Fabricate_Id
         LEFT JOIN [dbo].EquipmentModel EM ON EM.Id = Equipment.Model_Id
+        LEFT JOIN [dbo].DeliveryTerm DT ON DT.Id = [Offer].DeliveryTerms_Id
         WHERE cl.TableName = 'Offer'
     )
     -- MERGE statement for Offer updates and inserts
@@ -187,6 +191,8 @@ BEGIN
             Target.Child_OrderNumber = Source.Child_OrderNumber,
             Target.DeliveryTime = Source.DeliveryTime,
             Target.DeliveryTerm = Source.DeliveryTerm,
+            Target.DeliveryTerms_Id = Source.DeliveryTerms_Id,
+            Target.DeliveryTerms_Name = Source.DeliveryTerms_Name,
             Target.InvoiceCurrencyId = Source.InvoiceCurrencyId,
             Target.VatChoice = Source.VatChoice,
             Target.ServiceContractId = Source.ServiceContractId,
@@ -208,7 +214,7 @@ BEGIN
             LeadId, LeadName, ProjectLead_Id, ProjectLead_Name, OurReference_Id, OurReference_Name,
             Description, Status, Status_Name, Status_Color, Type, Type_Name,
             ParentOrderId, Parent_OrderNumber, ChildOrderId, Child_OrderNumber,
-            DeliveryTime, DeliveryTerm, InvoiceCurrencyId, ServiceContractId,
+            DeliveryTime, DeliveryTerm, DeliveryTerms_Id, DeliveryTerms_Name, InvoiceCurrencyId, ServiceContractId,
             Equipment_Id, Equipment_Fabricate_Id, Equipment_Model_Id, Equipment_Serial_Number,
             Equipment_Fabricate_Name, Equipment_Model_Name, Buildings,
             Total_Ex_Vat, Total_Incl_Vat, Total_Cost, Total_Invoiced_Cost, Created_On, UpdatedAt
@@ -219,7 +225,7 @@ BEGIN
             Source.ProjectLead_Id, Source.ProjectLead_Name, Source.OurReference_Id, Source.OurReference_Name,
             Source.Description, Source.Status, Source.Status_Name, Source.Status_Color,
             Source.Type, Source.Type_Name, Source.ParentOrderId, Source.Parent_OrderNumber,
-            Source.ChildOrderId, Source.Child_OrderNumber, Source.DeliveryTime, Source.DeliveryTerm,
+            Source.ChildOrderId, Source.Child_OrderNumber, Source.DeliveryTime, Source.DeliveryTerm, Source.DeliveryTerms_Id, Source.DeliveryTerms_Name,
             Source.InvoiceCurrencyId, Source.ServiceContractId, Source.Equipment_Id,
             Source.Equipment_Fabricate_Id, Source.Equipment_Model_Id, Source.Equipment_Serial_Number,
             Source.Equipment_Fabricate_Name, Source.Equipment_Model_Name, Source.Buildings,
@@ -546,5 +552,23 @@ BEGIN
         JOIN [Order] ON [Order].Id = cl.PrimaryKeyValue
         WHERE cl.TableName = 'Order'
     ) AS source ON (target.ParentOrderId = source.OrderId OR target.ChildOrderId = source.OrderId);
+
+    -- Update materialized view based on changes in DeliveryTerm
+    UPDATE target
+    SET target.DeliveryTerms_Name = CASE 
+                                        WHEN source.OperationType IN ('U', 'I') THEN source.DeliveryTerms_Name 
+                                        ELSE ''
+                                      END,
+        target.UpdatedAt = GETDATE()
+    FROM OfferPaginationView AS target
+    JOIN (
+        SELECT 
+            cl.PrimaryKeyValue AS DeliveryTerms_Id,
+            DeliveryTerm.Name AS DeliveryTerms_Name,
+            cl.OperationType
+        FROM @UpdateChanges cl
+        JOIN DeliveryTerm ON DeliveryTerm.Id = cl.PrimaryKeyValue
+        WHERE cl.TableName = 'DeliveryTerm'
+    ) AS source ON target.DeliveryTerms_Id = source.DeliveryTerms_Id;
 
 END
