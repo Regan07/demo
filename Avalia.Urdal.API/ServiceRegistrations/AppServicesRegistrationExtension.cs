@@ -198,6 +198,11 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IPricesCalculationServices, PricesCalculationServices>();
             services.AddScoped<IMailHistoryTrackingServices, MailHistoryTrackingServices>();
+            
+            // Webhook services
+            services.AddScoped<IWebhookServices, WebhookServices>();
+            services.AddScoped<IWebhookTriggerServices, WebhookTriggerServices>();
+            
             services.AddScoped<IDeviationBackgroundJob, DeviationBackgroundJob>();
 
             services.AddScoped<ICostAccountServices, CostAccountServices>();
