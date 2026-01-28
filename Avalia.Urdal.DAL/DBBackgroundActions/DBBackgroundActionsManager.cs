@@ -67,7 +67,7 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
             await DoTurnoverSummaryUpdate(dbName, connectionStringId, obj, dbOperationType);
 
             // webhook triggering
-            DoWebhookTrigger(dbName, connectionStringId, obj, dbOperationType);
+            await DoWebhookTrigger(dbName, connectionStringId, obj, dbOperationType);
         }
 
         public void DoDBAuditLogs<T>(string dbName, string connectionStringId, int userId, T oldObject, T newObject)
@@ -1205,9 +1205,10 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
         }
 
         /// <summary>
-        /// Triggers webhooks for supported modules when data changes occur
+        /// Triggers webhooks for supported modules when data changes occur.
+        /// Uses Redis lock with delayed execution to prevent duplicate webhooks from rapid successive updates.
         /// </summary>
-        private void DoWebhookTrigger<T>(string dbName, string connectionStringId, T obj, char dbOperationType)
+        private async Task DoWebhookTrigger<T>(string dbName, string connectionStringId, T obj, char dbOperationType)
         {
             try
             {
@@ -1271,10 +1272,24 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
 
                 if (entityId > 0 && !string.IsNullOrEmpty(moduleName) && !string.IsNullOrEmpty(eventType))
                 {
-                    // Trigger webhook in background using Hangfire
-                    // We use "low" queue priority since webhooks are not critical to the main flow
-                    Hangfire.BackgroundJob.Enqueue<IWebhookTriggerServices>(
-                        x => x.TriggerWebhooksForEntity(dbName, connectionStringId, moduleName, eventType, entityId, typeName));
+                    // Use Redis lock to prevent duplicate webhook triggers for rapid successive updates
+                    // This ensures only ONE webhook is sent for multiple updates within the delay window
+                    IDatabase cache = _redisConnectionManager.GetDatabase();
+                    string keyName = $"WebhookTrigger_{moduleName}_{eventType}_{entityId}";
+                    keyName = constructKeyName(dbName, keyName);
+                    var keyExists = await cache.KeyExistsAsync(keyName);
+                    
+                    if (!keyExists)
+                    {
+                        // Schedule webhook trigger with 5-second delay to allow rapid updates to settle
+                        // The webhook service will fetch fresh entity data when it executes
+                        Hangfire.BackgroundJob.Schedule<IWebhookTriggerServices>(
+                            x => x.TriggerWebhooksForEntity(dbName, connectionStringId, moduleName, eventType, entityId, typeName),
+                            TimeSpan.FromSeconds(7));
+                        
+                        // Set Redis lock with same TTL as delay to prevent duplicate schedules
+                        await cache.StringSetAsync(keyName, true, TimeSpan.FromSeconds(7));
+                    }
                 }
             }
             catch (Exception ex)

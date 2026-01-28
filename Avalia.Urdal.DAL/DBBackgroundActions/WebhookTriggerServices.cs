@@ -55,7 +55,7 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
                     EventId = Guid.NewGuid().ToString(),
                     Module = moduleName,
                     Event = eventType,
-                    Timestamp = DateTime.UtcNow,
+                    Timestamp = DateTime.Now,
                     TenantId = dbName,
                     EntityId = entityId,
                     Data = entityData

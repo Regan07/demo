@@ -251,15 +251,43 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         /// <summary>
-        /// Get webhook logs for a specific configuration
+        /// Get webhook logs for a specific configuration (without payload/response for performance)
         /// </summary>
         [HttpGet("{id}/logs")]
-        public async Task<IEnumerable<WebhookLog>> GetLogs(int id, [FromQuery] int? pageSize = 50, [FromQuery] int? page = 1)
+        public async Task<IEnumerable<object>> GetLogs(int id, [FromQuery] int? pageSize = 50, [FromQuery] int? page = 1)
         {
             var logs = await _webhookLogRepository.GetMultiple(x => x.WebhookConfigurationId == id);
             return logs.OrderByDescending(x => x.TriggeredAt)
                       .Skip(((page ?? 1) - 1) * (pageSize ?? 50))
-                      .Take(pageSize ?? 50);
+                      .Take(pageSize ?? 50)
+                      .Select(x => new
+                      {
+                          x.Id,
+                          x.WebhookConfigurationId,
+                          x.Module,
+                          x.Event,
+                          x.EntityId,
+                          x.ResponseStatus,
+                          x.ErrorMessage,
+                          x.TriggeredAt,
+                          x.CompletedAt,
+                          x.IsSuccess,
+                          x.AttemptNumber
+                      });
+        }
+
+        /// <summary>
+        /// Get single webhook log details with payload and response
+        /// </summary>
+        [HttpGet("{id}/logs/{logId}")]
+        public async Task<ActionResult<WebhookLog>> GetLogDetails(int id, int logId)
+        {
+            var log = await _webhookLogRepository.GetSingle(x => x.Id == logId && x.WebhookConfigurationId == id);
+            if (log == null)
+            {
+                return NotFound();
+            }
+            return Ok(log);
         }
 
         /// <summary>
