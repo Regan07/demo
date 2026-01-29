@@ -214,7 +214,22 @@ BEGIN
                 AND ([OrderOverview].Parent_Row is null OR [OrderOverview].Parent_Row = 0) 
                 AND ([OrderOverview].PackageId is null OR [OrderOverview].PackageId = 0) 
                 AND ([OrderOverview].MainPackageId is null OR [OrderOverview].MainPackageId = 0)) AS Total_Incl_Vat,
-            
+
+            (SELECT SUM(ISNULL(Sum_Ex_Vat, 0)) FROM [OrderOverview] 
+                WHERE Order_Id = [Order].Id 
+                AND ([OrderOverview].Invoice_Id is null OR [OrderOverview].Invoice_Id = 0)
+                AND (([OrderOverview].Is_Excluded is null OR [OrderOverview].Is_Excluded = 0) 
+                AND ([OrderOverview].Is_Excluded_From_Invoice is null OR [OrderOverview].Is_Excluded_From_Invoice = 0))
+                AND ([OrderOverview].IsInformation IS NULL OR [OrderOverview].IsInformation = 0)) AS Uninvoiced_Total_Ex_Vat,
+
+            (SELECT SUM(ISNULL(Price, 0)) FROM [OrderOverview] 
+                WHERE Order_Id = [Order].Id
+                AND ([OrderOverview].Invoice_Id is null OR [OrderOverview].Invoice_Id = 0)
+                AND (([OrderOverview].Is_Excluded is null OR [OrderOverview].Is_Excluded = 0) 
+                AND ([OrderOverview].Is_Excluded_From_Invoice is null OR [OrderOverview].Is_Excluded_From_Invoice = 0))
+                AND ([OrderOverview].IsInformation IS NULL OR [OrderOverview].IsInformation = 0)) AS Uninvoiced_Total_Incl_Vat,
+
+                
             (SELECT SUM(ISNULL(Cost, 0)) FROM [OrderOverview] 
                 WHERE Order_Id = [Order].Id 
                 AND (([OrderOverview].Is_Excluded is null OR [OrderOverview].Is_Excluded = 0) 
@@ -412,6 +427,8 @@ BEGIN
             Target.Total_Ex_Vat = Source.Total_Ex_Vat,
             Target.Total_DB = Source.Total_DB,
             Target.Total_Incl_Vat = Source.Total_Incl_Vat,
+            Target.Uninvoiced_Total_Ex_Vat = Source.Uninvoiced_Total_Ex_Vat,
+            Target.Uninvoiced_Total_Incl_Vat = Source.Uninvoiced_Total_Incl_Vat,
             Target.Total_Cost = Source.Total_Cost,
             Target.Total_Invoiced_Cost = Source.Total_Invoiced_Cost,
             Target.Total_DG = Source.Total_DG,
@@ -440,7 +457,8 @@ BEGIN
             CustomerPhone_Dialcode, CustomerPhone, CustomerEmail, ProjectNumber, ProjectName,
             Is_UnAssigned, ParticipantCount, ResponsibleFilter,
             StatusFilter, BookingId, CustomerBookingId, LatestBookingStatus, 
-            Total_UninvoicedRows_Count, Total_Ex_Vat, Total_DB, Total_Incl_Vat, Total_Cost, 
+            Total_UninvoicedRows_Count, Total_Ex_Vat, Total_DB, Total_Incl_Vat, 
+            Uninvoiced_Total_Ex_Vat, Uninvoiced_Total_Incl_Vat, Total_Cost, 
             Total_Invoiced_Cost, Total_DG, Buildings, UpcomoingTaskId, UpcomoingTaskDueDate, 
             LastSmsSent, LastMailSent, DuettOrderNumber, CreatedAt, UpdatedAt, CustomerWantServiceContract, ServiceContractMonth, RentalInvoiceType
         )
@@ -464,6 +482,7 @@ BEGIN
             Source.Is_UnAssigned, Source.ParticipantCount, Source.ResponsibleFilter,
             Source.StatusFilter, Source.BookingId, Source.CustomerBookingId, Source.LatestBookingStatus,
             Source.Total_UninvoicedRows_Count, Source.Total_Ex_Vat, Source.Total_DB, Source.Total_Incl_Vat, 
+            Source.Uninvoiced_Total_Ex_Vat, Source.Uninvoiced_Total_Incl_Vat,
             Source.Total_Cost, Source.Total_Invoiced_Cost, Source.Total_DG, Source.Buildings, 
             Source.UpcomoingTaskId, Source.UpcomoingTaskDueDate, Source.LastSmsSent, Source.LastMailSent,
             Source.DuettOrderNumber, Source.Created_On, GETDATE(), Source.CustomerWantServiceContract, Source.ServiceContractMonth, Source.RentalInvoiceType
@@ -826,6 +845,24 @@ BEGIN
                 AND ([OrderOverview].Parent_Row is null OR [OrderOverview].Parent_Row = 0) 
                 AND ([OrderOverview].PackageId is null OR [OrderOverview].PackageId = 0) 
                 AND ([OrderOverview].MainPackageId is null OR [OrderOverview].MainPackageId = 0)
+        ),
+        target.Uninvoiced_Total_Ex_Vat = (
+            SELECT SUM(ISNULL(Sum_Ex_Vat, 0)) 
+            FROM [OrderOverview] 
+            WHERE Order_Id = target.OrderId 
+                AND ([OrderOverview].Invoice_Id is null OR [OrderOverview].Invoice_Id = 0)
+                AND (([OrderOverview].Is_Excluded is null OR [OrderOverview].Is_Excluded = 0) 
+                AND ([OrderOverview].Is_Excluded_From_Invoice is null OR [OrderOverview].Is_Excluded_From_Invoice = 0))
+                AND ([OrderOverview].IsInformation IS NULL OR [OrderOverview].IsInformation = 0)
+        ),
+        target.Uninvoiced_Total_Incl_Vat = (
+            SELECT SUM(ISNULL(Price, 0)) 
+            FROM [OrderOverview] 
+            WHERE Order_Id = target.OrderId
+                AND ([OrderOverview].Invoice_Id is null OR [OrderOverview].Invoice_Id = 0)
+                AND (([OrderOverview].Is_Excluded is null OR [OrderOverview].Is_Excluded = 0) 
+                AND ([OrderOverview].Is_Excluded_From_Invoice is null OR [OrderOverview].Is_Excluded_From_Invoice = 0))
+                AND ([OrderOverview].IsInformation IS NULL OR [OrderOverview].IsInformation = 0)
         ),
         target.Total_Cost = (
             SELECT SUM(ISNULL(Cost, 0)) 
