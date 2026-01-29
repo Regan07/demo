@@ -60,6 +60,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<HourCostMatrix> _hourCostMatrixRepository;
         private readonly IDBRepository<HourIntegrationReference> _hourIntegrationReferenceRepository;
         private readonly IDBRepository<OrderOverviewIntegrationReference> _orderOverviewIntegrationReferenceRepository;
+        private readonly IDBRepository<DAL.Models.Translation> _translationRepository;
         private readonly IPricesCalculationServices _pricesCalculationServices;
 
         private readonly string _domain;
@@ -94,7 +95,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<HourCostMatrix> hourCostMatrixRepository,
             IDBRepository<HourIntegrationReference> hourIntegrationReferenceRepository,
             IDBRepository<OrderOverviewIntegrationReference> orderOverviewIntegrationReferenceRepository,
-            IPricesCalculationServices pricesCalculationServices
+            IDBRepository<DAL.Models.Translation> translationRepository,
+        IPricesCalculationServices pricesCalculationServices
             )
         {
             _customerManipulations = customerManipulations;
@@ -125,7 +127,7 @@ namespace Avalia.Urdal.API.Services
             _hourIntegrationReferenceRepository = hourIntegrationReferenceRepository;
             _orderOverviewIntegrationReferenceRepository = orderOverviewIntegrationReferenceRepository;
             _pricesCalculationServices = pricesCalculationServices;
-
+            _translationRepository = translationRepository;
             _domain = _authServices.GetDomain();
             //TestPO();
         }
@@ -506,10 +508,13 @@ namespace Avalia.Urdal.API.Services
             return filePath;
         }
 
-        public async Task<string> PrepareHourReportEXCELFile(List<HourReportsByEmployee> hours)
+        public async Task<string> PrepareHourReportEXCELFile(List<HourReportsByEmployee> hours, bool groupedBySalaryCode = false)
         {
             var api = await Authenticate();
             var poClient = api.Client.Get();
+
+            var lang = _authServices.GetSystemLang();
+            var allTranslations = await _translationRepository.GetAll();
 
             string tempPath = CommonHelper.GetTempFolderPath();
 
@@ -540,23 +545,23 @@ namespace Avalia.Urdal.API.Services
 
                 //Headers
                 row++;
-                worksheet.Cells[$"A{row}"].Value = "EmployeeNo";
+                worksheet.Cells[$"A{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.reports.scEmployeeNo", lang, allTranslations);
 
-                worksheet.Cells[$"B{row}"].Value = "DepartmentCode";
+                worksheet.Cells[$"B{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.reports.scDepartmentCode", lang, allTranslations);
 
-                worksheet.Cells[$"C{row}"].Value = "ProjectCode";
+                worksheet.Cells[$"C{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.reports.scProjectCode", lang, allTranslations);
 
-                worksheet.Cells[$"D{row}"].Value = "PayItemCode";
+                worksheet.Cells[$"D{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.reports.scPayItemCode", lang, allTranslations);
 
-                worksheet.Cells[$"E{row}"].Value = "Rate";
+                worksheet.Cells[$"E{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.reports.scRate", lang, allTranslations);
 
-                worksheet.Cells[$"F{row}"].Value = "Amount";
+                worksheet.Cells[$"F{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.reports.scAmount", lang, allTranslations);
 
-                worksheet.Cells[$"G{row}"].Value = "Quantity";
+                worksheet.Cells[$"G{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.reports.scQuantity", lang, allTranslations);
 
-                worksheet.Cells[$"H{row}"].Value = "Comment";
+                worksheet.Cells[$"H{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.reports.scComment", lang, allTranslations);
 
-                worksheet.Cells[$"I{row}"].Value = "PersonType";
+                worksheet.Cells[$"I{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.reports.scPersonType", lang, allTranslations);
 
                 foreach (HourReportsByEmployee hourReport in hours)
                 {
@@ -588,38 +593,89 @@ namespace Avalia.Urdal.API.Services
 
                     foreach (var hourReportPerOrder in hourReport.Orders)
                     {
-                        foreach (var hourEntry in hourReportPerOrder.Hours)
+                        if (groupedBySalaryCode == true)
                         {
                             row++;
+
+                            decimal? gCostPrice = 0;
+                            decimal? gAmount = 0;
+                            decimal? gQuantity = 0;
+
+                            foreach (var hourEntry in hourReportPerOrder.Hours)
+                            {
+                                //Rate
+                                decimal? costPrice = 0;
+                                var hourCostMartix = hourCostMatrices.FirstOrDefault(x => x.UserId == hourEntry.User_Id && x.WorktypeId == hourEntry.Work_Id);
+                                if (hourCostMartix != null)
+                                {
+                                    costPrice = hourCostMartix.CostPrice;
+                                    gCostPrice += costPrice;
+                                }
+                                
+                                //Amount
+                                decimal? sumCostPrice = (hourEntry.Amount ?? 0) * (costPrice ?? 0);
+                                gAmount += sumCostPrice;
+
+                                //Quantity
+                                gQuantity += hourEntry.Amount ?? 0;
+                            }
 
                             worksheet.Cells[$"A{row}"].Value = userPONumber;
 
                             worksheet.Cells[$"B{row}"].Value = userDepartmentCode;
 
-                            worksheet.Cells[$"C{row}"].Value = hourEntry.OrderNumber;
+                            worksheet.Cells[$"C{row}"].Value = string.Empty;
 
-                            worksheet.Cells[$"D{row}"].Value = hourEntry.WorkType_Ext_Salary_Code;
+                            worksheet.Cells[$"D{row}"].Value = hourReportPerOrder.WorkType_Ext_Salary_Code;
 
                             //Rate
-                            decimal? costPrice = 0;
-                            var hourCostMartix = hourCostMatrices.FirstOrDefault(x => x.UserId == hourEntry.User_Id && x.WorktypeId == hourEntry.Work_Id);
-                            if (hourCostMartix != null)
-                            {
-                                costPrice = hourCostMartix.CostPrice;
-                            }
-                            worksheet.Cells[$"E{row}"].Value = costPrice;
+                            worksheet.Cells[$"E{row}"].Value = gCostPrice;
 
                             //Amount
-                            decimal? sumCostPrice = (hourEntry.Amount ?? 0) * (costPrice ?? 0);
-                            worksheet.Cells[$"F{row}"].Value = sumCostPrice;
+                            worksheet.Cells[$"F{row}"].Value = gAmount;
 
                             //Quantity
-                            worksheet.Cells[$"G{row}"].Value = hourEntry.Amount ?? 0;
+                            worksheet.Cells[$"G{row}"].Value = gQuantity;
 
                             //Comments
-                            worksheet.Cells[$"H{row}"].Value = hourEntry.Comments;
-
+                            worksheet.Cells[$"H{row}"].Value = string.Empty;
                         }
+                        else
+                        {
+                            foreach (var hourEntry in hourReportPerOrder.Hours)
+                            {
+                                row++;
+
+                                worksheet.Cells[$"A{row}"].Value = userPONumber;
+
+                                worksheet.Cells[$"B{row}"].Value = userDepartmentCode;
+
+                                worksheet.Cells[$"C{row}"].Value = hourEntry.OrderNumber;
+
+                                worksheet.Cells[$"D{row}"].Value = hourEntry.WorkType_Ext_Salary_Code;
+
+                                //Rate
+                                decimal? costPrice = 0;
+                                var hourCostMartix = hourCostMatrices.FirstOrDefault(x => x.UserId == hourEntry.User_Id && x.WorktypeId == hourEntry.Work_Id);
+                                if (hourCostMartix != null)
+                                {
+                                    costPrice = hourCostMartix.CostPrice;
+                                }
+                                worksheet.Cells[$"E{row}"].Value = costPrice;
+
+                                //Amount
+                                decimal? sumCostPrice = (hourEntry.Amount ?? 0) * (costPrice ?? 0);
+                                worksheet.Cells[$"F{row}"].Value = sumCostPrice;
+
+                                //Quantity
+                                worksheet.Cells[$"G{row}"].Value = hourEntry.Amount ?? 0;
+
+                                //Comments
+                                worksheet.Cells[$"H{row}"].Value = hourEntry.Comments;
+
+                            }
+                        }
+                            
                     }
                 }
 
