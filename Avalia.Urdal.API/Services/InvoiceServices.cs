@@ -1158,7 +1158,6 @@ namespace Avalia.Urdal.API.Services
                 //if the invoice template is norflo, then take the accountnumber from norflo account helper
                 var accountNumberNorflo = await NorfloAccountHelper.GetCurrencySpecificAccountNumber(invoice.InvoiceCurrencyId, _currencyListRepository, true);
                 commonSetting.Financial_Payment_Identifier = accountNumberNorflo;
-                commonSetting.Financial_Payment_Identifier_International = accountNumberNorflo;
             }
 
             invoice.CommonSettingData = JsonConvert.SerializeObject(commonSetting);
