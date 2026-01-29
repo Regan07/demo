@@ -207,9 +207,16 @@ namespace Avalia.Urdal.API.Controllers
             [FromBody] SharePointParentIds sharePointParentIds,
             [FromServices] IDBRepository<OpenDocument> orderDocupmentRepository,
             [FromServices] IDBRepository<CommonSetting> commonSettingRepo,
+            [FromServices] IDBRepository<SharePointSetting> sharepointSettingSettingRepo,
             string id, string sortColumn, string sortOrder, bool fromCustomerPortal)
         {
             var sharepointIds = new List<string>();
+
+            if (id == "-1")
+            {
+                
+            }
+
             if (sharePointParentIds != null && sharePointParentIds.ParentIds != null && sharePointParentIds.ParentIds.Any())
             {
                 sharepointIds.AddRange(sharePointParentIds.ParentIds);
