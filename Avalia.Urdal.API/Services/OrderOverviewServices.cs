@@ -1107,23 +1107,18 @@ namespace Avalia.Urdal.API.Services
             // Validation
             if (orderId <= 0)
             {
-                // _logger?.LogWarning("Invalid orderId: {OrderId}", orderId);
                 return false;
             }
 
             if (payload == null || payload.DragItemId == 0 || payload.TargetItemId == 0)
             {
-                // _logger?.LogWarning("Invalid payload");
                 return false;
             }
 
             if (payload.DragItemId == payload.TargetItemId)
             {
-                // _logger?.LogWarning("Cannot drop item on itself");
                 return false;
             }
-
-            // _logger?.LogInformation("UpdateOrderOverviewPosition: Order {OrderId}, Drag {DragId} → Target {TargetId}", orderId, payload.DragItemId, payload.TargetItemId);
 
             try
             {
@@ -1133,125 +1128,123 @@ namespace Avalia.Urdal.API.Services
 
                 if (draggedItem == null || targetItem == null)
                 {
-                    // _logger?.LogWarning("Items not found - Dragged: {DragId}, Target: {TargetId}", payload.DragItemId, payload.TargetItemId);
                     return false;
                 }
 
                 // Validate Order_Index exists
                 if (draggedItem.Order_Index == null || targetItem.Order_Index == null)
                 {
-                    // _logger?.LogError("Items missing Order_Index - Dragged: {DragId}, Target: {TargetId}", draggedItem.Id, targetItem.Id);
                     return false;
                 }
 
                 // Validate same order
                 if (draggedItem.Order_Id != orderId || targetItem.Order_Id != orderId)
                 {
-                    // _logger?.LogWarning("Items belong to different orders");
                     return false;
                 }
 
                 // Prevent moving locked items
                 if (draggedItem.Invoice_Id != null || draggedItem.Is_Locked == true)
                 {
-                    // _logger?.LogWarning("Attempted to move locked/invoiced item {ItemId}", draggedItem.Id);
                     return false;
                 }
 
-                //// Prevent orphaning package items
-                //if ((draggedItem.PackageId != null || draggedItem.MainPackageId != null) &&
-                //    targetItem.PackageId == null && targetItem.MainPackageId == null &&
-                //    targetItem.Is_Parent_Row != true && targetItem.IsPackage != true)
-                //{
-                //    // _logger?.LogWarning("Attempted to orphan package item {ItemId}", draggedItem.Id);
-                //    return false;
-                //}
+                // Prevent orphaning package items
+                if ((draggedItem.PackageId != null || draggedItem.MainPackageId != null) &&
+                    targetItem.PackageId == null && targetItem.MainPackageId == null &&
+                    targetItem.Is_Parent_Row != true && targetItem.IsPackage != true)
+                {
+                    return false;
+                }
 
-                //// Prevent child moving to different parent
-                //if (draggedItem.Parent_Row != null &&
-                //    targetItem.Is_Parent_Row == true &&
-                //    draggedItem.Parent_Row != targetItem.Id)
-                //{
-                //    // _logger?.LogWarning("Attempted to move child {ItemId} to different parent", draggedItem.Id);
-                //    return false;
-                //}
+                // Prevent child moving to different parent
+                if (draggedItem.Parent_Row != null &&
+                    targetItem.Is_Parent_Row == true &&
+                    draggedItem.Parent_Row != targetItem.Id)
+                {
+                    return false;
+                }
 
-                //// Prevent child detachment
-                //if (draggedItem.Parent_Row != null &&
-                //    targetItem.Parent_Row == null &&
-                //    targetItem.Is_Parent_Row != true &&
-                //    targetItem.PackageId == null &&
-                //    targetItem.MainPackageId == null)
-                //{
-                //    // _logger?.LogWarning("Attempted to detach child {ItemId} from parent", draggedItem.Id);
-                //    return false;
-                //}
+                // Prevent child detachment
+                if (draggedItem.Parent_Row != null &&
+                    targetItem.Parent_Row == null &&
+                    targetItem.Is_Parent_Row != true &&
+                    targetItem.PackageId == null &&
+                    targetItem.MainPackageId == null)
+                {
+                    return false;
+                }
 
-                //// Prevent package content from changing packages
-                //if ((draggedItem.PackageId != null || draggedItem.MainPackageId != null) &&
-                //    (targetItem.PackageId != null || targetItem.MainPackageId != null) &&
-                //    (draggedItem.PackageId != targetItem.PackageId && draggedItem.MainPackageId != targetItem.MainPackageId))
-                //{
-                //    // _logger?.LogWarning("Attempted to move package content {ItemId} to different package", draggedItem.Id);
-                //    return false;
-                //}
+                // Prevent package content from changing packages
+                if ((draggedItem.PackageId != null || draggedItem.MainPackageId != null) &&
+                    (targetItem.PackageId != null || targetItem.MainPackageId != null) &&
+                    (draggedItem.PackageId != targetItem.PackageId && draggedItem.MainPackageId != targetItem.MainPackageId))
+                {
+                    return false;
+                }
 
                 var allOrderOverviews = (await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderId)).ToList();
                 var userId = _authServices?.GetUserId() ?? -1;
 
                 bool result = false;
 
-                // SCENARIO 1: Standalone → Parent Row (becomes child)
-                if (targetItem.Is_Parent_Row == true &&
+                // SCENARIO 1: Parent Head → Another Parent Head (insert entire group inside target parent)
+                if ((draggedItem.Is_Parent_Row == true || draggedItem.IsPackage == true) &&
+                    (targetItem.Is_Parent_Row == true || targetItem.IsPackage == true))
+                {
+                    result = await HandleParentGroupInsideParent(draggedItem, targetItem, allOrderOverviews, userId);
+                }
+                // SCENARIO 2: Standalone → Parent Row (becomes child)
+                else if (targetItem.Is_Parent_Row == true &&
                     draggedItem.Parent_Row == null && draggedItem.Is_Parent_Row != true &&
                     draggedItem.PackageId == null && draggedItem.MainPackageId == null)
                 {
                     result = await HandleStandaloneToParent(draggedItem, targetItem, allOrderOverviews, userId);
                 }
-                // SCENARIO 2: Standalone → Package (becomes package child)
+                // SCENARIO 3: Standalone → Package (becomes package child)
                 else if (targetItem.IsPackage == true &&
                     draggedItem.Parent_Row == null && draggedItem.Is_Parent_Row != true &&
                     draggedItem.PackageId == null && draggedItem.MainPackageId == null)
                 {
                     result = await HandleStandaloneToPackage(draggedItem, targetItem, allOrderOverviews, userId);
                 }
-                // SCENARIO 3: Standalone → Child (drops next to parent's group)
+                // SCENARIO 4: Standalone → Child (drops next to parent's group)
                 else if (targetItem.Parent_Row != null &&
                     draggedItem.Parent_Row == null && draggedItem.Is_Parent_Row != true &&
                     draggedItem.PackageId == null && draggedItem.MainPackageId == null)
                 {
                     result = await HandleStandaloneToChild(draggedItem, targetItem, allOrderOverviews, userId, payload.InsertBeforeTheTarget);
                 }
-                // SCENARIO 4: Standalone → Package Content (drops next to package group)
+                // SCENARIO 5: Standalone → Package Content (drops next to package group)
                 else if ((targetItem.PackageId != null || targetItem.MainPackageId != null) &&
                     draggedItem.Parent_Row == null && draggedItem.Is_Parent_Row != true &&
                     draggedItem.PackageId == null && draggedItem.MainPackageId == null)
                 {
                     result = await HandleStandaloneToPackageContent(draggedItem, targetItem, allOrderOverviews, userId, payload.InsertBeforeTheTarget);
                 }
-                // SCENARIO 5: Parent Row → Anywhere (moves with all children)
+                // SCENARIO 6: Parent Row → Anywhere (moves with all children)
                 else if (draggedItem.Is_Parent_Row == true)
                 {
                     result = await HandleParentMove(draggedItem, targetItem, allOrderOverviews, userId, payload.InsertBeforeTheTarget);
                 }
-                // SCENARIO 6: Package → Anywhere (moves with all package contents)
+                // SCENARIO 7: Package → Anywhere (moves with all package contents)
                 else if (draggedItem.IsPackage == true)
                 {
                     result = await HandleParentMove(draggedItem, targetItem, allOrderOverviews, userId, payload.InsertBeforeTheTarget);
                 }
-                // SCENARIO 7: Child → Sibling (same parent - reorder within parent)
+                // SCENARIO 8: Child → Sibling (same parent - reorder within parent)
                 else if (draggedItem.Parent_Row != null && targetItem.Parent_Row == draggedItem.Parent_Row)
                 {
                     result = await HandleChildReorder(draggedItem, targetItem, allOrderOverviews, userId, payload.InsertBeforeTheTarget);
                 }
-                // SCENARIO 8: Package content → Sibling package content (same package - reorder within package)
+                // SCENARIO 9: Package content → Sibling package content (same package - reorder within package)
                 else if ((draggedItem.PackageId != null || draggedItem.MainPackageId != null) &&
                          (targetItem.PackageId != null || targetItem.MainPackageId != null) &&
                          (draggedItem.PackageId == targetItem.PackageId || draggedItem.MainPackageId == targetItem.MainPackageId))
                 {
                     result = await HandlePackageContentReorder(draggedItem, targetItem, allOrderOverviews, userId, payload.InsertBeforeTheTarget);
                 }
-                // SCENARIO 9: Standalone → Standalone (simple reorder)
+                // SCENARIO 10: Standalone → Standalone (simple reorder)
                 else if (draggedItem.Parent_Row == null && draggedItem.PackageId == null &&
                     draggedItem.MainPackageId == null && draggedItem.Is_Parent_Row != true && draggedItem.IsPackage != true &&
                     targetItem.Is_Parent_Row != true && targetItem.IsPackage != true &&
@@ -1261,37 +1254,102 @@ namespace Avalia.Urdal.API.Services
                 }
                 else
                 {
-                    // _logger?.LogWarning("No matching scenario for drag operation - Dragged: {DragId}, Target: {TargetId}",  draggedItem.Id, targetItem.Id);
                     return false;
-                }
-
-                if (result)
-                {
-                    // _logger?.LogInformation("Successfully updated position for item {ItemId}", draggedItem.Id);
-                }
-                else
-                {
-                    // _logger?.LogWarning("Failed to update position for item {ItemId}", draggedItem.Id);
                 }
 
                 return result;
             }
             catch (Exception ex)
             {
-                // _logger?.LogError(ex, "Error updating order overview position for Order {OrderId}", orderId);
                 return false;
             }
         }
+        private async Task<bool> HandleParentGroupInsideParent(OrderOverview draggedItem, OrderOverview targetItem, List<OrderOverview> allItems, int userId)
+        {
+            // Collect all items in the dragged group (parent + all children)
+            var itemsToMove = new List<OrderOverview> { draggedItem };
+            CollectAllChildrenRecursively(allItems, draggedItem, itemsToMove);
+            itemsToMove = itemsToMove.OrderBy(x => x.Order_Index).ToList();
 
-        // ===================================================================
-        // HELPER METHODS
-        // ===================================================================
+            int originalStartPosition = itemsToMove.First().Order_Index ?? 0;
+            int originalEndPosition = itemsToMove.Last().Order_Index ?? 0;
 
-        private async Task<bool> HandleStandaloneToParent(
-            OrderOverview draggedItem,
-            OrderOverview targetItem,
-            List<OrderOverview> allItems,
-            int userId)
+            // Find the last child of the target parent to insert after
+            var targetChildren = allItems
+                .Where(x => x.Parent_Row == targetItem.Id ||
+                           (targetItem.IsPackage == true && (x.PackageId == targetItem.Id || x.MainPackageId == targetItem.Id)))
+                .OrderBy(x => x.Order_Index)
+                .ToList();
+
+            int insertPosition;
+            if (targetChildren.Any())
+            {
+                // Insert after the last child of target parent
+                var lastChild = targetChildren.Last();
+                insertPosition = (lastChild.Order_Index ?? 0) + 1;
+            }
+            else
+            {
+                // No children, insert right after the target parent
+                insertPosition = (targetItem.Order_Index ?? 0) + 1;
+            }
+
+            // Temporarily move all items in the group out of the way
+            foreach (var item in itemsToMove)
+            {
+                item.Order_Index = int.MaxValue - itemsToMove.IndexOf(item);
+                await _orderOverviewRepository.Update(item);
+            }
+
+            int blockSize = itemsToMove.Count;
+
+            // Shift other items to make room
+            if (originalStartPosition < insertPosition)
+            {
+                var itemsToShift = allItems
+                    .Where(x => !itemsToMove.Contains(x) &&
+                               x.Order_Index > originalEndPosition &&
+                               x.Order_Index < insertPosition)
+                    .ToList();
+
+                await BulkShiftOrderIndices(draggedItem.Order_Id, itemsToShift, -blockSize, userId);
+                insertPosition -= blockSize;
+            }
+            else
+            {
+                var itemsToShift = allItems
+                    .Where(x => !itemsToMove.Contains(x) &&
+                               x.Order_Index >= insertPosition &&
+                               x.Order_Index < originalStartPosition)
+                    .ToList();
+
+                await BulkShiftOrderIndices(draggedItem.Order_Id, itemsToShift, blockSize, userId);
+            }
+
+            // Update the dragged parent to become a child of the target parent
+            draggedItem.Parent_Row = targetItem.Id;
+            draggedItem.Color = targetItem.Color; // Inherit target parent's color
+            draggedItem.Is_Parent_Row = false; // No longer a top-level parent
+            draggedItem.Order_Index = insertPosition;
+            draggedItem.Modified_By = userId;
+            draggedItem.Modified_On = DateTime.Now;
+            await _orderOverviewRepository.Update(draggedItem);
+
+            // Update all children to maintain their relative positions
+            int currentIndex = insertPosition + 1;
+            foreach (var child in itemsToMove.Skip(1)) // Skip the parent (first item)
+            {
+                child.Order_Index = currentIndex;
+                child.Modified_By = userId;
+                child.Modified_On = DateTime.Now;
+                await _orderOverviewRepository.Update(child);
+                currentIndex++;
+            }
+
+            return true;
+        }
+
+        private async Task<bool> HandleStandaloneToParent(OrderOverview draggedItem, OrderOverview targetItem, List<OrderOverview> allItems, int userId)
         {
             int originalPosition = draggedItem.Order_Index ?? 0;
 
@@ -1322,11 +1380,7 @@ namespace Avalia.Urdal.API.Services
             return true;
         }
 
-        private async Task<bool> HandleStandaloneToPackage(
-            OrderOverview draggedItem,
-            OrderOverview targetItem,
-            List<OrderOverview> allItems,
-            int userId)
+        private async Task<bool> HandleStandaloneToPackage(OrderOverview draggedItem, OrderOverview targetItem, List<OrderOverview> allItems, int userId)
         {
             int originalPosition = draggedItem.Order_Index ?? 0;
 
@@ -1365,12 +1419,7 @@ namespace Avalia.Urdal.API.Services
             return true;
         }
 
-        private async Task<bool> HandleStandaloneToChild(
-            OrderOverview draggedItem,
-            OrderOverview targetItem,
-            List<OrderOverview> allItems,
-            int userId,
-            bool insertBefore)
+        private async Task<bool> HandleStandaloneToChild(OrderOverview draggedItem, OrderOverview targetItem, List<OrderOverview> allItems, int userId, bool insertBefore)
         {
             var targetParent = await _orderOverviewRepository.GetById(targetItem.Parent_Row.Value);
             if (targetParent == null) return false;
@@ -1405,12 +1454,7 @@ namespace Avalia.Urdal.API.Services
             return true;
         }
 
-        private async Task<bool> HandleStandaloneToPackageContent(
-            OrderOverview draggedItem,
-            OrderOverview targetItem,
-            List<OrderOverview> allItems,
-            int userId,
-            bool insertBefore)
+        private async Task<bool> HandleStandaloneToPackageContent(OrderOverview draggedItem, OrderOverview targetItem, List<OrderOverview> allItems, int userId, bool insertBefore)
         {
             // Find the package that the target item belongs to
             var packageId = targetItem.PackageId ?? targetItem.MainPackageId;
@@ -1452,12 +1496,7 @@ namespace Avalia.Urdal.API.Services
             return true;
         }
 
-        private async Task<bool> HandleParentMove(
-            OrderOverview draggedItem,
-            OrderOverview targetItem,
-            List<OrderOverview> allItems,
-            int userId,
-            bool insertBefore)
+        private async Task<bool> HandleParentMove(OrderOverview draggedItem, OrderOverview targetItem, List<OrderOverview> allItems, int userId, bool insertBefore)
         {
             var itemsToMove = new List<OrderOverview> { draggedItem };
             CollectAllChildrenRecursively(allItems, draggedItem, itemsToMove);
@@ -1515,12 +1554,7 @@ namespace Avalia.Urdal.API.Services
             return true;
         }
 
-        private async Task<bool> HandleChildReorder(
-            OrderOverview draggedItem,
-            OrderOverview targetItem,
-            List<OrderOverview> allItems,
-            int userId,
-            bool insertBefore)
+        private async Task<bool> HandleChildReorder(OrderOverview draggedItem, OrderOverview targetItem, List<OrderOverview> allItems, int userId, bool insertBefore)
         {
             int originalPosition = draggedItem.Order_Index ?? 0;
             int targetPosition = targetItem.Order_Index ?? 0;
@@ -1542,12 +1576,7 @@ namespace Avalia.Urdal.API.Services
             return true;
         }
 
-        private async Task<bool> HandlePackageContentReorder(
-            OrderOverview draggedItem,
-            OrderOverview targetItem,
-            List<OrderOverview> allItems,
-            int userId,
-            bool insertBefore)
+        private async Task<bool> HandlePackageContentReorder(OrderOverview draggedItem, OrderOverview targetItem, List<OrderOverview> allItems, int userId, bool insertBefore)
         {
             int originalPosition = draggedItem.Order_Index ?? 0;
             int targetPosition = targetItem.Order_Index ?? 0;
@@ -1569,12 +1598,7 @@ namespace Avalia.Urdal.API.Services
             return true;
         }
 
-        private async Task<bool> HandleStandaloneReorder(
-            OrderOverview draggedItem,
-            OrderOverview targetItem,
-            List<OrderOverview> allItems,
-            int userId,
-            bool insertBefore)
+        private async Task<bool> HandleStandaloneReorder(OrderOverview draggedItem, OrderOverview targetItem, List<OrderOverview> allItems, int userId, bool insertBefore)
         {
             int originalPosition = draggedItem.Order_Index ?? 0;
             int targetPosition = targetItem.Order_Index ?? 0;
@@ -1596,13 +1620,7 @@ namespace Avalia.Urdal.API.Services
             return true;
         }
 
-        private async Task<int> ShiftItemsForMove(
-            List<OrderOverview> allItems,
-            OrderOverview draggedItem,
-            int originalPosition,
-            int finalPosition,
-            int userId,
-            List<OrderOverview> additionalExclusions = null)
+        private async Task<int> ShiftItemsForMove(List<OrderOverview> allItems, OrderOverview draggedItem, int originalPosition, int finalPosition, int userId, List<OrderOverview> additionalExclusions = null)
         {
             var itemsToExclude = additionalExclusions ?? new List<OrderOverview>();
             itemsToExclude.Add(draggedItem);
