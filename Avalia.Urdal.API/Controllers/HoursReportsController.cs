@@ -44,6 +44,8 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<CommonSetting> _commonSettingRepo;
         private readonly IDBRepository<Translation> _translationRepo;
         private readonly IDBRepository<WorkType> _workTypeRepo;
+        private readonly IDBRepository<HourCostMatrix> _hourCostMatrixRepository;
+        private readonly IDBRepository<PowerOfficeDepartmentCode> _powerOfficeDepartmentCodeRepository;
         private readonly IDBProcedureRepository _dBProcedureRepository;
         private readonly IConfiguration _configuration;
         private readonly IMapper _mapper;
@@ -63,6 +65,8 @@ namespace Avalia.Urdal.API.Controllers
            IDBRepository<CommonSetting> commonSettingRepo,
            IDBRepository<Translation> translationRepo,
            IDBRepository<WorkType> workTypeRepo,
+           IDBRepository<HourCostMatrix> hourCostMatrixRepository,
+           IDBRepository<PowerOfficeDepartmentCode> powerOfficeDepartmentCodeRepository,
            IConfiguration configuration,
            IMapper mapper,
            IAuthServices authServices,
@@ -83,6 +87,8 @@ namespace Avalia.Urdal.API.Controllers
             _authServices = authServices;
             _documentManagementServices = documentManagementServices;
             _workTypeRepo = workTypeRepo;
+            _hourCostMatrixRepository = hourCostMatrixRepository;
+            _powerOfficeDepartmentCodeRepository = powerOfficeDepartmentCodeRepository;
         }
 
 
@@ -125,6 +131,11 @@ namespace Avalia.Urdal.API.Controllers
         [Route("preview_per_employee_for_tripletex_export")]
         public async Task<ActionResult<List<HourReportsByEmployeeForTripletexExport>>> PreviewPerEmployeeForTripletexExport(OrderHourReportFilter filter)
         {
+            if (filter.ShowGroupByEmployeeAndSalaryCode == true)
+            {
+                return await getHourReportsByEmployeeAndSalaryCodeForTripletexExport(filter);
+            }
+
             return await getHourReportsByEmployeeForTripletexExport(filter);
         }
 
@@ -142,7 +153,7 @@ namespace Avalia.Urdal.API.Controllers
             }
             else
             {
-                filePath = await powerOfficeServices.PrepareHourReportEXCELFile(hourRecords);
+                filePath = await powerOfficeServices.PrepareHourReportEXCELFile(hourRecords, filter.ShowGroupByEmployeeAndSalaryCode ?? false);
             }
 
             return Path.GetFileName(filePath);
@@ -333,7 +344,10 @@ namespace Avalia.Urdal.API.Controllers
 
                     {//prepare working records
                         var recordsWithWorkType = groupedByEmployee.Where(x => x.Work_Id != null && x.Work_Id != 0).ToList();
-                        var groupedByOrderList = recordsWithWorkType.GroupBy(x => x.Work_Id);
+                        var groupedByOrderList = recordsWithWorkType
+                            .GroupBy(x => filter.ShowGroupByEmployeeAndSalaryCode == true
+                                ? (x.WorkType_Ext_Salary_Code ?? string.Empty)
+                                : (x.Work_Id?.ToString() ?? string.Empty));
                         foreach (var item in groupedByOrderList)
                         {
                             HourReportsByWorkType hourRecord = new HourReportsByWorkType();
@@ -728,6 +742,84 @@ namespace Avalia.Urdal.API.Controllers
                                         result.Add(hourReportsByEmployeeForTripletexExport);
                                     }
                                 }
+                            }
+                        }
+                    }
+                }
+            }
+            if (result.Any())
+            {
+                result = result.OrderBy(x => x.Year).ThenBy(x => x.Month).ThenBy(x => x.Employee_Number).ThenBy(x => x.WorkType_Ext_Salary_Code).ToList();
+            }
+            return result;
+        }
+
+        private async Task<List<HourReportsByEmployeeForTripletexExport>> getHourReportsByEmployeeAndSalaryCodeForTripletexExport(OrderHourReportFilter filter)
+        {
+            List<HourReportsByEmployeeForTripletexExport> result = new List<HourReportsByEmployeeForTripletexExport>();
+            List<HourReportsByEmployeeForTripletexExport> hourReportsByEmployeeForTripletexExports = new List<HourReportsByEmployeeForTripletexExport>();
+            var hourRecords = await GetStandardReportResultPerEmployee(filter);
+            var allProjects = await _projectRepository.GetAll();
+            var allUsers = await _userRepository.GetAllWithProjection<DTO_UserSimplifiedModelWithPowerOfficeDepartment>();
+            var powerOfficeDepartments = await _powerOfficeDepartmentCodeRepository.GetAll();
+            var hourCostMatrices = await _hourCostMatrixRepository.GetAll();
+            if (hourRecords != null)
+            {
+                foreach (var hourRecordsPerEmplyee in hourRecords)
+                {
+                    if (hourRecordsPerEmplyee.Orders != null)
+                    {
+                        foreach (var hourReportPerOrder in hourRecordsPerEmplyee.Orders)
+                        {
+                            if (hourReportPerOrder.Hours != null && hourReportPerOrder.Hours.Count > 0)
+                            {
+                                var userObj = allUsers.FirstOrDefault(x => x.Id == hourRecordsPerEmplyee.EmployeeId);
+                                if (userObj == null)
+                                {
+                                    throw new Exception("User is not found!");
+                                }
+
+                                string userDepartmentCode = string.Empty;
+                                if (userObj.PowerOfficeDepartmentCodeId != null)
+                                {
+                                    var powerOfficeDepartmentObj = powerOfficeDepartments.FirstOrDefault(x => x.Id == userObj.PowerOfficeDepartmentCodeId);
+                                    if (powerOfficeDepartmentObj != null)
+                                    {
+                                        userDepartmentCode = powerOfficeDepartmentObj.Code;
+                                    }
+                                }
+
+                                decimal? gCostPrice = 0;
+                                decimal? gAmount = 0;
+                                decimal? gQuantity = 0;
+
+                                foreach (var hourEntry in hourReportPerOrder.Hours)
+                                {
+                                    //Rate
+                                    decimal? costPrice = 0;
+                                    var hourCostMartix = hourCostMatrices.FirstOrDefault(x => x.UserId == hourEntry.User_Id && x.WorktypeId == hourEntry.Work_Id);
+                                    if (hourCostMartix != null)
+                                    {
+                                        costPrice = hourCostMartix.CostPrice ?? 0;
+                                        gCostPrice += costPrice;
+                                    }
+
+                                    //Amount
+                                    decimal? sumCostPrice = (hourEntry.Amount ?? 0) * (costPrice ?? 0);
+                                    gAmount += sumCostPrice;
+
+                                    //Quantity
+                                    gQuantity += hourEntry.Amount ?? 0;
+                                }
+
+                                HourReportsByEmployeeForTripletexExport hourReportsByEmployeeForTripletexExport = new HourReportsByEmployeeForTripletexExport();
+                                hourReportsByEmployeeForTripletexExport.Employee_Number = hourRecordsPerEmplyee.Employee_Number;
+                                hourReportsByEmployeeForTripletexExport.DepartmentCode = userDepartmentCode;
+                                hourReportsByEmployeeForTripletexExport.WorkType_Ext_Salary_Code = hourReportPerOrder.WorkType_Ext_Salary_Code;
+                                hourReportsByEmployeeForTripletexExport.Rate = (decimal)gCostPrice;
+                                hourReportsByEmployeeForTripletexExport.Amount = (decimal)gAmount;
+                                hourReportsByEmployeeForTripletexExport.Quantity = (decimal)gQuantity;
+                                result.Add(hourReportsByEmployeeForTripletexExport);
                             }
                         }
                     }
