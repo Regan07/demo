@@ -1245,7 +1245,7 @@ namespace Avalia.Urdal.API.Services
             // 5️⃣ Insert dragged block
             remainingItems.InsertRange(insertIndex, draggedBlock);
 
-            // 6️⃣ Reassign Order_Index sequentially
+            // 6️⃣ Reassign Order_Index sequentially and persist individually
             int index = 1;
             foreach (var item in remainingItems)
             {
@@ -1254,12 +1254,12 @@ namespace Avalia.Urdal.API.Services
                     item.Order_Index = index;
                     item.Modified_By = userId;
                     item.Modified_On = DateTime.UtcNow;
+
+                    // Persist individually
+                    await _orderOverviewRepository.Update(item);
                 }
                 index++;
             }
-
-            // 7️⃣ Persist changes
-            await _orderOverviewRepository.UpdateMultiple(remainingItems);
 
             return true;
         }
