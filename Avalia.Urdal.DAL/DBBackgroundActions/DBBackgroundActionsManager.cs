@@ -397,6 +397,14 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
                         {
                             // New self-rescheduling approach: Insert changelog and schedule processor
                             await productDBActionsServices.InsertProductPaginationChangelog(record, typeof(T).Name, dbOperationType, connectionStringId, dbName);
+
+                            // #27758: update product pagination view when a supplier is deleted
+                            if (typeof(T).Name == nameof(ProductSupplier) && dbOperationType == DBOperationTypeEnum.DELETE)
+                            {
+                                int productId = GetIntPropertyValue(obj, "ProductId");
+                                await productDBActionsServices.InsertProductPaginationChangelog(productId, nameof(Product), DBOperationTypeEnum.UPDATE, connectionStringId, dbName);
+                            }
+
                             await EnsureProductPaginationProcessorScheduled(dbName, connectionStringId);
                         }
                     }
@@ -512,82 +520,20 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
         private async Task DoOrderPaginationView<T>(string dbName, string connectionStringId, T obj, char dbOperationType)
         {
             OrderDBActionsServices orderDBActionsServices = new OrderDBActionsServices(_configuration, _connectionStringProvider);
+
+            int orderId = 0;
             switch (typeof(T).Name)
             {
                 case nameof(DAL.Models.Order):
                     {
-                        int orderId = GetIntPropertyValue(obj, nameof(DAL.Models.Order.Id));
-                        if (orderId != 0)
-                        {
-                            // HYBRID APPROACH: "Sync Now + Async Backup"
-                            // 1. First update: Execute sync immediately (fast user feedback)
-                            // 2. All updates: Insert changelog + schedule Hangfire backup (catches all subsequent updates)
-                            
-                            bool shouldExecuteSync = false;
-                            
-                            // Check if this is the FIRST update in this request/context
-                            var httpContext = _httpContextAccessor?.HttpContext;
-                            if (httpContext != null)
-                            {
-                                // HTTP Request: Use HttpContext.Items for deduplication
-                                string executionKey = constructKeyName(dbName, $"OrderPagination_SyncExecuted_{orderId}");
-                                
-                                if (!httpContext.Items.ContainsKey(executionKey))
-                                {
-                                    // First update - execute sync
-                                    shouldExecuteSync = true;
-                                    httpContext.Items[executionKey] = true;
-                                }
-                            }
-                            else
-                            {
-                                // Background Job: Use Redis for deduplication
-                                IDatabase cache = _redisConnectionManager.GetDatabase();
-                                string redisKey = constructKeyName(dbName, $"OrderPagination_SyncExecuted_{orderId}");
-                                
-                                // Try to acquire lock with 2 second TTL
-                                bool lockAcquired = await cache.StringSetAsync(
-                                    redisKey,
-                                    DateTime.UtcNow.Ticks.ToString(),
-                                    TimeSpan.FromSeconds(2),
-                                    When.NotExists
-                                );
-                                
-                                if (lockAcquired)
-                                {
-                                    // First update - execute sync
-                                    shouldExecuteSync = true;
-                                }
-                            }
-                            
-                            // STEP 1: Insert Changelog (ALWAYS - for ALL updates)
-                            // This must happen FIRST so sync execution can process it
-                            await orderDBActionsServices.InsertOrderPaginationChangelog(orderId, typeof(T).Name, dbOperationType, connectionStringId, dbName);
-                            
-                            // STEP 2: Sync Execution (FIRST update only - immediate user feedback)
-                            if (shouldExecuteSync)
-                            {
-                                try
-                                {
-                                    // Execute stored procedure synchronously - processes ALL pending changelogs including the one we just inserted
-                                    // This gives immediate user feedback (200-500ms)
-                                    await orderDBActionsServices.ProcessOrderPaginationChangelogs(connectionStringId, dbName);
-                                }
-                                catch (Exception ex)
-                                {
-                                    // Log error but don't fail - Hangfire backup will handle it
-                                    // TODO: Add proper logging
-                                    // Console.WriteLine($"Sync pagination update failed for order {orderId}: {ex.Message}");
-                                }
-                            }
-                            
-                            // STEP 3: Schedule Hangfire Backup Job (safety net)
-                            // This catches any updates missed by sync execution (updates #2, #3, etc.)
-                            // Runs after 2-second delay to batch multiple updates
-                            await EnsureOrderPaginationProcessorScheduled(dbName, connectionStringId);
-                        }
+                        orderId = GetIntPropertyValue(obj, nameof(DAL.Models.Order.Id));
                     }
                     break;
+                case nameof(TripletexSupplierInvoice):
+                    {
+                        orderId = GetIntPropertyValue(obj, nameof(TripletexSupplierInvoice.OrderId));
+                        break;
+                    }
                 case nameof(Customer):
                 case nameof(Contact):
                 case nameof(User):
@@ -610,9 +556,10 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
                 case nameof(OrderOverview):
                 case nameof(Building):
                 case nameof(OrderBuilding):
-                case nameof(TripletexSupplierInvoice):
+                // case nameof(TripletexSupplierInvoice):
                 case nameof(SystemConfiguration):
                 case nameof(OrderOverviewIntegrationReference):
+                case nameof(DeliveryTerm):
                     {
                         int record = GetIntPropertyValue(obj, "Id");
                         if (record != 0)
@@ -625,6 +572,77 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
                     break;
                 default:
                     break;
+            }
+
+
+            if (orderId != 0)
+            {
+                // HYBRID APPROACH: "Sync Now + Async Backup"
+                // 1. First update: Execute sync immediately (fast user feedback)
+                // 2. All updates: Insert changelog + schedule Hangfire backup (catches all subsequent updates)
+
+                bool shouldExecuteSync = false;
+
+                // Check if this is the FIRST update in this request/context
+                var httpContext = _httpContextAccessor?.HttpContext;
+                if (httpContext != null)
+                {
+                    // HTTP Request: Use HttpContext.Items for deduplication
+                    string executionKey = constructKeyName(dbName, $"OrderPagination_SyncExecuted_{orderId}");
+
+                    if (!httpContext.Items.ContainsKey(executionKey))
+                    {
+                        // First update - execute sync
+                        shouldExecuteSync = true;
+                        httpContext.Items[executionKey] = true;
+                    }
+                }
+                else
+                {
+                    // Background Job: Use Redis for deduplication
+                    IDatabase cache = _redisConnectionManager.GetDatabase();
+                    string redisKey = constructKeyName(dbName, $"OrderPagination_SyncExecuted_{orderId}");
+
+                    // Try to acquire lock with 2 second TTL
+                    bool lockAcquired = await cache.StringSetAsync(
+                        redisKey,
+                        DateTime.UtcNow.Ticks.ToString(),
+                        TimeSpan.FromSeconds(2),
+                        When.NotExists
+                    );
+
+                    if (lockAcquired)
+                    {
+                        // First update - execute sync
+                        shouldExecuteSync = true;
+                    }
+                }
+
+                // STEP 1: Insert Changelog (ALWAYS - for ALL updates)
+                // This must happen FIRST so sync execution can process it
+                await orderDBActionsServices.InsertOrderPaginationChangelog(orderId, typeof(T).Name, dbOperationType, connectionStringId, dbName);
+
+                // STEP 2: Sync Execution (FIRST update only - immediate user feedback)
+                if (shouldExecuteSync)
+                {
+                    try
+                    {
+                        // Execute stored procedure synchronously - processes ALL pending changelogs including the one we just inserted
+                        // This gives immediate user feedback (200-500ms)
+                        await orderDBActionsServices.ProcessOrderPaginationChangelogs(connectionStringId, dbName);
+                    }
+                    catch (Exception ex)
+                    {
+                        // Log error but don't fail - Hangfire backup will handle it
+                        // TODO: Add proper logging
+                        // Console.WriteLine($"Sync pagination update failed for order {orderId}: {ex.Message}");
+                    }
+                }
+
+                // STEP 3: Schedule Hangfire Backup Job (safety net)
+                // This catches any updates missed by sync execution (updates #2, #3, etc.)
+                // Runs after 2-second delay to batch multiple updates
+                await EnsureOrderPaginationProcessorScheduled(dbName, connectionStringId);
             }
         }
 
@@ -991,6 +1009,7 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
                 case nameof(OfferOrderOverview):
                 case nameof(Building):
                 case nameof(OfferBuilding):
+                case nameof(DeliveryTerm):
                     {
                         int record = GetIntPropertyValue(obj, "Id");
                         if (record != 0)

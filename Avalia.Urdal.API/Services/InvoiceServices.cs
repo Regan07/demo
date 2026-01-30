@@ -61,6 +61,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Translation> _translationRepository;
         private readonly IDBRepository<DrainFill> _drainFillRepository;
         private readonly IDBRepository<Currency> _currencyRepository;
+        private readonly IDBRepository<CurrencyList> _currencyListRepository;
         private readonly IDBRepository<InvoiceActivity> _invoiceActivitiesRepository;
         private readonly IDBRepository<OrderEquipment> _orderEquipmentRepository;
         private readonly IDBRepository<Equipment> _equipmentRepository;
@@ -118,6 +119,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Translation> translationRepository,
             IDBRepository<DrainFill> drainFillRepository,
             IDBRepository<Currency> currencyRepository,
+            IDBRepository<CurrencyList> currencyListRepository,
             IDBRepository<InvoiceActivity> invoiceActivitiesRepository,
             IDBRepository<OrderEquipment> orderEquipmentRepository,
             IDBRepository<Equipment> equipmentRepository,
@@ -186,6 +188,7 @@ namespace Avalia.Urdal.API.Services
             _translationRepository = translationRepository;
             _drainFillRepository = drainFillRepository;
             _currencyRepository = currencyRepository;
+            _currencyListRepository = currencyListRepository;
             _productInvoiceAttachmentsRepository = productInvoiceAttachmentsRepository;
             _invoiceAttachmentsRepository = invoiceAttachmentsRepository;
             _packingListItemsRepository = packingListItemsRepository;
@@ -1140,6 +1143,20 @@ namespace Avalia.Urdal.API.Services
             {
                 commonSetting = new CommonSetting();
             }
+
+            int Invoice_Pdf_Template_File_Id = Constants.INVOICE_PDF_TEMPLATE_DEFAULT;
+            if (systemConfig != null && systemConfig.Invoice_Pdf_Template_File_Id != null)
+            {
+                Invoice_Pdf_Template_File_Id = systemConfig.Invoice_Pdf_Template_File_Id ?? Constants.INVOICE_PDF_TEMPLATE_DEFAULT;
+            }
+
+            if(Invoice_Pdf_Template_File_Id == Constants.INVOICE_PDF_TEMPLATE_NORFLO)
+            {
+                //if the invoice template is norflo, then take the accountnumber from norflo account helper
+                var accountNumberNorflo = await NorfloAccountHelper.GetCurrencySpecificAccountNumber(invoice.InvoiceCurrencyId, _currencyListRepository, true);
+                commonSetting.Financial_Payment_Identifier = accountNumberNorflo;
+            }
+
             invoice.CommonSettingData = JsonConvert.SerializeObject(commonSetting);
 
             invoice.PaymentMethod1 = order.PaymentMethod1;
