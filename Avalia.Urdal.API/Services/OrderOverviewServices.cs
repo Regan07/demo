@@ -1133,7 +1133,7 @@ namespace Avalia.Urdal.API.Services
             bool needsUpdate = false;
             for (int i = 0; i < normalizedItems.Count; i++)
             {
-                if (normalizedItems[i].Order_Index != i)
+                if (normalizedItems[i].Order_Index != (i + 1))
                 {
                     needsUpdate = true;
                     break;
@@ -1151,7 +1151,7 @@ namespace Avalia.Urdal.API.Services
                 var caseStatements = new List<string>();
                 for (int i = 0; i < normalizedItems.Count; i++)
                 {
-                    caseStatements.Add($"WHEN {normalizedItems[i].Id} THEN {i}");
+                    caseStatements.Add($"WHEN {normalizedItems[i].Id} THEN {i + 1}");
                 }
 
                 var ids = string.Join(",", normalizedItems.Select(x => x.Id));
@@ -1176,9 +1176,9 @@ namespace Avalia.Urdal.API.Services
                 // Fallback to individual updates
                 for (int i = 0; i < normalizedItems.Count; i++)
                 {
-                    if (normalizedItems[i].Order_Index != i)
+                    if (normalizedItems[i].Order_Index != (i + 1))
                     {
-                        normalizedItems[i].Order_Index = i;
+                        normalizedItems[i].Order_Index = i + 1;
                         normalizedItems[i].Modified_By = userId;
                         normalizedItems[i].Modified_On = DateTime.Now;
                         await _orderOverviewRepository.Update(normalizedItems[i]);
