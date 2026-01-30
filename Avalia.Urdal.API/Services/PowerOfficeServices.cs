@@ -339,7 +339,14 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<GoApi.Products.Product> UpdateProduct(DAL.Models.Product product)
         {
-            return await EditProduct(product);
+            if(string.IsNullOrEmpty(product.External_Id))
+            {
+                return await CreateProduct(product);
+            }
+            else
+            {
+                return await EditProduct(product);
+            }
         }
 
         public async Task<bool> DeleteProduct(DAL.Models.Product product)
