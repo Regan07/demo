@@ -1885,7 +1885,6 @@ namespace Avalia.Urdal.API.Services
                             contactObj = await _customerManipulations.Update(contactObj);
                         }
                     }
-
                     long poId = CommonHelper.ParseStringToLong(contactObj.External_Id);
                     if (poId != 0)
                     {
