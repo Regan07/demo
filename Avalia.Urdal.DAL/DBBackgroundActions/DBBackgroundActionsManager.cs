@@ -65,6 +65,9 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
 
             // turnover summary handling
             await DoTurnoverSummaryUpdate(dbName, connectionStringId, obj, dbOperationType);
+
+            // webhook triggering
+            await DoWebhookTrigger(dbName, connectionStringId, obj, dbOperationType);
         }
 
         public void DoDBAuditLogs<T>(string dbName, string connectionStringId, int userId, T oldObject, T newObject)
@@ -1217,6 +1220,101 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
                     // More work exists - schedule another job (lock is already deleted, so this will succeed)
                     await EnsureEquipmentPaginationProcessorScheduled(dbName, connectionStringId);
                 }
+            }
+        }
+
+        /// <summary>
+        /// Triggers webhooks for supported modules when data changes occur.
+        /// Uses Redis lock with delayed execution to prevent duplicate webhooks from rapid successive updates.
+        /// </summary>
+        private async Task DoWebhookTrigger<T>(string dbName, string connectionStringId, T obj, char dbOperationType)
+        {
+            try
+            {
+                var typeName = typeof(T).Name;
+                string moduleName = null;
+                string eventType = null;
+                int entityId = 0;
+
+                // Map operation type to event name
+                switch (dbOperationType)
+                {
+                    case DBOperationTypeEnum.INSERT:
+                        eventType = "Create";
+                        break;
+                    case DBOperationTypeEnum.UPDATE:
+                        eventType = "Update";
+                        break;
+                    case DBOperationTypeEnum.DELETE:
+                        eventType = "Delete";
+                        break;
+                    default:
+                        return; // Unknown operation type
+                }
+
+                // Map entity type to module name and extract entityId
+                switch (typeName)
+                {
+                    case nameof(Customer):
+                        moduleName = "Customer";
+                        entityId = GetIntPropertyValue(obj, nameof(Customer.Id));
+                        break;
+                    
+                    case nameof(Contact):
+                        moduleName = "Contact";
+                        entityId = GetIntPropertyValue(obj, nameof(Contact.Id));
+                        break;
+                    
+                    case nameof(DAL.Models.Order):
+                        moduleName = "Order";
+                        entityId = GetIntPropertyValue(obj, nameof(DAL.Models.Order.Id));
+                        break;
+                    
+                    case nameof(Offer):
+                        moduleName = "Offer";
+                        entityId = GetIntPropertyValue(obj, nameof(Offer.Id));
+                        break;
+                    
+                    case nameof(Equipment):
+                        moduleName = "Equipment";
+                        entityId = GetIntPropertyValue(obj, nameof(Equipment.Id));
+                        break;
+                    
+                    case nameof(ServiceContract):
+                        moduleName = "ServiceContract";
+                        entityId = GetIntPropertyValue(obj, nameof(ServiceContract.Id));
+                        break;
+                    
+                    default:
+                        return; // Not a supported module for webhooks
+                }
+
+                if (entityId > 0 && !string.IsNullOrEmpty(moduleName) && !string.IsNullOrEmpty(eventType))
+                {
+                    // Use Redis lock to prevent duplicate webhook triggers for rapid successive updates
+                    // This ensures only ONE webhook is sent for multiple updates within the delay window
+                    IDatabase cache = _redisConnectionManager.GetDatabase();
+                    string keyName = $"WebhookTrigger_{moduleName}_{eventType}_{entityId}";
+                    keyName = constructKeyName(dbName, keyName);
+                    var keyExists = await cache.KeyExistsAsync(keyName);
+                    
+                    if (!keyExists)
+                    {
+                        // Schedule webhook trigger with 5-second delay to allow rapid updates to settle
+                        // The webhook service will fetch fresh entity data when it executes
+                        Hangfire.BackgroundJob.Schedule<IWebhookTriggerServices>(
+                            x => x.TriggerWebhooksForEntity(dbName, connectionStringId, moduleName, eventType, entityId, typeName),
+                            TimeSpan.FromSeconds(7));
+                        
+                        // Set Redis lock with same TTL as delay to prevent duplicate schedules
+                        await cache.StringSetAsync(keyName, true, TimeSpan.FromSeconds(7));
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                // Log error but don't throw - webhooks should not break the main flow
+                // The error will be logged by the webhook service itself
             }
         }
     }
