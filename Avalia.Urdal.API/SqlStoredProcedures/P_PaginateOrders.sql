@@ -363,6 +363,9 @@ BEGIN
 			OrderPaginationView.Total_Cost,
 			OrderPaginationView.Total_DG,
 			OrderPaginationView.Total_Invoiced_Cost,
+
+			OrderPaginationView.Uninvoiced_Total_Ex_Vat,
+			OrderPaginationView.Uninvoiced_Total_Incl_Vat,
 			
 			OrderPaginationView.Buildings,
 			OrderPaginationView.UpcomoingTaskId,
