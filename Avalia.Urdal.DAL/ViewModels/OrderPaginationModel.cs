@@ -49,6 +49,14 @@ namespace Avalia.Urdal.DAL.ViewModels
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? Total_Incl_Vat { get; set; }
 
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public decimal? Uninvoiced_Total_Ex_Vat { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public decimal? Uninvoiced_Total_Incl_Vat { get; set; }
+
+
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? Total_DG { get; set; }
         [JsonConverter(typeof(NumericConverter<decimal>))]
