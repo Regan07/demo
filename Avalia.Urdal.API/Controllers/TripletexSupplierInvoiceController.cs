@@ -141,7 +141,7 @@ namespace Avalia.Urdal.API.Controllers
 
                 var currentSupplierInvoiceOrderId = supplierInvoiceObj.OrderId ?? 0;
 
-                // Refresh Order pagination view added this logic, to affect existing order
+                // #27797 - Refresh Order pagination view added this logic, to affect existing order
                 if (currentSupplierInvoiceOrderId != existingSupplierInvoiceOrderId)
                 {
                     var existingReferedObj = await orderRepository.GetSingle(x => x.Id == existingSupplierInvoiceOrderId);
