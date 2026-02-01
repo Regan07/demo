@@ -120,18 +120,38 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<Order> orderRepository)
         {
             var supplierInvoiceObj = await _commonManipulations.GetById(id);
+            
             if (supplierInvoiceObj != null)
             {
                 supplierInvoiceObj.IsImported = true;
                 supplierInvoiceObj.ClarificationStatus = null;
+                
+                var existingSupplierInvoiceOrderId = supplierInvoiceObj.OrderId ?? 0;
+                
                 if (order_id != 0)
                 {
                     var orderObj = await orderRepository.GetSingle(x => x.Id == order_id);
-                    if (orderObj != null) supplierInvoiceObj.ProjectId = orderObj.Project_Id;
-                    supplierInvoiceObj.OrderId = order_id;
+                    if (orderObj != null)
+                    {
+                        supplierInvoiceObj.ProjectId = orderObj.Project_Id;
+                        supplierInvoiceObj.OrderId = orderObj.Id;
+                    }
                 }
-                await _commonManipulations.Update(supplierInvoiceObj);
+                supplierInvoiceObj = await _commonManipulations.Update(supplierInvoiceObj);
+
+                var currentSupplierInvoiceOrderId = supplierInvoiceObj.OrderId ?? 0;
+
+                // Refresh Order pagination view added this logic, to affect existing order
+                if (currentSupplierInvoiceOrderId != existingSupplierInvoiceOrderId)
+                {
+                    var existingReferedObj = await orderRepository.GetSingle(x => x.Id == existingSupplierInvoiceOrderId);
+                    if (existingReferedObj != null)
+                    {
+                        await orderRepository.Update(existingReferedObj);
+                    }
+                }
             }
+
             return true;
         }
         [HttpGet]
