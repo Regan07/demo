@@ -1196,7 +1196,7 @@ namespace Avalia.Urdal.API.Services
                             if (result)
                             {
                                 // Reload child after update
-                                draggedItem = await _orderOverviewRepository.GetById(draggedItem.Id);
+                                targetItem = await _orderOverviewRepository.GetById(targetItem.Id);
 
                                 var childRows = (await _orderOverviewRepository.GetMultiple(x => x.Parent_Row == targetItem.Id)).ToList();
 
