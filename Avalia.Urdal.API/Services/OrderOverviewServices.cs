@@ -1192,6 +1192,16 @@ namespace Avalia.Urdal.API.Services
                         {
                             var result = await HandleStandaloneToParent(draggedItem, targetItem, allOrderOverviews, userId);
 
+                            // Update parent data calculations
+                            if (result)
+                            {
+                                // Reload child after update
+                                draggedItem = await _orderOverviewRepository.GetById(draggedItem.Id);
+
+                                var childRows = (await _orderOverviewRepository.GetMultiple(x => x.Parent_Row == targetItem.Id)).ToList();
+
+                                await updateGroupedHoursParentRow(targetItem, childRows);
+                            }
 
                             return result;
                         }
