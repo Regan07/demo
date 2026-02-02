@@ -1200,7 +1200,7 @@ namespace Avalia.Urdal.API.Services
 
                                 var childRows = (await _orderOverviewRepository.GetMultiple(x => x.Parent_Row == targetItem.Id)).ToList();
 
-                                await updateGroupedHoursParentRow(targetItem, childRows);
+                                await RecalculateParentFromChildren(targetItem, childRows);
                             }
 
                             return result;
@@ -6589,6 +6589,74 @@ namespace Avalia.Urdal.API.Services
         }
 
         #region OrderPackageContentCalculation
+
+        private async Task RecalculateParentFromChildren(Order order, OrderOverview parentRow, List<OrderOverview> childRows)
+        {
+            if (order == null || parentRow == null)
+            {
+                return;
+            }
+
+            decimal totalQty = 0;
+            decimal totalInvoiceQty = 0;
+            decimal totalCost = 0;
+            decimal totalCostPrice = 0;
+            decimal totalSalePrice = 0;
+            decimal totalIncludingVat = 0;
+            decimal totalExcludingVat = 0;
+            decimal totalDBValue = 0;
+
+            foreach (var row in childRows)
+            {
+                if (row.Is_Parent_Row == true)
+                {
+                    continue;
+                }
+
+                var qty = row.Qty ?? 0;
+                var toInvoice = row.To_Invoice ?? qty;
+                var netPrice = row.Net_Price ?? 0;
+                var basePrice = row.Base_Price ?? 0;
+                var discount = row.Discount ?? 0;
+                var earningPercentage = row.Earning_Percentage ?? 0;
+
+                totalQty += qty;
+                totalInvoiceQty += toInvoice;
+                totalCost += row.Cost ?? 0;
+                totalCostPrice += qty * netPrice;
+
+                // Sale price calculation
+                var salePrice = basePrice;
+                if (earningPercentage > 0)
+                {
+                    salePrice += (salePrice * earningPercentage) / 100;
+                }
+
+                var itemTotalSalePrice =
+                    salePrice * toInvoice * (1 - discount / 100);
+
+                totalSalePrice += itemTotalSalePrice;
+                totalIncludingVat += row.Price ?? 0;
+                totalExcludingVat += row.Sum_Ex_Vat ?? 0;
+                totalDBValue += row.DB ?? 0;
+            }
+
+            parentRow.Qty = totalQty;
+            parentRow.To_Invoice = totalInvoiceQty;
+            parentRow.Net_Price = totalCostPrice;
+            parentRow.Base_Price = totalSalePrice;
+            parentRow.Price = totalIncludingVat;
+            parentRow.Sum_Ex_Vat = totalExcludingVat;
+            parentRow.Cost = totalCost;
+
+            parentRow = DoAllSummingForOrderOverview(parentRow);
+            parentRow.CostEarning_Percentage = GetCostMarginFromCostAndSalePrice(parentRow);
+
+            parentRow.Modified_On = DateTime.UtcNow;
+            await _orderOverviewRepository.Update(parentRow);
+        }
+
+
         public async Task UpdateCalculationOnRelatedParentData(Order orderObj, OrderOverview orderOverview)
         {
             // when child is directly edited!
