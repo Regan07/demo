@@ -1105,7 +1105,6 @@ namespace Avalia.Urdal.API.Services
         #region OrderOverview Ordering
         // ===================================================================
         // COMPLETE PRODUCTION-READY DRAG & DROP SERVICE
-        // All methods finalized with proper null/zero checks and normalization
         // ===================================================================
 
         public async Task<bool> UpdateOrderOverviewPosition(int orderId, UpdateOrderOverviewPositionDto payload)
@@ -1133,13 +1132,42 @@ namespace Avalia.Urdal.API.Services
                     return false;
                 }
 
-                var allOrderOverviews =(await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderId)).ToList();
 
-                var userId = _authServices?.GetUserId() ?? -1;
 
                 bool draggedIsHead = draggedItem.Is_Parent_Row == true || draggedItem.IsPackage == true;
 
                 bool targetIsHead = targetItem.Is_Parent_Row == true || targetItem.IsPackage == true;
+
+
+                // ⭐ ADD: Prevent package content orphaning
+                if ((draggedItem.PackageId != null && draggedItem.PackageId != 0) ||
+                    (draggedItem.MainPackageId != null && draggedItem.MainPackageId != 0))
+                {
+                    // If dragged item is package content, target must be in same package or the package itself
+                    var draggedPackageId = draggedItem.PackageId ?? draggedItem.MainPackageId;
+                    var targetPackageId = targetItem.PackageId ?? targetItem.MainPackageId;
+
+                    if (targetItem.Id != draggedPackageId &&
+                        targetPackageId != draggedPackageId &&
+                        !targetIsHead) // Allow dropping on the package head itself
+                    {
+                        return false; // Prevent orphaning
+                    }
+                }
+
+                // ⭐ ADD: Prevent child changing parents (unless becoming standalone)
+                if (draggedItem.Parent_Row != null && draggedItem.Parent_Row != 0)
+                {
+                    // Child can ONLY reorder within same parent OR drop on its own parent
+                    if (targetItem.Parent_Row != draggedItem.Parent_Row && targetItem.Id != draggedItem.Parent_Row)
+                    {
+                        return false;
+                    }
+                }
+
+                var allOrderOverviews =(await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderId)).ToList();
+
+                var userId = _authServices?.GetUserId() ?? -1;
 
                 // ============================================================
                 // 1️⃣ HEAD → ANY (Group / Package)
@@ -1208,12 +1236,7 @@ namespace Avalia.Urdal.API.Services
                 && item.IsPackage != true;
         }
 
-        private async Task<bool> HandleGroupHeadMove(
-    OrderOverview draggedHead,
-    OrderOverview targetItem,
-    List<OrderOverview> allItems,
-    int userId,
-    bool insertBefore)
+        private async Task<bool> HandleGroupHeadMove(OrderOverview draggedHead, OrderOverview targetItem, List<OrderOverview> allItems, int userId, bool insertBefore)
         {
             // 1️⃣ Resolve dragged block (head + children)
             var draggedBlock = GetHeadBlock(draggedHead, allItems);
@@ -1296,33 +1319,17 @@ namespace Avalia.Urdal.API.Services
                 return new List<OrderOverview> { head };
             }
 
-            // Group head → head + children
-            if (head.Is_Parent_Row == true)
-            {
-                return allItems
-                    .Where(x => x.Id == head.Id || x.Parent_Row == head.Id)
-                    .OrderBy(x => x.Order_Index)
-                    .ToList();
-            }
+            // Use recursive collection for complete hierarchy
+            var result = new List<OrderOverview> { head };
+            CollectAllChildrenRecursively(allItems, head, result);
 
-            // Package head → head + contents
-            if (head.IsPackage == true)
-            {
-                return allItems
-                    .Where(x =>
-                        x.Id == head.Id ||
-                        x.PackageId == head.Id ||
-                        x.MainPackageId == head.Id)
-                    .OrderBy(x => x.Order_Index)
-                    .ToList();
-            }
-
-            // Fallback (safety)
-            return new List<OrderOverview> { head };
+            return result.OrderBy(x => x.Order_Index).ToList();
         }
 
         private OrderOverview ResolveBlockHead(OrderOverview target, List<OrderOverview> allItems)
         {
+            if (target == null) return null;
+
             // Target itself is a head
             if (target.Is_Parent_Row == true || target.IsPackage == true)
                 return target;
