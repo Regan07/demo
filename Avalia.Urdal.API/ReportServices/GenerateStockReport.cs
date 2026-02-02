@@ -1,6 +1,7 @@
 ﻿using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.BLL.Models;
 using OfficeOpenXml;
+using OfficeOpenXml.Style;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -63,9 +64,13 @@ namespace Avalia.Urdal.API.ReportServices
                                     worksheet.Column(2).Width = 30;
                                     // cost price
                                     worksheet.Cells[$"C{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(Math.Round((item.CostPrice ?? 0), 2, MidpointRounding.AwayFromZero));
+                                    worksheet.Cells[$"C{row}"].Style.Numberformat.Format = "# ###.00";
+                                    worksheet.Cells[$"C{row}"].Style.HorizontalAlignment = ExcelHorizontalAlignment.Right;
                                     worksheet.Column(3).Width = 15;
                                     // sale price
                                     worksheet.Cells[$"D{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(Math.Round((item.SalePrice ?? 0), 2, MidpointRounding.AwayFromZero));
+                                    worksheet.Cells[$"D{row}"].Style.Numberformat.Format = "# ###.00";
+                                    worksheet.Cells[$"D{row}"].Style.HorizontalAlignment = ExcelHorizontalAlignment.Right;
                                     worksheet.Column(4).Width = 15;
                                     //warehouse
                                     worksheet.Cells[$"E{row}"].Value = record.WarehouseName;
@@ -78,9 +83,13 @@ namespace Avalia.Urdal.API.ReportServices
                                     worksheet.Column(7).Width = 15;
                                     //on stock
                                     worksheet.Cells[$"H{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(Math.Round(recordWithbatch.OnStock ?? 0, 2, MidpointRounding.AwayFromZero));
+                                    worksheet.Cells[$"H{row}"].Style.Numberformat.Format = "# ###.00";
+                                    worksheet.Cells[$"H{row}"].Style.HorizontalAlignment = ExcelHorizontalAlignment.Right;
                                     worksheet.Column(8).Width = 15;
                                     //on order
                                     worksheet.Cells[$"I{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(Math.Round(recordWithbatch.OnCustomerOrder ?? 0, 2, MidpointRounding.AwayFromZero));
+                                    worksheet.Cells[$"I{row}"].Style.Numberformat.Format = "# ###.00";
+                                    worksheet.Cells[$"I{row}"].Style.HorizontalAlignment = ExcelHorizontalAlignment.Right;
                                     worksheet.Column(9).Width = 15;
 
                                     decimal onStock = Math.Round(recordWithbatch.OnStock ?? 0, 2, MidpointRounding.AwayFromZero);
@@ -88,6 +97,8 @@ namespace Avalia.Urdal.API.ReportServices
                                     decimal available = onStock - onOrder;
                                     //available
                                     worksheet.Cells[$"J{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(available);
+                                    worksheet.Cells[$"J{row}"].Style.Numberformat.Format = "# ###.00";
+                                    worksheet.Cells[$"J{row}"].Style.HorizontalAlignment = ExcelHorizontalAlignment.Right;
                                     worksheet.Column(9).Width = 15;
                                 }
                                 
@@ -104,9 +115,13 @@ namespace Avalia.Urdal.API.ReportServices
                             worksheet.Column(2).Width = 30;
                             // cost price
                             worksheet.Cells[$"C{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(Math.Round((item.CostPrice ?? 0), 2, MidpointRounding.AwayFromZero));
+                            worksheet.Cells[$"C{row}"].Style.Numberformat.Format = "# ###.00";
+                            worksheet.Cells[$"C{row}"].Style.HorizontalAlignment = ExcelHorizontalAlignment.Right;
                             worksheet.Column(3).Width = 15;
                             // sale price
                             worksheet.Cells[$"D{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(Math.Round((item.SalePrice ?? 0), 2, MidpointRounding.AwayFromZero));
+                            worksheet.Cells[$"D{row}"].Style.Numberformat.Format = "# ###.00";
+                            worksheet.Cells[$"D{row}"].Style.HorizontalAlignment = ExcelHorizontalAlignment.Right;
                             worksheet.Column(4).Width = 15;
                             //warehouse
                             worksheet.Cells[$"E{row}"].Value = record.WarehouseName;
@@ -119,15 +134,21 @@ namespace Avalia.Urdal.API.ReportServices
                             worksheet.Column(7).Width = 15;
                             //on stock
                             worksheet.Cells[$"H{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(Math.Round(record.OnStock, 2, MidpointRounding.AwayFromZero));
+                            worksheet.Cells[$"H{row}"].Style.Numberformat.Format = "# ###.00";
+                            worksheet.Cells[$"H{row}"].Style.HorizontalAlignment = ExcelHorizontalAlignment.Right;
                             worksheet.Column(8).Width = 15;
                             //on order
                             worksheet.Cells[$"I{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(Math.Round(record.OnCustomerOrder, 2, MidpointRounding.AwayFromZero));
+                            worksheet.Cells[$"I{row}"].Style.Numberformat.Format = "# ###.00";
+                            worksheet.Cells[$"I{row}"].Style.HorizontalAlignment = ExcelHorizontalAlignment.Right;
                             worksheet.Column(9).Width = 15;
                             decimal onStock = Math.Round(record.OnStock, 2, MidpointRounding.AwayFromZero);
                             decimal onOrder = Math.Round(record.OnCustomerOrder, 2, MidpointRounding.AwayFromZero);
                             decimal available = onStock - onOrder;
                             //available
                             worksheet.Cells[$"J{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(available);
+                            worksheet.Cells[$"J{row}"].Style.Numberformat.Format = "# ###.00";
+                            worksheet.Cells[$"J{row}"].Style.HorizontalAlignment = ExcelHorizontalAlignment.Right;
                             worksheet.Column(9).Width = 15;
                         }
                     }
