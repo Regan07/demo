@@ -1186,30 +1186,35 @@ namespace Avalia.Urdal.API.Services
                 // ============================================================
                 if (targetIsHead && draggedItem.Parent_Row == null && draggedItem.PackageId == null && draggedItem.MainPackageId == null)
                 {
-                    if (targetItem.Is_Parent_Row == true)
+                    if (payload.InsertIntoTarget)
                     {
-                        var result = await HandleStandaloneToParent(draggedItem, targetItem, allOrderOverviews, userId);
-
-
-                        return result;
-                    }
-
-                    if (targetItem.IsPackage == true)
-                    {
-                        var result = await HandleStandaloneToPackage(draggedItem, targetItem, allOrderOverviews, userId
-);
-                        // Update parent data calculations
-
-                        if (result)
+                        if (targetItem.Is_Parent_Row == true)
                         {
-                            draggedItem = await _orderOverviewRepository.GetById(draggedItem.Id);
-                            await UpdateCalculationOnRelatedParentData(orderObj, draggedItem);
+                            var result = await HandleStandaloneToParent(draggedItem, targetItem, allOrderOverviews, userId);
+
+
+                            return result;
                         }
 
+                        if (targetItem.IsPackage == true)
+                        {
+                            var result = await HandleStandaloneToPackage(draggedItem, targetItem, allOrderOverviews, userId
+    );
+                            // Update parent data calculations
 
-                        return result;
+                            if (result)
+                            {
+                                draggedItem = await _orderOverviewRepository.GetById(draggedItem.Id);
+                                await UpdateCalculationOnRelatedParentData(orderObj, draggedItem);
+                            }
+
+
+                            return result;
+                        }
+                    } else
+                    {
+                        return await HandleStandaloneReorder(draggedItem, targetItem, allOrderOverviews, userId, payload.InsertBeforeTheTarget);
                     }
-
                 }
 
                 // ============================================================
@@ -1274,8 +1279,10 @@ namespace Avalia.Urdal.API.Services
                 return false;
 
             // 3️⃣ Remove dragged block
+            var draggedIds = draggedBlock.Select(x => x.Id).ToHashSet();
+
             var remainingItems = allItems
-                .Except(draggedBlock)
+                .Where(x => !draggedIds.Contains(x.Id))
                 .OrderBy(x => x.Order_Index ?? int.MaxValue)
                 .ThenBy(x => x.Id)
                 .ToList();

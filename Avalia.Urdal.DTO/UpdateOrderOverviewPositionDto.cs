@@ -20,5 +20,7 @@ namespace Avalia.Urdal.DTO
         /// When false, insert after the target item.
         /// </summary>
         public bool InsertBeforeTheTarget { get; set; }
+
+        public bool InsertIntoTarget { get; set; }
     }
 }
