@@ -1109,8 +1109,10 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<bool> UpdateOrderOverviewPosition(int orderId, UpdateOrderOverviewPositionDto payload)
         {
+            var orderObj = await _ordersRepository.GetById(orderId);
+
             // Validation
-            if (orderId <= 0) return false;
+            if (orderObj == null) return false;
             if (payload == null || payload.DragItemId == 0 || payload.TargetItemId == 0) return false;
             if (payload.DragItemId == payload.TargetItemId) return false;
 
@@ -1186,13 +1188,28 @@ namespace Avalia.Urdal.API.Services
                 {
                     if (targetItem.Is_Parent_Row == true)
                     {
-                        return await HandleStandaloneToParent(draggedItem, targetItem, allOrderOverviews, userId);
+                        var result = await HandleStandaloneToParent(draggedItem, targetItem, allOrderOverviews, userId);
+
+
+                        return result;
                     }
 
                     if (targetItem.IsPackage == true)
                     {
-                        return await HandleStandaloneToPackage(draggedItem, targetItem, allOrderOverviews, userId);
+                        var result = await HandleStandaloneToPackage(draggedItem, targetItem, allOrderOverviews, userId
+);
+                        // Update parent data calculations
+
+                        if (result)
+                        {
+                            draggedItem = await _orderOverviewRepository.GetById(draggedItem.Id);
+                            await UpdateCalculationOnRelatedParentData(orderObj, draggedItem);
+                        }
+
+
+                        return result;
                     }
+
                 }
 
                 // ============================================================
@@ -1579,7 +1596,6 @@ namespace Avalia.Urdal.API.Services
                 return false;
             }
 
-            // ❗ CRITICAL: must belong to the same parent
             if (draggedItem.Parent_Row != targetItem.Parent_Row)
             {
                 return false;
@@ -1678,7 +1694,6 @@ namespace Avalia.Urdal.API.Services
         // ===================================================================
         // HELPER METHODS
         // ===================================================================
-
         private async Task<int> ShiftItemsForMove(List<OrderOverview> allItems, OrderOverview draggedItem, int originalPosition, int finalPosition, int userId, List<OrderOverview> additionalExclusions = null)
         {
             var itemsToExclude = additionalExclusions ?? new List<OrderOverview>();
