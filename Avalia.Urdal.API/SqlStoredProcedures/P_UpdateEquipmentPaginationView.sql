@@ -70,6 +70,7 @@ BEGIN
             Equipment.Id AS EquipmentId,
 		    Equipment.Number,
 		    Equipment.Agreement_Number,
+		    Equipment.CustomerReferenceNumber,
 		    Equipment.Barcode,
 		    Equipment.Serial_Number,
 		    Equipment.Refrigerant_Volume,
@@ -248,6 +249,7 @@ BEGIN
 		THEN UPDATE SET 
 			Target.Number = Source.Number,
 			Target.Agreement_Number = Source.Agreement_Number,
+			Target.CustomerReferenceNumber = Source.CustomerReferenceNumber,
 			Target.Barcode = IIF(Source.Barcode is not null, Source.Barcode,  ''),
 
 			Target.Serial_Number = Source.Serial_Number,
@@ -342,7 +344,7 @@ BEGIN
 
 	WHEN NOT MATCHED BY TARGET
 		THEN INSERT (
-			EquipmentId, Number, Agreement_Number, Barcode, 
+			EquipmentId, Number, Agreement_Number, CustomerReferenceNumber, Barcode, 
 			Serial_Number, Refrigerant_Volume, AvailableForRental, Install_Date, 
 			Warrenty_Due, Hours_Per_Visit, SharePoint_Id, 
 			CategoryId, Checklist_Id, Machine, Comment,
@@ -372,7 +374,7 @@ BEGIN
 			LastSmsSent, LastMailSent, OffersCount
 		)
 		VALUES (
-			Source.EquipmentId, Source.Number, Source.Agreement_Number, IIF(Source.Barcode is not null, Source.Barcode,  ''), 
+			Source.EquipmentId, Source.Number, Source.Agreement_Number, Source.CustomerReferenceNumber, IIF(Source.Barcode is not null, Source.Barcode,  ''), 
 			Source.Serial_Number, Source.Refrigerant_Volume, Source.AvailableForRental, Source.Install_Date, 
 			Source.Warrenty_Due, Source.Hours_Per_Visit, Source.SharePoint_Id, 
 			Source.CategoryId, Source.Checklist_Id, Source.Machine, Comment,
