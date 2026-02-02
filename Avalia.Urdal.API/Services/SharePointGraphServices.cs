@@ -85,7 +85,7 @@ namespace Avalia.Urdal.API.Services
                 initModel._siteId = sharePointSetting.SiteId;
                 initModel._listId = sharePointSetting.List_Name;
                 initModel._userListId = sharePointSetting.UserListId;
-                initModel._baseFolderId = sharePointSetting.Crm_Base_Folder_Id;
+                initModel._baseFolderId = sharePointSetting.Crm_Base_Folder_Id; // Base Folder Id
             }
             else
             {
@@ -647,6 +647,13 @@ namespace Avalia.Urdal.API.Services
         public async Task<List<SharePointItem>> GetFolderItems(string id, string sortColumn = "Name", string sortOrder = "ASC", bool fromCustomerPortal = false, bool hasParentFolderAccess = false)
         {
             var init = await initialize();
+            
+            if (id == "-1")
+            {
+                // Load from Base folders
+                id = init._baseFolderId;
+            }
+
             List<SharePointItem> sharePointItems = new List<SharePointItem>();
             if (string.IsNullOrEmpty(id) || id == "null" || id == "undefined")
             {
@@ -673,9 +680,9 @@ namespace Avalia.Urdal.API.Services
                 new QueryOption("expand", "listItem"),
                 new QueryOption("expand", "thumbnails")
             };
-
-
-
+            
+            
+            
             IDriveItemChildrenCollectionPage items = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[id].Children.Request(queryOptions).GetAsync();
 
             // sharepoint didn't allow sort othar than nam

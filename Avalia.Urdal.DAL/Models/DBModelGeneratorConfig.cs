@@ -397,6 +397,53 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the WebhookConfiguration table.
+    /// </summary>
+    [Table("WebhookConfiguration", Schema = "dbo")]
+    public partial class WebhookConfiguration
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual string ApiUrl { get; set; }
+        public virtual string AuthHeaderKey { get; set; }
+        public virtual string AuthHeaderValue { get; set; }
+        public virtual string Module { get; set; }
+        public virtual string Events { get; set; }
+        public virtual bool? IsActive { get; set; }
+        public virtual int? RetryCount { get; set; }
+        public virtual int? TimeoutSeconds { get; set; }
+        public virtual int? CreatedBy { get; set; }
+        public virtual DateTime? CreatedDate { get; set; }
+        public virtual int? ModifiedBy { get; set; }
+        public virtual DateTime? ModifiedDate { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the WebhookLog table.
+    /// </summary>
+    [Table("WebhookLog", Schema = "dbo")]
+    public partial class WebhookLog
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int WebhookConfigurationId { get; set; }
+        public virtual string Module { get; set; }
+        public virtual string Event { get; set; }
+        public virtual int EntityId { get; set; }
+        public virtual string RequestPayload { get; set; }
+        public virtual int? ResponseStatus { get; set; }
+        public virtual string ResponseBody { get; set; }
+        public virtual string ErrorMessage { get; set; }
+        public virtual DateTime TriggeredAt { get; set; }
+        public virtual DateTime? CompletedAt { get; set; }
+        public virtual bool IsSuccess { get; set; }
+        public virtual int AttemptNumber { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the ChecklistBackgroundJob table.
     /// </summary>
     [Table("ChecklistBackgroundJob", Schema = "dbo")]
@@ -1846,6 +1893,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? SetWarehouseOrderStatusToDraftOnCreatingFromSaleOrder { get; set; }
         public virtual bool? ShowSendSMSToAllPhoneField { get; set; }
         public virtual bool? ExpertiseFolderPerUser { get; set; }
+        public virtual string FieldInOrderReferenceEhf { get; set; }
     }
 
     /// <summary>
