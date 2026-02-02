@@ -1258,65 +1258,50 @@ namespace Avalia.Urdal.API.Services
             // 1️⃣ Resolve dragged block (head + children)
             var draggedBlock = GetHeadBlock(draggedHead, allItems);
             if (!draggedBlock.Any())
-            {
                 return false;
-            }
 
             // 2️⃣ Resolve target block head
             var targetHead = ResolveBlockHead(targetItem, allItems);
             if (targetHead == null)
-            {
                 return false;
-            }
 
             var targetBlock = GetHeadBlock(targetHead, allItems);
             if (!targetBlock.Any())
-            {
                 return false;
-            }
 
             // 🚫 Prevent dropping onto itself
             if (draggedBlock.Any(x => x.Id == targetHead.Id))
-            {
                 return false;
-            }
 
             // 3️⃣ Remove dragged block
-            var remainingItems = allItems.Except(draggedBlock).OrderBy(x => x.Order_Index).ToList();
+            var remainingItems = allItems
+                .Except(draggedBlock)
+                .OrderBy(x => x.Order_Index ?? int.MaxValue)
+                .ThenBy(x => x.Id)
+                .ToList();
 
-            // 4️⃣ Find target head index
+            // 4️⃣ Find target head index (AFTER removal)
             int targetHeadIndex = remainingItems.FindIndex(x => x.Id == targetHead.Id);
             if (targetHeadIndex < 0)
-            {
                 return false;
-            }
 
-            // 5️⃣ Correct insert index (THIS WAS THE BUG)
-            int insertIndex;
-            if (insertBefore)
-            {
-                insertIndex = targetHeadIndex;
-            }
-            else
-            {
-                insertIndex = targetHeadIndex + targetBlock.Count;
-            }
+            // 5️⃣ Calculate insert index
+            int insertIndex = insertBefore
+                ? targetHeadIndex
+                : targetHeadIndex + targetBlock.Count;
 
             // 6️⃣ Insert dragged block
             remainingItems.InsertRange(insertIndex, draggedBlock);
 
-            // 7️⃣ Reassign Order_Index (1-based, consistent)
+            // 7️⃣ 🔥 FORCE reassign Order_Index for ALL items
             int index = 1;
             foreach (var item in remainingItems)
             {
-                if (item.Order_Index != index)
-                {
-                    item.Order_Index = index;
-                    item.Modified_By = userId;
-                    item.Modified_On = DateTime.UtcNow;
+                item.Order_Index = index;
+                item.Modified_By = userId;
+                item.Modified_On = DateTime.UtcNow;
 
-                    await _orderOverviewRepository.Update(item);
-                }
+                await _orderOverviewRepository.Update(item);
                 index++;
             }
 
@@ -1326,26 +1311,23 @@ namespace Avalia.Urdal.API.Services
         private List<OrderOverview> GetHeadBlock(OrderOverview head, List<OrderOverview> allItems)
         {
             if (head == null)
-            {
                 return new List<OrderOverview>();
-            }
 
-            // Standalone → block is just itself
-            if (IsStandalone(head))
-            {
-                return new List<OrderOverview> { head };
-            }
-
-            // Use recursive collection for complete hierarchy
             var result = new List<OrderOverview> { head };
+
+            // Always collect children if ANY exist
             CollectAllChildrenRecursively(allItems, head, result);
 
-            return result.OrderBy(x => x.Order_Index).ToList();
+            return result
+                .Distinct()
+                .OrderBy(x => x.Order_Index)
+                .ToList();
         }
 
         private OrderOverview ResolveBlockHead(OrderOverview target, List<OrderOverview> allItems)
         {
-            if (target == null) return null;
+            if (target == null)
+                return null;
 
             // Target itself is a head
             if (target.Is_Parent_Row == true || target.IsPackage == true)
@@ -1353,20 +1335,14 @@ namespace Avalia.Urdal.API.Services
 
             // Group child → resolve to group head
             if (target.Parent_Row != null && target.Parent_Row != 0)
-            {
                 return allItems.FirstOrDefault(x => x.Id == target.Parent_Row);
-            }
 
             // Package child → resolve to package head
             if (target.PackageId != null && target.PackageId != 0)
-            {
                 return allItems.FirstOrDefault(x => x.Id == target.PackageId);
-            }
 
             if (target.MainPackageId != null && target.MainPackageId != 0)
-            {
                 return allItems.FirstOrDefault(x => x.Id == target.MainPackageId);
-            }
 
             // Standalone row
             return target;
