@@ -51,11 +51,16 @@ namespace Avalia.Urdal.API.Controllers
         [Route("with_daylocks")]
         public async Task<MonthAndDayLockModel> GetMonthAndDayLocks()
         {
+            var users = await _usersRepository.GetAll();
+            var activeIds = users.Select(x => x.Id).ToList();
+
             var months = await _dBRepository.GetAll();
+            var filteredMonths = months.Where(x => x.User_Id == null || activeIds.Contains(x.User_Id.Value)).ToList();
+
             var days = await _dayLockRepository.GetAll();
 
             var model = new MonthAndDayLockModel();
-            model.Months = months;
+            model.Months = filteredMonths;
             model.Days = days;
 
             return model;
