@@ -1394,9 +1394,9 @@ namespace Avalia.Urdal.API.Services
                     continue;
 
                 // Only process top-level items (standalone, parent rows, or main packages)
-                if ((item.Parent_Row == null || item.Parent_Row == 0) &&
-                    (item.PackageId == null || item.PackageId == 0) &&
-                    (item.MainPackageId == null || item.MainPackageId == 0))
+                if (item.IsPackage == true || ((item.Parent_Row == null || item.Parent_Row == 0) &&
+                                                (item.PackageId == null || item.PackageId == 0) &&
+                                                (item.MainPackageId == null || item.MainPackageId == 0)))
                 {
                     AddItemWithHierarchy(item, allItems, normalizedItems, processedIds);
                 }
