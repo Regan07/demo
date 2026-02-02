@@ -1200,7 +1200,7 @@ namespace Avalia.Urdal.API.Services
 
                                 var childRows = (await _orderOverviewRepository.GetMultiple(x => x.Parent_Row == targetItem.Id)).ToList();
 
-                                await RecalculateParentFromChildren(targetItem, childRows);
+                                await RecalculateParentFromChildren(orderObj, targetItem, childRows);
                             }
 
                             return result;
