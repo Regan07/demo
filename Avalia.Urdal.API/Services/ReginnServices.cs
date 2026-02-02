@@ -1249,7 +1249,7 @@ namespace Avalia.Urdal.API.Services
 
                 return "No error message found or result state is not FAILED.";
             }
-            catch (Newtonsoft.Json.JsonException ex)
+            catch (Exception ex)
             {
                 return $"Invalid JSON format: {ex.Message}";
             }
