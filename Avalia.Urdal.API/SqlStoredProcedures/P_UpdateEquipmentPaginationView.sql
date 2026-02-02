@@ -70,6 +70,7 @@ BEGIN
             Equipment.Id AS EquipmentId,
 		    Equipment.Number,
 		    Equipment.Agreement_Number,
+		    Equipment.CustomerReferenceNumber,
 		    Equipment.Barcode,
 		    Equipment.Serial_Number,
 		    Equipment.Refrigerant_Volume,
@@ -107,6 +108,7 @@ BEGIN
 			Equipment.Fabricate_Id,
 			Equipment.Status_Id,
 			Equipment.Swl,
+			Equipment.Vin,
 			Equipment.Model_Details,
 
 			Equipment.HourMeter,
@@ -247,6 +249,7 @@ BEGIN
 		THEN UPDATE SET 
 			Target.Number = Source.Number,
 			Target.Agreement_Number = Source.Agreement_Number,
+			Target.CustomerReferenceNumber = Source.CustomerReferenceNumber,
 			Target.Barcode = IIF(Source.Barcode is not null, Source.Barcode,  ''),
 
 			Target.Serial_Number = Source.Serial_Number,
@@ -290,6 +293,7 @@ BEGIN
 			Target.Model_Id = Source.Model_Id,
 			Target.Fabricate_Id = Source.Fabricate_Id,
 			Target.Swl = Source.Swl,
+			Target.Vin = Source.Vin,
 			Target.Model_Details = Source.Model_Details,
 			Target.Status_Id = Source.Status_Id,
 
@@ -340,7 +344,7 @@ BEGIN
 
 	WHEN NOT MATCHED BY TARGET
 		THEN INSERT (
-			EquipmentId, Number, Agreement_Number, Barcode, 
+			EquipmentId, Number, Agreement_Number, CustomerReferenceNumber, Barcode, 
 			Serial_Number, Refrigerant_Volume, AvailableForRental, Install_Date, 
 			Warrenty_Due, Hours_Per_Visit, SharePoint_Id, 
 			CategoryId, Checklist_Id, Machine, Comment,
@@ -351,7 +355,7 @@ BEGIN
 			
 			Building_Id, FollowUp, Year, 
 			Pnr, RentalPercentage, AnsweredMessage, 
-			Model_Id, Fabricate_Id, Swl, Model_Details, Status_Id, 
+			Model_Id, Fabricate_Id, Swl, Vin, Model_Details, Status_Id, 
 
 			HourMeter, Daily_Checklist_Id, DeactivateNotification,
 
@@ -370,7 +374,7 @@ BEGIN
 			LastSmsSent, LastMailSent, OffersCount
 		)
 		VALUES (
-			Source.EquipmentId, Source.Number, Source.Agreement_Number, IIF(Source.Barcode is not null, Source.Barcode,  ''), 
+			Source.EquipmentId, Source.Number, Source.Agreement_Number, Source.CustomerReferenceNumber, IIF(Source.Barcode is not null, Source.Barcode,  ''), 
 			Source.Serial_Number, Source.Refrigerant_Volume, Source.AvailableForRental, Source.Install_Date, 
 			Source.Warrenty_Due, Source.Hours_Per_Visit, Source.SharePoint_Id, 
 			Source.CategoryId, Source.Checklist_Id, Source.Machine, Comment,
@@ -381,7 +385,7 @@ BEGIN
 			
 			Source.Building_Id, Source.FollowUp, Source.Year, 
 			Source.Pnr, Source.RentalPercentage, Source.AnsweredMessage, 
-			Source.Model_Id, Source.Fabricate_Id, Source.Swl, Source.Model_Details, Source.Status_Id,
+			Source.Model_Id, Source.Fabricate_Id, Source.Swl, Source.Vin, Source.Model_Details, Source.Status_Id,
 
 			Source.HourMeter, Source.Daily_Checklist_Id, Source.DeactivateNotification,
 

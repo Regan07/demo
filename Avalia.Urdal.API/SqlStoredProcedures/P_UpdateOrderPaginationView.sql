@@ -43,6 +43,7 @@ BEGIN
         OR TableName = 'OrderIntegrationReference'
         OR TableName = 'OrderOverviewIntegrationReference'
         OR TableName = 'SystemConfiguration'
+        OR TableName = 'DeliveryTerm'
         );
 
     -- Mark processed changes
@@ -123,6 +124,8 @@ BEGIN
             [Order].DeliveryDate,
             [Order].DeliveryTime,
             [Order].DeliveryTerm,
+            [Order].DeliveryTerms_Id,
+            DT.Name As DeliveryTerms_Name,
             [Order].VismaBusiness_Id,
             [Order].InvoiceCurrencyId,
             [Order].VatChoice,
@@ -211,7 +214,28 @@ BEGIN
                 AND ([OrderOverview].Parent_Row is null OR [OrderOverview].Parent_Row = 0) 
                 AND ([OrderOverview].PackageId is null OR [OrderOverview].PackageId = 0) 
                 AND ([OrderOverview].MainPackageId is null OR [OrderOverview].MainPackageId = 0)) AS Total_Incl_Vat,
-            
+
+            (SELECT SUM(ISNULL(Sum_Ex_Vat, 0)) FROM [OrderOverview] 
+                WHERE Order_Id = [Order].Id 
+                AND ([OrderOverview].Invoice_Id is null OR [OrderOverview].Invoice_Id = 0)
+                AND (([OrderOverview].Is_Excluded is null OR [OrderOverview].Is_Excluded = 0) 
+                AND ([OrderOverview].Is_Excluded_From_Invoice is null OR [OrderOverview].Is_Excluded_From_Invoice = 0))
+                AND ([OrderOverview].IsInformation IS NULL OR [OrderOverview].IsInformation = 0) 
+                AND ([OrderOverview].Parent_Row is null OR [OrderOverview].Parent_Row = 0) 
+                AND ([OrderOverview].PackageId is null OR [OrderOverview].PackageId = 0) 
+                AND ([OrderOverview].MainPackageId is null OR [OrderOverview].MainPackageId = 0)) AS Uninvoiced_Total_Ex_Vat,
+
+            (SELECT SUM(ISNULL(Price, 0)) FROM [OrderOverview] 
+                WHERE Order_Id = [Order].Id
+                AND ([OrderOverview].Invoice_Id is null OR [OrderOverview].Invoice_Id = 0)
+                AND (([OrderOverview].Is_Excluded is null OR [OrderOverview].Is_Excluded = 0) 
+                AND ([OrderOverview].Is_Excluded_From_Invoice is null OR [OrderOverview].Is_Excluded_From_Invoice = 0))
+                AND ([OrderOverview].IsInformation IS NULL OR [OrderOverview].IsInformation = 0) 
+                AND ([OrderOverview].Parent_Row is null OR [OrderOverview].Parent_Row = 0) 
+                AND ([OrderOverview].PackageId is null OR [OrderOverview].PackageId = 0) 
+                AND ([OrderOverview].MainPackageId is null OR [OrderOverview].MainPackageId = 0)) AS Uninvoiced_Total_Incl_Vat,
+
+                
             (SELECT SUM(ISNULL(Cost, 0)) FROM [OrderOverview] 
                 WHERE Order_Id = [Order].Id 
                 AND (([OrderOverview].Is_Excluded is null OR [OrderOverview].Is_Excluded = 0) 
@@ -324,6 +348,7 @@ BEGIN
             ORDER BY [CustomerBooking].Id DESC
         )
         LEFT JOIN Booking ON Booking.Id = LastCustomerBooking.MainBookingId
+        LEFT JOIN [dbo].DeliveryTerm DT ON DT.Id = [Order].DeliveryTerms_Id
         WHERE cl.TableName = 'Order'
     )
     -- MERGE statement for Order updates and inserts
@@ -362,6 +387,8 @@ BEGIN
             Target.DeliveryDate = Source.DeliveryDate,
             Target.DeliveryTime = Source.DeliveryTime,
             Target.DeliveryTerm = Source.DeliveryTerm,
+            Target.DeliveryTerms_Id = Source.DeliveryTerms_Id,
+            Target.DeliveryTerms_Name = Source.DeliveryTerms_Name,
             Target.VismaBusiness_Id = Source.VismaBusiness_Id,
             Target.InvoiceCurrencyId = Source.InvoiceCurrencyId,
             Target.VatChoice = Source.VatChoice,
@@ -406,6 +433,8 @@ BEGIN
             Target.Total_Ex_Vat = Source.Total_Ex_Vat,
             Target.Total_DB = Source.Total_DB,
             Target.Total_Incl_Vat = Source.Total_Incl_Vat,
+            Target.Uninvoiced_Total_Ex_Vat = Source.Uninvoiced_Total_Ex_Vat,
+            Target.Uninvoiced_Total_Incl_Vat = Source.Uninvoiced_Total_Incl_Vat,
             Target.Total_Cost = Source.Total_Cost,
             Target.Total_Invoiced_Cost = Source.Total_Invoiced_Cost,
             Target.Total_DG = Source.Total_DG,
@@ -425,7 +454,7 @@ BEGIN
             ProjectLead_Id, ProjectLead_Name, OurReference_Name, DepartmentId, Responsible_Id,
             ResponsibleName, SharePoint_Id, Heading, Progress, StartDate, EndDate, ProjectAddressId,
             ServiceContractId, StartAt, EndAt, Type_Id, OrderDate, DeliveryDate,
-            DeliveryTime, DeliveryTerm, VismaBusiness_Id, InvoiceCurrencyId, Type, Standard,
+            DeliveryTime, DeliveryTerm, DeliveryTerms_Id, DeliveryTerms_Name, VismaBusiness_Id, InvoiceCurrencyId, Type, Standard,
             DepartmentName, Description, Tasks_Performed, Internal_Comments, Participant,
             NewSupplierInvoicesCount, Participant_Name, Status, Status_Name, Status_Color, 
             ProjectAddress_Zip, ProjectAddress_Info, Equipment_Fabricate_Id, Equipment_Model_Id, 
@@ -434,7 +463,8 @@ BEGIN
             CustomerPhone_Dialcode, CustomerPhone, CustomerEmail, ProjectNumber, ProjectName,
             Is_UnAssigned, ParticipantCount, ResponsibleFilter,
             StatusFilter, BookingId, CustomerBookingId, LatestBookingStatus, 
-            Total_UninvoicedRows_Count, Total_Ex_Vat, Total_DB, Total_Incl_Vat, Total_Cost, 
+            Total_UninvoicedRows_Count, Total_Ex_Vat, Total_DB, Total_Incl_Vat, 
+            Uninvoiced_Total_Ex_Vat, Uninvoiced_Total_Incl_Vat, Total_Cost, 
             Total_Invoiced_Cost, Total_DG, Buildings, UpcomoingTaskId, UpcomoingTaskDueDate, 
             LastSmsSent, LastMailSent, DuettOrderNumber, CreatedAt, UpdatedAt, CustomerWantServiceContract, ServiceContractMonth, RentalInvoiceType
         )
@@ -445,7 +475,7 @@ BEGIN
             Source.SharePoint_Id, Source.Heading, Source.Progress, Source.StartDate, Source.EndDate,
             Source.ProjectAddressId, Source.ServiceContractId, Source.StartAt,
             Source.EndAt, Source.Type_Id, Source.OrderDate, Source.DeliveryDate, Source.DeliveryTime,
-            Source.DeliveryTerm, Source.VismaBusiness_Id, Source.InvoiceCurrencyId, Source.Type,
+            Source.DeliveryTerm, Source.DeliveryTerms_Id, Source.DeliveryTerms_Name, Source.VismaBusiness_Id, Source.InvoiceCurrencyId, Source.Type,
             Source.Standard, Source.DepartmentName, Source.Description, Source.Tasks_Performed,
             Source.Internal_Comments, Source.Participant, Source.NewSupplierInvoicesCount, 
             Source.Participant_Name, Source.Status, Source.Status_Name, Source.Status_Color, 
@@ -458,6 +488,7 @@ BEGIN
             Source.Is_UnAssigned, Source.ParticipantCount, Source.ResponsibleFilter,
             Source.StatusFilter, Source.BookingId, Source.CustomerBookingId, Source.LatestBookingStatus,
             Source.Total_UninvoicedRows_Count, Source.Total_Ex_Vat, Source.Total_DB, Source.Total_Incl_Vat, 
+            Source.Uninvoiced_Total_Ex_Vat, Source.Uninvoiced_Total_Incl_Vat,
             Source.Total_Cost, Source.Total_Invoiced_Cost, Source.Total_DG, Source.Buildings, 
             Source.UpcomoingTaskId, Source.UpcomoingTaskDueDate, Source.LastSmsSent, Source.LastMailSent,
             Source.DuettOrderNumber, Source.Created_On, GETDATE(), Source.CustomerWantServiceContract, Source.ServiceContractMonth, Source.RentalInvoiceType
@@ -821,6 +852,30 @@ BEGIN
                 AND ([OrderOverview].PackageId is null OR [OrderOverview].PackageId = 0) 
                 AND ([OrderOverview].MainPackageId is null OR [OrderOverview].MainPackageId = 0)
         ),
+        target.Uninvoiced_Total_Ex_Vat = (
+            SELECT SUM(ISNULL(Sum_Ex_Vat, 0)) 
+            FROM [OrderOverview] 
+            WHERE Order_Id = target.OrderId 
+                AND ([OrderOverview].Invoice_Id is null OR [OrderOverview].Invoice_Id = 0)
+                AND (([OrderOverview].Is_Excluded is null OR [OrderOverview].Is_Excluded = 0) 
+                AND ([OrderOverview].Is_Excluded_From_Invoice is null OR [OrderOverview].Is_Excluded_From_Invoice = 0))
+                AND ([OrderOverview].IsInformation IS NULL OR [OrderOverview].IsInformation = 0)
+                AND ([OrderOverview].Parent_Row is null OR [OrderOverview].Parent_Row = 0) 
+                AND ([OrderOverview].PackageId is null OR [OrderOverview].PackageId = 0) 
+                AND ([OrderOverview].MainPackageId is null OR [OrderOverview].MainPackageId = 0)
+        ),
+        target.Uninvoiced_Total_Incl_Vat = (
+            SELECT SUM(ISNULL(Price, 0)) 
+            FROM [OrderOverview] 
+            WHERE Order_Id = target.OrderId
+                AND ([OrderOverview].Invoice_Id is null OR [OrderOverview].Invoice_Id = 0)
+                AND (([OrderOverview].Is_Excluded is null OR [OrderOverview].Is_Excluded = 0) 
+                AND ([OrderOverview].Is_Excluded_From_Invoice is null OR [OrderOverview].Is_Excluded_From_Invoice = 0))
+                AND ([OrderOverview].IsInformation IS NULL OR [OrderOverview].IsInformation = 0)
+                AND ([OrderOverview].Parent_Row is null OR [OrderOverview].Parent_Row = 0) 
+                AND ([OrderOverview].PackageId is null OR [OrderOverview].PackageId = 0) 
+                AND ([OrderOverview].MainPackageId is null OR [OrderOverview].MainPackageId = 0)
+        ),
         target.Total_Cost = (
             SELECT SUM(ISNULL(Cost, 0)) 
             FROM [OrderOverview] 
@@ -1107,6 +1162,24 @@ BEGIN
               WHERE oo.Order_Id = opv.OrderId
           )
     );
+
+    -- Update materialized view based on changes in DeliveryTerm
+    UPDATE target
+    SET target.DeliveryTerms_Name = CASE 
+                                        WHEN source.OperationType IN ('U', 'I') THEN source.DeliveryTerms_Name 
+                                        ELSE ''
+                                      END,
+        target.UpdatedAt = GETDATE()
+    FROM OrderPaginationView AS target
+    JOIN (
+        SELECT 
+            cl.PrimaryKeyValue AS DeliveryTerms_Id,
+            DeliveryTerm.Name AS DeliveryTerms_Name,
+            cl.OperationType
+        FROM @UpdateChanges cl
+        JOIN DeliveryTerm ON DeliveryTerm.Id = cl.PrimaryKeyValue
+        WHERE cl.TableName = 'DeliveryTerm'
+    ) AS source ON target.DeliveryTerms_Id = source.DeliveryTerms_Id;
 
     -- Clean up processed changes older than 5 minutes
     DELETE FROM ChangeLog WHERE ChangeTimestamp < DATEADD(MINUTE, -5, GETDATE()) AND Processed = 1;

@@ -81,6 +81,8 @@ BEGIN
 						OfferPaginationView.ChildOrderId,
 						OfferPaginationView.DeliveryTime,
 						OfferPaginationView.DeliveryTerm,
+						OfferPaginationView.DeliveryTerms_Id,
+						OfferPaginationView.DeliveryTerms_Name,
 						OfferPaginationView.InvoiceCurrencyId,
 						OfferPaginationView.Type_Name,
 						OfferPaginationView.Status_Name,

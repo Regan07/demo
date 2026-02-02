@@ -1286,6 +1286,12 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IDBRepository<OrderOverviewIntegrationReference>, DBRepository<OrderOverviewIntegrationReference>>();
 
             services.AddScoped<IDBRepository<GoogleConfiguration>, DBRepository<GoogleConfiguration>>();
+
+            services.AddScoped<IDBRepository<WebhookConfiguration>, DBRepository<WebhookConfiguration>>();
+            services.AddScoped<IPDOData<WebhookConfiguration>, PDOData<WebhookConfiguration>>();
+
+            services.AddScoped<IDBRepository<WebhookLog>, DBRepository<WebhookLog>>();
+            services.AddScoped<IPDOData<WebhookLog>, PDOData<WebhookLog>>();
         }
     }
 }

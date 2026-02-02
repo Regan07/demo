@@ -251,7 +251,7 @@ namespace Avalia.Urdal.API.Controllers
             if (paginationRequest.LeadIds != null && paginationRequest.LeadIds.Count > 0)
             {
                 var selectedLeadsToExport = await _commonManipulations.GetMultiple(x => paginationRequest.LeadIds.Contains(x.Id));
-                if (selectedLeadsToExport != null && selectedLeadsToExport.Count() > 0)
+                if (selectedLeadsToExport != null && selectedLeadsToExport.Any())
                 {
                     leadsListToExport = mapper.Map<List<LeadPaginationModel>>(selectedLeadsToExport.ToList());
                 }
@@ -261,7 +261,7 @@ namespace Avalia.Urdal.API.Controllers
                 if (paginationRequest.rowsPerPage <= 0) paginationRequest.rowsPerPage = Int32.MaxValue - 1;
                 var parameters = constructPaginationParams(paginationRequest, true);
                 var result = await dBProcedureRepository.PaginateLeads(parameters);
-                if (result != null && result.Count() > 0)
+                if (result != null && result.Any())
                 {
                     leadsListToExport = result.ToList();
                 }

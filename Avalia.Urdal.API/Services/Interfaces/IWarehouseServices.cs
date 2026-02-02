@@ -29,5 +29,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<ProductsViewWithStock> GetProductView(string productCode);
         Task<List<WarehouseTransactionResponse>> GetTransactionDataFromHistory(WarehouseTransactionRequest transactionRequest);
         Task<string> GenerateXlsxReportForWarehouseTransaction(WarehouseTransactionRequest request);
+
+        Task<WarehouseOrder> SetCurrencyRateAndCodeOnWarehouseOrder(WarehouseOrder warehouseOrder);
     }
 }

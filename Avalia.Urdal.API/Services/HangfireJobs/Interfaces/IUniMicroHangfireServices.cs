@@ -16,5 +16,9 @@ namespace Avalia.Urdal.API.Services.HangfireJobs.Interfaces
         Task SyncSupplierFromUniMicroWithHangfire(
             string domain,
             UniMicroEventResponse model);
+
+        Task SyncOrderFromUniMicroWithHangfire(
+            string domain,
+            UniMicroEventResponse model);
     }
 }

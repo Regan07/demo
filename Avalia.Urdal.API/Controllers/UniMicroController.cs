@@ -97,5 +97,26 @@ namespace Avalia.Urdal.API.Controllers
             
             return true;
         }
+
+        [HttpPost]
+        [Route("order")]
+        public ActionResult<bool> OrderEvent(
+            [FromServices] IUniMicroHangfireServices uniMicroHangfireServices,
+            string domain,
+            UniMicroEventResponse model)
+        {
+            _loggerManager.LogInfo($"UniMicro order event received for domain: {domain}");
+            _loggerManager.LogInfo("Response: " + JsonConvert.SerializeObject(model));
+            
+            if (model != null && model.Entity != null)
+            {
+                _loggerManager.LogInfo($"Scheduling order sync job for domain: {domain}, EntityID: {model.EntityID}");
+                Hangfire.BackgroundJob.Schedule(
+                    () => uniMicroHangfireServices.SyncOrderFromUniMicroWithHangfire(domain, model),
+                    TimeSpan.FromSeconds(10));
+            }
+            
+            return true;
+        }
     }
 }

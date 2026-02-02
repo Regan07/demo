@@ -44,7 +44,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             List<OrderPlanViewModel> result = new List<OrderPlanViewModel>();
 
-            var allUsers = await usersRepository.GetAllWithProjection<DTO_UserSimplefiedModelWithColor>();
+            var allUsers = await usersRepository.GetAllWithProjection<DTO_UserSimplifiedModel>();
             var records = await _dBRepository.GetMultiple(x => x.OrderId == order_id);
             foreach (var item in records)
             {

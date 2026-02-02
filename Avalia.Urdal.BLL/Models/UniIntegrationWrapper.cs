@@ -605,6 +605,124 @@ namespace Avalia.Urdal.BLL.Models
         public int TermsType { get; set; }
     }
 
+    public class UniMicroOrderModel
+    {
+        public Dictionary<string, object> CustomValues { get; set; }
+        
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public decimal? TaxExclusiveAmount { get; set; }
+        
+        public object PaymentTerm { get; set; }
+        public bool? ReadyToInvoice { get; set; }
+        public string InvoiceReceiverName { get; set; }
+        public object PrintStatus { get; set; }
+        public object DeliveryTerm { get; set; }
+        public DateTime? DeliveryDate { get; set; }
+        public string CreatedBy { get; set; }
+        public int? DefaultSellerID { get; set; }
+        public int? PaymentTermsID { get; set; }
+        
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public decimal? PayableRoundingAmount { get; set; }
+        
+        public string ShippingPostalCode { get; set; }
+        
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public decimal? VatTotalsAmountCurrency { get; set; }
+        
+        public int? VatTypeID { get; set; }
+        
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public decimal? CostPriceAmount { get; set; }
+        
+        public bool? UpdateCurrencyOnToInvoice { get; set; }
+        public string ShippingAddressLine3 { get; set; }
+        public bool? UpdateCurrencyAmountsOnDateChange { get; set; }
+        public int? DeliveryTermsID { get; set; }
+        
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public decimal? ContributionPercent { get; set; }
+        
+        public string InvoiceCountry { get; set; }
+        
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public decimal? TaxExclusiveAmountCurrency { get; set; }
+        
+        public string InternalNote { get; set; }
+        public string InvoiceCity { get; set; }
+        public string DeliveryName { get; set; }
+        public string InvoicePostalCode { get; set; }
+        public string EmailAddress { get; set; }
+        public int? StatusCode { get; set; }
+        public string OurReference { get; set; }
+        public object SalesPerson { get; set; }
+        public string InvoiceCountryCode { get; set; }
+        public string Requisition { get; set; }
+        public object DeliveryMethod { get; set; }
+        
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public decimal? TaxInclusiveAmount { get; set; }
+        
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public decimal? RestAmountCurrency { get; set; }
+        
+        public object CustomerPerson { get; set; }
+        public DateTime? UpdatedAt { get; set; }
+        public string ShippingAddressLine1 { get; set; }
+        public int? OrderNumberSeriesID { get; set; }
+        public string UpdatedBy { get; set; }
+        public string FreeTxt { get; set; }
+        public DateTime? OrderDate { get; set; }
+        public int? CurrencyCodeID { get; set; }
+        public int? DefaultDimensionsID { get; set; }
+        public string InvoiceAddressLine3 { get; set; }
+        public int? UseReportID { get; set; }
+        public string YourReference { get; set; }
+        public string InvoiceAddressLine1 { get; set; }
+        
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public decimal? CurrencyExchangeRate { get; set; }
+        
+        public int? CustomerID { get; set; }
+        public int? DistributionPlanID { get; set; }
+        public int ID { get; set; }
+        
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public decimal? RestExclusiveAmountCurrency { get; set; }
+        
+        public string ShippingCountry { get; set; }
+        public string ContractDocumentReference { get; set; }
+        public int? AccrualID { get; set; }
+        public int? CreditDays { get; set; }
+        
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public decimal? VatTotalsAmount { get; set; }
+        
+        public string ShippingCity { get; set; }
+        
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public decimal? TaxInclusiveAmountCurrency { get; set; }
+        
+        public string Comment { get; set; }
+        public int? OrderNumber { get; set; }
+        public string SupplierOrgNumber { get; set; }
+        public string InvoiceAddressLine2 { get; set; }
+        public int? PaymentInfoTypeID { get; set; }
+        
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public decimal? ContributionMarginAmount { get; set; }
+        
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public decimal? PayableRoundingCurrencyAmount { get; set; }
+        
+        public string CustomerOrgNumber { get; set; }
+        public string ShippingAddressLine2 { get; set; }
+        public string ShippingCountryCode { get; set; }
+        public string CustomerName { get; set; }
+        public bool? Deleted { get; set; }
+        public DateTime? CreatedAt { get; set; }
+    }
+
     public class UniMicroEventResponse
     {
         public string EventType { get; set; }

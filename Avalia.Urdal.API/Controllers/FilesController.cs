@@ -165,10 +165,27 @@ namespace Avalia.Urdal.API.Controllers
             {
                 filePath = await getChecklistDocumentsPdf(checklistApiServices, share.FileName);
             }
+
             if (!System.IO.File.Exists(filePath))
             {
                 return false;
             }
+            // if (!System.IO.File.Exists(filePath))
+            // {
+            //     // If pdf generation happenened checklist api, then we should use the following.
+            //     // Akash But I'm removing the places one by one
+            //     // code optimization
+            //     if (share.isAttachmentFromChecklistApi)
+            //     {
+            //         filePath = await getChecklistDocumentsPdf(checklistApiServices, share.FileName);
+
+            //         if (!System.IO.File.Exists(filePath))
+            //         {
+            //             return false;
+            //         }
+            //     }
+            // }
+
             List<AttachmentModel> attachments = new List<AttachmentModel>();
             AttachmentModel attachment = new AttachmentModel();
             attachment.OriginalFileName = Path.GetFileName(filePath);

@@ -262,7 +262,11 @@ BEGIN
 	END
 
 	-- Use OrderPaginationView for optimized performance
-	SET @SqlQuery = N'SELECT * FROM 
+	SET @SqlQuery = N'SELECT 
+					*,
+					CAST(IIF(EXISTS (SELECT 1 FROM Invoice i WHERE i.Order_Id = OrderRecords_2.Id AND i.Status = ''draft''), 1, 0) AS bit) AS HavingDraftInvoice
+
+					FROM 
 					(SELECT *, ROW_NUMBER() OVER (ORDER BY ' + QUOTENAME(@sortcolumn) + N' ' + @sortOrder + N') AS RowNum FROM 
 						(SELECT
             OrderPaginationView.OrderId as Id,
@@ -289,13 +293,17 @@ BEGIN
 			OrderPaginationView.StartAt,
 			OrderPaginationView.EndAt,
             OrderPaginationView.Type_Id,
-            OrderPaginationView.OrderDate,
+            
+			OrderPaginationView.OrderDate,
 			OrderPaginationView.DeliveryDate,
             OrderPaginationView.DeliveryTime,
             OrderPaginationView.DeliveryTerm,
+            OrderPaginationView.DeliveryTerms_Id,
+            OrderPaginationView.DeliveryTerms_Name,
             OrderPaginationView.VismaBusiness_Id,
 			OrderPaginationView.InvoiceCurrencyId,
 			OrderPaginationView.VatChoice,
+			
 			OrderPaginationView.Type,
 			OrderPaginationView.Standard,
 			OrderPaginationView.DepartmentName,
@@ -303,6 +311,7 @@ BEGIN
 			OrderPaginationView.Tasks_Performed,
 			OrderPaginationView.Internal_Comments,
 			OrderPaginationView.Participant,
+
 			OrderPaginationView.NewSupplierInvoicesCount,
 			OrderPaginationView.Participant_Name,
             OrderPaginationView.Status,
@@ -332,17 +341,20 @@ BEGIN
 			OrderPaginationView.CustomerEmail,
 			OrderPaginationView.ProjectNumber,
 			OrderPaginationView.ProjectName,
+			
 			-- Calculate user-specific flags at runtime
 			IIF((@user_id = OrderPaginationView.Responsible_Id)
 						OR (@user_id = OrderPaginationView.ProjectLead_Id)
 						OR (@user_id = CurrentUserParticipantStatus.UserId), 1, 0) As IsUserIncluded,
 			IIF((@user_id = OrderPaginationView.Responsible_Id AND EXISTS(SELECT 1 FROM #ShowInPWAMyOrderStatusIds s WHERE s.Status = ResponsibleStatus.UserState))
 					OR (@user_id = CurrentUserParticipantStatus.UserId AND EXISTS(SELECT 1 FROM #ShowInPWAMyOrderStatusIds s WHERE s.Status = CurrentUserParticipantStatus.UserState)), 1, 0) As IsMyOrder,
+
 			OrderPaginationView.Is_UnAssigned,
 			OrderPaginationView.StatusFilter,
 			OrderPaginationView.BookingId,
 			OrderPaginationView.CustomerBookingId,
 			OrderPaginationView.LatestBookingStatus,
+			
 			-- Include pre-calculated financial totals from materialized view
 			OrderPaginationView.Total_UninvoicedRows_Count,
 			OrderPaginationView.Total_Ex_Vat,
@@ -351,11 +363,16 @@ BEGIN
 			OrderPaginationView.Total_Cost,
 			OrderPaginationView.Total_DG,
 			OrderPaginationView.Total_Invoiced_Cost,
+
+			OrderPaginationView.Uninvoiced_Total_Ex_Vat,
+			OrderPaginationView.Uninvoiced_Total_Incl_Vat,
+			
 			OrderPaginationView.Buildings,
 			OrderPaginationView.UpcomoingTaskId,
 			OrderPaginationView.UpcomoingTaskDueDate,
 			OrderPaginationView.LastSmsSent,
 			OrderPaginationView.LastMailSent,
+
 			OrderPaginationView.DuettOrderNumber,
 			OrderPaginationView.CustomerWantServiceContract,
 			OrderPaginationView.ServiceContractMonth,
