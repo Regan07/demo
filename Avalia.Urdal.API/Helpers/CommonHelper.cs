@@ -469,9 +469,9 @@ namespace Avalia.Urdal.API.Helpers
             File.Copy(filePath, destFilePath);
         }
 
-        public static string CreateUrlFile(string url, string fileName)
+        public static string CreateUrlFile(string url, string fileName, string domain)
         {
-            var filePath = GetTempFolderPath();
+            var filePath = GetTempFolderPath(domain);
 
             if (string.IsNullOrEmpty(fileName))
             {
@@ -499,11 +499,11 @@ namespace Avalia.Urdal.API.Helpers
         }
 
         //Delete all older report files
-        public static void DeleteTempFiles(string dirPath, DateTime olderThan, string specificFile)
+        public static void DeleteTempFiles(string dirPath, DateTime olderThan, string specificFile, string domain)
         {
             if (string.IsNullOrEmpty(dirPath))
             {
-                dirPath = GetTempFolderPath();
+                dirPath = GetTempFolderPath(domain);
             }
             try
             {
@@ -589,15 +589,22 @@ namespace Avalia.Urdal.API.Helpers
             }
         }
 
-        public static string GetTempFolderPath()
+        public static string GetTempFolderPath(string domain)
         {
-            //string tempPath = "c:/Temp/";
-            //if (!Directory.Exists(tempPath))
-            //{
-            //    Directory.CreateDirectory(tempPath);
-            //}
+            if(string.IsNullOrEmpty(domain) || string.IsNullOrWhiteSpace(domain))
+            {
+                throw new Exception("Domain is required to get temp folder path.");
+            }
             var tempPath = Path.GetTempPath();
-            // tempPath = EnsureTrailingSlash(tempPath);
+            // Sanitize domain to be filesystem-safe
+            var safeDomain = getSafeName(domain);
+            tempPath = Path.Combine(tempPath, safeDomain);
+            
+            // Ensure directory exists
+            if (!Directory.Exists(tempPath))
+            {
+                Directory.CreateDirectory(tempPath);
+            }
             return tempPath;
         }
 
@@ -722,8 +729,12 @@ namespace Avalia.Urdal.API.Helpers
             return random.Next(0, 100000);
         }
 
-        public static async Task<string> SaveImageFromUrl(string imageUrl)
+        public static async Task<string> SaveImageFromUrl(string imageUrl, string domain)
         {
+            if(string.IsNullOrEmpty(domain))
+            {
+                throw new Exception("Domain is required to save image from URL.");
+            }
             try
             {
                 using var httpClient = new HttpClient();
@@ -735,7 +746,7 @@ namespace Avalia.Urdal.API.Helpers
                 var uriWithoutQuery = uri.GetLeftPart(UriPartial.Path);
                 var fileExtension = Path.GetExtension(uriWithoutQuery);
 
-                var directoryPath = GetTempFolderPath();
+                var directoryPath = GetTempFolderPath(domain);
                 // Create file path and ensure directory exists
 
                 var path = Path.Combine(directoryPath, $"{Guid.NewGuid()}{fileExtension}");
@@ -1375,9 +1386,9 @@ namespace Avalia.Urdal.API.Helpers
             return expando;
         }
 
-        public static string GeneratePdf(IConfiguration configuration, string content, bool isLandscape = true, string fileName = null, string fileTitle = null, bool canDecode = true)
+        public static string GeneratePdf(IConfiguration configuration, string content, string domain, bool isLandscape = true, string fileName = null, string fileTitle = null, bool canDecode = true)
         {
-            string tempDir = CommonHelper.GetTempFolderPath();
+            string tempDir = CommonHelper.GetTempFolderPath(domain);
 
             if (string.IsNullOrEmpty(fileName)) fileName = "Rapport_" + DateTime.Now.ToString("dd.MM.yyyy.HH.mm.ss") + ".pdf";
 

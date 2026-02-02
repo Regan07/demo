@@ -1454,7 +1454,7 @@ namespace Avalia.Urdal.API.Controllers
             if (files != null && files.Count > 0)
             {
                 var file = files[0];
-                string storagePath = CommonHelper.GetTempFolderPath();
+                string storagePath = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
                 if (!Directory.Exists(storagePath))
                 {
                     Directory.CreateDirectory(storagePath);
