@@ -1251,7 +1251,7 @@ namespace Avalia.Urdal.API.Services
             }
             catch (Exception ex)
             {
-                return $"Invalid JSON format: {ex.Message}";
+                return $"Invalid JSON format: {ex.Message}, {json}";
             }
         }
     }
