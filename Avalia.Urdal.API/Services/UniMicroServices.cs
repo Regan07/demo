@@ -968,8 +968,58 @@ namespace Avalia.Urdal.API.Services
             return uniProject;
         }
 
+        public async Task<UniMicroCustomerOrder> SyncOrderFromOrder(Order order)
+        {
+            // Check if order as order sync to UniMicro is enabled
+            var uniMicroConfig = await getUniMicroConfiguration();
+            if (uniMicroConfig.SyncOrderAsOrderToUni != true)
+            {
+                _logger.LogInfo("SyncOrderAsOrderToUni is disabled in UniMicroConfiguration. Skipping order sync.");
+                return null;
+            }
+
+            var payload = new UniMicroCustomerOrder();
+            if (order.UniMicro_OrderId == null || order.UniMicro_OrderId == 0)
+            {
+                payload = await mapOrderToUniMicroOrder(new UniMicroCustomerOrder(), order);
+            }
+            else
+            {
+                var existUniMicroOrderRes = await MakeAPIRequest("GET", $"api/biz/orders/{order.UniMicro_OrderId}", null);
+                var existUniMicroOrder = JsonConvert.DeserializeObject<UniMicroCustomerOrder>(existUniMicroOrderRes);
+                payload = await mapOrderToUniMicroOrder(existUniMicroOrder, order);
+            }
+
+            string url = "api/biz/orders";
+            string response = string.Empty;
+            if (payload.ID == 0)
+            {
+                response = await MakeAPIRequest("POST", url, payload);
+            }
+            else
+            {
+                url = $"{url}/{payload.ID}";
+                response = await MakeAPIRequest("PUT", url, payload);
+            }
+
+            try
+            {
+                return JsonConvert.DeserializeObject<UniMicroCustomerOrder>(response);
+            }
+            catch
+            {
+                throw new Exception("Something went wrong during UniMicro syncing!");
+            }
+        }
+
         public async Task<UniMicroProject> SyncProject(Project project)
         {
+            var uniMicroConfig = await _uniMicroConfigRepository.GetSingle(x => x.Id != 0);
+            if (uniMicroConfig.SyncProjectToUni != true)
+            {
+                return null;
+            }
+
             var payload = new UniMicroProject();
             if (project.UniMicro_Id == 0)
             {
@@ -1029,6 +1079,136 @@ namespace Avalia.Urdal.API.Services
             uniMicroProject.Description = order.Description;
 
             return uniMicroProject;
+        }
+
+        private async Task<UniMicroCustomerOrder> mapOrderToUniMicroOrder(UniMicroCustomerOrder uniMicroOrder, Order order)
+        {
+            // Basic order information
+           // uniMicroOrder.StatusCode = 10001; // Default status
+          //  uniMicroOrder.ReadyToInvoice = false; // Can be set to true when order is ready
+            uniMicroOrder.OrderNumber = order.Number;
+
+            // Dates
+            if (order.OrderDate != null)
+            {
+                uniMicroOrder.OrderDate = order.OrderDate.Value.ToString(_uniMicroDateFormat);
+            }
+            else if (order.Created_On != null)
+            {
+                uniMicroOrder.OrderDate = order.Created_On.Value.ToString(_uniMicroDateFormat);
+            }
+
+            if (order.DeliveryDate != null)
+            {
+                uniMicroOrder.DeliveryDate = order.DeliveryDate.Value.ToString(_uniMicroDateFormat);
+            }
+
+            // Customer information
+            var orderCustomer = await _customerRepository.GetSingle(x => x.Id == order.CustomerId);
+            if (orderCustomer != null && orderCustomer.UniMicro_Id > 0)
+            {
+                uniMicroOrder.CustomerID = orderCustomer.UniMicro_Id;
+                uniMicroOrder.EmailAddress = !string.IsNullOrEmpty(orderCustomer.Invoice_Email) 
+                    ? orderCustomer.Invoice_Email 
+                    : orderCustomer.Email;
+            }
+
+            // References
+            if (order.Our_Reference != null && order.Our_Reference > 0)
+            {
+                var ourReferenceObj = await _userRepository.GetSingle(x => x.Id == order.Our_Reference);
+                if (ourReferenceObj != null)
+                {
+                    uniMicroOrder.OurReference = ourReferenceObj.Name;
+                }
+            }
+            else if (order.Responsible_Id != null && order.Responsible_Id > 0)
+            {
+                var responsibleObj = await _userRepository.GetSingle(x => x.Id == order.Responsible_Id);
+                if (responsibleObj != null)
+                {
+                    uniMicroOrder.OurReference = responsibleObj.Name;
+                }
+            }
+
+            uniMicroOrder.YourReference = order.Your_Reference;
+            uniMicroOrder.InvoiceReference = order.InvoiceReference;
+
+            // Comments and description
+            uniMicroOrder.Comment = !string.IsNullOrEmpty(order.Description) 
+                ? CommonHelper.StripHTML(order.Description) 
+                : string.Empty;
+            
+            if (!string.IsNullOrEmpty(order.Internal_Comments))
+            {
+                if (!string.IsNullOrEmpty(uniMicroOrder.Comment))
+                {
+                    uniMicroOrder.Comment += "\n\n";
+                }
+                uniMicroOrder.Comment += "Internal: " + CommonHelper.StripHTML(order.Internal_Comments);
+            }
+
+            // Project/Dimension mapping
+            if (order.Project_Id != null && order.Project_Id > 0)
+            {
+                var projectObj = await _projectRepository.GetById(order.Project_Id ?? 0);
+                if (projectObj != null && projectObj.UniMicro_Id > 0)
+                {
+                    uniMicroOrder.DefaultDimensions = new UniMicroDimensionsForInvoice();
+                    uniMicroOrder.DefaultDimensions.ProjectID = projectObj.UniMicro_Id;
+                }
+            }
+
+            // Currency and exchange rate
+            uniMicroOrder.CurrencyExchangeRate = 1; // Default
+            if (order.InvoiceCurrencyId != null && order.InvoiceCurrencyId > 0)
+            {
+                var currencyObj = await _currencyListRepository.GetById(order.InvoiceCurrencyId ?? 0);
+                if (currencyObj != null && !string.IsNullOrEmpty(currencyObj.Name))
+                {
+                    try
+                    {
+                        var uniMicroCurrency = await GetCurrency(currencyObj.Name);
+                        if (uniMicroCurrency != null)
+                        {
+                            uniMicroOrder.CurrencyCodeID = uniMicroCurrency.ID;
+                        }
+                    }
+                    catch
+                    {
+                        // Currency not found in UniMicro, use default
+                    }
+                }
+            }
+
+            // Payment terms
+            if (order.Payment_Term != null && order.Payment_Term > 0)
+            {
+                var paymentTerm = await GetPaymentTerm(order.Payment_Term.Value);
+                if (paymentTerm != null)
+                {
+                    uniMicroOrder.PaymentTermsID = paymentTerm.ID;
+                }
+            }
+            else if (orderCustomer != null && orderCustomer.PaymentTerm != null && orderCustomer.PaymentTerm > 0)
+            {
+                var paymentTerm = await GetPaymentTerm(orderCustomer.PaymentTerm.Value);
+                if (paymentTerm != null)
+                {
+                    uniMicroOrder.PaymentTermsID = paymentTerm.ID;
+                }
+            }
+
+            // Delivery information
+            uniMicroOrder.DeliveryTime = order.DeliveryTime;
+            uniMicroOrder.DeliveryTerm = order.DeliveryTerm;
+
+            if (!string.IsNullOrEmpty(order.Address))
+            {
+                uniMicroOrder.DeliveryAddress = order.Address;
+            }
+
+            return uniMicroOrder;
         }
 
         private async Task<UniMicroProject> mapProjectToUniMicroProject(UniMicroProject uniMicroProject, Project project)
@@ -1226,6 +1406,15 @@ namespace Avalia.Urdal.API.Services
                 uniMicroInvoice.DefaultDimensions = new UniMicroDimensionsForInvoice();
                 uniMicroInvoice.DefaultDimensions.ProjectID = orderObj.UniMicro_Id;
             }
+            else if(orderObj.Project_Id != null && orderObj.Project_Id > 0)
+            {
+                var projectObj = await _projectRepository.GetById(orderObj.Project_Id ?? 0);
+                if (projectObj != null && projectObj.UniMicro_Id > 0)
+                {
+                    uniMicroInvoice.DefaultDimensions = new UniMicroDimensionsForInvoice();
+                    uniMicroInvoice.DefaultDimensions.ProjectID = projectObj.UniMicro_Id;
+                }
+            }
 
             //for bergen_air domain, set the your reference from the service contract if available
             var domain = _authServices.GetDomain();
@@ -1316,6 +1505,25 @@ namespace Avalia.Urdal.API.Services
             else
             {
                 throw new Exception($"Currency with code '{currencyCode}' not found in UniMicro.");
+            }
+
+            //if order is synced to uni as order, then add a free text line with order number reference
+            if (orderObj != null && orderObj.UniMicro_OrderId != null && orderObj.UniMicro_OrderId > 0)
+            {
+                var orderReferenceLine = new UniMicroInvoiceItem
+                {
+                    ItemText = $"Ordrenr. {orderObj.Number}",
+                    NumberOfItems = 0,
+                    PriceExVatCurrency = 0,
+                    PriceExVat = 0,
+                    PriceIncVat = 0,
+                    VatPercent = 0,
+                    VatTypeID = 0,
+                    _createguid = Guid.NewGuid().ToString(),
+                    SortIndex = sortOrder
+                };
+                uniMicroInvoice.Items.Add(orderReferenceLine);
+                sortOrder++;
             }
 
             foreach (var invoiceItem in invoiceItems)
