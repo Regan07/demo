@@ -992,6 +992,10 @@ namespace Avalia.Urdal.API.Controllers
                     if (resourcePlanObj != null)
                     {
                         viewModel = _mapper.Map<ResourcePlanningViewModel>(resourcePlanObj);
+
+                        // #27795 -
+                        viewModel.StartAt = orderPlan.StartAt;
+                        viewModel.EndAt = orderPlan.EndAt;
                     }
                     else
                     {
