@@ -707,7 +707,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<bool>> DeleteMultiple(InvoiceItemDeleteModel model)
         {
             var ids = model.ids;
-            if (ids != null && ids.Count > 0)
+            if (ids != null && ids.Any())
             {
                 int offerId = 0;
                 Offer offerObj = null;
@@ -747,7 +747,7 @@ namespace Avalia.Urdal.API.Controllers
             }
             else
             {
-                return NotFound();
+                return Ok();
             }
         }
 
