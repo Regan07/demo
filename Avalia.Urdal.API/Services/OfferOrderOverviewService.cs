@@ -2,6 +2,7 @@
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO;
 using Avalia.Urdal.DTO.Projections;
 using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
@@ -656,6 +657,667 @@ namespace Avalia.Urdal.API.Services
                 }
             }
         }
+
+        #region OrderOverview Ordering
+        // ===================================================================
+        // COMPLETE PRODUCTION-READY DRAG & DROP SERVICE
+        // ===================================================================
+
+        public async Task<bool> UpdateOrderOverviewPosition(int offerId, UpdateOrderOverviewPositionDto payload)
+        {
+            var offerObj = await _offersRepository.GetById(offerId);
+
+            // Validation
+            if (offerObj == null) return false;
+            if (payload == null || payload.DragItemId == 0 || payload.TargetItemId == 0) return false;
+            if (payload.DragItemId == payload.TargetItemId) return false;
+
+            try
+            {
+                // Normalize indices first (critical)
+                await NormalizeOrderIndices(offerId);
+
+                var draggedItem = await _offerOrderOverviewRepository.GetById(payload.DragItemId);
+                var targetItem = await _offerOrderOverviewRepository.GetById(payload.TargetItemId);
+
+                if (draggedItem == null || targetItem == null) return false;
+                if (draggedItem.Offer_Id != offerId || targetItem.Offer_Id != offerId) return false;
+                if (draggedItem.Order_Index == null || targetItem.Order_Index == null) return false;
+
+                // Invoiced items cannot move
+                if (draggedItem.Invoice_Id != null)
+                {
+                    return false;
+                }
+
+                bool draggedIsHead = draggedItem.Is_Parent_Row == true || draggedItem.IsPackage == true;
+                bool targetIsHead = targetItem.Is_Parent_Row == true || targetItem.IsPackage == true;
+
+                // Prevent package content orphaning
+                if ((draggedItem.PackageId != null && draggedItem.PackageId != 0) ||
+                    (draggedItem.MainPackageId != null && draggedItem.MainPackageId != 0))
+                {
+                    // If dragged item is package content, target must be in same package or the package itself
+                    var draggedPackageId = draggedItem.PackageId ?? draggedItem.MainPackageId;
+                    var targetPackageId = targetItem.PackageId ?? targetItem.MainPackageId;
+
+                    if (targetItem.Id != draggedPackageId &&
+                        targetPackageId != draggedPackageId &&
+                        !targetIsHead) // Allow dropping on the package head itself
+                    {
+                        return false; // Prevent orphaning
+                    }
+                }
+
+                // Prevent child changing parents (unless becoming standalone)
+                if (draggedItem.Parent_Row != null && draggedItem.Parent_Row != 0)
+                {
+                    // Child can ONLY reorder within same parent OR drop on its own parent
+                    if (targetItem.Parent_Row != draggedItem.Parent_Row && targetItem.Id != draggedItem.Parent_Row)
+                    {
+                        return false;
+                    }
+                }
+
+                var allOfferOverviews = (await _offerOrderOverviewRepository.GetMultiple(x => x.Offer_Id == offerId)).ToList();
+
+                var userId = _authServices?.GetUserId() ?? -1;
+
+                // ============================================================
+                // 1) HEAD -> ANY (Group / Package)
+                //    - NEVER nest
+                //    - ALWAYS move as block
+                // ============================================================
+                if (draggedIsHead)
+                {
+                    return await HandleGroupHeadMove(draggedItem, targetItem, allOfferOverviews, userId, payload.InsertBeforeTheTarget);
+                }
+
+                // ============================================================
+                // 2) STANDALONE -> HEAD (becomes child)
+                // ============================================================
+                if (targetIsHead && draggedItem.Parent_Row == null && draggedItem.PackageId == null && draggedItem.MainPackageId == null)
+                {
+                    if (payload.InsertIntoTarget)
+                    {
+                        if (targetItem.Is_Parent_Row == true)
+                        {
+                            var result = await HandleStandaloneToParent(draggedItem, targetItem, allOfferOverviews, userId);
+
+                            // Update parent data calculations
+                            if (result)
+                            {
+                                // Reload child after update
+                                targetItem = await _offerOrderOverviewRepository.GetById(targetItem.Id);
+
+                                var childRows = (await _offerOrderOverviewRepository.GetMultiple(x => x.Parent_Row == targetItem.Id)).ToList();
+
+                                await RecalculateParentFromChildren(offerObj, targetItem, childRows);
+                            }
+
+                            return result;
+                        }
+
+                        if (targetItem.IsPackage == true)
+                        {
+                            var result = await HandleStandaloneToPackage(draggedItem, targetItem, allOfferOverviews, userId);
+
+                            // Update parent data calculations
+                            if (result)
+                            {
+                                draggedItem = await _offerOrderOverviewRepository.GetById(draggedItem.Id);
+                                await UpdateCalculationOnRelatedParentData(offerObj, draggedItem);
+                            }
+
+                            return result;
+                        }
+                    }
+                    else
+                    {
+                        return await HandleStandaloneReorder(draggedItem, targetItem, allOfferOverviews, userId, payload.InsertBeforeTheTarget);
+                    }
+                }
+
+                // ============================================================
+                // 3) CHILD -> CHILD (same parent / same package reorder)
+                // ============================================================
+                if (draggedItem.Parent_Row != null && draggedItem.Parent_Row == targetItem.Parent_Row && draggedItem.Parent_Row != 0)
+                {
+                    return await HandleChildReorder(draggedItem, targetItem, allOfferOverviews, userId, payload.InsertBeforeTheTarget);
+                }
+
+                if ((draggedItem.PackageId != null || draggedItem.MainPackageId != null) && (draggedItem.PackageId == targetItem.PackageId || draggedItem.MainPackageId == targetItem.MainPackageId))
+                {
+                    return await HandlePackageContentReorder(draggedItem, targetItem, allOfferOverviews, userId, payload.InsertBeforeTheTarget);
+                }
+
+                // ============================================================
+                // 4) STANDALONE -> STANDALONE (simple reorder)
+                // ============================================================
+                if (IsStandalone(draggedItem))
+                {
+                    return await HandleStandaloneReorder(draggedItem, targetItem, allOfferOverviews, userId, payload.InsertBeforeTheTarget);
+                }
+
+                return false;
+            }
+            catch (Exception)
+            {
+                return false;
+            }
+        }
+
+        private static bool IsStandalone(OfferOrderOverview item)
+        {
+            return item != null
+                && (item.Parent_Row == null || item.Parent_Row == 0)
+                && (item.PackageId == null || item.PackageId == 0)
+                && (item.MainPackageId == null || item.MainPackageId == 0)
+                && item.Is_Parent_Row != true
+                && item.IsPackage != true;
+        }
+
+        private async Task<bool> HandleGroupHeadMove(OfferOrderOverview draggedHead, OfferOrderOverview targetItem, List<OfferOrderOverview> allItems, int userId, bool insertBefore)
+        {
+            // Resolve dragged block (head + children)
+            var draggedBlock = GetHeadBlock(draggedHead, allItems);
+            if (!draggedBlock.Any())
+                return false;
+
+            // Resolve target block head
+            var targetHead = ResolveBlockHead(targetItem, allItems);
+            if (targetHead == null)
+                return false;
+
+            var targetBlock = GetHeadBlock(targetHead, allItems);
+            if (!targetBlock.Any())
+                return false;
+
+            // Prevent dropping onto itself
+            if (draggedBlock.Any(x => x.Id == targetHead.Id))
+                return false;
+
+            // Remove dragged block
+            var draggedIds = draggedBlock.Select(x => x.Id).ToHashSet();
+
+            var remainingItems = allItems
+                .Where(x => !draggedIds.Contains(x.Id))
+                .OrderBy(x => x.Order_Index ?? int.MaxValue)
+                .ThenBy(x => x.Id)
+                .ToList();
+
+            // Find target head index (after removal)
+            int targetHeadIndex = remainingItems.FindIndex(x => x.Id == targetHead.Id);
+            if (targetHeadIndex < 0)
+                return false;
+
+            // Calculate insert index
+            int insertIndex = insertBefore
+                ? targetHeadIndex
+                : targetHeadIndex + targetBlock.Count;
+
+            // Insert dragged block
+            remainingItems.InsertRange(insertIndex, draggedBlock);
+
+            // Force reassign Order_Index for all items
+            int index = 1;
+            foreach (var item in remainingItems)
+            {
+                item.Order_Index = index;
+                item.Modified_By = userId;
+                item.Modified_On = DateTime.UtcNow;
+
+                await _offerOrderOverviewRepository.Update(item);
+                index++;
+            }
+
+            return true;
+        }
+
+        private List<OfferOrderOverview> GetHeadBlock(OfferOrderOverview head, List<OfferOrderOverview> allItems)
+        {
+            if (head == null)
+                return new List<OfferOrderOverview>();
+
+            var result = new List<OfferOrderOverview> { head };
+
+            // Always collect children if any exist
+            CollectAllChildrenRecursively(allItems, head, result);
+
+            return result
+                .Distinct()
+                .OrderBy(x => x.Order_Index)
+                .ToList();
+        }
+
+        private OfferOrderOverview ResolveBlockHead(OfferOrderOverview target, List<OfferOrderOverview> allItems)
+        {
+            if (target == null)
+                return null;
+
+            // Target itself is a head
+            if (target.Is_Parent_Row == true || target.IsPackage == true)
+                return target;
+
+            // Group child -> resolve to group head
+            if (target.Parent_Row != null && target.Parent_Row != 0)
+                return allItems.FirstOrDefault(x => x.Id == target.Parent_Row);
+
+            // Package child -> resolve to package head
+            if (target.PackageId != null && target.PackageId != 0)
+                return allItems.FirstOrDefault(x => x.Id == target.PackageId);
+
+            if (target.MainPackageId != null && target.MainPackageId != 0)
+                return allItems.FirstOrDefault(x => x.Id == target.MainPackageId);
+
+            // Standalone row
+            return target;
+        }
+
+        // ===================================================================
+        // NORMALIZATION METHOD
+        // ===================================================================
+        private async Task NormalizeOrderIndices(int offerId)
+        {
+            var allItems = (await _offerOrderOverviewRepository.GetMultiple(x => x.Offer_Id == offerId))
+                .OrderBy(x => x.Order_Index ?? int.MaxValue)
+                .ThenBy(x => x.Id)
+                .ToList();
+
+            if (!allItems.Any()) return;
+
+            var normalizedItems = new List<OfferOrderOverview>();
+            var processedIds = new HashSet<int>();
+
+            // Process items maintaining hierarchy
+            foreach (var item in allItems)
+            {
+                if (processedIds.Contains(item.Id))
+                    continue;
+
+                // Only process top-level items (standalone, parent rows, or main packages)
+                if (item.IsPackage == true || ((item.Parent_Row == null || item.Parent_Row == 0) &&
+                                                (item.PackageId == null || item.PackageId == 0) &&
+                                                (item.MainPackageId == null || item.MainPackageId == 0)))
+                {
+                    AddItemWithHierarchy(item, allItems, normalizedItems, processedIds);
+                }
+            }
+
+            // Check if normalization is needed
+            bool needsUpdate = false;
+            for (int i = 0; i < normalizedItems.Count; i++)
+            {
+                int expectedIndex = i + 1;
+                if (normalizedItems[i].Order_Index != expectedIndex)
+                {
+                    needsUpdate = true;
+                    break;
+                }
+            }
+
+            if (!needsUpdate) return;
+
+            // Bulk update with SQL for performance
+            var userId = _authServices?.GetUserId() ?? -1;
+
+            if (_dBProcedureRepository != null)
+            {
+                // Build CASE statement for bulk update
+                var caseStatements = new List<string>();
+                for (int i = 0; i < normalizedItems.Count; i++)
+                {
+                    caseStatements.Add($"WHEN {normalizedItems[i].Id} THEN {i + 1}");
+                }
+
+                var ids = string.Join(",", normalizedItems.Select(x => x.Id));
+                var caseStatement = string.Join(" ", caseStatements);
+
+                var parameters = new DynamicParameters();
+                parameters.Add("@OfferId", offerId);
+                parameters.Add("@UserId", userId);
+
+                string query = $@"
+            UPDATE OfferOrderOverview
+            SET Order_Index = CASE Id {caseStatement} END,
+                Modified_By = @UserId,
+                Modified_On = GETDATE()
+            WHERE Offer_Id = @OfferId 
+            AND Id IN ({ids})";
+
+                await _dBProcedureRepository.ExecuteCustomScript<bool>(query, parameters);
+            }
+            else
+            {
+                // Fallback to individual updates
+                for (int i = 0; i < normalizedItems.Count; i++)
+                {
+                    int expectedIndex = i + 1;
+                    if (normalizedItems[i].Order_Index != (i + 1))
+                    {
+                        normalizedItems[i].Order_Index = expectedIndex;
+                        normalizedItems[i].Modified_By = userId;
+                        normalizedItems[i].Modified_On = DateTime.Now;
+                        await _offerOrderOverviewRepository.Update(normalizedItems[i]);
+                    }
+                }
+            }
+        }
+
+        /// <summary>
+        /// Recursively adds item and all its children/package contents maintaining hierarchy
+        /// </summary>
+        private void AddItemWithHierarchy(OfferOrderOverview item, List<OfferOrderOverview> allItems, List<OfferOrderOverview> normalizedItems, HashSet<int> processedIds)
+        {
+            if (processedIds.Contains(item.Id))
+                return;
+
+            // Add the parent/package first
+            normalizedItems.Add(item);
+            processedIds.Add(item.Id);
+
+            List<OfferOrderOverview> children = new List<OfferOrderOverview>();
+
+            // CASE 1: Parent Row (Is_Parent_Row) - Get children via Parent_Row
+            if (item.Is_Parent_Row == true)
+            {
+                children = allItems
+                    .Where(x => !processedIds.Contains(x.Id) &&
+                               x.Parent_Row != null && x.Parent_Row != 0 &&
+                               x.Parent_Row == item.Id)
+                    .OrderBy(x => x.Order_Index ?? int.MaxValue)
+                    .ThenBy(x => x.Id)
+                    .ToList();
+            }
+            // CASE 2: Package (IsPackage) - Get contents and nested packages
+            else if (item.IsPackage == true)
+            {
+                // Get direct package contents (PackageId points to this package)
+                var directContents = allItems
+                    .Where(x => !processedIds.Contains(x.Id) &&
+                               x.PackageId != null && x.PackageId != 0 &&
+                               x.PackageId == item.Id &&
+                               x.IsPackage != true) // Exclude nested packages from direct contents
+                    .OrderBy(x => x.Order_Index ?? int.MaxValue)
+                    .ThenBy(x => x.Id)
+                    .ToList();
+
+                // Get nested packages (MainPackageId points to this package OR PackageId with IsPackage=true)
+                var nestedPackages = allItems
+                    .Where(x => !processedIds.Contains(x.Id) &&
+                               ((x.MainPackageId != null && x.MainPackageId != 0 && x.MainPackageId == item.Id) ||
+                                (x.PackageId != null && x.PackageId != 0 && x.PackageId == item.Id && x.IsPackage == true)))
+                    .OrderBy(x => x.Order_Index ?? int.MaxValue)
+                    .ThenBy(x => x.Id)
+                    .ToList();
+
+                // Combine and maintain original order
+                children = directContents.Concat(nestedPackages)
+                    .OrderBy(x => x.Order_Index ?? int.MaxValue)
+                    .ThenBy(x => x.Id)
+                    .ToList();
+            }
+
+            // Recursively add each child with its own hierarchy
+            foreach (var child in children)
+            {
+                AddItemWithHierarchy(child, allItems, normalizedItems, processedIds);
+            }
+        }
+
+        // ===================================================================
+        // SCENARIO HANDLERS
+        // ===================================================================
+
+        private async Task<bool> HandleStandaloneToParent(OfferOrderOverview draggedItem, OfferOrderOverview targetItem, List<OfferOrderOverview> allItems, int userId)
+        {
+            int originalPosition = draggedItem.Order_Index ?? 1;
+
+            var childrenOfTarget = allItems
+                .Where(x => x.Parent_Row != null && x.Parent_Row != 0 && x.Parent_Row == targetItem.Id)
+                .OrderBy(x => x.Order_Index)
+                .ToList();
+
+            int insertPosition = childrenOfTarget.Any()
+                ? (childrenOfTarget.Last().Order_Index ?? 0) + 1
+                : (targetItem.Order_Index ?? 0) + 1;
+
+            draggedItem.Order_Index = int.MaxValue;
+            await _offerOrderOverviewRepository.Update(draggedItem);
+
+            int finalPosition = await ShiftItemsForMove(allItems, draggedItem, originalPosition, insertPosition, userId);
+
+            draggedItem.Parent_Row = targetItem.Id;
+            draggedItem.Color = targetItem.Color;
+            draggedItem.Order_Index = finalPosition;
+            draggedItem.Modified_By = userId;
+            draggedItem.Modified_On = DateTime.Now;
+            await _offerOrderOverviewRepository.Update(draggedItem);
+
+            return true;
+        }
+
+        private async Task<bool> HandleStandaloneToPackage(OfferOrderOverview draggedItem, OfferOrderOverview targetItem, List<OfferOrderOverview> allItems, int userId)
+        {
+            int originalPosition = draggedItem.Order_Index ?? 0;
+
+            var packageContents = allItems.Where(x => (x.PackageId != null && x.PackageId != 0 && x.PackageId == targetItem.Id) ||
+                                                       (x.MainPackageId != null && x.MainPackageId != 0 && x.MainPackageId == targetItem.Id))
+                                            .OrderBy(x => x.Order_Index)
+                                            .ToList();
+
+            int insertPosition = (packageContents.Any() ? ((packageContents.Last().Order_Index ?? 0)) : (targetItem.Order_Index ?? 0)) + 1;
+
+            draggedItem.Order_Index = int.MaxValue;
+            await _offerOrderOverviewRepository.Update(draggedItem);
+
+            int finalPosition = await ShiftItemsForMove(allItems, draggedItem, originalPosition, insertPosition, userId);
+
+            draggedItem.PackageId = targetItem.Id;
+            draggedItem.MainPackageId = targetItem.Id;
+            draggedItem.Order_Index = finalPosition;
+            draggedItem.Modified_By = userId;
+            draggedItem.Modified_On = DateTime.Now;
+            await _offerOrderOverviewRepository.Update(draggedItem);
+
+            return true;
+        }
+
+        private async Task<bool> HandleChildReorder(OfferOrderOverview draggedItem, OfferOrderOverview targetItem, List<OfferOrderOverview> allItems, int userId, bool insertBefore)
+        {
+            // Must be a child
+            if (draggedItem.Parent_Row == null || draggedItem.Parent_Row == 0)
+            {
+                return false;
+            }
+
+            // Target must also be a child
+            if (targetItem.Parent_Row == null || targetItem.Parent_Row == 0)
+            {
+                return false;
+            }
+
+            if (draggedItem.Parent_Row != targetItem.Parent_Row)
+            {
+                return false;
+            }
+
+            int originalPosition = draggedItem.Order_Index ?? 1;
+            int targetPosition = targetItem.Order_Index ?? 1;
+
+            // Decide final insert index
+            int finalPosition = insertBefore ? targetPosition : (targetPosition + 1);
+
+            // Temporarily move dragged item out of the list
+            draggedItem.Order_Index = int.MaxValue;
+            await _offerOrderOverviewRepository.Update(draggedItem);
+
+            // Shift siblings only
+            finalPosition = await ShiftItemsForMove(allItems, draggedItem, originalPosition, finalPosition, userId);
+
+            // Apply final state
+            draggedItem.Order_Index = finalPosition;
+            draggedItem.Modified_By = userId;
+            draggedItem.Modified_On = DateTime.Now;
+
+            await _offerOrderOverviewRepository.Update(draggedItem);
+
+            return true;
+        }
+
+        private async Task<bool> HandlePackageContentReorder(OfferOrderOverview draggedItem, OfferOrderOverview targetItem, List<OfferOrderOverview> allItems, int userId, bool insertBefore)
+        {
+            // Must be package content
+            bool draggedIsPackageContent = (draggedItem.PackageId != null && draggedItem.PackageId != 0) || (draggedItem.MainPackageId != null && draggedItem.MainPackageId != 0);
+
+            if (!draggedIsPackageContent)
+            {
+                return false;
+            }
+
+            // Target must also be package content
+            bool targetIsPackageContent = (targetItem.PackageId != null && targetItem.PackageId != 0) || (targetItem.MainPackageId != null && targetItem.MainPackageId != 0);
+
+            if (!targetIsPackageContent)
+            {
+                return false;
+            }
+
+            // Must belong to the same package
+            bool samePackage = (draggedItem.PackageId != null && draggedItem.PackageId == targetItem.PackageId) || (draggedItem.MainPackageId != null && draggedItem.MainPackageId == targetItem.MainPackageId);
+
+            if (!samePackage)
+            {
+                return false;
+            }
+
+            int originalPosition = draggedItem.Order_Index ?? 0;
+            int targetPosition = targetItem.Order_Index ?? 0;
+
+            int finalPosition = insertBefore ? targetPosition : (targetPosition + 1);
+
+            // Temporarily move out
+            draggedItem.Order_Index = int.MaxValue;
+            await _offerOrderOverviewRepository.Update(draggedItem);
+
+            // Shift only within same package
+            finalPosition = await ShiftItemsForMove(allItems, draggedItem, originalPosition, finalPosition, userId);
+
+            // Apply final state
+            draggedItem.Order_Index = finalPosition;
+            draggedItem.Modified_By = userId;
+            draggedItem.Modified_On = DateTime.Now;
+
+            await _offerOrderOverviewRepository.Update(draggedItem);
+
+            return true;
+        }
+
+        private async Task<bool> HandleStandaloneReorder(OfferOrderOverview draggedItem, OfferOrderOverview targetItem, List<OfferOrderOverview> allItems, int userId, bool insertBefore)
+        {
+            int originalPosition = draggedItem.Order_Index ?? 0;
+            int targetPosition = targetItem.Order_Index ?? 0;
+            int finalPosition = insertBefore ? targetPosition : targetPosition + 1;
+
+            draggedItem.Order_Index = int.MaxValue;
+            await _offerOrderOverviewRepository.Update(draggedItem);
+
+            finalPosition = await ShiftItemsForMove(allItems, draggedItem, originalPosition, finalPosition, userId);
+
+            draggedItem.Order_Index = finalPosition;
+            draggedItem.Modified_By = userId;
+            draggedItem.Modified_On = DateTime.Now;
+            await _offerOrderOverviewRepository.Update(draggedItem);
+
+            return true;
+        }
+
+        // ===================================================================
+        // HELPER METHODS
+        // ===================================================================
+        private async Task<int> ShiftItemsForMove(List<OfferOrderOverview> allItems, OfferOrderOverview draggedItem, int originalPosition, int finalPosition, int userId, List<OfferOrderOverview> additionalExclusions = null)
+        {
+            var itemsToExclude = additionalExclusions ?? new List<OfferOrderOverview>();
+            itemsToExclude.Add(draggedItem);
+
+            if (originalPosition < finalPosition)
+            {
+                var itemsToShift = allItems
+                    .Where(x => !itemsToExclude.Contains(x) &&
+                               x.Order_Index > originalPosition &&
+                               x.Order_Index < finalPosition)
+                    .ToList();
+
+                await BulkShiftOrderIndices(draggedItem.Offer_Id, itemsToShift, -1, userId);
+                return finalPosition - 1;
+            }
+            else if (originalPosition > finalPosition)
+            {
+                var itemsToShift = allItems
+                    .Where(x => !itemsToExclude.Contains(x) &&
+                               x.Order_Index >= finalPosition &&
+                               x.Order_Index < originalPosition)
+                    .ToList();
+
+                await BulkShiftOrderIndices(draggedItem.Offer_Id, itemsToShift, 1, userId);
+                return finalPosition;
+            }
+
+            return finalPosition;
+        }
+
+        private async Task BulkShiftOrderIndices(int offerId, List<OfferOrderOverview> itemsToShift, int shiftAmount, int userId)
+        {
+            if (!itemsToShift.Any()) return;
+
+            if (_dBProcedureRepository != null)
+            {
+                var ids = string.Join(",", itemsToShift.Select(x => x.Id));
+                var parameters = new DynamicParameters();
+                parameters.Add("@OfferId", offerId);
+                parameters.Add("@ShiftAmount", shiftAmount);
+                parameters.Add("@Ids", ids);
+                parameters.Add("@UserId", userId);
+
+                string query = @"UPDATE OfferOrderOverview 
+                        SET Order_Index = Order_Index + @ShiftAmount,
+                            Modified_By = @UserId,
+                            Modified_On = GETDATE()
+                        WHERE Offer_Id = @OfferId 
+                        AND Id IN (SELECT value FROM STRING_SPLIT(@Ids, ','))";
+
+                await _dBProcedureRepository.ExecuteCustomScript<bool>(query, parameters);
+            }
+            else
+            {
+                foreach (var item in itemsToShift)
+                {
+                    item.Order_Index = (item.Order_Index ?? 0) + shiftAmount;
+                    item.Modified_By = userId;
+                    item.Modified_On = DateTime.Now;
+                    await _offerOrderOverviewRepository.Update(item);
+                }
+            }
+        }
+
+        private void CollectAllChildrenRecursively(List<OfferOrderOverview> allItems, OfferOrderOverview parent, List<OfferOrderOverview> result)
+        {
+            var children = allItems
+                .Where(x => (x.Parent_Row != null && x.Parent_Row != 0 && x.Parent_Row == parent.Id) ||
+                           (x.PackageId != null && x.PackageId != 0 && x.PackageId == parent.Id) ||
+                           (x.MainPackageId != null && x.MainPackageId != 0 && x.MainPackageId == parent.Id))
+                .ToList();
+
+            foreach (var child in children)
+            {
+                if (!result.Contains(child))
+                {
+                    result.Add(child);
+                    CollectAllChildrenRecursively(allItems, child, result);
+                }
+            }
+        }
+        #endregion
 
         private async Task<OfferOrderOverview> checkIfOrderOverviewNeedTobeAddedUnderFixedPriceRowAndDoIt(Offer offerObj, OfferOrderOverview orderOverview)
         {
@@ -2452,6 +3114,72 @@ namespace Avalia.Urdal.API.Services
         }
 
         #region OrderPackageContentCalculation
+        private async Task RecalculateParentFromChildren(Offer offerObj, OfferOrderOverview parentRow, List<OfferOrderOverview> childRows)
+        {
+            if (offerObj == null || parentRow == null)
+            {
+                return;
+            }
+
+            decimal totalQty = 0;
+            decimal totalInvoiceQty = 0;
+            decimal totalCost = 0;
+            decimal totalCostPrice = 0;
+            decimal totalSalePrice = 0;
+            decimal totalIncludingVat = 0;
+            decimal totalExcludingVat = 0;
+            decimal totalDBValue = 0;
+
+            foreach (var row in childRows)
+            {
+                if (row.Is_Parent_Row == true)
+                {
+                    continue;
+                }
+
+                var qty = row.Qty ?? 0;
+                var toInvoice = row.To_Invoice ?? qty;
+                var netPrice = row.Net_Price ?? 0;
+                var basePrice = row.Base_Price ?? 0;
+                var discount = row.Discount ?? 0;
+                var earningPercentage = row.Earning_Percentage ?? 0;
+
+                totalQty += qty;
+                totalInvoiceQty += toInvoice;
+                totalCost += row.Cost ?? 0;
+                totalCostPrice += qty * netPrice;
+
+                // Sale price calculation
+                var salePrice = basePrice;
+                if (earningPercentage > 0)
+                {
+                    salePrice += (salePrice * earningPercentage) / 100;
+                }
+
+                var itemTotalSalePrice =
+                    salePrice * toInvoice * (1 - discount / 100);
+
+                totalSalePrice += itemTotalSalePrice;
+                totalIncludingVat += row.Price ?? 0;
+                totalExcludingVat += row.Sum_Ex_Vat ?? 0;
+                totalDBValue += row.DB ?? 0;
+            }
+
+            parentRow.Qty = totalQty;
+            parentRow.To_Invoice = totalInvoiceQty;
+            parentRow.Net_Price = totalCostPrice;
+            parentRow.Base_Price = totalSalePrice;
+            parentRow.Price = totalIncludingVat;
+            parentRow.Sum_Ex_Vat = totalExcludingVat;
+            parentRow.Cost = totalCost;
+
+            parentRow = DoAllSummingForOrderOverview(parentRow);
+            parentRow.CostEarning_Percentage = GetCostMarginFromCostAndSalePrice(parentRow);
+
+            parentRow.Modified_On = DateTime.UtcNow;
+            await _offerOrderOverviewRepository.Update(parentRow);
+        }
+
         public async Task UpdateCalculationOnRelatedParentData(Offer orderObj, OfferOrderOverview orderOverview)
         {
             // when child is directly edited!

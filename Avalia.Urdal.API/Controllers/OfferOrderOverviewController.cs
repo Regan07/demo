@@ -228,6 +228,19 @@ namespace Avalia.Urdal.API.Controllers
             return result;
         }
 
+        /// <summary>
+        /// Updates the position of an offer order overview item via drag and drop.
+        /// Handles parent-child relationships, package contents, and order index updates.
+        /// </summary>
+        [HttpPost]
+        [Route("update_orderoverview_position/{offerId}")]
+        public async Task<ActionResult<bool>> UpdateOrderOverviewPosition(
+            int offerId,
+            [FromBody] UpdateOrderOverviewPositionDto payload)
+        {
+            return await _offerOverviewServices.UpdateOrderOverviewPosition(offerId, payload);
+        }
+
         [HttpPost]
         [Route("set_saleprice_for_fixedprice/{offerId}")]
         public async Task CalculateSalePriceForFixedPriceRow(int offerId)
