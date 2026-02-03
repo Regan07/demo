@@ -1995,6 +1995,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string LoggedUserName { get; set; }
         public virtual bool? IsDnB { get; set; }
         public virtual bool? SyncOrderToUni { get; set; }
+        public virtual bool? SyncOrderAsOrderToUni { get; set; }
+        public virtual bool? SyncProjectToUni { get; set; }
         public virtual bool? SyncHoursToUni { get; set; }
         public virtual DateTime? SupplierInvoicesSyncedAt { get; set; }
     }
@@ -6684,6 +6686,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string RentalInvoicePeriod { get; set; }
         public virtual int? PaymentMethod { get; set; }
         public virtual int UniMicro_Id { get; set; }
+        public virtual int? UniMicro_OrderId { get; set; }
         public virtual int? InvoiceCurrencyId { get; set; }
         public virtual string Boligmappa_Number { get; set; }
         public virtual string Boligmappa_PropertyName { get; set; }

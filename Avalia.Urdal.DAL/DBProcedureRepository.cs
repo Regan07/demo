@@ -1314,6 +1314,30 @@ namespace Avalia.Urdal.DAL
             }
         }
 
+        public async Task<int> UpsertProjectForUniMicro(int uniMicroId, int? number, string name)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                await _con.OpenAsync();
+
+                string _query = string.Empty;
+                _query = @"BEGIN IF NOT EXISTS (SELECT * FROM Project WHERE UniMicro_Id = @uniMicroId) 
+                                    BEGIN INSERT INTO Project (UniMicro_Id, Number, Name) OUTPUT Inserted.Id 
+                                        VALUES (@uniMicroId, @number, @name) END 
+                                    ELSE 
+                                        BEGIN UPDATE Project SET Number = @number, Name = @name WHERE UniMicro_Id = @uniMicroId 
+                                        SELECT Project.Id FROM Project WHERE UniMicro_Id = @uniMicroId END 
+                                    END";
+                DynamicParameters parameters = new DynamicParameters();
+
+                parameters.Add("@uniMicroId", uniMicroId);
+                parameters.Add("@number", number);
+                parameters.Add("@name", name);
+                var result = await _con.QueryAsync<int>(_query, parameters, commandType: CommandType.Text);
+                return result.FirstOrDefault();
+            }
+        }
+
         public async Task<int> UpsertCustomerAddressForTripletex(int customerId, string tripletexId)
         {
             using (var _con = new SqlConnection(_connString))

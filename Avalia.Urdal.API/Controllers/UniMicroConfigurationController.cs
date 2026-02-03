@@ -88,6 +88,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 existingObj.SyncHoursToUni = obj.SyncHoursToUni;
                 existingObj.SyncOrderToUni = obj.SyncOrderToUni;
+                existingObj.SyncOrderAsOrderToUni = obj.SyncOrderAsOrderToUni;
                 existingObj = await _commonManipulations.Update(existingObj);
             }
             if (!string.IsNullOrEmpty(code))
