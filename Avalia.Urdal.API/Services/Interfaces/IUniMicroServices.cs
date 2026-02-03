@@ -21,6 +21,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         // Project Services
         Task<UniMicroProject> SyncProject(Project project);
         Task<UniMicroProject> SyncProjectFromOrder(Order order);
+        Task<UniMicroCustomerOrder> SyncOrderFromOrder(Order order);
         Task DeleteProject(Project project);
         // Hours Services
         Task<JournalEntry> SyncHours(List<Hour> hours);

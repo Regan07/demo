@@ -118,5 +118,26 @@ namespace Avalia.Urdal.API.Controllers
             
             return true;
         }
+
+        [HttpPost]
+        [Route("project")]
+        public ActionResult<bool> ProjectEvent(
+            [FromServices] IUniMicroHangfireServices uniMicroHangfireServices,
+            string domain,
+            UniMicroEventResponse model)
+        {
+            _loggerManager.LogInfo($"UniMicro project event received for domain: {domain}");
+            _loggerManager.LogInfo("Response: " + JsonConvert.SerializeObject(model));
+            
+            if (model != null && model.Entity != null)
+            {
+                _loggerManager.LogInfo($"Scheduling project sync job for domain: {domain}, EntityID: {model.EntityID}");
+                Hangfire.BackgroundJob.Schedule(
+                    () => uniMicroHangfireServices.SyncProjectFromUniMicroWithHangfire(domain, model),
+                    TimeSpan.FromSeconds(10));
+            }
+            
+            return true;
+        }
     }
 }

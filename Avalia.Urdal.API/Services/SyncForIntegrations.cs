@@ -1427,12 +1427,12 @@ namespace Avalia.Urdal.API.Services
             }
             if (_enabledIntegrations.Contains(Integrations.UNIMICRO))
             {
-                //var newProjectObj = await _uniMicroServices.SyncProject(project);
-                //if (newProjectObj != null && newProjectObj.ID > 0)
-                //{
-                //    project.UniMicro_Id = newProjectObj.ID;
-                //    await _projectsRepository.Update(project);
-                //}
+                var newProjectObj = await _uniMicroServices.SyncProject(project);
+                if (newProjectObj != null && newProjectObj.ID > 0)
+                {
+                   project.UniMicro_Id = newProjectObj.ID;
+                   await _projectsRepository.Update(project);
+                }
             }
             return project;
         }
@@ -1458,12 +1458,12 @@ namespace Avalia.Urdal.API.Services
 
             if (_enabledIntegrations.Contains(Integrations.UNIMICRO))
             {
-                //var newProjectObj = await _uniMicroServices.SyncProject(project);
-                //if (newProjectObj != null && newProjectObj.ID > 0)
-                //{
-                //    project.UniMicro_Id = newProjectObj.ID;
-                //    await _projectsRepository.Update(project);
-                //}
+                var newProjectObj = await _uniMicroServices.SyncProject(project);
+                if (newProjectObj != null && newProjectObj.ID > 0)
+                {
+                    project.UniMicro_Id = newProjectObj.ID;
+                    await _projectsRepository.Update(project);
+                }
             }
             return project;
         }
@@ -2411,6 +2411,13 @@ namespace Avalia.Urdal.API.Services
                     order.UniMicro_Id = newProjectObj.ID;
                     await _ordersRepository.Update(order);
                 }
+                
+                var newOrderObj = await _uniMicroServices.SyncOrderFromOrder(order);
+                if (newOrderObj != null && newOrderObj.ID > 0)
+                {
+                    order.UniMicro_OrderId = newOrderObj.ID;
+                    await _ordersRepository.Update(order);
+                }
             }
             if (_enabledIntegrations.Contains(Integrations.CORDEL))
             {
@@ -2469,6 +2476,13 @@ namespace Avalia.Urdal.API.Services
                 if (newProjectObj != null && newProjectObj.ID > 0)
                 {
                     order.UniMicro_Id = newProjectObj.ID;
+                    await _ordersRepository.Update(order);
+                }
+                
+                var newOrderObj = await _uniMicroServices.SyncOrderFromOrder(order);
+                if (newOrderObj != null && newOrderObj.ID > 0)
+                {
+                    order.UniMicro_OrderId = newOrderObj.ID;
                     await _ordersRepository.Update(order);
                 }
             }
