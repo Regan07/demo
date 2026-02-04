@@ -559,8 +559,11 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
                         int record = GetIntPropertyValue(obj, "Id");
                         if (record != 0)
                         {
-                            // To update the orderObj also
-                            orderId = GetIntPropertyValue(obj, nameof(TripletexSupplierInvoice.OrderId));
+                            if ((typeof(T).Name) == nameof(TripletexSupplierInvoice)) 
+                            {
+                                // To update the orderObj also
+                                orderId = GetIntPropertyValue(obj, nameof(TripletexSupplierInvoice.OrderId));
+                            }
 
                             // New self-rescheduling approach: Insert changelog and schedule processor
                             await orderDBActionsServices.InsertOrderPaginationChangelog(record, typeof(T).Name, dbOperationType, connectionStringId, dbName);
