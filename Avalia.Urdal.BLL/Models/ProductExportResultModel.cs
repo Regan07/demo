@@ -22,4 +22,10 @@
         public bool? ActiveOnly { get; set; }
         public bool? HavingNoWarehouseLocation_ProductsOnly { get; set; }
     }
+
+    public class ProductCustomerExportFilterModel
+    {
+        public List<int> ProductGroupIds { get; set; }
+        public bool? ExcludeZeroSalePrice { get; set; }
+    }
 }
