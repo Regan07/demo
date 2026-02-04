@@ -1251,9 +1251,10 @@ namespace Avalia.Urdal.API.Controllers
         [Route("export_for_customer/{customer_id}")]
         public async Task<string> ExportForCustomer(
             [FromServices] IProductServices productServices,
+            [FromBody] ProductCustomerExportFilterModel filter,
             int customer_id)
         {
-            var filePath = await productServices.ExportForCustomer(customer_id);
+            var filePath = await productServices.ExportForCustomer(customer_id, filter);
             return Path.GetFileName(filePath);
         }
 

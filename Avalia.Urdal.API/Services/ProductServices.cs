@@ -223,15 +223,30 @@ namespace Avalia.Urdal.API.Services
             return ConstructSupplierPricesXlsx(suppliers.ToList(), products.ToList());
         }
 
-        public async Task<string> ExportForCustomer(int customerId)
+        public async Task<string> ExportForCustomer(int customerId, ProductCustomerExportFilterModel filter)
         {
             var customerObj = await _customersRepository.GetById(customerId);
             var allProductsAsync = await _productRepository.GetMultiple(x => x.IsActive != null && (bool)x.IsActive);
+
+            if (filter.ProductGroupIds != null && filter.ProductGroupIds.Count > 0)
+            {
+                allProductsAsync = allProductsAsync.Where(x => x.Group_Id != null && filter.ProductGroupIds.Contains((int)x.Group_Id)).ToList();
+            }
+
+            if (filter.ExcludeZeroSalePrice != null && filter.ExcludeZeroSalePrice == true)
+            {
+                allProductsAsync = allProductsAsync.Where(x => x.SalesPrice > 0).ToList();
+            }
+
             var allProducts = allProductsAsync.OrderBy(x => x.Number);
             var discountGroups = await _discountGroupsRepository.GetAll();
             var allUnits = await _productUnitRepository.GetAll();
             var allProductGroups = await _productGroupsRepository.GetAll();
             var allCustomerPrices = await _customerNetPricesRepository.GetAll();
+            if (filter.ExcludeZeroSalePrice != null && filter.ExcludeZeroSalePrice == true)
+            {
+                allCustomerPrices = allCustomerPrices.Where(x => x.SalesPrice > 0).ToList();
+            }
 
             string tempDir = CommonHelper.GetTempFolderPath();
             string filePath = tempDir + $"Pricelist_{customerObj.Name}" + DateTime.Now.ToString("ddMMyyyy") + ".xlsx";

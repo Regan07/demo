@@ -1159,7 +1159,7 @@ namespace Avalia.Urdal.API.Services
                 }
                 else if (invoiceFileType == Constants.INVOICE_PDF_TEMPLATE_POWERMEC)
                 {
-                    base64Content = await powermecInvoiceHTML(headers, listOfInvoiceItems.ToList(), creationModel, translationsList, systemInfomation, isCreditNote);
+                    base64Content = await powermecInvoiceHTML(headers, listOfInvoiceItems.ToList(), creationModel, translationsList, systemInfomation, isCreditNote, locale, allTranslations);
                 }
                 else if (invoiceFileType == Constants.INVOICE_PDF_TEMPLATE_UTSTYRSLEVRENDOREN)
                 {
@@ -10616,7 +10616,7 @@ namespace Avalia.Urdal.API.Services
         }
 
         private async Task<string> powermecInvoiceHTML(List<InvoiceReportProductHeader> headers, List<InvoiceItem> invoiceItems,
-          InvoicePayloadForHtmlCreationModel payload, dynamic translation, SystemConfiguration systemInfo, bool isCreditNote)
+          InvoicePayloadForHtmlCreationModel payload, dynamic translation, SystemConfiguration systemInfo, bool isCreditNote, string locale, IEnumerable<DAL.Models.Translation> allTranslations)
         {
             string getHeaders = string.Empty;
             string getContent = string.Empty;
@@ -11009,8 +11009,8 @@ namespace Avalia.Urdal.API.Services
                                             <td width='30%'>" + payload.OurReferenceName + @"</td>
                                         </tr>
                                         <tr>
-                                            <td width='20%'><b>" + translation.youOrderNo + @"</b></td>
-                                            <td width='30%'>" + payload.Order_Name + @"</td>
+                                            <td width='20%'><b>" + TranslationHelper.GetTextByTranslationKey("message.invoice.reference", locale, allTranslations) + @"</b></td>
+                                            <td width='30%'>" + payload.ContactName + @"</td>
                                             <td width='20%' style='padding-left: 7px !important;'><b>" + translation.payment_Term + @"</b></td>
                                             <td width='30%'>" + (payload.IsReminderInvoice ? payload.Reminder_Payment_Term : payload.Payment_Term) + @" dager</td>
                                         </tr>

@@ -15,7 +15,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task AddProductHistory(int productId, string type, string wayOfUpdate);
         Task ImportProducts(string filePath, bool replaceMainSupplierWithNewAndDeactivateExisting);
         Task ImportProductSuppliers(string filePath);
-        Task<string> ExportForCustomer(int customerId);
+        Task<string> ExportForCustomer(int customerId, ProductCustomerExportFilterModel filter);
         Task ImportDefaultWarehouseLocations(string filePath);
         Task ImportSuppliersPrices(string filePath, int supplierId);
         Task RecalculateProductPrices(GrossMargin margin);
