@@ -607,8 +607,15 @@ namespace Avalia.Urdal.API.Services
                 {
                     item.StocksPerLocation = item.StocksPerLocation.OrderBy(x => x.WarehouseName).ThenBy(x => x.LocationName).ToList();
                 }
+
                 // show only the warehouse and location when it has stock and reserved stock!
-                item.StocksPerLocation = item.StocksPerLocation.Where(x => x.OnStock != 0 || x.OnCustomerOrder != 0).ToList();
+                if (item.StocksPerLocation != null)
+                {
+                    if (filter?.IncludeZeroStock != true)
+                    {
+                        item.StocksPerLocation = item.StocksPerLocation.Where(x => x.OnStock != 0 || x.OnCustomerOrder != 0).ToList();
+                    }
+                }
             }
 
             stocks = isFilterApplied ? stocks.Where(x => x.StocksPerLocation != null && x.StocksPerLocation.Any()).ToList() : stocks;
