@@ -1309,10 +1309,10 @@ namespace Avalia.Urdal.API.Services
                     decimal receivedQties = currentReceivedItem.ReceivedQty;
                     decimal adjustedQties = currentReceivedItem.AdjustedQty ?? 0;
                     var stock = receivedQties + adjustedQties;
-                    if (stock > 0)
-                    {
-                        availableCount = availableCount + stock;
-                    }
+                    // if (stock > 0)
+                    // {
+                    availableCount = availableCount + stock;
+                    // }
                 }
             }
             return availableCount;
