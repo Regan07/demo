@@ -7504,6 +7504,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? EquipmentTypeId { get; set; }
         public virtual int? EquipmentFabricateId { get; set; }
         public virtual int? EquipmentModelId { get; set; }
+        public virtual string AlternativeNumbers { get; set; }
     }
 
     /// <summary>
@@ -10301,6 +10302,7 @@ namespace Avalia.Urdal.DAL.Models
         // Metadata
         public virtual DateTime? CreatedAt { get; set; }
         public virtual DateTime UpdatedAt { get; set; }
+        public virtual string AlternativeNumbers { get; set; }
     }
 
     [Table("InvoiceTurnoverSummary", Schema = "dbo")]
