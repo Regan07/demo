@@ -48,6 +48,7 @@ BEGIN
             OR ProductPaginationView.SalesPrice LIKE ''%''+@search+''%''
             OR ProductPaginationView.GrosMargin LIKE ''%''+@search+''%''
             OR ProductPaginationView.Barcode LIKE ''%''+@search+''%''
+            OR ProductPaginationView.AlternativeNumbers LIKE ''%''+@search+''%''
             OR CONVERT(VARCHAR(25), ProductPaginationView.PriceValidFrom, 126) LIKE ''%''+@search+''%''
             OR ProductPaginationView.AlternativeProductNumber_1 LIKE ''%''+@search+''%''
             OR ProductPaginationView.AlternativeProductNumber_2 LIKE ''%''+@search+''%''
@@ -117,6 +118,7 @@ BEGIN
                   ProductPaginationView.CostAccountId,
                   ProductPaginationView.CostAccountNumber,
                   ProductPaginationView.CostAccountName,
+                  ProductPaginationView.AlternativeNumbers,
                   ProductFavorite.ProductId AS IsFavorite,
                   0 AS Total
               FROM ProductPaginationView
