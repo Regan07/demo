@@ -985,7 +985,7 @@ namespace Avalia.Urdal.API.Services
             }
             else
             {
-                var existUniMicroOrderRes = await MakeAPIRequest("GET", $"api/biz/orders/{order.UniMicro_OrderId}", null);
+                var existUniMicroOrderRes = await MakeAPIRequest("GET", $"api/biz/orders/{order.UniMicro_OrderId}?expand=DefaultDimensions", null);
                 var existUniMicroOrder = JsonConvert.DeserializeObject<UniMicroCustomerOrder>(existUniMicroOrderRes);
                 payload = await mapOrderToUniMicroOrder(existUniMicroOrder, order);
             }
@@ -1134,11 +1134,26 @@ namespace Avalia.Urdal.API.Services
             uniMicroOrder.YourReference = order.Your_Reference;
             uniMicroOrder.InvoiceReference = order.InvoiceReference;
 
-            // Comments and description
-            uniMicroOrder.Comment = !string.IsNullOrEmpty(order.Description) 
-                ? CommonHelper.StripHTML(order.Description) 
-                : string.Empty;
-            
+            // Comments - build from name, description and internal comments
+            uniMicroOrder.Comment = string.Empty;
+
+            // Add name first
+            if (!string.IsNullOrEmpty(order.Name))
+            {
+                uniMicroOrder.Comment = order.Name;
+            }
+
+            // Add description
+            if (!string.IsNullOrEmpty(order.Description))
+            {
+                if (!string.IsNullOrEmpty(uniMicroOrder.Comment))
+                {
+                    uniMicroOrder.Comment += "\n\n";
+                }
+                uniMicroOrder.Comment += CommonHelper.StripHTML(order.Description);
+            }
+
+            // Add internal comments
             if (!string.IsNullOrEmpty(order.Internal_Comments))
             {
                 if (!string.IsNullOrEmpty(uniMicroOrder.Comment))
@@ -1149,7 +1164,7 @@ namespace Avalia.Urdal.API.Services
             }
 
             // Project/Dimension mapping
-            if (order.Project_Id != null && order.Project_Id > 0)
+            if (order.Project_Id != null && order.Project_Id > 0 && uniMicroOrder.DefaultDimensions == null)
             {
                 var projectObj = await _projectRepository.GetById(order.Project_Id ?? 0);
                 if (projectObj != null && projectObj.UniMicro_Id > 0)
@@ -1938,7 +1953,8 @@ namespace Avalia.Urdal.API.Services
                 }
                 else
                 {
-                    throw new Exception($"Failed with status code {response.StatusCode}");
+                    var errorContent = await response.Content.ReadAsStringAsync();
+                    throw new Exception($"Failed with status code {response.StatusCode}. Response: {errorContent}");
                 }
             }
             catch (WebException ex)
