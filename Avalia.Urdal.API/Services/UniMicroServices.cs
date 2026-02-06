@@ -1912,10 +1912,10 @@ namespace Avalia.Urdal.API.Services
                 jwtSecurityToken.Payload.TryGetValue("AppFramework", out var baseUrl);
                 jwtSecurityToken.Payload.TryGetValue("companyKey", out var companyKey);
 
-                if (companyKey == null)
-                {
-                    companyKey = "751c432e-b50e-4f6b-b0b9-85f2e9da3356";//Only for local
-                }
+                // if (companyKey == null)
+                // {
+                //     companyKey = "751c432e-b50e-4f6b-b0b9-85f2e9da3356";//Only for local
+                // }
 
                 HttpClient httpClient = new HttpClient();
                 httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", $"{accessToken}");
