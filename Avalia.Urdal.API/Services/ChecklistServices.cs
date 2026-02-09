@@ -54,6 +54,8 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<CheckList> _checklistFormsRepository;
         private readonly IDBRepository<User> _userRepository;
         private readonly IDBRepository<ListConfiguration> _listConfigurationRepository;
+        private readonly IDBRepository<DrainFill> _drainFillRepository;
+        private readonly IDBRepository<OrderHourPricing> _orderHourPricingRepository;
         private readonly IChecklistApiServices _checklistApiServices;
         private readonly IAuthServices _authServices;
         private readonly IConfiguration _configuration;
@@ -99,6 +101,8 @@ namespace Avalia.Urdal.API.Services
                                         IDBRepository<InternalEquipmentChecklist> internalEquipmentChecklistRepository,
                                         IDBRepository<ProductionOrderChecklist> productionOrderChecklistRepository,
                                         IDBRepository<User> userRepository,
+                                        IDBRepository<DrainFill> drainFillRepository,
+                                        IDBRepository<OrderHourPricing> orderHourPricingRepository,
                                         IChecklistApiServices checklistApiServices,
                                         IAuthServices authServices,
                                         IDBRepository<CheckList> checklistFormsRepository,
@@ -146,6 +150,8 @@ namespace Avalia.Urdal.API.Services
             _checklistApiServices = checklistApiServices;
             _authServices = authServices;
             _checklistFormsRepository = checklistFormsRepository;
+            _drainFillRepository = drainFillRepository;
+            _orderHourPricingRepository = orderHourPricingRepository;
             _listConfigurationRepository = listConfigurationRepository;
             _configuration = configuration;
             _inspectionChecklistRepository = inspectionChecklistRepository;
@@ -355,7 +361,33 @@ namespace Avalia.Urdal.API.Services
                             if (checklistObj != null)
                             {
                                 checklistObj.Status = status;
-                                await _equipmentChecklistRepository.Update(checklistObj);
+                                var newObj = await _equipmentChecklistRepository.Update(checklistObj);
+
+                                // Update drain and fill
+                                // Logics copied from Equipment checklists controller
+                                if (checklistObj.Status == Constants.CHECKLIST_STATUS_COMPLETED && newObj.IncludeFillAndDrain == true)
+                                {
+                                    var orderObj = await _orderRepository.GetById(newObj.Order_Id ?? 0);
+                                    var equipmentObj = await _equipmentRepository.GetById(newObj.Equipment_Id);
+
+                                    if (equipmentObj != null && orderObj != null)
+                                    {
+                                        var userObj = await _userRepository.GetById(newObj.Updated_By ?? 0);
+                                        if (userObj == null) userObj = new User();
+
+                                        var fixedSalePriceItems = await _orderHourPricingRepository.GetMultiple(x => x.OrderId == orderObj.Id);
+                                        var drainFillObjs = await _drainFillRepository.GetMultiple(x => x.ChecklistId == newObj.Id && x.ModuleId != null && x.ModuleId == (int)ModuleIdConstants.EQUIPMENT);
+                                    
+                                        foreach (var drainFillObj in drainFillObjs)
+                                        {
+                                            // Drain and fill!
+                                            var drainFillObjForQty = _orderOverviewServices.ConstructProductsForDrainAndFill(drainFillObj, 0, false, false);
+                                            decimal drainFillQty = drainFillObjForQty != null ? drainFillObjForQty.Qty : 0;
+                                            //
+                                            await _orderOverviewServices.AddOrUpdateFromDrainFill(drainFillObj, drainFillQty, userObj.Initial, equipmentObj.Id, equipmentObj.Number, orderObj, fixedSalePriceItems);
+                                        }
+                                    }
+                                }
                             }
                         }
                         break;
@@ -396,7 +428,38 @@ namespace Avalia.Urdal.API.Services
                             if (checklistObj != null)
                             {
                                 checklistObj.Status = status;
-                                await _inspectionChecklistRepository.Update(checklistObj);
+                                var newObj = await _inspectionChecklistRepository.Update(checklistObj);
+
+                                // Update drain and fill
+                                // Logics copied from Equipment checklists controller
+                                if (checklistObj.Status == Constants.CHECKLIST_STATUS_COMPLETED && newObj.IncludeFillAndDrain == true)
+                                {
+                                    var inspectionObj = await _inspectionRepository.GetById(checklistObj.Inspection_Id);
+                                    if (inspectionObj != null)
+                                    {
+                                        var orderObj = await _orderRepository.GetById(inspectionObj.OrderId ?? 0);
+                                        var equipmentObj = await _equipmentRepository.GetById(inspectionObj.EquipmentId ?? 0);
+
+                                        if (equipmentObj != null && orderObj != null)
+                                        {
+                                            var userObj = await _userRepository.GetById(newObj.Updated_By);
+                                            if (userObj == null) userObj = new User();
+
+                                            var fixedSalePriceItems = await _orderHourPricingRepository.GetMultiple(x => x.OrderId == orderObj.Id);
+                                            var drainFillObjs = await _drainFillRepository.GetMultiple(x => x.ChecklistId == newObj.Id && x.ModuleId != null && x.ModuleId == (int)ModuleIdConstants.INSPECTION);
+
+                                            foreach (var drainFillObj in drainFillObjs)
+                                            {
+                                                // Drain and fill!
+                                                var drainFillObjForQty = _orderOverviewServices.ConstructProductsForDrainAndFill(drainFillObj, 0, false, false);
+                                                decimal drainFillQty = drainFillObjForQty != null ? drainFillObjForQty.Qty : 0;
+                                                //
+                                                await _orderOverviewServices.AddOrUpdateFromDrainFill(drainFillObj, drainFillQty, userObj.Initial, equipmentObj.Id, equipmentObj.Number, orderObj, fixedSalePriceItems);
+                                            }
+                                        }
+                                    }
+
+                                }
                             }
                         }
                         break;
