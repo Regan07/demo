@@ -387,7 +387,7 @@ namespace Avalia.Urdal.API.Services
                     var orderHours = await _hoursRepository.GetMultiple(x => x.Order_Id == order_id);
                     var orderProducts = await _orderProductRepository.GetMultiple(x => x.OrderId == order_id);
 
-                    var orderOverviews = getOrderLinesToInvoice(order_id, allOrderOverviews, specificOrderLines);
+                    var orderOverviews = await getOrderLinesToInvoice(order_id, allOrderOverviews, specificOrderLines);
 
                     var orderLineIds = orderOverviews.Select(x => x.Id).ToList();
                     if (orderLineIds == null) orderLineIds = new List<int>();
@@ -913,7 +913,7 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        private List<OrderOverview> getOrderLinesToInvoice(int order_id, IEnumerable<OrderOverview> allOrderOverviews, List<int> specificOrderLines)
+        private async Task<List<OrderOverview>> getOrderLinesToInvoice(int order_id, IEnumerable<OrderOverview> allOrderOverviews, List<int> specificOrderLines)
         {
             var orderOverviewsResult = allOrderOverviews.Where(x => x.Order_Id == order_id
                                                     && (x.Invoice_Id == null || x.Invoice_Id == 0)
@@ -929,6 +929,47 @@ namespace Avalia.Urdal.API.Services
             if (specificOrderLines != null && specificOrderLines.Count > 0)
             {
                 orderOverviews = orderOverviews.Where(x => specificOrderLines.Contains(x.Id)).ToList();
+            }
+
+            // Validate warehouse/location for stock items
+            if (orderOverviews.Any())
+            {
+                var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
+                if (systemConfig != null && systemConfig.WarehouseEnabled == true)
+                {
+                    // Get all product IDs from order overviews with Entry_Type = 1 (PRODUCT)
+                    var allProductIds = orderOverviews
+                        .Where(x => x.Product_Id != null && x.Product_Id != 0 && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT)
+                        .Select(x => x.Product_Id)
+                        .ToList();
+
+                    if (allProductIds.Any())
+                    {
+                        // Get products where StockItem = true and Type = 'product'
+                        var stockProducts = await _productRepository.GetMultiple(x =>
+                            x.StockItem != null &&
+                            x.StockItem == true &&
+                            x.Type == Constants.PRODUCT_TYPE_PRODUCT &&
+                            allProductIds.Contains(x.Id)) ?? new List<Product>();
+
+                        var stockProductIds = stockProducts.Select(p => p.Id).ToList();
+
+                        // Check if any lines are missing warehouse or location
+                        // Only for: Entry_Type = 1 (product), IsPackage is null or false, and Product is a stock item with Type = 'product'
+                        var linesMissingWarehouseLocation = orderOverviews.Where(line =>
+                            line.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT &&
+                            (line.IsPackage == null || line.IsPackage == false) &&
+                            stockProductIds.Contains(line.Product_Id ?? 0) &&
+                            (line.WarehouseId == null || line.WarehouseId == 0 || line.LocationId == null || line.LocationId == 0)
+                        ).ToList();
+
+                        if (linesMissingWarehouseLocation.Any())
+                        {
+                            var missingLines = string.Join(", ", linesMissingWarehouseLocation.Select(x => $"'{x.Number}'"));
+                            throw new Exception($"Cannot create invoice. The following order lines are missing warehouse/location selection: {missingLines}");
+                        }
+                    }
+                }
             }
             return orderOverviews;
         }
@@ -1308,7 +1349,7 @@ namespace Avalia.Urdal.API.Services
 
             var invoice = await constructNewInvoiceObj(orderObj, false, invoiceDate);
             var allOrderOverviews = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == order_id);
-            var orderOverviews = getOrderLinesToInvoice(order_id, allOrderOverviews, specificOrderLineIds);
+            var orderOverviews = await getOrderLinesToInvoice(order_id, allOrderOverviews, specificOrderLineIds);
 
             if (orderOverviews == null || orderOverviews.Count == 0)
             {
