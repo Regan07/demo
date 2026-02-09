@@ -916,7 +916,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
             if (includeChecklist)
             {
-                var orderChecklists = await _orderChecklistsRepository.GetMultiple(x => x.Order_Id == orderId && !string.IsNullOrEmpty(x.SharePoint_Id));
+                var orderChecklists = await _orderChecklistsRepository.GetMultiple(x => x.Order_Id == orderId);
                 var equipmentChecklists = await _equipmentChecklistsRepository.GetMultiple(x => x.Order_Id == orderId);
                 var orderInspections = await _inspectionsRepository.GetMultiple(x => x.OrderId == orderId);
 

@@ -5854,6 +5854,8 @@ namespace Avalia.Urdal.API.Services
                         var allProducts = await _productsRepository.GetMultipleWithProjection<DTO_ProductSimplifiedModelWithPriceAndVat>(x => x.StockItem != null && (bool)x.StockItem && allProductIds.Contains(x.Id)) ?? new List<DTO_ProductSimplifiedModelWithPriceAndVat>();
 
                         bool isMissingWarehouseLocation = validationOnWarehouseLines.Any(line =>
+                                        line.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT &&
+                                        (line.IsPackage == null || line.IsPackage == false) &&
                                         allProducts.Any(product => product.Id == line.Product_Id &&
                                             (line.WarehouseId == null || line.WarehouseId == 0 || line.LocationId == null || line.LocationId == 0)));
 
@@ -5868,6 +5870,10 @@ namespace Avalia.Urdal.API.Services
                         if (missingSelection)
                         {
                             throw new Exception("One of the row(s) are missing with either Warehouse/Location/If batch!");
+                        }
+
+                        if (isMissingWarehouseLocation) {
+                            _logger.LogError($"Packing list for order {orderId} has product lines with missing warehouse or location.");
                         }
 
                         var productsIds = allProducts.Select(x => x.Id).ToList();

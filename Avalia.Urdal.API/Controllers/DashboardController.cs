@@ -278,11 +278,19 @@ namespace Avalia.Urdal.API.Controllers
         [Route("get_order_totals/{orderId}")]
         public async Task<ActionResult<WRepOrderTotals>> GetOrderTotals(
             [FromServices] IDBRepository<WRepOrderTotals> orderTotalsRepository,
+            [FromServices] IDBProcedureRepository dBProcedureRepository,
             int orderId)
         {
+            // var parameters = new DynamicParameters();
+            // parameters.Add("@OrderId", orderId);
+            // await dBProcedureRepository.ExecuteCustomNonQuery("P_CollectOrderTotals", parameters);
+
             var orderTotals = await orderTotalsRepository.GetSingle(x => x.Id == orderId);
             if (orderTotals == null)
+            {
                 return NotFound();
+            }
+
             return orderTotals;
         }
     }

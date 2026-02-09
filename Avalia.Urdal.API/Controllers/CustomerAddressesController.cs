@@ -115,6 +115,52 @@ namespace Avalia.Urdal.API.Controllers
             return result;
         }
 
+        [HttpPost]
+        [Route("create_customeraddress_from_building/{id}/{customerId}")]
+        public async Task<ActionResult<CustomerAddress>> CreateCustomerAddressFromBuilding(
+            [FromServices] IDBRepository<Building> buildingRepo,
+            [FromServices] IDBRepository<CustomerBuilding> customerBuildingRepo,
+            int id, int customerId)
+        {
+            var obj = await buildingRepo.GetById(id);
+
+            if (obj != null)
+            {
+                // Check if there is a related customeraddress
+                if (obj.CustomerAddressId != null && obj.CustomerAddressId > 0)
+                {
+                    return await _dBRepository.GetById((int)obj.CustomerAddressId);
+                }
+
+                // Check for existing CustomerAddress with same Address1, City and PostCode (case-insensitive).
+                var existingAddresses = await _dBRepository.GetMultiple(x => x.Customer_Id == customerId);
+                if (existingAddresses != null && existingAddresses.Any())
+                {
+                    var match = existingAddresses.FirstOrDefault(a =>
+                        string.Equals(a.Address1?.Trim(), obj.Address?.Trim(), StringComparison.OrdinalIgnoreCase) &&
+                        string.Equals(a.City?.Trim(), obj.City?.Trim(), StringComparison.OrdinalIgnoreCase) &&
+                        string.Equals(a.PostCode?.Trim(), obj.Zip?.Trim(), StringComparison.OrdinalIgnoreCase));
+                    if (match != null)
+                    {
+                        return match;
+                    }
+                }
+
+                // Create new customer address
+                var data = new CustomerAddress();
+                data.Customer_Id = customerId;
+                data.Type = Constants.CUSTOMER_POSTAL_ADDRESS;  
+                data.Address1 = obj.Address;
+                data.City = obj.City;
+                data.PostCode = obj.Zip;
+                var customerAddressObj = await _dBRepository.Add(data);
+
+                return customerAddressObj;
+            }
+
+            return null;
+        }
+
         [PublicEndpoint]
         [HttpPost]
         public async Task<ActionResult<CustomerAddress>> Post(

@@ -1132,7 +1132,8 @@ namespace Avalia.Urdal.API.Services
                 string epoch = DateTimeOffset.UtcNow.ToUnixTimeSeconds().ToString();
                 string key = ComputeSha512Hash(tokens.Access_Token + tokens.Session_Id + epoch);
 
-                var body = new {
+                var body = new
+                {
                     epoch = epoch,
                     key = key,
                     sessionId = tokens.Session_Id,
@@ -1140,27 +1141,31 @@ namespace Avalia.Urdal.API.Services
                 };
                 Dictionary<string, object> merged = MergeObjects(formData, body);
 
-                HttpClient httpClient = new HttpClient();
-                HttpResponseMessage response = new HttpResponseMessage();
-
+                // Build JSON content once (may be null for GET/DELETE)
+                StringContent content = null;
                 var jsonData = JsonConvert.SerializeObject(merged);
-                StringContent content = new StringContent(jsonData, Encoding.UTF8, "application/json");
-
-                switch (method)
+                if (!string.IsNullOrEmpty(jsonData))
                 {
-                    case "GET":
-                        response = await httpClient.GetAsync(uri);
-                        break;
-                    case "POST":
-                        response = await httpClient.PostAsync(uri, content);
-                        break;
-                    case "PUT":
-                        response = await httpClient.PutAsync(uri, content);
-                        break;
-                    case "DELETE":
-                        await httpClient.DeleteAsync(uri);
-                        break;
+                    content = new StringContent(jsonData, Encoding.UTF8, "application/json");
                 }
+
+                // Use IHttpClientFactory when available, otherwise fall back to shared client.
+                HttpClient httpClient = _httpClientFactory?.CreateClient() ?? _sharedHttpClient;
+
+                // Per-request timeout using CancellationTokenSource.
+                int timeoutSeconds = 30;
+
+                using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(timeoutSeconds));
+                using var request = method?.ToUpperInvariant() switch
+                {
+                    "GET" => new HttpRequestMessage(HttpMethod.Get, uri),
+                    "POST" => new HttpRequestMessage(HttpMethod.Post, uri) { Content = content },
+                    "PUT" => new HttpRequestMessage(HttpMethod.Put, uri) { Content = content },
+                    "DELETE" => new HttpRequestMessage(HttpMethod.Delete, uri) { Content = content },
+                    _ => new HttpRequestMessage(HttpMethod.Get, uri)
+                };
+
+                HttpResponseMessage response = await httpClient.SendAsync(request, cts.Token);
                 var responseBody = await response.Content.ReadAsStringAsync();
                 var responseObj = new ReginnResponse();
                 responseObj.StatusCode = response.StatusCode;
@@ -1169,16 +1174,38 @@ namespace Avalia.Urdal.API.Services
                 if (response.IsSuccessStatusCode)
                 {
                     responseObj.Data = responseBody;
-                } else
+                }
+                else
                 {
                     responseObj.Data = GetErrorMessage(responseBody);
                 }
 
                 return responseObj;
             }
+            catch (OperationCanceledException ex) when (!ex.CancellationToken.IsCancellationRequested)
+            {
+                // treat as timeout
+                _logger?.LogInfo($"Reginn request timed out: {ex.Message}");
+                return new ReginnResponse
+                {
+                    IsSuccess = false,
+                    StatusCode = HttpStatusCode.RequestTimeout,
+                    Data = "Request timed out"
+                };
+            }
+            catch (TaskCanceledException)
+            {
+                // also a timeout
+                _logger?.LogInfo("Reginn request canceled (timeout).");
+                return new ReginnResponse
+                {
+                    IsSuccess = false,
+                    StatusCode = HttpStatusCode.RequestTimeout,
+                    Data = "Request timed out"
+                };
+            }
             catch (WebException ex)
             {
-
                 throw new Exception("Reginn error: " + ex.ToString() + "  Error Message: " + ex.Message);
             }
         }
@@ -1251,7 +1278,7 @@ namespace Avalia.Urdal.API.Services
             }
             catch (Exception ex)
             {
-                return $"Invalid JSON format: {ex.Message}";
+                return $"Invalid JSON format: {ex.Message}, {json}";
             }
         }
     }
