@@ -1245,8 +1245,8 @@ namespace Avalia.Urdal.API.Services
             }
             customerObj.Name = tripletexObj.name;
             
-            customerObj.Custom_Number = tripletexObj.customerNumber;
-            customerObj.Supplier_Number = tripletexObj.supplierNumber;
+            customerObj.Custom_Number = tripletexObj.customerNumber != 0 ? tripletexObj.customerNumber : tripletexObj.supplierNumber;
+            customerObj.Supplier_Number = tripletexObj.supplierNumber != 0 ? tripletexObj.supplierNumber : tripletexObj.customerNumber;
 
             customerObj.IsSupplier = tripletexObj.isSupplier;
             if (tripletexObj.isPrivateIndividual)

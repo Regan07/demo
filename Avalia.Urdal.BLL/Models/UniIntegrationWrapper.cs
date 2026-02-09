@@ -337,6 +337,7 @@ namespace Avalia.Urdal.BLL.Models
 
     public class UniMicroDimensionsForInvoice : UniMicroDimensions
     {
+        public int ID { get; set; }
         public int? ProjectID { get; set; }
     }
 
