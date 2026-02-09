@@ -281,9 +281,9 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBProcedureRepository dBProcedureRepository,
             int orderId)
         {
-            var parameters = new DynamicParameters();
-            parameters.Add("@OrderId", orderId);
-            await dBProcedureRepository.ExecuteCustomNonQuery("P_CollectOrderTotals", parameters);
+            // var parameters = new DynamicParameters();
+            // parameters.Add("@OrderId", orderId);
+            // await dBProcedureRepository.ExecuteCustomNonQuery("P_CollectOrderTotals", parameters);
 
             var orderTotals = await orderTotalsRepository.GetSingle(x => x.Id == orderId);
             if (orderTotals == null)
