@@ -686,9 +686,7 @@ namespace Avalia.Urdal.API.Services
 
                 // Invoiced items cannot move
                 if (draggedItem.Invoice_Id != null)
-                {
                     return false;
-                }
 
                 bool draggedIsHead = draggedItem.Is_Parent_Row == true || draggedItem.IsPackage == true;
                 bool targetIsHead = targetItem.Is_Parent_Row == true || targetItem.IsPackage == true;
@@ -697,111 +695,132 @@ namespace Avalia.Urdal.API.Services
                 if ((draggedItem.PackageId != null && draggedItem.PackageId != 0) ||
                     (draggedItem.MainPackageId != null && draggedItem.MainPackageId != 0))
                 {
-                    // If dragged item is package content, target must be in same package or the package itself
                     var draggedPackageId = draggedItem.PackageId ?? draggedItem.MainPackageId;
                     var targetPackageId = targetItem.PackageId ?? targetItem.MainPackageId;
 
                     if (targetItem.Id != draggedPackageId &&
                         targetPackageId != draggedPackageId &&
-                        !targetIsHead) // Allow dropping on the package head itself
-                    {
-                        return false; // Prevent orphaning
-                    }
-                }
-
-                // Prevent child changing parents (unless becoming standalone)
-                if (draggedItem.Parent_Row != null && draggedItem.Parent_Row != 0)
-                {
-                    // Child can ONLY reorder within same parent OR drop on its own parent
-                    if (targetItem.Parent_Row != draggedItem.Parent_Row && targetItem.Id != draggedItem.Parent_Row)
+                        !targetIsHead)
                     {
                         return false;
                     }
                 }
 
-                var allOfferOverviews = (await _offerOrderOverviewRepository.GetMultiple(x => x.Offer_Id == offerId)).ToList();
+                // Prevent child changing parents
+                if (draggedItem.Parent_Row != null && draggedItem.Parent_Row != 0)
+                {
+                    if (targetItem.Parent_Row != draggedItem.Parent_Row &&
+                        targetItem.Id != draggedItem.Parent_Row)
+                    {
+                        return false;
+                    }
+                }
+
+                var allOfferOverviews = (await _offerOrderOverviewRepository
+                    .GetMultiple(x => x.Offer_Id == offerId))
+                    .ToList();
 
                 var userId = _authServices?.GetUserId() ?? -1;
+                bool result;
 
                 // ============================================================
-                // 1) HEAD -> ANY (Group / Package)
-                //    - NEVER nest
-                //    - ALWAYS move as block
+                // 1) HEAD -> ANY (move as block)
                 // ============================================================
                 if (draggedIsHead)
                 {
-                    return await HandleGroupHeadMove(draggedItem, targetItem, allOfferOverviews, userId, payload.InsertBeforeTheTarget);
+                    result = await HandleGroupHeadMove(draggedItem, targetItem, allOfferOverviews, userId, payload.InsertBeforeTheTarget);
+
+                    if (result)
+                    {
+                        await RecalculatePaddingIndexes(offerId);
+                        return true;
+                    }
                 }
 
                 // ============================================================
                 // 2) STANDALONE -> HEAD (becomes child)
                 // ============================================================
-                if (targetIsHead && draggedItem.Parent_Row == null && draggedItem.PackageId == null && draggedItem.MainPackageId == null)
+                if (targetIsHead && IsStandalone(draggedItem) && payload.InsertIntoTarget)
                 {
-                    if (payload.InsertIntoTarget)
+                    if (targetItem.Is_Parent_Row == true)
                     {
-                        if (targetItem.Is_Parent_Row == true)
+                        result = await HandleStandaloneToParent(draggedItem, targetItem, allOfferOverviews, userId);
+
+                        if (result)
                         {
-                            var result = await HandleStandaloneToParent(draggedItem, targetItem, allOfferOverviews, userId);
+                            targetItem = await _offerOrderOverviewRepository.GetById(targetItem.Id);
 
-                            // Update parent data calculations
-                            if (result)
-                            {
-                                // Reload child after update
-                                targetItem = await _offerOrderOverviewRepository.GetById(targetItem.Id);
+                            var childRows = (await _offerOrderOverviewRepository.GetMultiple(x => x.Parent_Row == targetItem.Id)).ToList();
 
-                                var childRows = (await _offerOrderOverviewRepository.GetMultiple(x => x.Parent_Row == targetItem.Id)).ToList();
+                            await RecalculateParentFromChildren(offerObj, targetItem, childRows);
 
-                                await RecalculateParentFromChildren(offerObj, targetItem, childRows);
-                            }
-
-                            return result;
-                        }
-
-                        if (targetItem.IsPackage == true)
-                        {
-                            var result = await HandleStandaloneToPackage(draggedItem, targetItem, allOfferOverviews, userId);
-
-                            // Update parent data calculations
-                            if (result)
-                            {
-                                draggedItem = await _offerOrderOverviewRepository.GetById(draggedItem.Id);
-                                await UpdateCalculationOnRelatedParentData(offerObj, draggedItem);
-                            }
-
-                            return result;
+                            await RecalculatePaddingIndexes(offerId);
+                            return true;
                         }
                     }
-                    else
+
+                    if (targetItem.IsPackage == true)
                     {
-                        return await HandleStandaloneReorder(draggedItem, targetItem, allOfferOverviews, userId, payload.InsertBeforeTheTarget);
+                        result = await HandleStandaloneToPackage(draggedItem, targetItem, allOfferOverviews, userId);
+
+                        if (result)
+                        {
+                            draggedItem = await _offerOrderOverviewRepository.GetById(draggedItem.Id);
+
+                            await UpdateCalculationOnRelatedParentData(offerObj, draggedItem);
+
+                            await RecalculatePaddingIndexes(offerId);
+                            return true;
+                        }
                     }
                 }
 
                 // ============================================================
-                // 3) CHILD -> CHILD (same parent / same package reorder)
+                // 3) CHILD -> CHILD (same parent)
                 // ============================================================
-                if (draggedItem.Parent_Row != null && draggedItem.Parent_Row == targetItem.Parent_Row && draggedItem.Parent_Row != 0)
+                if (draggedItem.Parent_Row != null && draggedItem.Parent_Row != 0 && draggedItem.Parent_Row == targetItem.Parent_Row)
                 {
-                    return await HandleChildReorder(draggedItem, targetItem, allOfferOverviews, userId, payload.InsertBeforeTheTarget);
+                    result = await HandleChildReorder(draggedItem, targetItem, allOfferOverviews, userId, payload.InsertBeforeTheTarget);
+
+                    if (result)
+                    {
+                        await RecalculatePaddingIndexes(offerId);
+                        return true;
+                    }
                 }
 
-                if ((draggedItem.PackageId != null || draggedItem.MainPackageId != null) && (draggedItem.PackageId == targetItem.PackageId || draggedItem.MainPackageId == targetItem.MainPackageId))
+                // ============================================================
+                // 4) PACKAGE CONTENT -> PACKAGE CONTENT
+                // ============================================================
+                if ((((draggedItem.PackageId ?? 0) != 0) || ((draggedItem.MainPackageId ?? 0) != 0)) &&
+                    (draggedItem.PackageId == targetItem.PackageId || draggedItem.MainPackageId == targetItem.MainPackageId))
                 {
-                    return await HandlePackageContentReorder(draggedItem, targetItem, allOfferOverviews, userId, payload.InsertBeforeTheTarget);
+                    result = await HandlePackageContentReorder(draggedItem, targetItem, allOfferOverviews, userId, payload.InsertBeforeTheTarget);
+
+                    if (result)
+                    {
+                        await RecalculatePaddingIndexes(offerId);
+                        return true;
+                    }
                 }
 
                 // ============================================================
-                // 4) STANDALONE -> STANDALONE (simple reorder)
+                // 5) STANDALONE -> STANDALONE
                 // ============================================================
                 if (IsStandalone(draggedItem))
                 {
-                    return await HandleStandaloneReorder(draggedItem, targetItem, allOfferOverviews, userId, payload.InsertBeforeTheTarget);
+                    result = await HandleStandaloneReorder(draggedItem, targetItem, allOfferOverviews, userId, payload.InsertBeforeTheTarget);
+
+                    if (result)
+                    {
+                        await RecalculatePaddingIndexes(offerId);
+                        return true;
+                    }
                 }
 
                 return false;
             }
-            catch (Exception)
+            catch
             {
                 return false;
             }
@@ -864,6 +883,7 @@ namespace Avalia.Urdal.API.Services
             foreach (var item in remainingItems)
             {
                 item.Order_Index = index;
+                item.PaddingIndex = 0; // reset, will be recalculated centrally
                 item.Modified_By = userId;
                 item.Modified_On = DateTime.UtcNow;
 
@@ -917,6 +937,62 @@ namespace Avalia.Urdal.API.Services
         // ===================================================================
         // NORMALIZATION METHOD
         // ===================================================================
+
+        private async Task RecalculatePaddingIndexes(int offerId)
+        {
+            var allItems = (await _offerOrderOverviewRepository
+                .GetMultiple(x => x.Offer_Id == offerId))
+                .OrderBy(x => x.Order_Index)
+                .ToList();
+
+            var map = allItems.ToDictionary(x => x.Id);
+
+            bool changed;
+            int safetyPass = 0;
+
+            // Repeat until no padding changes (handles deep nesting safely)
+            do
+            {
+                changed = false;
+                safetyPass++;
+
+                foreach (var item in allItems)
+                {
+                    int padding = 0;
+
+                    if (item.Parent_Row != null &&
+                        map.TryGetValue(item.Parent_Row.Value, out var parent))
+                    {
+                        padding = (parent.PaddingIndex ?? 0) + 1;
+                    }
+                    else if (item.PackageId != null &&
+                             map.TryGetValue(item.PackageId.Value, out var package))
+                    {
+                        padding = (package.PaddingIndex ?? 0) + 1;
+                    }
+                    else if (item.MainPackageId != null &&
+                             map.TryGetValue(item.MainPackageId.Value, out var mainPackage))
+                    {
+                        padding = (mainPackage.PaddingIndex ?? 0) + 1;
+                    }
+
+                    if (item.PaddingIndex != padding)
+                    {
+                        item.PaddingIndex = padding;
+                        await _offerOrderOverviewRepository.Update(item);
+                        changed = true;
+                    }
+                }
+
+                // Safety valve: prevents infinite loops on corrupted data
+                if (safetyPass > 10)
+                {
+                    break;
+                }
+
+            } while (changed);
+        }
+
         private async Task NormalizeOrderIndices(int offerId)
         {
             var allItems = (await _offerOrderOverviewRepository.GetMultiple(x => x.Offer_Id == offerId))
@@ -1201,7 +1277,12 @@ namespace Avalia.Urdal.API.Services
             await _offerOrderOverviewRepository.Update(draggedItem);
 
             // Shift only within same package
-            finalPosition = await ShiftItemsForMove(allItems, draggedItem, originalPosition, finalPosition, userId);
+            var packageItems = allItems
+                .Where(x => (x.PackageId == draggedItem.PackageId && draggedItem.PackageId != null) ||
+                            (x.MainPackageId == draggedItem.MainPackageId && draggedItem.MainPackageId != null))
+                .ToList();
+
+            finalPosition = await ShiftItemsForMove(packageItems, draggedItem, originalPosition, finalPosition, userId);
 
             // Apply final state
             draggedItem.Order_Index = finalPosition;
