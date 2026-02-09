@@ -533,6 +533,11 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             var systemConfig = await _systemConfigRepository.GetSingle(x => x.Id != 0);
+            if (systemConfig != null && systemConfig.Auto_Deliver_Hours_Enabled == true)
+            {
+                obj.State = Constants.HOUR_STATE_DELIVERED;
+            }
+
             if (obj.State == Constants.HOUR_STATE_DELIVERED && systemConfig != null && systemConfig.AutoApproveAndInvoiceHours_Enabled == true)
             {
                 obj.State = Constants.HOUR_STATE_APPROVED;
@@ -618,6 +623,11 @@ namespace Avalia.Urdal.API.Controllers
                 }
 
                 var systemConfig = await _systemConfigRepository.GetSingle(x => x.Id != 0);
+                if (systemConfig != null && systemConfig.Auto_Deliver_Hours_Enabled == true)
+                {
+                    newObj.State = Constants.HOUR_STATE_DELIVERED;
+                }
+
                 if (newObj.State == Constants.HOUR_STATE_DELIVERED && systemConfig != null && systemConfig.AutoApproveAndInvoiceHours_Enabled == true)
                 {
                     newObj.IsAddedToOverview = true;
@@ -849,6 +859,11 @@ namespace Avalia.Urdal.API.Controllers
                     obj.To_Invoice = 0;
                 }
 
+                if (systemConfig != null && systemConfig.Auto_Deliver_Hours_Enabled == true)
+                {
+                    obj.State = Constants.HOUR_STATE_DELIVERED;
+                }
+
                 if (obj.State == Constants.HOUR_STATE_DELIVERED && systemConfig != null && systemConfig.AutoApproveAndInvoiceHours_Enabled == true)
                 {
                     obj.IsAddedToOverview = true;
@@ -947,6 +962,11 @@ namespace Avalia.Urdal.API.Controllers
 
 
                     var newObj = await _dBRepository.Update(obj, parameters);
+
+                    if (systemConfig != null && systemConfig.Auto_Deliver_Hours_Enabled == true)
+                    {
+                        newObj.State = Constants.HOUR_STATE_DELIVERED;
+                    }
 
                     if (newObj.State == Constants.HOUR_STATE_DELIVERED && systemConfig != null && systemConfig.AutoApproveAndInvoiceHours_Enabled == true)
                     {
