@@ -21,6 +21,7 @@ namespace Avalia.Urdal.API.Services
     {
         private readonly IConfiguration _configuration;
         private readonly IDBRepository<Offer> _offersRepository;
+        private readonly IDBRepository<OfferStatusList> _offerStatusRepo;
         private readonly IDBRepository<User> _usersRepository;
         private readonly IDBRepository<Department> _departmentRepository;
         private readonly IDBRepository<Customer> _customersRepository;
@@ -53,6 +54,7 @@ namespace Avalia.Urdal.API.Services
         public OfferOrderOverviewService(
             IConfiguration configuration,
             IDBRepository<Offer> offersRepository,
+            IDBRepository<OfferStatusList> offerStatusRepo,
             IDBRepository<Customer> customersRepository,
             IDBRepository<Department> departmentRepository,
             IDBRepository<Product> productsRepository,
@@ -84,6 +86,7 @@ namespace Avalia.Urdal.API.Services
         {
             _configuration = configuration;
             _offersRepository = offersRepository;
+            _offerStatusRepo = offerStatusRepo;
             _usersRepository = usersRepository;
             _departmentRepository = departmentRepository;
             _customersRepository = customersRepository;
@@ -674,6 +677,15 @@ namespace Avalia.Urdal.API.Services
 
             try
             {
+                if (offerObj.Status != null)
+                {
+                    var statusObj = await _offerStatusRepo.GetSingle(x => x.Id == offerObj.Status || x.Status == offerObj.Status);
+                    if (statusObj?.IsClosed == true)
+                    {
+                        return false;
+                    }
+                }
+
                 // Normalize indices first (critical)
                 await NormalizeOrderIndices(offerId);
 
@@ -683,10 +695,6 @@ namespace Avalia.Urdal.API.Services
                 if (draggedItem == null || targetItem == null) return false;
                 if (draggedItem.Offer_Id != offerId || targetItem.Offer_Id != offerId) return false;
                 if (draggedItem.Order_Index == null || targetItem.Order_Index == null) return false;
-
-                // Invoiced items cannot move
-                if (draggedItem.Invoice_Id != null)
-                    return false;
 
                 bool draggedIsHead = draggedItem.Is_Parent_Row == true || draggedItem.IsPackage == true;
                 bool targetIsHead = targetItem.Is_Parent_Row == true || targetItem.IsPackage == true;
@@ -761,14 +769,10 @@ namespace Avalia.Urdal.API.Services
 
                     if (targetItem.IsPackage == true)
                     {
-                        result = await HandleStandaloneToPackage(draggedItem, targetItem, allOfferOverviews, userId);
+                        result = await HandleStandaloneToPackage(draggedItem, targetItem, allOfferOverviews, userId, offerObj);
 
                         if (result)
                         {
-                            draggedItem = await _offerOrderOverviewRepository.GetById(draggedItem.Id);
-
-                            await UpdateCalculationOnRelatedParentData(offerObj, draggedItem);
-
                             await RecalculatePaddingIndexes(offerId);
                             return true;
                         }
@@ -1173,7 +1177,7 @@ namespace Avalia.Urdal.API.Services
             return true;
         }
 
-        private async Task<bool> HandleStandaloneToPackage(OfferOrderOverview draggedItem, OfferOrderOverview targetItem, List<OfferOrderOverview> allItems, int userId)
+        private async Task<bool> HandleStandaloneToPackage(OfferOrderOverview draggedItem, OfferOrderOverview targetItem, List<OfferOrderOverview> allItems, int userId, Offer offerObj)
         {
             int originalPosition = draggedItem.Order_Index ?? 0;
 
@@ -1191,10 +1195,27 @@ namespace Avalia.Urdal.API.Services
 
             draggedItem.PackageId = targetItem.Id;
             draggedItem.MainPackageId = targetItem.Id;
+            if (targetItem.IsFixedPriceRow == true)
+            {
+                draggedItem.AddToFixedPriceRow = true;
+                draggedItem.IsFixedPriceRow = null;
+            }
             draggedItem.Order_Index = finalPosition;
             draggedItem.Modified_By = userId;
             draggedItem.Modified_On = DateTime.Now;
             await _offerOrderOverviewRepository.Update(draggedItem);
+
+            if (targetItem.IsFixedPriceRow == true)
+            {
+                var allOfferOverviews = (await _offerOrderOverviewRepository.GetMultiple(x => x.Offer_Id == targetItem.Offer_Id)).ToList();
+                await calculateTotalCostPriceAsync(allOfferOverviews, targetItem.Id);
+            }
+            else
+            {
+                draggedItem = await _offerOrderOverviewRepository.GetById(draggedItem.Id);
+
+                await UpdateCalculationOnRelatedParentData(offerObj, draggedItem);
+            }
 
             return true;
         }
