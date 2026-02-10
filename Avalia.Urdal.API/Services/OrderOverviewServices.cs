@@ -1227,13 +1227,10 @@ namespace Avalia.Urdal.API.Services
 
                     if (targetItem.IsPackage == true)
                     {
-                        result = await HandleStandaloneToPackage(draggedItem, targetItem, allOrderOverviews, userId);
+                        result = await HandleStandaloneToPackage(draggedItem, targetItem, allOrderOverviews, userId, orderObj);
 
                         if (result)
                         {
-                            draggedItem = await _orderOverviewRepository.GetById(draggedItem.Id);
-
-                            await UpdateCalculationOnRelatedParentData(orderObj, draggedItem);
 
                             await RecalculatePaddingIndexes(orderId);
                             return true;
@@ -1639,7 +1636,7 @@ namespace Avalia.Urdal.API.Services
             return true;
         }
 
-        private async Task<bool> HandleStandaloneToPackage(OrderOverview draggedItem, OrderOverview targetItem, List<OrderOverview> allItems, int userId)
+        private async Task<bool> HandleStandaloneToPackage(OrderOverview draggedItem, OrderOverview targetItem, List<OrderOverview> allItems, int userId, Order orderObj)
         {
             int originalPosition = draggedItem.Order_Index ?? 0;
 
@@ -1666,6 +1663,21 @@ namespace Avalia.Urdal.API.Services
             draggedItem.Modified_By = userId;
             draggedItem.Modified_On = DateTime.Now;
             await _orderOverviewRepository.Update(draggedItem);
+
+            if (targetItem.IsFixedPriceRow == true)
+            {
+                // If the dragged item is now part of a fixed price row, update the fixed price row's total cost price
+                var fixedPriceRow = targetItem;
+                var allOrderOverviews = (await _orderOverviewRepository.GetMultiple(x => x.Order_Id == targetItem.Order_Id)).ToList();
+                await calculateTotalCostPriceAsync(allOrderOverviews, fixedPriceRow.Id);
+            } 
+            else
+            {
+                // 
+                draggedItem = await _orderOverviewRepository.GetById(draggedItem.Id);
+
+                await UpdateCalculationOnRelatedParentData(orderObj, draggedItem);
+            }
 
             return true;
         }

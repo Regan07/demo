@@ -775,14 +775,10 @@ namespace Avalia.Urdal.API.Services
 
                     if (targetItem.IsPackage == true)
                     {
-                        result = await HandleStandaloneToPackage(draggedItem, targetItem, allOfferOverviews, userId);
+                        result = await HandleStandaloneToPackage(draggedItem, targetItem, allOfferOverviews, userId, offerObj);
 
                         if (result)
                         {
-                            draggedItem = await _offerOrderOverviewRepository.GetById(draggedItem.Id);
-
-                            await UpdateCalculationOnRelatedParentData(offerObj, draggedItem);
-
                             await RecalculatePaddingIndexes(offerId);
                             return true;
                         }
@@ -1187,7 +1183,7 @@ namespace Avalia.Urdal.API.Services
             return true;
         }
 
-        private async Task<bool> HandleStandaloneToPackage(OfferOrderOverview draggedItem, OfferOrderOverview targetItem, List<OfferOrderOverview> allItems, int userId, bool targetIsFixedPriceRow)
+        private async Task<bool> HandleStandaloneToPackage(OfferOrderOverview draggedItem, OfferOrderOverview targetItem, List<OfferOrderOverview> allItems, int userId, Offer offerObj)
         {
             int originalPosition = draggedItem.Order_Index ?? 0;
 
@@ -1214,6 +1210,18 @@ namespace Avalia.Urdal.API.Services
             draggedItem.Modified_By = userId;
             draggedItem.Modified_On = DateTime.Now;
             await _offerOrderOverviewRepository.Update(draggedItem);
+
+            if (targetItem.IsFixedPriceRow == true)
+            {
+                var allOfferOverviews = (await _offerOrderOverviewRepository.GetMultiple(x => x.Offer_Id == targetItem.Offer_Id)).ToList();
+                await calculateTotalCostPriceAsync(allOfferOverviews, targetItem.Id);
+            }
+            else
+            {
+                draggedItem = await _offerOrderOverviewRepository.GetById(draggedItem.Id);
+
+                await UpdateCalculationOnRelatedParentData(offerObj, draggedItem);
+            }
 
             return true;
         }
