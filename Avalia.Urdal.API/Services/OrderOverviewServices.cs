@@ -1458,6 +1458,33 @@ namespace Avalia.Urdal.API.Services
                 }
 
                 // ============================================================
+                // 4.5️⃣ STANDALONE → GROUP (snap outside block)
+                // ============================================================
+                if (IsStandalone(draggedItem) && !payload.InsertIntoTarget)
+                {
+                    var groupHead = ResolveBlockHead(targetItem, allOrderOverviews);
+
+                    if (IsGroupHead(groupHead))
+                    {
+                        var blockItems = GetHeadBlock(groupHead, allOrderOverviews);
+                        if (blockItems.Any())
+                        {
+                            int blockStart = groupHead.Order_Index ?? 1;
+                            int blockEnd = blockItems.Last().Order_Index ?? blockStart;
+                            int targetPosition = payload.InsertBeforeTheTarget ? blockStart : blockEnd + 1;
+
+                            result = await HandleStandaloneInsertAtPosition(draggedItem, allOrderOverviews, userId, targetPosition);
+
+                            if (result)
+                            {
+                                await RecalculatePaddingIndexes(orderId);
+                                return true;
+                            }
+                        }
+                    }
+                }
+
+                // ============================================================
                 // 5️⃣ STANDALONE → STANDALONE
                 // ============================================================
                 if (IsStandalone(draggedItem))
@@ -1487,6 +1514,12 @@ namespace Avalia.Urdal.API.Services
                 && (item.MainPackageId == null || item.MainPackageId == 0)
                 && item.Is_Parent_Row != true
                 && item.IsPackage != true;
+        }
+
+        private static bool IsGroupHead(OrderOverview item)
+        {
+            return item != null
+                && (item.Is_Parent_Row == true || item.IsPackage == true || item.IsFixedPriceRow == true);
         }
 
         private async Task<bool> HandleGroupHeadMove(OrderOverview draggedHead, OrderOverview targetItem, List<OrderOverview> allItems, int userId, bool insertBefore)
@@ -1569,7 +1602,7 @@ namespace Avalia.Urdal.API.Services
                 return null;
 
             // Target itself is a head
-            if (target.Is_Parent_Row == true || target.IsPackage == true)
+            if (target.Is_Parent_Row == true || target.IsPackage == true || target.IsFixedPriceRow == true)
                 return target;
 
             // Group child → resolve to group head
@@ -1979,6 +2012,28 @@ namespace Avalia.Urdal.API.Services
             finalPosition = await ShiftItemsForMove(allItems, draggedItem, originalPosition, finalPosition, userId);
 
             draggedItem.Order_Index = finalPosition;
+            draggedItem.Modified_By = userId;
+            draggedItem.Modified_On = DateTime.Now;
+            await _orderOverviewRepository.Update(draggedItem);
+
+            return true;
+        }
+
+        private async Task<bool> HandleStandaloneInsertAtPosition(OrderOverview draggedItem, List<OrderOverview> allItems, int userId, int finalPosition)
+        {
+            if (finalPosition <= 0)
+            {
+                finalPosition = 1;
+            }
+
+            int originalPosition = draggedItem.Order_Index ?? 0;
+
+            draggedItem.Order_Index = int.MaxValue;
+            await _orderOverviewRepository.Update(draggedItem);
+
+            int resolvedPosition = await ShiftItemsForMove(allItems, draggedItem, originalPosition, finalPosition, userId);
+
+            draggedItem.Order_Index = resolvedPosition;
             draggedItem.Modified_By = userId;
             draggedItem.Modified_On = DateTime.Now;
             await _orderOverviewRepository.Update(draggedItem);
