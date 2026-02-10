@@ -19,6 +19,8 @@ BEGIN
 			[Equipment].Barcode,
 			[EquipmentArea].Id as EquipmentAreaId,
 			[EquipmentArea].Name as EquipmentAreaName,
+			[EquipmentFabricate].Name as FabricateName,
+			[EquipmentModel].Name as ModelName,
 			[Customer].Id as CustomerId,
 			[Customer].Name as CustomerName,
 			CASE WHEN [EquipmentInspectionDetail].CalculatedNextVisitDate IS NULL THEN [LatestInspection].NextInspection ELSE [EquipmentInspectionDetail].CalculatedNextVisitDate END as NextInspectionDate,
@@ -30,6 +32,8 @@ BEGIN
 		LEFT JOIN [Customer] ON [Customer].Id = [Equipment].Customer_Id
 		LEFT JOIN [EquipmentArea] ON [EquipmentArea].Id = [Equipment].EquipmentAreaId
 		LEFT JOIN [EquipmentInspectionDetail] ON [EquipmentInspectionDetail].EquipmentId = [Equipment].Id
+		LEFT JOIN [EquipmentFabricate] On [EquipmentFabricate].Id = [Equipment].Fabricate_Id
+		LEFT JOIN [EquipmentModel] On [EquipmentModel].Id = [Equipment].Model_Id
 		OUTER APPLY (
 			SELECT TOP 1 [Inspection].*
 			FROM [Inspection]
