@@ -60,6 +60,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<WorkType> _workTypesRepository;
         private readonly IDBRepository<ProductUnit> _unitsRepository;
         private readonly IDBRepository<OrderOverview> _orderOverviewRepository;
+        private readonly IDBRepository<OrderOverviewIntegrationReference> _orderOverviewIntegrationReferenceRepository;
 
         private readonly IDBRepository<ProductTax> _productTaxRepository;
         private readonly IDBRepository<EquipmentProduct> _equipmentProductsRepository;
@@ -137,6 +138,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<WorkType> workTypesRepository,
             IDBRepository<ProductUnit> unitsRepository,
             IDBRepository<OrderOverview> orderOverviewRepository,
+            IDBRepository<OrderOverviewIntegrationReference> orderOverviewIntegrationReferenceRepository,
             IDBRepository<ProductTax> productTaxRepository,
             IDBRepository<EquipmentProduct> equipmentProductsRepository,
             IDBRepository<Stock> stockRepository,
@@ -215,6 +217,7 @@ namespace Avalia.Urdal.API.Services
             _workTypesRepository = workTypesRepository;
             _unitsRepository = unitsRepository;
             _orderOverviewRepository = orderOverviewRepository;
+            _orderOverviewIntegrationReferenceRepository = orderOverviewIntegrationReferenceRepository;
             _productTaxRepository = productTaxRepository;
             _equipmentProductsRepository = equipmentProductsRepository;
             _stockRepository = stockRepository;
@@ -278,6 +281,8 @@ namespace Avalia.Urdal.API.Services
             _orderOverviewUtilityServices = new OrderOverviewUtilityServices(_configuration, _connectionStringProvider, _backgroundActionsManager, tenant);
 
             _ordersRepository = new DBRepository<Order>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _orderStatusRepo = new DBRepository<OrderStatusList>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _orderOverviewIntegrationReferenceRepository = new DBRepository<OrderOverviewIntegrationReference>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _customersRepository = new DBRepository<Customer>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _orderProductsRepository = new DBRepository<OrderProduct>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _systemConfigRepository = new DBRepository<SystemConfiguration>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
@@ -1118,6 +1123,15 @@ namespace Avalia.Urdal.API.Services
 
             try
             {
+                if (orderObj.Status != null)
+                {
+                    var statusObj = await _orderStatusRepo.GetSingle(x => x.Id == orderObj.Status || x.Status == orderObj.Status);
+                    if (statusObj?.IsLocked == true || statusObj?.RestrictEditing == true)
+                    {
+                        return false;
+                    }
+                }
+
                 // Normalize indices first (critical)
                 await NormalizeOrderIndices(orderId);
 
@@ -1130,7 +1144,15 @@ namespace Avalia.Urdal.API.Services
 
                 // Locked / invoiced items cannot move
                 if (draggedItem.Invoice_Id != null || draggedItem.Is_Locked == true)
+                {
                     return false;
+                }
+
+                var integrationReference = await _orderOverviewIntegrationReferenceRepository.GetSingle(x => x.OrderOverviewId == draggedItem.Id);
+                if (integrationReference != null && !string.IsNullOrEmpty(integrationReference.PowerOfficeId))
+                {
+                    return false;
+                }
 
                 bool draggedIsHead = draggedItem.Is_Parent_Row == true || draggedItem.IsPackage == true;
                 bool targetIsHead = targetItem.Is_Parent_Row == true || targetItem.IsPackage == true;
@@ -1635,6 +1657,11 @@ namespace Avalia.Urdal.API.Services
 
             draggedItem.PackageId = targetItem.Id;
             draggedItem.MainPackageId = targetItem.Id;
+            if (targetItem.IsFixedPriceRow == true)
+            {
+                draggedItem.AddToFixedPriceRow = true;
+                draggedItem.IsFixedPriceRow = null;
+            }
             draggedItem.Order_Index = finalPosition;
             draggedItem.Modified_By = userId;
             draggedItem.Modified_On = DateTime.Now;
