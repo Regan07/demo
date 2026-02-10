@@ -769,12 +769,54 @@ namespace Avalia.Urdal.API.Services
 
                     if (targetItem.IsPackage == true)
                     {
-                        result = await HandleStandaloneToPackage(draggedItem, targetItem, allOfferOverviews, userId, offerObj);
-
-                        if (result)
+                        if (targetItem.IsFixedPriceRow == true)
                         {
-                            await RecalculatePaddingIndexes(offerId);
-                            return true;
+                            result = await HandleStandaloneToPackage(draggedItem, targetItem, allOfferOverviews, userId, offerObj);
+
+                            if (result)
+                            {
+                                await RecalculatePaddingIndexes(offerId);
+                                return true;
+                            }
+                        } 
+                        else 
+                        {
+                            var groupHead = ResolveBlockHead(targetItem, allOfferOverviews);
+                            var productObj = await _productsRepository.GetById(groupHead?.Product_Id ?? 0);
+                            var isOpenStructure = productObj != null && productObj.OpenStructure == true;
+
+                            if (isOpenStructure)
+                            {
+                                result = await HandleStandaloneToPackage(draggedItem, targetItem, allOfferOverviews, userId, offerObj);
+
+                                if (result)
+                                {
+                                    await RecalculatePaddingIndexes(offerId);
+                                    return true;
+                                }
+                            } 
+                            else
+                            {
+                                if (IsGroupHead(groupHead))
+                                {
+                                    var blockItems = GetHeadBlock(groupHead, allOfferOverviews);
+                                    if (blockItems.Any())
+                                    {
+                                        int blockStart = groupHead.Order_Index ?? 1;
+                                        int blockEnd = blockItems.Last().Order_Index ?? blockStart;
+                                        int targetPosition = payload.InsertBeforeTheTarget ? blockStart : blockEnd + 1;
+
+                                        result = await HandleStandaloneInsertAtPosition(draggedItem, allOfferOverviews, userId, targetPosition);
+
+                                        if (result)
+                                        {
+                                            await RecalculatePaddingIndexes(offerId);
+                                            return true;
+                                        }
+                                    }
+                                }
+                                return false;
+                            }
                         }
                     }
                 }
