@@ -9,6 +9,7 @@ using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Azure.Core;
 using Humanizer;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.Extensions.Configuration;
 using Microsoft.SharePoint.Client.RecordsRepository;
 using Newtonsoft.Json;
@@ -158,6 +159,7 @@ namespace Avalia.Urdal.API.Services
             }
             else
             {
+                _logger.LogError($"Reginn: Failed to get manufacturers: {response.Data}");
                 return null;
             }
         }
@@ -186,8 +188,8 @@ namespace Avalia.Urdal.API.Services
                 return null;
             } else
             {
+                _logger.LogError($"Reginn: Failed to find manufacturer {manufacturerName}: {response.Data}");
                 return null;
-                //throw new Exception(response.Data);
             }
         }
 
@@ -215,6 +217,7 @@ namespace Avalia.Urdal.API.Services
             }
             else
             {
+                _logger.LogError($"Reginn: Failed to get manufacturer by id {manufacturerId}: {response.Data}");
                 return null;
             }
         }
@@ -238,6 +241,7 @@ namespace Avalia.Urdal.API.Services
             }
             else
             {
+                _logger.LogError($"Reginn: Failed to get category groups: {response.Data}");
                 return null;
             }
         }
@@ -266,6 +270,7 @@ namespace Avalia.Urdal.API.Services
             }
             else
             {
+                _logger.LogError($"Reginn: Failed to get category group by id {categoryGroupId}: {response.Data}");
                 return null;
             }
         }
@@ -296,8 +301,8 @@ namespace Avalia.Urdal.API.Services
             }
             else
             {
+                _logger.LogError($"Reginn: Failed to get categories: {response.Data}");
                 return null;
-                //throw new Exception(response.Data);
             }
         }
 
@@ -324,6 +329,7 @@ namespace Avalia.Urdal.API.Services
             }
             else
             {
+                _logger.LogError($"Reginn: Failed to get category by id {categoryId}: {response.Data}");
                 return null;
             }
         }
@@ -354,8 +360,8 @@ namespace Avalia.Urdal.API.Services
             }
             else
             {
+                _logger.LogError($"Reginn: Failed to get models: {response.Data}");
                 return null;
-                //throw new Exception(response.Data);
             }
         }
 
@@ -383,6 +389,7 @@ namespace Avalia.Urdal.API.Services
             }
             else
             {
+                _logger.LogError($"Reginn: Failed to get model by id {modelId}: {response.Data}");
                 return null;
             }
         }
@@ -417,6 +424,7 @@ namespace Avalia.Urdal.API.Services
             }
             else
             {
+                _logger.LogError($"Reginn: Failed to find model by name {modelName}: {response.Data}");
                 return null;
             }
         }
@@ -441,8 +449,8 @@ namespace Avalia.Urdal.API.Services
             }
             else
             {
+                _logger.LogError($"Reginn: Failed to create model ({JsonConvert.SerializeObject(machineData)}): {response.Data}");
                 return null;
-                //throw new Exception(response.Data);
             }
         }
 
@@ -477,8 +485,8 @@ namespace Avalia.Urdal.API.Services
             }
             else
             {
+                _logger.LogError($"Reginn: Failed to get ownership ({machineId}, {srRegistrationTag}, {serialNumber}): {response.Data}");
                 return null;
-                //throw new Exception(response.Data);
             }
         }
 
@@ -503,6 +511,7 @@ namespace Avalia.Urdal.API.Services
             }
             else
             {
+                _logger.LogError($"Reginn: Failed to update ownership ({machineId}, {machineOwnershipVatId}): {response.Data}");
                 return null;
             }
         }
@@ -526,8 +535,8 @@ namespace Avalia.Urdal.API.Services
             }
             else
             {
+                _logger.LogError($"Reginn: Failed to get machines: {response.Data}");
                 return null;
-                //throw new Exception(response.Data);
             }
         }
 
@@ -555,8 +564,8 @@ namespace Avalia.Urdal.API.Services
             }
             else
             {
+                _logger.LogError($"Reginn: Failed to get machine {machineId}: {response.Data}");
                 return null;
-                //throw new Exception(response.Data);
             }
         }
 
@@ -584,8 +593,8 @@ namespace Avalia.Urdal.API.Services
             }
             else
             {
+                _logger.LogError($"Reginn: Failed to find machine ({srRegistrationTag}, {serialNumber}): {response.Data}");
                 return null;
-                //throw new Exception(response.Data);
             }
         }
 
@@ -663,8 +672,8 @@ namespace Avalia.Urdal.API.Services
             }
             else
             {
+                _logger.LogError($"Reginn: Failed to create machine ({JsonConvert.SerializeObject(formData)}): {response.Data}");
                 return null;
-                //throw new Exception(response.Data);
             }
         }
 
@@ -693,8 +702,8 @@ namespace Avalia.Urdal.API.Services
             }
             else
             {
+                _logger.LogError($"Reginn: Failed to update machine ({JsonConvert.SerializeObject(formData)}): {response.Data}");
                 return null;
-                //throw new Exception(response.Data);
             }
         }
 
@@ -722,6 +731,7 @@ namespace Avalia.Urdal.API.Services
             }
             else
             {
+                _logger.LogError($"Reginn: Failed to get inspections for machine {machineId}: {response.Data}");
                 return null;
             }
         }
@@ -750,6 +760,7 @@ namespace Avalia.Urdal.API.Services
             }
             else
             {
+                _logger.LogError($"Reginn: Failed to get inspections by uuid {uuid}: {response.Data}");
                 return null;
             }
         }
@@ -780,8 +791,8 @@ namespace Avalia.Urdal.API.Services
             }
             else
             {
+                _logger.LogError($"Reginn: Failed to create inspection ({JsonConvert.SerializeObject(formData)}): {response.Data}");
                 return null;
-                //throw new Exception(response.Data);
             }
         }
 
@@ -811,8 +822,8 @@ namespace Avalia.Urdal.API.Services
             }
             else
             {
+                _logger.LogError($"Reginn: Failed to update inspection ({JsonConvert.SerializeObject(formData)}): {response.Data}");
                 return null;
-                //throw new Exception(response.Data);
             }
         }
 
@@ -840,6 +851,7 @@ namespace Avalia.Urdal.API.Services
             }
             else
             {
+                _logger.LogError($"Reginn: Failed to get inspection report {uuid}: {response.Data}");
                 return null;
             }
         }
@@ -864,8 +876,8 @@ namespace Avalia.Urdal.API.Services
             }
             else
             {
+                _logger.LogError($"Reginn: Failed to update inspection report ({JsonConvert.SerializeObject(formData)}): {response.Data}");
                 return null;
-                //throw new Exception(response.Data);
             }
         }
 
@@ -996,7 +1008,9 @@ namespace Avalia.Urdal.API.Services
             string serialNumber = equipment.Serial_Number;
             if (string.IsNullOrEmpty(serialNumber) || string.IsNullOrWhiteSpace(serialNumber))
             {
-                throw new Exception("Serial number is mandatory for syncing equipment to Reginn.");
+                _logger.LogError($"Reginn: Failed to sync equipment. Serial number is mandatory for syncing equipment to Reginn: {equipment.Id}");
+                return equipment;
+                // throw new Exception("Serial number is mandatory for syncing equipment to Reginn.");
             }
 
             string modelValue = string.Empty;
@@ -1007,7 +1021,9 @@ namespace Avalia.Urdal.API.Services
 
             if (string.IsNullOrEmpty(modelValue) || string.IsNullOrWhiteSpace(modelValue))
             {
-                throw new Exception("Model is mandatory for syncing equipment to Reginn.");
+                _logger.LogError($"Reginn: Failed to sync equipment. Model is mandatory for syncing equipment to Reginn: {equipment.Id}");
+                return equipment;
+                // throw new Exception("Model is mandatory for syncing equipment to Reginn.");
             }
 
             var fabricateValue = string.Empty;
@@ -1018,7 +1034,9 @@ namespace Avalia.Urdal.API.Services
 
             if (string.IsNullOrEmpty(fabricateValue) || string.IsNullOrWhiteSpace(fabricateValue))
             {
-                throw new Exception("Fabricate is mandatory for syncing equipment to Reginn.");
+                _logger.LogError($"Reginn: Failed to sync equipment. Fabricate is mandatory for syncing equipment to Reginn: {equipment.Id}");
+                return equipment;
+                // throw new Exception("Fabricate is mandatory for syncing equipment to Reginn.");
             }
 
             ReginnMachine_Machine_Result reginnMachine = null;
@@ -1040,8 +1058,6 @@ namespace Avalia.Urdal.API.Services
                 equipment.ReginnId = reginnMachine.Machine_Id;
                 equipment.IntegrationErrorMessage = null;
                 await _equipmentRepository.Update(equipment);
-
-                //var inspection = await CreateInspection
             }
 
             return equipment;
