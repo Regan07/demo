@@ -1,5 +1,6 @@
 ﻿using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 
@@ -29,5 +30,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<bool> DoBulkEarningAndDiscountUpdate(int offerId, List<int> ids, OrderOverviewEarningAndDiscountBulkUpdate model);
         Task<bool> UpdateCommentFromPackageContents(int materialId, int count);
         Task<List<OrderMaterialParentRow>> GetOrderMaterialParentRows(int offerId);
+        Task<bool> UpdateOrderOverviewPosition(int offerId, UpdateOrderOverviewPositionDto payload);
     }
 }

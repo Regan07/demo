@@ -1,6 +1,7 @@
 ﻿using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DAL.ViewModels;
+using Avalia.Urdal.DTO;
 using Avalia.Urdal.DTO.Projections;
 using Dapper;
 using Microsoft.AspNetCore.Mvc;
@@ -12,6 +13,11 @@ namespace Avalia.Urdal.API.Services.Interfaces
 {
     public interface IOrderOverviewServices
     {
+        /// <summary>
+        /// Updates the position of an order overview item via drag and drop.
+        /// Handles parent-child relationships, package contents, and order index updates.
+        /// </summary>
+        Task<bool> UpdateOrderOverviewPosition(int orderId, UpdateOrderOverviewPositionDto payload);
         Task<IEnumerable<OrderOverview>> GetOverView(int order_id);
 
         Task<ProductWarehouseLocation> GetProductDefaultWarehouseAndLocation(IEnumerable<ProductWarehouseLocation> allProductWarehouseLocations, IEnumerable<Warehouse> allWarehouses, IEnumerable<WarehouseLocation> allWarehouseLocations, int productId);
