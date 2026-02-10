@@ -1417,9 +1417,15 @@ namespace Avalia.Urdal.API.Services
 
                     if (targetItem.IsPackage == true)
                     {
-                        if (targetItem.IsFixedPriceRow == true)
+                        var topPackageHead = ResolveTopPackageHead(targetItem, allOrderOverviews);
+                        if (topPackageHead == null)
                         {
-                            result = await HandleStandaloneToPackage(draggedItem, targetItem, allOrderOverviews, userId, orderObj);
+                            return false;
+                        }
+
+                        if (topPackageHead.IsFixedPriceRow == true)
+                        {
+                            result = await HandleStandaloneToPackage(draggedItem, topPackageHead, allOrderOverviews, userId, orderObj);
 
                             if (result)
                             {
@@ -1430,13 +1436,12 @@ namespace Avalia.Urdal.API.Services
                         } 
                         else 
                         {
-                            var groupHead = ResolveBlockHead(targetItem, allOrderOverviews);
-                            var productObj = await _productsRepository.GetById(groupHead?.Product_Id ?? 0);
+                            var productObj = await _productsRepository.GetById(topPackageHead?.Product_Id ?? 0);
                             var isOpenStructure = productObj != null && productObj.OpenStructure == true;
 
                             if (isOpenStructure)
                             {
-                                result = await HandleStandaloneToPackage(draggedItem, targetItem, allOrderOverviews, userId, orderObj);
+                                result = await HandleStandaloneToPackage(draggedItem, topPackageHead, allOrderOverviews, userId, orderObj);
 
                                 if (result)
                                 {
@@ -1446,12 +1451,12 @@ namespace Avalia.Urdal.API.Services
                             }
                             else
                             {
-                                if (IsGroupHead(groupHead))
+                                if (IsGroupHead(topPackageHead))
                                 {
-                                    var blockItems = GetHeadBlock(groupHead, allOrderOverviews);
+                                    var blockItems = GetHeadBlock(topPackageHead, allOrderOverviews);
                                     if (blockItems.Any())
                                     {
-                                        int blockStart = groupHead.Order_Index ?? 1;
+                                        int blockStart = topPackageHead.Order_Index ?? 1;
                                         int blockEnd = blockItems.Last().Order_Index ?? blockStart;
                                         int targetPosition = payload.InsertBeforeTheTarget ? blockStart : blockEnd + 1;
 
@@ -1671,6 +1676,50 @@ namespace Avalia.Urdal.API.Services
 
             // Standalone row
             return target;
+        }
+
+        /// <summary>
+        /// Resolves the top-level package head for any package/nested package row.
+        /// Falls back to the current item if no parent package can be resolved.
+        /// </summary>
+        private OrderOverview ResolveTopPackageHead(OrderOverview target, List<OrderOverview> allItems)
+        {
+            if (target == null)
+            {
+                return null;
+            }
+
+            var current = target;
+            int safety = 0;
+
+            while (current != null && safety++ < 50)
+            {
+                int? parentId = null;
+
+                if (current.MainPackageId != null && current.MainPackageId != 0)
+                {
+                    parentId = current.MainPackageId;
+                }
+                else if (current.PackageId != null && current.PackageId != 0)
+                {
+                    parentId = current.PackageId;
+                }
+
+                if (parentId == null || parentId == 0)
+                {
+                    return current;
+                }
+
+                var parent = allItems.FirstOrDefault(x => x.Id == parentId.Value);
+                if (parent == null)
+                {
+                    return current;
+                }
+
+                current = parent;
+            }
+
+            return current;
         }
 
         // ===================================================================
@@ -1922,21 +1971,23 @@ namespace Avalia.Urdal.API.Services
         {
             int originalPosition = draggedItem.Order_Index ?? 0;
 
-            var packageContents = allItems.Where(x => (x.PackageId != null && x.PackageId != 0 && x.PackageId == targetItem.Id) ||
-                                                       (x.MainPackageId != null && x.MainPackageId != 0 && x.MainPackageId == targetItem.Id))
-                                            .OrderBy(x => x.Order_Index)
-                                            .ToList();
+            var topPackageHead = ResolveTopPackageHead(targetItem, allItems);
+            if (topPackageHead == null)
+            {
+                return false;
+            }
 
-            int insertPosition = (packageContents.Any() ? ((packageContents.Last().Order_Index ?? 0)) : (targetItem.Order_Index ?? 0)) + 1;
+            var topBlock = GetHeadBlock(topPackageHead, allItems);
+            int insertPosition = (topBlock.Any() ? (topBlock.Last().Order_Index ?? 0) : (topPackageHead.Order_Index ?? 0)) + 1;
 
             draggedItem.Order_Index = int.MaxValue;
             await _orderOverviewRepository.Update(draggedItem);
 
             int finalPosition = await ShiftItemsForMove(allItems, draggedItem, originalPosition, insertPosition, userId);
 
-            draggedItem.PackageId = targetItem.Id;
-            draggedItem.MainPackageId = targetItem.Id;
-            if (targetItem.IsFixedPriceRow == true)
+            draggedItem.PackageId = topPackageHead.Id;
+            draggedItem.MainPackageId = topPackageHead.Id;
+            if (topPackageHead.IsFixedPriceRow == true)
             {
                 draggedItem.AddToFixedPriceRow = true;
                 draggedItem.IsFixedPriceRow = null;
@@ -1946,11 +1997,11 @@ namespace Avalia.Urdal.API.Services
             draggedItem.Modified_On = DateTime.Now;
             await _orderOverviewRepository.Update(draggedItem);
 
-            if (targetItem.IsFixedPriceRow == true)
+            if (topPackageHead.IsFixedPriceRow == true)
             {
                 // If the dragged item is now part of a fixed price row, update the fixed price row's total cost price
-                var fixedPriceRow = targetItem;
-                var allOrderOverviews = (await _orderOverviewRepository.GetMultiple(x => x.Order_Id == targetItem.Order_Id)).ToList();
+                var fixedPriceRow = topPackageHead;
+                var allOrderOverviews = (await _orderOverviewRepository.GetMultiple(x => x.Order_Id == topPackageHead.Order_Id)).ToList();
                 await calculateTotalCostPriceAsync(allOrderOverviews, fixedPriceRow.Id);
             } 
             else
