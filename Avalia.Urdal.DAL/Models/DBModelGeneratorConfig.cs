@@ -2790,6 +2790,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? FieldOfExpertiseId { get; set; }
         public virtual bool? IsInformation { get; set; }
         public virtual bool? IsWorkshopMaterial { get; set; }
+        public virtual bool? DontSetVatForSupplierInvoiceRow { get; set; }
     }
 
     /// <summary>
