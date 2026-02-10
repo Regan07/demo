@@ -1157,6 +1157,14 @@ namespace Avalia.Urdal.API.Services
                 bool draggedIsHead = draggedItem.Is_Parent_Row == true || draggedItem.IsPackage == true;
                 bool targetIsHead = targetItem.Is_Parent_Row == true || targetItem.IsPackage == true;
 
+                if (payload.InsertIntoTarget && targetIsHead)
+                {
+                    if (targetItem.Invoice_Id != null || targetItem.Is_Locked == true)
+                    {
+                        return false;
+                    }
+                }
+
                 // ⭐ Prevent package content orphaning
                 if ((draggedItem.PackageId != null && draggedItem.PackageId != 0) ||
                     (draggedItem.MainPackageId != null && draggedItem.MainPackageId != 0))

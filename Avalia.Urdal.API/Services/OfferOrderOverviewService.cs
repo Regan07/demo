@@ -696,12 +696,6 @@ namespace Avalia.Urdal.API.Services
                 if (draggedItem.Offer_Id != offerId || targetItem.Offer_Id != offerId) return false;
                 if (draggedItem.Order_Index == null || targetItem.Order_Index == null) return false;
 
-                /*// Invoiced items cannot move
-                if (draggedItem.Invoice_Id != null)
-                {
-                    return false;
-                }*/
-
                 bool draggedIsHead = draggedItem.Is_Parent_Row == true || draggedItem.IsPackage == true;
                 bool targetIsHead = targetItem.Is_Parent_Row == true || targetItem.IsPackage == true;
 
