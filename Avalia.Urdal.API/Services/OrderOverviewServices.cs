@@ -1561,6 +1561,14 @@ namespace Avalia.Urdal.API.Services
                 && item.IsPackage != true;
         }
 
+        private static int? GetPackageContainerId(OrderOverview item)
+        {
+            if (item == null) return null;
+            if (item.MainPackageId != null && item.MainPackageId != 0) return item.MainPackageId;
+            if (item.PackageId != null && item.PackageId != 0) return item.PackageId;
+            return null;
+        }
+
         private static bool IsGroupHead(OrderOverview item)
         {
             return item != null
@@ -1742,10 +1750,16 @@ namespace Avalia.Urdal.API.Services
                 if (processedIds.Contains(item.Id))
                     continue;
 
-                // Only process top-level items (standalone, parent rows, or main packages)
-                if (item.IsPackage == true || ((item.Parent_Row == null || item.Parent_Row == 0) &&
-                                                (item.PackageId == null || item.PackageId == 0) &&
-                                                (item.MainPackageId == null || item.MainPackageId == 0)))
+                // Only process true top-level items (standalone, parent rows, or top-level packages)
+                bool isTopLevelPackage = item.IsPackage == true &&
+                                         (item.PackageId == null || item.PackageId == 0) &&
+                                         (item.MainPackageId == null || item.MainPackageId == 0);
+                bool isTopLevelStandalone = (item.Parent_Row == null || item.Parent_Row == 0) &&
+                                            (item.PackageId == null || item.PackageId == 0) &&
+                                            (item.MainPackageId == null || item.MainPackageId == 0) &&
+                                            item.IsPackage != true;
+
+                if (isTopLevelPackage || isTopLevelStandalone)
                 {
                     AddItemWithHierarchy(item, allItems, normalizedItems, processedIds);
                 }
@@ -2011,8 +2025,10 @@ namespace Avalia.Urdal.API.Services
                 return false;
             }
 
-            // ❗ CRITICAL: must belong to the same package
-            bool samePackage = (draggedItem.PackageId != null && draggedItem.PackageId == targetItem.PackageId) || (draggedItem.MainPackageId != null && draggedItem.MainPackageId == targetItem.MainPackageId);
+            // ❗ CRITICAL: must belong to the same parent package container
+            int? draggedContainerId = GetPackageContainerId(draggedItem);
+            int? targetContainerId = GetPackageContainerId(targetItem);
+            bool samePackage = draggedContainerId != null && draggedContainerId == targetContainerId;
 
             if (!samePackage)
             {
@@ -2021,17 +2037,31 @@ namespace Avalia.Urdal.API.Services
 
             int originalPosition = draggedItem.Order_Index ?? 0;
             int targetPosition = targetItem.Order_Index ?? 0;
+            int targetBlockEnd = targetPosition;
 
-            int finalPosition = insertBefore ? targetPosition : (targetPosition + 1);
+            if (targetItem.IsPackage == true)
+            {
+                var targetBlock = GetHeadBlock(targetItem, allItems);
+                if (targetBlock.Any())
+                {
+                    targetBlockEnd = targetBlock.Last().Order_Index ?? targetPosition;
+                }
+            }
+
+            int finalPosition = insertBefore ? targetPosition : (targetBlockEnd + 1);
 
             // Temporarily move out
             draggedItem.Order_Index = int.MaxValue;
             await _orderOverviewRepository.Update(draggedItem);
 
-            // Shift only within same package
-            var packageItems = allItems.Where(x => (x.PackageId == draggedItem.PackageId && draggedItem.PackageId != null) ||
-                                                    (x.MainPackageId == draggedItem.MainPackageId && draggedItem.MainPackageId != null))
-                                                .ToList();
+            // Shift only within the same package container subtree
+            var containerHead = allItems.FirstOrDefault(x => x.Id == draggedContainerId);
+            if (containerHead == null)
+            {
+                return false;
+            }
+
+            var packageItems = GetHeadBlock(containerHead, allItems);
 
             finalPosition = await ShiftItemsForMove(packageItems, draggedItem, originalPosition, finalPosition, userId);
 
