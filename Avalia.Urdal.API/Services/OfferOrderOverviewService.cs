@@ -809,18 +809,18 @@ namespace Avalia.Urdal.API.Services
                 }
 
                 // ============================================================
-                // 4.5) STANDALONE -> FIXED PRICE GROUP (snap outside block)
+                // 4.5) STANDALONE -> GROUP (snap outside block)
                 // ============================================================
                 if (IsStandalone(draggedItem) && !payload.InsertIntoTarget)
                 {
-                    var fixedHead = targetIsHead ? targetItem : ResolveBlockHead(targetItem, allOfferOverviews);
+                    var groupHead = ResolveBlockHead(targetItem, allOfferOverviews);
 
-                    if (fixedHead != null && fixedHead.IsFixedPriceRow == true)
+                    if (IsGroupHead(groupHead))
                     {
-                        var blockItems = GetHeadBlock(fixedHead, allOfferOverviews);
+                        var blockItems = GetHeadBlock(groupHead, allOfferOverviews);
                         if (blockItems.Any())
                         {
-                            int blockStart = fixedHead.Order_Index ?? 1;
+                            int blockStart = groupHead.Order_Index ?? 1;
                             int blockEnd = blockItems.Last().Order_Index ?? blockStart;
                             int targetPosition = payload.InsertBeforeTheTarget ? blockStart : blockEnd + 1;
 
@@ -865,6 +865,12 @@ namespace Avalia.Urdal.API.Services
                 && (item.MainPackageId == null || item.MainPackageId == 0)
                 && item.Is_Parent_Row != true
                 && item.IsPackage != true;
+        }
+
+        private static bool IsGroupHead(OfferOrderOverview item)
+        {
+            return item != null
+                && (item.Is_Parent_Row == true || item.IsPackage == true || item.IsFixedPriceRow == true);
         }
 
         private async Task<bool> HandleGroupHeadMove(OfferOrderOverview draggedHead, OfferOrderOverview targetItem, List<OfferOrderOverview> allItems, int userId, bool insertBefore)
@@ -947,7 +953,7 @@ namespace Avalia.Urdal.API.Services
                 return null;
 
             // Target itself is a head
-            if (target.Is_Parent_Row == true || target.IsPackage == true)
+            if (target.Is_Parent_Row == true || target.IsPackage == true || target.IsFixedPriceRow == true)
                 return target;
 
             // Group child -> resolve to group head
