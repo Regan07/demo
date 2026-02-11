@@ -1638,13 +1638,6 @@ namespace Avalia.Urdal.API.Services
                 {
                     orderOverview.Vat = orderProduct.Vat ?? 25;
                 }
-
-                //do the vat handling for supplierinvoice lines
-                if(orderProduct.DontSetVatForSupplierInvoiceRow == true && orderProduct.Supplier_InvoiceId != null && orderProduct.Supplier_InvoiceId > 0)
-                {
-                    orderOverview.Vat = 0;
-                    orderOverview.VatCode = null;
-                }
             }
 
             //#22825 set sale account from customer sale type if set
