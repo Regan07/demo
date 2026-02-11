@@ -51,7 +51,10 @@ CREATE OR ALTER   PROCEDURE [dbo].[P_PaginateEquipments]
 	@inspectionTypeColumnNameForSort varchar(max),
 	@citiesfilter varchar(MAX) = '',
 	@inspectionFiltersJson NVARCHAR(MAX) = '',
-	@detailFiltersJson NVARCHAR(MAX) = ''
+	@detailFiltersJson NVARCHAR(MAX) = '',
+	@warrantyDueFrom varchar(50),
+    @warrantyDueTo varchar(50),
+	@vin varchar(MAX)
 AS
 BEGIN
     
@@ -311,6 +314,7 @@ BEGIN
 		
         EquipmentPaginationView.Number,
 		EquipmentPaginationView.Agreement_Number,
+		EquipmentPaginationView.CustomerReferenceNumber,
 		EquipmentPaginationView.Barcode,
 		EquipmentPaginationView.Serial_Number,
 		EquipmentPaginationView.Refrigerant_Volume,
@@ -335,7 +339,12 @@ BEGIN
 
 		EquipmentPaginationView.Unit_Placement,
 		EquipmentPaginationView.Swl,
+		EquipmentPaginationView.Vin,
 		EquipmentPaginationView.Model_Details,
+
+		EquipmentPaginationView.HourMeter,
+		EquipmentPaginationView.Daily_Checklist_Id,
+		EquipmentPaginationView.DeactivateNotification,
 
 		EquipmentPaginationView.IsServiceAgreement,
 		EquipmentPaginationView.AirVolume_Supply,
@@ -364,7 +373,9 @@ BEGIN
 
 		EquipmentPaginationView.InspectionDate,
 
+        EquipmentPaginationView.Fabricate_Id,
         EquipmentPaginationView.Fabricate_Name,
+		EquipmentPaginationView.Model_Id,
 		EquipmentPaginationView.Model_Name,
 		EquipmentPaginationView.Category_Name,
 		EquipmentPaginationView.Type_Name,
@@ -423,7 +434,10 @@ BEGIN
 		(SELECT STRING_AGG(ServiceContract.Id, '','')
 		FROM ServiceContract
 		LEFT JOIN EquipmentServiceContract ON EquipmentServiceContract.ServiceContractId = ServiceContract.Id
-		WHERE EquipmentServiceContract.EquipmentId = EquipmentPaginationView.EquipmentId) As ServiceContractIds
+		WHERE EquipmentServiceContract.EquipmentId = EquipmentPaginationView.EquipmentId) As ServiceContractIds,
+		[LatestOpenOrder].Id As LatestOpenOrderId,
+		[LatestOpenOrder].Number as LatestOpenOrderNumber,
+		[LatestOpenOrder].Name as LatestOpenOrderName
 
     FROM EquipmentPaginationView
     LEFT JOIN #SortControlTypeDate ON #SortControlTypeDate.EquipmentId = EquipmentPaginationView.EquipmentId
@@ -450,6 +464,16 @@ BEGIN
 	LEFT JOIN Customer AS OrderCustomer ON OrderCustomer.Id = [Order].CustomerId
 	--LEFT JOIN (SELECT TOP 1 * FROM EquipmentChecklist WHERE Order_Id = @order_id) EC ON EquipmentPaginationView.EquipmentId = EC.Equipment_Id
 	LEFT JOIN (SELECT Note.EquipmentId, MAX(Note.CreatedOn) AS CreatedOn FROM Note GROUP BY Note.EquipmentId) AS EquipmentLastNote ON EquipmentPaginationView.EquipmentId = EquipmentLastNote.EquipmentId
+	LEFT JOIN [Order] AS LatestOpenOrder ON [LatestOpenOrder].Id = (
+		SELECT TOP(1) [Order].Id
+		FROM [Order]
+		JOIN [OrderEquipment] ON [OrderEquipment].Order_Id = [Order].Id
+		JOIN [OrderStatusList] ON [OrderStatusList].Id = [Order].Status
+		WHERE [OrderEquipment].Equipment_Id = EquipmentPaginationView.EquipmentId
+			AND ([OrderStatusList].IsClosed != 1 OR [OrderStatusList].IsClosed IS NULL)
+			AND ([OrderStatusList].IsCancelled != 1 OR [OrderStatusList].IsCancelled IS NULL)
+		ORDER BY [Order].Created_On DESC
+	)
     WHERE 
 		(@orderEquipmentStatusId = 0 OR @orderEquipmentStatusId = EquipmentStatusList.Id)
 		AND (@customer_id = 0 OR @customer_id = EquipmentPaginationView.Customer_Id) -- customer filter
@@ -493,6 +517,7 @@ BEGIN
         Id,
         Number,
         Agreement_Number,
+		CustomerReferenceNumber,
         Barcode,
         Serial_Number,
         Refrigerant_Volume,
@@ -501,12 +526,15 @@ BEGIN
         EquipmentStatusId,
         EquipmentStatus,
         Hours_Per_Visit,
+		CategoryId,
         Category_Name,
         Building_Name,
         Building_Zip,
         Building_Id,
         Building_City,
+		Fabricate_Id,
         Fabricate_Name,
+		Model_Id,
         Model_Name,
         SharePoint_Id,
         Checklist_Id,
@@ -529,7 +557,11 @@ BEGIN
 		InspectionDate,
         IsServiceAgreement,
 		Swl,
+		Vin,
 		Model_Details,
+		HourMeter,
+		Daily_Checklist_Id,
+		DeactivateNotification,
         -- IsChecklistCreated,
         AvailableForRental,
         Pnr,
@@ -568,7 +600,10 @@ BEGIN
         BookingId,
         CustomerBookingId,
         LatestBookingStatus,
-		ServiceContractIds
+		ServiceContractIds,
+		LatestOpenOrderId,
+		LatestOpenOrderNumber,
+		LatestOpenOrderName
 
 
         FROM EquipmentRecords
@@ -631,16 +666,20 @@ BEGIN
                 Records.Id,
                 Number,
                 Agreement_Number,
+				CustomerReferenceNumber,
                 Barcode,
                 Serial_Number,
                 Refrigerant_Volume,
                 Install_Date,
                 Warrenty_Due,
                 Hours_Per_Visit,
+				Fabricate_Id,
                 Fabricate_Name,
+				Model_Id,
                 Model_Name,
                 SharePoint_Id,
                 Checklist_Id,
+				CategoryId,
                 Category_Name,
                 EquipmentStatusId,
                 EquipmentStatus,
@@ -662,7 +701,11 @@ BEGIN
 
 				InspectionDate,
 				Swl,
+				Vin,
 				Model_Details,
+				HourMeter,
+				Daily_Checklist_Id,
+				DeactivateNotification,
                 IsServiceAgreement,
                 Building_Name,
                 Building_Zip,
@@ -702,10 +745,14 @@ BEGIN
 				controltype_sort_date,
                 CustomerBookingId,
                 LatestBookingStatus,
-				ServiceContractIds
+				ServiceContractIds,
+				LatestOpenOrderId,
+				LatestOpenOrderNumber,
+				LatestOpenOrderName
             FROM Records
             WHERE
             ((@followupFrom = ''1950-01-01 00:00:00'' AND @followupTo = ''9999-01-01 00:00:00'') OR (FollowUp >= CONVERT(DATETIME, @followupFrom, 102) AND FollowUp <= CONVERT(DATETIME, @followupTo, 102)))
+			AND ((@warrantyDueFrom = ''1950-01-01 00:00:00'' AND @warrantyDueTo = ''9999-01-01 00:00:00'') OR (Warrenty_Due >= CONVERT(DATETIME, @warrantyDueFrom, 102) AND Warrenty_Due <= CONVERT(DATETIME, @warrantyDueTo, 102)))
             AND ((@zipfrom = 0 AND @zipto = 0) OR
                     (@zipfrom > 0 AND @zipto > 0 AND TRY_CAST(Customer_Zip as int) >= @zipfrom AND TRY_CAST(Customer_Zip as int) <= @zipto) OR
                     (@zipfrom > 0 AND @zipto = 0 AND TRY_CAST(Customer_Zip as int) >= @zipfrom) OR
@@ -715,10 +762,12 @@ BEGIN
             AND (@districtSearchTerm = ''''  OR Customer_District_Address LIKE ''%''+@districtSearchTerm+''%'')
             AND (@latestbookingstatus = '''' OR (LatestBookingStatus in (SELECT value FROM OPENJSON(@latestbookingstatus))))  -- booking status filter (multiple)
 			AND (@number = '''' OR Number LIKE ''%''+@number+''%'')
+			AND (@vin = '''' OR Vin LIKE ''%''+@vin+''%'')
             AND (
                 Id LIKE ''%''+@search+''%''
 				OR Number LIKE ''%''+@search+''%''
                 OR Agreement_Number LIKE ''%''+@search+''%''
+                OR CustomerReferenceNumber LIKE ''%''+@search+''%''
                 OR Barcode LIKE ''%''+@search+''%''
                 OR Serial_Number LIKE ''%''+@search+''%''
                 OR Refrigerant_Volume LIKE ''%''+@search+''%''
@@ -728,6 +777,7 @@ BEGIN
                 OR Building_Zip LIKE ''%''+@search+''%''
                 OR Pnr LIKE ''%''+@search+''%''
                 OR Swl LIKE ''%''+@search+''%''
+                OR Vin LIKE ''%''+@search+''%''
                 OR Model_Details LIKE ''%''+@search+''%''
                 OR Building_City LIKE ''%''+@search+''%''
                 OR Customer_Name LIKE ''%''+@search+''%''
@@ -780,11 +830,11 @@ EXEC sp_executesql @SqlQuery,
         @followupFrom varchar(50), @followupTo varchar(50), @districtSearchTerm varchar(255), @customer_id int, @customer_customfieldid int,  @customer_ids_for_cp varchar(255), @order_id int, @offer_id int, @typeId int, @typeIds varchar(MAX), @ids varchar(MAX), 
 		@fabricateId int, @fabricateIds varchar(MAX), @modelId int, @modelIds varchar(MAX), @orderEquipmentStatusId int, @categoryId int,
         @availableForRental bit, @inspectionStatuses NVARCHAR(max), @status int, @ownStatusIds varchar(max), @detailFilterApplied int, @inspectionFilterApplied int, @responsibleIds varchar(max), @latestbookingstatus varchar(MAX),
-		@equipmentareaid int, @servicecontractid int, @customerpriorityid int, @number varchar(100), @citiesfilter varchar(MAX), @detailFiltersJson NVARCHAR(MAX)',
+		@equipmentareaid int, @servicecontractid int, @customerpriorityid int, @number varchar(100), @citiesfilter varchar(MAX), @detailFiltersJson NVARCHAR(MAX), @warrantyDueFrom varchar(50), @warrantyDueTo varchar(50), @vin varchar(MAX)',
         @offset, @limit, @search, @sortcolumn, @sortOrder, @fromdate, @tilldate, @lastVisitFromDate, @lastVisitToDate, @buildingid, @plannedfilter, @serviceagreement, @hasnodefaultchecklistonly, @zipfrom, @zipto,
         @followupFrom, @followupTo, @districtSearchTerm, @customer_id, @customer_customfieldid, @customer_ids_for_cp, @order_id, @offer_id, @typeId, @typeIds, @ids, 
 		@fabricateId, @fabricateIds, @modelId, @modelIds, @orderEquipmentStatusId, @categoryId,
-        @availableForRental, @inspectionStatuses, @status, @ownStatusIds, @detailFilterApplied, @inspectionFilterApplied, @responsibleIds, @latestbookingstatus, @equipmentareaid, @servicecontractid, @customerpriorityid, @number, @citiesfilter, @detailFiltersJson;
+        @availableForRental, @inspectionStatuses, @status, @ownStatusIds, @detailFilterApplied, @inspectionFilterApplied, @responsibleIds, @latestbookingstatus, @equipmentareaid, @servicecontractid, @customerpriorityid, @number, @citiesfilter, @detailFiltersJson, @warrantyDueFrom, @warrantyDueTo, @vin;
 
 -- Clean up temp tables
 IF OBJECT_ID('tempdb..#InspectionFilteredEquipmentIds') IS NOT NULL

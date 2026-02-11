@@ -16,7 +16,10 @@ using Hangfire;
 using Humanizer;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.IdentityModel.Tokens;
 using Newtonsoft.Json;
+using RtfPipe.Tokens;
+using Spire.Doc.Documents;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -206,87 +209,254 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                 {
                                     var dueDate = notificationDate;
 
+                                    DBRepository<Contact> contactRepository = new DBRepository<Contact>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                                     DBRepository<Customer> customerRepo = new DBRepository<Customer>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                                     DBRepository<User> userRepo = new DBRepository<User>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                                     DBRepository<DAL.Models.Translation> translationRepo = new DBRepository<DAL.Models.Translation>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
+                                    IMailHistoryTrackingServices mailHistoryTrackingServices = new MailHistoryTrackingServices(_configuration, _connectionStringProvider, _backgroundActionsManager, tenant);
+                                    ISmtpMailboxServices _smtpMailboxServices = new SmtpMailboxServices(_smtpConfiguration, _configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                                    ISmsServices _smsServices = new SmsServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _loggerManager, tenant);
+                                    DBRepository<ClickSendConfiguration> clickSendConfigurationRepository = new DBRepository<ClickSendConfiguration>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                                    var clickSendConfiguration = await clickSendConfigurationRepository.GetSingle(x => x.Id != 0);
+                                    bool hasClickSendConfig = clickSendConfiguration != null && !string.IsNullOrEmpty(clickSendConfiguration.UserName) && !string.IsNullOrEmpty(clickSendConfiguration.Password);
+
+                                    var lang = "en";
                                     var allUsers = await userRepo.GetAll();
                                     var allTranslations = await translationRepo.GetAll();
-
+                                    var allContacts = await contactRepository.GetAll();
                                     //
                                     var customerIds = allEquipments.Select(x => x.Customer_Id).Distinct().ToList();
                                     var customers = await customerRepo.GetMultiple(x => customerIds.Contains(x.Id));
 
-
+                                    // Group notification by email and mobilenumber
+                                    var equipmentsByEmail = new Dictionary<string, List<Equipment>>();
+                                    var equipmentsBySMS = new Dictionary<string, List<Equipment>>();
                                     foreach (var equipment in allEquipments)
                                     {
-                                        var subject = templateObj.Subject ?? string.Empty;
-                                        var emailContent = templateObj.EmailTemplate ?? string.Empty;
-
-                                        var smsContent = templateObj.SMSTemplate ?? string.Empty;
-
-
-                                        var userId = 0;
-                                        IModuleServices moduleServices = new ModuleServices(tenant.DBName, _configuration, _backgroundActionsManager, _connectionStringProvider, _loggerManager);
-                                        var moduleFieldValues = await moduleServices.GetModuleRecordPlaceholderValues((int)ModuleIdConstants.EQUIPMENT, equipment.Id, userId, new Dictionary<string, string>());
-
-                                        //
-                                        if (moduleFieldValues != null && moduleFieldValues.Any())
-                                        {
-                                            moduleFieldValues["Next_Visit"] = dueDate.ToString("dd.MM.yyyy");
-
-                                            foreach (var item in moduleFieldValues)
-                                            {
-                                                emailContent = emailContent.Replace("{" + item.Key + "}", item.Value != null ? item.Value.ToString() : string.Empty);
-                                                subject = subject.Replace("{" + item.Key + "}", item.Value != null ? item.Value.ToString() : string.Empty);
-
-                                                smsContent = smsContent.Replace("{" + item.Key + "}", item.Value != null ? item.Value.ToString() : string.Empty);
-                                            }
-                                        }
-
-
                                         var customerObj = customers.FirstOrDefault(x => x.Id == equipment.Customer_Id);
-
-
-
                                         if (customerObj != null)
                                         {
-                                            ISmsServices _smsServices = new SmsServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _loggerManager, tenant);
-                                            
-                                            DBRepository<ClickSendConfiguration> clickSendConfigurationRepository = new DBRepository<ClickSendConfiguration>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-                                            var clickSendConfiguration = await clickSendConfigurationRepository.GetSingle(x => x.Id != 0);
-                                            bool hasClickSendConfig = clickSendConfiguration != null && !string.IsNullOrEmpty(clickSendConfiguration.UserName) && !string.IsNullOrEmpty(clickSendConfiguration.Password);
-
-
-                                            // sms send logic
-                                            if (hasClickSendConfig && !string.IsNullOrEmpty(customerObj.Phone) && !string.IsNullOrEmpty(smsContent))
+                                            var customerContacts = allContacts.Where(x => x.Customer_Id == customerObj.Id);
+                                            // Group by email
+                                            var customerEmail = string.Empty;
+                                            if (!string.IsNullOrEmpty(customerObj.Email))
                                             {
-                                                var dialCode = string.IsNullOrEmpty(customerObj.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : customerObj.Phone_Dialcode;
-                                                var phoneWithDialCode = $"{dialCode}{customerObj.Phone}";
+                                                customerEmail = customerObj.Email;
+                                            }
+                                            // Use contact detail, instead of customer contact details
+                                            if (equipment.NotifyEmailContactId != null && equipment.NotifyEmailContactId > 0)
+                                            {
+                                                var contact = customerContacts.FirstOrDefault(x => x.Id == (equipment.NotifyEmailContactId ?? 0));
+                                                if (contact != null && !string.IsNullOrEmpty(contact.Email))
+                                                {
+                                                    customerEmail = contact.Email;
+                                                }
+                                            }
+                                            if (!string.IsNullOrEmpty(customerEmail))
+                                            {
+                                                if (!equipmentsByEmail.ContainsKey(customerEmail))
+                                                {
+                                                    equipmentsByEmail[customerEmail] = new List<Equipment>();
+                                                }
+                                                equipmentsByEmail[customerEmail].Add(equipment);
+                                            }
+                                            
+                                            // Group by SMS
+                                            var dialCode = string.Empty;
+                                            var phoneWithDialCode = string.Empty;
+                                            if (!string.IsNullOrEmpty(customerObj.Phone))
+                                            {
+                                                dialCode = string.IsNullOrEmpty(customerObj.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : customerObj.Phone_Dialcode;
+                                                phoneWithDialCode = $"{dialCode}{customerObj.Phone}";
+                                            }
+                                            // Use contact detail, instead of customer contact details
+                                            if (equipment.NotifySMSContactId != null &&  equipment.NotifySMSContactId > 0)
+                                            {
+                                                var contact = customerContacts.FirstOrDefault(x => x.Id == (equipment.NotifySMSContactId));
+                                                if (contact != null && !string.IsNullOrEmpty(contact.MobilePhone))
+                                                {
+                                                    dialCode = string.IsNullOrEmpty(contact.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : contact.Phone_Dialcode;
+                                                    phoneWithDialCode = $"{dialCode}{contact.MobilePhone}";
+                                                }
+                                            }
+                                            if (!string.IsNullOrEmpty(phoneWithDialCode))
+                                            {
+                                                if (!equipmentsBySMS.ContainsKey(phoneWithDialCode))
+                                                {
+                                                    equipmentsBySMS[phoneWithDialCode] = new List<Equipment>();
+                                                }
+                                                equipmentsBySMS[phoneWithDialCode].Add(equipment);
+                                            }
 
+                                            // Notify to contacts as well
+                                            var customerContactsToReceiveNotification = allContacts.Where(x => x.ReceiveAutomaticNotificationScheduledForEquipment == true);
+                                            if (customerContactsToReceiveNotification != null && customerContactsToReceiveNotification.Any())
+                                            {
+                                                foreach(var contact in customerContactsToReceiveNotification)
+                                                {
+                                                    // Group by email
+                                                    var contactEmail = string.Empty;
+                                                    if (!string.IsNullOrEmpty(contact.Email))
+                                                    {
+                                                        contactEmail = contact.Email;
+                                                    }
+                                                    if (!string.IsNullOrEmpty(contactEmail))
+                                                    {
+                                                        if (!equipmentsByEmail.ContainsKey(contactEmail))
+                                                        {
+                                                            equipmentsByEmail[contactEmail] = new List<Equipment>();
+                                                        }
+                                                        if (equipmentsByEmail[contactEmail].Any(x => x.Id == equipment.Id))
+                                                        {
+                                                            equipmentsByEmail[contactEmail].Add(equipment);
+                                                        }
+                                                    }
+                                                    // Group by contact
+                                                    if (!string.IsNullOrEmpty(contact.MobilePhone))
+                                                    {
+                                                        dialCode = string.IsNullOrEmpty(contact.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : contact.Phone_Dialcode;
+                                                        phoneWithDialCode = $"{dialCode}{contact.MobilePhone}";
+                                                    }
+                                                    if (!string.IsNullOrEmpty(phoneWithDialCode))
+                                                    {
+                                                        if (!equipmentsBySMS.ContainsKey(phoneWithDialCode))
+                                                        {
+                                                            equipmentsBySMS[phoneWithDialCode] = new List<Equipment>();
+                                                        }
+                                                        if (equipmentsBySMS[phoneWithDialCode].Any(x => x.Id == equipment.Id))
+                                                        {
+                                                            equipmentsBySMS[phoneWithDialCode].Add(equipment);
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+
+                                    // Send email notifications
+                                    if (equipmentsByEmail.Count > 0)
+                                    {
+                                        foreach (var (email, equipmentList) in equipmentsByEmail)
+                                        {
+                                            var emailSubject = templateObj.Subject ?? string.Empty;
+                                            var emailContent = templateObj.EmailTemplate ?? string.Empty;
+                                            var userId = 0;
+
+                                            var customFields = new Dictionary<string, string>();
+                                            var equipmentListHtml = "";
+
+                                            // Get equipment fields
+                                            if (equipmentList.Count > 0)
+                                            {
+                                                var transSerialNumber = TranslationHelper.GetTextByTranslationKey("message.equipment.serialNumber", lang, allTranslations);
+                                                var transNumber = TranslationHelper.GetTextByTranslationKey("message.equipment.number", lang, allTranslations);
+                                                var transFabricate = TranslationHelper.GetTextByTranslationKey("message.equipment.producer", lang, allTranslations);
+                                                var transModel = TranslationHelper.GetTextByTranslationKey("message.equipment.model", lang, allTranslations);
+
+                                                equipmentListHtml += "<table style='border-collapse: collapse; width: 100%;'>";
+                                                equipmentListHtml += "<tr>";
+                                                equipmentListHtml += "<td style='border: 1px solid #ddd; padding: 8px; font-weight: bold; width: 30%;'>" + transSerialNumber + "</td>";
+                                                equipmentListHtml += "<td style='border: 1px solid #ddd; padding: 8px; font-weight: bold; width: 20%;'>" + transNumber + "</td>";
+                                                equipmentListHtml += "<td style='border: 1px solid #ddd; padding: 8px; font-weight: bold; width: 50%;'>" + transFabricate + " " + transModel + "</td>";
+                                                equipmentListHtml += "</tr>";
+                                                foreach (var equipment in equipmentList)
+                                                {
+                                                    IModuleServices moduleServices = new ModuleServices(tenant.DBName, _configuration, _backgroundActionsManager, _connectionStringProvider, _loggerManager);
+                                                    var moduleFieldValues = await moduleServices.GetModuleRecordPlaceholderValues((int)ModuleIdConstants.EQUIPMENT, equipment.Id, userId, new Dictionary<string, string>());
+                                                    if (moduleFieldValues != null && moduleFieldValues.Any())
+                                                    {
+                                                        moduleFieldValues["Next_Visit"] = dueDate.ToString("dd.MM.yyyy");
+                                                        foreach (var item in moduleFieldValues)
+                                                        {
+                                                            emailContent = emailContent.Replace("{" + item.Key + "}", item.Value != null ? item.Value.ToString() : string.Empty);
+                                                            emailSubject = emailSubject.Replace("{" + item.Key + "}", item.Value != null ? item.Value.ToString() : string.Empty);
+                                                        }
+
+                                                        equipmentListHtml += "<tr>";
+                                                        equipmentListHtml += "<td style='border: 1px solid #ddd; padding: 8px;'>" + moduleFieldValues["Serial_Number"] + "</td>";
+                                                        equipmentListHtml += "<td style='border: 1px solid #ddd; padding: 8px;'>" + moduleFieldValues["Number"] + "</td>";
+                                                        equipmentListHtml += "<td style='border: 1px solid #ddd; padding: 8px;'>" + moduleFieldValues["fabricate_name"] + " " + moduleFieldValues["model_name"] + "</td>";
+                                                        equipmentListHtml += "</tr>";
+                                                    }
+                                                }
+                                                equipmentListHtml += "</table>";
+                                            }
+
+                                            customFields.Add("equipment_list", equipmentListHtml);
+                                            customFields.Add("qty_due", equipmentList.Count.ToString());
+
+                                            foreach (var item in customFields)
+                                            {
+                                                emailContent = emailContent.Replace("{" + item.Key + "}", item.Value != null ? item.Value.ToString() : string.Empty);
+                                                emailSubject = emailSubject.Replace("{" + item.Key + "}", item.Value != null ? item.Value.ToString() : string.Empty);
+                                            }
+
+                                            // Send email
+                                            if (!string.IsNullOrEmpty(emailContent))
+                                            {
+                                                var toAddress = new List<string>() { email };
+                                                var smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
+                                                var mailId = await MailSender.SendMailByApiKey(smtpConfiguration, smtpConfiguration.From, toAddress, null, null, emailSubject, emailContent, new List<AttachmentModel>());
+
+                                                // Log the mail sent history
+                                                foreach (var equipment in equipmentList)
+                                                {
+                                                    if (equipment.Customer_Id > 0)
+                                                    {
+                                                        await mailHistoryTrackingServices.LogTracking((int)ModuleIdConstants.CUSTOMER, (int)equipment.Customer_Id, smtpConfiguration.From, toAddress, null, null, emailSubject, emailContent, mailId, 0);
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+
+                                    // Send sms notifications
+                                    if (equipmentsBySMS.Count > 0)
+                                    {
+                                        foreach (var (phoneNumber, equipmentList) in equipmentsBySMS)
+                                        {
+                                            var smsSubject = templateObj.Subject ?? string.Empty;
+                                            var smsContent = templateObj.SMSTemplate ?? string.Empty;
+                                            var userId = 0;
+
+                                            var customFields = new Dictionary<string, string>();
+
+                                            // Get equipment fields
+                                            foreach (var equipment in equipmentList)
+                                            {
+                                                IModuleServices moduleServices = new ModuleServices(tenant.DBName, _configuration, _backgroundActionsManager, _connectionStringProvider, _loggerManager);
+                                                var moduleFieldValues = await moduleServices.GetModuleRecordPlaceholderValues((int)ModuleIdConstants.EQUIPMENT, equipment.Id, userId, new Dictionary<string, string>());
+                                                if (moduleFieldValues != null && moduleFieldValues.Any())
+                                                {
+                                                    moduleFieldValues["Next_Visit"] = dueDate.ToString("dd.MM.yyyy");
+                                                    foreach (var item in moduleFieldValues)
+                                                    {
+                                                        smsContent = smsContent.Replace("{" + item.Key + "}", item.Value != null ? item.Value.ToString() : string.Empty);
+                                                        smsSubject = smsSubject.Replace("{" + item.Key + "}", item.Value != null ? item.Value.ToString() : string.Empty);
+                                                    }
+                                                }
+                                            }
+                                            customFields.Add("qty_due", equipmentList.Count.ToString());
+
+                                            foreach (var item in customFields)
+                                            {
+                                                smsContent = smsContent.Replace("{" + item.Key + "}", item.Value != null ? item.Value.ToString() : string.Empty);
+                                                smsSubject = smsSubject.Replace("{" + item.Key + "}", item.Value != null ? item.Value.ToString() : string.Empty);
+                                            }
+
+                                            // Send SMS
+                                            if (hasClickSendConfig && !string.IsNullOrEmpty(smsContent))
+                                            {
                                                 SmsSendModel smsSendModel = new SmsSendModel()
                                                 {
-                                                    PhoneNumbers = new List<string>() { phoneWithDialCode },
+                                                    PhoneNumbers = new List<string>() { phoneNumber },
                                                     SmsContent = smsContent,
-                                                    ModuleId = (int)ModuleIdConstants.EQUIPMENT,
-                                                    RecordId = equipment.Id
+                                                    ModuleId = (int)ModuleIdConstants.CUSTOMER,
+                                                    RecordId = 0
                                                 };
 
                                                 await _smsServices.SendMessage(new List<SmsSendModel>() { smsSendModel });
-                                            }
-
-                                            // email sending
-                                            ISmtpMailboxServices _smtpMailboxServices = new SmtpMailboxServices(_smtpConfiguration, _configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-                                            if (!string.IsNullOrEmpty(emailContent) && !string.IsNullOrEmpty(customerObj.Email))
-                                            {
-                                                var toAddress = new List<string>() { customerObj.Email };
-                                                var smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
-                                                var mailId = await MailSender.SendMailByApiKey(smtpConfiguration, smtpConfiguration.From, toAddress, null, null, subject, emailContent, new List<AttachmentModel>());
-
-                                                IMailHistoryTrackingServices mailHistoryTrackingServices = new MailHistoryTrackingServices(_configuration, _connectionStringProvider, _backgroundActionsManager, tenant);
-
-                                                //log the mail sent history
-                                                await mailHistoryTrackingServices.LogTracking((int)ModuleIdConstants.EQUIPMENT, equipment.Id, smtpConfiguration.From, toAddress, null, null, subject, emailContent, mailId, 0);
                                             }
                                         }
                                     }

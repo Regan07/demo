@@ -30,13 +30,16 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<OfferChecklist> _dBRepository;
         private readonly IDBProcedureRepository _dbRepositoryProcedure;
         private readonly ILoggerManager _logger;
+        private readonly IChecklistServices _checklistServices;
         public OfferChecklistsController(IDBRepository<OfferChecklist> dBRepository,
             IDBProcedureRepository dbRepositoryProcedure,
+            IChecklistServices checklistServices,
             ILoggerManager logger)
         {
             _dBRepository = dBRepository;
             _logger = logger;
             _dbRepositoryProcedure = dbRepositoryProcedure;
+            _checklistServices = checklistServices;
         }
 
         [HttpGet]
@@ -338,6 +341,11 @@ namespace Avalia.Urdal.API.Controllers
             obj.Updated_By = userId;
             obj.Created_By_CertificateNumber = await userAccessServices.GetUserCertificateNumber(userId);
             var newObj = await _dBRepository.Add(obj);
+
+            await _checklistServices.SyncChecklistName((int)ModuleIdConstants.OFFER, newObj.Id);
+            
+            newObj = await _dBRepository.GetById(newObj.Id);
+
             return newObj;
         }
 
@@ -387,6 +395,10 @@ namespace Avalia.Urdal.API.Controllers
                 obj.Updated_By = userId;
                 var newObj = await _dBRepository.Update(obj);
 
+                await _checklistServices.SyncChecklistName((int)ModuleIdConstants.OFFER, newObj.Id);
+
+                newObj = await _dBRepository.GetById(newObj.Id);
+
                 if (newObj.Status == Constants.CHECKLIST_STATUS_COMPLETED)
                 {
                     //upload to sharepoint
@@ -418,21 +430,7 @@ namespace Avalia.Urdal.API.Controllers
 
                         if (System.IO.File.Exists(pdfFile))
                         {
-                            offerObj = await sharePointFolderServices.SyncOfferFolder(offerObj);
-                            await offerRepository.Update(offerObj);
-
-                            string subFolderName = await _dbRepositoryProcedure.GetFolderNameForDMSByModule((int)ModuleIdConstants.CHECKLIST) ?? "Checklists";
-                            var checklistFolderPath = await documentManagementServices.FindOrCreateFolder(offerObj.SharePoint_Id, offerObj.AzureSharePath, subFolderName);
-                            if (!string.IsNullOrEmpty(checklistFolderPath))
-                            {
-                                var uploadedFile = await documentManagementServices.UploadFile(checklistFolderPath, pdfFile, new Dictionary<string, object>());
-                                if (uploadedFile != null)
-                                {
-                                    newObj.SharePoint_Id = uploadedFile.SharePointId;
-                                    newObj.AzureSharePath = uploadedFile.AzurePath;
-                                    await _dBRepository.Update(newObj);
-                                }
-                            }
+                            await _checklistServices.UploadChecklistPdfToDMS((int)ModuleIdConstants.OFFER, newObj.Id, pdfFile);
                         }
                         else
                         {

@@ -75,6 +75,7 @@ BEGIN
             Product.IsActive,
             Product.StockItem,
             Product.InventoryItem,
+            Product.IsForRent,
             Product.CertificateRequired,
             Product.HS,
             Product.COO,
@@ -118,7 +119,7 @@ BEGIN
             ProductSupplier.ArticleNumber AS SupplierArticleNumber,
             ProductSupplier.ArticleName AS SupplierArticleName,
             ProductSupplier.SupplierPrice,
-            ProductSupplier.Id AS ProductSupplierId,
+            ProductSupplier.SupplierId AS ProductSupplierId,
             SalesAccount.AccountNumber AS SalesAccountNumber,
             SalesAccount.Name AS SalesAccountName,
             Product.CostAccountId,
@@ -160,6 +161,7 @@ BEGIN
             Target.IsActive = Source.IsActive,
             Target.StockItem = Source.StockItem,
             Target.InventoryItem = Source.InventoryItem,
+            Target.IsForRent = Source.IsForRent,
             Target.CertificateRequired = Source.CertificateRequired,
             Target.HS = Source.HS,
             Target.COO = Source.COO,
@@ -212,7 +214,7 @@ BEGIN
     WHEN NOT MATCHED BY TARGET
         THEN INSERT (
             ProductId, Number, Name, ShortName, Description, Type, Group_Id, UnitId, IsActive,
-            StockItem, InventoryItem, CertificateRequired, HS, COO, CostPrice, GrosMargin, SalesPrice,
+            StockItem, InventoryItem, IsForRent, CertificateRequired, HS, COO, CostPrice, GrosMargin, SalesPrice,
             PriceValidFrom, VATId, SalesAccountId, Available, MinStock, OrderQty, Length, Width,
             Thickness, Weight, Radius, Area, MinLength, MinWidth, MinThickness, MaxLength, MaxWidth,
             MaxThickness, SalesPriceIncVat, IsPackage, Image, SharePoint_Link, SharePoint_Id,
@@ -224,7 +226,7 @@ BEGIN
         VALUES (
             Source.ProductId, Source.Number, Source.Name, Source.ShortName, Source.Description, 
             Source.Type, Source.Group_Id, Source.UnitId, Source.IsActive, Source.StockItem, 
-            Source.InventoryItem, Source.CertificateRequired, Source.HS, Source.COO, Source.CostPrice,
+            Source.InventoryItem, Source.IsForRent, Source.CertificateRequired, Source.HS, Source.COO, Source.CostPrice,
             Source.GrosMargin, Source.SalesPrice, Source.PriceValidFrom, Source.VATId, Source.SalesAccountId,
             Source.Available, Source.MinStock, Source.OrderQty, Source.Length, Source.Width,
             Source.Thickness, Source.Weight, Source.Radius, Source.Area, Source.MinLength, Source.MinWidth,
@@ -403,7 +405,7 @@ BEGIN
             ps.ArticleNumber AS SupplierArticleNumber,
             ps.ArticleName AS SupplierArticleName,
             ps.SupplierPrice,
-            ps.Id AS ProductSupplierId,
+            ps.SupplierId AS ProductSupplierId,
             ps.ProductId,
             ROW_NUMBER() OVER (PARTITION BY ps.ProductId ORDER BY ps.IsMain DESC, ps.Id ASC) AS RowNum
         FROM ProductSupplier ps

@@ -1,0 +1,1 @@
+UPDATE [ListConfiguration] SET VisibleColumns = JSON_MODIFY(VisibleColumns, 'append $', 'calculateddistance') WHERE Module = 'order_overview_list'

@@ -149,9 +149,9 @@ BEGIN
 					   OR Phone LIKE ''%'' + @search + ''%''
 					   OR Website LIKE ''%'' + @search + ''%''
 					   OR PostCode LIKE ''%'' + @search + ''%''
-					   OR Address LIKE ''%'' + @search + ''%''
-					   OR City LIKE ''%'' + @search + ''%''
-					   OR Country LIKE ''%'' + @search + ''%''
+					   OR CustomerPaginationView.Address LIKE ''%'' + @search + ''%''
+					   OR CustomerPaginationView.City LIKE ''%'' + @search + ''%''
+					   OR CustomerPaginationView.Country LIKE ''%'' + @search + ''%''
 					   OR OrganizationNumber LIKE ''%'' + @search + ''%''
 					   OR Description LIKE ''%'' + @search + ''%''
 					   OR Industry LIKE ''%'' + @search + ''%''
@@ -181,8 +181,26 @@ BEGIN
     -- QUERY TO RETURN RECORDS (simplified: single CTE, no extra wrapping SELECT)
 	SET @SqlQuery = '
 	WITH CTE AS (
-		SELECT *, ROW_NUMBER() OVER (ORDER BY '+ QUOTENAME(@sortcolumn) + N' ' + @sortOrder + N') AS RowNum
+		SELECT CustomerPaginationView.*, ROW_NUMBER() OVER (ORDER BY '+ QUOTENAME(@sortcolumn) + N' ' + @sortOrder + N') AS RowNum,
+		Building.Id AS Default_Building_Id,
+		Building.Address AS Default_Building_Address,
+		Building.Zip AS Default_Building_Zip,
+		Building.City AS Default_Building_City
 		FROM CustomerPaginationView
+		LEFT JOIN (
+			SELECT 
+				cb.Customer_Id,
+				cb.Building_Id,
+				ROW_NUMBER() OVER (
+					PARTITION BY cb.Customer_Id 
+					ORDER BY 
+						CASE WHEN cb.IsMainBuilding = 1 THEN 0 ELSE 1 END,
+						cb.Building_Id
+				) AS rn
+			FROM CustomerBuilding cb
+			WHERE cb.Building_Id > 0
+		) TopCustomerBuilding ON TopCustomerBuilding.Customer_Id = CustomerPaginationView.Id AND TopCustomerBuilding.rn = 1
+		LEFT JOIN Building ON Building.Id = TopCustomerBuilding.Building_Id
 			' + @CommonSearchQuery + '
 			AND ( @latestbookingstatus = '''' OR EXISTS (SELECT 1 FROM #LatestBookingStatus lbs WHERE lbs.StatusId = LatestBookingStatus) )
 			AND ((@lastinvoicedatefrom = ''1950-01-01 00:00:00'' AND @lastinvoicedateto = ''9999-01-01 00:00:00'') OR (LastInvoiceDate >= CONVERT(DATETIME, @lastinvoicedatefrom, 102) AND LastInvoiceDate <= CONVERT(DATETIME, @lastinvoicedateto, 102)))

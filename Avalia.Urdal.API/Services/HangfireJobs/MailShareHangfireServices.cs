@@ -167,6 +167,13 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                         orderConfirmationFooterFileName = "NorfloCommonFooter.txt";
                     }
                 }
+                else if (model.ReportType == 8) // Picking list
+                {
+                    if (systemConfigurationObj.Order_Confirmation_Pdf_Template_File_Id == 18) // sandhaug
+                    {
+                        orderConfirmationFooterFileName = "ConfirmationReportFooterTemplate.txt";
+                    }
+                }
                 else // Order confirmation
                 {
                     if (systemConfigurationObj.Order_Confirmation_Pdf_Template_File_Id == 13) // powermec
@@ -189,6 +196,10 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     else if (systemConfigurationObj.Order_Confirmation_Pdf_Template_File_Id == 17) // norflo
                     {
                         orderConfirmationFooterFileName = "NorfloConfirmationReportFooterTemplate.txt";
+                    }
+                    else if (systemConfigurationObj.Order_Confirmation_Pdf_Template_File_Id == 18) // sandhaug
+                    {
+                        orderConfirmationFooterFileName = "SandhaugConfirmationReportFooterTemplate.txt";
                     }
                 }
             }
@@ -326,18 +337,18 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             PdfPageMargins margins = null;
             if (isNorfloOffer)
             {
-                margins = new PdfPageMargins() { Top = 90, Bottom = 30, Left = 10, Right = 10 };
+                margins = new PdfPageMargins() { Top = 100, Bottom = 30, Left = 10, Right = 10 };
             }
             else if (isNorfloOrder)
             {
-                margins = new PdfPageMargins() { Top = 100, Bottom = 30, Left = 10, Right = 10 };
+                margins = new PdfPageMargins() { Top = 110, Bottom = 30, Left = 10, Right = 10 };
             }
             else if (isNorfloPacking)
             {
                 margins = new PdfPageMargins() { Top = 110, Bottom = 20, Left = 10, Right = 10 };
             } else if (isNorfloProforma)
             {
-                margins = new PdfPageMargins() { Top = 100, Bottom = 30, Left = 10, Right = 10 };
+                margins = new PdfPageMargins() { Top = 110, Bottom = 30, Left = 10, Right = 10 };
             }
 
             var pdfSettings = new PdfConversionSettings
@@ -464,6 +475,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             footerText = footerText.Replace("{{email}}", generalSetting.ContactEmail);
             footerText = footerText.Replace("{{vat}}", generalSetting.VAT);
             footerText = footerText.Replace("{{organization_number}}", generalSetting.OrganizationNumber);
+            footerText = footerText.Replace("{{standardordertext}}", order.StandardOrderText ?? string.Empty);
 
             //
             footerText = footerText.Replace("{{company_name}}", generalSetting.PartyName ?? string.Empty);
@@ -503,11 +515,14 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             headerString = headerString.Replace("{{lang_offer_offer}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.offer", lang, translations));
             headerString = headerString.Replace("{{lang_confirmationReport_offerNumber}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.offerNo", lang, translations));
             headerString = headerString.Replace("{{lang_confirmationReport_offerDate}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.date", lang, translations));
+            headerString = headerString.Replace("{{lang_customer_validUntil}}", TranslationHelper.GetTextByTranslationKey("message.customer.validUntil", lang, translations));
             headerString = headerString.Replace("{{lang_unimicro_customerNumber}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.customerNo", lang, translations));
             headerString = headerString.Replace("{{lang_theirRef}}", TranslationHelper.GetTextByTranslationKey("message.norflo.theirRef", lang, translations));
             headerString = headerString.Replace("{{lang_ourReference}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.ourRef", lang, translations));
             headerString = headerString.Replace("{{lang_confirmationReport_deliveryTerms}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.deliveryTerms", lang, translations));
+            headerString = headerString.Replace("{{lang_confirmationReport_paymentTerms}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.paymentTerms", lang, translations));
             headerString = headerString.Replace("{{lang_whOrder_deliveryDate}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.deliveryDate", lang, translations));
+            headerString = headerString.Replace("{{lang_invoice_shippingInvoice}}", TranslationHelper.GetTextByTranslationKey("message.invoice.shippingInvoice", lang, translations));
 
             // Additional translations for order header template
             headerString = headerString.Replace("{{lang_norflo_projectId}}", TranslationHelper.GetTextByTranslationKey("message.norflo.projectId", lang, translations));
@@ -653,11 +668,18 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             headerString = headerString.Replace("{{payload_order_deliveryterm}}", order?.DeliveryTerm ?? "");
             headerString = headerString.Replace("{{payload_offer_number}}", order?.Number?.ToString() ?? "");
             headerString = headerString.Replace("{{payload_offer_startdate}}", order?.StartDate?.ToString("dd.MM.yyyy") ?? "");
+            headerString = headerString.Replace("{{payload_offer_enddate}}", order?.EndDate?.ToString("dd.MM.yyyy") ?? "");
             headerString = headerString.Replace("{{payload_customer_custom_number}}", customer?.Custom_Number?.ToString() ?? "");
             headerString = headerString.Replace("{{payload_customer_contactname}}", $"{contact?.FirstName} {contact?.LastName}".Trim());
             headerString = headerString.Replace("{{payload_projectleader_name}}", projectLeader?.Name ?? "");
             headerString = headerString.Replace("{{payload_offer_your_reference}}", order?.Your_Reference ?? "");
             headerString = headerString.Replace("{{payload_deliverytermname}}", deliveryTerm?.Name ?? "");
+            string paymentTerms = order?.Payment_Term?.ToString() ?? "";
+            if (!string.IsNullOrEmpty(paymentTerms))
+            {
+                paymentTerms = $"{paymentTerms} {TranslationHelper.GetTextByTranslationKey("message.norfloReport.days", lang, translations)}";
+            }
+            headerString = headerString.Replace("{{payload_paymentterms}}", paymentTerms);
             headerString = headerString.Replace("{{payload_deliveryterm}}", order?.DeliveryTerm ?? "");
 
             // Additional placeholders for order header template
@@ -764,6 +786,16 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             string downloadUrl = $"{_configuration["WebAPIUrl"]}api/{fileUrl}";
 
             body = body.Replace("{mailPath}", downloadUrl);
+
+            IDBRepository<SystemConfiguration> systemConfigurationRepository = new DBRepository<SystemConfiguration>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            var systemConfig = await systemConfigurationRepository.GetSingle(x => x.Id != 0);
+
+            // Gettting replacements
+            string systemLogo = _configuration["WebAPIUrl"] + systemConfig.Logo;
+            var systemLogTagContent = CommonHelper.GetSystemLogoForHeaderContent(systemLogo);
+
+            body = body.Replace("{ApprovalButtons}", string.Empty)  // offer_pdf, send from order module without accpetance
+                                            .Replace("{SystemLogo}", systemLogTagContent);
 
             IAdminDBRepository<SystemUser> systemUserRepository = new AdminDBRepository<SystemUser>(_configuration);
             IAdminDBRepository<SharePointCredential> sharePointCredentialRepository = new AdminDBRepository<SharePointCredential>(_configuration);
@@ -886,7 +918,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
             if (includeChecklist)
             {
-                var orderChecklists = await _orderChecklistsRepository.GetMultiple(x => x.Order_Id == orderId && !string.IsNullOrEmpty(x.SharePoint_Id));
+                var orderChecklists = await _orderChecklistsRepository.GetMultiple(x => x.Order_Id == orderId);
                 var equipmentChecklists = await _equipmentChecklistsRepository.GetMultiple(x => x.Order_Id == orderId);
                 var orderInspections = await _inspectionsRepository.GetMultiple(x => x.OrderId == orderId);
 

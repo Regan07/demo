@@ -66,7 +66,7 @@ BEGIN
 									ProductUnit.Name as SaleUnitName,
 									0 as Reserved,
 									0 as OnOrder,
-									(Select 
+									ISNULL((Select 
 											SUM(Stock.OnStock) 
 										From 
 											Stock 
@@ -74,7 +74,7 @@ BEGIN
 											Stock.ProductId = Product.Id
 											AND (@warehouseIds = '''' OR Stock.WarehouseId IN (SELECT value FROM OPENJSON(@warehouseIds)))
 											AND (@locationIds = '''' OR Stock.LocationId IN (SELECT value FROM OPENJSON(@locationIds)))
-									) as OnStock,
+									), 0) as OnStock,
 									(Select Count(Stock.Id) From Stock where Stock.ProductId = Product.Id) as StockRecordsCount
 									from Product
 									LEFT JOIN  [dbo].ProductSupplier 

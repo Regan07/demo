@@ -69,6 +69,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<InvoiceItem> _invoiceItemRepository;
         private readonly IDBRepository<Inspection> _inspectionRepository;
         private readonly IDBRepository<InspectionControlType> _inspectionControlTypeRepository;
+        private readonly IDBRepository<InspectionWorkType> _inspectionWorkTypeRepository;
         private readonly IDBRepository<EquipmentInspectionDetail> _equipmentInspectionDetailRepository;
 
         private readonly IDBRepository<OrderType> _orderTypeRepository;
@@ -134,6 +135,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<InvoiceItem> invoiceItemRepository,
             IDBRepository<Inspection> inspectionRepository,
             IDBRepository<InspectionControlType> inspectionControlTypeRepository,
+            IDBRepository<InspectionWorkType> inspectionWorkTypeRepository,
             IDBRepository<EquipmentInspectionDetail> equipmentInspectionDetailRepository,
 
 
@@ -198,7 +200,9 @@ namespace Avalia.Urdal.API.Services
 
             _productionOrderRepository = productionOrderRepository;
             _productionOrderItemRepository = productionOrderItemRepository;
+
             _inspectionRepository = inspectionRepository;
+            _inspectionWorkTypeRepository = inspectionWorkTypeRepository;
             _inspectionControlTypeRepository = inspectionControlTypeRepository;
             _equipmentInspectionDetailRepository = equipmentInspectionDetailRepository;
 
@@ -274,8 +278,10 @@ namespace Avalia.Urdal.API.Services
 
             _invoiceRepository = new DBRepository<Invoice>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _invoiceItemRepository = new DBRepository<InvoiceItem>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+
             _inspectionRepository = new DBRepository<Inspection>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _inspectionControlTypeRepository = new DBRepository<InspectionControlType>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _inspectionWorkTypeRepository = new DBRepository<InspectionWorkType>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _equipmentInspectionDetailRepository = new DBRepository<EquipmentInspectionDetail>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
             _orderTypeRepository = new DBRepository<OrderType>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
@@ -313,12 +319,23 @@ namespace Avalia.Urdal.API.Services
 
                             // customer
                             string customerName = string.Empty;
+                            string customerFirstName = string.Empty;
+                            string customerMiddleName = string.Empty;
+                            string customerLastName = string.Empty;
                             if (obj.CustomerId > 0)
                             {
                                 var customerObj = await _customerRepository.GetById(obj.CustomerId);
                                 if (customerObj != null)
                                 {
                                     customerName = customerObj.Name;
+                                    var nameParts = splitName(customerName);
+                                    if (nameParts != null)
+                                    {
+                                        customerFirstName = nameParts.FirstName ?? string.Empty;
+                                        customerMiddleName = nameParts.MiddleName ?? string.Empty;
+                                        customerLastName = nameParts.LastName ?? string.Empty;
+                                    }
+
                                     var customerAddresses = await _customerAddressRepository.GetMultiple(x => x.Customer_Id == customerObj.Id);
                                     if (customerAddresses != null && customerAddresses.Any())
                                     {
@@ -353,6 +370,9 @@ namespace Avalia.Urdal.API.Services
                             }
                             moduleFieldValues["customer"] = customerName;
                             moduleFieldValues["CustomerName"] = customerName;
+                            moduleFieldValues["CustomerFirstName"] = customerFirstName;
+                            moduleFieldValues["CustomerMiddleName"] = customerMiddleName;
+                            moduleFieldValues["CustomerLastName"] = customerLastName;
 
                             // invoiceto customer
                             string invoiceToCustomerName = string.Empty;
@@ -400,16 +420,22 @@ namespace Avalia.Urdal.API.Services
 
                             // contact
                             string contactName = string.Empty;
+                            string contactEmail = string.Empty;
+                            string contactPhone = string.Empty;
                             if (obj.Contact_Id != null && obj.Contact_Id > 0)
                             {
                                 var contactObj = await _contactRepository.GetById(obj.Contact_Id ?? 0);
                                 if (contactObj != null)
                                 {
                                     contactName = $"{contactObj.FirstName} {contactObj.LastName}";
+                                    contactEmail = contactObj.Email;
+                                    contactPhone = $"{contactObj.Phone_Dialcode} {contactObj.MobilePhone}";
                                 }
                             }
                             moduleFieldValues["contact"] = contactName;
                             moduleFieldValues["contactname"] = contactName;
+                            moduleFieldValues["contact_email"] = contactEmail;
+                            moduleFieldValues["contact_phone"] = contactPhone;
 
                             // responsible
                             string responsibleName = string.Empty;
@@ -763,6 +789,9 @@ namespace Avalia.Urdal.API.Services
                                                 moduleFieldValues["Inspection_ControlNumber"] = inspectionObj.Inspection_ControlNumber;
                                                 moduleFieldValues["Inspection_Date"] = inspectionObj.Inspection_Date;
                                                 moduleFieldValues["Inspection_InspectedbyName"] = inspectionObj.Inspection_InspectedbyName;
+                                                moduleFieldValues["Inspection_WorkTypeName"] = inspectionObj.Inspection_WorkTypeName;
+                                                moduleFieldValues["Inspection_WorkTypeValue"] = inspectionObj.Inspection_WorkTypeValue;
+                                                moduleFieldValues["Inspection_ControlTypeName"] = inspectionObj.Inspection_ControlTypeName;
                                                 moduleFieldValues["Inspection_ContactName"] = inspectionObj.Inspection_ContactName;
                                             }
                                         }
@@ -832,6 +861,9 @@ namespace Avalia.Urdal.API.Services
 
                             // Customer data
                             string customerName = string.Empty;
+                            string customerFirstName = string.Empty;
+                            string customerMiddleName = string.Empty;
+                            string customerLastName = string.Empty;
                             string customerNumber = string.Empty;
                             string customerPhone = string.Empty;
                             string customerEmail = string.Empty;
@@ -842,6 +874,7 @@ namespace Avalia.Urdal.API.Services
 
                             string contactName = string.Empty;
                             string contactEmail = string.Empty;
+                            string contactPhone = string.Empty;
 
                             if (obj.Customer_Id > 0)
                             {
@@ -849,6 +882,15 @@ namespace Avalia.Urdal.API.Services
                                 if (customerObj != null)
                                 {
                                     customerName = customerObj.Name;
+
+                                    var nameParts = splitName(customerName);
+                                    if (nameParts != null)
+                                    {
+                                        customerFirstName = nameParts.FirstName ?? string.Empty;
+                                        customerMiddleName = nameParts.MiddleName ?? string.Empty;
+                                        customerLastName = nameParts.LastName ?? string.Empty;
+                                    }
+
                                     customerPhone = $"{customerObj.Phone_Dialcode} {customerObj.Phone}";
                                     customerEmail = customerObj.Email;
                                     customerAddress = customerObj.Address;
@@ -867,11 +909,16 @@ namespace Avalia.Urdal.API.Services
                                             List<string> strings = new List<string>() { customerContact.FirstName, customerContact.LastName };
                                             contactName = string.Join(' ', strings.Where(x => !string.IsNullOrEmpty(x)));
                                             contactEmail = customerContact.Email;
+                                            contactPhone = $"{customerContact.Phone_Dialcode} {customerContact.MobilePhone}";
                                         }
                                     }
                                 }
                             }
                             moduleFieldValues["customer_name"] = customerName;
+                            moduleFieldValues["CustomerFirstName"] = customerFirstName;
+                            moduleFieldValues["CustomerMiddleName"] = customerMiddleName;
+                            moduleFieldValues["CustomerLastName"] = customerLastName;
+
                             moduleFieldValues["customer_phone"] = customerPhone;
                             moduleFieldValues["customer_email"] = customerEmail;
                             moduleFieldValues["customer_number"] = customerNumber;
@@ -882,6 +929,7 @@ namespace Avalia.Urdal.API.Services
 
                             moduleFieldValues["contact_name"] = contactName;
                             moduleFieldValues["contact_email"] = contactEmail;
+                            moduleFieldValues["contact_phone"] = contactPhone;
 
                             // Building address
                             string buildingAddress = string.Empty;
@@ -913,12 +961,23 @@ namespace Avalia.Urdal.API.Services
 
                             // customer
                             string customerName = string.Empty;
+                            string customerFirstName = string.Empty;
+                            string customerMiddleName = string.Empty;
+                            string customerLastName = string.Empty;
                             if (obj.Customer_Id > 0)
                             {
                                 var customerObj = await _customerRepository.GetById(obj.Customer_Id ?? 0);
                                 if (customerObj != null)
                                 {
                                     customerName = customerObj.Name;
+                                    var nameParts = splitName(customerName);
+                                    if (nameParts != null)
+                                    {
+                                        customerFirstName = nameParts.FirstName ?? string.Empty;
+                                        customerMiddleName = nameParts.MiddleName ?? string.Empty;
+                                        customerLastName = nameParts.LastName ?? string.Empty;
+                                    }
+
                                     if (string.IsNullOrEmpty(customerObj.City))
                                     {
                                         var customerAddresses = await _customerAddressRepository.GetMultiple(x => x.Customer_Id == customerObj.Id);
@@ -953,6 +1012,9 @@ namespace Avalia.Urdal.API.Services
                             }
                             moduleFieldValues["customer"] = customerName;
                             moduleFieldValues["CustomerName"] = customerName;
+                            moduleFieldValues["CustomerFirstName"] = customerFirstName;
+                            moduleFieldValues["CustomerMiddleName"] = customerMiddleName;
+                            moduleFieldValues["CustomerLastName"] = customerLastName;
 
                             // user
                             string createdByName = string.Empty;
@@ -1677,15 +1739,23 @@ namespace Avalia.Urdal.API.Services
 	                                        Equipment.Location As EquipmentLocation,
 	                                        Building.Short_Name As EquipmentBuildingShortName,
 	                                        Building.Address As EquipmentBuildingAddress,
-	                                        EquipmentCustomer.Name As EquipmentCustomerName
+	                                        EquipmentCustomer.Name As EquipmentCustomerName,
+                                            
+                                            [InspectionWorkType].Name as WorkTypeName,
+                                            [InspectionWorkType].Value as WorkTypeValue,
+			                                [InspectionControlType].Name as ControlTypeName
 
                                         From  Inspection 
 
                                         LEFT JOIN Equipment On Equipment.Id = Inspection.EquipmentId
                                         LEFT JOIN Building On Building.Id = Equipment.Building_Id
                                         LEFT JOIN Customer On Customer.Id = Inspection.CustomerId
+
                                         LEFT JOIN Customer As EquipmentCustomer On EquipmentCustomer.Id = Equipment.Customer_Id
                                         LEFT JOIN [User] As InspectedBy On InspectedBy.Id = Inspection.InspectedBy
+                                        LEFT JOIN [InspectionControlType] ON InspectionControlType.Id = Inspection.TypeId
+		                                LEFT JOIN [InspectionWorkType] ON InspectionWorkType.Id = Inspection.WorkTypeId
+
                                         where Inspection.Id = @recordId";
 
                         parameters.Add("@recordId", recordId);
@@ -1792,22 +1862,30 @@ namespace Avalia.Urdal.API.Services
             var senderName = string.Empty;
             var senderEmail = string.Empty;
             var senderMobile = string.Empty;
+            var senderWorkPhone = string.Empty;
             var userObj = await _userRepository.GetById(userId);
             if (userObj != null)
             {
                 if (!string.IsNullOrEmpty(userObj.Name)) senderName = userObj.Name;
                 if (!string.IsNullOrEmpty(userObj.Email)) senderEmail = userObj.Email;
                 if (!string.IsNullOrEmpty(userObj.Mobile)) senderMobile = userObj.Mobile;
+                if (!string.IsNullOrEmpty(userObj.WorkPhone)) senderWorkPhone = userObj.WorkPhone;
 
                 if (!string.IsNullOrEmpty(userObj.Phone_Dialcode) && !string.IsNullOrEmpty(senderMobile))
                 {
                     senderMobile = $"{userObj.Phone_Dialcode} {senderMobile}";
+                }
+
+                if (!string.IsNullOrEmpty(userObj.WorkPhone_Dialcode) && !string.IsNullOrEmpty(senderWorkPhone))
+                {
+                    senderWorkPhone = $"{userObj.WorkPhone_Dialcode} {senderWorkPhone}";
                 }
             }
 
             moduleFieldValues["SenderEmail"] = senderEmail;
             moduleFieldValues["SenderName"] = senderName;
             moduleFieldValues["SenderMobile"] = senderMobile;
+            moduleFieldValues["SenderWorkMobile"] = senderWorkPhone;
             moduleFieldValues["DateTime"] = DateTime.Now.ToString("dd.MM.yyyy HH:mm");
 
             // logged in user info
@@ -1837,6 +1915,7 @@ namespace Avalia.Urdal.API.Services
                     moduleFieldValues[item.Key] = ((DateTime)item.Value).ToString("dd.MM.yyyy");
                 }
             }
+
             return moduleFieldValues;
         }
 
@@ -1862,11 +1941,17 @@ namespace Avalia.Urdal.API.Services
                             Inspection.[Date] AS Inspection_Date,
 	                        Customer.Name As CustomerName,
 	                        InspectedBy.Name As Inspection_InspectedbyName,
-                            CONCAT(Contact.[Firstname], ' ', Contact.[LastName]) AS Inspection_ContactName
+                            CONCAT(Contact.[Firstname], ' ', Contact.[LastName]) AS Inspection_ContactName,
+                            [InspectionWorkType].Name as Inspection_WorkTypeName,
+                            [InspectionWorkType].Value as Inspection_WorkTypeValue,
+			                [InspectionControlType].Name as Inspection_ControlTypeName
                         From  Inspection 
                         LEFT JOIN Customer On Customer.Id = Inspection.CustomerId
                         LEFT JOIN Contact On Contact.Id = Inspection.ContactId
                         LEFT JOIN [User] As InspectedBy On InspectedBy.Id = Inspection.InspectedBy
+                        LEFT JOIN [InspectionControlType] ON InspectionControlType.Id = Inspection.TypeId
+		                LEFT JOIN [InspectionWorkType] ON InspectionWorkType.Id = Inspection.WorkTypeId
+                        
                         where Inspection.Id = @recordId"
             ;
 
@@ -1975,6 +2060,40 @@ namespace Avalia.Urdal.API.Services
             return statusText;
         }
 
+        private NameParts splitName(string fullName)
+        {
+            if (string.IsNullOrWhiteSpace(fullName))
+            {
+                return new NameParts();
+            }
 
+            // Split by whitespace and remove empty entries
+            var parts = fullName.Trim()
+                .Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+
+            var result = new NameParts();
+
+            if (parts.Length == 1)
+            {
+                // Only one name provided - treat as first name
+                result.FirstName = parts[0];
+            }
+            else if (parts.Length == 2)
+            {
+                // Two names - first and last
+                result.FirstName = parts[0];
+                result.LastName = parts[1];
+            }
+            else if (parts.Length >= 3)
+            {
+                // Three or more names
+                result.FirstName = parts[0];
+                result.LastName = parts[parts.Length - 1];
+                // Everything in between is middle name
+                result.MiddleName = string.Join(" ", parts.Skip(1).Take(parts.Length - 2));
+            }
+
+            return result;
+        }
     }
 }

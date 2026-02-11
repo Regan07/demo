@@ -98,6 +98,7 @@ namespace Avalia.Urdal.BLL.Models
         public List<string> CitiesFilter { get; set; }
         public bool? EnoughStockForPacking { get; set; }
         public virtual bool? CustomerWantServiceContract { get; set; }
+        public string RentalInvoiceType { get; set; }
         // public bool OnlyMyOrders { get; set; }
         // public bool OnlyUnAssignedOrders { get; set; }
     }
@@ -112,6 +113,9 @@ namespace Avalia.Urdal.BLL.Models
         public int SubSupplier { get; set; }
         public int Status { get; set; }
         public int IsFavorite { get; set; }
+        public int ShowStockItemOnly { get; set; }
+        public int ShowRentItemOnly { get; set; }
+        public string Type { get; set; }
     }
 
     public class ChecklistTemplatePaginationRequest : PaginationRequest 
@@ -222,6 +226,9 @@ namespace Avalia.Urdal.BLL.Models
         public List<InspectionSettingFilter> InspectionFilters { get; set; }
         public string Number { get; set; }
         public List<string> CitiesFilter { get; set; }
+        public DateTime? Warrantydue_From { get; set; }
+        public DateTime? Warrantydue_To { get; set; }
+        public string Vin { get; set; }
     }
 
     public class EquipmentDetailFilter
@@ -417,6 +424,10 @@ namespace Avalia.Urdal.BLL.Models
         public List<string> status { get; set; }
         public List<int> products { get; set; }
         public List<int> ids { get; set; }
+        // New: filter by WarehouseOrderType IDs (matches stored proc @type JSON int array)
+        public List<int> typeIds { get; set; }
+        // Optional: Search by ProductNumber in WarehouseOrderItem
+        public string searchByProductNumber { get; set; }
     }
 
     public class CCSheetPaginationRequest : PaginationRequest
@@ -524,6 +535,7 @@ namespace Avalia.Urdal.BLL.Models
         public DateTime? OrderDate_Till { get; set; }
 
         public int? TypeId { get; set; }
+        public int? WorkTypeId { get; set; }
         public int? HavingOrderFilter { get; set; }
 
     }

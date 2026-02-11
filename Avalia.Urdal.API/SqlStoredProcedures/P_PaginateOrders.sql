@@ -35,7 +35,8 @@
 	@latestbookingstatus varchar(MAX),
 	@citiesfilter varchar(MAX) = '',
 	@customerwantservicecontract int,
-	@enoughStockForPacking int = 0
+	@enoughStockForPacking int = 0,
+	@rentalinvoicetype varchar(30) = NULL
 
 AS
 BEGIN
@@ -76,6 +77,12 @@ BEGIN
 	
 	IF OBJECT_ID('tempdb..#CurrentUserOrdersWithResponsibleInfo') IS NOT NULL DROP TABLE #CurrentUserOrdersWithResponsibleInfo;
 	CREATE TABLE #CurrentUserOrdersWithResponsibleInfo (OrderId INT, [Status] int, UserId int, UserState int);
+
+	-- Create temp table for statuses that should be shown on PWA My Order page
+	IF OBJECT_ID('tempdb..#ShowInPWAMyOrderStatusIds') IS NOT NULL DROP TABLE #ShowInPWAMyOrderStatusIds;
+	CREATE TABLE #ShowInPWAMyOrderStatusIds (Status INT);
+	INSERT INTO #ShowInPWAMyOrderStatusIds (Status)
+	SELECT Status FROM dbo.OrderStatusList WHERE ShowInPWAMyOrderPage = 1;
 	
 	--
 	INSERT INTO #CurrentUserOrdersWithParticipantInfo (OrderId, [Status], UserId, UserState)
@@ -255,7 +262,11 @@ BEGIN
 	END
 
 	-- Use OrderPaginationView for optimized performance
-	SET @SqlQuery = N'SELECT * FROM 
+	SET @SqlQuery = N'SELECT 
+					*,
+					CAST(IIF(EXISTS (SELECT 1 FROM Invoice i WHERE i.Order_Id = OrderRecords_2.Id AND i.Status = ''draft''), 1, 0) AS bit) AS HavingDraftInvoice
+
+					FROM 
 					(SELECT *, ROW_NUMBER() OVER (ORDER BY ' + QUOTENAME(@sortcolumn) + N' ' + @sortOrder + N') AS RowNum FROM 
 						(SELECT
             OrderPaginationView.OrderId as Id,
@@ -282,12 +293,17 @@ BEGIN
 			OrderPaginationView.StartAt,
 			OrderPaginationView.EndAt,
             OrderPaginationView.Type_Id,
-            OrderPaginationView.OrderDate,
+            
+			OrderPaginationView.OrderDate,
 			OrderPaginationView.DeliveryDate,
             OrderPaginationView.DeliveryTime,
             OrderPaginationView.DeliveryTerm,
+            OrderPaginationView.DeliveryTerms_Id,
+            OrderPaginationView.DeliveryTerms_Name,
             OrderPaginationView.VismaBusiness_Id,
 			OrderPaginationView.InvoiceCurrencyId,
+			OrderPaginationView.VatChoice,
+			
 			OrderPaginationView.Type,
 			OrderPaginationView.Standard,
 			OrderPaginationView.DepartmentName,
@@ -295,6 +311,7 @@ BEGIN
 			OrderPaginationView.Tasks_Performed,
 			OrderPaginationView.Internal_Comments,
 			OrderPaginationView.Participant,
+
 			OrderPaginationView.NewSupplierInvoicesCount,
 			OrderPaginationView.Participant_Name,
             OrderPaginationView.Status,
@@ -324,17 +341,20 @@ BEGIN
 			OrderPaginationView.CustomerEmail,
 			OrderPaginationView.ProjectNumber,
 			OrderPaginationView.ProjectName,
+			
 			-- Calculate user-specific flags at runtime
 			IIF((@user_id = OrderPaginationView.Responsible_Id)
 						OR (@user_id = OrderPaginationView.ProjectLead_Id)
 						OR (@user_id = CurrentUserParticipantStatus.UserId), 1, 0) As IsUserIncluded,
-			IIF((@user_id = OrderPaginationView.Responsible_Id AND ResponsibleStatus.UserState = 2)
-						OR (@user_id = CurrentUserParticipantStatus.UserId AND CurrentUserParticipantStatus.UserState = 2), 1, 0) As IsMyOrder,
+			IIF((@user_id = OrderPaginationView.Responsible_Id AND EXISTS(SELECT 1 FROM #ShowInPWAMyOrderStatusIds s WHERE s.Status = ResponsibleStatus.UserState))
+					OR (@user_id = CurrentUserParticipantStatus.UserId AND EXISTS(SELECT 1 FROM #ShowInPWAMyOrderStatusIds s WHERE s.Status = CurrentUserParticipantStatus.UserState)), 1, 0) As IsMyOrder,
+
 			OrderPaginationView.Is_UnAssigned,
 			OrderPaginationView.StatusFilter,
 			OrderPaginationView.BookingId,
 			OrderPaginationView.CustomerBookingId,
 			OrderPaginationView.LatestBookingStatus,
+			
 			-- Include pre-calculated financial totals from materialized view
 			OrderPaginationView.Total_UninvoicedRows_Count,
 			OrderPaginationView.Total_Ex_Vat,
@@ -343,14 +363,20 @@ BEGIN
 			OrderPaginationView.Total_Cost,
 			OrderPaginationView.Total_DG,
 			OrderPaginationView.Total_Invoiced_Cost,
+
+			OrderPaginationView.Uninvoiced_Total_Ex_Vat,
+			OrderPaginationView.Uninvoiced_Total_Incl_Vat,
+			
 			OrderPaginationView.Buildings,
 			OrderPaginationView.UpcomoingTaskId,
 			OrderPaginationView.UpcomoingTaskDueDate,
 			OrderPaginationView.LastSmsSent,
 			OrderPaginationView.LastMailSent,
+
 			OrderPaginationView.DuettOrderNumber,
 			OrderPaginationView.CustomerWantServiceContract,
 			OrderPaginationView.ServiceContractMonth,
+			OrderPaginationView.RentalInvoiceType,
 			OrderStatusList.IsRemovedFromOrderList AS Status_IsRemovedFromOrderList,
 			'+ @StockSelectQuery + N'
 			
@@ -369,6 +395,7 @@ BEGIN
 				(@equipmentid = 0 OR (@equipmentid != 0 AND #OrderEquipmentTemp.Order_Id IS NOT NULL)) -- equipment filter
 				AND (@customerid = 0 OR @customerid = OrderPaginationView.CustomerId) -- customer filter
 				AND (@customerwantservicecontract = 0 OR @customerwantservicecontract = OrderPaginationView.CustomerWantServiceContract)
+				AND (@rentalinvoicetype IS NULL OR OrderPaginationView.RentalInvoiceType = @rentalinvoicetype) -- rental invoice type filter
 				AND (@citiesfilter = '''' OR EXISTS(SELECT 1 FROM Customer WHERE Customer.Id = OrderPaginationView.CustomerId AND Customer.City IN (SELECT value FROM OPENJSON(@citiesfilter)))) -- cities filter
 				AND (@projectaddressid = 0 OR @projectaddressid = OrderPaginationView.ProjectAddressId) -- Project Address filter
 				AND (@servicecontractid = 0 OR @servicecontractid = OrderPaginationView.ServiceContractId) -- service contract filter
@@ -420,9 +447,6 @@ BEGIN
 					OR OrderPaginationView.ProjectName LIKE ''%''+@search+''%''
 					OR OrderPaginationView.ProjectAddress_Info LIKE ''%''+@search+''%''
 					OR OrderPaginationView.DuettOrderNumber LIKE ''%''+@search+''%''
-
-					OR (OrderPaginationView.OrderId IN (Select OrderEquipment.Order_Id from OrderEquipment WHERE OrderEquipment.Equipment_Id IN
-								(Select Equipment.Id from Equipment WHERE Equipment.Number LIKE ''%''+@search+''%'' OR Equipment.Serial_Number LIKE ''%''+@search+''%'' OR Equipment.Barcode LIKE ''%''+@search+''%'')))
 				)
 			
 			) AS OrderRecords --just adding some content here
@@ -464,15 +488,19 @@ BEGIN
 		@typeIds NVARCHAR(max), @projectIds NVARCHAR(max), @status NVARCHAR(MAX), @standardIds NVARCHAR(max),
 		@fromdate NVARCHAR(50), @tilldate NVARCHAR(50), @equipmentid int, @zipfrom int, @zipto int, @ids NVARCHAR(MAX), @user_id int, 
 		@projectaddressid int, @servicecontractid int, @orderlistType NVARCHAR(50), @canSeeOthersOrder int, @canSeeUnAssigned int, @havingSupplierInvoicesOnly int,
-		@bookingsentconfirmation int, @latestbookingstatus varchar(MAX), @showInvoicedStateWithUninvoicedLinesOnly int, @citiesfilter varchar(MAX), @customerwantservicecontract int, @enoughStockForPacking int',
+		@bookingsentconfirmation int, @latestbookingstatus varchar(MAX), @showInvoicedStateWithUninvoicedLinesOnly int, @citiesfilter varchar(MAX), @customerwantservicecontract int, @enoughStockForPacking int, @rentalinvoicetype varchar(30)',
 
         @offset, @limit, @search, @sortColumn, @sortOrder, @customerid, @responsibleid, @projectleadids, @ourreferenceids, @departmentIds,
 		@typeIds, @projectIds, @status, @standardIds,
 		@fromdate, @tilldate, @equipmentid, @zipfrom, @zipto, @ids, @user_id,
 		@projectaddressid, @servicecontractid, @orderlistType, @canSeeOthersOrder, @canSeeUnAssigned, @havingSupplierInvoicesOnly,
-		@bookingsentconfirmation, @latestbookingstatus, @showInvoicedStateWithUninvoicedLinesOnly, @citiesfilter, @customerwantservicecontract, @enoughStockForPacking;
+		@bookingsentconfirmation, @latestbookingstatus, @showInvoicedStateWithUninvoicedLinesOnly, @citiesfilter, @customerwantservicecontract, @enoughStockForPacking, @rentalinvoicetype;
 	
 
+	-- Clean up temporary tables
+	IF OBJECT_ID('tempdb..#CurrentUserOrdersWithParticipantInfo') IS NOT NULL DROP TABLE #CurrentUserOrdersWithParticipantInfo;
+	IF OBJECT_ID('tempdb..#CurrentUserOrdersWithResponsibleInfo') IS NOT NULL DROP TABLE #CurrentUserOrdersWithResponsibleInfo;
+	IF OBJECT_ID('tempdb..#ShowInPWAMyOrderStatusIds') IS NOT NULL DROP TABLE #ShowInPWAMyOrderStatusIds;
 	EXEC sp_recompile P_PaginateOrders
 
 END;

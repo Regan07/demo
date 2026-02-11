@@ -663,13 +663,15 @@ namespace Avalia.Urdal.API.Services
                                 AttachmentContent = await CommonHelper.ConvertFileToBase64(filePath);
                             }
                         }
-
-                        var _data = new XElement(cacXmlns + "AdditionalDocumentReference",
-                                new XElement(cbcXmlns + "ID", item.FileName),
-                                new XElement(cacXmlns + "Attachment",
-                                    new XElement(cbcXmlns + "EmbeddedDocumentBinaryObject", new XAttribute("mimeCode", resposeContentType), new XAttribute("filename", item.FileName), AttachmentContent)
-                                ));
-                        listOfElements.Add(_data);
+                        if(!string.IsNullOrEmpty(AttachmentContent) && !string.IsNullOrWhiteSpace(AttachmentContent))
+                        {
+                            var _data = new XElement(cacXmlns + "AdditionalDocumentReference",
+                                    new XElement(cbcXmlns + "ID", item.FileName),
+                                    new XElement(cacXmlns + "Attachment",
+                                        new XElement(cbcXmlns + "EmbeddedDocumentBinaryObject", new XAttribute("mimeCode", resposeContentType), new XAttribute("filename", item.FileName), AttachmentContent)
+                                    ));
+                            listOfElements.Add(_data);
+                        }
                     }
                 }
             }

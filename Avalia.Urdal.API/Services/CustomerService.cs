@@ -81,12 +81,20 @@ namespace Avalia.Urdal.API.Services
             _dBProcedureRepository = dBProcedureRepository;
         }
 
-        public async Task<Customer> CreateAsync(Customer obj, bool isFromImport = false, bool createBuiliding = false, bool dontTriggerBackgroundActions = false) 
+        public async Task<Customer> CreateAsync(Customer obj, bool isFromImport = false, bool createBuiliding = false, bool dontTriggerBackgroundActions = false, bool from2WaySync = false) 
         {
             //sync to sharepoint
             if (obj.Custom_Number == null || obj.Custom_Number == 0)
             {
-                obj.Custom_Number = await GetNextCustomerNumber();
+                obj = await AssignCustomerAndSupplierNumbers(obj);
+            }
+            else
+            {
+                // Ensure Supplier_Number is also set if Custom_Number is provided
+                if (obj.Supplier_Number == null || obj.Supplier_Number == 0)
+                {
+                    obj.Supplier_Number = obj.Custom_Number;
+                }
             }
 
             var userId = _authServices.GetUserId();
@@ -98,8 +106,15 @@ namespace Avalia.Urdal.API.Services
 
             var newObj = await _customerRepository.Add(obj, dontTriggerBackgroundActions);
 
-            // sync to integrations
-            newObj = await _syncForIntegrations.On_CustomerCreate(newObj);
+            createBuiliding = createBuiliding || newObj.CustomerType == "private" || newObj.IsPrivateCustomer == true; // #25291
+
+            await CreateMainAddressAndFacilityAddress(newObj, createBuiliding, dontTriggerBackgroundActions);
+
+            if(!from2WaySync)
+            {
+                // sync to integrations
+                newObj = await _syncForIntegrations.On_CustomerCreate(newObj);
+            }
 
             // check if custoemr has type set then check and set earning and discounts
             if (newObj.Priority != null && newObj.Priority > 0)
@@ -113,33 +128,17 @@ namespace Avalia.Urdal.API.Services
                 newObj = await _sharePointFolderServices.SyncCustomerFolder(newObj);
             }
 
-            newObj = await _customerRepository.Update(newObj, dontTriggerBackgroundActions);
+            newObj.Phone = CommonHelper.RemoveEmptySpacesFromPhone(newObj.Phone);
+            
+            newObj = await _customerRepository.Update(newObj);
             
             //
             await UpdateLastCustomerNumberOnAutoGenerateNumberTable(newObj.Custom_Number ?? 0);
 
-            createBuiliding = createBuiliding || newObj.CustomerType == "private" || newObj.IsPrivateCustomer == true; // #25291
-
-            await CreateMainAddressAndFacilityAddress(newObj, createBuiliding, dontTriggerBackgroundActions);
-
-            //if the customer is a private customer, create a contact for the customer with same name as mentioned in the task #19528
+            // If the customer is a private customer, create/update private contact and store reference
             if (newObj.IsPrivateCustomer == true)
             {
-                Contact contact = new Contact();
-                contact.Customer_Id = newObj.Id;
-
-                string firstName = string.Empty;
-                string lastName = string.Empty;
-                CommonHelper.GetFirstAndLastNameFromName(newObj.Name, out firstName, out lastName);
-                contact.FirstName = firstName;
-                contact.LastName = lastName;
-                contact.Email = newObj.Email;
-                contact.Phone_Dialcode = newObj.Phone_Dialcode;
-                contact.Telephone = newObj.Phone;
-                contact.MobilePhone = newObj.Phone;
-                contact.IsActive = true;
-                contact.IsMain = true;
-                await _contactRepository.Add(contact, dontTriggerBackgroundActions);
+                newObj = await SyncPrivateCustomerContact(newObj);
             }
 
             return await _customerRepository.GetById(newObj.Id);
@@ -161,10 +160,6 @@ namespace Avalia.Urdal.API.Services
                 customerAddress.UniMicro_Id = customer.UniMicro_Id;
                 customerAddress.Type = Constants.CUSTOMER_POSTAL_ADDRESS;
                 customerAddress = await _customerAddressRepository.Add(customerAddress, dontTriggerBackgroundActions);
-
-
-                //sync to po
-                await _syncForIntegrations.On_CustomerAddressUpdate(customer, customerAddress);
 
                 if (createBuiliding)
                 {
@@ -261,6 +256,7 @@ namespace Avalia.Urdal.API.Services
                         if (item.Id == 0 && (item.Custom_Number == null || item.Custom_Number == 0))
                         {
                             item.Custom_Number = lastCustomNumber;
+                            item.Supplier_Number = lastCustomNumber;
                             lastCustomNumber++;
                         }
                         existingObj.Custom_Number = item.Custom_Number;
@@ -416,6 +412,27 @@ namespace Avalia.Urdal.API.Services
             return CustomerHelper.GetNextCustomerNumber(domain, enabledIntegrations, allRecords, autoGenerateNumberObj);
         }
 
+        public async Task<Customer> AssignCustomerAndSupplierNumbers(Customer customer)
+        {
+            var enabledIntegrations = await _syncForIntegrations.GetEnabledIntegrations();
+            var domain = _authServices.GetDomain();
+            IEnumerable<DTO_CustomerSimplifiedModelWithCustomNumber> allRecords = null;
+            if (domain == "holtenmontasje_no")
+            {
+                allRecords = await _customerRepository.GetMultipleWithProjection<DTO_CustomerSimplifiedModelWithCustomNumber>(x => (
+                                                                                                                                        (x.IsCustomer != null && x.IsCustomer == true) || 
+                                                                                                                                        (x.IsPrivateCustomer != null && x.IsPrivateCustomer == true)
+                                                                                                                                    )
+                                                                                                                                    && (x.IsSupplier == null || x.IsSupplier == false));
+            }
+            else
+            {
+                allRecords = await _customerRepository.GetAllWithProjection<DTO_CustomerSimplifiedModelWithCustomNumber>();
+            }
+            var autoGenerateNumberObj = await _autoGenerateNumberRepository.GetSingle(x => x.Id != 0);
+            return CustomerHelper.AssignCustomerAndSupplierNumbers(customer, domain, enabledIntegrations, allRecords, autoGenerateNumberObj);
+        }
+
         public async Task<AutoGenerateNumber> UpdateLastCustomerNumberOnAutoGenerateNumberTable(int customerNumber)
         {
             var autoGenerateNumberObj = await _autoGenerateNumberRepository.GetSingle(x => x.Id != 0);
@@ -434,6 +451,57 @@ namespace Avalia.Urdal.API.Services
             }
 
             return autoGenerateNumberObj;
+        }
+
+        public async Task<Customer> SyncPrivateCustomerContact(Customer customer)
+        {
+            if (customer == null) return customer;
+            if (customer.IsPrivateCustomer == null || customer.IsPrivateCustomer == false) return customer;
+
+            Contact contact = null;
+
+            if (customer.PrivateContactId != null && customer.PrivateContactId > 0)
+            {
+                contact = await _contactRepository.GetById(customer.PrivateContactId ?? 0);
+            }
+
+            string firstName = string.Empty;
+            string lastName = string.Empty;
+            CommonHelper.GetFirstAndLastNameFromName(customer.Name, out firstName, out lastName);
+
+            if (contact == null)
+            {
+                contact = new Contact();
+                contact.Customer_Id = customer.Id;
+                contact.FirstName = firstName;
+                contact.LastName = lastName;
+                contact.Email = customer.Email;
+                contact.Phone_Dialcode = customer.Phone_Dialcode;
+                contact.Telephone = customer.Phone;
+                contact.MobilePhone = customer.Phone;
+                contact.IsActive = true;
+                contact.IsMain = true;
+                contact = await _contactRepository.Add(contact);
+
+            }
+            else
+            {
+                // Only update a limited set of fields on an existing private contact
+                contact.FirstName = firstName;
+                contact.LastName = lastName;
+                contact.MobilePhone = customer.Phone;
+                contact.Telephone = customer.Phone;
+                contact.Phone_Dialcode = customer.Phone_Dialcode;
+                contact.Email = customer.Email;
+                contact.IsActive = true;
+                contact = await _contactRepository.Update(contact);
+            }
+
+            // store the newly created contact id on customer
+            customer.PrivateContactId = contact.Id;
+            customer = await _customerRepository.Update(customer);
+
+            return customer;
         }
 
         public void UpdateDiscountAndEarning(string moduleType)

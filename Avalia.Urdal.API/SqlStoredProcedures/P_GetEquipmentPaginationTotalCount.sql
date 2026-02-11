@@ -48,7 +48,10 @@
 	@inspectionTypeColumnNameForSort varchar(max),
 	@citiesfilter varchar(MAX) = '',
 	@inspectionFiltersJson NVARCHAR(MAX) = '',
-	@detailFiltersJson NVARCHAR(MAX) = ''
+	@detailFiltersJson NVARCHAR(MAX) = '',
+	@warrantyDueFrom varchar(50),
+    @warrantyDueTo varchar(50),
+	@vin varchar(max)
 
 AS
 BEGIN
@@ -281,6 +284,7 @@ BEGIN
 		
         EquipmentPaginationView.Number,
 		EquipmentPaginationView.Agreement_Number,
+		EquipmentPaginationView.CustomerReferenceNumber,
 		EquipmentPaginationView.Barcode,
 		EquipmentPaginationView.Serial_Number,
 		EquipmentPaginationView.Refrigerant_Volume,
@@ -316,7 +320,12 @@ BEGIN
 
 		EquipmentPaginationView.Unit_Placement,
 		EquipmentPaginationView.Swl,
+		EquipmentPaginationView.Vin,
 		EquipmentPaginationView.Model_Details,
+
+		EquipmentPaginationView.HourMeter,
+		EquipmentPaginationView.Daily_Checklist_Id,
+		EquipmentPaginationView.DeactivateNotification,
 
         EquipmentPaginationView.CalculatedNextVisitDate AS Next_Visit, -- Equipment.CalculatedNextVisitDate AS Next_Visit,
         EquipmentPaginationView.Responsible_Id, -- Equipment.Responsible_Id,
@@ -440,12 +449,14 @@ BEGIN
 		AND (@order_id = 0 OR EquipmentPaginationView.EquipmentId in (Select OrderEquipment.Equipment_Id FROM OrderEquipment Where OrderEquipment.Order_Id = @order_id))
 		AND (@offer_id = 0 OR EquipmentPaginationView.EquipmentId in (Select OfferEquipment.Equipment_Id FROM OfferEquipment Where OfferEquipment.Offer_Id = @offer_id))
         AND (@number = '' OR EquipmentPaginationView.Number LIKE '%'+@number+'%')
+        AND (@vin = '' OR EquipmentPaginationView.Vin LIKE '%'+@vin+'%')
     ),
     Records AS (
         Select Distinct
         Id,
         Number,
         Agreement_Number,
+		CustomerReferenceNumber,
         Barcode,
         Serial_Number,
         Refrigerant_Volume,
@@ -457,8 +468,13 @@ BEGIN
 
 		Unit_Placement,
 		Swl,
+		Vin,
 		Model_Details,
-        
+
+		HourMeter,
+        Daily_Checklist_Id,
+		DeactivateNotification,
+
 		Category_Name,
         Building_Name,
         Building_Zip,
@@ -503,6 +519,7 @@ BEGIN
                 Records.Id,
                 Number,
                 Agreement_Number,
+				CustomerReferenceNumber,
                 Barcode,
                 Serial_Number,
                 Refrigerant_Volume,
@@ -521,7 +538,11 @@ BEGIN
 				Info,
 				Unit_Placement,
 				Swl,
+				Vin,
 				Model_Details,
+				HourMeter,
+				Daily_Checklist_Id,
+				DeactivateNotification,
                 Refrigerant_Name,
                 Customer_Id,
                 Customer_Name,
@@ -549,6 +570,7 @@ BEGIN
             FROM Records
             WHERE
             ((@followupFrom = '1950-01-01 00:00:00' AND @followupTo = '9999-01-01 00:00:00') OR (FollowUp >= CONVERT(DATETIME, @followupFrom, 102) AND FollowUp <= CONVERT(DATETIME, @followupTo, 102)))
+            AND ((@warrantyDueFrom = '1950-01-01 00:00:00' AND @warrantyDueTo = '9999-01-01 00:00:00') OR (Warrenty_Due >= CONVERT(DATETIME, @warrantyDueFrom, 102) AND Warrenty_Due <= CONVERT(DATETIME, @warrantyDueTo, 102)))
             AND ((@zipfrom = 0 AND @zipto = 0) OR
                     (@zipfrom > 0 AND @zipto > 0 AND TRY_CAST(Customer_Zip as int) >= @zipfrom AND TRY_CAST(Customer_Zip as int) <= @zipto) OR
                     (@zipfrom > 0 AND @zipto = 0 AND TRY_CAST(Customer_Zip as int) >= @zipfrom) OR
@@ -560,6 +582,7 @@ BEGIN
                 Id LIKE '%'+@search+'%'
 				OR Number LIKE '%'+@search+'%'
                 OR Agreement_Number LIKE '%'+@search+'%'
+                OR CustomerReferenceNumber LIKE '%'+@search+'%'
                 OR Barcode LIKE '%'+@search+'%'
                 OR Serial_Number LIKE '%'+@search+'%'
                 OR Refrigerant_Volume LIKE '%'+@search+'%'
@@ -569,6 +592,7 @@ BEGIN
                 OR Building_Zip LIKE '%'+@search+'%'
                 OR Pnr LIKE '%'+@search+'%'
 				OR Swl LIKE '%'+@search+'%'
+				OR Vin LIKE '%'+@search+'%'
                 OR Model_Details LIKE '%'+@search+'%'
                 OR Building_City LIKE '%'+@search+'%'
                 OR Customer_Name LIKE '%'+@search+'%'

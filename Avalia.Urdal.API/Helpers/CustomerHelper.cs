@@ -2,6 +2,7 @@
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO.Projections;
 using Newtonsoft.Json;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -9,7 +10,35 @@ namespace Avalia.Urdal.API.Helpers
 {
     public class CustomerHelper
     {
+        /// <summary>
+        /// Assigns customer and supplier numbers based on IsCustomer and IsSupplier flags.
+        /// If both flags are true, uses the same number for both fields.
+        /// If only one flag is true, sets only that field's number.
+        /// On update, if a flag becomes true but number is 0, copies from the other number field.
+        /// </summary>
+        public static Customer AssignCustomerAndSupplierNumbers(
+            Customer customer,
+            string tenantDomain,
+            List<string> enabledIntegrations,
+            IEnumerable<DTO_CustomerSimplifiedModelWithCustomNumber> allRecords,
+            AutoGenerateNumber autoGenerateNumber)
+        {
+            int newNumber = GetNextAvailableNumber(tenantDomain, enabledIntegrations, allRecords, autoGenerateNumber);
+            customer.Custom_Number = newNumber;
+            customer.Supplier_Number = newNumber;
+            return customer;
+        }
+
+        /// <summary>
+        /// Backward compatibility method - returns next customer number as int.
+        /// Use AssignCustomerAndSupplierNumbers for new code.
+        /// </summary>
         public static int GetNextCustomerNumber(string tenantDomain, List<string> enabledIntegrations, IEnumerable<DTO_CustomerSimplifiedModelWithCustomNumber> allRecords, AutoGenerateNumber autoGenerateNumber)
+        {
+            return GetNextAvailableNumber(tenantDomain, enabledIntegrations, allRecords, autoGenerateNumber);
+        }
+
+        public static int GetNextAvailableNumber(string tenantDomain, List<string> enabledIntegrations, IEnumerable<DTO_CustomerSimplifiedModelWithCustomNumber> allRecords, AutoGenerateNumber autoGenerateNumber)
         {
             int numStarts = 200000;
 

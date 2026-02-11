@@ -54,6 +54,7 @@ namespace Avalia.Urdal.API.Controllers
             _translationRepository = translationRepository;
         }
 
+
         [PublicEndpoint]
         [HttpGet]
         public async Task<IEnumerable<Contact>> Get()
@@ -249,6 +250,10 @@ namespace Avalia.Urdal.API.Controllers
             }
             var newObj = await _dBRepository.Add(obj);
             newObj = await _syncForIntegrations.On_ContactCreate(newObj);
+
+            newObj.MobilePhone = CommonHelper.RemoveEmptySpacesFromPhone(newObj.MobilePhone);
+            newObj.Telephone = CommonHelper.RemoveEmptySpacesFromPhone(newObj.Telephone);
+
             newObj = await _dBRepository.Update(newObj);
 
             if (newObj.AllowCustomerPortalAccess != null && (bool)newObj.AllowCustomerPortalAccess)
@@ -268,6 +273,10 @@ namespace Avalia.Urdal.API.Controllers
             var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
+
+                contactObj.MobilePhone = CommonHelper.RemoveEmptySpacesFromPhone(contactObj.MobilePhone);
+                contactObj.Telephone = CommonHelper.RemoveEmptySpacesFromPhone(contactObj.Telephone);
+
                 var newObj = await _dBRepository.Update(contactObj);
 
                 await _contactServices.UpdateDefaultListItem(newObj);
@@ -412,9 +421,7 @@ namespace Avalia.Urdal.API.Controllers
             var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
-                await _dBRepository.Delete(obj);
-                await _contactServices.RemoveCustomerPortalAccess(obj);
-                await _syncForIntegrations.On_ContactDelete(obj);
+                await deleteContactAndReladRecords(obj);
 
                 return true;
             }
@@ -436,9 +443,7 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     foreach (var contact in contacts)
                     {
-                        await _dBRepository.Delete(contact);
-                        await _contactServices.RemoveCustomerPortalAccess(contact);
-                        await _syncForIntegrations.On_ContactDelete(contact);
+                        await deleteContactAndReladRecords(contact);
                     }
 
                     return true;
@@ -452,6 +457,21 @@ namespace Avalia.Urdal.API.Controllers
             {
                 return NotFound();
             }
+        }
+
+        private async Task<bool> deleteContactAndReladRecords(Contact contact) 
+        {
+            var customer = await _customerRepo.GetById(contact.Customer_Id);
+            if (customer != null && customer.IsPrivateCustomer == true && (customer.PrivateContactId ?? 0) == contact.Id)
+            {
+                throw new Exception("Cannot delete this contact linked to a private customer!");
+            };
+            
+            await _dBRepository.Delete(contact);
+            await _contactServices.RemoveCustomerPortalAccess(contact);
+            await _syncForIntegrations.On_ContactDelete(contact);
+
+            return true;
         }
 
         [HttpPut]

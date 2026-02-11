@@ -465,7 +465,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         [Route("get_sms_recepients")]
         public async Task<ActionResult<List<ModuleReceordAndRecepients>>> GetMailRecepients(
-            [FromBody] MailSentHistoryWrapper share
+            [FromBody] SmsRecepientModel share
             )
         {
             var recepients = new List<ModuleReceordAndRecepients>();
@@ -474,7 +474,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 share.RecordIds = share.RecordIds.Distinct().ToList();
 
-                recepients = await readRecepients(share.ModuleId, share.RecordIds);
+                recepients = await readRecepients(share.ModuleId, share.RecordIds, share.SelectMobile, share.SelectWorkphone);
             }
             return recepients;
         }
@@ -519,9 +519,13 @@ namespace Avalia.Urdal.API.Controllers
             return result;
         }
 
-        private async Task<List<ModuleReceordAndRecepients>> readRecepients(int moduleId, List<int> recordIds)
+        private async Task<List<ModuleReceordAndRecepients>> readRecepients(int moduleId, List<int> recordIds, bool? selectMobile = true, bool? selectWorkphone = false)
         {
             var recepients = new List<ModuleReceordAndRecepients>();
+
+            selectMobile = selectMobile ?? true;
+            selectWorkphone = selectWorkphone ?? false;
+
             if (moduleId == (int)ModuleIdConstants.CUSTOMER)
             {
                 var records = await _customerRepository.GetMultiple(x => recordIds.Contains(x.Id));
@@ -722,7 +726,7 @@ namespace Avalia.Urdal.API.Controllers
                         RecordId = record.Id,
                         PhoneNumbers = new List<GlobalPhoneNumberModel>()
                     };
-                    if (!string.IsNullOrEmpty(record.Mobile))
+                    if (selectMobile == true && !string.IsNullOrEmpty(record.Mobile))
                     {
                         recpient.PhoneNumbers.Add(new GlobalPhoneNumberModel()
                         {
@@ -730,7 +734,14 @@ namespace Avalia.Urdal.API.Controllers
                             PhoneNumber = record.Mobile,
                         });
                     }
-
+                    if (selectWorkphone == true && !string.IsNullOrEmpty(record.WorkPhone))
+                    {
+                        recpient.PhoneNumbers.Add(new GlobalPhoneNumberModel()
+                        {
+                            DialCode = string.IsNullOrEmpty(record.WorkPhone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : record.WorkPhone_Dialcode,
+                            PhoneNumber = record.WorkPhone,
+                        });
+                    }
                     recepients.Add(recpient);
                 }
             }
@@ -951,11 +962,26 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         foreach (var obj in objs)
                         {
-                            if (!string.IsNullOrEmpty(obj.Mobile))
+                            if (!string.IsNullOrEmpty(obj.Mobile) && model.SelectMobile == true)
                             {
                                 var dialCode = string.IsNullOrEmpty(obj.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : obj.Phone_Dialcode;
                                 var smsModel = new SmsSendModel();
                                 smsModel.PhoneNumbers = new List<string>() { $"{dialCode}{obj.Mobile}" };
+                                smsModel.SmsContent = await defaultMailContentServices.ReplacePlaceHoldersValues(model.Body, (int)ModuleIdConstants.EMPLOYEE, obj.Id);
+                                smsModel.ModuleId = (int)ModuleIdConstants.EMPLOYEE;
+                                smsModel.RecordId = obj.Id;
+                                smsModel.ScheduleType = model.ScheduleType;
+                                smsModel.SendAfterHours = model.SendAfterHours;
+                                smsModel.SendAtSpecificTime = model.SendAtSpecificTime;
+                                smsModel.SendFromOwnNumber = model.SendFromOwnNumber;
+                                smsList.Add(smsModel);
+                            }
+
+                            if (!string.IsNullOrEmpty(obj.WorkPhone) && model.SelectWorkphone == true)
+                            {
+                                var dialCode = string.IsNullOrEmpty(obj.WorkPhone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : obj.WorkPhone_Dialcode;
+                                var smsModel = new SmsSendModel();
+                                smsModel.PhoneNumbers = new List<string>() { $"{dialCode}{obj.WorkPhone}" };
                                 smsModel.SmsContent = await defaultMailContentServices.ReplacePlaceHoldersValues(model.Body, (int)ModuleIdConstants.EMPLOYEE, obj.Id);
                                 smsModel.ModuleId = (int)ModuleIdConstants.EMPLOYEE;
                                 smsModel.RecordId = obj.Id;

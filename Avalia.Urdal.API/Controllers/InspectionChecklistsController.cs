@@ -39,6 +39,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly ILoggerManager _logger;
         private readonly IConfiguration _configuration;
         private readonly IAuthServices _authServices;
+        private readonly IChecklistServices _checklistServices;
         public InspectionChecklistsController(IDBRepository<InspectionChecklist> dBRepository,
             ILoggerManager logger,
             IConfiguration configuration,
@@ -46,6 +47,7 @@ namespace Avalia.Urdal.API.Controllers
             IAuthServices authServices,
             IDBRepository<Inspection> inspectionRepository,
             IDBRepository<DefaultMailContent> defaultMailContentRepository,
+            IChecklistServices checklistServices,
             IDBProcedureRepository dbRepositoryProcedure)
         {
             _dBRepository = dBRepository;
@@ -56,6 +58,7 @@ namespace Avalia.Urdal.API.Controllers
             _inspectionRepository = inspectionRepository;
             _defaultMailContentRepository = defaultMailContentRepository;
             _dbRepositoryProcedure = dbRepositoryProcedure;
+            _checklistServices = checklistServices;
         }
 
         [HttpGet]
@@ -76,83 +79,6 @@ namespace Avalia.Urdal.API.Controllers
             {
                 return NotFound();
             }
-        }
-
-        [HttpGet]
-        [Route("get_inspection_checklists/{inspection_id}")]
-        public async Task<ActionResult<List<InspectionChecklistViewModel>>> GetInspectionChecklists(
-            [FromServices] IDBRepository<User> usersRepository,
-            [FromServices] IDBRepository<EquipmentModel> equipmentModelRepo,
-            [FromServices] IDBRepository<EquipmentFabricate> equipmentFabricateRepo,
-            [FromServices] IDBRepository<Product> productsRepository,
-            [FromServices] IDBRepository<CheckList> checklistTemplatesRepository,
-            [FromServices] IDBRepository<SystemCertificate> systemCertificateRepository,
-            int inspection_id)
-        {
-            List<InspectionChecklistViewModel> checklists = new List<InspectionChecklistViewModel>();
-            /*Take all checklist template items*/
-            var checklistTemplates = await checklistTemplatesRepository.GetAll();
-            var inspectionChecklists = await _dBRepository.GetMultiple(x => x.Inspection_Id == inspection_id);
-            var users = await usersRepository.GetAll();
-            var systemCertificates = await systemCertificateRepository.GetAll();
-
-            foreach (var item in inspectionChecklists)
-            {
-                InspectionChecklistViewModel checklist = new InspectionChecklistViewModel();
-                checklist.ChecklistModule = (int)ModuleIdConstants.INSPECTION;
-                checklist.Checklist_Id = item.Checklist_Id;
-                checklist.Form_Id = item.Form_Id;
-                checklist.Status = item.Status ?? 0;
-                checklist.Id = item.Id;
-                checklist.Name = item.Name;
-                checklist.Inspection_Id = item.Inspection_Id;
-                checklist.NameEdited = item.NameEdited;
-                checklist.ChecklistProgressPercentage = item.ChecklistProgressPercentage;
-                checklist.Updated_On = item.Updated_On;
-                checklist.Updated_By = item.Updated_By;
-                checklist.IncludeFillAndDrain = item.IncludeFillAndDrain;
-                var userobj = users.FirstOrDefault(x => x.Id == item.Updated_By);
-                if (userobj != null)
-                {
-                    checklist.Updated_By_Name = userobj.Name;
-                    checklist.Updated_By_Initial = userobj.Initial;
-                }
-                checklist.Created_On = item.Created_On;
-                checklist.Created_By = item.Created_By;
-                var createdByUserobj = users.FirstOrDefault(x => x.Id == item.Created_By);
-                if (createdByUserobj != null)
-                {
-                    checklist.Created_By_Name = createdByUserobj.Name;
-                    checklist.Created_By_Initial = createdByUserobj.Initial;
-                }
-                /* Set template obj */
-                var checklistTemplate = checklistTemplates.FirstOrDefault(x => x.Id == item.Checklist_Template_Id);
-                if (checklistTemplate != null)
-                {
-                    checklist.PdfTemplatePath = checklistTemplate.PdfTemplatePath;
-                    checklist.IsMachineServiceChecklist = checklistTemplate.IsMachineServiceChecklist;
-                    checklist.ChecklistHeader = checklistTemplate.ChecklistHeader;
-                    checklist.ChecklistFooter = checklistTemplate.ChecklistFooter;
-                    checklist.IsBlikraComponent = checklistTemplate.IsBlikraComponent;
-                    checklist.Checklist_Template_Id = checklistTemplate.Id;
-                    checklist.UpdateOrderOverview = checklistTemplate.UpdateOrderOverview != null ? (bool)checklistTemplate.UpdateOrderOverview : false;
-                    checklist.AllowFlexibleHeaderAndFooter = checklistTemplate.AllowFlexibleHeaderAndFooter;
-                    checklist.HeaderId = checklistTemplate.HeaderId;
-                    checklist.FooterId = checklistTemplate.FooterId;
-                    checklist.CertificateId = checklistTemplate.CertificateId;
-                    checklist.CheckPointLabels = checklistTemplate.CheckPointLabels;
-
-                    var systemCertificateObj = systemCertificates.FirstOrDefault(x => x.Id == checklistTemplate.CertificateId);
-                    if (systemCertificateObj != null)
-                    {
-                        checklist.CertificateLogo = systemCertificateObj.CertificateLogo;
-                    }
-                }
-
-                checklists.Add(checklist);
-            }
-
-            return checklists;
         }
 
         [HttpPost]
@@ -205,10 +131,15 @@ namespace Avalia.Urdal.API.Controllers
             obj.Updated_On = DateTime.Now;
             obj.Updated_By = userId;
             obj.Created_By_CertificateNumber = await userAccessServices.GetUserCertificateNumber(userId);
-            obj.NameEdited = true; // #23456
             var newObj = await _dBRepository.Add(obj);
+
+            await _checklistServices.SyncChecklistName((int)ModuleIdConstants.INSPECTION, newObj.Id);
+            
+            newObj = await _dBRepository.GetById(newObj.Id);
+
             return newObj;
         }
+
         [HttpGet]
         [Route("move_to_inspection/{id}/{inspection_id}")]
         public async Task<ActionResult<bool>> MoveToOrder(int id, int inspection_id)
@@ -368,6 +299,10 @@ namespace Avalia.Urdal.API.Controllers
                 obj.Updated_By = userId;
                 var newObj = await _dBRepository.Update(obj);
 
+                await _checklistServices.SyncChecklistName((int)ModuleIdConstants.INSPECTION, newObj.Id);
+
+                newObj = await _dBRepository.GetById(newObj.Id);
+
                 if (newObj.Status == Constants.CHECKLIST_STATUS_COMPLETED)
                 {
                     var inspectionObj = await inspectionRepository.GetById(obj.Inspection_Id);
@@ -406,18 +341,7 @@ namespace Avalia.Urdal.API.Controllers
 
                         if (System.IO.File.Exists(pdfFile))
                         {
-                            inspectionObj = await sharePointFolderServices.SyncInspectionFolder(inspectionObj);
-                            await inspectionRepository.Update(inspectionObj);
-
-                            string subFolderName = await _dbRepositoryProcedure.GetFolderNameForDMSByModule((int)ModuleIdConstants.CHECKLIST) ?? "Checklists";
-                            var checklistFolderPath = await documentManagementServices.FindOrCreateFolder(inspectionObj.SharePoint_Id, inspectionObj.AzureSharePath, subFolderName);
-                            var uploadedFile = await documentManagementServices.UploadFile(checklistFolderPath, pdfFile, new Dictionary<string, object>());
-                            if (uploadedFile != null)
-                            {
-                                newObj.SharePoint_Id = uploadedFile.SharePointId;
-                                newObj.AzureSharePath = uploadedFile.AzurePath;
-                                await _dBRepository.Update(newObj);
-                            }
+                            await _checklistServices.UploadChecklistPdfToDMS((int)ModuleIdConstants.INSPECTION, newObj.Id, pdfFile);
                         }
                         else
                         {

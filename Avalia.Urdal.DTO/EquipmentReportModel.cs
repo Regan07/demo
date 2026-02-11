@@ -13,6 +13,8 @@ namespace Avalia.Urdal.DTO
         public string Barcode { get; set; }
         public int? EquipmentAreaId { get; set; }
         public string EquipmentAreaName { get; set; }
+        public string FabricateName { get; set; }
+        public string ModelName { get; set; }
         public int? CustomerId { get; set; }
         public string CustomerName { get; set; }
         public DateTime? NextInspectionDate { get; set; }

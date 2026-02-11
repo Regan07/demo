@@ -5,7 +5,6 @@ using Avalia.Urdal.DTO.DashbaordCalender;
 using Avalia.Urdal.DTO.Production;
 using Avalia.Urdal.DTO.Project;
 using Avalia.Urdal.DTO.Projections;
-using Avalia.Urdal.DTO.ToDo;
 using Dapper;
 using System;
 using System.Collections.Generic;
@@ -72,6 +71,7 @@ namespace Avalia.Urdal.DAL.Interfaces
         Task DeleteEquipmentFromPaginationView(int equipmentId);
         Task DeleteOfferFromPaginationView(int offerId);
         Task<int> GetPaginateEquipmentsCount(DynamicParameters parameters);
+        Task<IEnumerable<EquipmentSelectSearchResult>> SearchEquipments(DynamicParameters parameters);
         // Task<IEnumerable<EquipmentPaginationModel>> PaginateCustomerEquipments(DynamicParameters parameters);
         Task<IEnumerable<InternalEquipmentViewModel>> PaginateInternalEquipments(DynamicParameters parameters);
 
@@ -98,6 +98,7 @@ namespace Avalia.Urdal.DAL.Interfaces
         Task<IEnumerable<NotificationsQueueEmailModel>> GetNotificationsFromQueue();
         // Task<ToDoResult> GetToDoPaginationList(DynamicParameters parameters);
         Task<IEnumerable<CustomerCallHistoryReportResult>> GetCallHistoryReport(DynamicParameters parameters);
+        Task<int> UpsertSupplierForUniMicro(int uniMicroId);
         Task<IEnumerable<EquipmentKickbackResult>> GetEquipmentKickbackReport(DynamicParameters parameters);
         Task<IEnumerable<ToDoPaginationModel>> PaginateTasks(DynamicParameters parameters);
         Task<IEnumerable<InspectionPaginationModel>> PaginateInspections(DynamicParameters parameters);
@@ -110,6 +111,11 @@ namespace Avalia.Urdal.DAL.Interfaces
         Task<int> UpsertCustomerForTripletex(string tripletexId);
         Task<int> UpsertProductForTripletex(string tripletexId);
         Task<int> UpsertCustomerAddressForTripletex(int customerId, string tripletexId);
+
+        Task<int> UpsertCustomerForUniMicro(int uniMicroId);
+        Task<int> UpsertProductForUniMicro(int uniMicroId);
+        Task<int> UpsertServiceContractForUniMicro(int uniMicroId, string name);
+        Task<int> UpsertProjectForUniMicro(int uniMicroId, int? number, string name);
 
         Task<int> UpsertOutlookEventReference(string outlookEventId, string iCalUid, int moduleId, int recordId, string subject, string organizerEmailAddress, DateTime startDate, string startTime, string endTime);
 

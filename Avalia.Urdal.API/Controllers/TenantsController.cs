@@ -590,6 +590,48 @@ namespace Avalia.Urdal.API.Controllers
 
             return Ok(result);
         }
+
+        [HttpGet]
+        [Route("api_credentials/{id}/secret")]
+        public async Task<ActionResult<object>> GetApiCredentialSecret(
+            [FromServices] IAuthServices authServices,
+            [FromServices] IAdminDBRepository<TenantApiCredential> apiCredentialsRepository,
+            int id)
+        {
+            makeSureSuperAdmin();
+            try
+            {
+                var domain = authServices.GetDomain();
+                var tenant = await _dBRepository.GetSingle(x => x.Domain == domain);
+
+                if (tenant == null)
+                {
+                    return NotFound("Tenant not found");
+                }
+
+                var credential = await apiCredentialsRepository.GetById(id);
+
+                if (credential == null || credential.TenantId != tenant.Id)
+                {
+                    return NotFound("API credential not found");
+                }
+
+                // Decrypt the client secret
+                var decryptedSecret = EncryptDecryptHelper.Decrypt(credential.ClientSecret);
+
+                return Ok(new
+                {
+                    Id = credential.Id,
+                    ClientId = credential.ClientId,
+                    ClientSecret = decryptedSecret,
+                    Message = "This secret will only be shown once. Please copy it now."
+                });
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, $"Error retrieving API credential secret: {ex.Message}");
+            }
+        }
         
 
     }

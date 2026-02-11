@@ -345,6 +345,8 @@ namespace Avalia.Urdal.API.Controllers
 
         private DynamicParameters constructProductPaginationParams(ProductPaginationRequest paginationRequest)
         {
+            var currentUserId = _authServices.GetUserId();
+
             string searchTerm = string.Empty;
 
             string sortOrder = paginationRequest.descending ? "DESC" : "ASC";//0 - ASC , 1 - DESC
@@ -374,7 +376,10 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@supplierId", supplierId);
             parameters.Add("@isMainSupplier", isMailSupplier);
             parameters.Add("@status", paginationRequest.Status);
-            parameters.Add("@isfavorite", paginationRequest.IsFavorite);
+            //
+            parameters.Add("@isStockItem", paginationRequest.ShowStockItemOnly);
+            parameters.Add("@isForRent", paginationRequest.ShowRentItemOnly);
+            parameters.Add("@type", paginationRequest.Type);
 
             parameters.Add("@search", searchTerm);
 
@@ -391,6 +396,9 @@ namespace Avalia.Urdal.API.Controllers
 
             parameters.Add("@sortcolumn", paginationRequest.sortBy);
             parameters.Add("@sortOrder", sortOrder);
+
+            parameters.Add("@isfavorite", paginationRequest.IsFavorite);
+            parameters.Add("@userid", currentUserId);
 
             return parameters;
         }
@@ -442,7 +450,7 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
-        public async Task<ActionResult<Product>> Post(Product obj)
+        public async Task<ActionResult<Product>> Post(Product obj, bool from2WaySync = false)
         {
             //make sure the product creation is not allowed for "visma_lakks"
             await canCreateEditProduct();
@@ -459,14 +467,18 @@ namespace Avalia.Urdal.API.Controllers
             
             await _productServices.AddProductHistory(newObj.Id, Constants.PRODUCT_CREATED, Constants.PRODUCT_UPDATE_BY_DIRECT_UPDATE);
 
-            newObj = await _syncForIntegrations.On_ProductCreate(newObj);
+            if(!from2WaySync)
+            {
+                // sync to integrations
+                newObj = await _syncForIntegrations.On_ProductCreate(newObj);
+            }
 
             return newObj;
         }
 
         [HttpPut("{id}")]
         public async Task<ActionResult<Product>> Put(
-            int id, [FromBody] Dictionary<string, object> parameters)
+            int id, [FromBody] Dictionary<string, object> parameters, bool from2WaySync = false)
         {
 
             await canCreateEditProduct();
@@ -478,11 +490,21 @@ namespace Avalia.Urdal.API.Controllers
                 string oldName = obj.Name;
                 obj.UpdatedAt = DateTime.Now;
                 obj.UpdatedBy = _authServices.GetUserId();
-                var paramShopifyVarientId = parameters["shopifyvarientid"];
-                if (obj.ShopifyVarientId != null && obj.ShopifyVarientId != 0 && paramShopifyVarientId == null)
+
+                if(parameters.Any())
                 {
-                    parameters[nameof(obj.ShopifyVarientId)] = obj.ShopifyVarientId;
+                    // Handle shopifyvarientid in both lowercase and uppercase
+                    var shopifyVarientIdKey = parameters.Keys.FirstOrDefault(k => k.Equals("shopifyvarientid", StringComparison.OrdinalIgnoreCase));
+                    if (!string.IsNullOrEmpty(shopifyVarientIdKey))
+                    {
+                        var paramShopifyVarientId = parameters[shopifyVarientIdKey];
+                        if (obj.ShopifyVarientId != null && obj.ShopifyVarientId != 0 && paramShopifyVarientId == null)
+                        {
+                            parameters[nameof(obj.ShopifyVarientId)] = obj.ShopifyVarientId;
+                        }
+                    }
                 }
+                
                 var newObj = await _dBRepository.Update(obj, parameters);
                 
                 var priceHistoryAdded = await _productServices.HandlePriceHistoryUpdateOnProductOrSupplierUpdate(oldObj, newObj, null);
@@ -491,23 +513,26 @@ namespace Avalia.Urdal.API.Controllers
                     await _productServices.AddProductHistory(newObj.Id, Constants.PRODUCT_UPDATED, Constants.PRODUCT_UPDATE_BY_DIRECT_UPDATE);
                 }
 
-                //sync for integrations
-                newObj = await _syncForIntegrations.On_ProductUpdate(newObj);
-
-                // check if the ProductEarningGroup is modified, if yes then consider to update it on Shopify discount sync!
-                var oldEarningGroupId = oldObj.EarningGroupId;
-                var newEarningGroupId = newObj.EarningGroupId;
-                if (oldEarningGroupId != newEarningGroupId)
+                if(!from2WaySync)
                 {
-                   // await _syncForIntegrations.On_ProductUpdateWhenGroupModified(newObj, oldEarningGroupId ?? 0);
-                }
+                    //sync for integrations
+                    newObj = await _syncForIntegrations.On_ProductUpdate(newObj);
 
-                // check if the SalePrice is modified, if yes then consider to update it on Shopify discount sync!
-                var oldSalePrice = oldObj.SalesPrice;
-                var newSalePrice = newObj.SalesPrice;
-                if (oldSalePrice != newSalePrice)
-                {
-                    await _syncForIntegrations.On_ProductSalePriceUpdate(new List<int>() { newObj.Id });
+                    // check if the ProductEarningGroup is modified, if yes then consider to update it on Shopify discount sync!
+                    var oldEarningGroupId = oldObj.EarningGroupId;
+                    var newEarningGroupId = newObj.EarningGroupId;
+                    if (oldEarningGroupId != newEarningGroupId)
+                    {
+                    // await _syncForIntegrations.On_ProductUpdateWhenGroupModified(newObj, oldEarningGroupId ?? 0);
+                    }
+
+                    // check if the SalePrice is modified, if yes then consider to update it on Shopify discount sync!
+                    var oldSalePrice = oldObj.SalesPrice;
+                    var newSalePrice = newObj.SalesPrice;
+                    if (oldSalePrice != newSalePrice)
+                    {
+                        await _syncForIntegrations.On_ProductSalePriceUpdate(new List<int>() { newObj.Id });
+                    }
                 }
 
                 return newObj;
@@ -810,6 +835,16 @@ namespace Avalia.Urdal.API.Controllers
                 parameters.Add("@offerId", string.Empty);
             }
 
+            // Check if ProductShortName search is enabled
+            bool includeShortName = false;
+            var enableProductShortNameSearch = await _systemConfigV2Repository.GetSingle(x => x.KeyName == SystemConfigurationV2_Constants.ENABLE_PRODUCT_SHORTNAME_SEARCH);
+            if (enableProductShortNameSearch != null && !string.IsNullOrEmpty(enableProductShortNameSearch.Value) && enableProductShortNameSearch.Value == "true")
+            {
+                includeShortName = true;
+            }
+
+            parameters.Add("@includeShortName", includeShortName ? 1 : 0);
+
             bool doSimplifiedSearch = false;
             var systemConfigObj = await _systemConfigV2Repository.GetSingle(x => x.KeyName == SystemConfigurationV2_Constants.ENABLE_SIMPLIFIED_PRODUCT_SEARCH);
             if (systemConfigObj != null && !string.IsNullOrEmpty(systemConfigObj.Value) && systemConfigObj.Value == "true")
@@ -845,7 +880,8 @@ namespace Avalia.Urdal.API.Controllers
             {
                 productSearchModels = await setOrderEarningAndDiscountsForProducts(orderid, offerid, productSearchModels);
             }
-            
+
+            var productIds = productSearchModels.Select(x => x.Id).ToArray();
             if (showfavorite)
             {
                 var currentUserId = _authServices.GetUserId();
@@ -854,6 +890,19 @@ namespace Avalia.Urdal.API.Controllers
                 if (favoriteProductIds != null && favoriteProductIds.Any())
                 {
                     productSearchModels = productSearchModels.Where(x => favoriteProductIds.Contains(x.Id)).ToList();
+                }
+            } else
+            {
+                var currentUserId = _authServices.GetUserId();
+                var favoriteProducts = await _productFavoriteRepository.GetMultiple(x => x.UserId == currentUserId && productIds.Contains(x.ProductId));
+                var favoriteProductIds = favoriteProducts != null && favoriteProducts.Any()
+                    ? favoriteProducts.Select(x => x.ProductId).ToArray()
+                    : Array.Empty<int>();
+
+                if (favoriteProductIds.Any())
+                {
+                    var favSet = new HashSet<int>(favoriteProductIds);
+                    productSearchModels = productSearchModels.OrderByDescending(x => favSet.Contains(x.Id)).ToList();
                 }
             }
 
@@ -898,10 +947,19 @@ namespace Avalia.Urdal.API.Controllers
            bool showfavorite = false,
            bool doNameOnlySearch = false)
         {
+            // Check if ProductShortName search is enabled
+            bool includeShortName = false;
+            var enableProductShortNameSearch = await _systemConfigV2Repository.GetSingle(x => x.KeyName == SystemConfigurationV2_Constants.ENABLE_PRODUCT_SHORTNAME_SEARCH);
+            if (enableProductShortNameSearch != null && !string.IsNullOrEmpty(enableProductShortNameSearch.Value) && enableProductShortNameSearch.Value == "true")
+            {
+                includeShortName = true;
+            }
+
             DynamicParameters parameters = new DynamicParameters();
             parameters.Add("@supplierId", supplierId);
             parameters.Add("@term", term ?? string.Empty);
             parameters.Add("@productId", product_id);
+            parameters.Add("@includeShortName", includeShortName ? 1 : 0);
 
             if (orderid > 0)
             {
@@ -1304,7 +1362,7 @@ namespace Avalia.Urdal.API.Controllers
             return productEarningAndDiscount;
         }
 
-        private string printerSize51_26Content(bool withPrice)
+        private string printerSize51_26Content(bool withPrice, bool withLocation)
         {
             string cmd = @"^XA
                         ^CI28^CF0,25
@@ -1317,11 +1375,13 @@ namespace Avalia.Urdal.API.Controllers
                         ^FO0,160
                         ^FB390,1,0,R,0
                         " + (withPrice ? @"^FD{price}^FS" : string.Empty) + @"
+                        " + (withLocation ? @"^CF0,25
+                        ^FO30,175^TBN,380,85^LS12^FD{location}^FS" : string.Empty) + @"
                         ^XZ";
             return cmd;
         }
 
-        private string printerSize57_32Content(bool withPrice)
+        private string printerSize57_32Content(bool withPrice, bool withLocation)
         {
             string cmd = @"^XA
                         ^CI28^CF0,25
@@ -1334,11 +1394,13 @@ namespace Avalia.Urdal.API.Controllers
                         ^FO20,205
                         ^FB430,1,0,R,0
                         " + (withPrice ? @"^FD{price}^FS" : string.Empty) + @"
+                        " + (withLocation ? @"^CF0,25
+                        ^FO30,223^TBN,400,85^LS12^FD{location}^FS" : string.Empty) + @"
                         ^XZ";
             return cmd;
         }
 
-        private string printerSize106_32Content(bool withPrice)
+        private string printerSize106_32Content(bool withPrice, bool withLocation)
         {
             string cmd = @"^XA
                         ^CI28^CF0,25
@@ -1351,15 +1413,19 @@ namespace Avalia.Urdal.API.Controllers
                         ^FO400,180
                         ^FB430,1,0,R,0
                         " + (withPrice ? @"^FD{price}^FS" : string.Empty) + @"
+                        " + (withLocation ? @"^CF0,25
+                        ^FO30,210^TBN,750,85^LS12^FD{location}^FS" : string.Empty) + @"
                         ^XZ";
             return cmd;
         }
 
         [HttpPost]
         [Route("generate_label_pdf")]
-        public async Task<ActionResult<string>> GenerateLabelPdf(ProductPrintLabelModel model,
+        public async Task<ActionResult<InvoicePreviewModal>> GenerateLabelPdf(ProductPrintLabelModel model,
             [FromServices] IMapper mapper,
-            [FromServices] IDBRepository<WarehouseOrderItem> orderItemRepository)
+            [FromServices] IDBRepository<WarehouseOrderItem> orderItemRepository,
+            [FromServices] IDBRepository<WarehouseLocation> warehouseLocationRepository,
+            [FromServices] IDBRepository<ProductWarehouseLocation> productDefaultWarehouseLocationRepository)
         {
             if (model != null && model.ids != null && model.ids.Count > 0)
             {
@@ -1376,7 +1442,7 @@ namespace Avalia.Urdal.API.Controllers
                             var productModel = products.FirstOrDefault(x => x.Id == item.ProductId);
                             if (productModel != null)
                             {
-                                productsToPrint.Add(new ProductPrintWithMeta() { Number = productModel.Number, Name = item.ProductText, SalesPrice = productModel.SalesPrice });
+                                productsToPrint.Add(new ProductPrintWithMeta() { Id = productModel.Id, Number = productModel.Number, Name = item.ProductText, SalesPrice = productModel.SalesPrice });
                             }
                         }
                     }
@@ -1387,6 +1453,32 @@ namespace Avalia.Urdal.API.Controllers
                     productsToPrint = mapper.Map<List<ProductPrintWithMeta>>(products);
                 }
 
+                // Fetch default locations if needed
+                Dictionary<int, string> productLocations = new Dictionary<int, string>();
+                if (model.with_standard_location)
+                {
+                    var productIds = productsToPrint.Select(p => p.Id).ToList();
+                    var productsWithLocations = await productDefaultWarehouseLocationRepository.GetMultiple(x => productIds.Contains(x.ProductId));
+                    if(productsWithLocations != null && productsWithLocations.Any())
+                    {
+                        var locationIds = productsWithLocations.Select(x => x.LocationId);
+                        var warehouseLocations = await warehouseLocationRepository.GetMultiple(x => locationIds.Contains(x.Id));
+                        if(warehouseLocations != null && warehouseLocations.Any())
+                        {
+                            foreach (var product in productsWithLocations)
+                            {
+                                if(productLocations.ContainsKey(product.ProductId)) continue; // in case there are multiple default locations for a product, we take the first one that comes in the list  
+                                var defaultLocation = warehouseLocations.FirstOrDefault(x => x.Id == product.LocationId);
+                                if (defaultLocation != null)
+                                {
+                                    var locationText = defaultLocation.Name ?? "";
+                                    productLocations[product.ProductId] = locationText.Trim();
+                                }
+                            }
+                        }
+                    }
+                }
+
                 string content = string.Empty;
                 int descriptionSize = 50;
                 int numberSize = 30;
@@ -1394,23 +1486,26 @@ namespace Avalia.Urdal.API.Controllers
                 switch (model.size)
                 {
                     case PrinterSize.Small:
-                        content = printerSize51_26Content(model.with_price);
+                        content = printerSize51_26Content(model.with_price, model.with_standard_location);
                         descriptionSize = 50;
                         numberSize = 30;
                         break;
                     case PrinterSize.Medium:
-                        content = printerSize57_32Content(model.with_price);
+                        content = printerSize57_32Content(model.with_price, model.with_standard_location);
                         descriptionSize = 85;
                         numberSize = 32;
                         break;
                     case PrinterSize.Large:
-                        content = printerSize106_32Content(model.with_price);
+                        content = printerSize106_32Content(model.with_price, model.with_standard_location);
                         descriptionSize = 90;
                         numberSize = 35;
                         break;
                     default:
                         break;
                 }
+                
+                productsToPrint = productsToPrint.OrderBy(x => x.Number).ToList(); // to make sure the order of the products in the pdf is the same as the order of the ids sent from frontend
+
                 StringBuilder pdfText = new StringBuilder();
                 foreach (var item in productsToPrint)
                 {
@@ -1425,24 +1520,40 @@ namespace Avalia.Urdal.API.Controllers
                     numberValue = lengthOfNumber > numberSize ? numberValue.Substring(0, numberSize) : numberValue;
 
                     string salePrice = CommonHelper.FormatNumberToNorwegianFormat(item.SalesPrice ?? 0);
+                    
+                    string standardLocation = string.Empty;
+                    if (model.with_standard_location && productLocations.ContainsKey(item.Id))
+                    {
+                        standardLocation = productLocations[item.Id];
+                        // Truncate if too long
+                        if (standardLocation.Length > descriptionSize)
+                        {
+                            standardLocation = standardLocation.Substring(0, descriptionSize);
+                        }
+                    }
 
                     currentRecord = currentRecord.Replace("{name}", name);
                     currentRecord = currentRecord.Replace("{barcode}", item.Number);
                     currentRecord = currentRecord.Replace("{number}", numberValue);
                     currentRecord = currentRecord.Replace("{price}", salePrice);
+                    currentRecord = currentRecord.Replace("{location}", standardLocation);
                     pdfText.AppendLine(currentRecord);
                 }
 
-                var tempPath = CommonHelper.GetTempFolderPath();
-                string rootPath = tempPath + $"pdf_files/";
-                if (!Directory.Exists(rootPath))
-                {
-                    Directory.CreateDirectory(rootPath);
-                }
-                //delete the older files
-                CommonHelper.DeleteTempFiles(rootPath, DateTime.Now.AddHours(-1), null);
+                // Create file directly in preview folder
+                var domain = _authServices.GetDomain();
+                var labelPreviewFolderPath = $"{_configuration["FilesStorageLocation"]}ProductLabelsPreview/{domain}/";
 
-                var filePath = Path.Combine(rootPath, "image_" + DateTime.Now.ToString("dd.MM.yyyy.HH.mm.ss") + ".pdf");
+                // Delete 2 days old files
+                CommonHelper.DeleteTempFiles(labelPreviewFolderPath, DateTime.Now.AddDays(-2), null);
+
+                if (!Directory.Exists(labelPreviewFolderPath))
+                {
+                    Directory.CreateDirectory(labelPreviewFolderPath);
+                }
+
+                string fileName = "image_" + DateTime.Now.ToString("dd.MM.yyyy.HH.mm.ss") + ".pdf";
+                var filePath = Path.Combine(labelPreviewFolderPath, fileName);
 
                 byte[] zpl = Encoding.UTF8.GetBytes(pdfText.ToString());
 
@@ -1472,7 +1583,7 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     var response = (HttpWebResponse)request.GetResponse();
                     var responseStream = response.GetResponseStream();
-                    var fileStream = System.IO.File.Create(filePath); // change file name for PNG images
+                    var fileStream = System.IO.File.Create(filePath);
                     responseStream.CopyTo(fileStream);
                     responseStream.Close();
                     fileStream.Close();
@@ -1482,12 +1593,30 @@ namespace Avalia.Urdal.API.Controllers
                     throw e;
                 }
 
-                return Path.GetFileName(filePath);
+                InvoicePreviewModal previewModal = new InvoicePreviewModal();
+                previewModal.Domain = domain;
+                previewModal.FileName = Path.GetFileName(filePath);
+
+                return previewModal;
             }
             else
             {
                 throw new Exception("No ids found!");
             }
+        }
+
+        [HttpDelete]
+        [Route("delete_label_preview/{filename}")]
+        public ActionResult<bool> DeleteLabelPreview(string filename)
+        {
+            var labelPreviewFilePath = $"{_configuration["FilesStorageLocation"]}ProductLabelsPreview/{_authServices.GetDomain()}/";
+            if (!Directory.Exists(labelPreviewFilePath)) return true;
+            labelPreviewFilePath = labelPreviewFilePath + filename;
+            if (System.IO.File.Exists(labelPreviewFilePath))
+            {
+                System.IO.File.Delete(labelPreviewFilePath);
+            }
+            return true;
         }
 
         // <summary>

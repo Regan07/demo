@@ -22,6 +22,7 @@ namespace Avalia.Urdal.BLL.Models
         //Auth elements
         public const string USERNAME = "user_username";
         public const string ID = "user_id";
+        public const string TENANT_ID = "tenant_id";
         public const string PERMISSIONS = "user_permissions";
         public const string DEPARTMENT = "user_department";
         public const string IS_ADMIN = "is_admin";
@@ -136,6 +137,7 @@ namespace Avalia.Urdal.BLL.Models
         public const int INVOICE_COMPLETION_TYPE_STRALFORS_EFAKTURA = 10;
         public const int INVOICE_COMPLETION_TYPE_STRALFORS_EHF = 11;
         public const int INVOICE_COMPLETION_TYPE_STRALFORS_WEMAILNO = 12;
+        public const int INVOICE_COMPLETION_TYPE_STRALFORS_EMAIL = 13;
         public const int INVOICE_COMPLETION_TYPE_STRALFORS_TRACKER = 20;
         public const string INVOICE_STRALFORS_STATUS_SENT = "EHF Sent";
         public const string INVOICE_STRALFORS_STATUS_FAILED = "EHF Failed";
@@ -299,6 +301,11 @@ namespace Avalia.Urdal.BLL.Models
         public const string PRODUCT_TYPE_PRODUCT = "product";
         public const string PRODUCT_TYPE_WORK = "work";
         public const string PRODUCT_TYPE_GAS = "gas";
+        public const string PRODUCT_TYPE_VERKSTEDMATERIELL = "verkstedmateriell";
+
+        // product surcharge type
+        public const string SURCHARGE_TYPE_FIXED = "fixed";
+        public const string SURCHARGE_TYPE_PERCENTAGE = "percentage";
 
         //public static string CUSTOMER_ORDER_TYPE_REST_ORDER = "rest_order";
 
@@ -379,6 +386,9 @@ namespace Avalia.Urdal.BLL.Models
         public const string RENTAL_PRICE_PERIOD_WEEK = "week";
         public const string RENTAL_PRICE_PERIOD_MONTH = "month";
 
+        public const string RENTAL_INVOICE_TYPE_ADVANCE = "advance_invoicing";
+        public const string RENTAL_INVOICE_TYPE_POST_PAYMENT = "post_payment_invoicing";
+
         // Skip Weekends dropdown options
         public const int SKIP_WEEKENDS_NONE = 0;
         public const int SKIP_WEEKENDS_WEEKENDS = 1;
@@ -457,6 +467,7 @@ namespace Avalia.Urdal.BLL.Models
         public const int INVOICE_PDF_TEMPLATE_HK_MASKINSERVICE = 18;
         public const int INVOICE_PDF_TEMPLATE_STRYSSE_MEK_AS = 19;
         public const int INVOICE_PDF_TEMPLATE_NORFLO = 20;
+        public const int INVOICE_PDF_TEMPLATE_SANDHAUG = 21;
 
         // Lead excel import
         public const string LEAD_IMPORT_DUPLICATES_IN_EXCEL = "duplicates_from_excel";
@@ -637,5 +648,9 @@ namespace Avalia.Urdal.BLL.Models
         // New pricing source type constants
         public const string PRICING_SOURCE_ORDER_CUSTOMER = "OrderCustomer";
         public const string PRICING_SOURCE_INVOICE_TO = "InvoiceTo";
+
+        public const string STALFORS_ORDER_REFERENCE_DEFAULT = "default";
+        public const string STALFORS_ORDER_REFERENCE_YOURREFERENCE = "your_reference";
+        public const string STALFORS_ORDER_REFERENCE_REFERENCECOMMENT = "referencecomment";
     }
 }

@@ -55,6 +55,9 @@ namespace Avalia.Urdal.BLL.Models
         public string Comments { get; set; }
         public decimal Amount { get; set; }
         public List<string> Projects { get; set; }
+        public string DepartmentCode { get; set; }
+        public decimal Rate { get; set; }
+        public decimal Quantity { get; set; }
     }
 
     public class HourReportsByEmployeeDepartment : HourReportsByEmployeeForTripletexExport

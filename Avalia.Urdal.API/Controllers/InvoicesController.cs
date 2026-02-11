@@ -1152,9 +1152,9 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("validate_stralfors/{invoice_id}")]
-        public async Task<ActionResult<StralforsValidationErrorList>> ValidateStralfors(int invoice_id)
+        public async Task<ActionResult<StralforsValidationErrorList>> ValidateStralfors(int invoice_id, StralforsValidationRequest request)
         {
-            return await _invoiceServices.ValidateStralfors(invoice_id);
+            return await _invoiceServices.ValidateStralfors(invoice_id, request);
         }
 
         [HttpPost]
@@ -1234,7 +1234,18 @@ namespace Avalia.Urdal.API.Controllers
                     var type = Constants.INVOICE_COMPLETION_TYPE_SAVE_AND_EHF;
                     if (useStralforsApi)
                     {
-                        type = invoiceParams.Print ? Constants.INVOICE_COMPLETION_TYPE_STRALFORS_WEMAILNO : (invoiceParams.IsEinvoice ? Constants.INVOICE_COMPLETION_TYPE_STRALFORS_EFAKTURA : Constants.INVOICE_COMPLETION_TYPE_STRALFORS_EHF);
+                        if (invoiceParams.Print)
+                        {
+                            type = Constants.INVOICE_COMPLETION_TYPE_STRALFORS_WEMAILNO;
+                        }
+                        else if (invoiceParams.Email)
+                        {
+                            type = Constants.INVOICE_COMPLETION_TYPE_STRALFORS_EMAIL;
+                        }
+                        else
+                        {
+                            type = invoiceParams.IsEinvoice ? Constants.INVOICE_COMPLETION_TYPE_STRALFORS_EFAKTURA : Constants.INVOICE_COMPLETION_TYPE_STRALFORS_EHF;
+                        }
                     }
 
                     var invoiceActivity = await _invoiceServices.AddInvoiceSendActivity(invoiceObj, type, subject, null, Path.GetFileName(pdfPath), null, 0);

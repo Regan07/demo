@@ -86,8 +86,10 @@ namespace Avalia.Urdal.API.Controllers
             }
             else
             {
-                existingObj.ClientId = obj.ClientId;
-                existingObj.ClientSecret = obj.ClientSecret;
+                existingObj.SyncHoursToUni = obj.SyncHoursToUni;
+                existingObj.SyncOrderToUni = obj.SyncOrderToUni;
+                existingObj.SyncOrderAsOrderToUni = obj.SyncOrderAsOrderToUni;
+                existingObj.SyncProjectToUni = obj.SyncProjectToUni;
                 existingObj = await _commonManipulations.Update(existingObj);
             }
             if (!string.IsNullOrEmpty(code))

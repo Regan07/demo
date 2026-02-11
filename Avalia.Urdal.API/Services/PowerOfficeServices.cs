@@ -60,6 +60,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<HourCostMatrix> _hourCostMatrixRepository;
         private readonly IDBRepository<HourIntegrationReference> _hourIntegrationReferenceRepository;
         private readonly IDBRepository<OrderOverviewIntegrationReference> _orderOverviewIntegrationReferenceRepository;
+        private readonly IDBRepository<DAL.Models.Translation> _translationRepository;
         private readonly IPricesCalculationServices _pricesCalculationServices;
 
         private readonly string _domain;
@@ -94,7 +95,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<HourCostMatrix> hourCostMatrixRepository,
             IDBRepository<HourIntegrationReference> hourIntegrationReferenceRepository,
             IDBRepository<OrderOverviewIntegrationReference> orderOverviewIntegrationReferenceRepository,
-            IPricesCalculationServices pricesCalculationServices
+            IDBRepository<DAL.Models.Translation> translationRepository,
+        IPricesCalculationServices pricesCalculationServices
             )
         {
             _customerManipulations = customerManipulations;
@@ -125,7 +127,7 @@ namespace Avalia.Urdal.API.Services
             _hourIntegrationReferenceRepository = hourIntegrationReferenceRepository;
             _orderOverviewIntegrationReferenceRepository = orderOverviewIntegrationReferenceRepository;
             _pricesCalculationServices = pricesCalculationServices;
-
+            _translationRepository = translationRepository;
             _domain = _authServices.GetDomain();
             //TestPO();
         }
@@ -337,7 +339,14 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<GoApi.Products.Product> UpdateProduct(DAL.Models.Product product)
         {
-            return await EditProduct(product);
+            if(string.IsNullOrEmpty(product.External_Id))
+            {
+                return await CreateProduct(product);
+            }
+            else
+            {
+                return await EditProduct(product);
+            }
         }
 
         public async Task<bool> DeleteProduct(DAL.Models.Product product)
@@ -506,10 +515,13 @@ namespace Avalia.Urdal.API.Services
             return filePath;
         }
 
-        public async Task<string> PrepareHourReportEXCELFile(List<HourReportsByEmployee> hours)
+        public async Task<string> PrepareHourReportEXCELFile(List<HourReportsByEmployee> hours, bool groupedBySalaryCode = false)
         {
             var api = await Authenticate();
             var poClient = api.Client.Get();
+
+            var lang = _authServices.GetSystemLang();
+            var allTranslations = await _translationRepository.GetAll();
 
             string tempPath = CommonHelper.GetTempFolderPath();
 
@@ -540,23 +552,23 @@ namespace Avalia.Urdal.API.Services
 
                 //Headers
                 row++;
-                worksheet.Cells[$"A{row}"].Value = "EmployeeNo";
+                worksheet.Cells[$"A{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.reports.scEmployeeNo", lang, allTranslations);
 
-                worksheet.Cells[$"B{row}"].Value = "DepartmentCode";
+                worksheet.Cells[$"B{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.reports.scDepartmentCode", lang, allTranslations);
 
-                worksheet.Cells[$"C{row}"].Value = "ProjectCode";
+                worksheet.Cells[$"C{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.reports.scProjectCode", lang, allTranslations);
 
-                worksheet.Cells[$"D{row}"].Value = "PayItemCode";
+                worksheet.Cells[$"D{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.reports.scPayItemCode", lang, allTranslations);
 
-                worksheet.Cells[$"E{row}"].Value = "Rate";
+                worksheet.Cells[$"E{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.reports.scRate", lang, allTranslations);
 
-                worksheet.Cells[$"F{row}"].Value = "Amount";
+                worksheet.Cells[$"F{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.reports.scAmount", lang, allTranslations);
 
-                worksheet.Cells[$"G{row}"].Value = "Quantity";
+                worksheet.Cells[$"G{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.reports.scQuantity", lang, allTranslations);
 
-                worksheet.Cells[$"H{row}"].Value = "Comment";
+                worksheet.Cells[$"H{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.reports.scComment", lang, allTranslations);
 
-                worksheet.Cells[$"I{row}"].Value = "PersonType";
+                worksheet.Cells[$"I{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.reports.scPersonType", lang, allTranslations);
 
                 foreach (HourReportsByEmployee hourReport in hours)
                 {
@@ -588,38 +600,89 @@ namespace Avalia.Urdal.API.Services
 
                     foreach (var hourReportPerOrder in hourReport.Orders)
                     {
-                        foreach (var hourEntry in hourReportPerOrder.Hours)
+                        if (groupedBySalaryCode == true)
                         {
                             row++;
+
+                            decimal? gCostPrice = 0;
+                            decimal? gAmount = 0;
+                            decimal? gQuantity = 0;
+
+                            foreach (var hourEntry in hourReportPerOrder.Hours)
+                            {
+                                //Rate
+                                decimal? costPrice = 0;
+                                var hourCostMartix = hourCostMatrices.FirstOrDefault(x => x.UserId == hourEntry.User_Id && x.WorktypeId == hourEntry.Work_Id);
+                                if (hourCostMartix != null)
+                                {
+                                    costPrice = hourCostMartix.CostPrice;
+                                    gCostPrice += costPrice;
+                                }
+                                
+                                //Amount
+                                decimal? sumCostPrice = (hourEntry.Amount ?? 0) * (costPrice ?? 0);
+                                gAmount += sumCostPrice;
+
+                                //Quantity
+                                gQuantity += hourEntry.Amount ?? 0;
+                            }
 
                             worksheet.Cells[$"A{row}"].Value = userPONumber;
 
                             worksheet.Cells[$"B{row}"].Value = userDepartmentCode;
 
-                            worksheet.Cells[$"C{row}"].Value = hourEntry.OrderNumber;
+                            worksheet.Cells[$"C{row}"].Value = string.Empty;
 
-                            worksheet.Cells[$"D{row}"].Value = hourEntry.WorkType_Ext_Salary_Code;
+                            worksheet.Cells[$"D{row}"].Value = hourReportPerOrder.WorkType_Ext_Salary_Code;
 
                             //Rate
-                            decimal? costPrice = 0;
-                            var hourCostMartix = hourCostMatrices.FirstOrDefault(x => x.UserId == hourEntry.User_Id && x.WorktypeId == hourEntry.Work_Id);
-                            if (hourCostMartix != null)
-                            {
-                                costPrice = hourCostMartix.CostPrice;
-                            }
-                            worksheet.Cells[$"E{row}"].Value = costPrice;
+                            worksheet.Cells[$"E{row}"].Value = gCostPrice;
 
                             //Amount
-                            decimal? sumCostPrice = (hourEntry.Amount ?? 0) * (costPrice ?? 0);
-                            worksheet.Cells[$"F{row}"].Value = sumCostPrice;
+                            worksheet.Cells[$"F{row}"].Value = gAmount;
 
                             //Quantity
-                            worksheet.Cells[$"G{row}"].Value = hourEntry.Amount ?? 0;
+                            worksheet.Cells[$"G{row}"].Value = gQuantity;
 
                             //Comments
-                            worksheet.Cells[$"H{row}"].Value = hourEntry.Comments;
-
+                            worksheet.Cells[$"H{row}"].Value = string.Empty;
                         }
+                        else
+                        {
+                            foreach (var hourEntry in hourReportPerOrder.Hours)
+                            {
+                                row++;
+
+                                worksheet.Cells[$"A{row}"].Value = userPONumber;
+
+                                worksheet.Cells[$"B{row}"].Value = userDepartmentCode;
+
+                                worksheet.Cells[$"C{row}"].Value = hourEntry.OrderNumber;
+
+                                worksheet.Cells[$"D{row}"].Value = hourEntry.WorkType_Ext_Salary_Code;
+
+                                //Rate
+                                decimal? costPrice = 0;
+                                var hourCostMartix = hourCostMatrices.FirstOrDefault(x => x.UserId == hourEntry.User_Id && x.WorktypeId == hourEntry.Work_Id);
+                                if (hourCostMartix != null)
+                                {
+                                    costPrice = hourCostMartix.CostPrice;
+                                }
+                                worksheet.Cells[$"E{row}"].Value = costPrice;
+
+                                //Amount
+                                decimal? sumCostPrice = (hourEntry.Amount ?? 0) * (costPrice ?? 0);
+                                worksheet.Cells[$"F{row}"].Value = sumCostPrice;
+
+                                //Quantity
+                                worksheet.Cells[$"G{row}"].Value = hourEntry.Amount ?? 0;
+
+                                //Comments
+                                worksheet.Cells[$"H{row}"].Value = hourEntry.Comments;
+
+                            }
+                        }
+                            
                     }
                 }
 
@@ -852,6 +915,14 @@ namespace Avalia.Urdal.API.Services
                 _customer = new GoApi.Party.Customer();
             }
             _customer.Name = customerFromDb.Name ?? "";
+            if (customerFromDb.IsActive != null && (bool)customerFromDb.IsActive == true)
+            {
+                _customer.IsArchived = false;
+            }
+            else
+            {
+                _customer.IsArchived = true;
+            }
 
             var tenantDomain = _authServices.GetDomain();
             if (tenantDomain == "scanlift" || tenantDomain == "scanliftmaskin_no")
@@ -906,17 +977,17 @@ namespace Avalia.Urdal.API.Services
             _customer.PhoneNumber = customerFromDb.Phone;
             _customer.PaymentTerms = customerFromDb.PaymentTerm;
 
-            //if(customerFromDb.PaymentMethod != null && customerFromDb.PaymentMethod != 0)
-            //{
-            //    if(customerFromDb.PaymentMethod == Constants.CUSTOMER_PAYMENT_METHOD_EMAIL)
-            //    {
-            //        _customer.InvoiceDeliveryType = InvoiceDeliveryType.PdfByEmail;
-            //    }
-            //    else if(customerFromDb.PaymentMethod == Constants.CUSTOMER_PAYMENT_METHOD_EHF)
-            //    {
-            //        _customer.InvoiceDeliveryType = InvoiceDeliveryType.EHF;
-            //    }
-            //}
+            if(customerFromDb.PaymentMethod != null && customerFromDb.PaymentMethod != 0)
+            {
+               if(customerFromDb.PaymentMethod == Constants.CUSTOMER_PAYMENT_METHOD_EMAIL)
+               {
+                   _customer.InvoiceDeliveryType = InvoiceDeliveryType.PdfByEmail;
+               }
+               else if(customerFromDb.PaymentMethod == Constants.CUSTOMER_PAYMENT_METHOD_EHF)
+               {
+                   _customer.InvoiceDeliveryType = InvoiceDeliveryType.EHF;
+               }
+            }
 
             _customer.VatNumber = customerFromDb.OrganizationNumber;
             if (customerFromDb.IsPrivateCustomer != null && (bool)customerFromDb.IsPrivateCustomer)
@@ -944,6 +1015,14 @@ namespace Avalia.Urdal.API.Services
         {
             Supplier _supplier = supplier != null ? supplier : new Supplier();
             _supplier.Name = (supplierFromDb.Name ?? "");
+            if (supplierFromDb.IsActive != null && (bool)supplierFromDb.IsActive == true)
+            {
+                _supplier.IsArchived = false;
+            }
+            else
+            {
+                _supplier.IsArchived = true;
+            }
             var contactAddresses = await _customerAddressManipulations.GetMultiple(x => x.Customer_Id == supplierFromDb.Id);
             if (contactAddresses != null && contactAddresses.Count() > 0)
             {
@@ -1791,7 +1870,7 @@ namespace Avalia.Urdal.API.Services
 
                 }
 
-                var contactObj = await _customerManipulations.GetSingle(x => x.Id == invoiceObj.Customer_Id); // contactId changed into customerId
+                var contactObj = await _customerManipulations.GetSingle(x => x.Id == invoiceObj.Customer_Id);
                 if (contactObj != null)
                 {
                     customerNumber = contactObj.Custom_Number ?? 0;
@@ -1806,11 +1885,13 @@ namespace Avalia.Urdal.API.Services
                         if (poCustomerObj != null && !string.IsNullOrEmpty(poCustomerObj.Id))
                         {
                             contactObj.External_Id = poCustomerObj.Id;
-                            if (poCustomerObj.Code != null) contactObj.Custom_Number = (int)poCustomerObj.Code;
+                            contactObj.Custom_Number = (int)poCustomerObj.Code;
+                            contactObj.Supplier_Number = (int)poCustomerObj.Code;
+
+                            customerNumber = contactObj.Custom_Number ?? 0;
                             contactObj = await _customerManipulations.Update(contactObj);
                         }
                     }
-
                     long poId = CommonHelper.ParseStringToLong(contactObj.External_Id);
                     if (poId != 0)
                     {
@@ -2332,7 +2413,11 @@ namespace Avalia.Urdal.API.Services
                         if (poCustomerObj != null && !string.IsNullOrEmpty(poCustomerObj.Id))
                         {
                             contactObj.External_Id = poCustomerObj.Id;
-                            if (poCustomerObj.Code != null) contactObj.Custom_Number = (int)poCustomerObj.Code;
+                            contactObj.Custom_Number = (int)poCustomerObj.Code;
+                            contactObj.Supplier_Number = (int)poCustomerObj.Code;
+
+                            customerNumber = contactObj.Custom_Number ?? 0;
+
                             contactObj = await _customerManipulations.Update(contactObj);
                         }
                     }
@@ -2798,26 +2883,26 @@ namespace Avalia.Urdal.API.Services
 
         #region  ManualJournal
 
-        public async Task<bool> CreateManualJournalEntry(Order orderObj, IEnumerable<OrderOverviewForERPSync> orderLines)
+        public async Task<bool> CreateManualJournalEntry(Order orderObj, IEnumerable<OrderOverviewForERPSync> orderLines, DateTime? journalDate)
         {
             if (orderLines == null || !orderLines.Any())
             {
                 return false;
             }
 
-            // //check if all orderLines are set with CostAccount, if not throw error
-            // var linesWithoutCostAccount = orderLines.Where(x => x.CostAccountNumber == null || x.CostAccountNumber == 0).ToList();
-            // if (linesWithoutCostAccount != null && linesWithoutCostAccount.Count > 0)
-            // {
-            //     throw new Exception("Cannot proceed. Some of the order lines are not set with Kostnadssted!");
-            // }
+            //check if all orderLines are set with CostAccount, if not throw error
+            var linesWithoutCostAccount = orderLines.Where(x => x.CostAccountNumber == null || x.CostAccountNumber == 0).ToList();
+            if (linesWithoutCostAccount != null && linesWithoutCostAccount.Count > 0)
+            {
+                throw new Exception("Cannot proceed. Some of the order lines are not set with Kostnadssted!");
+            }
 
-            // //also check if all orderLines are set with WarehouseCostAccountNumber
-            // var linesWithoutWarehouseCostAccount = orderLines.Where(x => x.WarehouseCostAccountNumber == null || x.WarehouseCostAccountNumber == 0).ToList();
-            // if (linesWithoutWarehouseCostAccount != null && linesWithoutWarehouseCostAccount.Count > 0)
-            // {
-            //     throw new Exception("Cannot proceed. Some of the order lines are not set with Lagerkostnadssted!");
-            // }
+            //also check if all orderLines are set with WarehouseCostAccountNumber
+            var linesWithoutWarehouseCostAccount = orderLines.Where(x => x.WarehouseCostAccountNumber == null || x.WarehouseCostAccountNumber == 0).ToList();
+            if (linesWithoutWarehouseCostAccount != null && linesWithoutWarehouseCostAccount.Count > 0)
+            {
+                throw new Exception("Cannot proceed. Some of the order lines are not set with Lagerkostnadssted!");
+            }
 
             ManualJournalVoucher manualJournal = new ManualJournalVoucher();
             try
@@ -2945,7 +3030,14 @@ namespace Avalia.Urdal.API.Services
                 }
                 manualJournal.DepartmentCode = departmentCode;
 
-                manualJournal.VoucherDate = DateTime.Today;
+                DateTime voucherDate = DateTime.Today;
+
+                if(journalDate != null && journalDate.HasValue)
+                {
+                    voucherDate = journalDate.Value.Date;
+                }
+
+                manualJournal.VoucherDate = voucherDate;
 
                 if (orderObj != null && !string.IsNullOrEmpty(orderObj.PowerOfficeId))
                 {
@@ -2987,133 +3079,134 @@ namespace Avalia.Urdal.API.Services
                                 dimensionCode = await MakSureCustomDimensionExists(equipmentObjForInvoiceItem, _powerOfficeConfiguration.DimensionOrdinal);
                             }
                         }
-                        if (_powerOfficeConfiguration.SyncCostAccountOnInvoice != null && (bool)_powerOfficeConfiguration.SyncCostAccountOnInvoice)
+                        string productCode = null;
+                        string description = null;
+                        if (item.CostAccountId != null && item.CostAccountId != 0 && item.WarehouseCostAccountNumber != null && item.WarehouseCostAccountNumber != 0)
                         {
-                            string productCode = null;
-                            string description = null;
-                            if (item.CostAccountId != null && item.CostAccountId != 0 && item.WarehouseCostAccountNumber != null && item.WarehouseCostAccountNumber != 0)
+
+                            string External_Id = await getInvoiceItemExternal_IdFromProductOrWorkType(item.Product_Id);
+                            if (!string.IsNullOrEmpty(External_Id))
                             {
-
-                                string External_Id = await getInvoiceItemExternal_IdFromProductOrWorkType(item.Product_Id);
-                                if (!string.IsNullOrEmpty(External_Id))
+                                var poProductId = CommonHelper.ParseStringToLong(External_Id);
+                                if (poProductId != 0)
                                 {
-                                    var poProductId = CommonHelper.ParseStringToLong(External_Id);
-                                    if (poProductId != 0)
+                                    var powerOfficeProductObj = powerOfficeProducts.FirstOrDefault(x => x.Id == poProductId);
+                                    if (powerOfficeProductObj != null)
                                     {
-                                        var powerOfficeProductObj = powerOfficeProducts.FirstOrDefault(x => x.Id == poProductId);
-                                        if (powerOfficeProductObj != null)
+                                        productCode = powerOfficeProductObj.Code;
+                                        description = item.Description;
+                                    }
+                                    else
+                                    {
+                                        try
                                         {
-                                            productCode = powerOfficeProductObj.Code;
-                                            description = item.Description;
-                                        }
-                                        else
-                                        {
-                                            try
+                                            var poProduct = api.Product.Get(poProductId);
+                                            if (poProduct != null)
                                             {
-                                                var poProduct = api.Product.Get(poProductId);
-                                                if (poProduct != null)
-                                                {
-                                                    productCode = poProduct.Code;
-                                                    description = item.Description;
-                                                }
-                                            }
-                                            catch
-                                            {
-
+                                                productCode = poProduct.Code;
+                                                description = item.Description;
                                             }
                                         }
-                                    }
-
-                                }
-                                else if (!string.IsNullOrEmpty(item.Description))
-                                {
-                                    description = item.Description;
-                                }
-
-                                //set cost account line 1
-                                {
-                                    ManualJournalVoucherLine invoiceItem = new ManualJournalVoucherLine();
-
-                                    invoiceItem.ProductCode = productCode;
-                                    invoiceItem.Description = description;
-
-                                    invoiceItem.Date = DateTime.Today;
-
-                                    invoiceItem.Amount = (item.Cost ?? 0) * -1;// set the value in negative for costaccount
-                                    invoiceItem.Quantity = item.Qty != null ? (decimal)item.Qty : 0;
-                                    long accountCode = item.CostAccountNumber ?? 0;
-                                    invoiceItem.AccountCode = accountCode;//
-                                    invoiceItem.VatCode = "0";
-
-                                    // Set dimensions for invoice items based on equipment
-                                    if (!string.IsNullOrEmpty(dimensionCode))
-                                    {
-                                        var dimensionOrdinal = _powerOfficeConfiguration.DimensionOrdinal ?? 1;
-                                        if (dimensionOrdinal == 1)
+                                        catch
                                         {
-                                            invoiceItem.Dim1Code = dimensionCode;
-                                        }
-                                        else if (dimensionOrdinal == 2)
-                                        {
-                                            invoiceItem.Dim2Code = dimensionCode;
-                                        }
-                                        else if (dimensionOrdinal == 3)
-                                        {
-                                            invoiceItem.Dim3Code = dimensionCode;
+
                                         }
                                     }
-
-                                    // Set department code for invoice items based on order line department
-                                    if (powerOfficeDepartmentCodeObj != null && !string.IsNullOrEmpty(powerOfficeDepartmentCodeObj.Code))
-                                    {
-                                        invoiceItem.DepartmentCode = powerOfficeDepartmentCodeObj.Code;
-                                    }
-
-                                    lines.Add(invoiceItem);
                                 }
 
-                                //set cost account line 2
-                                {
-                                    ManualJournalVoucherLine invoiceItem = new ManualJournalVoucherLine();
-
-                                    invoiceItem.ProductCode = productCode;
-                                    invoiceItem.Description = description;
-
-                                    invoiceItem.Date = DateTime.Today;
-
-                                    invoiceItem.Amount = item.Cost ?? 0;// set the value in positive for costaccount 2
-                                    invoiceItem.Quantity = item.Qty != null ? (decimal)item.Qty : 0;
-                                    long accountCode = item.WarehouseCostAccountNumber ?? 0;
-                                    invoiceItem.AccountCode = accountCode;//
-                                    invoiceItem.VatCode = "0";
-
-                                    // Set dimensions for invoice items based on equipment
-                                    if (!string.IsNullOrEmpty(dimensionCode))
-                                    {
-                                        var dimensionOrdinal = _powerOfficeConfiguration.DimensionOrdinal ?? 1;
-                                        if (dimensionOrdinal == 1)
-                                        {
-                                            invoiceItem.Dim1Code = dimensionCode;
-                                        }
-                                        else if (dimensionOrdinal == 2)
-                                        {
-                                            invoiceItem.Dim2Code = dimensionCode;
-                                        }
-                                        else if (dimensionOrdinal == 3)
-                                        {
-                                            invoiceItem.Dim3Code = dimensionCode;
-                                        }
-                                    }
-
-                                    // Set department code for invoice items based on order line department
-                                    if (powerOfficeDepartmentCodeObj != null && !string.IsNullOrEmpty(powerOfficeDepartmentCodeObj.Code))
-                                    {
-                                        invoiceItem.DepartmentCode = powerOfficeDepartmentCodeObj.Code;
-                                    }
-
-                                    lines.Add(invoiceItem);
-                                }
                             }
+                            else if (!string.IsNullOrEmpty(item.Description))
+                            {
+                                description = item.Description;
+                            }
+
+                            //set cost account line 1
+                            {
+                                ManualJournalVoucherLine invoiceItem = new ManualJournalVoucherLine();
+
+                                invoiceItem.ProductCode = productCode;
+                                invoiceItem.Description = description;
+
+                                invoiceItem.Date = voucherDate;
+
+                                invoiceItem.Amount = item.Cost ?? 0;// set the value in positive for costaccount
+                                invoiceItem.Quantity = item.Qty != null ? (decimal)item.Qty : 0;
+                                long accountCode = item.CostAccountNumber ?? 0;
+                                invoiceItem.AccountCode = accountCode;//
+                                invoiceItem.VatCode = "0";
+
+                                // Set dimensions for invoice items based on equipment
+                                if (!string.IsNullOrEmpty(dimensionCode))
+                                {
+                                    var dimensionOrdinal = _powerOfficeConfiguration.DimensionOrdinal ?? 1;
+                                    if (dimensionOrdinal == 1)
+                                    {
+                                        invoiceItem.Dim1Code = dimensionCode;
+                                    }
+                                    else if (dimensionOrdinal == 2)
+                                    {
+                                        invoiceItem.Dim2Code = dimensionCode;
+                                    }
+                                    else if (dimensionOrdinal == 3)
+                                    {
+                                        invoiceItem.Dim3Code = dimensionCode;
+                                    }
+                                }
+
+                                // Set department code for invoice items based on order line department
+                                if (powerOfficeDepartmentCodeObj != null && !string.IsNullOrEmpty(powerOfficeDepartmentCodeObj.Code))
+                                {
+                                    invoiceItem.DepartmentCode = powerOfficeDepartmentCodeObj.Code;
+                                }
+
+                                lines.Add(invoiceItem);
+                            }
+
+                            //set cost account line 2
+                            {
+                                ManualJournalVoucherLine invoiceItem = new ManualJournalVoucherLine();
+
+                                invoiceItem.ProductCode = productCode;
+                                invoiceItem.Description = description;
+
+                                invoiceItem.Date = voucherDate;
+
+                                invoiceItem.Amount = (item.Cost ?? 0) * -1;// set the value in negative for costaccount 2
+                                invoiceItem.Quantity = item.Qty != null ? (decimal)item.Qty : 0;
+                                long accountCode = item.WarehouseCostAccountNumber ?? 0;
+                                invoiceItem.AccountCode = accountCode;//
+                                invoiceItem.VatCode = "0";
+
+                                // Set dimensions for invoice items based on equipment
+                                if (!string.IsNullOrEmpty(dimensionCode))
+                                {
+                                    var dimensionOrdinal = _powerOfficeConfiguration.DimensionOrdinal ?? 1;
+                                    if (dimensionOrdinal == 1)
+                                    {
+                                        invoiceItem.Dim1Code = dimensionCode;
+                                    }
+                                    else if (dimensionOrdinal == 2)
+                                    {
+                                        invoiceItem.Dim2Code = dimensionCode;
+                                    }
+                                    else if (dimensionOrdinal == 3)
+                                    {
+                                        invoiceItem.Dim3Code = dimensionCode;
+                                    }
+                                }
+
+                                // Set department code for invoice items based on order line department
+                                if (powerOfficeDepartmentCodeObj != null && !string.IsNullOrEmpty(powerOfficeDepartmentCodeObj.Code))
+                                {
+                                    invoiceItem.DepartmentCode = powerOfficeDepartmentCodeObj.Code;
+                                }
+
+                                lines.Add(invoiceItem);
+                            }
+                        }
+                        else
+                        {
+                            throw new Exception($"Cannot proceed. {item.Number}-{item.Description} is not set with Kostnadssted or Lagerkostnadssted!");
                         }
                     }
                 }
@@ -3363,6 +3456,7 @@ namespace Avalia.Urdal.API.Services
 
             var successfulSyncIds = new List<int>();
             var syncErrors = new List<string>();
+            var hasLockedPeriodError = false;
             var api = await Authenticate();
 
             // Get lookup data similar to PrepareHourReportEXCELFile
@@ -3377,6 +3471,11 @@ namespace Avalia.Urdal.API.Services
             {
                 foreach (var hour in hours)
                 {
+                    if(!string.IsNullOrEmpty(hour.Type) && hour.Type.ToLower() == "non_working")
+                    {
+                        continue;
+                    }
+                    
                     try
                     {
                         // Get user data for employee information
@@ -3439,7 +3538,7 @@ namespace Avalia.Urdal.API.Services
                             {
                                 // Map Hour properties to existing TimeTrackingEntry
                                 MapHourToTimeTrackingEntry(hour, existingEntry, userObj, userDepartmentCode, poProjectObj, workTypeObj, hourCostMatrices);
-
+                                _logger.LogInfo($"Updating existing TimeTrackingEntry for hour {hour.Id}: {JsonConvert.SerializeObject(existingEntry)}");
                                 var savedEntry = api.TimeTracking.TimeTrackingEntry.Save(existingEntry);
 
                                 // Update the reference timestamp
@@ -3484,15 +3583,35 @@ namespace Avalia.Urdal.API.Services
                     }
                     catch(GoApi.Core.ApiValidationException goEx)
                     {
-                        var errorMsg = $"PowerOffice API error while syncing hour {hour.Id}: {goEx.Message}";
-                        _logger.LogError($"{errorMsg}, fullstack: {goEx.ToString()}");
-                        syncErrors.Add(errorMsg);
+                        // Check if the error is about locked period
+                        if (goEx.Message != null && goEx.Message.Contains("This day is locked") && 
+                            (goEx.Message.Contains("submitted") || goEx.Message.Contains("approved")))
+                        {
+                            hasLockedPeriodError = true;
+                            _logger.LogError($"Hour {hour.Id} failed due to locked period in PowerOffice: {goEx.Message}");
+                        }
+                        else
+                        {
+                            var errorMsg = $"PowerOffice API error while syncing hour {hour.Id}: {goEx.Message}";
+                            _logger.LogError($"{errorMsg}, fullstack: {goEx.ToString()}");
+                            syncErrors.Add(errorMsg);
+                        }
                     }
                     catch (Exception ex)
                     {
-                        var errorMsg = $"Failed to sync hour {hour.Id} to PowerOffice: {ex.Message}";
-                        _logger.LogError($"Failed to sync hour {hour.Id} to PowerOffice: {ex.ToString()}");
-                        syncErrors.Add(errorMsg);
+                        // Check if the error is about locked period
+                        if (ex.Message != null && ex.Message.Contains("This day is locked") && 
+                            (ex.Message.Contains("submitted") || ex.Message.Contains("approved")))
+                        {
+                            hasLockedPeriodError = true;
+                            _logger.LogError($"Hour {hour.Id} failed due to locked period in PowerOffice: {ex.Message}");
+                        }
+                        else
+                        {
+                            var errorMsg = $"Failed to sync hour {hour.Id} to PowerOffice: {ex.Message}";
+                            _logger.LogError($"Failed to sync hour {hour.Id} to PowerOffice: {ex.ToString()}");
+                            syncErrors.Add(errorMsg);
+                        }
                     }
                 }
             }
@@ -3504,19 +3623,37 @@ namespace Avalia.Urdal.API.Services
             }
 
             // Check if we have any errors and throw an exception with detailed information
-            if (syncErrors.Any())
+            if (hasLockedPeriodError || syncErrors.Any())
             {
-                var totalHours = hours.Count;
-                var successfulHours = successfulSyncIds.Count;
-                var failedHours = totalHours - successfulHours;
-                
-                var errorSummary = $"PowerOffice Hours Sync completed with {failedHours} errors out of {totalHours} hours. " +
-                                 $"Successfully synced: {successfulHours}, Failed: {failedHours}. " +
-                                 $"Failed hour IDs: [{string.Join(", ", hours.Where(h => !successfulSyncIds.Contains(h.Id)).Select(h => h.Id))}]. " +
-                                 $"Errors: {string.Join("; ", syncErrors)}";
-                
-                _logger.LogError(errorSummary);
-                throw new Exception(errorSummary);
+                // If we have locked period error, show only that simple message
+                if (hasLockedPeriodError && !syncErrors.Any())
+                {
+                    var errorMessage = "Noen timer ble ikke synkronisert til POGO. Periode er låst i POGO.";
+                    _logger.LogError(errorMessage);
+                    throw new Exception(errorMessage);
+                }
+                // If we have only other errors (no locked period error), show detailed message
+                else if (!hasLockedPeriodError && syncErrors.Any())
+                {
+                    var totalHours = hours.Count;
+                    var successfulHours = successfulSyncIds.Count;
+                    var failedHours = totalHours - successfulHours;
+                    
+                    var errorSummary = $"PowerOffice Hours Sync completed with {failedHours} errors out of {totalHours} hours. " +
+                                     $"Successfully synced: {successfulHours}, Failed: {failedHours}. " +
+                                     $"Failed hour IDs: [{string.Join(", ", hours.Where(h => !successfulSyncIds.Contains(h.Id)).Select(h => h.Id))}]. " +
+                                     $"Errors: {string.Join("; ", syncErrors)}";
+                    
+                    _logger.LogError(errorSummary);
+                    throw new Exception(errorSummary);
+                }
+                // If we have both locked period error and other errors, show simple locked period message
+                else
+                {
+                    var errorMessage = "Noen timer ble ikke synkronisert til POGO. Periode er låst i POGO.";
+                    _logger.LogError(errorMessage);
+                    throw new Exception(errorMessage);
+                }
             }
 
             return successfulSyncIds;
@@ -3545,6 +3682,7 @@ namespace Avalia.Urdal.API.Services
 
             var successfulRemovalIds = new List<int>();
             var removalErrors = new List<string>();
+            var hasLockedPeriodError = false;
             var api = await Authenticate();
 
             try
@@ -3601,9 +3739,19 @@ namespace Avalia.Urdal.API.Services
                     }
                     catch (Exception ex)
                     {
-                        var errorMsg = $"Failed to remove hour {hour.Id} from PowerOffice: {ex.Message}";
-                        _logger.LogError(errorMsg);
-                        removalErrors.Add(errorMsg);
+                        // Check if the error is about locked period
+                        if (ex.Message != null && ex.Message.Contains("This day is locked") && 
+                            (ex.Message.Contains("submitted") || ex.Message.Contains("approved")))
+                        {
+                            hasLockedPeriodError = true;
+                            _logger.LogError($"Hour {hour.Id} failed to remove due to locked period in PowerOffice: {ex.Message}");
+                        }
+                        else
+                        {
+                            var errorMsg = $"Failed to remove hour {hour.Id} from PowerOffice: {ex.Message}";
+                            _logger.LogError(errorMsg);
+                            removalErrors.Add(errorMsg);
+                        }
                     }
                 }
             }
@@ -3615,19 +3763,37 @@ namespace Avalia.Urdal.API.Services
             }
 
             // Check if we have any errors and throw an exception with detailed information
-            if (removalErrors.Any())
+            if (hasLockedPeriodError || removalErrors.Any())
             {
-                var totalHours = hours.Count;
-                var successfulHours = successfulRemovalIds.Count;
-                var failedHours = totalHours - successfulHours;
-                
-                var errorSummary = $"PowerOffice Hours Removal completed with {failedHours} errors out of {totalHours} hours. " +
-                                 $"Successfully removed: {successfulHours}, Failed: {failedHours}. " +
-                                 $"Failed hour IDs: [{string.Join(", ", hours.Where(h => !successfulRemovalIds.Contains(h.Id)).Select(h => h.Id))}]. " +
-                                 $"Errors: {string.Join("; ", removalErrors)}";
-                
-                _logger.LogError(errorSummary);
-                throw new Exception(errorSummary);
+                // If we have locked period error, show only that simple message
+                if (hasLockedPeriodError && !removalErrors.Any())
+                {
+                    var errorMessage = "Noen timer ble ikke fjernet fra POGO. Periode er låst i POGO.";
+                    _logger.LogError(errorMessage);
+                    throw new Exception(errorMessage);
+                }
+                // If we have only other errors (no locked period error), show detailed message
+                else if (!hasLockedPeriodError && removalErrors.Any())
+                {
+                    var totalHours = hours.Count;
+                    var successfulHours = successfulRemovalIds.Count;
+                    var failedHours = totalHours - successfulHours;
+                    
+                    var errorSummary = $"PowerOffice Hours Removal completed with {failedHours} errors out of {totalHours} hours. " +
+                                     $"Successfully removed: {successfulHours}, Failed: {failedHours}. " +
+                                     $"Failed hour IDs: [{string.Join(", ", hours.Where(h => !successfulRemovalIds.Contains(h.Id)).Select(h => h.Id))}]. " +
+                                     $"Errors: {string.Join("; ", removalErrors)}";
+                    
+                    _logger.LogError(errorSummary);
+                    throw new Exception(errorSummary);
+                }
+                // If we have both locked period error and other errors, show simple locked period message
+                else
+                {
+                    var errorMessage = "Noen timer ble ikke fjernet fra POGO. Periode er låst i POGO.";
+                    _logger.LogError(errorMessage);
+                    throw new Exception(errorMessage);
+                }
             }
 
             return successfulRemovalIds;
@@ -3649,6 +3815,8 @@ namespace Avalia.Urdal.API.Services
         {
             // Required fields
             timeTrackingEntry.EmployeeCode = CommonHelper.ParseStringToLong(userObj.Employee_Number);
+
+            timeTrackingEntry.Hours = null; // Deprecated field in PowerOffice API, So always set to null, as it is creating issue during update
 
             if (hour.Start_Date != null)
             {
@@ -3748,7 +3916,7 @@ namespace Avalia.Urdal.API.Services
             {
                 costPrice = hourCostMartix.Price;
             }
-            else
+            else if(workTypeObj != null)
             {
                 costPrice = workTypeObj.Sale_Price != null ? (decimal)workTypeObj.Sale_Price : 0;
             }

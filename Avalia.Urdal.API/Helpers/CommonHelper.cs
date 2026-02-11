@@ -24,6 +24,17 @@ namespace Avalia.Urdal.API.Helpers
 {
     public static class CommonHelper
     {
+        public static string RemoveEmptySpacesFromPhone(string phone)
+        {
+            if (string.IsNullOrWhiteSpace(phone))
+            {
+                return string.Empty;
+            }
+
+            // Removes all whitespace (spaces, tabs, newlines, non-breaking spaces, etc.)
+            return Regex.Replace(phone, @"\s+", "");
+        }
+
         public static int GetDMSType(Tenant tenantObj)
         {
             int type = Constants.DMS_TYPE_SHAREPOINT;
@@ -32,6 +43,24 @@ namespace Avalia.Urdal.API.Helpers
                 type = Constants.DMS_TYPE_AZURE_SHARE;
             }
             return type;
+        }
+
+        public static string GetSystemLogoForHeaderContent(string systemLogo)
+        {
+            // FIXED: Outlook-compatible image without object-fit
+            string systemLogTagContent = $@"
+                <table data-email-image=""true""  width=""100%"" cellpadding=""0"" cellspacing=""0"" border=""0"" style=""margin:0; padding:0;"">
+                    <tr>
+                        <td align=""center"" valign=""top"" style=""text-align:center; padding:20px 0;"">
+                            <img src=""{systemLogo}""
+                                    alt=""Company Logo""
+                                    height=""100""
+                                    style=""display:block; height:100px; width:auto; border:0; outline:none; text-decoration:none; -ms-interpolation-mode:bicubic; margin:0 auto;"" />
+                        </td>
+                    </tr>
+                </table>";
+            //
+            return systemLogTagContent;
         }
 
         public static GlobalPhoneNumberModel SplitPhoneNumber(string phoneNumber)
@@ -48,6 +77,21 @@ namespace Avalia.Urdal.API.Helpers
             }
 
             return null;
+        }
+
+        public static string GetAzureBlobContainerName(string dbNamePrefix, string customerDomain)
+        {
+            // string dbNamePrefix = _configuration["DBNamePrefix"];
+            // string customerDomain = _domain;
+            if (customerDomain == "https___www_mklima_no_")//had to do this to fix for multikima tenant
+            {
+                customerDomain = "mklima-no";
+            }
+            string containerName = $"{dbNamePrefix}{customerDomain}";
+
+            containerName = containerName.Replace("_", "-");
+
+            return containerName;
         }
 
         public static bool IsValidMobileNumber(string mobileNumber)
@@ -584,6 +628,21 @@ namespace Avalia.Urdal.API.Helpers
             string base64Representation = Convert.ToBase64String(imageArray);
             return base64Representation;
         }
+
+        public static string GetFileSha1(string filePath)
+        {
+            using (FileStream stream = File.OpenRead(filePath))
+            using (SHA1 sha1 = SHA1.Create())
+            {
+                byte[] hashBytes = sha1.ComputeHash(stream);
+                StringBuilder sb = new StringBuilder();
+                foreach (byte b in hashBytes)
+                {
+                    sb.Append(b.ToString("x2")); // convert to hex
+                }
+                return sb.ToString();
+            }
+        }
         public static async Task<string> ConvertFileToBase64FromUrl(string url)
         {
             using (var client = new HttpClient())
@@ -930,41 +989,21 @@ namespace Avalia.Urdal.API.Helpers
         {
             firstDay = firstDay.Date;
             lastDay = lastDay.Date;
+
             if (firstDay > lastDay)
                 throw new ArgumentException("Incorrect last day " + lastDay);
 
-            TimeSpan span = lastDay - firstDay;
-            int businessDays = span.Days + 1;
-            int fullWeekCount = businessDays / 7;
-            // find out if there are weekends during the time exceedng the full weeks
-            if (businessDays > fullWeekCount * 7)
+            var bankHolidaySet = new HashSet<DateTime>(bankHolidays.Select(bh => bh.Date));
+
+            int businessDays = 0;
+            for (DateTime date = firstDay; date <= lastDay; date = date.AddDays(1))
             {
-                // we are here to find out if there is a 1-day or 2-days weekend
-                // in the time interval remaining after subtracting the complete weeks
-                int firstDayOfWeek = (int)firstDay.DayOfWeek;
-                int lastDayOfWeek = (int)lastDay.DayOfWeek;
-                if (lastDayOfWeek < firstDayOfWeek)
-                    lastDayOfWeek += 7;
-                if (firstDayOfWeek <= 6)
+                if (date.DayOfWeek != DayOfWeek.Saturday &&
+                    date.DayOfWeek != DayOfWeek.Sunday &&
+                    !bankHolidaySet.Contains(date))
                 {
-                    if (lastDayOfWeek >= 7)// Both Saturday and Sunday are in the remaining time interval
-                        businessDays -= 2;
-                    else if (lastDayOfWeek >= 6)// Only Saturday is in the remaining time interval
-                        businessDays -= 1;
+                    businessDays++;
                 }
-                else if (firstDayOfWeek <= 7 && lastDayOfWeek >= 7)// Only Sunday is in the remaining time interval
-                    businessDays -= 1;
-            }
-
-            // subtract the weekends during the full weeks in the interval
-            businessDays -= fullWeekCount + fullWeekCount;
-
-            // subtract the number of bank holidays during the time interval
-            foreach (DateTime bankHoliday in bankHolidays)
-            {
-                DateTime bh = bankHoliday.Date;
-                if (firstDay <= bh && bh <= lastDay)
-                    --businessDays;
             }
 
             return businessDays;

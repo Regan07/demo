@@ -487,7 +487,7 @@ namespace Avalia.Urdal.API.Controllers
         [PublicEndpoint]
         [HttpPost]
         public async Task<ActionResult<Customer>> Post(
-            [FromBody] Customer obj, bool createBuiliding = false)
+            [FromBody] Customer obj, bool createBuiliding = false, bool from2WaySync = false)
         {
 
             if (obj.IsPrivateCustomer != null && obj.IsPrivateCustomer == true)
@@ -500,20 +500,23 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             var enabledIntegrations = await _syncForIntegrations.GetEnabledIntegrations();
-            if (enabledIntegrations != null && (enabledIntegrations.Contains(Integrations.POWEROFFICE) || enabledIntegrations.Contains(Integrations.TRIPLETEX)) && obj.IsSupplier.GetValueOrDefault() && (obj.IsCustomer.GetValueOrDefault() || obj.IsPrivateCustomer.GetValueOrDefault()))
+            if (enabledIntegrations != null && (enabledIntegrations.Contains(Integrations.POWEROFFICE) 
+                                                    || enabledIntegrations.Contains(Integrations.UNIMICRO)
+                                                    ) 
+                            && obj.IsSupplier.GetValueOrDefault() && (obj.IsCustomer.GetValueOrDefault() || obj.IsPrivateCustomer.GetValueOrDefault()))
             {
                 var sObj = CommonHelper.Clone(obj);
                 sObj.IsSupplier = true;
                 sObj.IsCustomer = false;
 
-                var supplierObj = await _customerServices.CreateAsync(sObj, isFromImport: false, createBuiliding);
+                var supplierObj = await _customerServices.CreateAsync(sObj, isFromImport: false, createBuiliding, from2WaySync);
                 await AddCustomerHistory(supplierObj.Id, Constants.CUSTOMER_CREATED);
 
                 obj.IsSupplier = false;
                 obj.IsCustomer = true;
             }
 
-            var customerObj = await _customerServices.CreateAsync(obj, isFromImport: false, createBuiliding);
+            var customerObj = await _customerServices.CreateAsync(obj, isFromImport: false, createBuiliding, from2WaySync);
             await AddCustomerHistory(customerObj.Id, Constants.CUSTOMER_CREATED);
             return customerObj;
         }
@@ -524,33 +527,45 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<Customer>> Put(
             [FromServices] IDBRepository<Contact> contactRepo,
             [FromServices] IDBRepository<Equipment> equipmentRepo,
-            [FromBody] Dictionary<string, object> parameters, int id, bool deacitvateEqupments)
+            [FromBody] Dictionary<string, object> parameters, int id, bool deacitvateEqupments, bool from2WaySync = false)
         {
             var obj = await _dBRepository.GetById(id);
             var oldObj = CommonHelper.Clone<Customer>(obj);
             if (obj != null)
             {
+
+                // Validation: Prevent changing between customer and supplier types when accounting integrations are enabled
+                var enabledIntegrations = await _syncForIntegrations.GetEnabledIntegrations();
+                if (enabledIntegrations != null && (enabledIntegrations.Contains(Integrations.POWEROFFICE) 
+                                                        || enabledIntegrations.Contains(Integrations.UNIMICRO)))
+                {
+                    // Check if parameters are trying to change IsSupplier or IsCustomer (case-insensitive)
+                    var paramKey_IsSupplier = parameters.Keys.FirstOrDefault(k => k.Equals("IsSupplier", StringComparison.OrdinalIgnoreCase));
+                    var paramKey_IsCustomer = parameters.Keys.FirstOrDefault(k => k.Equals("IsCustomer", StringComparison.OrdinalIgnoreCase));
+                    var paramKey_IsPrivateCustomer = parameters.Keys.FirstOrDefault(k => k.Equals("IsPrivateCustomer", StringComparison.OrdinalIgnoreCase));
+                    
+                    bool newIsSupplier = paramKey_IsSupplier != null && Convert.ToBoolean(parameters[paramKey_IsSupplier]);
+                    bool newIsCustomer = paramKey_IsCustomer != null && Convert.ToBoolean(parameters[paramKey_IsCustomer]);
+                    bool newIsPrivateCustomer = paramKey_IsPrivateCustomer != null && Convert.ToBoolean(parameters[paramKey_IsPrivateCustomer]);
+                    
+                    bool wasOnlySupplier = oldObj.IsSupplier.GetValueOrDefault() && !oldObj.IsCustomer.GetValueOrDefault() && !oldObj.IsPrivateCustomer.GetValueOrDefault();
+                    bool wasOnlyCustomer = !oldObj.IsSupplier.GetValueOrDefault() && (oldObj.IsCustomer.GetValueOrDefault() || oldObj.IsPrivateCustomer.GetValueOrDefault());
+                    
+                    // If was only supplier and trying to become customer, or vice versa - throw error
+                    if (wasOnlySupplier && (newIsCustomer || newIsPrivateCustomer))
+                    {
+                        throw new Exception("Cannot change a supplier record to also be a customer when accounting integration is enabled. These must be maintained as separate records.");
+                    }
+                    
+                    if (wasOnlyCustomer && newIsSupplier)
+                    {
+                        throw new Exception("Cannot change a customer record to also be a supplier when accounting integration is enabled. These must be maintained as separate records.");
+                    }
+                }
+
                 bool oldGlobalSettingForMarginAndDiscount = obj.GlobalSettingForMarginAndDiscount ?? false;
                 var newObj = await _dBRepository.Update(obj, parameters);
 
-                if (obj.IsPrivateCustomer == true)
-                {
-                    
-                    var currentContactDetails = await contactRepo.GetMultiple(x => (x.FirstName + " " + x.LastName) == obj.Name);
-                    if (currentContactDetails != null && currentContactDetails.Any())
-                    {
-                        foreach (var contactDetail in currentContactDetails)
-                        {
-                            var nameParts = newObj.Name.Split(' ');
-                            contactDetail.FirstName = nameParts[0];
-                            contactDetail.LastName = string.Join(" ", nameParts.Skip(1));
-                            contactDetail.MobilePhone = newObj.Phone;
-                            contactDetail.Phone_Dialcode = newObj.Phone_Dialcode;
-                            contactDetail.Email = newObj.Email;
-                            var newContactObj = await contactRepo.Update(contactDetail);
-                        }
-                    }
-                }
 
                 var currentCustomerAddress = await _customerAddressRepository.GetSingle(x => x.Customer_Id == obj.Id && x.IsDefault == true);
                 if (currentCustomerAddress != null)
@@ -568,20 +583,23 @@ namespace Avalia.Urdal.API.Controllers
                 bool isCustomNumberUpdated = false;
                 if (newObj.Custom_Number == null || newObj.Custom_Number == 0)
                 {
-                    newObj.Custom_Number = await _customerServices.GetNextCustomerNumber();
+                    newObj = await _customerServices.AssignCustomerAndSupplierNumbers(newObj);
                     isCustomNumberUpdated = true;
                 }
 
+                newObj.Phone = CommonHelper.RemoveEmptySpacesFromPhone(newObj.Phone);
+                
                 newObj.UpdatedAt = DateTime.Now;
                 newObj.UpdatedBy = _authServices.GetUserId();
 
-                if (newObj.IsPrivateCustomer != null && newObj.IsPrivateCustomer == true)
+                if (newObj.IsPrivateCustomer == true)
                 {
                     //set those hidden fields to empty, so to avoid issues
                     newObj.Invoice_Email = null;
                     newObj.OrganizationNumber = null;
                     newObj.Agreement_Number = null;
                     newObj.Website = null;
+                    newObj = await _customerServices.SyncPrivateCustomerContact(newObj);
                 }
 
                 newObj = await _dBRepository.Update(newObj);
@@ -603,9 +621,6 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
 
-                //sync to integrations
-                newObj = await _syncForIntegrations.On_CustomerUpdate(newObj);
-
                 //sync to sharepoint
                 newObj = await _moduleFolderServices.SyncCustomerFolder(newObj);
 
@@ -616,6 +631,12 @@ namespace Avalia.Urdal.API.Controllers
                     await _customerServices.CreateMainAddressAndFacilityAddress(newObj);
                 }
 
+                //sync to integrations
+                if(!from2WaySync)
+                {
+                    //sync to integrations
+                    newObj = await _syncForIntegrations.On_CustomerUpdate(newObj);
+                }
 
                 if (newObj.GlobalSettingForMarginAndDiscount == true && oldGlobalSettingForMarginAndDiscount == false)
                 {
@@ -626,18 +647,21 @@ namespace Avalia.Urdal.API.Controllers
                 await findCustomerAddressAndMakeItAsDefault(newObj);
                 await AddCustomerHistory(newObj.Id, Constants.CUSTOMER_UPDATED);
 
-                // check if the ProductEarningGroup is modified, if yes then consider to update it on Shopify discount sync!
-                var oldPriorityId = oldObj.Priority;
-                var newPriorityId = newObj.Priority;
-                if (oldPriorityId != newPriorityId)
+                if(!from2WaySync)
                 {
-                    if (oldPriorityId != null && oldPriorityId != 0)
+                    // check if the ProductEarningGroup is modified, if yes then consider to update it on Shopify discount sync!
+                    var oldPriorityId = oldObj.Priority;
+                    var newPriorityId = newObj.Priority;
+                    if (oldPriorityId != newPriorityId)
                     {
-                        await _syncForIntegrations.On_CustomerPriorityUpdate(newObj.ShopifyId ?? 0, oldPriorityId ?? 0, newPriorityId ?? 0);
-                    }
-                    else
-                    {
-                        await _syncForIntegrations.On_CustomerPriorityUpdate(newObj.ShopifyId ?? 0, 0, newPriorityId ?? 0);
+                        if (oldPriorityId != null && oldPriorityId != 0)
+                        {
+                            await _syncForIntegrations.On_CustomerPriorityUpdate(newObj.ShopifyId ?? 0, oldPriorityId ?? 0, newPriorityId ?? 0);
+                        }
+                        else
+                        {
+                            await _syncForIntegrations.On_CustomerPriorityUpdate(newObj.ShopifyId ?? 0, 0, newPriorityId ?? 0);
+                        }
                     }
                 }
 
@@ -1156,6 +1180,12 @@ namespace Avalia.Urdal.API.Controllers
             if(supplierOrdersCount > 0)
             {
                 throw new Exception("Supplier is used on supplier order.");
+            }
+
+            var ordersWithInvoiceTo = await _ordersRepository.GetSingle(x => x.InvoiceTo == customer.Id);
+            if (ordersWithInvoiceTo != null)
+            {
+                throw new Exception("Customer is used in orders as invoice to customer.");
             }
 
             return true;

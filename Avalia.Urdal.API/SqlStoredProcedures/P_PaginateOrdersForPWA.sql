@@ -35,11 +35,18 @@
 	@latestbookingstatus varchar(MAX),
 	@citiesfilter varchar(MAX) = '',
 	@enoughStockForPacking int = 0,
-	@customerwantservicecontract int
+	@customerwantservicecontract int,
+	@rentalinvoicetype varchar(30) = NULL
 AS
 BEGIN
     -- Updated to use OrderPaginationView for improved performance
     SET NOCOUNT ON;
+
+	-- Create temp table for statuses that should be shown on PWA My Order page
+	IF OBJECT_ID('tempdb..#ShowInPWAMyOrderStatusIds') IS NOT NULL DROP TABLE #ShowInPWAMyOrderStatusIds;
+	CREATE TABLE #ShowInPWAMyOrderStatusIds (Status INT);
+	INSERT INTO #ShowInPWAMyOrderStatusIds (Status)
+	SELECT Status FROM dbo.OrderStatusList WHERE ShowInPWAMyOrderPage = 1;
 
 	-- Step 1: Precompute order-to-equipment mapping into a temp table
 	IF OBJECT_ID('tempdb..#OrderEquipmentTemp') IS NOT NULL DROP TABLE #OrderEquipmentTemp;
@@ -88,11 +95,12 @@ BEGIN
 	
 	SET @CommonSearchQuery_1 = N'
 				WHERE
-				-- Use OrderPaginationView for optimized queries
-				(@equipmentid = 0 OR @equipmentid = Equipment.Id) -- equipment filter
-				AND (@customerid = 0 OR @customerid = OrderPaginationView.CustomerId) -- customer filter
-				AND (@customerwantservicecontract = 0 OR @customerwantservicecontract = OrderPaginationView.CustomerWantServiceContract)
-				AND (@citiesfilter = '''' OR EXISTS(SELECT 1 FROM Customer WHERE Customer.Id = OrderPaginationView.CustomerId AND Customer.City IN (SELECT value FROM OPENJSON(@citiesfilter)))) -- cities filter
+			-- Use OrderPaginationView for optimized queries
+			(@equipmentid = 0 OR @equipmentid = Equipment.Id) -- equipment filter
+			AND (@customerid = 0 OR @customerid = OrderPaginationView.CustomerId) -- customer filter
+			AND (@customerwantservicecontract = 0 OR @customerwantservicecontract = OrderPaginationView.CustomerWantServiceContract)
+			AND (@rentalinvoicetype IS NULL OR OrderPaginationView.RentalInvoiceType = @rentalinvoicetype) -- rental invoice type filter
+			AND (@citiesfilter = '''' OR EXISTS(SELECT 1 FROM Customer WHERE Customer.Id = OrderPaginationView.CustomerId AND Customer.City IN (SELECT value FROM OPENJSON(@citiesfilter)))) -- cities filter
 				AND (@projectaddressid = 0 OR @projectaddressid = OrderPaginationView.ProjectAddressId) -- Project Address filter
 				AND (@servicecontractid = 0 OR @servicecontractid = OrderPaginationView.ServiceContractId) -- service contract filter
 				AND (@projectleadids = '''' OR (OrderPaginationView.ProjectLead_Id IN (SELECT value FROM OPENJSON(@projectleadids)))) -- ProjectLead_Id filter
@@ -119,6 +127,27 @@ BEGIN
 						OR ((@zipfrom = 0 AND @zipto > 0) AND (TRY_CAST(Customer.PostCode as int) <= @zipto))
 					))
 				))
+				AND (@orderlistType != ''my_order'' OR (
+					(@user_id = OrderPaginationView.Responsible_Id AND ResponsibleStatus.OrderId IS NOT NULL AND EXISTS(SELECT 1 FROM #ShowInPWAMyOrderStatusIds s WHERE s.Status = ResponsibleStatus.UserState))
+					OR 
+					(CurrentUserParticipantStatus.OrderId IS NOT NULL AND EXISTS(SELECT 1 FROM #ShowInPWAMyOrderStatusIds s WHERE s.Status = CurrentUserParticipantStatus.UserState))
+				))
+				AND (@orderlistType != ''user'' OR (
+					@user_id = OrderPaginationView.Responsible_Id
+					OR @user_id = OrderPaginationView.ProjectLead_Id
+					OR CurrentUserParticipantStatus.OrderId IS NOT NULL
+				))
+				AND (@orderlistType != ''unassigned'' OR OrderPaginationView.Status = 1)
+				AND (@orderlistType != ''all'' OR (
+					(
+						(@user_id = OrderPaginationView.Responsible_Id AND ResponsibleStatus.OrderId IS NOT NULL AND EXISTS(SELECT 1 FROM #ShowInPWAMyOrderStatusIds s WHERE s.Status = ResponsibleStatus.UserState))
+						OR 
+						(CurrentUserParticipantStatus.OrderId IS NOT NULL AND EXISTS(SELECT 1 FROM #ShowInPWAMyOrderStatusIds s WHERE s.Status = CurrentUserParticipantStatus.UserState))
+					)
+					OR (@canSeeUnAssigned = 1 AND @canSeeOthersOrder = 1)
+					OR (@canSeeUnAssigned = 1 AND OrderPaginationView.Status = 1)
+					OR (@canSeeOthersOrder = 1 AND OrderPaginationView.Status != 1)
+				))
 				AND
 				(
 					OrderPaginationView.Number LIKE ''%''+@search+''%''
@@ -136,8 +165,6 @@ BEGIN
 					OR OrderPaginationView.ProjectNumber LIKE ''%''+@search+''%''
 					OR OrderPaginationView.ProjectName LIKE ''%''+@search+''%''
 					OR OrderPaginationView.ProjectAddress_Info LIKE ''%''+@search+''%''
-					OR (OrderPaginationView.OrderId IN (Select OrderEquipment.Order_Id from OrderEquipment WHERE OrderEquipment.Equipment_Id IN
-								(Select Equipment.Id from Equipment WHERE Equipment.Number LIKE ''%''+@search+''%'' OR Equipment.Serial_Number LIKE ''%''+@search+''%'' OR Equipment.Barcode LIKE ''%''+@search+''%'')))	
 				)
 	'
 
@@ -151,21 +178,6 @@ BEGIN
 								SELECT value FROM OPENJSON(Participant)
 							) AS common_values) > 0)
 				)
-				-- 20233 my order should return only ongoing (stateId: 2) orders
-				AND (@orderlistType != ''user'' OR (@orderlistType = ''user'' AND IsUserIncluded = 1))
-				AND (@orderlistType != ''my_order'' OR (@orderlistType = ''my_order'' AND IsMyOrder = 1))
-				AND (@orderlistType != ''unassigned'' OR (@orderlistType = ''unassigned'' AND Status = 1))
-				AND (
-						@orderlistType != ''all''
-						OR  (@orderlistType = ''all''
-							AND (
-									(IsMyOrder = 1)
-								OR (@canSeeUnAssigned = 1 and @canSeeOthersOrder = 1)
-								or (@canSeeUnAssigned = 1 and (Status = 1))
-								or (@canSeeOthersOrder = 1 and (Status != 1 ))
-								)
-							)
-					)
 				AND (@latestbookingstatus = '''' OR (LatestBookingStatus in (SELECT value FROM OPENJSON(@latestbookingstatus))))  -- booking status filter (multiple)
 				AND (Status_IsRemovedFromOrderList IS NULL OR Status_IsRemovedFromOrderList = 0)
 	'
@@ -199,8 +211,8 @@ BEGIN
 			IIF((@user_id = OrderPaginationView.Responsible_Id)
 						OR (@user_id = OrderPaginationView.ProjectLead_Id)
 						OR (@user_id = CurrentUserParticipantStatus.UserId), 1, 0) As IsUserIncluded,
-			IIF((@user_id = OrderPaginationView.Responsible_Id AND ResponsibleStatus.UserState = 2)
-						OR (@user_id = CurrentUserParticipantStatus.UserId AND CurrentUserParticipantStatus.UserState = 2), 1, 0) As IsMyOrder,
+			IIF((@user_id = OrderPaginationView.Responsible_Id AND EXISTS(SELECT 1 FROM #ShowInPWAMyOrderStatusIds s WHERE s.Status =  ResponsibleStatus.UserState))
+						OR (@user_id = CurrentUserParticipantStatus.UserId AND EXISTS(SELECT 1 FROM #ShowInPWAMyOrderStatusIds s WHERE s.Status =  CurrentUserParticipantStatus.UserState)), 1, 0) As IsMyOrder,
 			IIF(OrderPaginationView.Status = 1, 1, 0) AS Is_UnAssigned, -- 1 To_be_Assigned 
 			Booking.Id As BookingId,
 			LastCustomerBooking.Id As CustomerBookingId,
@@ -252,14 +264,18 @@ BEGIN
 		@typeIds NVARCHAR(max), @projectIds NVARCHAR(max), @status NVARCHAR(MAX), @standardIds NVARCHAR(max),
 		@fromdate NVARCHAR(50), @tilldate NVARCHAR(50), @equipmentid int, @zipfrom int, @zipto int, @ids NVARCHAR(MAX), @user_id int, 
 		@projectaddressid int, @servicecontractid int, @orderlistType NVARCHAR(50), @canSeeOthersOrder int, @canSeeUnAssigned int, @havingSupplierInvoicesOnly int,
-		@bookingsentconfirmation int, @latestbookingstatus varchar(MAX), @showInvoicedStateWithUninvoicedLinesOnly int, @citiesfilter varchar(MAX), @customerwantservicecontract int',
+		@bookingsentconfirmation int, @latestbookingstatus varchar(MAX), @showInvoicedStateWithUninvoicedLinesOnly int, @citiesfilter varchar(MAX), @customerwantservicecontract int, @rentalinvoicetype varchar(30)',
         @offset, @limit, @search, @sortColumn, @sortOrder, @customerid, @responsibleid, @projectleadids, @departmentIds, @ourreferenceids,
 		@typeIds, @projectIds, @status, @standardIds,
 		@fromdate, @tilldate, @equipmentid, @zipfrom, @zipto, @ids, @user_id, 
 		@projectaddressid, @servicecontractid, @orderlistType, @canSeeOthersOrder, @canSeeUnAssigned, @havingSupplierInvoicesOnly,
-		@bookingsentconfirmation, @latestbookingstatus, @showInvoicedStateWithUninvoicedLinesOnly, @citiesfilter, @customerwantservicecontract;
+		@bookingsentconfirmation, @latestbookingstatus, @showInvoicedStateWithUninvoicedLinesOnly, @citiesfilter, @customerwantservicecontract, @rentalinvoicetype;
 	
 
+	-- Clean up temporary tables
+	IF OBJECT_ID('tempdb..#CurrentUserOrdersWithParticipantInfo') IS NOT NULL DROP TABLE #CurrentUserOrdersWithParticipantInfo;
+	IF OBJECT_ID('tempdb..#CurrentUserOrdersWithResponsibleInfo') IS NOT NULL DROP TABLE #CurrentUserOrdersWithResponsibleInfo;
+	IF OBJECT_ID('tempdb..#ShowInPWAMyOrderStatusIds') IS NOT NULL DROP TABLE #ShowInPWAMyOrderStatusIds;
 	EXEC sp_recompile P_PaginateOrdersForPWA
 
 END

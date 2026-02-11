@@ -43,6 +43,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<EnabledIntegration> _enabledIntegrationsRepository;
         private readonly IDBRepository<ServiceContract> _serviceContractRepository;
         private readonly IMapper _mapper;
+        private readonly IDBRepository<SystemConfiguration> _systemConfigRepository;
 
         public AzureFolderServices(
             IAzureStorageServices azureStorageServices,
@@ -68,7 +69,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<InspectionHistory> inspectionHistoryRepository,
             IDBRepository<EnabledIntegration> enabledIntegrationsRepository,
             IDBRepository<ServiceContract> serviceContractRepository,
-            IMapper mapper
+            IMapper mapper,
+            IDBRepository<SystemConfiguration> systemConfigRepository
             )
         {
             _azureStorageServices = azureStorageServices;
@@ -96,11 +98,16 @@ namespace Avalia.Urdal.API.Services
             _enabledIntegrationsRepository = enabledIntegrationsRepository;
             _serviceContractRepository = serviceContractRepository;
             _mapper = mapper;
+            _systemConfigRepository = systemConfigRepository;
         }
 
         public async Task<string> GetRecordsFolderPath(int module, int recordId)
         {
             string folderId = null;
+
+            var systemConfig = await _systemConfigRepository.GetSingle(x => x.Id != 0);
+            if (systemConfig == null) systemConfig = new SystemConfiguration();
+
             switch (module)
             {
                 case (int)ModuleIdConstants.ORDER:
@@ -210,6 +217,11 @@ namespace Avalia.Urdal.API.Services
                             obj = await SyncExpertiseFolder(obj);
                             await _expertiseRepo.Update(obj);
                             folderId = obj.AzureSharePath;
+
+                            if (systemConfig.ExpertiseFolderPerUser == true && !string.IsNullOrEmpty(obj.Sub_AzureSharePath))
+                            {
+                                folderId = obj.Sub_AzureSharePath;
+                            }
                         }
                     }
                     break;
@@ -310,17 +322,24 @@ namespace Avalia.Urdal.API.Services
                 string name = ModuleFolderNamingHelper.GetOrderFolderName(obj);
 
                 var orderFolder = await _azureStorageServices.FindOrCreateFolder(customerObj.AzureSharePath, setting.SharePointFolderNames.OrderFolder, null);//create order folder inside of customer folder and create current order folder
-                var moduleFolderPath = orderFolder.Path;
+                if(orderFolder != null)
+                {
+                    var moduleFolderPath = orderFolder.Path;
 
-                string oldName = getOldNameIfItIsDifferent(obj.AzureSharePath, name);
+                    string oldName = getOldNameIfItIsDifferent(obj.AzureSharePath, name);
 
-                var sPFolder = await _azureStorageServices.FindOrCreateFolder(moduleFolderPath, name, oldName);
+                    var sPFolder = await _azureStorageServices.FindOrCreateFolder(moduleFolderPath, name, oldName);
+                    if (sPFolder != null)
+                    {
 
-                //Create Images Folder on Share Point
-                // Now images will store on server 
-                await SyncOrderCoBuilderFolder(sPFolder.Path);
+                        //Create Images Folder on Share Point
+                        // Now images will store on server 
+                        await SyncOrderCoBuilderFolder(sPFolder.Path);
 
-                obj.AzureSharePath = sPFolder.Path;
+                        obj.AzureSharePath = sPFolder.Path;
+                    }
+                }
+                
             }
 
 
@@ -342,13 +361,20 @@ namespace Avalia.Urdal.API.Services
                 string name = ModuleFolderNamingHelper.GetOfferFolderName(obj);
 
                 var orderFolder = await _azureStorageServices.FindOrCreateFolder(customerObj.AzureSharePath, setting.SharePointFolderNames.OfferFolder, null);//create order folder inside of customer folder and create current order folder
-                var moduleFolderPath = orderFolder.Path;
+                
+                if(orderFolder != null)
+                {
+                    var moduleFolderPath = orderFolder.Path;
 
-                string oldName = getOldNameIfItIsDifferent(obj.AzureSharePath, name);
+                    string oldName = getOldNameIfItIsDifferent(obj.AzureSharePath, name);
 
-                var sPFolder = await _azureStorageServices.FindOrCreateFolder(moduleFolderPath, name, oldName);
-
-                obj.AzureSharePath = sPFolder.Path;
+                    var sPFolder = await _azureStorageServices.FindOrCreateFolder(moduleFolderPath, name, oldName);
+                    if (sPFolder != null)
+                    {
+                        obj.AzureSharePath = sPFolder.Path;
+                    }
+                }
+                
             }
             return obj;
         }
@@ -368,13 +394,19 @@ namespace Avalia.Urdal.API.Services
                 string name = ModuleFolderNamingHelper.GetInspectionFolderName(obj);
 
                 var moduleFolder = await _azureStorageServices.FindOrCreateFolder(equipmentObj.AzureSharePath, setting.SharePointFolderNames.InspectionFolder, null);
-                var moduleFolderPath = moduleFolder.Path;
+                if(moduleFolder != null)
+                {
+                    var moduleFolderPath = moduleFolder.Path;
 
-                string oldName = getOldNameIfItIsDifferent(obj.AzureSharePath, name);
+                    string oldName = getOldNameIfItIsDifferent(obj.AzureSharePath, name);
 
-                var sPFolder = await _azureStorageServices.FindOrCreateFolder(moduleFolderPath, name, oldName);
-
-                obj.AzureSharePath = sPFolder.Path;
+                    var sPFolder = await _azureStorageServices.FindOrCreateFolder(moduleFolderPath, name, oldName);
+                    if(sPFolder != null)
+                    {
+                        obj.AzureSharePath = sPFolder.Path;
+                    }
+                }
+                
             }
             return obj;
         }
@@ -422,7 +454,10 @@ namespace Avalia.Urdal.API.Services
             string oldName = getOldNameIfItIsDifferent(obj.AzureSharePath, name);
 
             var sPFolder = await _azureStorageServices.FindOrCreateFolder(setting.SharePointFolderNames.CustomerFolder, name, oldName);
-            obj.AzureSharePath = sPFolder.Path;
+            if(sPFolder != null)
+            {
+                obj.AzureSharePath = sPFolder.Path;
+            }
             return obj;
         }
 
@@ -442,7 +477,10 @@ namespace Avalia.Urdal.API.Services
             }
 
             var sPFolder = await _azureStorageServices.FindOrCreateFolder(setting.SharePointFolderNames.LeadFolder, name, oldName);
-            obj.AzureSharePath = sPFolder.Path;
+            if(sPFolder != null)
+            {
+                obj.AzureSharePath = sPFolder.Path;
+            }
             return obj;
         }
 
@@ -457,7 +495,10 @@ namespace Avalia.Urdal.API.Services
 
             var setting = await getSetting();
             var sPFolder = await _azureStorageServices.FindOrCreateFolder(setting.SharePointFolderNames.ExpenseFolder, name, oldName);
-            obj.AzureSharePath = sPFolder.Path;
+            if(sPFolder != null)
+            {
+                obj.AzureSharePath = sPFolder.Path;
+            }
             return obj;
         }
 
@@ -472,7 +513,10 @@ namespace Avalia.Urdal.API.Services
             string oldName = getOldNameIfItIsDifferent(obj.AzureSharePath, name);
             var setting = await getSetting();
             var sPFolder = await _azureStorageServices.FindOrCreateFolder(setting.SharePointFolderNames.EmployeeFolder, name, oldName);
-            obj.AzureSharePath = sPFolder.Path;
+            if(sPFolder != null)
+            {
+                obj.AzureSharePath = sPFolder.Path;
+            }
 
             return obj;
         }
@@ -489,7 +533,10 @@ namespace Avalia.Urdal.API.Services
             string name = ModuleFolderNamingHelper.GetProjectFolderName(obj);
             string oldName = getOldNameIfItIsDifferent(obj.AzureSharePath, name);
             var sPFolder = await _azureStorageServices.FindOrCreateFolder(setting.SharePointFolderNames.ProjectFolder, name, oldName);
-            obj.AzureSharePath = sPFolder.Path;
+            if(sPFolder != null)
+            {
+                obj.AzureSharePath = sPFolder.Path;
+            }
             return obj;
         }
 
@@ -497,7 +544,11 @@ namespace Avalia.Urdal.API.Services
         {
             var setting = await getSetting();
             var sPFolder = await _azureStorageServices.FindOrCreateFolder(setting.SharePointFolderNames.HseFolder, null, null);
-            return sPFolder.Path;
+            if(sPFolder != null)
+            {
+                return sPFolder.Path;
+            }
+            return null;
         }
 
         public async Task<string> FindDocumentTemplateFolderId()
@@ -523,7 +574,10 @@ namespace Avalia.Urdal.API.Services
             string name = ModuleFolderNamingHelper.GetEventFolderName(obj);
             string oldName = getOldNameIfItIsDifferent(obj.AzureSharePath, name);
             var sPFolder = await _azureStorageServices.FindOrCreateFolder(moduleFolderPath, name, oldName);
-            obj.AzureSharePath = sPFolder.Path;
+            if(sPFolder != null)
+            {
+                obj.AzureSharePath = sPFolder.Path;
+            }
             return obj;
         }
 
@@ -543,7 +597,10 @@ namespace Avalia.Urdal.API.Services
             string name = ModuleFolderNamingHelper.GetChemicalListFolderName(obj);
             string oldName = getOldNameIfItIsDifferent(obj.AzureSharePath, name);
             var sPFolder = await _azureStorageServices.FindOrCreateFolder(moduleFolderPath, name, oldName);
-            obj.AzureSharePath = sPFolder.Path;
+            if(sPFolder != null)
+            {
+                obj.AzureSharePath = sPFolder.Path;
+            }
             return obj;
         }
 
@@ -554,16 +611,45 @@ namespace Avalia.Urdal.API.Services
                 return obj;
             }
 
+            var systemConfig = await _systemConfigRepository.GetSingle(x => x.Id != 0);
+            if (systemConfig == null) systemConfig = new SystemConfiguration();
+
+            string userName = null;
+            var userObj = await _usersRepo.GetById(obj.UserId);
+            if (userObj != null)
+            {
+                userName = userObj.Name;
+            }
+
             var setting = await getSetting();
             var hseBaseFolderPath = await FindHseBaseFolderId();
 
             var eventsFolder = await _azureStorageServices.FindOrCreateFolder(hseBaseFolderPath, setting.SharePointFolderNames.ExpertiseFolder, null);//create order folder inside of customer folder and create current order folder
             var moduleFolderPath = eventsFolder.Path;
+            var spFolderPath = moduleFolderPath;
+
+            if (systemConfig.ExpertiseFolderPerUser == true && obj.UserId > 0)
+            {
+                // Create parent folder
+                string oldName2 = getOldNameIfItIsDifferent(moduleFolderPath, userName);
+                var sPFolder2 = await _azureStorageServices.FindOrCreateFolder(moduleFolderPath, userName, oldName2);
+                if (sPFolder2 != null)
+                {
+                    obj.Sub_AzureSharePath = sPFolder2.Path;
+                    obj = await _expertiseRepo.Update(obj);
+
+                    spFolderPath = sPFolder2.Path;
+                }
+            }
 
             string name = ModuleFolderNamingHelper.GetExpertiseFolderName(obj);
             string oldName = getOldNameIfItIsDifferent(obj.AzureSharePath, name);
-            var sPFolder = await _azureStorageServices.FindOrCreateFolder(moduleFolderPath, name, oldName);
-            obj.AzureSharePath = sPFolder.Path;
+            var sPFolder = await _azureStorageServices.FindOrCreateFolder(spFolderPath, name, oldName);
+            if(sPFolder != null)
+            {
+                obj.AzureSharePath = sPFolder.Path;
+                obj = await _expertiseRepo.Update(obj);
+            }
             return obj;
         }
 
@@ -615,7 +701,10 @@ namespace Avalia.Urdal.API.Services
             string name = ModuleFolderNamingHelper.GetProductFolderName(obj);
             string oldName = getOldNameIfItIsDifferent(obj.AzureSharePath, name);
             var sPFolder = await _azureStorageServices.FindOrCreateFolder(setting.SharePointFolderNames.ProductFolder, name, oldName);
-            obj.AzureSharePath = sPFolder.Path;
+            if(sPFolder != null)
+            {
+                obj.AzureSharePath = sPFolder.Path;
+            }
             return obj;
         }
 
@@ -738,7 +827,10 @@ namespace Avalia.Urdal.API.Services
             string name = ModuleFolderNamingHelper.GetBuildingFolderName(obj);
             string oldName = getOldNameIfItIsDifferent(obj.AzureSharePath, name);
             var sPFolder = await _azureStorageServices.FindOrCreateFolder(setting.SharePointFolderNames.FacilityAddressFolder, name, oldName);
-            obj.AzureSharePath = sPFolder.Path;
+            if(sPFolder != null)
+            {
+                obj.AzureSharePath = sPFolder.Path;
+            }
             return obj;
         }
 
@@ -833,7 +925,10 @@ namespace Avalia.Urdal.API.Services
                 string name = ModuleFolderNamingHelper.GetSupplierOrderFolderName(obj);
                 string oldName = getOldNameIfItIsDifferent(obj.AzureSharePath, name);
                 var sPFolder = await _azureStorageServices.FindOrCreateFolder(moduleFolderId, name, oldName);
-                obj.AzureSharePath = sPFolder.Path;
+                if(sPFolder != null)
+                {
+                    obj.AzureSharePath = sPFolder.Path;
+                }
             }
             return obj;
         }

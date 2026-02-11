@@ -1703,9 +1703,31 @@ namespace Avalia.Urdal.API.Services
 
                     var groupedBySupplierList = allOverviews.GroupBy(x => new { x.SupplierId, x.WarehouseId });
 
+                    // VALIDATE ALL SUPPLIERS FIRST - Before creating any orders
+                    var suppliersWithoutCurrency = new List<string>();
+                    foreach (var groupedBySupplier in groupedBySupplierList)
+                    {
+                        var supplierId = (int)groupedBySupplier.Key.SupplierId;
+                        var supplierObj = allSuppliers.FirstOrDefault(x => x.Id == supplierId);
+                        
+                        if (supplierObj == null || supplierObj.CurrencyId == null || supplierObj.CurrencyId == 0)
+                        {
+                            var supplierIdentifier = supplierObj != null ? $"{supplierObj.Name} (ID: {supplierObj.Id})" : $"ID: {supplierId}";
+                            suppliersWithoutCurrency.Add(supplierIdentifier);
+                        }
+                    }
+
+                    // If any suppliers are missing currency, fail the entire operation before creating any orders
+                    if (suppliersWithoutCurrency.Any())
+                    {
+                        var supplierList = string.Join(", ", suppliersWithoutCurrency);
+                        throw new Exception($"Kan ikke opprette leverandørordre. Følgende leverandør(er) mangler valutainnstilling: {supplierList}. Vennligst sett valuta på alle leverandører før du oppretter leverandørordre.");
+                    }
+
                     // Get system configuration to determine warehouse order status
                     var systemConfig = await _systemConfigRepository.GetSingle(x => x.Id != 0);
                     
+                    // All suppliers are valid - proceed with order creation
                     foreach (var groupedBySupplier in groupedBySupplierList)
                     {
                         WarehouseOrder warehouseOrder = new WarehouseOrder();
@@ -1717,17 +1739,11 @@ namespace Avalia.Urdal.API.Services
                         warehouseOrder.UpdatedOn = DateTime.Now;
                         warehouseOrder.UpdatedBy = _authServices.GetUserId();
 
-                        //set the currency
+                        // Set the currency from supplier (already validated above)
                         var supplierObj = allSuppliers.FirstOrDefault(x => x.Id == warehouseOrder.SupplierId);
+                        warehouseOrder.CurrencyId = supplierObj.CurrencyId.Value;
 
-                        int currencyId = defaultCurrencyObj.Id;
-
-                        if (supplierObj != null)
-                        {
-                            currencyId = supplierObj.CurrencyId ?? defaultCurrencyObj.Id;
-                        }
-
-                        warehouseOrder.CurrencyId = currencyId;
+                        warehouseOrder = await SetCurrencyRateAndCodeOnWarehouseOrder(warehouseOrder);
 
                         if (groupedBySupplier.Key.WarehouseId != null && groupedBySupplier.Key.WarehouseId != 0)
                         {
@@ -1973,6 +1989,22 @@ namespace Avalia.Urdal.API.Services
             }
 
             return true;
+        }
+
+        public async Task<WarehouseOrder> SetCurrencyRateAndCodeOnWarehouseOrder(WarehouseOrder warehouseOrder)
+        {
+            if(warehouseOrder.CurrencyId == null || warehouseOrder.CurrencyId == 0)
+            {
+                return warehouseOrder;
+            }
+            var currencExchangeRates = await _currenciesRepository.GetMultiple(x => x.CurrencyId == warehouseOrder.CurrencyId);
+            var currencyList = currencExchangeRates.OrderByDescending(x => x.ValidFrom).ToList();
+            var currencyExchangeRate = currencyList.Find(x => x.ValidFrom <= DateTime.Today);
+            if (currencyExchangeRate != null)
+            {
+                warehouseOrder.CurrencyExchangeRate = currencyExchangeRate.ExchangeRate;
+            }
+            return warehouseOrder;
         }
 
         private async Task getAllTheContentInThePackage(List<OrderOverview> overviewPackageContents, int actualId, List<OrderOverview> allChildren)

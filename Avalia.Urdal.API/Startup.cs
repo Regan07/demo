@@ -241,12 +241,14 @@ namespace Avalia.Urdal.API
             services.AddSingleton<IPDODataConfiguration>(Configuration.GetSection("PDODataConfiguration").Get<PDODataConfiguration>());
             services.AddSingleton<ISharePointFolderNames>(Configuration.GetSection("SharePointFolderNames").Get<SharePointFolderNames>());
             services.AddSingleton<IHolidayAPIConfiguration>(Configuration.GetSection("HolidayAPIConfiguration").Get<HolidayAPIConfiguration>());
+            
             services.AddSingleton<IGraphAPIConfiguration>(Configuration.GetSection("GraphAPIConfig").Get<GraphAPIConfiguration>());
             services.AddSingleton<IGraphAPIConfigForNewMsConsent>(Configuration.GetSection("GraphAPIConfigForNewMsConsent").Get<GraphAPIConfigForNewMsConsent>());
             services.AddSingleton<IChecklistApiConfiguration>(Configuration.GetSection("ChecklistApiConfiguration").Get<ChecklistApiConfiguration>());
             services.AddSingleton<IProcessDiagramApiConfiguration>(Configuration.GetSection("ProcessDiagramApiConfiguration").Get<ProcessDiagramApiConfiguration>());
             services.AddSingleton<IUniMicroAPIConfiguration>(Configuration.GetSection("UniMicroAPIConfiguration").Get<UniMicroAPIConfiguration>());
             services.AddSingleton<IFikenAPIConfiguration>(Configuration.GetSection("FikenAPIConfiguration").Get<FikenAPIConfiguration>());
+            
             services.AddSingleton<IBoligmappaAPIConfiguration>(Configuration.GetSection("BoligmappaAPIConfiguration").Get<BoligmappaAPIConfiguration>());
             services.AddSingleton<IStralforsAPIConfiguration>(Configuration.GetSection("StralforsAPIConfiguration").Get<StralforsAPIConfiguration>());
             services.AddSingleton<IVismaEAccountingAPIConfiguration>(Configuration.GetSection("VismaEAccountingAPIConfiguration").Get<VismaEAccountingAPIConfiguration>());
@@ -254,11 +256,14 @@ namespace Avalia.Urdal.API
             services.AddSingleton<ICompelloEInvoiceConfiguration>(Configuration.GetSection("CompelloEInvoiceConfiguration").Get<CompelloEInvoiceConfiguration>());
             services.AddSingleton<IDnbAPIConfiguration>(Configuration.GetSection("DnbAPIConfiguration").Get<DnbAPIConfiguration>());
             services.AddSingleton<INorgesBankAPIConfiguration>(Configuration.GetSection("NorgesBankAPIConfiguration").Get<NorgesBankAPIConfiguration>());
+            
             services.AddSingleton<IDBServerOptions>(Configuration.GetSection("DBServerOptions").Get<DBServerOptions>());
             services.AddSingleton<IDigiQuipAppSettings>(Configuration.GetSection("DigiQuipAppSettings").Get<DigiQuipAppSettings>());
             services.AddSingleton<ILakksVismaSyncOrderlinesConfig>(Configuration.GetSection("LakksVismaSyncOrderlinesConfig").Get<LakksVismaSyncOrderlinesConfig>());
             services.AddSingleton<ICookieConfiguration>(Configuration.GetSection("CookieConfiguration").Get<CookieConfiguration>());
             services.AddSingleton<IMicrosoftIMAPConfig>(Configuration.GetSection("MicrosoftIMAPConfig").Get<MicrosoftIMAPConfig>());
+            services.AddSingleton<IReginnAPIConfiguration>(Configuration.GetSection("ReginnAPIConfiguration").Get<ReginnAPIConfiguration>());
+           
             services.Configure<ApiAuthenticationConfig>(Configuration.GetSection("ApiAuthentication"));
             services.AddScoped<StaticTokenAuthFilter>();
 
@@ -401,7 +406,7 @@ namespace Avalia.Urdal.API
             // For hangfiredashboard
             app.UseHangfireDashboard("/hangfire", new DashboardOptions()
             {
-                Authorization = new[] { new HangFireCustomAuthorizationFilter() }
+                Authorization = new[] { new HangFireCustomAuthorizationFilter(Configuration) }
             });
 
             // Register the recurring jobs (defaulted to 'low' queue)
@@ -423,15 +428,17 @@ namespace Avalia.Urdal.API
 
             // runs daily at 2:00 AM
             RecurringJob.AddOrUpdate<RecurringJobServices>("Send_Equipment_Inspection_Summary_On_Every_Month", x => x.SendEquipmentInspecitonSummary(), "0 2 * * *", lowQueueOptions);
-            RecurringJob.AddOrUpdate<RecurringJobServices>("Send_Equipment_Due_Date_Reminder_To_Customer", x => x.SendEquipmentDueDateReminderToCustomer(), "0 2 * * *", lowQueueOptions);
 
             RecurringJob.AddOrUpdate<RecurringJobServices>("Send_Daily_Reminder_To_Employee", x => x.SendDailyNotificationReminder(), "0 2 * * *", lowQueueOptions);
             RecurringJob.AddOrUpdate<RecurringJobServices>("Send_Monthly_Expense_Report_To_Employee", x => x.SendMonthlyExpenseReportSummary(), "0 2 * * *", lowQueueOptions);
 
             // runs daily at 3:00 AM
             RecurringJob.AddOrUpdate<RecurringJobServices>("Upload_Visma_signed_pdf_to_dms", x => x.UploadVismaSignedDocumentsToDms(), "0 3 * * *", lowQueueOptions);
-            RecurringJob.AddOrUpdate<RecurringJobServices>("UpdateWrepOrderTotals", x => x.UpdateWrepOrderTotals(1), "30 0 * * *", lowQueueOptions); // daily at 12:30 AM
-            
+            RecurringJob.AddOrUpdate<RecurringJobServices>("UpdateWrepOrderTotals", x => x.UpdateWrepOrderTotals(3), "30 0 * * *", lowQueueOptions); // daily at 12:30 AM
+
+            // runs daily at 8:00 AM
+            RecurringJob.AddOrUpdate<RecurringJobServices>("Send_Equipment_Due_Date_Reminder_To_Customer", x => x.SendEquipmentDueDateReminderToCustomer(), "0 8 * * *", lowQueueOptions);
+
             app.UseEndpoints(endpoints =>
             {
                // endpoints.MapHub<DigitoolHub>("/digitoolhub"); //Signal R implementation

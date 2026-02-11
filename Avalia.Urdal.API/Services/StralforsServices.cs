@@ -283,7 +283,13 @@ namespace Avalia.Urdal.API.Services
                 }
 
                 CustomerAddress customerAddress = JsonConvert.DeserializeObject<CustomerAddress>(getInvoice.InvoiceEHF.CustomerAddressData);
-                
+
+                CustomerAddress projectAddress = null;
+                if (!string.IsNullOrEmpty(getInvoice.InvoiceEHF.ProjectAddressData))
+                {
+                    projectAddress = JsonConvert.DeserializeObject<CustomerAddress>(getInvoice.InvoiceEHF.ProjectAddressData);
+                }
+
                 User ourReferenceUserObj = null;
                 string ourReferenceName = null;
                 string ourReferenceEmail = null;
@@ -397,13 +403,13 @@ namespace Avalia.Urdal.API.Services
 
                 invoice.AccountingCost = !string.IsNullOrEmpty(getInvoice.InvoiceEHF.Your_Contact) ? getInvoice.InvoiceEHF.Your_Contact.Trim() : null;
 
-                if (systemConfig != null && systemConfig.UseYourReferenceInOrderReferenceEhf == true)
+                if (systemConfig != null && systemConfig.FieldInOrderReferenceEhf == Constants.STALFORS_ORDER_REFERENCE_DEFAULT)
                 {
-                    invoice.BuyerReference = getInvoice.InvoiceEHF.Order_Number;
+                    invoice.BuyerReference = !string.IsNullOrEmpty(getInvoice.InvoiceEHF.Your_Reference) ? getInvoice.InvoiceEHF.Your_Reference.Trim() : "NA";
                 }
                 else
                 {
-                    invoice.BuyerReference = !string.IsNullOrEmpty(getInvoice.InvoiceEHF.Your_Reference) ? getInvoice.InvoiceEHF.Your_Reference.Trim() : "NA";
+                    invoice.BuyerReference = getInvoice.InvoiceEHF.Order_Number;
                 }
 
                 invoice.InvoiceTypeCode = typeCodeValue;
@@ -440,9 +446,13 @@ namespace Avalia.Urdal.API.Services
 
                 // OrderReference
                 StralforsOrderReference or = new StralforsOrderReference();
-                if (systemConfig != null && systemConfig.UseYourReferenceInOrderReferenceEhf == true)
+                if (systemConfig != null && systemConfig.FieldInOrderReferenceEhf == Constants.STALFORS_ORDER_REFERENCE_YOURREFERENCE)
                 {
                     or.Id = !string.IsNullOrEmpty(getInvoice.InvoiceEHF.Your_Reference) ? getInvoice.InvoiceEHF.Your_Reference.Trim() : "NA";
+                }
+                else if (systemConfig != null && systemConfig.FieldInOrderReferenceEhf == Constants.STALFORS_ORDER_REFERENCE_REFERENCECOMMENT)
+                {
+                    or.Id = !string.IsNullOrEmpty(getInvoice.InvoiceEHF.ReferenceComment) ? getInvoice.InvoiceEHF.ReferenceComment.Trim() : "NA";
                 }
                 else
                 {
@@ -450,14 +460,31 @@ namespace Avalia.Urdal.API.Services
                 }
                 invoice.OrderReference = or;
 
+                var lbr = new List<StralforsBillingReference>();
+
+                // #27534 - Add Reference (Commented since billing reference cannot have multiple values)
+                //if (!string.IsNullOrEmpty(getInvoice.InvoiceEHF.ReferenceComment))
+                //{
+                //    StralforsInvoiceDocumentReference idr = new StralforsInvoiceDocumentReference();
+                //    idr.Id = getInvoice.InvoiceEHF.ReferenceComment.Trim();
+                //    StralforsBillingReference br = new StralforsBillingReference();
+                //    br.InvoiceDocumentReference = idr;
+                //    lbr.Add(br);
+                //}
+
                 if (invoiceParams.Type == 2)
                 {
                     // InvoiceDocumentReference
                     StralforsInvoiceDocumentReference idr = new StralforsInvoiceDocumentReference();
-                    idr.Id = !string.IsNullOrEmpty(getInvoice.InvoiceEHF.Ref_Invoice_Number) ? getInvoice.InvoiceEHF.Ref_Invoice_Number : "NA";
+                    idr.Id = !string.IsNullOrEmpty(getInvoice.InvoiceEHF.Ref_Invoice_Number) ? getInvoice.InvoiceEHF.Ref_Invoice_Number.Trim() : "NA";
                     StralforsBillingReference br = new StralforsBillingReference();
                     br.InvoiceDocumentReference = idr;
-                    invoice.BillingReference = new List<StralforsBillingReference>() { br };
+                    lbr.Add(br);
+                }
+
+                if (lbr != null && lbr.Count > 0)
+                {
+                    invoice.BillingReference = lbr;
                 }
 
                 // AdditionalDocumentReference
@@ -516,7 +543,7 @@ namespace Avalia.Urdal.API.Services
 
                         StralforsAdditionalDocumentReference attadr = new StralforsAdditionalDocumentReference();
                         attadr.Id = new StralforsId() { Value = item.FileName };
-                        attadr.DocumentType = "layout";
+                        attadr.DocumentType = "attachment";
 
                         if (!string.IsNullOrEmpty(attachmentContent))
                         {
@@ -527,7 +554,7 @@ namespace Avalia.Urdal.API.Services
 
                             StralforsAttachment att = new StralforsAttachment() { EmbeddedDocumentBinaryObject = attedbo };
                             attadr.Attachment = att;
-                            invoiceAttachments.Add(attadr);
+                            //invoiceAttachments.Add(attadr); // disable adding of attachments since the invoice merged PDFs is already attached
                         }
                     }
                 }
@@ -677,6 +704,22 @@ namespace Avalia.Urdal.API.Services
                     acpparty.PartyTaxScheme = acppts;
                     acpparty.PartyLegalEntity = acpple;
                     acpparty.Contact = acppc;
+
+                    // Delivery address
+                    if (projectAddress != null)
+                    {
+                        StralforsDeliveryAddress sda = new StralforsDeliveryAddress();
+                        sda.Id = !string.IsNullOrEmpty(customer.OrganizationNumber) ? customer.OrganizationNumber.Trim() : "NA";
+                        sda.StreetName = !string.IsNullOrEmpty(projectAddress.Address1) ? projectAddress.Address1.Trim() : "NA";
+                        sda.CityName = !string.IsNullOrEmpty(projectAddress.City) ? projectAddress.City.Trim() : "NA";
+                        sda.PostalZone = !string.IsNullOrEmpty(projectAddress.PostCode) ? projectAddress.PostCode.Trim() : "0";
+                        sda.Country = new StralforsCountry() { IdentificationCode = "NO" };
+
+                        StralforsDelivery sd = new StralforsDelivery();
+                        sd.DeliveryAddress = sda;
+
+                        invoice.Delivery = sd;
+                    }
                 }
                 StralforsBuyerCustomerParty bcp = new StralforsBuyerCustomerParty() { Party = acpparty };
                 invoice.BuyerCustomerParty = bcp;
@@ -772,16 +815,17 @@ namespace Avalia.Urdal.API.Services
                     List<StralforsTaxSubtotal> lts = new List<StralforsTaxSubtotal>();
                     foreach (var taxTag in getGroupedProducts)
                     {
+                        var taxRate = taxTag.Key ?? 0;
                         var getPrice = taxTag.Sum(x => x.Sum_Ex_Vat ?? 0);
                         getPrice = Math.Round((decimal)getPrice, 2, MidpointRounding.AwayFromZero);
                         getPrice = invoiceParams.IsEinvoice ? Math.Abs(getPrice) : getPrice;
 
-                        var getMVAAmount = (getPrice * taxTag.Key) / 100;
+                        var getMVAAmount = (getPrice * taxRate) / 100;
                         getMVAAmount = Math.Round((decimal)getMVAAmount, 2, MidpointRounding.AwayFromZero);
                         getMVAAmount = invoiceParams.IsEinvoice ? Math.Abs((decimal)getMVAAmount) : getMVAAmount;
 
                         string taxCode = "S";
-                        if (taxTag.Key == 0)
+                        if (taxRate == 0)
                         {
                             taxCode = "E";
                         }
@@ -792,7 +836,7 @@ namespace Avalia.Urdal.API.Services
                         ts.TaxCategory = new StralforsTaxCategory()
                         {
                             Id = taxCode,
-                            Percent = (decimal)taxTag.Key,
+                            Percent = (decimal)taxRate,
                             TaxExemptionReason = taxCode == "E" ? "MVA fritt" : null,
                             TaxScheme = new StralforsTaxScheme() { Id = "VAT" }
                         };
@@ -852,7 +896,7 @@ namespace Avalia.Urdal.API.Services
                     lineQty = invoiceParams.IsEinvoice ? Math.Abs(lineQty) : lineQty;
 
                     var baseQty = 1;
-                    var basePrice = Math.Abs(lineSumExVat) / Math.Abs(lineQty);
+                    var basePrice = lineQty != 0 ? Math.Abs(lineSumExVat) / Math.Abs(lineQty) : 0;
                     basePrice = Math.Round(basePrice, 2, MidpointRounding.AwayFromZero);
 
                     // Get discount
@@ -906,8 +950,8 @@ namespace Avalia.Urdal.API.Services
                     line.LineExtensionAmount = new StralforsLineExtensionAmount() { CurrencyId = currency, Value = lineSumExVat };
                     line.Item = new StralforsItem()
                     {
-                        Description = (!string.IsNullOrEmpty(invoiceItem.Comments) && !string.IsNullOrWhiteSpace(invoiceItem.Comments)) ? invoiceItem.Comments.Trim() : null,
-                        Name = (!string.IsNullOrEmpty(invoiceItem.ProductDescription) && !string.IsNullOrWhiteSpace(invoiceItem.ProductDescription)) ? invoiceItem.ProductDescription.Trim() : "NA",
+                        Description = (!string.IsNullOrEmpty(invoiceItem.Comments) && !string.IsNullOrWhiteSpace(invoiceItem.Comments)) ? SanitizeString(invoiceItem.Comments.Trim()) : null,
+                        Name = (!string.IsNullOrEmpty(invoiceItem.ProductDescription) && !string.IsNullOrWhiteSpace(invoiceItem.ProductDescription)) ? SanitizeString(invoiceItem.ProductDescription.Trim()) : "NA",
                         SellersItemIdentification = new StralforsSellersItemIdentification() { id = !string.IsNullOrEmpty(invoiceItem.Number) ? invoiceItem.Number.Trim() : "NA" },
                         ClassifiedTaxCategory = new StralforsClassifiedTaxCategory()
                         {
@@ -977,6 +1021,11 @@ namespace Avalia.Urdal.API.Services
 
                 if (invoiceParams.Print)
                 {
+                    if (channels.Contains("WeMailNO")) allowedChannels.Add("WeMailNO");
+                }
+                else if (invoiceParams.Email)
+                {
+                    if (!string.IsNullOrEmpty(customerEmail) && channels.Contains("eMail")) allowedChannels.Add("eMail");
                     if (channels.Contains("WeMailNO")) allowedChannels.Add("WeMailNO");
                 }
                 else
@@ -1494,6 +1543,33 @@ namespace Avalia.Urdal.API.Services
                 }
             }
             return false;
+        }
+
+        private string SanitizeString(string input)
+        {
+            if (string.IsNullOrEmpty(input))
+                return input;
+
+            // Array of unwanted characters (you can add more as needed)
+            char[] unwantedCharacters = new char[]
+            {
+                '\u0002',  // Start of Text (STX)
+                '\u0003',  // End of Text (ETX)
+                '\u0000',  // Null character
+                '\u0001',  // Start of Heading
+                '\u0004',  // End of Transmission
+                '\u0005',  // Enquiry
+                '\u0006',  // Acknowledge
+                '\u0007',  // Bell
+                '\u0008',  // Backspace
+                '\u000B',  // Vertical Tab
+                '\u000C',  // Form Feed
+                '\u000E',  // Shift Out
+                '\u000F',  // Shift In
+                '\u007F',  // Delete
+            };
+
+            return new string(input.Where(c => !unwantedCharacters.Contains(c)).ToArray());
         }
     }
 }

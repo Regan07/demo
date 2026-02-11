@@ -81,6 +81,8 @@ BEGIN
 						OfferPaginationView.ChildOrderId,
 						OfferPaginationView.DeliveryTime,
 						OfferPaginationView.DeliveryTerm,
+						OfferPaginationView.DeliveryTerms_Id,
+						OfferPaginationView.DeliveryTerms_Name,
 						OfferPaginationView.InvoiceCurrencyId,
 						OfferPaginationView.Type_Name,
 						OfferPaginationView.Status_Name,
@@ -100,7 +102,8 @@ BEGIN
 						OfferPaginationView.Total_Ex_Vat,
 						OfferPaginationView.Total_Incl_Vat,
 						OfferPaginationView.Total_Cost,
-						OfferPaginationView.Total_Invoiced_Cost
+						OfferPaginationView.Total_Invoiced_Cost,
+						OfferPaginationView.VatChoice
 
 						FROM OfferPaginationView
 						WHERE 

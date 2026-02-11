@@ -1,27 +1,24 @@
 ﻿using AutoMapper;
-using Avalia.Urdal.API.Configurations;
 using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services;
 using Avalia.Urdal.API.Services.CommonSettings;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.BLL;
 using Avalia.Urdal.BLL.Interfaces;
-using Avalia.Urdal.Cache;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.Cache.Interfaces;
 using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.AdminModels;
+using Avalia.Urdal.DAL.CustomerPortalModels;
+using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
 using Avalia.Urdal.DTO.Projections;
-using Azure.Storage.Blobs;
-using Azure.Storage.Blobs.Models;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Html;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
 using Microsoft.IdentityModel.Tokens;
@@ -31,20 +28,9 @@ using System.Collections.Generic;
 using System.IdentityModel.Tokens.Jwt;
 using System.IO;
 using System.Linq;
-using System.Net.Http;
-using System.Net.Http.Headers;
 using System.Security.Claims;
 using System.Text;
-using System.Text.Json;
-using System.Text.RegularExpressions;
 using System.Threading.Tasks;
-using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
-using Avalia.Urdal.DAL.CustomerPortalModels;
-using Microsoft.IdentityModel.Protocols.WsTrust;
-using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.DataProtection;
-using Microsoft.SqlServer.Server;
-using Hangfire.Storage;
 using Microsoft.Extensions.Options;
 
 namespace Avalia.Urdal.API.Controllers
@@ -423,7 +409,7 @@ namespace Avalia.Urdal.API.Controllers
                     tenant = await _tenantsRepository.GetSingle(x => x.CustomerSubDomain.ToLower() == customerSubDomain.ToLower());
                     if (tenant == null)
                     {
-                        logger.LogInfo($"Tenant found for user: {JsonConvert.SerializeObject(systemUser)}, customerSubdomain : {customerSubDomain}, customerDomain: {customerDomain}, listOfDomains = {JsonConvert.SerializeObject(listOfDomains)}");
+                        logger.LogInfo($"Tenant found for user: {JsonConvert.SerializeObject(systemUser)}, sp_username: {sp_user.UserPrincipalName}, customerSubdomain : {customerSubDomain}, customerDomain: {customerDomain}, listOfDomains = {JsonConvert.SerializeObject(listOfDomains)}");
                         throw new Exception("No tenant found!");
                     }
                     checkIfTenantIsActive(tenant);
@@ -1078,7 +1064,7 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             // request mobile menus
-            result.MobileAppMenus = userAccessService.GetUserMenusFor_MobileWeb(requestModel.Locale ?? "no");
+            result.MobileAppMenus = await userAccessService.GetUserMenusFor_MobileWeb(requestModel.Locale ?? "no");
 
             result.ChecklistApiConfig = await checklistApiSettingRepository.GetSingle(x => x.Id != 0);
 
@@ -1190,6 +1176,20 @@ namespace Avalia.Urdal.API.Controllers
             Response.Cookies.Append("access_token", "", expiredCookieOptions);
 
             return Ok(new { message = "Logged out successfully" });
+        }
+
+        [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+        [HttpGet("get_user_sso_session_token")]
+        public async Task<ActionResult<string>> GetUserSSOToken(
+             [FromServices] IAuthServices authServices,
+             [FromServices] IUserAccessService userAccessService)
+        {
+            var userId = authServices.GetUserId();
+            var userDomain = authServices.GetDomain();
+
+            var token = await userAccessService.GenerateIFrameSsoTokenForUserAsync(userId, userDomain);
+
+            return Ok(token);
         }
 
         [AllowAnonymous]

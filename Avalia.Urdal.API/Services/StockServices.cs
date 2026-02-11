@@ -607,8 +607,15 @@ namespace Avalia.Urdal.API.Services
                 {
                     item.StocksPerLocation = item.StocksPerLocation.OrderBy(x => x.WarehouseName).ThenBy(x => x.LocationName).ToList();
                 }
+
                 // show only the warehouse and location when it has stock and reserved stock!
-                item.StocksPerLocation = item.StocksPerLocation.Where(x => x.OnStock != 0 || x.OnCustomerOrder != 0).ToList();
+                if (item.StocksPerLocation != null)
+                {
+                    if (filter?.IncludeZeroStock != true)
+                    {
+                        item.StocksPerLocation = item.StocksPerLocation.Where(x => x.OnStock != 0 || x.OnCustomerOrder != 0).ToList();
+                    }
+                }
             }
 
             stocks = isFilterApplied ? stocks.Where(x => x.StocksPerLocation != null && x.StocksPerLocation.Any()).ToList() : stocks;
@@ -1060,7 +1067,20 @@ namespace Avalia.Urdal.API.Services
             var orderOverviewItems = await _orderOverviewRepository.GetMultipleWithProjection<DTO_OrderOverviewForWarehouseProductUsage>(x => x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT
                                                                                                                                               && x.Product_Id != null && x.Product_Id > 0
                                                                                                                                               && x.Created_On != null && x.Created_On >= reportRequestModel.FromDate && x.Created_On <= reportRequestModel.ToDate
-                                                                                                                                              && x.Invoice_Id != null && x.Invoice_Id > 0);
+                                                                                                                                              // && x.Invoice_Id != null && x.Invoice_Id > 0
+                                                                                                                                              );
+
+            if (reportRequestModel.InvoicedFilter != null && reportRequestModel.InvoicedFilter > 0)
+            {
+                if (reportRequestModel.InvoicedFilter == 1) // invoiced only
+                {
+                    orderOverviewItems = orderOverviewItems.Where(x => x.Invoice_Id != null && x.Invoice_Id > 0).ToList();
+                }
+                else if (reportRequestModel.InvoicedFilter == 2)  // uninvoiced only
+                {
+                    orderOverviewItems = orderOverviewItems.Where(x => x.Invoice_Id == null || x.Invoice_Id == 0).ToList();
+                }
+            }
 
 
             var getCustomers = await _customerManipulations.GetAllWithProjection<DTO_CustomerSimplifiedModel>();
@@ -1203,9 +1223,22 @@ namespace Avalia.Urdal.API.Services
                             usage.Total_Cost = totalCost;
                             usage.Total_Sale_Price = totalSalePrice;
 
-                            var model = CommonHelper.Clone(usage);
+                            if (reportRequestModel.InvoicedFilter != null && reportRequestModel.InvoicedFilter > 0)
+                            {
+                                bool productAndUnitExistsInOrderOverviewFilteredList = sameProductInvoicedLines.Any() && sameUnitInvoicedLines.Any();
+                                if (productAndUnitExistsInOrderOverviewFilteredList)
+                                {
+                                    var model = CommonHelper.Clone(usage);
+                                    usageList.Add(model);
+                                }
+                            } 
+                            else
+                            {
+                                var model = CommonHelper.Clone(usage);
+                                usageList.Add(model);
+                            }
 
-                            usageList.Add(model);
+
                         }
                     }
                 }
@@ -1508,7 +1541,7 @@ namespace Avalia.Urdal.API.Services
 
             // Get all customer orders excluding closed ones - matching stored procedure logic
             // Using DTO_OrderSimplifiedModelWithProjectIdAndStatus to get Status property
-            var getAllOrders = await _customerOrderManipulations.GetMultipleWithProjection<DTO_OrderSimplifiedModelWithProjectIdAndStatus>(x => !closedStatusIdsList.Contains(x.Status ?? 0));
+            var getAllOrders = await _customerOrderManipulations.GetMultipleWithProjection<DTO_OrderSimplifiedModelWithParticipantsAndSharePointIdAndTypeIdAndStartDate>(x => !closedStatusIdsList.Contains(x.Status ?? 0));
             
             var getAllWarehouseOrders = await _orderManipulations.GetAllWithProjection<DTO_WarehouseOrderSimplifiedModelWithMinimalRequiredFields>();
             var getAllCustomers = await _customerManipulations.GetAllWithProjection<DTO_CustomerSimplifiedModel>();
@@ -1558,8 +1591,8 @@ namespace Avalia.Urdal.API.Services
                                 openOrder.Qty = qty;
                                 // Note: DTO_OrderSimplifiedModelWithProjectIdAndStatus doesn't have StartDate/EndDate
                                 // If needed, we should fetch those separately or use a different DTO
-                                openOrder.OrderDate = null; // Not available in this DTO
-                                openOrder.EstimateDeliveryDate = null; // Not available in this DTO
+                                openOrder.OrderDate = orderObj.StartDate;
+                                openOrder.EstimateDeliveryDate = orderObj.EndDate;
                                 openOrder.ProductCostPrice = productObj.CostPrice;
                                 openOrder.ProductSalesPrice = productObj.SalesPrice;
 
@@ -1651,33 +1684,41 @@ namespace Avalia.Urdal.API.Services
 
             if (order != null && order.Status != null && order.Type != null)
             {
-                //handle adjustment order
-                if (order.Type.Equals(Constants.ORDER_TYPE_ADJUSTMENT))
+                switch (order.Type)
                 {
-                    if (isFromPWA && order.Status == Constants.ORDER_STATE_DRAFT)
-                    {
-                        order.Status = Constants.ORDER_STATE_IN_PROGRESS;
-                        await _orderManipulations.Update(order, new Dictionary<string, object>());
-                    }
-                    result = await ManageAdjustmentOrder(order, orderItems, isNewProduct, isFromPWA);
-                }
-                else if (order.Type.Equals(Constants.ORDER_TYPE_SUPPLIER))
-                {
-                    result = await ManageSupplierOrder(order, orderItems, isFromPWA, orderItemCostUpdated);
-                    await updateProductsIntoSaleOrder(order, result);
-                }
-                else if (order.Type.Equals(Constants.ORDER_TYPE_RETURN))
-                {
-                    result = await ManageReturnOrder(order, orderItems);
-                }
-                else if (order.Type.Equals(Constants.ORDER_TYPE_TRANSFER))
-                {
-                    if (isFromPWA && order.Status == Constants.ORDER_STATE_REQUEST)
-                    {
-                        order.Status = Constants.ORDER_STATE_IN_PROGRESS;
-                        await _orderManipulations.Update(order, new Dictionary<string, object>());
-                    }
-                    result = await ManageTransferOrder(order, orderItems, isNewProduct);
+                    case Constants.ORDER_TYPE_ADJUSTMENT:
+                        {
+                            //handle adjustment order
+                            if (isFromPWA && order.Status == Constants.ORDER_STATE_DRAFT)
+                            {
+                                order.Status = Constants.ORDER_STATE_IN_PROGRESS;
+                                await _orderManipulations.Update(order, new Dictionary<string, object>());
+                            }
+                            result = await ManageAdjustmentOrder(order, orderItems, isNewProduct, isFromPWA);
+                        }
+                        break;
+                    case Constants.ORDER_TYPE_SUPPLIER:
+                        {
+                            result = await ManageSupplierOrder(order, orderItems, isFromPWA, orderItemCostUpdated);
+                            await updateProductsIntoSaleOrder(order, result);
+                            await UpdateOrderIndexSupplierOrderItems(orderId);
+                        }
+                        break;
+                    case Constants.ORDER_TYPE_RETURN:
+                        {
+                            result = await ManageReturnOrder(order, orderItems);
+                        }
+                        break;
+                    case Constants.ORDER_TYPE_TRANSFER:
+                        {
+                            if (isFromPWA && order.Status == Constants.ORDER_STATE_REQUEST)
+                            {
+                                order.Status = Constants.ORDER_STATE_IN_PROGRESS;
+                                await _orderManipulations.Update(order, new Dictionary<string, object>());
+                            }
+                            result = await ManageTransferOrder(order, orderItems);
+                        }
+                        break;
                 }
                 await calculateTotalStockOfProduct(orderItems);
             }
@@ -1685,6 +1726,39 @@ namespace Avalia.Urdal.API.Services
         }
 
         #region Private_Methods
+
+        private async Task UpdateOrderIndexSupplierOrderItems(int warehouseOrderId) 
+        {
+            var orderItems = await _orderItemsManipulations.GetMultiple(x => x.OrderId == warehouseOrderId);
+            if (orderItems != null && orderItems.Any()) 
+            {
+                // Separate items with and without OrderIndex
+                var itemsWithIndex = orderItems.Where(x => x.OrderIndex.HasValue && x.OrderIndex.Value > 0).ToList();
+                var itemsWithoutIndex = orderItems.Where(x => !x.OrderIndex.HasValue || x.OrderIndex.Value == 0).ToList();
+                
+                // Only process items that don't have an OrderIndex set
+                if (itemsWithoutIndex.Any())
+                {
+                    // Find the highest existing OrderIndex to continue from
+                    int nextIndex = 1;
+                    if (itemsWithIndex.Any())
+                    {
+                        nextIndex = itemsWithIndex.Max(x => x.OrderIndex.Value) + 1;
+                    }
+                    
+                    // Sort items without index by Id to maintain consistent ordering
+                    itemsWithoutIndex = itemsWithoutIndex.OrderBy(x => x.Id).ToList();
+                    
+                    // Assign OrderIndex to items that don't have one
+                    foreach (var item in itemsWithoutIndex)
+                    {
+                        item.OrderIndex = nextIndex;
+                        await _orderItemsManipulations.Update(item);
+                        nextIndex++;
+                    }
+                }
+            }
+        }
 
         private async Task updateProductsIntoSaleOrder(WarehouseOrder order, List<WarehouseOrderItem> orderItems)
         {
@@ -1789,7 +1863,7 @@ namespace Avalia.Urdal.API.Services
 
         private async Task calculateTotalStockOfProduct(List<WarehouseOrderItemSaveModel> orderItems)
         {
-            if (orderItems != null)
+            if (orderItems != null && orderItems.Any())
             {
                 foreach (var item in orderItems)
                 {
@@ -3097,7 +3171,10 @@ namespace Avalia.Urdal.API.Services
                         stockObj = await _stockManipulations.Add(stockObj);
                     }
 
-                    await MakeTheStockMovement(order, locationChange, allProducts.ToList(), systemConfig, allCustomers.ToList(), allCurrencies.ToList(), allReceivedOrders.ToList(), allWorkflows.ToList());
+                    if (locationChange.Qty > 0)
+                    {
+                        await MakeTheStockMovement(order, locationChange, allProducts.ToList(), systemConfig, allCustomers.ToList(), allCurrencies.ToList(), allReceivedOrders.ToList(), allWorkflows.ToList());
+                    }
                 }
                 else
                 {
@@ -4656,7 +4733,7 @@ namespace Avalia.Urdal.API.Services
                                     FROM StockSnapshot SSP
                                     LEFT JOIN Warehouse ON Warehouse.Id = SSP.WarehouseId
                                     LEFT JOIN WarehouseLocation ON WarehouseLocation.Id = SSP.LocationId
-                                    LEFT JOIN Product PR ON PR.Id = SSP.ProductId
+                                    INNER JOIN Product PR ON PR.Id = SSP.ProductId AND PR.IsActive = 1
                                     LEFT JOIN ProductGroup PG ON PG.Id = PR.Group_Id
                                     LEFT JOIN CTE_ProductSupplier PS ON PR.Id = PS.ProductId
                                     LEFT JOIN Customer ON Customer.Id = PS.SupplierId

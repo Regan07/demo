@@ -49,6 +49,14 @@ namespace Avalia.Urdal.DAL.ViewModels
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? Total_Incl_Vat { get; set; }
 
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public decimal? Uninvoiced_Total_Ex_Vat { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public decimal? Uninvoiced_Total_Incl_Vat { get; set; }
+
+
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? Total_DG { get; set; }
         [JsonConverter(typeof(NumericConverter<decimal>))]
@@ -63,6 +71,7 @@ namespace Avalia.Urdal.DAL.ViewModels
         public int? UpcomoingTaskId { get; set; }
         public bool? IsMyOrder { get; set; }
         public int? Total_UninvoicedRows_Count { get; set; }
+        public bool? HavingDraftInvoice { get; set; }
         public DateTime? UpcomoingTaskDueDate { get; set; }
         public DateTime? LastSmsSent { get; set; }
         public DateTime? LastMailSent { get; set; }
@@ -81,6 +90,7 @@ namespace Avalia.Urdal.DAL.ViewModels
         public bool? EnoughStockForPacking { get; set; }
 
         public string DuettOrderNumber { get; set; }
+        public string DeliveryTerms_Name { get; set; }
     }
 
     public class OrderPaginationModelWithCompleted : OrderPaginationModel

@@ -54,6 +54,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<Product> _productRepository;
         private readonly IDBRepository<EquipmentProduct> _equipmentProductRepository;
         private readonly IDBRepository<EquipmentChecklist> _equipmentChecklistProductRepository;
+        private readonly IDBRepository<EquipmentDetailType> _equipmentDetailTypeRepository;
 
         private readonly IDBRepository<User> _userRepository;
         private readonly IDBRepository<Offer> _offerRepository;
@@ -91,7 +92,8 @@ namespace Avalia.Urdal.API.Controllers
             IBookingServices bookingServices,
             IDBRepository<EquipmentServiceContract> equipmentServiceContractRepository,
             IDBRepository<CustomerBuilding> customerBuildingRepository,
-            IDBRepository<Building> buildingRepository)
+            IDBRepository<Building> buildingRepository,
+            IDBRepository<EquipmentDetailType> equipmentDetailTypeRepository)
         {
             _authServices = authServices;
             _dBRepository = dBRepository;
@@ -122,6 +124,7 @@ namespace Avalia.Urdal.API.Controllers
 
             _customerBuildingRepository = customerBuildingRepository;
             _buildingRepository = buildingRepository;
+            _equipmentDetailTypeRepository = equipmentDetailTypeRepository;
         }
 
         [HttpGet]
@@ -1100,6 +1103,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<EquipmentPart> equipmentPartRepository,
             [FromServices] IDBRepository<EquipmentDetailType> equipmentDetailTypesRepository,
             [FromServices] IDBRepository<EquipmentRefrigerantDetail> equipmentRefrigerantDetailRepository,
+            [FromServices] IDBRepository<RelatedEquipmentParts> relatedEquipmentPartRepository,
             [FromBody] List<int> equipmentIds)
         {
             var copiedNewEquipmentIds = new List<int>();
@@ -1113,6 +1117,7 @@ namespace Avalia.Urdal.API.Controllers
                 var allEquipmentParts = await equipmentPartRepository.GetAll();
                 var allEquipmentDetailTypes = await equipmentDetailTypesRepository.GetAll();
                 var allEquipmentRefrigerantDetails = await equipmentRefrigerantDetailRepository.GetAll();
+                var allEquipmentRelatedParts = await relatedEquipmentPartRepository.GetAll();
 
                 var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
 
@@ -1180,6 +1185,9 @@ namespace Avalia.Urdal.API.Controllers
                             newObj.HourMeter = null;
                             newObj.FollowUp = null;
                         }
+
+                        newObj.Serial_Number = string.Empty; // #27707 - serial number should always be empty
+
                         //sync to sharepoint
                         newObj = await sharePointFolderServices.SyncEquipmentFolder(newObj);
                         newObj = await _dBRepository.Add(newObj);
@@ -1249,6 +1257,20 @@ namespace Avalia.Urdal.API.Controllers
                             await equipmentPartRepository.AddMultiple(parts);
                         }
 
+                        // #27707 - copy related equipments
+                        var relatedEquipmentParts = allEquipmentRelatedParts.Where(x => x.EquipmentId == equipment.Id);
+                        if (relatedEquipmentParts.Any())
+                        {
+                            List<RelatedEquipmentParts> relatedParts = new List<RelatedEquipmentParts>();
+                            foreach (var item in relatedEquipmentParts)
+                            {
+                                item.Id = 0;
+                                item.EquipmentId = newObj.Id;
+                                relatedParts.Add(item);
+                            }
+                            await relatedEquipmentPartRepository.AddMultiple(relatedParts);
+                        }
+
                         copiedNewEquipmentIds.Add(newObj.Id);
                     }
                 }
@@ -1305,6 +1327,72 @@ namespace Avalia.Urdal.API.Controllers
                 allRentalEquipments = allRentalEquipments.Where(x => x.Type_Id == filter.EquipmentTypeId);
             }
 
+            if (filter.DetailFilters != null && filter.DetailFilters.Any())
+            {
+                var equipmentIds = allRentalEquipments.Select(x => x.Id).ToList();
+                var allEquipmentDetailTypes = await _equipmentDetailTypeRepository.GetMultiple(x => equipmentIds.Contains(x.EquipmentId));
+
+                foreach (var detailFilter in filter.DetailFilters)
+                {
+                    if (detailFilter.EquipmentDetailId > 0)
+                    {
+                        var matchingDetailTypeIds = allEquipmentDetailTypes
+                            .Where(x => x.EquipmentDetailId == detailFilter.EquipmentDetailId);
+
+                        // Filter by Text value
+                        if (!string.IsNullOrEmpty(detailFilter.EquipmentDetailText))
+                        {
+                            matchingDetailTypeIds = matchingDetailTypeIds.Where(x =>
+                                !string.IsNullOrEmpty(x.Text) &&
+                                x.Text.Contains(detailFilter.EquipmentDetailText, StringComparison.OrdinalIgnoreCase));
+                        }
+
+                        // Filter by Numeric value range
+                        if (detailFilter.EquipmentDetailNumericValueFrom.HasValue)
+                        {
+                            matchingDetailTypeIds = matchingDetailTypeIds.Where(x =>
+                                x.NumericValue.HasValue &&
+                                x.NumericValue >= detailFilter.EquipmentDetailNumericValueFrom.Value);
+                        }
+
+                        if (detailFilter.EquipmentDetailNumericValueTill.HasValue && detailFilter.EquipmentDetailNumericValueTill.Value > 0)
+                        {
+                            matchingDetailTypeIds = matchingDetailTypeIds.Where(x =>
+                                x.NumericValue.HasValue &&
+                                x.NumericValue <= detailFilter.EquipmentDetailNumericValueTill.Value);
+                        }
+
+                        // Filter by Option values (expects JSON array like ["Pi4ftB6Z3w","ZYKoSJIshe"])
+                        if (!string.IsNullOrEmpty(detailFilter.EquipmentDetailOptionValues))
+                        {
+                            List<string> optionValues;
+                            try
+                            {
+                                optionValues = JsonConvert.DeserializeObject<List<string>>(detailFilter.EquipmentDetailOptionValues) ?? new List<string>();
+                            }
+                            catch
+                            {
+                                // Fallback to comma-split if input is not valid JSON
+                                optionValues = detailFilter.EquipmentDetailOptionValues
+                                    .Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries)
+                                    .Select(o => o.Trim())
+                                    .ToList();
+                            }
+
+                            if (optionValues.Any())
+                            {
+                                var optionValuesLower = optionValues.Select(o => o.ToLowerInvariant()).ToList();
+                                matchingDetailTypeIds = matchingDetailTypeIds.Where(x =>
+                                    !string.IsNullOrEmpty(x.OptionValue) &&
+                                    optionValuesLower.Contains(x.OptionValue.ToLowerInvariant()));
+                            }
+                        }
+
+                        var matchingEquipmentIds = matchingDetailTypeIds.Select(x => x.EquipmentId).ToList();
+                        allRentalEquipments = allRentalEquipments.Where(x => matchingEquipmentIds.Contains(x.Id));
+                    }
+                }
+            }
 
             var orders = await getRentalOrders(filter, allRentalEquipments);
 
@@ -1941,6 +2029,85 @@ namespace Avalia.Urdal.API.Controllers
                         {
                             model.CalculatedNextVisitDate = bulkUpdate.CalculatedNextVisitDate;
                         }
+                        else if (bulkUpdate.EditedProperty == "customer_id")
+                        {
+                            model.Customer_Id = bulkUpdate.Customer_Id;
+                        }
+                        else if (bulkUpdate.EditedProperty == "isactive")
+                        {
+                            model.IsActive = bulkUpdate.IsActive;
+                        }
+                        else // Bulk update of fields
+                        {
+                            if (!string.IsNullOrEmpty(bulkUpdate.EditedProperty) && !string.IsNullOrWhiteSpace(bulkUpdate.EditedProperty))
+                            {
+                                var editedFields = bulkUpdate.EditedProperty.Split(",");
+                                if (editedFields != null && editedFields.Length > 0)
+                                {
+                                    foreach(string fieldName in editedFields)
+                                    {
+                                        switch(fieldName)
+                                        {
+                                            case "customer_id":
+                                                model.Customer_Id = bulkUpdate.Customer_Id;
+                                                break;
+                                            case "building_id":
+                                                model.Building_Id = bulkUpdate.Building_Id;
+                                                break;
+                                            case "number":
+                                                model.Number = bulkUpdate.Number;
+                                                break;
+                                            case "machine":
+                                                model.Machine = bulkUpdate.Machine;
+                                                break;
+                                            case "categoryid":
+                                                model.CategoryId = bulkUpdate.CategoryId;
+                                                break;
+                                            case "type_id":
+                                                model.Type_Id = bulkUpdate.Type_Id;
+                                                break;
+                                            case "fabricate_id":
+                                                model.Fabricate_Id = bulkUpdate.Fabricate_Id;
+                                                break;
+                                            case "model_id":
+                                                model.Model_Id = bulkUpdate.Model_Id;
+                                                break;
+                                            case "year":
+                                                model.Year = bulkUpdate.Year;
+                                                break;
+                                            case "hourmeter":
+                                                model.HourMeter = bulkUpdate.HourMeter;
+                                                break;
+                                            case "location":
+                                                model.Location = bulkUpdate.Location;
+                                                break;
+                                            case "daily_checklist_id":
+                                                model.Daily_Checklist_Id = bulkUpdate.Daily_Checklist_Id;
+                                                break;
+                                            case "swl":
+                                                model.Swl = bulkUpdate.Swl;
+                                                break;
+                                            case "deactivatenotification":
+                                                model.DeactivateNotification = bulkUpdate.DeactivateNotification;
+                                                break;
+                                            case "unit_placement":
+                                                model.Unit_Placement = bulkUpdate.Unit_Placement;
+                                                break;
+                                            case "info":
+                                                model.Info = bulkUpdate.Info;
+                                                break;
+                                            case "comment":
+                                                model.Comment = bulkUpdate.Comment;
+                                                break;
+                                            case "isactive":
+                                                model.IsActive = bulkUpdate.IsActive;
+                                                break;
+                                        }
+                                    }
+                                }
+                            }
+                            
+                        }
 
                         model.UpdatedBy = userId;
                         var newObj = await _dBRepository.Update(model);
@@ -2315,6 +2482,19 @@ namespace Avalia.Urdal.API.Controllers
                 new Hangfire.States.EnqueuedState("critical")
             );
             return true;
+        }
+
+        [HttpPost]
+        [Route("search")]
+        public async Task<ActionResult<IEnumerable<EquipmentSelectSearchResult>>> SearchEquipments([FromBody] EquipmentSearchRequest request)
+        {
+            var parameters = new DynamicParameters();
+            parameters.Add("@searchTerm", request?.SearchTerm ?? "");
+            parameters.Add("@customerId", request?.CustomerId ?? 0);
+            parameters.Add("@limit", request?.Limit ?? 50);
+
+            var results = await _dBProcedureRepository.SearchEquipments(parameters);
+            return Ok(results);
         }
     }
 }

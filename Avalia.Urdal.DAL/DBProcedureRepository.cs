@@ -7,7 +7,6 @@ using Avalia.Urdal.DTO.DashbaordCalender;
 using Avalia.Urdal.DTO.Production;
 using Avalia.Urdal.DTO.Project;
 using Avalia.Urdal.DTO.Projections;
-using Avalia.Urdal.DTO.ToDo;
 using Dapper;
 using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
@@ -445,6 +444,15 @@ namespace Avalia.Urdal.DAL
             }
         }
 
+
+        public async Task<IEnumerable<EquipmentSelectSearchResult>> SearchEquipments(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                await _con.OpenAsync();
+                return await _con.QueryAsync<EquipmentSelectSearchResult>("P_SearchEquipments", parameters, commandType: CommandType.StoredProcedure);
+            }
+        }
 
         public async Task UpdateEquipmentLastVisitFromInspection(int equipmentId)
         {
@@ -1227,6 +1235,104 @@ namespace Avalia.Urdal.DAL
                 parameters.Add("@ispackage", false);
                 parameters.Add("@batchRequired", false);
                 parameters.Add("@uniMicro_Id", 0);
+                var result = await _con.QueryAsync<int>(_query, parameters, commandType: CommandType.Text);
+                return result.FirstOrDefault();
+            }
+        }
+
+        public async Task<int> UpsertCustomerForUniMicro(int uniMicroId)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                await _con.OpenAsync();
+
+                string _query = string.Empty;
+                _query = @"BEGIN IF NOT EXISTS (SELECT * FROM Customer WHERE UniMicro_Id = @uniMicroId And (IsCustomer = 1 OR IsPrivateCustomer = 1)) 
+                                    BEGIN INSERT INTO Customer (UniMicro_Id, CreatedAt) OUTPUT Inserted.Id VALUES (@uniMicroId, GETDATE()) END ELSE SELECT Customer.Id FROM Customer WHERE UniMicro_Id = @uniMicroId END";
+                DynamicParameters parameters = new DynamicParameters();
+
+                parameters.Add("@uniMicroId", uniMicroId);
+                var result = await _con.QueryAsync<int>(_query, parameters, commandType: CommandType.Text);
+                return result.FirstOrDefault();
+            }
+        }
+
+        public async Task<int> UpsertSupplierForUniMicro(int uniMicroId)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                await _con.OpenAsync();
+
+                string _query = string.Empty;
+                _query = @"BEGIN IF NOT EXISTS (SELECT * FROM Customer WHERE UniMicro_Id = @uniMicroId AND IsSupplier = 1) 
+                                    BEGIN INSERT INTO Customer (UniMicro_Id, IsSupplier, CreatedAt) OUTPUT Inserted.Id VALUES (@uniMicroId, 1, GETDATE()) END ELSE SELECT Customer.Id FROM Customer WHERE UniMicro_Id = @uniMicroId AND IsSupplier = 1 END";
+                DynamicParameters parameters = new DynamicParameters();
+
+                parameters.Add("@uniMicroId", uniMicroId);
+                var result = await _con.QueryAsync<int>(_query, parameters, commandType: CommandType.Text);
+                return result.FirstOrDefault();
+            }
+        }
+
+        public async Task<int> UpsertProductForUniMicro(int uniMicroId)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                await _con.OpenAsync();
+
+                string _query = string.Empty;
+                _query = @"BEGIN IF NOT EXISTS (SELECT * FROM Product WHERE UniMicro_Id = @uniMicroId) 
+                                    BEGIN INSERT INTO Product (Is_Rate, UniMicro_Id, IsPackage, BatchRequired, Tripletex_Id, CreatedAt) OUTPUT Inserted.Id 
+                                        VALUES (@israte, @uniMicroId, @ispackage, @batchRequired, '', GETDATE()) END ELSE SELECT Product.Id FROM Product WHERE UniMicro_Id = @uniMicroId END";
+                DynamicParameters parameters = new DynamicParameters();
+
+                parameters.Add("@israte", false);
+                parameters.Add("@uniMicroId", uniMicroId);
+                parameters.Add("@ispackage", false);
+                parameters.Add("@batchRequired", false);
+                var result = await _con.QueryAsync<int>(_query, parameters, commandType: CommandType.Text);
+                return result.FirstOrDefault();
+            }
+        }
+
+        public async Task<int> UpsertServiceContractForUniMicro(int uniMicroId, string name)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                await _con.OpenAsync();
+
+                string _query = string.Empty;
+                _query = @"BEGIN IF NOT EXISTS (SELECT * FROM ServiceContract WHERE UniMicroId = @uniMicroId) 
+                                    BEGIN INSERT INTO ServiceContract (UniMicroId, Name, CreatedOn) OUTPUT Inserted.Id 
+                                        VALUES (@uniMicroId, @name, GETDATE()) END ELSE SELECT ServiceContract.Id FROM ServiceContract WHERE UniMicroId = @uniMicroId END";
+                DynamicParameters parameters = new DynamicParameters();
+
+                parameters.Add("@uniMicroId", uniMicroId);
+                parameters.Add("@name", name);
+                var result = await _con.QueryAsync<int>(_query, parameters, commandType: CommandType.Text);
+                return result.FirstOrDefault();
+            }
+        }
+
+        public async Task<int> UpsertProjectForUniMicro(int uniMicroId, int? number, string name)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                await _con.OpenAsync();
+
+                string _query = string.Empty;
+                _query = @"BEGIN IF NOT EXISTS (SELECT * FROM Project WHERE UniMicro_Id = @uniMicroId) 
+                                    BEGIN INSERT INTO Project (UniMicro_Id, Number, Name) OUTPUT Inserted.Id 
+                                        VALUES (@uniMicroId, @number, @name) END 
+                                    ELSE 
+                                        BEGIN UPDATE Project SET Number = @number, Name = @name WHERE UniMicro_Id = @uniMicroId 
+                                        SELECT Project.Id FROM Project WHERE UniMicro_Id = @uniMicroId END 
+                                    END";
+                DynamicParameters parameters = new DynamicParameters();
+
+                parameters.Add("@uniMicroId", uniMicroId);
+                parameters.Add("@number", number);
+                parameters.Add("@name", name);
                 var result = await _con.QueryAsync<int>(_query, parameters, commandType: CommandType.Text);
                 return result.FirstOrDefault();
             }

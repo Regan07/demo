@@ -43,4 +43,10 @@ namespace Avalia.Urdal.BLL.Models
         public int order_index { get; set; }
     }
 
+    public class ParticipantStatus
+    {
+        public int userid { get; set; }
+        public int state { get; set; }
+    }
+
 }

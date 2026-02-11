@@ -43,6 +43,7 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string Equipment_Fabricate { get; set; }
         public string Order_Name { get; set; }
         public int? Order_Number { get; set; }
+        public string RentalInvoiceType { get; set; }
         public string Customer_Name { get; set; }
         public DateTime? ReportStartDate { get; set; }
         public DateTime? ReportEndDate { get; set; }
@@ -95,6 +96,7 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string OrderNumber { get; set; }
         public int OrderDepartmentId { get; set; }
         public string OrderDepartment { get; set; }
+        public int OrderStatus { get; set; }
         public DateTime Created_On { get; set; }
         public int InvoiceId { get; set; }
         public string InvoiceNumber { get; set; }
@@ -110,7 +112,11 @@ namespace Avalia.Urdal.DAL.ViewModels
         public decimal? Net_Price { get; set; }
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
+        public decimal? Sum_Ex_Vat { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? EmployeeKickback { get; set; }
+        public DateTime? Item_Created_On { get; set; }
     }
     public class EquipmentKickbackReportRequest
     {

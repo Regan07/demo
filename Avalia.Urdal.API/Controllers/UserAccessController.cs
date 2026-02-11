@@ -26,11 +26,11 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<UserAccess> _userAccessDb;
         private readonly IUserAccessService _userAccessService;
         private readonly IAuthServices _authServices;
-        private int userId = 0;
+        private int _userId = 0;
         public UserAccessController(IDBRepository<UserAccess> userAccessDb, IAuthServices authServices, IUserAccessService userAccessService)
         {
             _authServices = authServices;
-            userId = _authServices.GetUserId();
+            _userId = _authServices.GetUserId();
             _userAccessDb = userAccessDb;
             _userAccessService = userAccessService;
         }
@@ -39,7 +39,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("get_user_menus")]
         public async Task<ActionResult<UserMenusResponse>> GetUserMenusForWeb()
         {
-            return await _userAccessService.GetUserMenusForWeb();
+            return await _userAccessService.GetUserMenusForWeb(_userId);
         }
 
         [HttpGet]
@@ -93,9 +93,9 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("get_user_menus_for_mobile_web_app/{language}")]
-        public ActionResult<UserMobileAppMenusResponse> GetUserMenusForMobileWeb(string language)
+        public async Task<ActionResult<UserMobileAppMenusResponse>> GetUserMenusForMobileWeb(string language)
         {
-            return _userAccessService.GetUserMenusFor_MobileWeb(language);
+            return await _userAccessService.GetUserMenusFor_MobileWeb(language);
         }
 
         [HttpPost]
@@ -118,13 +118,13 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         if (item.Id == 0)//insert
                         {
-                            userAccess.CreatedBy = userId;
+                            userAccess.CreatedBy = _userId;
                             userAccess.CreatedOn = DateTime.Now;
                             await _userAccessDb.Add(userAccess);
                         }
                         else
                         {
-                            userAccess.UpdatedBy = userId;
+                            userAccess.UpdatedBy = _userId;
                             userAccess.UpdatedOn = DateTime.Now;
                             await _userAccessDb.Update(userAccess);
                         }
@@ -132,7 +132,7 @@ namespace Avalia.Urdal.API.Controllers
                     else
                     {
                         userAccess.ID = _webPage.ID;
-                        userAccess.UpdatedBy = userId;
+                        userAccess.UpdatedBy = _userId;
                         userAccess.UpdatedOn = DateTime.Now;
                         await _userAccessDb.Update(userAccess);
                     }

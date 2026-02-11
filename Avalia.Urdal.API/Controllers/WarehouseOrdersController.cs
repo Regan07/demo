@@ -296,6 +296,15 @@ namespace Avalia.Urdal.API.Controllers
 
             parameters.Add("@type", typeFilter);
 
+
+            var typeIdsFilter = string.Empty;
+            if (paginationRequest.typeIds != null && paginationRequest.typeIds.Any())
+            {
+                typeIdsFilter = JsonConvert.SerializeObject(paginationRequest.typeIds);
+            }
+            parameters.Add("@typeIds", typeIdsFilter);
+
+
             string ids = string.Empty;
             if (paginationRequest.ids != null && paginationRequest.ids.Any())
             {
@@ -321,12 +330,14 @@ namespace Avalia.Urdal.API.Controllers
             {
                 warehouseIds = myWarehouses.Select(x => x.Id).ToList();
             }
-            parameters.Add("@warehouseIds", JsonConvert.SerializeObject(warehouseIds));
+			parameters.Add("@warehouseIds", JsonConvert.SerializeObject(warehouseIds));
 
-            return parameters;
-        }
+			// Add ProductNumber search parameter (optional)
+			string searchByProductNumber = string.IsNullOrEmpty(paginationRequest.searchByProductNumber) ? null : paginationRequest.searchByProductNumber;
+			parameters.Add("@searchByProductNumber", searchByProductNumber);
 
-
+			return parameters;
+		}
         [HttpPost]
         [Route("export_orders")]
         public async Task<ActionResult<string>> ExportOrders(
@@ -462,11 +473,26 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<WarehouseOrder>> Post(WarehouseOrder obj,
             [FromServices] IWarehouseServices warehouseServices)
         {
+            // Validate supplier has a currency set for supplier orders
+            if (obj.Type == Constants.ORDER_TYPE_SUPPLIER && obj.SupplierId > 0)
+            {
+                var supplier = await _customersRepository.GetById(obj.SupplierId);
+                if (supplier == null || supplier.CurrencyId == null || supplier.CurrencyId == 0)
+                {
+                    throw new Exception($"Cannot create supplier order. Supplier does not have a currency set. Please set a currency on the supplier before creating a supplier order.");
+                }
+                // Set the currency from supplier if not already set
+                if (obj.CurrencyId == null || obj.CurrencyId == 0)
+                {
+                    obj.CurrencyId = supplier.CurrencyId;
+                }
+            }
+
             obj.UpdatedBy = _authServices.GetUserId();
             obj.UpdatedOn = DateTime.Now;
             obj.Number = await warehouseServices.GetOrderNumber();
 
-            obj = await SetCurrencyRateAndCodeOnWarehouseOrder(obj);
+            obj = await  _warehouseServices.SetCurrencyRateAndCodeOnWarehouseOrder(obj);
 
             var newObj = await _commonManipulations.Add(obj);
             var oldStatus = string.Empty;
@@ -525,6 +551,31 @@ namespace Avalia.Urdal.API.Controllers
                 }
 
                 var groupedBySupplierList = model.Items.OrderBy(x => x.ProductNumber).ThenBy(x => x.ProductText).GroupBy(x => x.SupplierId);
+                
+                // VALIDATE ALL SUPPLIERS FIRST - Before creating any orders
+                var suppliersWithoutCurrency = new List<string>();
+                foreach (var groupedBySupplier in groupedBySupplierList)
+                {
+                    var supplierObj = suppliers.FirstOrDefault(x => x.Id == groupedBySupplier.Key);
+                    
+                    // Check if currency needs to be set from supplier
+                    var needsCurrencyFromSupplier = model.WarehouseOrder.CurrencyId == null || model.WarehouseOrder.CurrencyId == 0;
+                    
+                    if (needsCurrencyFromSupplier && (supplierObj == null || supplierObj.CurrencyId == null || supplierObj.CurrencyId == 0))
+                    {
+                        var supplierIdentifier = supplierObj != null ? $"{supplierObj.Id}" : $"{groupedBySupplier.Key}";
+                        suppliersWithoutCurrency.Add(supplierIdentifier);
+                    }
+                }
+
+                // If any suppliers are missing currency, fail the entire operation before creating any orders
+                if (suppliersWithoutCurrency.Any())
+                {
+                    var supplierList = string.Join(", ", suppliersWithoutCurrency);
+                    throw new Exception($"Kan ikke opprette leverandørordre. Følgende leverandør(er) mangler valutainnstilling: {supplierList}. Vennligst sett valuta på alle leverandører før du oppretter leverandørordre.");
+                }
+
+                // All suppliers are valid - proceed with order creation
                 foreach (var groupedBySupplier in groupedBySupplierList)
                 {
                     WarehouseOrder obj = new WarehouseOrder();
@@ -539,17 +590,11 @@ namespace Avalia.Urdal.API.Controllers
                     if(obj.CurrencyId == null || obj.CurrencyId == 0)
                     {
                         var supplierObj = suppliers.FirstOrDefault(x => x.Id == obj.SupplierId);
-                        if(supplierObj != null && supplierObj.CurrencyId != null && supplierObj.CurrencyId != 0)
-                        {
-                            obj.CurrencyId = supplierObj.CurrencyId;
-                        }
-                        else
-                        {
-                            obj.CurrencyId = defaultCurrencyId;
-                        }
+                        // Currency is guaranteed to exist due to validation above
+                        obj.CurrencyId = supplierObj.CurrencyId;
                     }
 
-                    obj = await SetCurrencyRateAndCodeOnWarehouseOrder(obj);
+                    obj = await _warehouseServices.SetCurrencyRateAndCodeOnWarehouseOrder(obj);
 
                     var newObj = await _commonManipulations.Add(obj);
 
@@ -585,18 +630,6 @@ namespace Avalia.Urdal.API.Controllers
                 }
             }
             return true;
-        }
-
-        private async Task<WarehouseOrder> SetCurrencyRateAndCodeOnWarehouseOrder(WarehouseOrder warehouseOrder)
-        {
-            var currencExchangeRates = await _currenciesRepository.GetMultiple(x => x.CurrencyId == warehouseOrder.CurrencyId);
-            var currencyList = currencExchangeRates.OrderByDescending(x => x.ValidFrom).ToList();
-            var currencyExchangeRate = currencyList.Find(x => x.ValidFrom <= DateTime.Today);
-            if (currencyExchangeRate != null)
-            {
-                warehouseOrder.CurrencyExchangeRate = currencyExchangeRate.ExchangeRate;
-            }
-            return warehouseOrder;
         }
 
         [HttpPost]
@@ -914,6 +947,8 @@ namespace Avalia.Urdal.API.Controllers
         [Route("generate_report")]
         public async Task<ActionResult<WarehouseOrderReportResponseModel>> CreateReport(
             [FromServices] IAuthServices authServices,
+            [FromServices] IModuleFolderServices moduleFolderServices,
+            [FromServices] IDBRepository<SystemConfiguration_V2> systemConfigV2Repository,
             WarehouseOrderReportRequestModel requestModel)
         {
             var response = new WarehouseOrderReportResponseModel();
@@ -946,6 +981,55 @@ namespace Avalia.Urdal.API.Controllers
 
                 response.Filename = Path.GetFileName(pdfTempFilePath);
                 response.Domain = authServices.GetDomain();
+
+                // Check if PDF should be stored in Document Manager
+                // Store if: 1) Order is a supplier order AND 2) SupplierOrder_StoreGeneratePDF setting is enabled
+                bool isSupplierOrder = orderObj.Type == Constants.ORDER_TYPE_SUPPLIER;
+                var storeGeneratePdfConfig = await systemConfigV2Repository.GetSingle(x => x.KeyName == "SupplierOrder_StoreGeneratePDF");
+                bool configEnabledForAllOrders = storeGeneratePdfConfig != null && !string.IsNullOrEmpty(storeGeneratePdfConfig.Value) && (storeGeneratePdfConfig.Value.ToLower() == "true");
+
+                bool shouldStorePdf = isSupplierOrder && configEnabledForAllOrders;
+
+                // Store PDF in Document Manager (SharePoint/Azure) if conditions are met
+                if (shouldStorePdf)
+                {
+                    try
+                    {
+                        // Ensure the order has a SharePoint/Azure folder
+                        orderObj = await moduleFolderServices.SyncSupplierOrderFolder(orderObj);
+                        if (orderObj != null)
+                        {
+                            await _commonManipulations.Update(orderObj);
+
+                            // Prepare properties for the uploaded file
+                            Dictionary<string, object> props = new Dictionary<string, object>();
+                            props.Add("Name", "FileLeafRef");
+
+                            // Get the parent folder ID (SharePoint or Azure path)
+                            string parentId = null;
+                            if (!string.IsNullOrEmpty(orderObj.SharePoint_Id))
+                            {
+                                parentId = orderObj.SharePoint_Id;
+                            }
+                            else if (!string.IsNullOrEmpty(orderObj.AzureSharePath))
+                            {
+                                parentId = orderObj.AzureSharePath;
+                            }
+
+                            // Upload the PDF file to the document management system
+                            if (!string.IsNullOrEmpty(parentId) && System.IO.File.Exists(pdfTempFilePath))
+                            {
+                                await _documentManagementServices.UploadFile(parentId, pdfTempFilePath, props);
+                            }
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        // Log the error but don't fail the request - the PDF preview is still available
+                        // The file upload to document manager is a bonus feature
+                        Console.WriteLine($"Warning: Failed to upload PDF to document manager for Order {orderObj?.Id}: {ex.Message}");
+                    }
+                }
             }
             if (requestModel.FileType == "excel")
             {
@@ -960,7 +1044,23 @@ namespace Avalia.Urdal.API.Controllers
         private async Task<string> GeneratePdfReport(string content, WarehouseOrder warehouseOrder)
         {
             string tempDir = CommonHelper.GetTempFolderPath();
-            string filePath = tempDir + $"Order_{warehouseOrder.Number}_" + DateTime.Now.ToString("dd.MM.yyyy.HH.mm.ss") + ".pdf";
+            // Get user initials
+            var userId = _authServices.GetUserId();
+            var userObj = await _userRepository.GetById(userId);
+            string userInitials = userObj?.Initial;
+
+            // Format: {order_number}-{userinitials}-{yyyy-mm-dd_HH:MM:SS}
+            // If no user initials, format: {order_number}-{yyyy-mm-dd_HH:MM:SS}
+            string fileName;
+            if (!string.IsNullOrEmpty(userInitials))
+            {
+                fileName = $"{warehouseOrder.Number}-{userInitials}-{DateTime.Now.ToString("yyyy-MM-dd_HH-mm-ss")}.pdf";
+            }
+            else
+            {
+                fileName = $"{warehouseOrder.Number}-{DateTime.Now.ToString("yyyy-MM-dd_HH-mm-ss")}.pdf";
+            }
+            string filePath = tempDir + fileName;
 
 
             string invoiceTemplateFooterFileName = "";

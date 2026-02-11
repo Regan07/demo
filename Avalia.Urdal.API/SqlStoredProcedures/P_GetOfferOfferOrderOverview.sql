@@ -61,6 +61,7 @@ BEGIN
  OfferOrderOverview.ZoneValue,
  OfferOrderOverview.OriginalQty,
  OfferOrderOverview.IsPackage,
+ OfferOrderOverview.IsInformation,
  Invoice.Number as Invoiced,      
  CreatedUser.Initial as CreatedByInitial,    
  ModifiedUser.Initial as ModifiedByInitial,    

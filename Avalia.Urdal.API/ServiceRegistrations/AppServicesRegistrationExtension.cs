@@ -66,6 +66,8 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<ISmtpMailboxServices, SmtpMailboxServices>();
             services.AddScoped<IPasswordResetServices, PasswordResetServices>();
 
+            services.AddScoped<IPdfWatermarkServices, PdfWatermarkServices>();
+
             services.AddScoped<IAllChartsProcedureRepository, AllChartsProcedureRepository>();
             services.AddScoped<IProductionProcedureRepository, ProductionProcedureRepository>();
 
@@ -117,6 +119,7 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<ISmsServices, SmsServices>();
             services.AddScoped<IOutlookServices, OutlookServices>();
             services.AddScoped<IDnbCurrencyServices, DnbCurrencyServices>();
+            services.AddScoped<IReginnServices, ReginnServices>();
 
             services.AddScoped<IAvaliaTransparencyServices, AvaliaTransparencyServices>();
             services.AddScoped<INorgesBankCurrencyServices, NorgesBankCurrencyServices>();
@@ -129,6 +132,7 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IVismaSignServices, VismaSignServices>();
             services.AddScoped<IVismaEAccountingServices, VismaEAccountingServices>();
             services.AddScoped<IProcessDiagramApiServices, ProcessDiagramApiServices>();
+            services.AddScoped<IGoogleServices, GoogleServices>();
 
 
             //document management related
@@ -194,6 +198,11 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IPricesCalculationServices, PricesCalculationServices>();
             services.AddScoped<IMailHistoryTrackingServices, MailHistoryTrackingServices>();
+            
+            // Webhook services
+            services.AddScoped<IWebhookServices, WebhookServices>();
+            services.AddScoped<IWebhookTriggerServices, WebhookTriggerServices>();
+            
             services.AddScoped<IDeviationBackgroundJob, DeviationBackgroundJob>();
 
             services.AddScoped<ICostAccountServices, CostAccountServices>();
@@ -211,6 +220,7 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IAppointmentBackgroundServices, AppointmentBackgroundServices>();
             services.AddScoped<IProductHangfireServices, ProductHangfireServices>();
             services.AddScoped<ITripletexHangfireServices, TripletexHangfireServices>();
+            services.AddScoped<IUniMicroHangfireServices, UniMicroHangfireServices>();
             services.AddScoped<IDuettHangfireServices, DuettHangfireServices>();
             services.AddScoped<IMailHistoryHangfireServices, MailHistoryHangfireServices>();
             services.AddScoped<IOutlookHangfireServices, OutlookHangfireServices>();

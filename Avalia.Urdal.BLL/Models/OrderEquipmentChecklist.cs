@@ -13,6 +13,29 @@ namespace Avalia.Urdal.BLL.Models
         public bool NameEdited { get; set; }
 
     }
+
+    public class ChecklistRenameModel
+    {
+        public int ModuleChecklistId { get; set; }
+        public int ModuleId { get; set; }
+        public string Name { get; set; }
+    }
+
+    public class ChecklistStatusModel
+    {
+        public int ModuleChecklistId { get; set; }
+        public int ModuleId { get; set; }
+        public int Status { get; set; }
+        public bool? UpdateOrderOverview { get; set; }
+    }
+
+    public class ChecklistPdfUploadModel
+    {
+        public int ModuleChecklistId { get; set; }
+        public int ModuleId { get; set; }
+        public string FileName { get; set; }
+    }
+
     public class OrderEquipmentChecklist : EquipmentChecklistViewModel
     {
         public string Equipment_SharePoint_Id { get; set; }

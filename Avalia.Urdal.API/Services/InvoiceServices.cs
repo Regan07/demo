@@ -61,6 +61,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Translation> _translationRepository;
         private readonly IDBRepository<DrainFill> _drainFillRepository;
         private readonly IDBRepository<Currency> _currencyRepository;
+        private readonly IDBRepository<CurrencyList> _currencyListRepository;
         private readonly IDBRepository<InvoiceActivity> _invoiceActivitiesRepository;
         private readonly IDBRepository<OrderEquipment> _orderEquipmentRepository;
         private readonly IDBRepository<Equipment> _equipmentRepository;
@@ -118,6 +119,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Translation> translationRepository,
             IDBRepository<DrainFill> drainFillRepository,
             IDBRepository<Currency> currencyRepository,
+            IDBRepository<CurrencyList> currencyListRepository,
             IDBRepository<InvoiceActivity> invoiceActivitiesRepository,
             IDBRepository<OrderEquipment> orderEquipmentRepository,
             IDBRepository<Equipment> equipmentRepository,
@@ -186,6 +188,7 @@ namespace Avalia.Urdal.API.Services
             _translationRepository = translationRepository;
             _drainFillRepository = drainFillRepository;
             _currencyRepository = currencyRepository;
+            _currencyListRepository = currencyListRepository;
             _productInvoiceAttachmentsRepository = productInvoiceAttachmentsRepository;
             _invoiceAttachmentsRepository = invoiceAttachmentsRepository;
             _packingListItemsRepository = packingListItemsRepository;
@@ -292,6 +295,7 @@ namespace Avalia.Urdal.API.Services
                                 invoiceItem.Entered_Qty = invoiceItem.Qty;
                                 invoiceItem.Description = item.Description;
                                 invoiceItem.Number = item.Number;
+                                invoiceItem.IsInformation = item.IsInformation;
 
                                 var relatedOrdreOverviewObj = allOrderOverviews.FirstOrDefault(x => x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_INVOICE && x.Entry_Id == item.Id);
                                 if (relatedOrdreOverviewObj != null)
@@ -380,7 +384,7 @@ namespace Avalia.Urdal.API.Services
                     var orderHours = await _hoursRepository.GetMultiple(x => x.Order_Id == order_id);
                     var orderProducts = await _orderProductRepository.GetMultiple(x => x.OrderId == order_id);
 
-                    var orderOverviews = getOrderLinesToInvoice(order_id, allOrderOverviews, specificOrderLines);
+                    var orderOverviews = await getOrderLinesToInvoice(order_id, allOrderOverviews, specificOrderLines);
 
                     var orderLineIds = orderOverviews.Select(x => x.Id).ToList();
                     if (orderLineIds == null) orderLineIds = new List<int>();
@@ -583,7 +587,7 @@ namespace Avalia.Urdal.API.Services
             return invoice;
         }
 
-        public async Task<ActionResult<StralforsValidationErrorList>> ValidateStralfors(int invoice_id)
+        public async Task<ActionResult<StralforsValidationErrorList>> ValidateStralfors(int invoice_id, StralforsValidationRequest request)
         {
             var lang = _authServices.GetSystemLang();
             var translations = await _translationRepository.GetAll();
@@ -591,6 +595,12 @@ namespace Avalia.Urdal.API.Services
             StralforsValidationErrorList result = new StralforsValidationErrorList();
 
             Invoice invoice = await _invoiceRepository.GetById(invoice_id);
+
+            DateTime? dueDate = invoice.Due_Date;
+            if (request.DueDate != null)
+            {
+                dueDate = request.DueDate;
+            }
 
             if (invoice != null)
             {
@@ -611,6 +621,7 @@ namespace Avalia.Urdal.API.Services
                 string t_errValidEmail = TranslationHelper.GetTextByTranslationKey("message.stralfors.errValidEmail", lang, translations);
                 string t_errInvalidEmailFormat = TranslationHelper.GetTextByTranslationKey("message.stralfors.errInvalidEmailFormat", lang, translations);
                 string t_errOrgNotExist = TranslationHelper.GetTextByTranslationKey("message.stralfors.ehfNotAvailable", lang, translations);
+                string t_errInvalidDueDate = TranslationHelper.GetTextByTranslationKey("message.stralfors.errInvalidDueDate", lang, translations);
 
                 bool fieldDisabled = false;
 
@@ -721,6 +732,23 @@ namespace Avalia.Urdal.API.Services
                                 customerDetailfields.Add(formatValidationErrorMessage(t_errInvalidEmailFormat, string.Empty, customerData));
                                 fieldDisabled = true;
                             }
+                        }
+                    }
+
+                    // invoice due date
+                    if ((bool)request.IsEInvoice)
+                    {
+                        if (dueDate.HasValue && dueDate.Value.Date < DateTime.Now.Date)
+                        {
+                            customerDetailfields.Add(formatValidationErrorMessage(t_errInvalidDueDate, string.Empty, customerData));
+                            fieldDisabled = true;
+                        }
+                    } else
+                    {
+                        if (request.Type == Constants.INVOICE_TYPE_INVOICE && dueDate.HasValue && dueDate.Value.Date < DateTime.Now.Date)
+                        {
+                            customerDetailfields.Add(formatValidationErrorMessage(t_errInvalidDueDate, string.Empty, customerData));
+                            fieldDisabled = true;
                         }
                     }
 
@@ -882,7 +910,7 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        private List<OrderOverview> getOrderLinesToInvoice(int order_id, IEnumerable<OrderOverview> allOrderOverviews, List<int> specificOrderLines)
+        private async Task<List<OrderOverview>> getOrderLinesToInvoice(int order_id, IEnumerable<OrderOverview> allOrderOverviews, List<int> specificOrderLines)
         {
             var orderOverviewsResult = allOrderOverviews.Where(x => x.Order_Id == order_id
                                                     && (x.Invoice_Id == null || x.Invoice_Id == 0)
@@ -898,6 +926,47 @@ namespace Avalia.Urdal.API.Services
             if (specificOrderLines != null && specificOrderLines.Count > 0)
             {
                 orderOverviews = orderOverviews.Where(x => specificOrderLines.Contains(x.Id)).ToList();
+            }
+
+            // Validate warehouse/location for stock items
+            if (orderOverviews.Any())
+            {
+                var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
+                if (systemConfig != null && systemConfig.WarehouseEnabled == true)
+                {
+                    // Get all product IDs from order overviews with Entry_Type = 1 (PRODUCT)
+                    var allProductIds = orderOverviews
+                        .Where(x => x.Product_Id != null && x.Product_Id != 0 && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT)
+                        .Select(x => x.Product_Id)
+                        .ToList();
+
+                    if (allProductIds.Any())
+                    {
+                        // Get products where StockItem = true and Type = 'product'
+                        var stockProducts = await _productRepository.GetMultiple(x =>
+                            x.StockItem != null &&
+                            x.StockItem == true &&
+                            x.Type == Constants.PRODUCT_TYPE_PRODUCT &&
+                            allProductIds.Contains(x.Id)) ?? new List<Product>();
+
+                        var stockProductIds = stockProducts.Select(p => p.Id).ToList();
+
+                        // Check if any lines are missing warehouse or location
+                        // Only for: Entry_Type = 1 (product), IsPackage is null or false, and Product is a stock item with Type = 'product'
+                        var linesMissingWarehouseLocation = orderOverviews.Where(line =>
+                            line.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT &&
+                            (line.IsPackage == null || line.IsPackage == false) &&
+                            stockProductIds.Contains(line.Product_Id ?? 0) &&
+                            (line.WarehouseId == null || line.WarehouseId == 0 || line.LocationId == null || line.LocationId == 0)
+                        ).ToList();
+
+                        if (linesMissingWarehouseLocation.Any())
+                        {
+                            var missingLines = string.Join(", ", linesMissingWarehouseLocation.Select(x => $"'{x.Number}'"));
+                            throw new Exception($"Cannot create invoice. The following order lines are missing warehouse/location selection: {missingLines}");
+                        }
+                    }
+                }
             }
             return orderOverviews;
         }
@@ -981,6 +1050,10 @@ namespace Avalia.Urdal.API.Services
                     if (customerObj != null)
                     {
                         isInvoiceToCustomerIsDifferent = true;
+                    }
+                    else
+                    {
+                        throw new Exception($"Invoice To customer with ID {order.InvoiceTo} does not exist. The customer may have been deleted.");
                     }
                 }
                 if (customerObj == null)
@@ -1111,6 +1184,20 @@ namespace Avalia.Urdal.API.Services
             {
                 commonSetting = new CommonSetting();
             }
+
+            int Invoice_Pdf_Template_File_Id = Constants.INVOICE_PDF_TEMPLATE_DEFAULT;
+            if (systemConfig != null && systemConfig.Invoice_Pdf_Template_File_Id != null)
+            {
+                Invoice_Pdf_Template_File_Id = systemConfig.Invoice_Pdf_Template_File_Id ?? Constants.INVOICE_PDF_TEMPLATE_DEFAULT;
+            }
+
+            if(Invoice_Pdf_Template_File_Id == Constants.INVOICE_PDF_TEMPLATE_NORFLO)
+            {
+                //if the invoice template is norflo, then take the accountnumber from norflo account helper
+                var accountNumberNorflo = await NorfloAccountHelper.GetCurrencySpecificAccountNumber(invoice.InvoiceCurrencyId, _currencyListRepository, true);
+                commonSetting.Financial_Payment_Identifier = accountNumberNorflo;
+            }
+
             invoice.CommonSettingData = JsonConvert.SerializeObject(commonSetting);
 
             invoice.PaymentMethod1 = order.PaymentMethod1;
@@ -1146,6 +1233,13 @@ namespace Avalia.Urdal.API.Services
             invoiceItem.SaleAccountId = item.SaleAccountId;
             invoiceItem.CostAccountId = item.CostAccountId;
             invoiceItem.VatCode = item.VatCode;
+            invoiceItem.IsInformation = item.IsInformation;
+
+            // Skip additional processing for information rows
+            if (item.IsInformation == true)
+            {
+                return invoiceItem;
+            }
 
             var unitObj = allUnits.FirstOrDefault(x => x.Id == item.Unit_Id);
             if (unitObj != null)
@@ -1252,7 +1346,7 @@ namespace Avalia.Urdal.API.Services
 
             var invoice = await constructNewInvoiceObj(orderObj, false, invoiceDate);
             var allOrderOverviews = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == order_id);
-            var orderOverviews = getOrderLinesToInvoice(order_id, allOrderOverviews, specificOrderLineIds);
+            var orderOverviews = await getOrderLinesToInvoice(order_id, allOrderOverviews, specificOrderLineIds);
 
             if (orderOverviews == null || orderOverviews.Count == 0)
             {
@@ -1564,12 +1658,14 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
                 }
+                //sync to tripletex
+                invoiceObj = await _syncForIntegrations.SyncInvoice(invoiceObj);
+
+                // update order status if needed
+                await updateOrderStatusAfterInvoiceCompletion(invoiceObj.Id);
 
                 //sync to orderoverview
                 await _orderOverviewServices.AddFromInvoiceItems(invoiceObj, result);
-
-                //sync to tripletex
-                invoiceObj = await _syncForIntegrations.SyncInvoice(invoiceObj);
 
                 if (invoiceObj.Status == Constants.INVOICE_STATUS_COMPLETED)
                 {
@@ -1661,7 +1757,7 @@ namespace Avalia.Urdal.API.Services
                 invoiceActivity.ErrorMessage = ex.Message;
             }
 
-            if (!string.IsNullOrEmpty(status) && (type == Constants.INVOICE_COMPLETION_TYPE_STRALFORS_EFAKTURA || type == Constants.INVOICE_COMPLETION_TYPE_STRALFORS_EHF || type == Constants.INVOICE_COMPLETION_TYPE_STRALFORS_WEMAILNO))
+            if (!string.IsNullOrEmpty(status) && (type == Constants.INVOICE_COMPLETION_TYPE_STRALFORS_EFAKTURA || type == Constants.INVOICE_COMPLETION_TYPE_STRALFORS_EHF || type == Constants.INVOICE_COMPLETION_TYPE_STRALFORS_WEMAILNO || type == Constants.INVOICE_COMPLETION_TYPE_STRALFORS_EMAIL))
             {
                 invoiceActivity.MailStatus = status;
             }
@@ -1746,97 +1842,7 @@ namespace Avalia.Urdal.API.Services
 
             }
 
-            //when invoice is created, if order is in controlled state, then change it to invoiced
-            if ((obj.Type == Constants.INVOICE_TYPE_INVOICE || obj.Type == Constants.INVOICE_TYPE_VIPPS_INVOICE) && obj.Status == Constants.INVOICE_STATUS_COMPLETED)
-            {
-                if (orderObj != null)
-                {
-                    var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
-                    // When IsOrderInvoicedOnce is checked on tenant setting, which means if the invoice is completed then, just change the status of the Order to Invoiced or else, just check for CONTROLLED as today!
-                    var isOrderInvoicedOnceFlagEnabled = systemConfig != null && systemConfig.IsOrderInvoicedOnce;
-                    bool shouldSetOrderToInvoiced = (isOrderInvoicedOnceFlagEnabled || (orderObj.Status == Constants.CUSTOMER_ORDER_STATUS_CONTROLLED));
-                    bool canStillCreateInvoice = false;
-                    if (!shouldSetOrderToInvoiced)
-                    {
-                        if (orderObj.Status != null && orderObj.Status > 0)
-                        {
-                            var orderStatusObj = await _orderStatusListRepository.GetSingle(x => x.Status == orderObj.Status);
-                            if (orderStatusObj != null && orderStatusObj.WhenInvoicing_SetOrderStatus_As_Invoiced == true)
-                            {
-                                shouldSetOrderToInvoiced = true;
-                            }
-                        }
-                    }
-
-                    var shouldSetToInvoicedOnlyWhenAllAreInvoiced = (systemConfig != null && systemConfig.AutoSetToInvoiceOnlyWhenAllAreInvoiced != null && (bool)systemConfig.AutoSetToInvoiceOnlyWhenAllAreInvoiced) || (orderObj.Status == Constants.CUSTOMER_ORDER_STATUS_CONTROLLED);
-
-                    if (shouldSetToInvoicedOnlyWhenAllAreInvoiced)//as on #21984 if only all lines are invoiced then we need to set order status to be invoiced.
-                    {
-                        shouldSetOrderToInvoiced = false;
-                        canStillCreateInvoice = await CanCreateInvoice(orderObj.Id, null);
-                        if (!canStillCreateInvoice)//if no invoice can be created then the order can be set to be invoiced
-                        {
-                            shouldSetOrderToInvoiced = true;
-                        }
-                    }
-
-                    int? restOrderStatusId = null;
-
-                    if (canStillCreateInvoice)
-                    {
-                        //If there are rows still left that can be invoiced, then check if there is any status set with "SetWhenPartiallyPicked", and use it as order status
-                        var restOrderStatusObj = await _orderStatusListRepository.GetSingle(x => x.SetWhenPartiallyPicked != null && x.SetWhenPartiallyPicked == true);
-                        if (restOrderStatusObj != null)
-                        {
-                            restOrderStatusId = restOrderStatusObj.Id;
-                        }
-                    }
-
-                    var orderTypeId = orderObj.Type_Id ?? 0;
-                    if (orderTypeId > 0) // #27165
-                    {
-                        var orderTypeObj = await _orderTypeListRepository.GetById(orderTypeId);
-                        if (orderTypeObj != null && orderTypeObj.IsRental == true)
-                        {
-                            shouldSetOrderToInvoiced = false;
-                        }
-                    }
-
-                    if (shouldSetOrderToInvoiced || (restOrderStatusId != null && restOrderStatusId != 0))
-                    {
-                        orderObj.Status = Constants.CUSTOMER_ORDER_STATUS_INVOICED;
-
-                        if (restOrderStatusId != null && restOrderStatusId != 0)
-                        {
-                            orderObj.Status = restOrderStatusId;
-                        }
-                        orderObj.Updated_On = DateTime.Now;
-                        orderObj.Updated_By = _authServices.GetUserId();
-
-                        orderObj = await _orderRepository.Update(orderObj);
-                        //add history
-                        await addOrderHistory(orderObj, "Invoice created");
-                    }
-                }
-            }
-
-            //when creditnote is created, if order is in invoiced state, then change it to invoiced
-            if ((obj.Type == Constants.INVOICE_TYPE_CREDITNOTE || obj.Type == Constants.INVOICE_TYPE_VIPPS_CREDITNOTE) && obj.Status == Constants.INVOICE_STATUS_COMPLETED)
-            {
-                if (orderObj != null && orderObj.Status == Constants.CUSTOMER_ORDER_STATUS_INVOICED)
-                {
-                    if (updateOrderStatus)
-                    {
-                        orderObj.Status = Constants.CUSTOMER_ORDER_STATUS_CONTROLLED;
-                        orderObj.Updated_On = DateTime.Now;
-                        orderObj.Updated_By = _authServices.GetUserId();
-
-                        await _orderRepository.Update(orderObj);
-                    }
-                    //add history
-                    await addOrderHistory(orderObj, "Credit note created");
-                }
-            }
+            // await updateOrderStatusAfterInvoiceCompletion(newObj.Id, updateOrderStatus);
 
             if ((obj.Type == Constants.INVOICE_TYPE_CREDITNOTE || obj.Type == Constants.INVOICE_TYPE_VIPPS_CREDITNOTE) && obj.Status == Constants.INVOICE_STATUS_COMPLETED)
             {
@@ -1871,6 +1877,122 @@ namespace Avalia.Urdal.API.Services
             return newObj;
         }
 
+
+        private async Task updateOrderStatusAfterInvoiceCompletion(int invoiceId, bool updateOrderStatus = true)
+        {
+            var newObj = await _invoiceRepository.GetById(invoiceId);
+            if (newObj == null)
+            {
+                return;
+            }
+
+            var orderObj = await _orderRepository.GetById(newObj.Order_Id);
+            if (orderObj == null)
+            {
+                return;
+            }
+
+            if (newObj.Status == Constants.INVOICE_STATUS_COMPLETED) 
+            {
+                //when invoice is created, if order is in controlled state, then change it to invoiced
+                if ((newObj.Type == Constants.INVOICE_TYPE_INVOICE || newObj.Type == Constants.INVOICE_TYPE_VIPPS_INVOICE) && newObj.Status == Constants.INVOICE_STATUS_COMPLETED)
+                {
+                    var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
+                    if (orderObj != null)
+                    {
+                        // When IsOrderInvoicedOnce is checked on tenant setting, which means if the invoice is completed then, just change the status of the Order to Invoiced or else, just check for CONTROLLED as today!
+                        var isOrderInvoicedOnceFlagEnabled = systemConfig != null && systemConfig.IsOrderInvoicedOnce;
+
+                        bool shouldSetOrderToInvoiced = (isOrderInvoicedOnceFlagEnabled || (orderObj.Status == Constants.CUSTOMER_ORDER_STATUS_CONTROLLED)) && (newObj.Is_Akonto == null || newObj.Is_Akonto == false);
+                        bool canStillCreateInvoice = false;
+                        if (!shouldSetOrderToInvoiced)
+                        {
+                            if (orderObj.Status != null && orderObj.Status > 0)
+                            {
+                                var orderStatusObj = await _orderStatusListRepository.GetSingle(x => x.Status == orderObj.Status);
+                                if (orderStatusObj != null && orderStatusObj.WhenInvoicing_SetOrderStatus_As_Invoiced == true
+                                    && (newObj.Is_Akonto == null || newObj.Is_Akonto == false))
+                                {
+                                    shouldSetOrderToInvoiced = true;
+                                }
+                            }
+                        }
+
+                        var shouldSetToInvoicedOnlyWhenAllAreInvoiced = (systemConfig != null && systemConfig.AutoSetToInvoiceOnlyWhenAllAreInvoiced != null && (bool)systemConfig.AutoSetToInvoiceOnlyWhenAllAreInvoiced) || (orderObj.Status == Constants.CUSTOMER_ORDER_STATUS_CONTROLLED);
+
+                        if (shouldSetToInvoicedOnlyWhenAllAreInvoiced && (newObj.Is_Akonto == null || newObj.Is_Akonto == false))//as on #21984 if only all lines are invoiced then we need to set order status to be invoiced.
+                        {
+                            shouldSetOrderToInvoiced = false;
+                            canStillCreateInvoice = await CanCreateInvoice(orderObj.Id, null);
+                            if (!canStillCreateInvoice)//if no invoice can be created then the order can be set to be invoiced
+                            {
+                                shouldSetOrderToInvoiced = true;
+                            }
+                        }
+
+                        int? restOrderStatusId = null;
+
+                        if (canStillCreateInvoice)
+                        {
+                            //If there are rows still left that can be invoiced, then check if there is any status set with "SetWhenPartiallyPicked", and use it as order status
+                            var restOrderStatusObj = await _orderStatusListRepository.GetSingle(x => x.SetWhenPartiallyPicked != null && x.SetWhenPartiallyPicked == true);
+                            if (restOrderStatusObj != null)
+                            {
+                                restOrderStatusId = restOrderStatusObj.Id;
+                            }
+                        }
+
+                        var orderTypeId = orderObj.Type_Id ?? 0;
+                        if (orderTypeId > 0) // #27165
+                        {
+                            var orderTypeObj = await _orderTypeListRepository.GetById(orderTypeId);
+                            if (orderTypeObj != null && orderTypeObj.IsRental == true)
+                            {
+                                shouldSetOrderToInvoiced = systemConfig.IsRentalOrderInvoicedOnce;
+                            }
+                        }
+
+                        if (shouldSetOrderToInvoiced || (restOrderStatusId != null && restOrderStatusId != 0))
+                        {
+                            orderObj.Status = Constants.CUSTOMER_ORDER_STATUS_INVOICED;
+
+                            if (restOrderStatusId != null && restOrderStatusId != 0)
+                            {
+                                orderObj.Status = restOrderStatusId;
+                            }
+
+                            orderObj.Updated_On = DateTime.Now;
+                            orderObj.Updated_By = _authServices.GetUserId();
+
+                            orderObj = await _orderRepository.Update(orderObj);
+                        }
+
+                        //add history
+                        await addOrderHistory(orderObj, $"Invoice {newObj.Number} created");
+                    }
+                }
+
+                //when creditnote is created, if order is in invoiced state, then change it to invoiced
+                if ((newObj.Type == Constants.INVOICE_TYPE_CREDITNOTE || newObj.Type == Constants.INVOICE_TYPE_VIPPS_CREDITNOTE) && newObj.Status == Constants.INVOICE_STATUS_COMPLETED)
+                {
+                    if (orderObj != null && orderObj.Status == Constants.CUSTOMER_ORDER_STATUS_INVOICED)
+                    {
+                        if (updateOrderStatus)
+                        {
+                            orderObj.Status = Constants.CUSTOMER_ORDER_STATUS_CONTROLLED;
+                            orderObj.Updated_On = DateTime.Now;
+                            orderObj.Updated_By = _authServices.GetUserId();
+
+                            await _orderRepository.Update(orderObj);
+                        }
+
+                        //add history
+                        await addOrderHistory(orderObj, $"Credit note {newObj.Number} created");
+                    }
+                }
+            }
+
+        }
         public async Task<Invoice> PerformInvoicePUTMethod(Invoice obj, Dictionary<string, object> parameters, bool updateOrderStatus = true)
         {
             if (obj.Status == Constants.INVOICE_STATUS_COMPLETED)
@@ -1950,104 +2072,9 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
-            //when invoice is created, if order is in controlled state, then change it to invoiced
-            if ((newObj.Type == Constants.INVOICE_TYPE_INVOICE || newObj.Type == Constants.INVOICE_TYPE_VIPPS_INVOICE) && newObj.Status == Constants.INVOICE_STATUS_COMPLETED)
-            {
-                var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
-                if (orderObj != null)
-                {
-                    // When IsOrderInvoicedOnce is checked on tenant setting, which means if the invoice is completed then, just change the status of the Order to Invoiced or else, just check for CONTROLLED as today!
-                    var isOrderInvoicedOnceFlagEnabled = systemConfig != null && systemConfig.IsOrderInvoicedOnce;
-                    orderObj.Status = Constants.CUSTOMER_ORDER_STATUS_CONTROLLED;
-                    bool shouldSetOrderToInvoiced = (isOrderInvoicedOnceFlagEnabled || (orderObj.Status == Constants.CUSTOMER_ORDER_STATUS_CONTROLLED))
-                                                    && (newObj.Is_Akonto == null || newObj.Is_Akonto == false);
-                    bool canStillCreateInvoice = false;
-                    if (!shouldSetOrderToInvoiced)
-                    {
-                        if (orderObj.Status != null && orderObj.Status > 0)
-                        {
-                            var orderStatusObj = await _orderStatusListRepository.GetSingle(x => x.Status == orderObj.Status);
-                            if (orderStatusObj != null
-                                && (newObj.Is_Akonto == null || newObj.Is_Akonto == false)
-                                && orderStatusObj.WhenInvoicing_SetOrderStatus_As_Invoiced == true)
-                            {
-                                shouldSetOrderToInvoiced = true;
-                            }
-                        }
-                    }
+            // await updateOrderStatusAfterInvoiceCompletion(newObj.Id, updateOrderStatus);
 
-                    var shouldSetToInvoicedOnlyWhenAllAreInvoiced = (systemConfig != null && systemConfig.AutoSetToInvoiceOnlyWhenAllAreInvoiced != null && (bool)systemConfig.AutoSetToInvoiceOnlyWhenAllAreInvoiced) || (orderObj.Status == Constants.CUSTOMER_ORDER_STATUS_CONTROLLED);
-
-                    if (shouldSetToInvoicedOnlyWhenAllAreInvoiced && (newObj.Is_Akonto == null || newObj.Is_Akonto == false))//as on #21984 if only all lines are invoiced then we need to set order status to be invoiced.
-                    {
-                        shouldSetOrderToInvoiced = false;
-                        canStillCreateInvoice = await CanCreateInvoice(orderObj.Id, null);
-                        if (!canStillCreateInvoice)//if no invoice can be created then the order can be set to be invoiced
-                        {
-                            shouldSetOrderToInvoiced = true;
-                        }
-                    }
-
-                    int? restOrderStatusId = null;
-
-                    if (canStillCreateInvoice)
-                    {
-                        //If there are rows still left that can be invoiced, then check if there is any status set with "SetWhenPartiallyPicked", and use it as order status
-                        var restOrderStatusObj = await _orderStatusListRepository.GetSingle(x => x.SetWhenPartiallyPicked != null && x.SetWhenPartiallyPicked == true);
-                        if (restOrderStatusObj != null)
-                        {
-                            restOrderStatusId = restOrderStatusObj.Id;
-                        }
-                    }
-
-                    var orderTypeId = orderObj.Type_Id ?? 0; 
-                    if (orderTypeId > 0) // #27165
-                    {
-                        var orderTypeObj = await _orderTypeListRepository.GetById(orderTypeId);
-                        if (orderTypeObj != null && orderTypeObj.IsRental == true)
-                        {
-                            shouldSetOrderToInvoiced = false;
-                        }
-                    }
-
-                    if (shouldSetOrderToInvoiced || (restOrderStatusId != null && restOrderStatusId != 0))
-                    {
-                        orderObj.Status = Constants.CUSTOMER_ORDER_STATUS_INVOICED;
-
-                        if (restOrderStatusId != null && restOrderStatusId != 0)
-                        {
-                            orderObj.Status = restOrderStatusId;
-                        }
-
-                        orderObj.Updated_On = DateTime.Now;
-                        orderObj.Updated_By = _authServices.GetUserId();
-
-                        orderObj = await _orderRepository.Update(orderObj);
-                    }
-
-                    //add history
-                    await addOrderHistory(orderObj, "Invoice created");
-                }
-            }
-
-            //when creditnote is created, if order is in invoiced state, then change it to invoiced
-            if ((newObj.Type == Constants.INVOICE_TYPE_CREDITNOTE || newObj.Type == Constants.INVOICE_TYPE_VIPPS_CREDITNOTE) && newObj.Status == Constants.INVOICE_STATUS_COMPLETED)
-            {
-                if (orderObj != null && orderObj.Status == Constants.CUSTOMER_ORDER_STATUS_INVOICED)
-                {
-                    if (updateOrderStatus)
-                    {
-                        orderObj.Status = Constants.CUSTOMER_ORDER_STATUS_CONTROLLED;
-                        orderObj.Updated_On = DateTime.Now;
-                        orderObj.Updated_By = _authServices.GetUserId();
-
-                        await _orderRepository.Update(orderObj);
-                    }
-
-                    //add history
-                    await addOrderHistory(orderObj, "Credit note created");
-                }
-            }
+            
 
             if ((newObj.Type == Constants.INVOICE_TYPE_CREDITNOTE || newObj.Type == Constants.INVOICE_TYPE_VIPPS_CREDITNOTE) && newObj.Status == Constants.INVOICE_STATUS_COMPLETED) //  && 
             {
@@ -2069,7 +2096,7 @@ namespace Avalia.Urdal.API.Services
             return newObj;
         }
 
-        public async Task<InvoiceAndInvoiceItems> BulkSaveForCreditNote(int id, InvoiceItemBulkSave items)
+        public async Task<InvoiceAndInvoiceItems> BulkSaveForCreditNote(int id, InvoiceItemBulkSave items, bool fromBulkSaveMethod = false)
         {
             InvoiceAndInvoiceItems response = new InvoiceAndInvoiceItems();
             List<InvoiceItem> result = new List<InvoiceItem>();
@@ -2079,6 +2106,13 @@ namespace Avalia.Urdal.API.Services
                 if (invoiceObj == null)
                 {
                     throw new Exception("No Invoice found!");
+                }
+
+                if(!fromBulkSaveMethod)
+                {
+                    //save it in db once
+                    invoiceObj.DoReverseStock = items.DoStockReverse;
+                    invoiceObj =  await _invoiceRepository.Update(invoiceObj);
                 }
 
                 if (invoiceObj.Invoice_Ref == null || invoiceObj.Invoice_Ref == 0)
@@ -2104,10 +2138,28 @@ namespace Avalia.Urdal.API.Services
                     var relatedParentRecords = await _orderOverviewRepository.GetMultiple(x => x.Invoice_Item_Id != null && selectAllRelatedParentIds.Contains(x.Invoice_Item_Id ?? 0));
                     foreach (var item in allInvoiceItems)
                     {
+                        InvoiceItem newInvoiceItemObj = null;
                         var parentInvoiceItemObj = parentInvoiceItems.FirstOrDefault(x => x.Id == item.Id);
-                        item.Invoice_Id = id;
-                        item.Id = 0;
-                        var newInvoiceItemObj = await _invoiceItemRepository.Add(item);
+                        if(fromBulkSaveMethod && item.Id != 0 && item.ParentInvoiceItemId != null && item.ParentInvoiceItemId != 0)
+                        {
+                            //so for sure in this scenario the record is already saved in db
+                            newInvoiceItemObj = item;
+                            parentInvoiceItemObj = parentInvoiceItems.FirstOrDefault(x => x.Id == item.ParentInvoiceItemId);
+
+                            //in this scenario set the do stock reverse flag from DB
+                            items.DoStockReverse = invoiceObj.DoReverseStock ?? false;
+                        }
+                        else
+                        {
+                            
+                            item.Invoice_Id = id;
+                            item.Id = 0;
+                            if(parentInvoiceItemObj != null)
+                            {
+                                item.ParentInvoiceItemId = parentInvoiceItemObj.Id;
+                            }
+                            newInvoiceItemObj = await _invoiceItemRepository.Add(item);
+                        }
 
                         //set the matching invoice item to iscredited true
                         var parentOverview = new OrderOverview();
@@ -2131,6 +2183,9 @@ namespace Avalia.Urdal.API.Services
                 //sync to tripletex
                 //#### THIS MUST BE CALLED BEFORE DOING FOLLOWING BUSINESS LOGIC, RIGHT AFTER SAVING InvoiceItems.
                 invoiceObj = await _syncForIntegrations.SyncInvoice(invoiceObj);
+
+                //update order status if needed
+                await updateOrderStatusAfterInvoiceCompletion(invoiceObj.Id);
 
                 response.Invoice = invoiceObj;
 
@@ -2985,6 +3040,10 @@ namespace Avalia.Urdal.API.Services
                 if (order.InvoiceTo > 0)
                 {
                     customerObj = await _companyRepository.GetById(order.InvoiceTo);
+                    if (customerObj == null)
+                    {
+                        throw new Exception($"Invoice To customer with ID {order.InvoiceTo} does not exist. The customer may have been deleted.");
+                    }
                 }
                 if (customerObj != null)
                 {
@@ -3194,6 +3253,10 @@ namespace Avalia.Urdal.API.Services
                     if (customerObj != null)
                     {
                         isInvoiceToCustomerIsDifferent = true;
+                    }
+                    else
+                    {
+                        throw new Exception($"Invoice To customer with ID {order.InvoiceTo} does not exist. The customer may have been deleted.");
                     }
                 }
                 if (customerObj == null)
@@ -4749,6 +4812,10 @@ namespace Avalia.Urdal.API.Services
                         worksheet.Cells[$"K{row}"].Style.Font.Bold = true;
                         worksheet.Cells[$"L{row}"].Value = "Status";
                         worksheet.Cells[$"L{row}"].Style.Font.Bold = true;
+                        worksheet.Cells[$"M{row}"].Value = "Deres ref";
+                        worksheet.Cells[$"M{row}"].Style.Font.Bold = true;
+                        worksheet.Cells[$"N{row}"].Value = "Ref";
+                        worksheet.Cells[$"N{row}"].Style.Font.Bold = true;
 
                         foreach (var invoice in invoices)
                         {
@@ -4794,6 +4861,9 @@ namespace Avalia.Urdal.API.Services
                             }
 
                             worksheet.Cells[$"L{row}"].Value = completionType;
+
+                            worksheet.Cells[$"M{row}"].Value = invoice.Your_Contact;
+                            worksheet.Cells[$"N{row}"].Value = invoice.ReferenceComment;
                         }
                         row++;
 
@@ -4806,7 +4876,7 @@ namespace Avalia.Urdal.API.Services
                         worksheet.Cells[$"I{row}"].Value = sumWVat == null ? string.Empty : CommonHelper.FormatNumberToNorwegianFormat((double)sumWVat);
                         worksheet.Cells[$"I{row}"].Style.HorizontalAlignment = ExcelHorizontalAlignment.Right;
 
-                        for (int i = 1; i <= 11; i++)
+                        for (int i = 1; i <= 14; i++)
                         {
                             worksheet.Column(i).Width = 20;
                         }
