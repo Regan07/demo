@@ -231,5 +231,7 @@ namespace Avalia.Urdal.BLL.Models
     public class EquipmentRequestModel : Equipment
     {
         public int[] ServiceContractId { get; set; }
+
+        public DigiQuipAssetWithAssetType DigiQuipAsset { get; set; }
     }
 }
