@@ -3433,6 +3433,8 @@ namespace Avalia.Urdal.API.Services
             //participant states in seperate table
             await Task.Run(() => manageParticipantStates(newObj));
 
+            await createOrderPlansForSpecificDays(newObj);
+
             // sync resource plannings in seperate table
             await SyncOrderResourcePlannings(newObj);
 
@@ -3448,6 +3450,76 @@ namespace Avalia.Urdal.API.Services
             await Task.Run(() => SendOrderNotificationFromSmsSetting(newObj, Constants.SMS_SETTING_NOTIFY_AT_ORDER_CREATION));
 
             return newObj;
+        }
+
+        private async Task createOrderPlansForSpecificDays(Order order)
+        {
+            if (order != null && order.OccurOnSpecificDays == true && order.StartDate != null)
+            {
+                var employeeIds = new HashSet<int>();
+
+                if (order.Responsible_Id != null && order.Responsible_Id > 0)
+                {
+                    employeeIds.Add(order.Responsible_Id.Value);
+                }
+
+                if (!string.IsNullOrEmpty(order.Participant_Status))
+                {
+                    try
+                    {
+                        var participants = JsonConvert.DeserializeObject<List<OrderStateModel>>(order.Participant_Status);
+                        if (participants != null)
+                        {
+                            foreach (var participant in participants)
+                            {
+                                if (participant.userid != 0)
+                                {
+                                    employeeIds.Add(participant.userid);
+                                }
+                            }
+                        }
+                    }
+                    catch
+                    {
+                    }
+                }
+
+                if (employeeIds.Any())
+                {
+                    var startDate = order.StartDate.Value.Date;
+                    var endDate = order.EndDate?.Date ?? startDate;
+                    
+                    if (endDate < startDate || startDate == endDate)
+                    {
+                        endDate = startDate;
+                    }
+
+                    var dates = CommonHelper.GetAllBetweenDates(startDate, endDate);
+
+                    var plansToAdd = new List<OrderPlan>();
+                    foreach (var dateOn in dates)
+                    {
+                        foreach (var employeeId in employeeIds)
+                        {
+                            plansToAdd.Add(new OrderPlan
+                            {
+                                OrderId = order.Id,
+                                DateOn = dateOn.Date,
+                                StartAt = order.StartAt,
+                                EndAt = order.EndAt,
+                                EmployeeId = employeeId
+                            });
+                        }
+                    }
+
+                    if (plansToAdd.Any())
+                    {
+                        await _orderPlanRepository.AddMultiple(plansToAdd);
+                    }
+                }
+
+            }
+
         }
 
         public async Task CreateRestOrderFromUninvoicedItems(int originalOrderId)

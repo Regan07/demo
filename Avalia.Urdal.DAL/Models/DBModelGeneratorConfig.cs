@@ -2803,6 +2803,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? Parent_Row { get; set; }
         public virtual bool? IsWorkshopMaterialProduct { get; set; }
         public virtual int? WorkshopSupply { get; set; }
+        public virtual bool? DontSetVatForSupplierInvoiceRow { get; set; }
     }
 
     /// <summary>
