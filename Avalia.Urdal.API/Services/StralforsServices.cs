@@ -816,11 +816,10 @@ namespace Avalia.Urdal.API.Services
                     foreach (var taxTag in getGroupedProducts)
                     {
                         var taxRate = taxTag.Key ?? 0;
-                        var getPrice = taxTag.Sum(x => x.Sum_Ex_Vat ?? 0);
-                        getPrice = Math.Round((decimal)getPrice, 2, MidpointRounding.AwayFromZero);
+                        var getPrice = taxTag.Sum(x => Math.Round(x.Sum_Ex_Vat ?? 0, 2, MidpointRounding.AwayFromZero));
                         getPrice = invoiceParams.IsEinvoice ? Math.Abs(getPrice) : getPrice;
 
-                        var getMVAAmount = Math.Round((getPrice * taxRate) / 100, 2, MidpointRounding.AwayFromZero);
+                        var getMVAAmount = taxTag.Sum(x => Math.Round(((x.Sum_Ex_Vat ?? 0) * taxRate) / 100, 2, MidpointRounding.AwayFromZero));
                         getMVAAmount = invoiceParams.IsEinvoice ? Math.Abs((decimal)getMVAAmount) : getMVAAmount;
 
                         string taxCode = "S";

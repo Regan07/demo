@@ -142,8 +142,8 @@ namespace Avalia.Urdal.API.Services
                     taxElements.Add(new XElement(cbcXmlns + "TaxAmount", new XAttribute("currencyID", currency), getInvoice.GetInvoiceMVA.Value.ToString("0.00", CultureInfo.InvariantCulture)));
                     foreach (var taxTag in getGroupedProducts)
                     {
-                        var getPrice = taxTag.Sum(x => x.Sum_Ex_Vat ?? 0);
-                        var getMVAAmount = Math.Round((getPrice * (taxTag.Key ?? 0)) / 100, 2, MidpointRounding.AwayFromZero);
+                        var getPrice = taxTag.Sum(x => Math.Round(x.Sum_Ex_Vat ?? 0, 2, MidpointRounding.AwayFromZero));
+                        var getMVAAmount = taxTag.Sum(x => Math.Round(((x.Sum_Ex_Vat ?? 0) * (taxTag.Key ?? 0)) / 100, 2, MidpointRounding.AwayFromZero));
                         string taxCode = "S";
                         if (taxTag.Key == 0)
                         {
