@@ -167,7 +167,6 @@ namespace Avalia.Urdal.DTO
         public string SupplierArticleNumber { get; set; }
         public string AlternativeProductNumber_1 { get; set; }
         public string AlternativeProductNumber_2 { get; set; }
-        public string AlternativeNumbers { get; set; }
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? SupplierPrice { get; set; }
@@ -177,6 +176,7 @@ namespace Avalia.Urdal.DTO
         public string CostAccountNumber { get; set; }
         public string CostAccountName { get; set; }
         public int? IsFavorite { get; set; }
+        public bool HasAlternatives { get; set; }
     }
 
     public class ProductEarningAndDiscount

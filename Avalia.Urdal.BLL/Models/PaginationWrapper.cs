@@ -116,6 +116,9 @@ namespace Avalia.Urdal.BLL.Models
         public int ShowStockItemOnly { get; set; }
         public int ShowRentItemOnly { get; set; }
         public string Type { get; set; }
+        public int HasReplacement { get; set; }
+        public int IsReplacement { get; set; }
+        public int HasAlternatives { get; set; }
     }
 
     public class ChecklistTemplatePaginationRequest : PaginationRequest 

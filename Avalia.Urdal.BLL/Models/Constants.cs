@@ -652,5 +652,11 @@ namespace Avalia.Urdal.BLL.Models
         public const string STALFORS_ORDER_REFERENCE_DEFAULT = "default";
         public const string STALFORS_ORDER_REFERENCE_YOURREFERENCE = "your_reference";
         public const string STALFORS_ORDER_REFERENCE_REFERENCECOMMENT = "referencecomment";
+
+        // Alternative products
+        public const string RELATION_TYPE_SCRAP = "replaced_by_scrap";
+        public const string RELATION_TYPE_USE_UP_STOCK = "replaced_by_stock";
+        public const string RELATION_TYPE_ALTERNATIVE = "alternative";
+        public const string FIELD_NAME_ALTERNATIVE_NUMBERS = "alternativenumbers";
     }
 }

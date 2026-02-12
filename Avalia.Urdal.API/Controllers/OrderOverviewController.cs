@@ -46,6 +46,8 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<CommonSetting> _commonSettingRepo;
         private readonly IDBRepository<Translation> _translationRepo;
         private readonly IDBRepository<Product> _productRepository;
+        private readonly IDBRepository<FieldCustomization> _fieldCustomizationRepository;
+        private readonly IDBRepository<ProductAlternative> _productAlternativeRepository;
         private readonly ISyncForIntegrations _syncForIntegrations;
         private readonly IAuthServices _authServices;
         private readonly IStockServices _stockServices;
@@ -66,6 +68,8 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<CommonSetting> commonSettingRepo,
             IDBRepository<Translation> translationRepo,
             IDBRepository<Product> productRepository,
+            IDBRepository<FieldCustomization> fieldCustomizationRepository,
+            IDBRepository<ProductAlternative> productAlternativeRepository,
             ISyncForIntegrations syncForIntegrations,
             IAuthServices authServices,
             IStockServices stockServices,
@@ -89,6 +93,8 @@ namespace Avalia.Urdal.API.Controllers
             _stockServices = stockServices;
             _orderRentalEquipmentProductRepository = orderRentalEquipmentProductRepository;
             _productRepository = productRepository;
+            _fieldCustomizationRepository = fieldCustomizationRepository;
+            _productAlternativeRepository = productAlternativeRepository;
             _loggerManager = loggerManager;
             _orderServices = orderServices;
             _mailServices = mailServices;
@@ -123,6 +129,49 @@ namespace Avalia.Urdal.API.Controllers
             var list = await dBProcedureRepository.GetOrderOverviewView(parameters, true);
 
             var materials = list.ToList();
+
+            // Check if AlternativeNumbers feature is enabled
+            var alternativeNumbersEnabled = false;
+            try
+            {
+                var fieldCustomization = await _fieldCustomizationRepository.GetSingle(x => x.FieldName == "alternativenumbers" && x.Module == "product" && x.IsVisible == true);
+                alternativeNumbersEnabled = fieldCustomization != null;
+            }
+            catch
+            {
+                // If FieldCustomization check fails, continue without HasAlternatives flag
+                alternativeNumbersEnabled = false;
+            }
+
+            // Set HasAlternatives flag if feature is enabled
+            if (alternativeNumbersEnabled)
+            {
+                try
+                {
+                    var productIds = list.Where(x => x.Product_Id.HasValue && x.Product_Id.Value > 0).Select(x => x.Product_Id.Value).Distinct().ToList();
+                    if (productIds != null && productIds.Any())
+                    {
+                        var alternatives = await _productAlternativeRepository.GetMultiple(x => x.RelationType == Constants.RELATION_TYPE_ALTERNATIVE && productIds.Contains(x.ProductId));
+                        var productIdsWithAlternatives = new HashSet<int>();
+                        if (alternatives != null && alternatives.Any())
+                        {
+                            productIdsWithAlternatives = alternatives.Select(x => x.ProductId).Distinct().ToHashSet();
+                        }
+
+                        foreach (var materialObj in materials)
+                        {
+                            if (materialObj.Product_Id.HasValue && materialObj.Product_Id.Value > 0)
+                            {
+                                materialObj.HasAlternatives = productIdsWithAlternatives.Contains(materialObj.Product_Id.Value);
+                            }
+                        }
+                    }
+                }
+                catch
+                {
+                    // If alternative products check fails, continue without setting HasAlternatives flag
+                }
+            }
 
             if (filter.StockFilter != null && filter.StockFilter != 0)
             {

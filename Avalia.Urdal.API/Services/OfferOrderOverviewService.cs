@@ -45,6 +45,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<ServiceContractFixedPriceAgreement> _serviceContractFixedPriceAgreementRepository;
         private readonly IDBRepository<CodeGeneratedMaterial> _codeGeneratedRepository;
         private readonly IDBRepository<ProductAdditionalPrice> _productAdditionalPriceRepository;
+        private readonly IDBRepository<ProductAlternative> _productAlternativeRepository;
         private readonly IAuthServices _authServices;
         private readonly IOrderOverviewServices _orderOverviewServices;
         private readonly IDBProcedureRepository _dBProcedureRepository;
@@ -77,6 +78,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<ServiceContractFixedPriceAgreement> serviceContractFixedPriceAgreementRepository,
             IDBRepository<CodeGeneratedMaterial> codeGeneratedRepository,
             IDBRepository<ProductAdditionalPrice> productAdditionalPriceRepository,
+            IDBRepository<ProductAlternative> productAlternativeRepository,
             IAuthServices authServices,
             IOrderOverviewServices orderOverviewServices,
             IDBProcedureRepository dBProcedureRepository)
@@ -107,6 +109,7 @@ namespace Avalia.Urdal.API.Services
             _serviceContractFixedPriceAgreementRepository = serviceContractFixedPriceAgreementRepository;
             _codeGeneratedRepository = codeGeneratedRepository;
             _productAdditionalPriceRepository = productAdditionalPriceRepository;
+            _productAlternativeRepository = productAlternativeRepository;
 
             _productPackagesRepository = productPackagesRepository;
             _authServices = authServices;
@@ -1790,18 +1793,27 @@ namespace Avalia.Urdal.API.Services
             }
 
             List<OfferOverviewModel> models = new List<OfferOverviewModel>();
-            
             //var productIds = await _productsRepository.GetMultiple();
             if (result != null)
             {
                 var allUnits = await _unitsRepository.GetAll();
                 var allSaleAccounts = await _saleAccountRepository.GetAll();
-                var productIds = result.Select(x => x.Product_Id);
+                var productIds = result.Select(x => x.Product_Id).Where(x => x.HasValue && x.Value > 0).Select(x => x.Value).Distinct().ToList();
                 var products = new List<Product>();
-                if (productIds != null)
+                if (productIds != null && productIds.Any())
                 {
                     var list = await _productsRepository.GetMultiple(x => productIds.Contains(x.Id));
                     products = list.ToList();
+                }
+                // Get all product alternatives for the products in this offer
+                var productIdsWithAlternatives = new HashSet<int>();
+                if (productIds != null && productIds.Any())
+                {
+                    var alternatives = await _productAlternativeRepository.GetMultiple(x => x.RelationType == Constants.RELATION_TYPE_ALTERNATIVE && productIds.Contains(x.ProductId));
+                    if (alternatives != null && alternatives.Any())
+                    {
+                        productIdsWithAlternatives = alternatives.Select(x => x.ProductId).Distinct().ToHashSet();
+                    }
                 }
                 foreach (var item in result)
                 {
@@ -1817,6 +1829,8 @@ namespace Avalia.Urdal.API.Services
                             offerOverview.IsOpenStructure = productObj.OpenStructure ?? false;
                             offerOverview.Product_Available = productObj.Available;
                         }
+                        // Set HasAlternatives flag
+                        offerOverview.HasAlternatives = productIdsWithAlternatives.Contains(offerOverview.Product_Id.Value);
                     }
 
                     var saleAccountObj = allSaleAccounts.FirstOrDefault(x => x.Id == (item.SaleAccountId ?? 0));
