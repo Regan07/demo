@@ -251,6 +251,7 @@ namespace Avalia.Urdal.API.Services
                 invoice = await _invoiceRepository.Add(invoice);
 
                 decimal totalSum = 0;
+                decimal totalIncludingVat = 0;
                 decimal mva = 0;
                 decimal totalDB = 0;
 
@@ -359,9 +360,11 @@ namespace Avalia.Urdal.API.Services
                                 invoiceItems.Add(invoiceItem);
                                 var sumExtVatVal = invoiceItem.Sum_Ex_Vat ?? 0;
                                 var vatVal = invoiceItem.Vat ?? 0;
-                                var sumExVAT = (invoiceItem.Sum_Ex_Vat != null ? sumExtVatVal : 0);
+                                var sumExVAT = invoiceItem.Sum_Ex_Vat != null ? sumExtVatVal : 0;
                                 totalSum = totalSum + sumExVAT;
-                                mva = mva + (sumExVAT * vatVal / 100);
+                                var currrentMva = Math.Round((sumExVAT * vatVal / 100), 2, MidpointRounding.AwayFromZero);
+                                mva = mva + currrentMva;
+                                totalIncludingVat = totalIncludingVat + (sumExVAT + currrentMva);
 
 
                                 // save akonto row as added into standard invoice
@@ -534,7 +537,9 @@ namespace Avalia.Urdal.API.Services
                         decimal sumExtVatValue = invoiceItem.Sum_Ex_Vat ?? 0;
                         decimal vatVal = invoiceItem.Vat ?? 0;
                         totalSum = totalSum + sumExtVatValue;
-                        mva = mva + (sumExtVatValue * vatVal / 100);
+                        decimal currentMva = Math.Round((sumExtVatValue * vatVal / 100), 2, MidpointRounding.AwayFromZero);
+                        mva = mva + currentMva;
+                        totalIncludingVat = totalIncludingVat + (sumExtVatValue + currentMva);
                         decimal dgSum = invoiceItem.DB ?? 0;
                         totalDB = totalDB + dgSum;
                     }
@@ -542,7 +547,7 @@ namespace Avalia.Urdal.API.Services
                 invoice.Type = totalSum >= 0 ? (isVipps ? Constants.INVOICE_TYPE_VIPPS_INVOICE : Constants.INVOICE_TYPE_INVOICE) : (isVipps ? Constants.INVOICE_TYPE_VIPPS_CREDITNOTE : Constants.INVOICE_TYPE_CREDITNOTE);//define whether it is an invoice or creditnote
 
                 invoice.Total_Sum = totalSum;
-                decimal grandTotal = Math.Round(totalSum + mva, 2, MidpointRounding.AwayFromZero);
+                decimal grandTotal = Math.Round(totalIncludingVat, 2, MidpointRounding.AwayFromZero);
                 invoice.Grand_Total = grandTotal;
                 invoice.Rounding_Value = Math.Round((grandTotal - CommonHelper.Truncate(grandTotal, 0)), 2, MidpointRounding.AwayFromZero);
 

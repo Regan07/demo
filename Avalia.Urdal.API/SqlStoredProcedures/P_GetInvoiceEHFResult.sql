@@ -39,7 +39,7 @@ WHERE InvoiceItem.Invoice_Id = @invoice_id AND (InvoiceItem.Parent_Row is null O
  
 SELECT ROUND(SUM(InvoiceItem.Sum_Ex_Vat), 2) as Invoice_Sum_Ex_Total FROM InvoiceItem WHERE InvoiceItem.Invoice_Id = @invoice_id
 AND (InvoiceItem.Parent_Row is null OR InvoiceItem.Parent_Row = 0)
-SELECT ROUND(SUM(InvoiceItem.Sum_Ex_Vat * InvoiceItem.Vat / 100), 2) as Invoice_MVA FROM InvoiceItem WHERE InvoiceItem.Invoice_Id = @invoice_id
+SELECT ROUND(SUM(ROUND(InvoiceItem.Sum_Ex_Vat * InvoiceItem.Vat / 100, 2)), 2) as Invoice_MVA FROM InvoiceItem WHERE InvoiceItem.Invoice_Id = @invoice_id
 AND (InvoiceItem.Parent_Row is null OR InvoiceItem.Parent_Row = 0)
 
 

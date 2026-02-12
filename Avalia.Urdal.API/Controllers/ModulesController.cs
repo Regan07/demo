@@ -1,4 +1,5 @@
 ﻿using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
@@ -21,9 +22,17 @@ namespace Avalia.Urdal.API.Controllers
     public class ModulesController : ControllerBase
     {
         private readonly IDBRepository<Module> _commonManipulations;
-        public ModulesController(IDBRepository<Module> commonManipulations)
+        private readonly IFieldCustomizationService _fieldCustomizationService;
+        private readonly ILoggerManager _logger;
+
+        public ModulesController(
+            IDBRepository<Module> commonManipulations,
+            IFieldCustomizationService fieldCustomizationService,
+            ILoggerManager logger)
         {
             _commonManipulations = commonManipulations;
+            _fieldCustomizationService = fieldCustomizationService;
+            _logger = logger;
         }
 
         [HttpGet]
@@ -61,6 +70,23 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<Module>> Post(Module obj)
         {
             var newObj = await _commonManipulations.Add(obj);
+            
+            // Sync FieldCustomization tabs if Module_Ids is present
+            if (newObj != null && !string.IsNullOrWhiteSpace(newObj.Module_Ids))
+            {
+                try
+                {
+                    await _fieldCustomizationService.SyncModuleTabsAsync(newObj);
+                }
+                catch (System.Exception ex)
+                {
+                    // Log error but don't fail the whole operation
+                    // The module was created successfully, just the tabs sync failed
+                    // Consider using ILogger here if available
+                    _logger.LogError($"Error syncing module tabs: {ex.Message}");
+                }
+            }
+            
             return newObj;
         }
 
@@ -70,7 +96,31 @@ namespace Avalia.Urdal.API.Controllers
             var obj = await _commonManipulations.GetById(id);
             if (obj != null)
             {
+                // Store the old module state before update
+                var oldModule = new Module
+                {
+                    Id = obj.Id,
+                    Name = obj.Name,
+                    ModuleId = obj.ModuleId,
+                    Module_Ids = obj.Module_Ids
+                };
+
                 var newObj = await _commonManipulations.Update(obj, parameters);
+                
+                // Update FieldCustomization tabs if Module_Ids changed
+                if (newObj != null)
+                {
+                    try
+                    {
+                        await _fieldCustomizationService.UpdateModuleTabsAsync(oldModule, newObj);
+                    }
+                    catch (System.Exception ex)
+                    {
+                        // Log error but don't fail the whole operation
+                        _logger.LogError($"Error updating module tabs: {ex.Message}");
+                    }
+                }
+                
                 return newObj;
             }
             else
@@ -85,6 +135,20 @@ namespace Avalia.Urdal.API.Controllers
             var obj = await _commonManipulations.GetById(id);
             if (obj != null)
             {
+                // Remove FieldCustomization tabs before deleting the module
+                if (!string.IsNullOrWhiteSpace(obj.Module_Ids))
+                {
+                    try
+                    {
+                        await _fieldCustomizationService.RemoveModuleTabsAsync(id);
+                    }
+                    catch (System.Exception ex)
+                    {
+                        // Log error but continue with deletion
+                        _logger.LogError($"Error removing module tabs: {ex.Message}");
+                    }
+                }
+                
                 return await _commonManipulations.Delete(obj);
             }
             else
@@ -99,6 +163,23 @@ namespace Avalia.Urdal.API.Controllers
         {
             if (ids != null && ids.ids != null)
             {
+                // Remove FieldCustomization tabs for all modules being deleted
+                foreach (var id in ids.ids)
+                {
+                    try
+                    {
+                        var module = await _commonManipulations.GetById(id);
+                        if (module != null && !string.IsNullOrWhiteSpace(module.Module_Ids))
+                        {
+                            await _fieldCustomizationService.RemoveModuleTabsAsync(id);
+                        }
+                    }
+                    catch (System.Exception ex)
+                    {
+                        // Log error but continue with deletion
+                        _logger.LogError($"Error removing module tabs for module {id}: {ex.Message}");
+                    }
+                }
                 return await _commonManipulations.DeleteMultiple(x => ids.ids.Contains(x.Id));
             }
             else
@@ -117,11 +198,37 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     if (list[i].Id != 0)
                     {
-                        await _commonManipulations.Update(list[i]);
+                        // Get old module state before update
+                        var oldModule = await _commonManipulations.GetById(list[i].Id);
+                        var updatedModule = await _commonManipulations.Update(list[i]);
+                        // Update tabs if Module_Ids changed
+                        if (updatedModule != null && oldModule != null)
+                        {
+                            try
+                            {
+                                await _fieldCustomizationService.UpdateModuleTabsAsync(oldModule, updatedModule);
+                            }
+                            catch (System.Exception ex)
+                            {
+                                _logger.LogError($"Error updating module tabs in bulk_save: {ex.Message}");
+                            }
+                        }
                     }
                     else
                     {
-                        await _commonManipulations.Add(list[i]);
+                        var newModule = await _commonManipulations.Add(list[i]);
+                        // Sync tabs for new module if Module_Ids present
+                        if (newModule != null && !string.IsNullOrWhiteSpace(newModule.Module_Ids))
+                        {
+                            try
+                            {
+                                await _fieldCustomizationService.SyncModuleTabsAsync(newModule);
+                            }
+                            catch (System.Exception ex)
+                            {
+                                _logger.LogError($"Error syncing module tabs in bulk_save: {ex.Message}");
+                            }
+                        }
                     }
                 }
             }

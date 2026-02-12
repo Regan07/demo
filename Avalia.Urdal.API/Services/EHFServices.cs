@@ -141,8 +141,8 @@ namespace Avalia.Urdal.API.Services
                     taxElements.Add(new XElement(cbcXmlns + "TaxAmount", new XAttribute("currencyID", currency), getInvoice.GetInvoiceMVA.Value.ToString("0.00", CultureInfo.InvariantCulture)));
                     foreach (var taxTag in getGroupedProducts)
                     {
-                        var getPrice = taxTag.Sum(x => x.Sum_Ex_Vat ?? 0);
-                        var getMVAAmount = (getPrice * taxTag.Key) / 100;
+                        var getPrice = taxTag.Sum(x => Math.Round(x.Sum_Ex_Vat ?? 0, 2, MidpointRounding.AwayFromZero));
+                        var getMVAAmount = taxTag.Sum(x => Math.Round(((x.Sum_Ex_Vat ?? 0) * (taxTag.Key ?? 0)) / 100, 2, MidpointRounding.AwayFromZero));
                         string taxCode = "S";
                         if (taxTag.Key == 0)
                         {
@@ -150,7 +150,7 @@ namespace Avalia.Urdal.API.Services
                         }
                         taxElements.Add(new XElement(cacXmlns + "TaxSubtotal",
                             getInvoice.GetInvoiceSumExVat != null ? new XElement(cbcXmlns + "TaxableAmount", new XAttribute("currencyID", currency), getPrice.ToString("0.00", CultureInfo.InvariantCulture)) : null,
-                            getInvoice.GetInvoiceMVA != null ? new XElement(cbcXmlns + "TaxAmount", new XAttribute("currencyID", currency), getMVAAmount.Value.ToString("0.00", CultureInfo.InvariantCulture)) : null,
+                            getInvoice.GetInvoiceMVA != null ? new XElement(cbcXmlns + "TaxAmount", new XAttribute("currencyID", currency), getMVAAmount.ToString("0.00", CultureInfo.InvariantCulture)) : null,
                             new XElement(cacXmlns + "TaxCategory",
                                 new XElement(cbcXmlns + "ID", taxCode),
                                 new XElement(cbcXmlns + "Percent", taxTag.Key),
