@@ -2274,7 +2274,6 @@ namespace Avalia.Urdal.API.Services
                 }
 
                 outgoingInvoice.Lines = lines;//outgoingInvoice.ExternalImportReference = 
-                var str = JsonConvert.SerializeObject(outgoingInvoice);
                 invoicenNew = api.Voucher.OutgoingInvoice.Save(outgoingInvoice);
 
                 invoiceObj.External_Id = invoicenNew.Id.ToString(); // converted into string to avoid issues
