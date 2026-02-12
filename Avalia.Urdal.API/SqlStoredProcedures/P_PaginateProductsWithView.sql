@@ -55,6 +55,7 @@ BEGIN
         SELECT DISTINCT AlternativeProductId AS ProductId
         FROM ProductAlternative
         WHERE AlternativeProductId IS NOT NULL
+          AND RelationType IN (''replaced_by_scrap'', ''replaced_by_stock'')
     ),
     CTE_HasAlternatives AS (
         -- Products that have alternative entries
