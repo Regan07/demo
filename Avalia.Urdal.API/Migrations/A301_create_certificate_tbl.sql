@@ -21,7 +21,7 @@ ALTER TABLE [CheckList] ADD CertificateId INT;
 
 GO
 
-DECLARE @NewCertificate TABLE (Id INT);
+-- DECLARE @NewCertificate TABLE (Id INT);
 
 --INSERT INTO [dbo].[SystemCertificate] 
 --([CaseBusiness], [CaseBusinessDepartment], [CertificationBody], [CertificateCategory], [CertificateNumber], [CertificateLogo], [Certificate_Info], [IsDefault])
@@ -38,7 +38,7 @@ DECLARE @NewCertificate TABLE (Id INT);
 --);
 
 -- Use the inserted ID to update CheckList
-UPDATE [CheckList] SET CertificateId = (SELECT Id FROM @NewCertificate) WHERE IsMachineServiceChecklist = 1;
+-- UPDATE [CheckList] SET CertificateId = (SELECT Id FROM @NewCertificate) WHERE IsMachineServiceChecklist = 1;
 
 GO
 --DROP Existing fields!
