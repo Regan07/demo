@@ -400,6 +400,10 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@isfavorite", paginationRequest.IsFavorite);
             parameters.Add("@userid", currentUserId);
 
+            parameters.Add("@hasReplacement", paginationRequest.HasReplacement);
+            parameters.Add("@isReplacement", paginationRequest.IsReplacement);
+            parameters.Add("@hasAlternatives", paginationRequest.HasAlternatives);
+
             return parameters;
         }
 
@@ -1961,6 +1965,16 @@ namespace Avalia.Urdal.API.Controllers
                 }
             }
             return states;
+        }
+
+        [HttpGet]
+        [Route("check_if_alternativenumbers_enabled")]
+        public async Task<ActionResult<bool>> IsAlternativeNumbersEnabled(
+            [FromServices] IDBRepository<FieldCustomization> _fieldCustomizationRepo,
+            int id)
+        {
+            var fieldCustomization = await _fieldCustomizationRepo.GetSingle(x => x.Module == Constants.PRODUCT && x.FieldName == Constants.FIELD_NAME_ALTERNATIVE_NUMBERS && x.IsVisible == true);
+            return fieldCustomization != null;
         }
 
         private async Task<bool> canDeleteProduct(Product obj)

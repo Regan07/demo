@@ -13,6 +13,17 @@ BEGIN
     DECLARE @InvoiceCurrencyId INT;
     DECLARE @ExchangeRate DECIMAL(18, 4) = 1;
     DECLARE @Today DATE = GETDATE();
+    DECLARE @AlternativeNumbersEnabled BIT = 0;
+
+    -- Check if AlternativeNumbers field is enabled in FieldCustomization
+    IF EXISTS (
+        SELECT 1 
+        FROM FieldCustomization 
+        WHERE FieldName = 'alternativenumbers' AND Module = 'product' AND IsVisible = 1
+    )
+    BEGIN
+        SET @AlternativeNumbersEnabled = 1;
+    END
 
     -- Determine the CurrencyId from either Order or Offer
     IF @orderId IS NOT NULL AND @orderId > 0
@@ -68,6 +79,37 @@ BEGIN
 		FROM UnitMatrix AS UN_M
 		WHERE IsSaleUnit = 1
 	)
+	-- Check if product has alternatives (only 'alternative' relation type)
+	-- Includes both linked products and free-text entries (AlternativeProductId IS NULL)
+	-- Only runs if AlternativeNumbers feature is enabled
+	,CTE_HasAlternatives AS (
+		SELECT DISTINCT
+			PA.ProductId,
+			1 AS HasAlts
+		FROM ProductAlternative PA
+		LEFT JOIN Product Alt ON PA.AlternativeProductId = Alt.Id
+		WHERE @AlternativeNumbersEnabled = 1
+			AND PA.RelationType = 'alternative'
+			AND (PA.AlternativeProductId IS NULL OR Alt.IsActive = 1)
+	)
+	-- Get all alternative numbers as comma-separated string
+	-- Includes both linked product numbers and free-text entries
+	,CTE_AlternativeNumbers AS (
+		SELECT
+			PA.ProductId,
+			STRING_AGG(
+				CASE 
+					WHEN PA.AlternativeProductId IS NOT NULL THEN Alt.Number
+					ELSE PA.Number
+				END,
+				', '
+			) WITHIN GROUP (ORDER BY PA.Id) AS AlternativeNumbers
+		FROM ProductAlternative PA
+		LEFT JOIN Product Alt ON PA.AlternativeProductId = Alt.Id
+		WHERE @AlternativeNumbersEnabled = 1
+			AND (PA.AlternativeProductId IS NULL OR Alt.IsActive = 1)
+		GROUP BY PA.ProductId
+	)
     SELECT TOP (@limit)
         Product.Id,
         Product.Number,
@@ -99,7 +141,14 @@ BEGIN
         RS.SupplierArticleNumber,
         RS.SupplierArticleName,
         RS.IsMain,
-		Supplier.Name as SupplierName
+		Supplier.Name as SupplierName,
+		-- HasAlternatives flag (only when AlternativeNumbers feature is enabled)
+		CASE 
+			WHEN @AlternativeNumbersEnabled = 1 AND HasAlts.HasAlts = 1 THEN 1
+			ELSE 0
+		END AS HasAlternatives,
+		-- AlternativeNumbers as comma-separated string
+		AltNums.AlternativeNumbers
     FROM Product
     LEFT JOIN ProductUnit AS P_Unit ON Product.UnitId = P_Unit.Id
 	LEFT JOIN CTE_UnitMatrix ON CTE_UnitMatrix.ProductId = Product.Id AND CTE_UnitMatrix.unit_rn = 1
@@ -110,6 +159,8 @@ BEGIN
         AND PAP.CurrencyId = IIF(@InvoiceCurrencyId > 0, @InvoiceCurrencyId, 0)
     LEFT JOIN RankedSuppliers RS ON Product.Id = RS.ProductId AND RS.Rank = 1
 	LEFT JOIN [Customer] Supplier ON Supplier.Id = RS.ActualSupplierId AND Supplier.IsSupplier = 1
+	LEFT JOIN CTE_HasAlternatives HasAlts ON HasAlts.ProductId = Product.Id
+	LEFT JOIN CTE_AlternativeNumbers AltNums ON AltNums.ProductId = Product.Id
     WHERE Product.IsActive = 1 
         AND Product.Is_Rate = 0 
         AND (Product.NotASaleProduct is NULL OR Product.NotASaleProduct = 0)
@@ -123,7 +174,8 @@ BEGIN
             OR RS.SupplierArticleNumber LIKE '%' + @term + '%'
             OR RS.SupplierArticleName LIKE '%' + @term + '%'
             OR RS.AlternativeProductNumber_1 LIKE '%' + @term + '%'
-            OR RS.AlternativeProductNumber_2 LIKE '%' + @term + '%')
+            OR RS.AlternativeProductNumber_2 LIKE '%' + @term + '%'
+            OR (@AlternativeNumbersEnabled = 1 AND AltNums.AlternativeNumbers LIKE '%' + @term + '%'))
     ORDER BY Product.Number, Product.Name;
 
     EXEC sp_recompile N'[dbo].[P_SearchForProduct]';

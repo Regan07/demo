@@ -67,6 +67,8 @@ namespace Avalia.Urdal.DAL.ViewModels
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal CalculatedDistance { get; set; }
+
+        public bool HasAlternatives { get; set; }
     }
 
     public class CustomerOverviewModel : OrderOverviewViewModel

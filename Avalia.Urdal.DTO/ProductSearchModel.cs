@@ -52,5 +52,7 @@ namespace Avalia.Urdal.DTO
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? Qty { get; set; }
         public List<ProductSearchModel> Products { get; set; }
+        public bool HasAlternatives { get; set; }
+        public string AlternativeNumbers { get; set; }
     }
 }

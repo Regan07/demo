@@ -7342,6 +7342,23 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the ProductAlternative table.
+    /// </summary>
+    [Table("ProductAlternative", Schema = "dbo")]
+    public partial class ProductAlternative
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int ProductId { get; set; }
+        public virtual int? AlternativeProductId { get; set; }
+        public virtual string Number { get; set; }
+        public virtual string RelationType { get; set; }
+        public virtual DateTime? CreatedOn { get; set; }
+        public virtual int? CreatedBy { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the Product table.
     /// </summary>
     [Table("Product", Schema = "dbo")]
@@ -7546,7 +7563,6 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? EquipmentFabricateId { get; set; }
         public virtual int? EquipmentModelId { get; set; }
         public virtual int? WorkshopSupply { get; set; }
-        public virtual string AlternativeNumbers { get; set; }
     }
 
     /// <summary>
@@ -10403,7 +10419,6 @@ namespace Avalia.Urdal.DAL.Models
         // Metadata
         public virtual DateTime? CreatedAt { get; set; }
         public virtual DateTime UpdatedAt { get; set; }
-        public virtual string AlternativeNumbers { get; set; }
     }
 
     [Table("InvoiceTurnoverSummary", Schema = "dbo")]

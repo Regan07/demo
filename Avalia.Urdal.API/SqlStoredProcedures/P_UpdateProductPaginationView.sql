@@ -108,7 +108,6 @@ BEGIN
             Product.BatchRequired,
             Product.Barcode,
             Product.CreatedAt,
-            Product.AlternativeNumbers,
             
             -- Related entity fields
             ProductGroup.Name AS ProductGroupName,
@@ -210,7 +209,6 @@ BEGIN
             Target.CostAccountNumber = Source.CostAccountNumber,
             Target.CostAccountName = Source.CostAccountName,
             Target.IsFavorite = Source.IsFavorite,
-            Target.AlternativeNumbers = Source.AlternativeNumbers,
             Target.UpdatedAt = GETDATE()
 
     WHEN NOT MATCHED BY TARGET
@@ -223,7 +221,7 @@ BEGIN
             BatchRequired, Barcode, ProductGroupName, ProductGroupNumber, SaleUnitName,
             AlternativeProductNumber_1, AlternativeProductNumber_2, SupplierName, SupplierArticleNumber,
             SupplierArticleName, SupplierPrice, ProductSupplierId, SalesAccountNumber, SalesAccountName, CostAccountId,
-            CostAccountNumber, CostAccountName, IsFavorite, CreatedAt, UpdatedAt, AlternativeNumbers
+            CostAccountNumber, CostAccountName, IsFavorite, CreatedAt, UpdatedAt
         )
         VALUES (
             Source.ProductId, Source.Number, Source.Name, Source.ShortName, Source.Description, 
@@ -238,7 +236,7 @@ BEGIN
             Source.AlternativeProductNumber_1, Source.AlternativeProductNumber_2, Source.SupplierName,
             Source.SupplierArticleNumber, Source.SupplierArticleName, Source.SupplierPrice, Source.ProductSupplierId, Source.SalesAccountNumber,
             Source.SalesAccountName, Source.CostAccountId, Source.CostAccountNumber, Source.CostAccountName,
-            Source.IsFavorite, Source.CreatedAt, GETDATE(), AlternativeNumbers
+            Source.IsFavorite, Source.CreatedAt, GETDATE()
         );
 
     -- Handle Product deletions

@@ -1340,6 +1340,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IDBRepository<WebhookLog>, DBRepository<WebhookLog>>();
             services.AddScoped<IPDOData<WebhookLog>, PDOData<WebhookLog>>();
+
+            services.AddScoped<IDBRepository<ProductAlternative>, DBRepository<ProductAlternative>>();
+            services.AddScoped<IPDOData<ProductAlternative>, PDOData<ProductAlternative>>();
         }
     }
 }

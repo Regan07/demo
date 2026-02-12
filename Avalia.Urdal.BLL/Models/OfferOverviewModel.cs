@@ -8,5 +8,6 @@ namespace Avalia.Urdal.BLL.Models
         public string UnitName { get; set; }
         public int? SaleAccountNumber { get; set; }
         public decimal? Product_Available { get; set; }
+        public bool HasAlternatives { get; set; }
     }
 }
