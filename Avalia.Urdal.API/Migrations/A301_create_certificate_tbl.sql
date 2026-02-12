@@ -21,24 +21,24 @@ ALTER TABLE [CheckList] ADD CertificateId INT;
 
 GO
 
-DECLARE @NewCertificate TABLE (Id INT);
+-- DECLARE @NewCertificate TABLE (Id INT);
 
-INSERT INTO [dbo].[SystemCertificate] 
-([CaseBusiness], [CaseBusinessDepartment], [CertificationBody], [CertificateCategory], [CertificateNumber], [CertificateLogo], [Certificate_Info], [IsDefault])
-OUTPUT INSERTED.Id INTO @NewCertificate(Id)
-VALUES (
-    (SELECT TOP (1) CaseBusiness FROM CommonSetting),
-    (SELECT TOP (1) CaseBusinessDepartment FROM CommonSetting),
-    (SELECT TOP (1) CertificationBody FROM CommonSetting),
-    (SELECT TOP (1) CertificateCategory FROM CommonSetting),
-    (SELECT TOP (1) CertificateNumber FROM CommonSetting),
-    (SELECT TOP (1) Certification_Logo FROM SystemConfiguration),
-    (SELECT TOP (1) Certificate_Info FROM SystemConfiguration),
-    1
-);
+--INSERT INTO [dbo].[SystemCertificate] 
+--([CaseBusiness], [CaseBusinessDepartment], [CertificationBody], [CertificateCategory], [CertificateNumber], [CertificateLogo], [Certificate_Info], [IsDefault])
+--OUTPUT INSERTED.Id INTO @NewCertificate(Id)
+--VALUES (
+--    (SELECT TOP (1) CaseBusiness FROM CommonSetting),
+--    (SELECT TOP (1) CaseBusinessDepartment FROM CommonSetting),
+--    (SELECT TOP (1) CertificationBody FROM CommonSetting),
+--    (SELECT TOP (1) CertificateCategory FROM CommonSetting),
+--    (SELECT TOP (1) CertificateNumber FROM CommonSetting),
+--    (SELECT TOP (1) Certification_Logo FROM SystemConfiguration),
+--    (SELECT TOP (1) Certificate_Info FROM SystemConfiguration),
+--    1
+--);
 
 -- Use the inserted ID to update CheckList
-UPDATE [CheckList] SET CertificateId = (SELECT Id FROM @NewCertificate) WHERE IsMachineServiceChecklist = 1;
+-- UPDATE [CheckList] SET CertificateId = (SELECT Id FROM @NewCertificate) WHERE IsMachineServiceChecklist = 1;
 
 GO
 --DROP Existing fields!
