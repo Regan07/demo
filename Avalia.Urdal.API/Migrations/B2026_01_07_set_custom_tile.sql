@@ -11,7 +11,7 @@ With Records as (
 		1 as IsVisible,
 		0 as IsRequired,
 		'tab' as Type
-	FROM [Urdal].[dbo].[Modules] m
+	FROM [dbo].[Modules] m
 	CROSS APPLY OPENJSON(m.Module_Ids) j
 	WHERE m.Module_Ids IS NOT NULL
 )
