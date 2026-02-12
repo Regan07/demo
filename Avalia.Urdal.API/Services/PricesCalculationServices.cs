@@ -54,7 +54,7 @@ namespace Avalia.Urdal.API.Services
                     totalValues.Sum += Math.Round(sumExVat, 2, MidpointRounding.AwayFromZero);
                     totalValues.Cost += Math.Round(cost, 2, MidpointRounding.AwayFromZero);
                     totalValues.DB += Math.Round(db, 2, MidpointRounding.AwayFromZero);
-                    calculateMVA += ((sumExVat * vat) / 100);
+                    calculateMVA += Math.Round(((sumExVat * vat) / 100), 2, MidpointRounding.AwayFromZero);
                 }
             }
             totalValues.Mva = calculateMVA;
