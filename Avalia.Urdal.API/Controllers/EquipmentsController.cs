@@ -920,6 +920,54 @@ namespace Avalia.Urdal.API.Controllers
             return await _dBProcedureRepository.GetPaginateEquipmentsCount(parameters);
         }
 
+        private async Task<EquipmentRequestModel> saveFabricateAndModelFromDigiquipAsset(EquipmentRequestModel obj)
+        {
+            if (obj.DigiQuipAsset != null && obj.DigiQuipAsset.asset_type != null && !string.IsNullOrEmpty(obj.DigiQuipId))
+            {
+                if (obj.Fabricate_Id == null || obj.Fabricate_Id == 0)
+                {
+                    // Digiquip Brand -> Digitool Fabricate 
+                    var brandName = obj.DigiQuipAsset.asset_type.brand;
+                    if (!string.IsNullOrEmpty(brandName))
+                    {
+                        var fabricateObj = await _equipmentFabricateRepository.GetSingle(x => x.Name.ToLower().Trim() == brandName.ToLower().Trim());
+                        if (fabricateObj == null)
+                        {
+                            fabricateObj = new EquipmentFabricate()
+                            {
+                                Name = brandName,
+                                IsActive = true
+                            };
+                            fabricateObj = await _equipmentFabricateRepository.Add(fabricateObj);
+                        }
+
+                        obj.Fabricate_Id = fabricateObj.Id;
+                    }
+                }
+
+                if (obj.Model_Id == null || obj.Model_Id == 0)
+                {
+                    var modelName = obj.DigiQuipAsset.asset_type.model;
+                    if (!string.IsNullOrEmpty(modelName))
+                    {
+                        var modelObj = await _equipmentModelRepository.GetSingle(x => x.Name.ToLower().Trim() == modelName.ToLower().Trim());
+                        if (modelObj == null)
+                        {
+                            modelObj = new EquipmentModel()
+                            {
+                                Name = modelName,
+                                IsActive = true
+                            };
+                            modelObj = await _equipmentModelRepository.Add(modelObj);
+                        }
+                        obj.Model_Id = modelObj.Id;
+                    }
+                }
+            }
+
+            return obj;   
+        }
+
         [HttpPost]
         public async Task<ActionResult<EquipmentViewWithBuilding>> Post(
             [FromServices] IModuleFolderServices sharePointFolderServices,
@@ -946,11 +994,15 @@ namespace Avalia.Urdal.API.Controllers
                 }
             }
 
+            
+
             var nextNumber = await getNextNumber();
             if (nextNumber != 0)
             {
                 obj.Number = nextNumber.ToString();
             }
+
+            obj = await saveFabricateAndModelFromDigiquipAsset(obj);
 
             var newObj = await _dBRepository.Add(obj);
 
@@ -999,8 +1051,7 @@ namespace Avalia.Urdal.API.Controllers
             //check for customer building existense
             if (newObj.Building_Id != null && newObj.Customer_Id != null)
             {
-                var customerBuilding = await customerBuildingRepository.GetSingle(x => x.Customer_Id == newObj.Customer_Id
-                                && x.Building_Id == newObj.Building_Id);
+                var customerBuilding = await customerBuildingRepository.GetSingle(x => x.Customer_Id == newObj.Customer_Id && x.Building_Id == newObj.Building_Id);
                 if (customerBuilding == null)
                 {
                     customerBuilding = new CustomerBuilding();
@@ -1664,6 +1715,8 @@ namespace Avalia.Urdal.API.Controllers
                     // don't change this message, web has conditions with message content
                     throw new Exception("Pnr Exists with another equipment. Please generate new one");
                 }
+
+                parameters = await saveFabricateAndModelFromDigiquipAsset(parameters);
 
                 var newObj = await _dBRepository.Update(parameters);
 
