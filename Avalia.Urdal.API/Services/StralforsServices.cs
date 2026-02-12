@@ -820,8 +820,7 @@ namespace Avalia.Urdal.API.Services
                         getPrice = Math.Round((decimal)getPrice, 2, MidpointRounding.AwayFromZero);
                         getPrice = invoiceParams.IsEinvoice ? Math.Abs(getPrice) : getPrice;
 
-                        var getMVAAmount = (getPrice * taxRate) / 100;
-                        getMVAAmount = Math.Round((decimal)getMVAAmount, 2, MidpointRounding.AwayFromZero);
+                        var getMVAAmount = Math.Round((getPrice * taxRate) / 100, 2, MidpointRounding.AwayFromZero);
                         getMVAAmount = invoiceParams.IsEinvoice ? Math.Abs((decimal)getMVAAmount) : getMVAAmount;
 
                         string taxCode = "S";
@@ -928,7 +927,7 @@ namespace Avalia.Urdal.API.Services
                     var getPrice = (decimal)invoiceItem.Sum_Ex_Vat;
                     getPrice = invoiceParams.IsEinvoice ? Math.Abs(getPrice) : getPrice;
 
-                    var getMVAAmount = (getPrice * vat) / 100;
+                    var getMVAAmount = Math.Round((getPrice * vat) / 100, 2, MidpointRounding.AwayFromZero);
                     getMVAAmount = invoiceParams.IsEinvoice ? Math.Abs(getMVAAmount) : getMVAAmount;
 
                     var lineIncVat = getPrice + getMVAAmount;

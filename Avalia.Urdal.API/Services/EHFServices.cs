@@ -143,7 +143,7 @@ namespace Avalia.Urdal.API.Services
                     foreach (var taxTag in getGroupedProducts)
                     {
                         var getPrice = taxTag.Sum(x => x.Sum_Ex_Vat ?? 0);
-                        var getMVAAmount = (getPrice * taxTag.Key) / 100;
+                        var getMVAAmount = Math.Round((getPrice * taxTag.Key) / 100, 2, MidpointRounding.AwayFromZero);
                         string taxCode = "S";
                         if (taxTag.Key == 0)
                         {
