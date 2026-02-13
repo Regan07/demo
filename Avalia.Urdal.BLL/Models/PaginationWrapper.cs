@@ -369,6 +369,7 @@ namespace Avalia.Urdal.BLL.Models
         public int? Completion_Type { get; set; }
         public string MailStatus { get; set; }
         public List<int> SalesAccountIds { get; set; }
+        public bool? AkontoInvoiceOnly { get; set; }
     }
 
 
