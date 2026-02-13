@@ -9469,12 +9469,6 @@ namespace Avalia.Urdal.API.Services
                                   </tr>
                                 </tbody>
                               </table>
-                              <div class='row pl-2'>
-                                  <div class='col-xs-12 padding-top'>
-                                    <strong>" + TranslationHelper.GetTextByTranslationKey("message.offerReport.description", locale, allTranslations) + @": </strong>" 
-                                    + payload.Comments + @"
-                                  </div>
-                              </div>
                             </div>
                             <div class='col-xs-6 ps-5'>
                               <table class='table table-borderless table-sm table-border'>
@@ -9518,15 +9512,20 @@ namespace Avalia.Urdal.API.Services
                                             <td class='text-right'>" + payload.InvoiceEquipmentModel.MachineNumbers + @"
                                             </td>
                                         </tr>
-                                        <tr>
-                                            <th class='pl-2'>" + TranslationHelper.GetTextByTranslationKey("message.invoice.done", locale, allTranslations) + @":</th>
-                                            <td></td>
-                                        </tr>
-                                        <tr>
-                                            <td colspan='2' class='pl-2 word-wrapper'>" + payload.Tasks_Performed + @"</th>
-                                        </tr>
                                     </tbody>
                                 </table>
+                              </div>
+                            </div>
+                          </div>
+                          <div class='row px-2 mt-5'>
+                            <div class='col-xs-6 ps-5'>
+                              <strong>" + TranslationHelper.GetTextByTranslationKey("message.offerReport.description", locale, allTranslations) + @": </strong>" 
+                              + payload.Comments + @"
+                            </div>
+                            <div class='col-xs-6 ps-5'>
+                              <div class='pl-2'>
+                                <strong>" + TranslationHelper.GetTextByTranslationKey("message.invoice.done", locale, allTranslations) + @": </strong>" 
+                                + payload.Tasks_Performed + @"
                               </div>
                             </div>
                           </div>
