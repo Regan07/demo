@@ -44,6 +44,7 @@ namespace Avalia.Urdal.BLL.Models
     }
     public class UserMenus
     {
+        public int Id { get; set; }
         public string title { get; set; }
         public string to { get; set; }
         public string ModuleId { get; set; }
