@@ -1273,6 +1273,11 @@ namespace Avalia.Urdal.API.Controllers
                         }
 
                         await _inspectionServices.CreateInspectionHistory(pdfGenerateModel.InspectionHistoryStatusModel, pdfPath);
+
+                        if (pdfGenerateModel.UploadToDms != null && pdfGenerateModel.UploadToDms.ModuleId > 0 && pdfGenerateModel.UploadToDms.ModuleChecklistId > 0)
+                        {
+                            await _checklistServices.UploadChecklistPdfToDMS(pdfGenerateModel.UploadToDms.ModuleId, pdfGenerateModel.UploadToDms.ModuleChecklistId, pdfPath);
+                        }
                     }
                     else
                     {
