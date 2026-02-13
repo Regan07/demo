@@ -42,14 +42,14 @@ BEGIN
 		SELECT DISTINCT ProductId
 		FROM ProductAlternative
 		WHERE @AlternativeNumbersEnabled = 1
-			AND RelationType IN ('scrap', 'use_up_stock')
+			AND RelationType IN ('replaced_by_scrap', 'replaced_by_stock')
 	),
 	CTE_IsReplacement AS (
 		-- Products that are used as replacements for other products
 		SELECT DISTINCT AlternativeProductId AS ProductId
 		FROM ProductAlternative
 		WHERE @AlternativeNumbersEnabled = 1
-			AND AlternativeProductId IS NOT NULL
+			AND AlternativeProductId IS NOT NULL AND RelationType IN ('replaced_by_scrap', 'replaced_by_stock')
 	),
 	CTE_HasAlternatives AS (
 		-- Products that have alternative entries
