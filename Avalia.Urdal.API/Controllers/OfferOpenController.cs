@@ -360,6 +360,16 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
 
+                var standardFooterObj = await defaultMailContentRepository.GetSingle(x => x.Action == "standard_footer");
+                var standardFooter = standardFooterObj?.Content ?? string.Empty;
+                var footerFieldValues = await moduleServices.GetModuleRecordPlaceholderValues((int)ModuleIdConstants.FOOTER, 0, userId, new Dictionary<string, string>());
+                foreach (var item in footerFieldValues)
+                {
+                    standardFooter = standardFooter.Replace("{" + item.Key + "}", item.Value != null ? item.Value.ToString() : string.Empty);
+                }
+
+                body = body.Replace("{standard_footer}", standardFooter);
+
                 var to = new List<string>() { userObj.Email };
                 
                 ISmtpMailboxServices _smtpMailboxServices = new SmtpMailboxServices(_smtpConfiguration, _configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
