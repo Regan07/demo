@@ -449,7 +449,7 @@ namespace Avalia.Urdal.API.Services
             }
             else
             {
-                _logger.LogError($"Reginn: Failed to create model ({JsonConvert.SerializeObject(machineData)}): {response.Data}");
+                _logger.LogError($"Reginn: Failed to create model ({machineData.modelName}): {response.Data}");
                 return null;
             }
         }
@@ -876,7 +876,7 @@ namespace Avalia.Urdal.API.Services
             }
             else
             {
-                _logger.LogError($"Reginn: Failed to update inspection report ({JsonConvert.SerializeObject(formData)}): {response.Data}");
+                _logger.LogError($"Reginn: Failed to update inspection report ({formData.inspectionUuid}): {response.Data}");
                 return null;
             }
         }
