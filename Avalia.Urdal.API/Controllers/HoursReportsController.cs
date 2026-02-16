@@ -173,7 +173,7 @@ namespace Avalia.Urdal.API.Controllers
             var reportFilePath = string.Empty;
             if (type == "pdf")
             {
-                string fileName = $"Rapport_Timeføring_{DateTime.Now.ToString("dd.MM.yyyy.HH.mm.ss")}";
+                string fileName = $"Rapport_Timeføring_{DateTime.Now.ToString("dd.MM.yyyy.HH.mm.ss.fff")}";
                 reportFilePath = GeneratePdfReport(model.Content, fileName);
 
             }

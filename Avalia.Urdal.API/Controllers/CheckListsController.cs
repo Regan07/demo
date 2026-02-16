@@ -1245,7 +1245,7 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         checklistName = "Inspection checklists report";
                     }
-                    checklistName = $"{checklistName}_{DateTime.Now.ToString("dd.MM.yyyy.HH.mm.ss")}.pdf";
+                    checklistName = $"{checklistName}_{DateTime.Now.ToString("dd.MM.yyyy.HH.mm.ss.fff")}.pdf";
 
                     string pdfPath = Path.Combine(CommonHelper.GetTempFolderPath(), checklistName);
                     pdfPath = pdfMergerServices.MergeDocuments(filesLocation, Path.GetFileName(pdfPath));
