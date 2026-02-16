@@ -7156,6 +7156,7 @@ namespace Avalia.Urdal.DAL.Models
 
         public string ReminderHangfireJobId { get; set; }
         public bool? IsReminderSent { get; set; }
+        public virtual int? CustomerId { get; set; }
     }
 
     /// <summary>

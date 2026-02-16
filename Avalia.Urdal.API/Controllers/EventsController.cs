@@ -391,6 +391,7 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@responsibleIds", responsibleIds);
 
             parameters.Add("@buildingId", paginationRequest.BuildingId);
+            parameters.Add("@customerId", paginationRequest.CustomerId);
 
             return parameters;
         }
@@ -449,6 +450,10 @@ namespace Avalia.Urdal.API.Controllers
                 if (filter.BuildingId != 0)
                 {
                     allEvents = allEvents.Where(x => x.BuildingId != null && x.BuildingId == filter.BuildingId).ToList();
+                }
+                if (filter.CustomerId != 0)
+                {
+                    allEvents = allEvents.Where(x => x.CustomerId != null && x.CustomerId == filter.CustomerId).ToList();
                 }
             }
             allEvents = allEvents.OrderBy(x => x.Sort_Order);
