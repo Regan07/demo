@@ -248,6 +248,7 @@ namespace Avalia.Urdal.API.Services
                 invoice = await _invoiceRepository.Add(invoice);
 
                 decimal totalSum = 0;
+                decimal totalIncludingVat = 0;
                 decimal mva = 0;
                 decimal totalDB = 0;
 
@@ -356,9 +357,11 @@ namespace Avalia.Urdal.API.Services
                                 invoiceItems.Add(invoiceItem);
                                 var sumExtVatVal = invoiceItem.Sum_Ex_Vat ?? 0;
                                 var vatVal = invoiceItem.Vat ?? 0;
-                                var sumExVAT = (invoiceItem.Sum_Ex_Vat != null ? sumExtVatVal : 0);
+                                var sumExVAT = invoiceItem.Sum_Ex_Vat != null ? sumExtVatVal : 0;
                                 totalSum = totalSum + sumExVAT;
-                                mva = mva + (sumExVAT * vatVal / 100);
+                                var currrentMva = Math.Round((sumExVAT * vatVal / 100), 2, MidpointRounding.AwayFromZero);
+                                mva = mva + currrentMva;
+                                totalIncludingVat = totalIncludingVat + (sumExVAT + currrentMva);
 
 
                                 // save akonto row as added into standard invoice
@@ -384,7 +387,7 @@ namespace Avalia.Urdal.API.Services
                     var orderHours = await _hoursRepository.GetMultiple(x => x.Order_Id == order_id);
                     var orderProducts = await _orderProductRepository.GetMultiple(x => x.OrderId == order_id);
 
-                    var orderOverviews = getOrderLinesToInvoice(order_id, allOrderOverviews, specificOrderLines);
+                    var orderOverviews = await getOrderLinesToInvoice(order_id, allOrderOverviews, specificOrderLines);
 
                     var orderLineIds = orderOverviews.Select(x => x.Id).ToList();
                     if (orderLineIds == null) orderLineIds = new List<int>();
@@ -531,7 +534,9 @@ namespace Avalia.Urdal.API.Services
                         decimal sumExtVatValue = invoiceItem.Sum_Ex_Vat ?? 0;
                         decimal vatVal = invoiceItem.Vat ?? 0;
                         totalSum = totalSum + sumExtVatValue;
-                        mva = mva + (sumExtVatValue * vatVal / 100);
+                        decimal currentMva = Math.Round((sumExtVatValue * vatVal / 100), 2, MidpointRounding.AwayFromZero);
+                        mva = mva + currentMva;
+                        totalIncludingVat = totalIncludingVat + (sumExtVatValue + currentMva);
                         decimal dgSum = invoiceItem.DB ?? 0;
                         totalDB = totalDB + dgSum;
                     }
@@ -539,7 +544,7 @@ namespace Avalia.Urdal.API.Services
                 invoice.Type = totalSum >= 0 ? (isVipps ? Constants.INVOICE_TYPE_VIPPS_INVOICE : Constants.INVOICE_TYPE_INVOICE) : (isVipps ? Constants.INVOICE_TYPE_VIPPS_CREDITNOTE : Constants.INVOICE_TYPE_CREDITNOTE);//define whether it is an invoice or creditnote
 
                 invoice.Total_Sum = totalSum;
-                decimal grandTotal = Math.Round(totalSum + mva, 2, MidpointRounding.AwayFromZero);
+                decimal grandTotal = Math.Round(totalIncludingVat, 2, MidpointRounding.AwayFromZero);
                 invoice.Grand_Total = grandTotal;
                 invoice.Rounding_Value = Math.Round((grandTotal - CommonHelper.Truncate(grandTotal, 0)), 2, MidpointRounding.AwayFromZero);
 
@@ -910,7 +915,7 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        private List<OrderOverview> getOrderLinesToInvoice(int order_id, IEnumerable<OrderOverview> allOrderOverviews, List<int> specificOrderLines)
+        private async Task<List<OrderOverview>> getOrderLinesToInvoice(int order_id, IEnumerable<OrderOverview> allOrderOverviews, List<int> specificOrderLines)
         {
             var orderOverviewsResult = allOrderOverviews.Where(x => x.Order_Id == order_id
                                                     && (x.Invoice_Id == null || x.Invoice_Id == 0)
@@ -926,6 +931,47 @@ namespace Avalia.Urdal.API.Services
             if (specificOrderLines != null && specificOrderLines.Count > 0)
             {
                 orderOverviews = orderOverviews.Where(x => specificOrderLines.Contains(x.Id)).ToList();
+            }
+
+            // Validate warehouse/location for stock items
+            if (orderOverviews.Any())
+            {
+                var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
+                if (systemConfig != null && systemConfig.WarehouseEnabled == true)
+                {
+                    // Get all product IDs from order overviews with Entry_Type = 1 (PRODUCT)
+                    var allProductIds = orderOverviews
+                        .Where(x => x.Product_Id != null && x.Product_Id != 0 && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT)
+                        .Select(x => x.Product_Id)
+                        .ToList();
+
+                    if (allProductIds.Any())
+                    {
+                        // Get products where StockItem = true and Type = 'product'
+                        var stockProducts = await _productRepository.GetMultiple(x =>
+                            x.StockItem != null &&
+                            x.StockItem == true &&
+                            x.Type == Constants.PRODUCT_TYPE_PRODUCT &&
+                            allProductIds.Contains(x.Id)) ?? new List<Product>();
+
+                        var stockProductIds = stockProducts.Select(p => p.Id).ToList();
+
+                        // Check if any lines are missing warehouse or location
+                        // Only for: Entry_Type = 1 (product), IsPackage is null or false, and Product is a stock item with Type = 'product'
+                        var linesMissingWarehouseLocation = orderOverviews.Where(line =>
+                            line.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT &&
+                            (line.IsPackage == null || line.IsPackage == false) &&
+                            stockProductIds.Contains(line.Product_Id ?? 0) &&
+                            (line.WarehouseId == null || line.WarehouseId == 0 || line.LocationId == null || line.LocationId == 0)
+                        ).ToList();
+
+                        if (linesMissingWarehouseLocation.Any())
+                        {
+                            var missingLines = string.Join(", ", linesMissingWarehouseLocation.Select(x => $"'{x.Number}'"));
+                            throw new Exception($"Cannot create invoice. The following order lines are missing warehouse/location selection: {missingLines}");
+                        }
+                    }
+                }
             }
             return orderOverviews;
         }
@@ -1305,7 +1351,7 @@ namespace Avalia.Urdal.API.Services
 
             var invoice = await constructNewInvoiceObj(orderObj, false, invoiceDate);
             var allOrderOverviews = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == order_id);
-            var orderOverviews = getOrderLinesToInvoice(order_id, allOrderOverviews, specificOrderLineIds);
+            var orderOverviews = await getOrderLinesToInvoice(order_id, allOrderOverviews, specificOrderLineIds);
 
             if (orderOverviews == null || orderOverviews.Count == 0)
             {
@@ -1907,7 +1953,7 @@ namespace Avalia.Urdal.API.Services
                             var orderTypeObj = await _orderTypeListRepository.GetById(orderTypeId);
                             if (orderTypeObj != null && orderTypeObj.IsRental == true)
                             {
-                                shouldSetOrderToInvoiced = false;
+                                shouldSetOrderToInvoiced = systemConfig.IsRentalOrderInvoicedOnce;
                             }
                         }
 

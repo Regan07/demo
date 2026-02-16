@@ -36,6 +36,7 @@
         CONTACT = 27,
         SERVICECONTRACT = 28,
         HOUR = 29,
+        SUPPLIERINVOICE = 30,
         
         //
         CHANGELOG = 100,

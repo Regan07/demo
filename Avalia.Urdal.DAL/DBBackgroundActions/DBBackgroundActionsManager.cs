@@ -529,11 +529,6 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
                         orderId = GetIntPropertyValue(obj, nameof(DAL.Models.Order.Id));
                     }
                     break;
-                case nameof(TripletexSupplierInvoice):
-                    {
-                        orderId = GetIntPropertyValue(obj, nameof(TripletexSupplierInvoice.OrderId));
-                        break;
-                    }
                 case nameof(Customer):
                 case nameof(Contact):
                 case nameof(User):
@@ -556,7 +551,7 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
                 case nameof(OrderOverview):
                 case nameof(Building):
                 case nameof(OrderBuilding):
-                // case nameof(TripletexSupplierInvoice):
+                case nameof(TripletexSupplierInvoice):
                 case nameof(SystemConfiguration):
                 case nameof(OrderOverviewIntegrationReference):
                 case nameof(DeliveryTerm):
@@ -564,6 +559,12 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
                         int record = GetIntPropertyValue(obj, "Id");
                         if (record != 0)
                         {
+                            if ((typeof(T).Name) == nameof(TripletexSupplierInvoice)) 
+                            {
+                                // To update the orderObj also
+                                orderId = GetIntPropertyValue(obj, nameof(TripletexSupplierInvoice.OrderId));
+                            }
+
                             // New self-rescheduling approach: Insert changelog and schedule processor
                             await orderDBActionsServices.InsertOrderPaginationChangelog(record, typeof(T).Name, dbOperationType, connectionStringId, dbName);
                             await EnsureOrderPaginationProcessorScheduled(dbName, connectionStringId);
@@ -1283,6 +1284,26 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
                     case nameof(ServiceContract):
                         moduleName = "ServiceContract";
                         entityId = GetIntPropertyValue(obj, nameof(ServiceContract.Id));
+                        break;
+                    
+                    case nameof(ToDo):
+                        moduleName = "Task";
+                        entityId = GetIntPropertyValue(obj, nameof(ToDo.Id));
+                        break;
+                    
+                    case nameof(Event):
+                        moduleName = "Incident";
+                        entityId = GetIntPropertyValue(obj, nameof(Event.Id));
+                        break;
+                    
+                    case nameof(Product):
+                        moduleName = "Product";
+                        entityId = GetIntPropertyValue(obj, nameof(Product.Id));
+                        break;
+                    
+                    case nameof(TripletexSupplierInvoice):
+                        moduleName = "TripletexSupplierInvoice";
+                        entityId = GetIntPropertyValue(obj, nameof(TripletexSupplierInvoice.Id));
                         break;
                     
                     default:

@@ -106,6 +106,7 @@ namespace Avalia.Urdal.BLL.Models
         public string LocationSearchTerm { get; set; }
         public int? MainSupplier { get; set; }
         public int? GroupId { get; set; }
+        public bool? IncludeZeroStock { get; set; }
         //public int Limit { get; set; }
         //public int Offset { get; set; }
         //public int Order { get; set; }

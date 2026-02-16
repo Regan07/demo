@@ -153,6 +153,26 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
                                 var result = await _con.QueryAsync<ServiceContract>("SELECT * FROM ServiceContract WHERE Id = @Id", parameters, commandType: CommandType.Text);
                                 return result.FirstOrDefault();
                             }
+                        case nameof(ToDo):
+                            {
+                                var result = await _con.QueryAsync<ToDo>("SELECT * FROM ToDo WHERE Id = @Id", parameters, commandType: CommandType.Text);
+                                return result.FirstOrDefault();
+                            }
+                        case nameof(Event):
+                            {
+                                var result = await _con.QueryAsync<Event>("SELECT * FROM Event WHERE Id = @Id", parameters, commandType: CommandType.Text);
+                                return result.FirstOrDefault();
+                            }
+                        case nameof(Product):
+                            {
+                                var result = await _con.QueryAsync<Product>("SELECT * FROM Product WHERE Id = @Id", parameters, commandType: CommandType.Text);
+                                return result.FirstOrDefault();
+                            }
+                        case nameof(TripletexSupplierInvoice):
+                            {
+                                var result = await _con.QueryAsync<TripletexSupplierInvoice>("SELECT * FROM TripletexSupplierInvoice WHERE Id = @Id", parameters, commandType: CommandType.Text);
+                                return result.FirstOrDefault();
+                            }
                         default:
                             return null;
                     }

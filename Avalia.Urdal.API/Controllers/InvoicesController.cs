@@ -460,6 +460,11 @@ namespace Avalia.Urdal.API.Controllers
             //make sure to filter only the completed ones
             filteredInvoices = filteredInvoices.Where(x => x.Number != null && x.Number > 0);
 
+            if (paginationRequest.AkontoInvoiceOnly == true)
+            {
+                filteredInvoices = filteredInvoices.Where(x => x.Is_Akonto == true);
+            }
+
             var results = new List<InvoiceReportPaginationModel>();
 
             if (filteredInvoices != null && filteredInvoices.Any())

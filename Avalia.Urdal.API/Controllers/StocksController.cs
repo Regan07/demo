@@ -277,9 +277,50 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("get_open_orders/{productId}")]
-        public async Task<List<OpenOrder>> OpenOrders(int productId)
+        public async Task<List<OpenOrder>> OpenOrders(int productId, string sortBy, bool sortDesc)
         {
-            return await _stockServices.GetOpenOrders(productId);
+            var data = await _stockServices.GetOpenOrders(productId);
+            if (data == null) return new List<OpenOrder>();
+
+            var list = data.ToList();
+            string key = (sortBy ?? "ordernumber").ToLowerInvariant();
+
+            list.Sort((a, b) =>
+            {
+                int result = 0;
+                switch (key)
+                {
+                    case "customername":
+                        result = string.Compare(a.CustomerName ?? string.Empty, b.CustomerName ?? string.Empty, StringComparison.InvariantCultureIgnoreCase);
+                        break;
+                    case "qty":
+                        decimal qa = 0m, qb = 0m;
+                        try { qa = Convert.ToDecimal(a.Qty); } catch { qa = 0m; }
+                        try { qb = Convert.ToDecimal(b.Qty); } catch { qb = 0m; }
+                        result = qa.CompareTo(qb);
+                        break;
+                    case "orderdate":
+                        DateTime da = DateTime.MinValue, db = DateTime.MinValue;
+                        try { if (a.OrderDate != null) da = Convert.ToDateTime(a.OrderDate); } catch { da = DateTime.MinValue; }
+                        try { if (b.OrderDate != null) db = Convert.ToDateTime(b.OrderDate); } catch { db = DateTime.MinValue; }
+                        result = da.CompareTo(db);
+                        break;
+                    case "estimatedeliverydate":
+                        DateTime ea = DateTime.MinValue, eb = DateTime.MinValue;
+                        try { if (a.EstimateDeliveryDate != null) ea = Convert.ToDateTime(a.EstimateDeliveryDate); } catch { ea = DateTime.MinValue; }
+                        try { if (b.EstimateDeliveryDate != null) eb = Convert.ToDateTime(b.EstimateDeliveryDate); } catch { eb = DateTime.MinValue; }
+                        result = ea.CompareTo(eb);
+                        break;
+                    case "ordernumber":
+                    default:
+                        result = string.Compare(a.OrderNumber ?? string.Empty, b.OrderNumber ?? string.Empty, StringComparison.InvariantCultureIgnoreCase);
+                        break;
+                }
+
+                return sortDesc ? -result : result;
+            });
+
+            return list;
         }
 
         [HttpGet("{id}")]

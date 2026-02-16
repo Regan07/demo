@@ -9,6 +9,7 @@ using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Azure.Core;
 using Humanizer;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.Extensions.Configuration;
 using Microsoft.SharePoint.Client.RecordsRepository;
 using Newtonsoft.Json;
@@ -158,6 +159,7 @@ namespace Avalia.Urdal.API.Services
             }
             else
             {
+                _logger.LogError($"Reginn: Failed to get manufacturers: {response.Data}");
                 return null;
             }
         }
@@ -186,8 +188,8 @@ namespace Avalia.Urdal.API.Services
                 return null;
             } else
             {
+                _logger.LogError($"Reginn: Failed to find manufacturer {manufacturerName}: {response.Data}");
                 return null;
-                //throw new Exception(response.Data);
             }
         }
 
@@ -215,6 +217,7 @@ namespace Avalia.Urdal.API.Services
             }
             else
             {
+                _logger.LogError($"Reginn: Failed to get manufacturer by id {manufacturerId}: {response.Data}");
                 return null;
             }
         }
@@ -238,6 +241,7 @@ namespace Avalia.Urdal.API.Services
             }
             else
             {
+                _logger.LogError($"Reginn: Failed to get category groups: {response.Data}");
                 return null;
             }
         }
@@ -266,6 +270,7 @@ namespace Avalia.Urdal.API.Services
             }
             else
             {
+                _logger.LogError($"Reginn: Failed to get category group by id {categoryGroupId}: {response.Data}");
                 return null;
             }
         }
@@ -296,8 +301,8 @@ namespace Avalia.Urdal.API.Services
             }
             else
             {
+                _logger.LogError($"Reginn: Failed to get categories: {response.Data}");
                 return null;
-                //throw new Exception(response.Data);
             }
         }
 
@@ -324,6 +329,7 @@ namespace Avalia.Urdal.API.Services
             }
             else
             {
+                _logger.LogError($"Reginn: Failed to get category by id {categoryId}: {response.Data}");
                 return null;
             }
         }
@@ -354,8 +360,8 @@ namespace Avalia.Urdal.API.Services
             }
             else
             {
+                _logger.LogError($"Reginn: Failed to get models: {response.Data}");
                 return null;
-                //throw new Exception(response.Data);
             }
         }
 
@@ -383,6 +389,7 @@ namespace Avalia.Urdal.API.Services
             }
             else
             {
+                _logger.LogError($"Reginn: Failed to get model by id {modelId}: {response.Data}");
                 return null;
             }
         }
@@ -417,6 +424,7 @@ namespace Avalia.Urdal.API.Services
             }
             else
             {
+                _logger.LogError($"Reginn: Failed to find model by name {modelName}: {response.Data}");
                 return null;
             }
         }
@@ -441,8 +449,8 @@ namespace Avalia.Urdal.API.Services
             }
             else
             {
+                _logger.LogError($"Reginn: Failed to create model ({machineData.modelName}): {response.Data}");
                 return null;
-                //throw new Exception(response.Data);
             }
         }
 
@@ -477,8 +485,8 @@ namespace Avalia.Urdal.API.Services
             }
             else
             {
+                _logger.LogError($"Reginn: Failed to get ownership ({machineId}, {srRegistrationTag}, {serialNumber}): {response.Data}");
                 return null;
-                //throw new Exception(response.Data);
             }
         }
 
@@ -503,6 +511,7 @@ namespace Avalia.Urdal.API.Services
             }
             else
             {
+                _logger.LogError($"Reginn: Failed to update ownership ({machineId}, {machineOwnershipVatId}): {response.Data}");
                 return null;
             }
         }
@@ -526,8 +535,8 @@ namespace Avalia.Urdal.API.Services
             }
             else
             {
+                _logger.LogError($"Reginn: Failed to get machines: {response.Data}");
                 return null;
-                //throw new Exception(response.Data);
             }
         }
 
@@ -555,8 +564,8 @@ namespace Avalia.Urdal.API.Services
             }
             else
             {
+                _logger.LogError($"Reginn: Failed to get machine {machineId}: {response.Data}");
                 return null;
-                //throw new Exception(response.Data);
             }
         }
 
@@ -584,8 +593,8 @@ namespace Avalia.Urdal.API.Services
             }
             else
             {
+                _logger.LogError($"Reginn: Failed to find machine ({srRegistrationTag}, {serialNumber}): {response.Data}");
                 return null;
-                //throw new Exception(response.Data);
             }
         }
 
@@ -663,8 +672,8 @@ namespace Avalia.Urdal.API.Services
             }
             else
             {
+                _logger.LogError($"Reginn: Failed to create machine ({JsonConvert.SerializeObject(formData)}): {response.Data}");
                 return null;
-                //throw new Exception(response.Data);
             }
         }
 
@@ -693,8 +702,8 @@ namespace Avalia.Urdal.API.Services
             }
             else
             {
+                _logger.LogError($"Reginn: Failed to update machine ({JsonConvert.SerializeObject(formData)}): {response.Data}");
                 return null;
-                //throw new Exception(response.Data);
             }
         }
 
@@ -722,6 +731,7 @@ namespace Avalia.Urdal.API.Services
             }
             else
             {
+                _logger.LogError($"Reginn: Failed to get inspections for machine {machineId}: {response.Data}");
                 return null;
             }
         }
@@ -750,6 +760,7 @@ namespace Avalia.Urdal.API.Services
             }
             else
             {
+                _logger.LogError($"Reginn: Failed to get inspections by uuid {uuid}: {response.Data}");
                 return null;
             }
         }
@@ -780,8 +791,8 @@ namespace Avalia.Urdal.API.Services
             }
             else
             {
+                _logger.LogError($"Reginn: Failed to create inspection ({JsonConvert.SerializeObject(formData)}): {response.Data}");
                 return null;
-                //throw new Exception(response.Data);
             }
         }
 
@@ -811,8 +822,8 @@ namespace Avalia.Urdal.API.Services
             }
             else
             {
+                _logger.LogError($"Reginn: Failed to update inspection ({JsonConvert.SerializeObject(formData)}): {response.Data}");
                 return null;
-                //throw new Exception(response.Data);
             }
         }
 
@@ -840,6 +851,7 @@ namespace Avalia.Urdal.API.Services
             }
             else
             {
+                _logger.LogError($"Reginn: Failed to get inspection report {uuid}: {response.Data}");
                 return null;
             }
         }
@@ -864,8 +876,8 @@ namespace Avalia.Urdal.API.Services
             }
             else
             {
+                _logger.LogError($"Reginn: Failed to update inspection report ({formData.inspectionUuid}): {response.Data}");
                 return null;
-                //throw new Exception(response.Data);
             }
         }
 
@@ -996,7 +1008,9 @@ namespace Avalia.Urdal.API.Services
             string serialNumber = equipment.Serial_Number;
             if (string.IsNullOrEmpty(serialNumber) || string.IsNullOrWhiteSpace(serialNumber))
             {
-                throw new Exception("Serial number is mandatory for syncing equipment to Reginn.");
+                _logger.LogError($"Reginn: Failed to sync equipment. Serial number is mandatory for syncing equipment to Reginn: {equipment.Id}");
+                return equipment;
+                // throw new Exception("Serial number is mandatory for syncing equipment to Reginn.");
             }
 
             string modelValue = string.Empty;
@@ -1007,7 +1021,9 @@ namespace Avalia.Urdal.API.Services
 
             if (string.IsNullOrEmpty(modelValue) || string.IsNullOrWhiteSpace(modelValue))
             {
-                throw new Exception("Model is mandatory for syncing equipment to Reginn.");
+                _logger.LogError($"Reginn: Failed to sync equipment. Model is mandatory for syncing equipment to Reginn: {equipment.Id}");
+                return equipment;
+                // throw new Exception("Model is mandatory for syncing equipment to Reginn.");
             }
 
             var fabricateValue = string.Empty;
@@ -1018,7 +1034,9 @@ namespace Avalia.Urdal.API.Services
 
             if (string.IsNullOrEmpty(fabricateValue) || string.IsNullOrWhiteSpace(fabricateValue))
             {
-                throw new Exception("Fabricate is mandatory for syncing equipment to Reginn.");
+                _logger.LogError($"Reginn: Failed to sync equipment. Fabricate is mandatory for syncing equipment to Reginn: {equipment.Id}");
+                return equipment;
+                // throw new Exception("Fabricate is mandatory for syncing equipment to Reginn.");
             }
 
             ReginnMachine_Machine_Result reginnMachine = null;
@@ -1041,7 +1059,47 @@ namespace Avalia.Urdal.API.Services
                 equipment.IntegrationErrorMessage = null;
                 await _equipmentRepository.Update(equipment);
 
-                //var inspection = await CreateInspection
+                //check if equipment has reports, and inspection exists and create it for status update
+                var equipmenInspections = await _inspectionRepository.GetMultiple(x => x.EquipmentId != null && x.EquipmentId == equipment.Id);
+                if (equipmenInspections != null && equipmenInspections.Any())
+                {
+                    var latestInspection = equipmenInspections.OrderByDescending(x => x.Date).FirstOrDefault();
+                    if (latestInspection != null)
+                    {
+                        var reginnInspectionObj = await _inspectionReginnRepository.GetSingle(x => x.InspectionId == latestInspection.Id);
+                        if (reginnInspectionObj == null
+                            || string.IsNullOrEmpty(reginnInspectionObj.ReginnInspectionId)
+                            || string.IsNullOrEmpty(reginnInspectionObj.ReginnInspectionReportId))
+                        {
+                            //so it means the inspections is not synced yet, so sync it
+                            var inspectionHistories = await _inspectionHistoryRepository.GetMultiple(x => x.Inspection_Id == latestInspection.Id);
+                            if (inspectionHistories != null && inspectionHistories.Any())
+                            {
+                                var lastHistory = inspectionHistories.OrderByDescending(x => x.CreatedAt).Where(x => !string.IsNullOrEmpty(x.SharePointId) || !string.IsNullOrEmpty(x.AzurePath)).FirstOrDefault();
+                                if (lastHistory != null)
+                                {
+                                    string filePath = null;
+                                    if (!string.IsNullOrEmpty(lastHistory.SharePointId))
+                                    {
+                                        var sharePointSetting = await _sharePointSettingRepository.GetSingle(x => x.Id > 0);
+                                        if (sharePointSetting != null)
+                                        {
+                                            var sharePointAccessToken = await _secondarySharePointServices.GeSystemUser_SharePointAccessToken(sharePointSetting, _sharePointSettingRepository);
+                                            filePath = await _secondarySharePointServices.DownloadFile(lastHistory.SharePointId, sharePointAccessToken, tenantDomain, sharePointSetting);
+                                        }
+
+                                    }
+                                    else if (!string.IsNullOrEmpty(lastHistory.AzurePath))
+                                    {
+                                        //need to implement for azure
+                                        filePath = await _azureStorageServices.DownloadFileWithOptionalDownloadPath(lastHistory.AzurePath);
+                                    }
+                                    await CreateInspectionAndReport(tenantDomain, lastHistory.Id, latestInspection, filePath);
+                                }
+                            }
+                        }
+                    }
+                }
             }
 
             return equipment;
@@ -1132,7 +1190,8 @@ namespace Avalia.Urdal.API.Services
                 string epoch = DateTimeOffset.UtcNow.ToUnixTimeSeconds().ToString();
                 string key = ComputeSha512Hash(tokens.Access_Token + tokens.Session_Id + epoch);
 
-                var body = new {
+                var body = new
+                {
                     epoch = epoch,
                     key = key,
                     sessionId = tokens.Session_Id,
@@ -1140,27 +1199,31 @@ namespace Avalia.Urdal.API.Services
                 };
                 Dictionary<string, object> merged = MergeObjects(formData, body);
 
-                HttpClient httpClient = new HttpClient();
-                HttpResponseMessage response = new HttpResponseMessage();
-
+                // Build JSON content once (may be null for GET/DELETE)
+                StringContent content = null;
                 var jsonData = JsonConvert.SerializeObject(merged);
-                StringContent content = new StringContent(jsonData, Encoding.UTF8, "application/json");
-
-                switch (method)
+                if (!string.IsNullOrEmpty(jsonData))
                 {
-                    case "GET":
-                        response = await httpClient.GetAsync(uri);
-                        break;
-                    case "POST":
-                        response = await httpClient.PostAsync(uri, content);
-                        break;
-                    case "PUT":
-                        response = await httpClient.PutAsync(uri, content);
-                        break;
-                    case "DELETE":
-                        await httpClient.DeleteAsync(uri);
-                        break;
+                    content = new StringContent(jsonData, Encoding.UTF8, "application/json");
                 }
+
+                // Use IHttpClientFactory when available, otherwise fall back to shared client.
+                HttpClient httpClient = _httpClientFactory?.CreateClient() ?? _sharedHttpClient;
+
+                // Per-request timeout using CancellationTokenSource.
+                int timeoutSeconds = 30;
+
+                using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(timeoutSeconds));
+                using var request = method?.ToUpperInvariant() switch
+                {
+                    "GET" => new HttpRequestMessage(HttpMethod.Get, uri),
+                    "POST" => new HttpRequestMessage(HttpMethod.Post, uri) { Content = content },
+                    "PUT" => new HttpRequestMessage(HttpMethod.Put, uri) { Content = content },
+                    "DELETE" => new HttpRequestMessage(HttpMethod.Delete, uri) { Content = content },
+                    _ => new HttpRequestMessage(HttpMethod.Get, uri)
+                };
+
+                HttpResponseMessage response = await httpClient.SendAsync(request, cts.Token);
                 var responseBody = await response.Content.ReadAsStringAsync();
                 var responseObj = new ReginnResponse();
                 responseObj.StatusCode = response.StatusCode;
@@ -1169,16 +1232,38 @@ namespace Avalia.Urdal.API.Services
                 if (response.IsSuccessStatusCode)
                 {
                     responseObj.Data = responseBody;
-                } else
+                }
+                else
                 {
                     responseObj.Data = GetErrorMessage(responseBody);
                 }
 
                 return responseObj;
             }
+            catch (OperationCanceledException ex) when (!ex.CancellationToken.IsCancellationRequested)
+            {
+                // treat as timeout
+                _logger?.LogInfo($"Reginn request timed out: {ex.Message}");
+                return new ReginnResponse
+                {
+                    IsSuccess = false,
+                    StatusCode = HttpStatusCode.RequestTimeout,
+                    Data = "Request timed out"
+                };
+            }
+            catch (TaskCanceledException)
+            {
+                // also a timeout
+                _logger?.LogInfo("Reginn request canceled (timeout).");
+                return new ReginnResponse
+                {
+                    IsSuccess = false,
+                    StatusCode = HttpStatusCode.RequestTimeout,
+                    Data = "Request timed out"
+                };
+            }
             catch (WebException ex)
             {
-
                 throw new Exception("Reginn error: " + ex.ToString() + "  Error Message: " + ex.Message);
             }
         }
@@ -1249,9 +1334,9 @@ namespace Avalia.Urdal.API.Services
 
                 return "No error message found or result state is not FAILED.";
             }
-            catch (Newtonsoft.Json.JsonException ex)
+            catch (Exception ex)
             {
-                return $"Invalid JSON format: {ex.Message}";
+                return $"Invalid JSON format: {ex.Message}, {json}";
             }
         }
     }

@@ -786,8 +786,14 @@ namespace Avalia.Urdal.API.Services
                                             var inspectionObj = await getPlaceholdersForInspection(parentRecordId);
                                             if (inspectionObj != null)
                                             {
+                                                var inspectionStats = inspectionObj.Inspection_NextVisitDate != null && inspectionObj.Inspection_NextVisitDate.Value.Date < DateTime.Now.Date ? "overdue" : inspectionObj.Inspection_Status;
+                                                var inspectionStatusText = await getInspectionStatusTextById(inspectionStats);
+                                                //
                                                 moduleFieldValues["Inspection_ControlNumber"] = inspectionObj.Inspection_ControlNumber;
+                                                moduleFieldValues["Inspection_Status"] = inspectionStatusText;
                                                 moduleFieldValues["Inspection_Date"] = inspectionObj.Inspection_Date;
+                                                moduleFieldValues["Inspection_NextVisitDate"] = inspectionObj.Inspection_NextVisitDate;
+                                                //
                                                 moduleFieldValues["Inspection_InspectedbyName"] = inspectionObj.Inspection_InspectedbyName;
                                                 moduleFieldValues["Inspection_WorkTypeName"] = inspectionObj.Inspection_WorkTypeName;
                                                 moduleFieldValues["Inspection_WorkTypeValue"] = inspectionObj.Inspection_WorkTypeValue;
@@ -803,6 +809,8 @@ namespace Avalia.Urdal.API.Services
                             obj.CalculatedNextVisitDate = null;
 
                             var defaultInspecctionTypeObj = await _inspectionControlTypeRepository.GetSingle(x => x.IsDefault == true);
+                            var inspectionControlStatus = string.Empty;
+
                             if (defaultInspecctionTypeObj != null)
                             {
 
@@ -811,12 +819,28 @@ namespace Avalia.Urdal.API.Services
                                 {
                                     obj.CalculatedLastVisitDate = inspectionDetail.CalculatedLastVisitDate;
                                     obj.CalculatedNextVisitDate = inspectionDetail.CalculatedNextVisitDate;
+
+                                    if (inspectionDetail.CalculatedNextVisitDate != null && inspectionDetail.CalculatedNextVisitDate.Value.Date < DateTime.Now.Date)
+                                    {
+                                        inspectionControlStatus = "overdue";
+                                    }
+                                    else
+                                    {
+                                        var inspections = await _inspectionRepository.GetMultiple(x => x.EquipmentId == obj.Id && x.TypeId == defaultInspecctionTypeObj.Id);
+                                        if (inspections != null && inspections.Any())
+                                        {
+                                            inspectionControlStatus = inspections.OrderByDescending(x => x.Date).FirstOrDefault()?.Status;
+                                        }
+                                    }
                                 }
                             }
 
 
                             moduleFieldValues["Next_Visit"] = obj.CalculatedNextVisitDate;
-                            moduleFieldValues["last_Visit"] = obj.CalculatedLastVisitDate;
+                            moduleFieldValues["Last_Visit"] = obj.CalculatedLastVisitDate;
+                            moduleFieldValues["ControlStatus"] = await getInspectionStatusTextById(inspectionControlStatus);
+                            
+                            moduleFieldValues["last_Visit"] = obj.CalculatedLastVisitDate; // Placeholder with different format
 
                             // responsible
                             string responsibleName = string.Empty;
@@ -1765,7 +1789,7 @@ namespace Avalia.Urdal.API.Services
                         if (recordObj != null && recordObj.Any())
                         {
                             var inspectionObj = recordObj.FirstOrDefault();
-                            inspectionObj.StatusText = getInspectionStatusTextById(inspectionObj.Status);
+                            inspectionObj.StatusText = await getInspectionStatusTextById(inspectionObj.Status);
 
                             moduleFieldValues = CommonHelper.ToDictionary<object>(inspectionObj);
                         }
@@ -1939,6 +1963,8 @@ namespace Avalia.Urdal.API.Services
             var query = @"Select 
 	                        Inspection.[ControlNumber] AS Inspection_ControlNumber,
                             Inspection.[Date] AS Inspection_Date,
+                            Inspection.[Status] AS Inspection_Status,
+                            Inspection.[NextInspection] AS Inspection_NextVisitDate,
 	                        Customer.Name As CustomerName,
 	                        InspectedBy.Name As Inspection_InspectedbyName,
                             CONCAT(Contact.[Firstname], ' ', Contact.[LastName]) AS Inspection_ContactName,
@@ -1962,6 +1988,7 @@ namespace Avalia.Urdal.API.Services
             if (recordObj != null && recordObj.Any())
             {
                 var inspectionObj = recordObj.FirstOrDefault();
+                // inspectionObj.Inspection_Status = await getInspectionStatusTextById(inspectionObj.Inspection_Status);
                 return inspectionObj;
             }
             return null;
@@ -1989,9 +2016,10 @@ namespace Avalia.Urdal.API.Services
             return statusText;
         }
 
-        private string getInspectionStatusTextById(string status)
+        private async Task<string> getInspectionStatusTextById(string status)
         {
             var statusText = "";
+            var translatonKey = "";
             if (!string.IsNullOrEmpty(status))
             {
                 switch (status)
@@ -1999,35 +2027,57 @@ namespace Avalia.Urdal.API.Services
                     case "not_controlled":
                         {
                             statusText = "Ikke kontrollert";
+                            translatonKey = "notControlled";
                             break;
                         }
                     case "not_approved":
                         {
                             statusText = "Ikke godkjent";
+                            translatonKey = "notApproved";
                             break;
                         }
                     case "approved":
                         {
                             statusText = "Godkjent";
+                            translatonKey = "approved";
                             break;
                         }
                     case "repaired_approved":
                         {
                             statusText = "Repaired approved";
+                            translatonKey = "repairedApproved";
                             break;
                         }
                     case "repaired_approved_with_remarks":
                         {
                             statusText = "Godkjent med unntak";
+                            translatonKey = "repairedApprovedWithRemarks";
+                            break;
+                        }
+                    case "approved_with_remarks":
+                        {
+                           statusText = "Godkjent med merknader";
+                            translatonKey = "approvedWithRemarks";
                             break;
                         }
                     case "overdue":
                         {
                             statusText = "Passert";
+                            translatonKey = "Overdue";
                             break;
                         }
                 }
+
+                if (!string.IsNullOrEmpty(translatonKey))
+                {
+                    var translationObj = await _translationRepo.GetSingle(x => x.SectionKey == "common" && x.Key == translatonKey);
+                    if (translationObj != null)
+                    {
+                        statusText = translationObj.No_Value;
+                    }
+                }
             }
+
             return statusText;
         }
 

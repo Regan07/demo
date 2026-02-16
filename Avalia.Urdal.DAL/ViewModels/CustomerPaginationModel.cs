@@ -31,5 +31,9 @@ namespace Avalia.Urdal.DAL.ViewModels
         public DateTime? LastMailSent { get; set; }
         public DateTime? LastInvoiceDate { get; set; }
         public int? LatestBookingStatus { get; set; }
+        public int? Default_Building_Id { get; set; }
+        public string Default_Building_Address { get; set; }
+        public string Default_Building_Zip { get; set; }
+        public string Default_Building_City { get; set; }
     }
 }
