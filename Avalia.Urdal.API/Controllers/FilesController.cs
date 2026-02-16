@@ -32,7 +32,6 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IChecklistApiConfiguration _checklistApiConfiguration;
         private readonly ILoggerManager _logger;
         private readonly IDBRepository<DefaultMailContent> _defaultMailContentManipulations;
-        private readonly IAuthServices _authServices;
         private readonly IDBRepository<Inspection> _inspectionRepo;
 
         public FileController(IConfiguration configuration,
@@ -46,10 +45,7 @@ namespace Avalia.Urdal.API.Controllers
             _checklistApiConfiguration = checklistApiConfiguration;
             _logger = logger;
             _defaultMailContentManipulations = defaultMailContentManipulations;
-            _authServices = authServices;
             _inspectionRepo = inspectionRepo;
-
-            CommonHelper.DeleteTempFiles(null, DateTime.Now.AddMinutes(-30), null, _authServices.GetDomain());
         }
 
         [HttpGet]
@@ -65,6 +61,9 @@ namespace Avalia.Urdal.API.Controllers
             {
                 return BadRequest("Missing domain.");
             }
+
+            // Clean up old temp files on each download request to prevent storage bloating. This can be optimized later by using a scheduled background job instead.
+            CommonHelper.DeleteTempFiles(null, DateTime.Now.AddMinutes(-30), null, domain);
 
             // Prevent path traversal / ensure only file name part is used
             // Commented out to solve this issue: #26875
@@ -142,15 +141,14 @@ namespace Avalia.Urdal.API.Controllers
             return File(memory, mimeType, Path.GetFileName(filePath));
         }
 
-
+        [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
         [HttpPost]
         [Route("generate_pdf")]
-        public ActionResult<string> GeneratePdf(HtmlContentModel htmlContent, string domain)
+        public ActionResult<string> GeneratePdf(
+            [FromServices] IAuthServices authServices,
+            HtmlContentModel htmlContent)
         {
-            if(string.IsNullOrEmpty(domain) || string.IsNullOrWhiteSpace(domain))
-            {
-                return BadRequest("Missing domain.");
-            }
+            string domain = authServices.GetDomain();
             return Path.GetFileName(GeneratePdfReport(htmlContent, domain));
         }
 
