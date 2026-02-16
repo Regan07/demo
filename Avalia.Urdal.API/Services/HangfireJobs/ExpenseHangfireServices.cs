@@ -86,11 +86,11 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                         //add notification
                         await notificationSaverServices.AddNotification("Expense report preparation initialized", user.Id, 0, 0, Constants.NOTIFICATION_STATUS_INFO, null);
 
-                        string tempDir = CommonHelper.GetTempFolderPath();
+                        string tempDir = CommonHelper.GetTempFolderPath(tenant.Domain);
                         var records = await getExpensesForReport(tenant, model.Ids);
                         records = records.Where(x => !string.IsNullOrEmpty(x.Sharepoint_Id)).ToList();
 
-                        string reportTempDir = Path.Combine(CommonHelper.GetTempFolderPath(), Guid.NewGuid().ToString());
+                        string reportTempDir = Path.Combine(CommonHelper.GetTempFolderPath(tenant.Domain), Guid.NewGuid().ToString());
 
                         if (!Directory.Exists(reportTempDir))
                         {
@@ -117,7 +117,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                         });
 
                         reportTempDir = reportTempDir + "\\";
-                        var finalPdfFilePath = _pdfMergerServices.MergeDocuments(reportTempDir, fileName);
+                        var finalPdfFilePath = _pdfMergerServices.MergeDocuments(reportTempDir, fileName, tenant.Domain);
 
 
                         //string body = getFileShareMailTemplate($"Hi {user.Name}, <br/> Please find attached the expense report generated on {DateTime.Now.ToString("dd.MM.yyyy HH:mm")}");
@@ -299,11 +299,11 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                                     if (getAllUserExpenses.Expenses != null && getAllUserExpenses.Expenses.Any())
                                                     {
 
-                                                        string tempDir = CommonHelper.GetTempFolderPath();
+                                                        string tempDir = CommonHelper.GetTempFolderPath(tenant.Domain);
                                                         var records = getAllUserExpenses.Expenses;
                                                         records = records.Where(x => !string.IsNullOrEmpty(x.Sharepoint_Id)).ToList();
 
-                                                        string reportTempDir = Path.Combine(CommonHelper.GetTempFolderPath(), Guid.NewGuid().ToString());
+                                                        string reportTempDir = Path.Combine(CommonHelper.GetTempFolderPath(tenant.Domain), Guid.NewGuid().ToString());
 
                                                         if (!Directory.Exists(reportTempDir))
                                                         {
@@ -327,7 +327,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                                         });
 
                                                         reportTempDir = reportTempDir + "\\";
-                                                        var finalPdfFilePath = _pdfMergerServices.MergeDocuments(reportTempDir, fileName);
+                                                        var finalPdfFilePath = _pdfMergerServices.MergeDocuments(reportTempDir, fileName, tenant.Domain);
 
 
                                                         string bodyContent = monthlyExpenseReportShareMailTemplate.EmailTemplate ?? string.Empty;
@@ -860,7 +860,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                             }
                             else
                             {
-                                attachmentSection = attachmentSection + getHtmlForReceipt(expenses[i], attachmentPath, receiptIndex);
+                                attachmentSection = attachmentSection + getHtmlForReceipt(expenses[i], attachmentPath, receiptIndex, tenant.Domain);
 
                                 try
                                 {
@@ -886,10 +886,10 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             return result;
         }
 
-        private string getHtmlForReceipt(ExpensesReportResult expense, string attachmentPath, int receiptIndex)
+        private string getHtmlForReceipt(ExpensesReportResult expense, string attachmentPath, int receiptIndex, string tenantDomain)
         {
             string pageBreakStyle = receiptIndex % 2 == 0 ? "page-break-after: always;" : "";
-            CompressImageByHeight(attachmentPath, 1000, 50L);
+            CompressImageByHeight(attachmentPath, tenantDomain, 1000, 50L);
 
             string base64 = $"data:image/jpg;base64,{ImageToBase64(attachmentPath)}";
             string htmlContent = $"<div class='row mb1 custom-border' style='margin-right: 7px; margin-left: 7px;{pageBreakStyle}'>"
@@ -916,7 +916,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 if (!string.IsNullOrEmpty(sharepointId))
                 {
                     var sharepointAccessToken = await _secondarySharePointGraphServices.GeSystemUser_SharePointAccessToken(sharePointSetting, _sharePointSettingRepository);
-                    filePath = await _secondarySharePointGraphServices.DownloadFile(sharepointId, sharepointAccessToken, sharePointSetting, downloadDir);
+                    filePath = await _secondarySharePointGraphServices.DownloadFile(sharepointId, sharepointAccessToken, tenant.Domain, sharePointSetting, downloadDir);
                 }
             }
             else if (dmsType == Constants.DMS_TYPE_AZURE_SHARE)
@@ -930,9 +930,9 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             return filePath;
         }
 
-        public static void CompressImageByHeight(string sourceFilePath, int maxHeight = 0, long compressionQuality = 75L)
+        public static void CompressImageByHeight(string sourceFilePath, string tenantDomain, int maxHeight = 0, long compressionQuality = 75L)
         {
-            string srcImgFromTemp = Path.Combine(CommonHelper.GetTempFolderPath(), Guid.NewGuid() + Path.GetExtension(sourceFilePath));
+            string srcImgFromTemp = Path.Combine(CommonHelper.GetTempFolderPath(tenantDomain), Guid.NewGuid() + Path.GetExtension(sourceFilePath));
             File.Copy(sourceFilePath, srcImgFromTemp, true);
             byte[] bytes = System.IO.File.ReadAllBytes(sourceFilePath);
             var encoder = GetEncoderInfoFromExtension(Path.GetExtension(sourceFilePath));

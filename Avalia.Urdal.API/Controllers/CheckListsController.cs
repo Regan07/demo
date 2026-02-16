@@ -181,7 +181,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             if (model == null) return BadRequest();
 
-            string basePath = CommonHelper.GetTempFolderPath();
+            string basePath = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
             string filePath = Path.Combine(basePath, model.FileName);
             if (!System.IO.File.Exists(filePath))
             {
@@ -440,7 +440,7 @@ namespace Avalia.Urdal.API.Controllers
                 else
                 {
                     string fileName = !string.IsNullOrEmpty(checklistObj.TemplateOriginalName) ? checklistObj.TemplateOriginalName : checklistObj.PdfTemplatePath;
-                    string pathToCopy = Path.Combine(CommonHelper.GetTempFolderPath(), fileName);
+                    string pathToCopy = Path.Combine(CommonHelper.GetTempFolderPath(_authServices.GetDomain()), fileName);
                     if (System.IO.File.Exists(pathToCopy))
                     {
                         System.IO.File.Delete(pathToCopy);
@@ -908,7 +908,7 @@ namespace Avalia.Urdal.API.Controllers
                     if (!string.IsNullOrEmpty(checklistObj.PdfTemplatePath))
                     {
 
-                        var tempPath = CommonHelper.GetTempFolderPath();
+                        var tempPath = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
                         string filesLocation = tempPath + $"checklist_{Guid.NewGuid()}/";
                         if (!Directory.Exists(filesLocation))
                         {
@@ -957,8 +957,8 @@ namespace Avalia.Urdal.API.Controllers
 
 
                         // merge two pdfs
-                        string pdfPath = Path.Combine(CommonHelper.GetTempFolderPath(), checklistName + ".pdf");
-                        pdfPath = _pdfMergerServices.MergeDocuments(filesLocation, Path.GetFileName(pdfPath));
+                        string pdfPath = Path.Combine(CommonHelper.GetTempFolderPath(_authServices.GetDomain()), checklistName + ".pdf");
+                        pdfPath = _pdfMergerServices.MergeDocuments(filesLocation, Path.GetFileName(pdfPath), domain);
                         if (System.IO.File.Exists(pdfPath))
                         {
                             var fileName = Path.GetFileName(pdfPath);
@@ -967,7 +967,7 @@ namespace Avalia.Urdal.API.Controllers
                                 var cheklistPdfpreviewFilePath = $"{_configuration["FilesStorageLocation"]}ChecklistPreview/{domain}/";
 
                                 // Delete 2 days before created files
-                                CommonHelper.DeleteTempFiles(cheklistPdfpreviewFilePath, DateTime.Now.AddDays(-2), null);
+                                CommonHelper.DeleteTempFiles(cheklistPdfpreviewFilePath, DateTime.Now.AddDays(-2), null, domain);
 
                                 if (!Directory.Exists(cheklistPdfpreviewFilePath))
                                 {
@@ -1023,8 +1023,8 @@ namespace Avalia.Urdal.API.Controllers
             var base64 = CommonHelper.ConvertFileToBase64FromUrl(data.Url).Result;
             base64 = "data:image/png;base64," + base64;
 
-            var filePath = ModuleImagesHelper.SaveImageFromBase64(base64);
-            ModuleImagesHelper.CompressImageByHeight(filePath, 1080);
+            var filePath = ModuleImagesHelper.SaveImageFromBase64(base64, _authServices.GetDomain());
+            ModuleImagesHelper.CompressImageByHeight(filePath, _authServices.GetDomain(), 1080);
 
             var mimeType = MimeTypeMap.GetMimeType(Path.GetExtension(filePath));
             var newBase64 = await CommonHelper.ConvertFileToBase64(filePath);
@@ -1089,7 +1089,7 @@ namespace Avalia.Urdal.API.Controllers
         public ActionResult<string> GeneratePdf(HtmlContentModel htmlContent, [FromServices] IAuthServices authServices)
         {
             var domain = authServices.GetDomain();
-            string pdfPath = Path.Combine(CommonHelper.GetTempFolderPath(), Path.GetFileName(GeneratePdfReport(htmlContent)));
+            string pdfPath = Path.Combine(CommonHelper.GetTempFolderPath(domain), Path.GetFileName(GeneratePdfReport(htmlContent)));
             if (System.IO.File.Exists(pdfPath))
             {
                 var fileName = Path.GetFileName(pdfPath);
@@ -1098,7 +1098,7 @@ namespace Avalia.Urdal.API.Controllers
                     var cheklistPdfpreviewFilePath = $"{_configuration["FilesStorageLocation"]}ChecklistPreview/{domain}/";
 
                     // Delete 2 days before created files
-                    CommonHelper.DeleteTempFiles(cheklistPdfpreviewFilePath, DateTime.Now.AddDays(-2), null);
+                    CommonHelper.DeleteTempFiles(cheklistPdfpreviewFilePath, DateTime.Now.AddDays(-2), null, domain);
 
                     if (!Directory.Exists(cheklistPdfpreviewFilePath))
                     {
@@ -1145,7 +1145,7 @@ namespace Avalia.Urdal.API.Controllers
                 var domain = _authServices.GetDomain();
                 if (pdfGenerateModel.HtmlContents != null && pdfGenerateModel.HtmlContents.Any())
                 {
-                    var tempPath = CommonHelper.GetTempFolderPath();
+                    var tempPath = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
                     string filesLocation = tempPath + $"machine_checklist_{Guid.NewGuid()}/";
                     if (!Directory.Exists(filesLocation))
                     {
@@ -1240,13 +1240,13 @@ namespace Avalia.Urdal.API.Controllers
                     }
                     checklistName = $"{checklistName}_{DateTime.Now.ToString("dd.MM.yyyy.HH.mm")}.pdf";
 
-                    string pdfPath = Path.Combine(CommonHelper.GetTempFolderPath(), checklistName);
-                    pdfPath = pdfMergerServices.MergeDocuments(filesLocation, Path.GetFileName(pdfPath));
+                    string pdfPath = Path.Combine(CommonHelper.GetTempFolderPath(_authServices.GetDomain()), checklistName);
+                    pdfPath = pdfMergerServices.MergeDocuments(filesLocation, Path.GetFileName(pdfPath), domain);
 
                     if (System.IO.File.Exists(pdfPath))
                     {
                         //convert to pdf/a
-                        pdfPath = _pdfMergerServices.ConvertPdfTo_A_Pdf(pdfPath);
+                        pdfPath = _pdfMergerServices.ConvertPdfTo_A_Pdf(pdfPath, domain);
 
                         fileName = Path.GetFileName(pdfPath);
                         // 
@@ -1256,7 +1256,7 @@ namespace Avalia.Urdal.API.Controllers
                             var invoidePdfpreviewFilePath = $"{_configuration["FilesStorageLocation"]}ChecklistPreview/{domain}/";
 
                             // Delete 2 days before created files
-                            CommonHelper.DeleteTempFiles(invoidePdfpreviewFilePath, DateTime.Now.AddDays(-2), null);
+                            CommonHelper.DeleteTempFiles(invoidePdfpreviewFilePath, DateTime.Now.AddDays(-2), null, domain);
 
                             if (!Directory.Exists(invoidePdfpreviewFilePath))
                             {
@@ -1422,7 +1422,7 @@ namespace Avalia.Urdal.API.Controllers
             string title = htmlContent.FileName ?? String.Empty;
 
             // string tempDir = CommonHelper.GetTempFolderPath();
-            string filesLocation = CommonHelper.GetTempFolderPath();
+            string filesLocation = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
             if (!Directory.Exists(filesLocation))
             {
                 Directory.CreateDirectory(filesLocation);
@@ -1455,7 +1455,7 @@ namespace Avalia.Urdal.API.Controllers
             PdfConvert.Convert(pdfSettings);
 
             //convert to pdf/a
-            filePath = _pdfMergerServices.ConvertPdfTo_A_Pdf(filePath);
+            filePath = _pdfMergerServices.ConvertPdfTo_A_Pdf(filePath, _authServices.GetDomain());
 
             return filePath;
         }

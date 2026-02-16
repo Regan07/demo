@@ -350,7 +350,7 @@ namespace Avalia.Urdal.Test
             var specificFile = Path.Combine(dirPath, Guid.NewGuid().ToString());
 
             // Act
-            CommonHelper.DeleteTempFiles(dirPath, olderThan, specificFile);
+            CommonHelper.DeleteTempFiles(dirPath, olderThan, specificFile, "avalia-test");
 
             // Assert
             Assert.False(File.Exists(specificFile));
@@ -392,7 +392,7 @@ namespace Avalia.Urdal.Test
         public void GetTempFolderPath_ShouldReturnTempFolderPath()
         {
             // Act
-            var result = CommonHelper.GetTempFolderPath();
+            var result = CommonHelper.GetTempFolderPath("avalia_test");
 
             // Assert
             Assert.Equal(Path.GetTempPath(), result);
@@ -523,7 +523,7 @@ namespace Avalia.Urdal.Test
             var imageUrl = "https://stgavaliacrm.blob.core.windows.net/digitool-urdal/61fa66d2-03e5-4db7-a433-bf2c0b78a191.png";
 
             // Act
-            var result = await CommonHelper.SaveImageFromUrl(imageUrl);
+            var result = await CommonHelper.SaveImageFromUrl(imageUrl, "avalia_test");
 
             // Assert
             Assert.True(File.Exists(result));

@@ -415,7 +415,7 @@ namespace Avalia.Urdal.API.Controllers
                 for (int i = 0; i < files.Count; i++)
                 {
                     var file = files[i];
-                    string storagePath = CommonHelper.GetTempFolderPath();
+                    string storagePath = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
                     if (!Directory.Exists(storagePath))
                     {
                         Directory.CreateDirectory(storagePath);
@@ -549,7 +549,7 @@ namespace Avalia.Urdal.API.Controllers
         private string GeneratePdfReport(string content, bool isLandscape)
         {
             isLandscape = true;
-            string tempDir = CommonHelper.GetTempFolderPath();
+            string tempDir = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
             string filePath = tempDir + "Rapport_Prosjektoversikt_" + DateTime.Now.ToString("dd.MM.yyyy.HH.mm.ss") + ".pdf";
 
             string htmlContent = CommonHelper.Base64Decode(content);

@@ -965,7 +965,7 @@ namespace Avalia.Urdal.API.Controllers
                 var supplierOrderPdfpreviewFilePath = $"{_configuration["FilesStorageLocation"]}SupplierOrderPreview/{authServices.GetDomain()}/";
 
                 // Delete 2 days before created files
-                CommonHelper.DeleteTempFiles(supplierOrderPdfpreviewFilePath, DateTime.Now.AddDays(-2), null);
+                CommonHelper.DeleteTempFiles(supplierOrderPdfpreviewFilePath, DateTime.Now.AddDays(-2), null, authServices.GetDomain());
 
                 if (!Directory.Exists(supplierOrderPdfpreviewFilePath))
                 {
@@ -1043,7 +1043,7 @@ namespace Avalia.Urdal.API.Controllers
 
         private async Task<string> GeneratePdfReport(string content, WarehouseOrder warehouseOrder)
         {
-            string tempDir = CommonHelper.GetTempFolderPath();
+            string tempDir = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
             // Get user initials
             var userId = _authServices.GetUserId();
             var userObj = await _userRepository.GetById(userId);
@@ -1494,7 +1494,7 @@ namespace Avalia.Urdal.API.Controllers
              ShareAttachment share)
         {
             var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
-            string tempDir = CommonHelper.GetTempFolderPath();
+            string tempDir = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
             string filePath = tempDir + share.FileName;
             if (!System.IO.File.Exists(filePath))
             {

@@ -1279,7 +1279,7 @@ namespace Avalia.Urdal.API.Controllers
                 for (int i = 0; i < files.Count; i++)
                 {
                     var file = files[i];
-                    string storagePath = CommonHelper.GetTempFolderPath();
+                    string storagePath = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
                     if (!Directory.Exists(storagePath))
                     {
                         Directory.CreateDirectory(storagePath);
@@ -1491,14 +1491,14 @@ namespace Avalia.Urdal.API.Controllers
                     pdfText.AppendLine(currentRecord);
                 }
 
-                var tempPath = CommonHelper.GetTempFolderPath();
+                var tempPath = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
                 string rootPath = tempPath + $"pdf_files/";
                 if (!Directory.Exists(rootPath))
                 {
                     Directory.CreateDirectory(rootPath);
                 }
                 //delete the older files
-                CommonHelper.DeleteTempFiles(rootPath, DateTime.Now.AddHours(-1), null);
+                CommonHelper.DeleteTempFiles(rootPath, DateTime.Now.AddHours(-1), null, _authServices.GetDomain());
 
                 var filePath = Path.Combine(rootPath, "image_" + DateTime.Now.ToString("dd.MM.yyyy.HH.mm.ss") + ".pdf");
 

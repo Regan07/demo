@@ -1244,7 +1244,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<string> GenerateReportExcel(string reportName, List<OrderReportResult> records, List<string> columns)
         {
-            string tempDir = CommonHelper.GetTempFolderPath();
+            string tempDir = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
             string filePath = tempDir + reportName;//
             FileInfo file = new FileInfo(filePath);
             var translations = await _translationRepo.GetAll();
@@ -1760,7 +1760,7 @@ namespace Avalia.Urdal.API.Services
         public async Task<string> GenerateProjectReportExcel(string reportName, List<OrderReportResult> records, List<string> columns)
         {
             var projectStatus = await _projectStatusRepo.GetAllWithProjection<DTO_ProjectStatusListSimplifiedModel>();
-            string tempDir = CommonHelper.GetTempFolderPath();
+            string tempDir = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
             string filePath = tempDir + reportName;//
 
             var translations = await _translationRepo.GetAll();
@@ -2111,7 +2111,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<string> ExportOrdersAsXlsx(IEnumerable<OrderPaginationModel> orders, string lang)
         {
-            string tempDir = CommonHelper.GetTempFolderPath();
+            string tempDir = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
             string filePath = tempDir + "Orders_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
             if (File.Exists(filePath))
             {
@@ -4624,7 +4624,7 @@ namespace Avalia.Urdal.API.Services
 
                             if (orderImage.File_Path.StartsWith("https://"))
                             {
-                                filePath = await CommonHelper.SaveImageFromUrl(orderImage.File_Path);
+                                filePath = await CommonHelper.SaveImageFromUrl(orderImage.File_Path, _authServices.GetDomain());
                             }
                             else
                             {
@@ -4634,7 +4634,7 @@ namespace Avalia.Urdal.API.Services
 
                             if (!string.IsNullOrEmpty(filePath) && File.Exists(filePath))
                             {
-                                var copiedImagePath = Path.Combine(CommonHelper.GetTempFolderPath(), $"{Guid.NewGuid()}.jpg");
+                                var copiedImagePath = Path.Combine(CommonHelper.GetTempFolderPath(_authServices.GetDomain()), $"{Guid.NewGuid()}.jpg");
                                 CommonHelper.CopyFile(filePath, copiedImagePath, true);
                                 orderImage.File_Path = await _azureBlobServices.UploadFile(copiedImagePath);
                             }

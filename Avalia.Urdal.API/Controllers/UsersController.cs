@@ -510,7 +510,7 @@ namespace Avalia.Urdal.API.Controllers
                 if (files != null && files.Any())
                 {
                     var file = files[0];
-                    string storagePath = CommonHelper.GetTempFolderPath();
+                    string storagePath = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
 
                     if (file.Length > 0)
                     {

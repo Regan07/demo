@@ -82,7 +82,7 @@ namespace Avalia.Urdal.API.Controllers
             if (shareReportModel.FileSendType == 1 || shareReportModel.FileSendType == 3)//pdf only
             {
 
-                string pdfFile = CommonHelper.GeneratePdf(_configuration, shareReportModel.Content, false, fileName, fileTitle);
+                string pdfFile = CommonHelper.GeneratePdf(_configuration, shareReportModel.Content, _authServices.GetDomain(), false, fileName, fileTitle);
                 AttachmentModel attachment = new AttachmentModel();
                 attachment.OriginalFileName = Path.GetFileName(pdfFile);
                 attachment.PhysicalPath = pdfFile;
@@ -121,11 +121,11 @@ namespace Avalia.Urdal.API.Controllers
             else fileName += DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss");
             if (filter.ShowOnlySum)
             {
-                reportFile = generator.GenerateWithOnlySum(records, fileName);
+                reportFile = generator.GenerateWithOnlySum(records, fileName, _authServices.GetDomain());
             }
             else
             {
-                reportFile = generator.GenerateWithDetails(records, fileName);
+                reportFile = generator.GenerateWithDetails(records, fileName, _authServices.GetDomain());
             }
 
             return reportFile;

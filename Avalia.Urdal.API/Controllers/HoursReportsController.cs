@@ -1066,18 +1066,18 @@ namespace Avalia.Urdal.API.Controllers
             string fileName = getReportFileName(filter);
             if (filter.ShowOnlySum)
             {
-                reportFile = await generator.GenerateWithOnlySum(records, hourAdditions, havingProjectModule, fileName, reportLogoUrl);
+                reportFile = await generator.GenerateWithOnlySum(records, hourAdditions, havingProjectModule, fileName, reportLogoUrl, _authServices.GetDomain());
             }
             else if(filter.IsForOrderOverviewReport)
             {
-                reportFile = await generator.GenerateForOrderOverview(records, filter.Columns, hourAdditions, havingProjectModule, fileName, reportLogoUrl, translations, lang);
+                reportFile = await generator.GenerateForOrderOverview(records, filter.Columns, hourAdditions, havingProjectModule, fileName, reportLogoUrl, translations, lang, _authServices.GetDomain());
             }
             else
             {
 
                 records = sortWorkTypeHourReportRecords(records, filter.SortBy, filter.SortDesc ?? false);
 
-                reportFile = await generator.GenerateWithDetails(records, filter.Columns, hourAdditions, havingProjectModule, fileName, reportLogoUrl, translations, lang, workTypes);
+                reportFile = await generator.GenerateWithDetails(records, filter.Columns, hourAdditions, havingProjectModule, fileName, reportLogoUrl, translations, lang, workTypes, _authServices.GetDomain());
             }
             return reportFile;
         }
@@ -1091,7 +1091,7 @@ namespace Avalia.Urdal.API.Controllers
             if (filter.ExportForTripletex)
             {
                 var records = await getHourReportsByEmployeeForTripletexExport(filter);
-                reportFile = await generator.GenerateWithOnlySumForTripletex(records, fileName, reportLogoUrl, filter);
+                reportFile = await generator.GenerateWithOnlySumForTripletex(records, fileName, reportLogoUrl, filter, _authServices.GetDomain());
             }
             else
             {
@@ -1100,22 +1100,22 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     if (filter.ShowOnlySumWithoutOrders)
                     {
-                        reportFile = await generator.GenerateWithOnlySumWithoutOrders(records, fileName, reportLogoUrl);
+                        reportFile = await generator.GenerateWithOnlySumWithoutOrders(records, fileName, reportLogoUrl, _authServices.GetDomain());
                     }
                     else
                     {
-                        reportFile = await generator.GenerateWithOnlySum(records, fileName, reportLogoUrl);
+                        reportFile = await generator.GenerateWithOnlySum(records, fileName, reportLogoUrl, _authServices.GetDomain());
                     }
                 }
                 else if (filter.ShowOnlySumWithoutOrders)
                 {
-                    reportFile = await generator.GenerateWithOnlySumWithoutOrders(records, fileName, reportLogoUrl);
+                    reportFile = await generator.GenerateWithOnlySumWithoutOrders(records, fileName, reportLogoUrl, _authServices.GetDomain());
                 }
                 else
                 {
                     records = sortEmployeeHourReportRecords(records, filter.SortBy, filter.SortDesc ?? false);
 
-                    reportFile = await generator.GenerateWithDetails(records, filter.Columns, fileName, reportLogoUrl, translations, lang, workTypes);
+                    reportFile = await generator.GenerateWithDetails(records, filter.Columns, fileName, reportLogoUrl, translations, lang, workTypes, _authServices.GetDomain());
                 }
             }
             return reportFile;
@@ -1130,12 +1130,12 @@ namespace Avalia.Urdal.API.Controllers
             {
                 var records = await GetStandardReportResultPerEmployeeDepartmentPivot(filter);
                 var activeDepartments = await _departmentRepository.GetMultiple(x => x.IsActive != null && (bool)x.IsActive);
-                reportFile = await generator.GenerateForPerDepartmentPivot(records, fileName, reportLogoUrl, activeDepartments);
+                reportFile = await generator.GenerateForPerDepartmentPivot(records, fileName, reportLogoUrl, activeDepartments, _authServices.GetDomain());
             }
             else
             {
                 var records = await GetStandardReportResultPerEmployeeDepartment(filter);
-                reportFile = await generator.GenerateForPerDepartment(records, fileName, reportLogoUrl);
+                reportFile = await generator.GenerateForPerDepartment(records, fileName, reportLogoUrl, _authServices.GetDomain());
             }
             return reportFile;
         }
@@ -1149,13 +1149,13 @@ namespace Avalia.Urdal.API.Controllers
             string fileName = getReportFileName(filter);
             if (filter.ShowOnlySum)
             {
-                reportFile = await generator.GenerateWithOnlySum(records, fileName, reportLogoUrl);
+                reportFile = await generator.GenerateWithOnlySum(records, fileName, reportLogoUrl, _authServices.GetDomain());
             }
             else
             {
                 records = sortCustomerHourReportRecords(records, filter.SortBy, filter.SortDesc ?? false);
 
-                reportFile = await generator.GenerateWithDetails(records, filter.Columns, fileName, reportLogoUrl, translations, lang, workTypes);
+                reportFile = await generator.GenerateWithDetails(records, filter.Columns, fileName, reportLogoUrl, translations, lang, workTypes, _authServices.GetDomain());
             }
             return reportFile;
         }
@@ -1766,13 +1766,13 @@ namespace Avalia.Urdal.API.Controllers
             string fileName = getReportFileName(filter);
             if (filter.ShowOnlySum)
             {
-                reportFile = await generator.GenerateWithOnlySum(records, hourAdditions, fileName, reportLogoUrl);
+                reportFile = await generator.GenerateWithOnlySum(records, hourAdditions, fileName, reportLogoUrl, _authServices.GetDomain());
             }
             else
             {
                 records = sortProjectHourReportRecords(records, filter.SortBy, filter.SortDesc ?? false);
 
-                reportFile = await generator.GenerateWithDetails(records, filter.Columns, hourAdditions, fileName, reportLogoUrl, translations, lang, workTypes);
+                reportFile = await generator.GenerateWithDetails(records, filter.Columns, hourAdditions, fileName, reportLogoUrl, translations, lang, workTypes, _authServices.GetDomain());
             }
             return reportFile;
         }
@@ -1901,7 +1901,7 @@ namespace Avalia.Urdal.API.Controllers
 
         private string GeneratePdfReport(string content, string fileName)
         {
-            string tempDir = CommonHelper.GetTempFolderPath();
+            string tempDir = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
             string filePath = tempDir + fileName + ".pdf";
 
             string htmlContent = CommonHelper.Base64Decode(content);
@@ -1935,7 +1935,7 @@ namespace Avalia.Urdal.API.Controllers
             var orderObj = await _dBRepository.GetById(orderId);
             if (orderObj != null && (!string.IsNullOrEmpty(orderObj.SharePoint_Id) || !string.IsNullOrEmpty(orderObj.AzureSharePath)))
             {
-                string tempStoragePath = CommonHelper.GetTempFolderPath();
+                string tempStoragePath = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
                 var dmsType = await _documentManagementServices.getDMSType();
                 var sharepointIdOrAzurePath = string.Empty;
 

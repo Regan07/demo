@@ -37,6 +37,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IChecklistApiConfiguration _checklistApiConfiguration;
         private readonly IChecklistApiServices _checklistApiServices;
         private readonly IMailServices _mailServices;
+        private readonly IAuthServices _authServices;
         public EquipmentReportsController(
             IConfiguration configuration,
             ISmtpMailboxServices smtpMailboxServices,
@@ -44,7 +45,8 @@ namespace Avalia.Urdal.API.Controllers
             IChecklistApiConfiguration checklistApiConfiguration,
             IChecklistApiServices checklistApiServices,
             IDBRepository<EquipmentChecklist> equipmentChecklistRepository,
-            IMailServices mailServices)
+            IMailServices mailServices,
+            IAuthServices authServices)
         {
             _configuration = configuration;
             _smtpMailboxServices = smtpMailboxServices;
@@ -53,6 +55,7 @@ namespace Avalia.Urdal.API.Controllers
             _checklistApiServices = checklistApiServices;
             _equipmentChecklistRepository = equipmentChecklistRepository;
             _mailServices = mailServices;
+            _authServices = authServices;
         }
 
         [HttpPost]
@@ -458,7 +461,7 @@ namespace Avalia.Urdal.API.Controllers
 
         private string GeneratePdfReport(string content, bool isLandscape = false)
         {
-            string tempDir = CommonHelper.GetTempFolderPath();
+            string tempDir = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
             string filePath = tempDir + "Rapport_Anlegg_" + DateTime.Now.ToString("dd.MM.yyyy.HH.mm.ss") + ".pdf";
 
             string htmlContent = CommonHelper.Base64Decode(content);

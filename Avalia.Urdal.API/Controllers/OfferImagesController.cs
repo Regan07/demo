@@ -304,7 +304,7 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         // create the file in chunks first!
                         var rootDirectory = _configuration["FilesStorageLocation"];
-                        string storagePath = CommonHelper.GetTempFolderPath();
+                        string storagePath = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
                         if (!Directory.Exists(storagePath))
                         {
                             Directory.CreateDirectory(storagePath);
@@ -373,7 +373,7 @@ namespace Avalia.Urdal.API.Controllers
             var targetPath = string.Empty;
             if (!string.IsNullOrEmpty(request.ChecklistImageUrl))
             {
-                targetPath = await CommonHelper.SaveImageFromUrl(request.ChecklistImageUrl);
+                targetPath = await CommonHelper.SaveImageFromUrl(request.ChecklistImageUrl, _authServices.GetDomain());
             }
             else
             {
@@ -383,7 +383,7 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     if (orderImage.File_Path.StartsWith("https://"))
                     {
-                        targetPath = await CommonHelper.SaveImageFromUrl(orderImage.File_Path);
+                        targetPath = await CommonHelper.SaveImageFromUrl(orderImage.File_Path, _authServices.GetDomain());
                     }
                     else
                     {
@@ -465,7 +465,7 @@ namespace Avalia.Urdal.API.Controllers
                 return null;
             }
 
-            string pdfFile = await htmlToPdfConverter.GeneratePdfReport(htmlContent.Content, htmlContent.IsLandscape, htmlContent.FileName);
+            string pdfFile = await htmlToPdfConverter.GeneratePdfReport(htmlContent.Content, htmlContent.IsLandscape, htmlContent.FileName, _authServices.GetDomain());
 
             if (upload_to_dms)
             {

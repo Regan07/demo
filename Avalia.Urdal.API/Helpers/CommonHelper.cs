@@ -605,6 +605,13 @@ namespace Avalia.Urdal.API.Helpers
             {
                 Directory.CreateDirectory(tempPath);
             }
+            
+            // Ensure trailing directory separator
+            if (!tempPath.EndsWith(Path.DirectorySeparatorChar.ToString()))
+            {
+                tempPath += Path.DirectorySeparatorChar;
+            }
+            
             return tempPath;
         }
 

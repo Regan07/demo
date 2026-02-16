@@ -76,8 +76,10 @@ namespace Avalia.Urdal.API.Services
         private readonly int _fetchTripletexRecordsCount = 10000;
         //private TripletexSetting tripletexConfiguration;
         private readonly string _tripletexDateFormat = "yyyy-MM-dd";
-    private readonly IHttpClientFactory _httpClientFactory;
-    private static readonly HttpClient _sharedHttpClient = new HttpClient();
+        private readonly IHttpClientFactory _httpClientFactory;
+        private static readonly HttpClient _sharedHttpClient = new HttpClient();
+
+        private readonly string _tenantDomain;
 
         public TripletexServices(
             IConfiguration configuration,
@@ -112,6 +114,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Hour> hoursRepository,
             IDBRepository<OrderStatusList> orderStatusListRepository,
             IDBRepository<OrderIntegrationReference> orderIntegrationReferenceRepository,
+            IAuthServices authServices,
             //     IOrderServices orderServices,
             //  IAdminDBRepository<Tenant> adminTenantRepository,
             ILoggerManager logger,
@@ -151,6 +154,9 @@ namespace Avalia.Urdal.API.Services
             //  _adminTenantRepository = adminTenantRepository;
 
             _dBProcedureRepository = dBProcedureRepository;
+
+            _tenantDomain = authServices.GetDomain();
+
             //   _orderServices = orderServices;
             _logger = logger;
             _httpClientFactory = httpClientFactory;
@@ -173,6 +179,7 @@ namespace Avalia.Urdal.API.Services
             _backgroundActionsManager = backgroundActionsManager;
             _mapper = mapper;
             _logger = logger;
+            _tenantDomain = tenant.Domain;
             _customerAddressRepository = new DBRepository<CustomerAddress>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _customerRepository = new DBRepository<Customer>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _productsRepository = new DBRepository<Product>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
@@ -3943,7 +3950,7 @@ namespace Avalia.Urdal.API.Services
                 // Fall back to temp path if none provided (parity with old behavior)
                 if (string.IsNullOrWhiteSpace(filePath))
                 {
-                    filePath = Path.Combine(Path.GetTempPath(), $"supplierInvoice_{invoiceId}.pdf");
+                    filePath = Path.Combine(CommonHelper.GetTempFolderPath(_tenantDomain), $"supplierInvoice_{invoiceId}.pdf");
                 }
 
                 var dir = Path.GetDirectoryName(filePath);

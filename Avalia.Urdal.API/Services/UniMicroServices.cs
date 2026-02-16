@@ -2095,7 +2095,7 @@ namespace Avalia.Urdal.API.Services
                 var filePath = $"{_configuration["FilesStorageLocation"]}SupplierInvoicePreview/{domain}/";
 
                 // Delete 2 days before created files
-                CommonHelper.DeleteTempFiles(filePath, DateTime.Now.AddDays(-2), null);
+                CommonHelper.DeleteTempFiles(filePath, DateTime.Now.AddDays(-2), null, domain);
 
                 if (!Directory.Exists(filePath))
                 {

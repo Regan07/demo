@@ -49,7 +49,7 @@ namespace Avalia.Urdal.API.Controllers
             _authServices = authServices;
             _inspectionRepo = inspectionRepo;
 
-            CommonHelper.DeleteTempFiles(null, DateTime.Now.AddMinutes(-30), null);
+            CommonHelper.DeleteTempFiles(null, DateTime.Now.AddMinutes(-30), null, _authServices.GetDomain());
         }
 
         [HttpGet]

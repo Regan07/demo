@@ -29,11 +29,14 @@ namespace Avalia.Urdal.API.Controllers
     {
         private readonly IDBRepository<WarehouseLocation> _commonManipulations;
         private readonly IWarehouseServices _warehouseServices;
+        private readonly IAuthServices _authServices;
         public WarehouseLocationsController(IDBRepository<WarehouseLocation> commonManipulations,
-            IWarehouseServices warehouseServices)
+            IWarehouseServices warehouseServices,
+            IAuthServices authServices)
         {
             _commonManipulations = commonManipulations;
             _warehouseServices = warehouseServices;
+            _authServices = authServices;
         }
 
         [HttpGet]
@@ -109,7 +112,7 @@ namespace Avalia.Urdal.API.Controllers
                 for (int i = 0; i < files.Count; i++)
                 {
                     var file = files[i];
-                    string storagePath = CommonHelper.GetTempFolderPath();
+                    string storagePath = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
                     if (!Directory.Exists(storagePath))
                     {
                         Directory.CreateDirectory(storagePath);

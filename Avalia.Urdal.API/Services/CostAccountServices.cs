@@ -14,9 +14,11 @@ namespace Avalia.Urdal.API.Services
     public class CostAccountServices : ICostAccountServices
     {
         private readonly IDBRepository<CostAccount> _costAccountRepository;
-        public CostAccountServices(IDBRepository<CostAccount> costAccountRepository)
+        private readonly IAuthServices _authServices;
+        public CostAccountServices(IDBRepository<CostAccount> costAccountRepository, IAuthServices authServices)
         {
             _costAccountRepository = costAccountRepository;
+            _authServices = authServices;
         }
 
         public async Task<string> Export(List<int> ids)
@@ -32,7 +34,7 @@ namespace Avalia.Urdal.API.Services
                 costAccounts = allSalesAccounts.ToList();
             }
 
-            string tempDir = CommonHelper.GetTempFolderPath();
+            string tempDir = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
             string filePath = tempDir + "Salgskonto_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
             FileInfo file = new FileInfo(filePath);
             using (ExcelPackage package = new ExcelPackage(file))

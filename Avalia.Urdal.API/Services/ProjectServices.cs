@@ -24,6 +24,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<OrderCategory> _orderCategoryRepo;
         private readonly IDBRepository<Translation> _translationRepo;
         private readonly IDBRepository<ProjectStatusList> _projectStatusRepo;
+        private readonly IAuthServices _authServices;
 
         public ProjectServices(IDBRepository<Project> projectManipulations,
             IDBRepository<Customer> customerRepo,
@@ -32,7 +33,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<OrderCategory> orderCategoryRepo,
             IDBRepository<ProjectStatusList> projectStatusRepo,
             IDBRepository<Translation> translationRepo,
-            IModuleFolderServices sharePointFolderServices)
+            IModuleFolderServices sharePointFolderServices,
+            IAuthServices authServices)
         {
             _sharePointFolderServices = sharePointFolderServices;
             _projectManipulations = projectManipulations;
@@ -42,7 +44,7 @@ namespace Avalia.Urdal.API.Services
             _userRepo = userRepo;
             _orderCategoryRepo = orderCategoryRepo;
             _projectStatusRepo = projectStatusRepo;
-
+            _authServices = authServices;
         }
 
         public async Task ImportProjectFromExcel(string filePath)
@@ -241,7 +243,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<string> ExportProjectsAsXlsx(IEnumerable<Project> records)
         {
-            string tempDir = CommonHelper.GetTempFolderPath();
+            string tempDir = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
             string filePath = tempDir + "Prosjekter_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
             FileInfo file = new FileInfo(filePath);
             using (ExcelPackage package = new ExcelPackage(file))

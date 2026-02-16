@@ -118,7 +118,7 @@ namespace Avalia.Urdal.API.Controllers.Ticketing
             {
                 return Content("File not exists!");
             }
-            var tempPath = CommonHelper.GetTempFolderPath();
+            var tempPath = CommonHelper.GetTempFolderPath(authServices.GetDomain());
             tempPath = Path.Combine(tempPath, attachment.OriginalFileName);
             System.IO.File.Copy(path, tempPath, true);
             return Path.GetFileName(tempPath);

@@ -134,7 +134,7 @@ namespace Avalia.Urdal.API.Services
             if (!string.IsNullOrEmpty(invoice.Comments))
             {
                 string noteFileName = $"note_{orderNumber}.txt";
-                noteFilePath = Path.Combine(CommonHelper.GetTempFolderPath(), noteFileName);
+                noteFilePath = Path.Combine(CommonHelper.GetTempFolderPath(_authServices.GetDomain()), noteFileName);
                 File.WriteAllText(noteFilePath, CommonHelper.StripHTML(invoice.Comments));
                 VismaExportLine line = new VismaExportLine();
                 line.Column_1 = "L";
@@ -166,7 +166,7 @@ namespace Avalia.Urdal.API.Services
                 vismaExportLines.Add(line);
             }
 
-            string ediPath = Path.Combine(CommonHelper.GetTempFolderPath(), $"edi_{orderNumber}.edi");
+            string ediPath = Path.Combine(CommonHelper.GetTempFolderPath(_authServices.GetDomain()), $"edi_{orderNumber}.edi");
             using (var writer = new StreamWriter(ediPath))
             using (var csv = new CsvWriter(writer, config))
             {
