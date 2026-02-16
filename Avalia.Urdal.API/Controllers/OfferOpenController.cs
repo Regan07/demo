@@ -311,6 +311,10 @@ namespace Avalia.Urdal.API.Controllers
                         body = body.Replace("{" + item.Key + "}", item.Value != null ? item.Value.ToString() : string.Empty);
                         subject = subject.Replace("{" + item.Key + "}", item.Value != null ? item.Value.ToString() : string.Empty);
                     }
+
+                    // Process standard footer placeholder
+                    var processedFooter = await processStandardFooterPlaceholder(defaultMailContentRepository, moduleServices, userId, tenant);
+                    body = body.Replace("{standard_footer}", processedFooter);
                 }
 
                 var from = _smtpConfiguration.From;
@@ -358,6 +362,10 @@ namespace Avalia.Urdal.API.Controllers
                         body = body.Replace("{" + item.Key + "}", item.Value != null ? item.Value.ToString() : string.Empty);
                         subject = subject.Replace("{" + item.Key + "}", item.Value != null ? item.Value.ToString() : string.Empty);
                     }
+
+                    // Process standard footer placeholder
+                    var processedFooter = await processStandardFooterPlaceholder(defaultMailContentRepository, moduleServices, userId, tenant);
+                    body = body.Replace("{standard_footer}", processedFooter);
                 }
 
                 var standardFooterObj = await defaultMailContentRepository.GetSingle(x => x.Action == "standard_footer");
@@ -452,6 +460,23 @@ namespace Avalia.Urdal.API.Controllers
                 offerHistory.Comments = "Updated";
             }
             await _offerHistoriesRepository.Add(offerHistory);
+        }
+
+        private async Task<string> processStandardFooterPlaceholder(
+            IDBRepository<DefaultMailContent> defaultMailContentRepository,
+            IModuleServices moduleServices,
+            int userId,
+            Tenant tenant)
+        {
+            var standardFooterObj = await defaultMailContentRepository.GetSingle(x => x.Action == "standard_footer");
+            var standardFooter = standardFooterObj?.Content ?? string.Empty;
+            var footerFieldValues = await moduleServices.GetModuleRecordPlaceholderValues((int)ModuleIdConstants.FOOTER, 0, userId, new Dictionary<string, string>());
+            foreach (var item in footerFieldValues)
+            {
+                standardFooter = standardFooter.Replace("{" + item.Key + "}", item.Value != null ? item.Value.ToString() : string.Empty);
+            }
+
+            return standardFooter;
         }
     }
 }
