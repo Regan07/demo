@@ -760,7 +760,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
         public async Task<string> ConstructXlsx(IEnumerable<CustomerPaginationModel> customers, string lang, Tenant tenant)
         {
-            string tempDir = CommonHelper.GetTempFolderPath();
+            string tempDir = CommonHelper.GetTempFolderPath(tenant.Domain);
 
             IDBRepository<Customer> _customerRepository = new DBRepository<Customer>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             IDBRepository<CurrencyList> _currencyListRepository = new DBRepository<CurrencyList>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);

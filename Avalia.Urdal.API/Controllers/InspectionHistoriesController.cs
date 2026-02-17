@@ -67,7 +67,7 @@ namespace Avalia.Urdal.API.Controllers
                 throw new Exception("InspectionHistoryStatusModel is null");
             }
 
-            string tempDir = CommonHelper.GetTempFolderPath();
+            string tempDir = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
             string pdfPath = Path.Combine(tempDir, pdf_file_name);
 
             inspectionHistoryStatusModel.InspectionId = inspection_id;
@@ -110,7 +110,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
 
                 // Get temp directory
-                string tempDir = CommonHelper.GetTempFolderPath();
+                string tempDir = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
 
                 // Download the file using DocumentManagementServices
                 string downloadedFilePath = await documentManagementServices.DownloadFile(latestInspectionHistory.SharePointId, latestInspectionHistory.AzurePath, tempDir);

@@ -255,7 +255,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<string> UploadFileFromBase64(string base64Data)
         {
-            var filePath = ModuleImagesHelper.SaveImageFromBase64(base64Data);
+            var filePath = ModuleImagesHelper.SaveImageFromBase64(base64Data, _domain);
             string imageUrl = await UploadFile(filePath);
             return imageUrl;
         }

@@ -22,9 +22,9 @@ namespace Avalia.Urdal.API.Services
             _configuration = configuration;
         }
 
-        public string MergeDocuments(string filesLocation, string destFileName, bool isDocumentToPdf = false)
+        public string MergeDocuments(string filesLocation, string destFileName, string tenantDomain, bool isDocumentToPdf = false)
         {
-            var tempPath = CommonHelper.GetTempFolderPath();
+            var tempPath = CommonHelper.GetTempFolderPath(tenantDomain);
             using (Process process = new Process())
             {
                 process.StartInfo.UseShellExecute = false;
@@ -56,7 +56,7 @@ namespace Avalia.Urdal.API.Services
             }
         }
         
-        public string ConvertPdfTo_A_Pdf(string pdfPath)
+        public string ConvertPdfTo_A_Pdf(string pdfPath, string tenantDomain)
         {
             if (!File.Exists(pdfPath))
             {
@@ -69,7 +69,7 @@ namespace Avalia.Urdal.API.Services
 
             try
             {
-                var tempPath = CommonHelper.GetTempFolderPath();
+                var tempPath = CommonHelper.GetTempFolderPath(tenantDomain);
                 using (Process process = new Process())
                 {
                     process.StartInfo.UseShellExecute = false;

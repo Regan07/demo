@@ -31,12 +31,15 @@ namespace Avalia.Urdal.API.Controllers
     {
         private readonly IDBRepository<DocumentReport> _commonManipulations;
         private readonly IConfiguration _configuration;
+        private readonly IAuthServices _authServices;
 
         public DocumentReportsController(IDBRepository<DocumentReport> commonManipulations,
-            IConfiguration configuration)
+            IConfiguration configuration,
+            IAuthServices authServices)
         {
             _commonManipulations = commonManipulations;
             _configuration = configuration;
+            _authServices = authServices;
         }
 
         [HttpGet]
@@ -121,7 +124,7 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     var documents = JsonConvert.DeserializeObject<List<DocumentReportDocuments>>(obj.Documents);
                     
-                    string filePath = Path.Combine(CommonHelper.GetTempFolderPath(), Guid.NewGuid().ToString());
+                    string filePath = Path.Combine(CommonHelper.GetTempFolderPath(_authServices.GetDomain()), Guid.NewGuid().ToString());
                     if (!Directory.Exists(filePath)) Directory.CreateDirectory(filePath);
 
                     if (documents.Any())
@@ -152,7 +155,7 @@ namespace Avalia.Urdal.API.Controllers
                         }
                     }
 
-                    pdfPath = pdfMergerServices.MergeDocuments(filePath, Path.GetFileName(pdfPath));
+                    pdfPath = pdfMergerServices.MergeDocuments(filePath, Path.GetFileName(pdfPath), _authServices.GetDomain());
 
                     if (System.IO.File.Exists(pdfPath))
                     {
@@ -187,7 +190,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromBody] DocumentQuickReportRequestModel model)
         {
             int dmsType = await moduleFolderServices.GetDMSType();
-            string filePath = Path.Combine(CommonHelper.GetTempFolderPath(), Guid.NewGuid().ToString());
+            string filePath = Path.Combine(CommonHelper.GetTempFolderPath(_authServices.GetDomain()), Guid.NewGuid().ToString());
             var documentNames = new List<string>();
             if (model.Documents.Any())
             {
@@ -252,7 +255,7 @@ namespace Avalia.Urdal.API.Controllers
 
             if (!filePath.EndsWith("\\")) filePath += "\\";
 
-            pdfPath = pdfMergerServices.MergeDocuments(filePath, Path.GetFileName(pdfPath));
+            pdfPath = pdfMergerServices.MergeDocuments(filePath, Path.GetFileName(pdfPath), _authServices.GetDomain());
 
             if (System.IO.File.Exists(pdfPath))
             {

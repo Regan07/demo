@@ -317,7 +317,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
 
 
-            string tempDir = CommonHelper.GetTempFolderPath();
+            string tempDir = CommonHelper.GetTempFolderPath(tenant.Domain);
             string filePath = tempDir + "products_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
             if (File.Exists(filePath))
             {

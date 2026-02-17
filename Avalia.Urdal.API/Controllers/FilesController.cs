@@ -32,24 +32,19 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IChecklistApiConfiguration _checklistApiConfiguration;
         private readonly ILoggerManager _logger;
         private readonly IDBRepository<DefaultMailContent> _defaultMailContentManipulations;
-        private readonly IAuthServices _authServices;
         private readonly IDBRepository<Inspection> _inspectionRepo;
 
         public FileController(IConfiguration configuration,
             IChecklistApiConfiguration checklistApiConfiguration,
             ILoggerManager logger,
             IDBRepository<DefaultMailContent> defaultMailContentManipulations,
-            IAuthServices authServices,
             IDBRepository<Inspection> inspectionRepo)
         {
             _configuration = configuration;
             _checklistApiConfiguration = checklistApiConfiguration;
             _logger = logger;
             _defaultMailContentManipulations = defaultMailContentManipulations;
-            _authServices = authServices;
             _inspectionRepo = inspectionRepo;
-
-            CommonHelper.DeleteTempFiles(null, DateTime.Now.AddMinutes(-30), null);
         }
 
         [HttpGet]
@@ -61,11 +56,19 @@ namespace Avalia.Urdal.API.Controllers
                 return BadRequest("Missing file name.");
             }
 
+            if(string.IsNullOrEmpty(domain) || string.IsNullOrWhiteSpace(domain))
+            {
+                return BadRequest("Missing domain.");
+            }
+
+            // Clean up old temp files on each download request to prevent storage bloating. This can be optimized later by using a scheduled background job instead.
+            CommonHelper.DeleteTempFiles(null, DateTime.Now.AddMinutes(-30), null, domain);
+
             // Prevent path traversal / ensure only file name part is used
             // Commented out to solve this issue: #26875
             // fileName = Path.GetFileName(fileName);
 
-            string basePath = CommonHelper.GetTempFolderPath();
+            string basePath = CommonHelper.GetTempFolderPath(domain);
             if (!string.IsNullOrEmpty(folder) && !string.IsNullOrEmpty(domain))
             {
                 basePath = Path.Combine(_configuration["FilesStorageLocation"] ?? string.Empty, folder, domain);
@@ -137,12 +140,15 @@ namespace Avalia.Urdal.API.Controllers
             return File(memory, mimeType, Path.GetFileName(filePath));
         }
 
-
+        [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
         [HttpPost]
         [Route("generate_pdf")]
-        public ActionResult<string> GeneratePdf(HtmlContentModel htmlContent)
+        public ActionResult<string> GeneratePdf(
+            [FromServices] IAuthServices authServices,
+            HtmlContentModel htmlContent)
         {
-            return Path.GetFileName(GeneratePdfReport(htmlContent));
+            string domain = authServices.GetDomain();
+            return Path.GetFileName(GeneratePdfReport(htmlContent, domain));
         }
 
         [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
@@ -159,11 +165,12 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IMailServices mailServices,
             ShareAttachment share)
         {
-            string tempDir = CommonHelper.GetTempFolderPath();
+            string tenantDomain = authServices.GetDomain();
+            string tempDir = CommonHelper.GetTempFolderPath(tenantDomain);
             string filePath = tempDir + share.FileName;
             if (share.isAttachmentFromChecklistApi)
             {
-                filePath = await getChecklistDocumentsPdf(checklistApiServices, share.FileName);
+                filePath = await getChecklistDocumentsPdf(checklistApiServices, share.FileName, tenantDomain);
             }
 
             if (!System.IO.File.Exists(filePath))
@@ -234,9 +241,9 @@ namespace Avalia.Urdal.API.Controllers
             return true;
         }
 
-        private string GeneratePdfReport(HtmlContentModel contentModel)
+        private string GeneratePdfReport(HtmlContentModel contentModel, string domain)
         {
-            string tempDir = CommonHelper.GetTempFolderPath();
+            string tempDir = CommonHelper.GetTempFolderPath(domain);
             string fileNameWrapper = string.IsNullOrEmpty(contentModel.VisibleFileName) ? "Rapport_" + DateTime.Now.ToString("dd.MM.yyyy.HH.mm.ss") : contentModel.VisibleFileName;
             string filePath = tempDir + fileNameWrapper + ".pdf";
 
@@ -260,9 +267,9 @@ namespace Avalia.Urdal.API.Controllers
 
         private async Task<string> getChecklistDocumentsPdf(
             IChecklistApiServices checklistApiServices,
-            string fileName)
+            string fileName, string domain)
         {
-            var tempPath = CommonHelper.GetTempFolderPath();
+            var tempPath = CommonHelper.GetTempFolderPath(domain);
             string filesLocation = tempPath + $"checklist_{Guid.NewGuid()}/";
             if (!Directory.Exists(filesLocation))
             {

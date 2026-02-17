@@ -554,7 +554,7 @@ namespace Avalia.Urdal.API.Controllers
 
             if (shareReportModel.FileSendType == 1 || shareReportModel.FileSendType == 3)//pdf only
             {
-                string pdfFile = CommonHelper.GeneratePdf(_configuration, shareReportModel.Content, shareReportModel.IsLandscape, pdfFileName, pdfTitle);
+                string pdfFile = CommonHelper.GeneratePdf(_configuration, shareReportModel.Content, _authServices.GetDomain(), shareReportModel.IsLandscape, pdfFileName, pdfTitle);
                 AttachmentModel attachment = new AttachmentModel();
                 attachment.OriginalFileName = Path.GetFileName(pdfFile);
                 attachment.PhysicalPath = pdfFile;
@@ -593,7 +593,7 @@ namespace Avalia.Urdal.API.Controllers
 
             if (shareReportModel.FileSendType == 1 || shareReportModel.FileSendType == 3)//pdf only
             {
-                string pdfFile = CommonHelper.GeneratePdf(_configuration, shareReportModel.Content, shareReportModel.IsLandscape, pdfFileName, pdfTitle);
+                string pdfFile = CommonHelper.GeneratePdf(_configuration, shareReportModel.Content, _authServices.GetDomain(), shareReportModel.IsLandscape, pdfFileName, pdfTitle);
                 AttachmentModel attachment = new AttachmentModel();
                 attachment.OriginalFileName = Path.GetFileName(pdfFile);
                 attachment.PhysicalPath = pdfFile;
@@ -775,7 +775,7 @@ namespace Avalia.Urdal.API.Controllers
 
             if (shareReportModel.FileSendType == 1)//pdf only
             {
-                string pdfFile = CommonHelper.GeneratePdf(_configuration, shareReportModel.Content, shareReportModel.IsLandscape, pdfFileName, pdfTitle);
+                string pdfFile = CommonHelper.GeneratePdf(_configuration, shareReportModel.Content, _authServices.GetDomain(), shareReportModel.IsLandscape, pdfFileName, pdfTitle);
                 AttachmentModel attachment = new AttachmentModel();
                 attachment.OriginalFileName = Path.GetFileName(pdfFile);
                 attachment.PhysicalPath = pdfFile;
@@ -792,7 +792,7 @@ namespace Avalia.Urdal.API.Controllers
             }
             else if (shareReportModel.FileSendType == 3)//both
             {
-                string pdfFile = CommonHelper.GeneratePdf(_configuration, shareReportModel.Content, shareReportModel.IsLandscape, pdfFileName, pdfTitle);
+                string pdfFile = CommonHelper.GeneratePdf(_configuration, shareReportModel.Content, _authServices.GetDomain(), shareReportModel.IsLandscape, pdfFileName, pdfTitle);
                 AttachmentModel attachment = new AttachmentModel();
                 attachment.OriginalFileName = Path.GetFileName(pdfFile);
                 attachment.PhysicalPath = pdfFile;
@@ -1197,7 +1197,7 @@ namespace Avalia.Urdal.API.Controllers
                 return NotFound();
             }
             string attachmentFileName = await GeneratePdfAndReturnFileName(invoiceObj, invoiceParams.Locale);
-            string tempDir = CommonHelper.GetTempFolderPath();
+            string tempDir = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
             string pdfPath = Path.Combine(tempDir, attachmentFileName); // This is invoice pdf filename
             if (System.IO.File.Exists(pdfPath))
             {
@@ -1288,7 +1288,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("download/{id}")]
         public async Task<IActionResult> Download(int id, string fileName)//file name
         {
-            string tempDir = CommonHelper.GetTempFolderPath();
+            string tempDir = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
             string filePath = tempDir + fileName;
             if (!System.IO.File.Exists(filePath))
             {
@@ -1372,7 +1372,7 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
                 string attachmentFileName = await GeneratePdfAndReturnFileName(invoiceObj, share.Locale, is_reminder);
-                string tempDir = CommonHelper.GetTempFolderPath();
+                string tempDir = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
                 string filePath = tempDir + attachmentFileName;
                 if (!System.IO.File.Exists(filePath))
                 {
@@ -1632,7 +1632,7 @@ namespace Avalia.Urdal.API.Controllers
             var invoidePdfpreviewFilePath = $"{_configuration["FilesStorageLocation"]}InvoicePreview/{authServices.GetDomain()}/";
 
             // Delete 2 days before created files
-            CommonHelper.DeleteTempFiles(invoidePdfpreviewFilePath, DateTime.Now.AddDays(-2), null);
+            CommonHelper.DeleteTempFiles(invoidePdfpreviewFilePath, DateTime.Now.AddDays(-2), null, domain);
 
             if (!Directory.Exists(invoidePdfpreviewFilePath))
             {
@@ -1719,7 +1719,7 @@ namespace Avalia.Urdal.API.Controllers
             var invoidePdfpreviewFilePath = $"{_configuration["FilesStorageLocation"]}InvoicePreview/{authServices.GetDomain()}/";
 
             // Delete 2 days before created files
-            CommonHelper.DeleteTempFiles(invoidePdfpreviewFilePath, DateTime.Now.AddDays(-2), null);
+            CommonHelper.DeleteTempFiles(invoidePdfpreviewFilePath, DateTime.Now.AddDays(-2), null, domain);
 
             if (!Directory.Exists(invoidePdfpreviewFilePath))
             {

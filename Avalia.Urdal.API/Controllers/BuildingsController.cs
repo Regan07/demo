@@ -35,13 +35,15 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<OrderBuilding> _orderBuildingsRepository;
         private readonly IDBRepository<CustomerBuilding> _customerBuildingsRepository;
         private readonly IDBRepository<CustomerAddress> _customerAddressRepository;
+        private readonly IAuthServices _authServices;
 
         public BuildingsController(IDBRepository<Building> dBRepository,
             IDBRepository<BuildingHistory> buildingHistoriesRepository,
             IDBRepository<Equipment> equipmentRepository,
             IDBRepository<OrderBuilding> orderBuildingsRepository,
             IDBRepository<CustomerBuilding> customerBuildingsRepository,
-            IDBRepository<CustomerAddress> customerAddressRepository)
+            IDBRepository<CustomerAddress> customerAddressRepository,
+            IAuthServices authServices)
         {
             _dBRepository = dBRepository;
             _buildingHistoriesRepository = buildingHistoriesRepository;
@@ -49,6 +51,7 @@ namespace Avalia.Urdal.API.Controllers
             _orderBuildingsRepository = orderBuildingsRepository;
             _customerAddressRepository = customerAddressRepository;
             _customerBuildingsRepository = customerBuildingsRepository;
+            _authServices = authServices;
         }
 
         [HttpGet]
@@ -394,7 +397,7 @@ namespace Avalia.Urdal.API.Controllers
                 for (int i = 0; i < files.Count; i++)
                 {
                     var file = files[i];
-                    string storagePath = CommonHelper.GetTempFolderPath();
+                    string storagePath = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
                     if (!Directory.Exists(storagePath))
                     {
                         Directory.CreateDirectory(storagePath);

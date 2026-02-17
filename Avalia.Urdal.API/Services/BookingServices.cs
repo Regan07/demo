@@ -1242,7 +1242,7 @@ namespace Avalia.Urdal.API.Services
         {
             var lang = _authServices.GetSystemLang();
             var translations = await _translationRepository.GetAll();
-            string tempDir = CommonHelper.GetTempFolderPath();
+            string tempDir = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
             string filePath = tempDir + "Booking_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
             FileInfo file = new FileInfo(filePath);
             using (ExcelPackage package = new ExcelPackage(file))

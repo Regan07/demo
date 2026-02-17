@@ -301,7 +301,7 @@ namespace Avalia.Urdal.API.Controllers
                 for (int i = 0; i < files.Count; i++)
                 {
                     var file = files[i];
-                    string storagePath = CommonHelper.GetTempFolderPath();
+                    string storagePath = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
                     if (!Directory.Exists(storagePath))
                     {
                         Directory.CreateDirectory(storagePath);
@@ -309,6 +309,7 @@ namespace Avalia.Urdal.API.Controllers
                     if (file.Length > 0)
                     {
                         string fileName = ContentDispositionHeaderValue.Parse(file.ContentDisposition).FileName.Trim('"');
+                        storagePath = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
                         string fullPath = Path.Combine(storagePath, fileName);
                         using (var stream = new FileStream(fullPath, FileMode.Create))
                         {
@@ -476,7 +477,7 @@ namespace Avalia.Urdal.API.Controllers
             if (!string.IsNullOrEmpty(azureFilePath))
             {
                 string newFileName = Path.GetFileNameWithoutExtension(file_name) + ".pdf";
-                var newPdfPath = System.IO.Path.Combine(CommonHelper.GetTempFolderPath(), newFileName);
+                var newPdfPath = System.IO.Path.Combine(CommonHelper.GetTempFolderPath(_authServices.GetDomain()), newFileName);
                 var pdfPath = spireDocServices.ConvertFileToPdf(azureFilePath, newPdfPath);
 
                 if (System.IO.File.Exists(pdfPath))
@@ -575,7 +576,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
 
                 // Create temporary file
-                string tempDir = CommonHelper.GetTempFolderPath();
+                string tempDir = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
                 if (!Directory.Exists(tempDir))
                 {
                     Directory.CreateDirectory(tempDir);
@@ -607,7 +608,7 @@ namespace Avalia.Urdal.API.Controllers
                         // - Large images: Resizes to 1080px + compresses
                         // - Small images: Only fixes orientation + compresses (no resize)
                         // - All images: Handles EXIF orientation properly
-                        ModuleImagesHelper.CompressImageByHeight(tempFilePath, 1080, 75);
+                        ModuleImagesHelper.CompressImageByHeight(tempFilePath, 1080, 75, _authServices.GetDomain());
 
                         var fileInfo = new FileInfo(tempFilePath);
 
@@ -616,7 +617,7 @@ namespace Avalia.Urdal.API.Controllers
                         if (fileInfo.Length > 1 * 1024 * 1024) // 1MB
                         {
                             // Apply additional size-based compression
-                            ModuleImagesHelper.CompressImage(tempFilePath, (int)(1 * 1024 * 1024));
+                            ModuleImagesHelper.CompressImage(tempFilePath, _authServices.GetDomain(), (int)(1 * 1024 * 1024));
                         }
                     }
                     catch (Exception compressionEx)
@@ -683,7 +684,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
 
                 // Create temp directory for chunks
-                string tempDir = Path.Combine(CommonHelper.GetTempFolderPath(), "ckeditor_chunks");
+                string tempDir = Path.Combine(CommonHelper.GetTempFolderPath(_authServices.GetDomain()), "ckeditor_chunks");
                 if (!Directory.Exists(tempDir))
                 {
                     Directory.CreateDirectory(tempDir);
@@ -729,7 +730,7 @@ namespace Avalia.Urdal.API.Controllers
                 var fileId = Request.Form["fileId"].ToString();
                 var fileName = Request.Form["fileName"].ToString();
 
-                string tempDir = Path.Combine(CommonHelper.GetTempFolderPath(), "ckeditor_chunks");
+                string tempDir = Path.Combine(CommonHelper.GetTempFolderPath(_authServices.GetDomain()), "ckeditor_chunks");
                 string finalFilePath = Path.Combine(tempDir, $"{fileId}_final{Path.GetExtension(fileName)}");
 
                 if (!System.IO.File.Exists(finalFilePath))
@@ -764,13 +765,13 @@ namespace Avalia.Urdal.API.Controllers
                         if (needsDimensionCompression)
                         {
                             // Resize dimensions first with conservative quality
-                            ModuleImagesHelper.CompressImageByHeight(finalFilePath, 1080, 75);
+                            ModuleImagesHelper.CompressImageByHeight(finalFilePath, 1080, 75, _authServices.GetDomain());
                             fileInfo = new FileInfo(finalFilePath); // Update file info after resizing
                         }
                         // Then check if still needs file size compression
                         if (fileInfo.Length > 1.5 * 1024 * 1024) // 1.5MB
                         {
-                            ModuleImagesHelper.CompressImage(finalFilePath, (int)(1.5 * 1024 * 1024));
+                            ModuleImagesHelper.CompressImage(finalFilePath, _authServices.GetDomain(), (int)(1.5 * 1024 * 1024));
                         }
                     }
                     catch (Exception compressionEx)

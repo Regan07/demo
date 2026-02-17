@@ -281,7 +281,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 var oldSign = "";
                 bool saveEmptySign = string.IsNullOrEmpty(inspectionSign.base64content);
-                var filePath = saveEmptySign ? "" : ModuleImagesHelper.SaveImageFromBase64(inspectionSign.base64content);
+                var filePath = saveEmptySign ? "" : ModuleImagesHelper.SaveImageFromBase64(inspectionSign.base64content, _authServices.GetDomain());
                 var newUrl = saveEmptySign ? "" : await _azureBlobServices.UploadFile(filePath);
 
                 // Handle deletion and update based on signatureType enum

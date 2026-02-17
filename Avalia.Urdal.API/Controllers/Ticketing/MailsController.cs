@@ -301,7 +301,7 @@ namespace Avalia.Urdal.API.Controllers.Ticketing
                 for (int i = 0; i < files.Count; i++)
                 {
                     var file = files[i];
-                    string storagePath = CommonHelper.GetTempFolderPath();
+                    string storagePath = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
                     if (!System.IO.Directory.Exists(storagePath))
                     {
                         System.IO.Directory.CreateDirectory(storagePath);
@@ -406,7 +406,7 @@ namespace Avalia.Urdal.API.Controllers.Ticketing
                 for (int i = 0; i < files.Count; i++)
                 {
                     var file = files[i];
-                    string storagePath = CommonHelper.GetTempFolderPath();
+                    string storagePath = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
                     if (!System.IO.Directory.Exists(storagePath))
                     {
                         System.IO.Directory.CreateDirectory(storagePath);
@@ -728,7 +728,7 @@ namespace Avalia.Urdal.API.Controllers.Ticketing
                 //get image folder
                 string domain = _authServices.GetDomain();
                 var imageFolder = $"Ticket_Images/{domain}";
-                string tempDir = CommonHelper.GetTempFolderPath();
+                string tempDir = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
                 var imageFolderPath = Path.Combine(tempDir, imageFolder);
                 if (!System.IO.Directory.Exists(imageFolderPath))
                 {

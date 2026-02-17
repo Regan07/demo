@@ -10,7 +10,7 @@
     <WebStackScaffolding_LayoutPageFile />
     <WebStackScaffolding_IsAsyncSelected>False</WebStackScaffolding_IsAsyncSelected>
     <ActiveDebugProfile>Avalia.Urdal.API</ActiveDebugProfile>
-    <NameOfLastUsedPublishProfile>C:\Github\Urdal\DigitoolSpace\UrdalAPI\Avalia.Urdal.API\Properties\PublishProfiles\FolderProfile51.pubxml</NameOfLastUsedPublishProfile>
+    <NameOfLastUsedPublishProfile>C:\tfs\digitool-workspace\UrdalAPI\Avalia.Urdal.API\Properties\PublishProfiles\FolderProfile12.pubxml</NameOfLastUsedPublishProfile>
     <ShowAllFiles>true</ShowAllFiles>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|AnyCPU'">

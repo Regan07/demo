@@ -24,7 +24,9 @@
     @lastorderstartdatefrom NVARCHAR(50),
     @lastorderstartdateto NVARCHAR(50),
     @createdonfrom NVARCHAR(50),
-    @createdonto NVARCHAR(50)
+    @createdonto NVARCHAR(50),
+    @zipfrom int,
+	@zipto int
 AS  
 BEGIN  
  -- SET NOCOUNT ON added to prevent extra result sets from  
@@ -100,6 +102,10 @@ BEGIN
                 AND ((@datefrom = '1950-01-01 00:00:00' AND @dateto = '9999-01-01 00:00:00') OR ([ServiceContract].StartDate >= CONVERT(DATETIME, @datefrom, 102) AND [ServiceContract].StartDate <= CONVERT(DATETIME, @dateto, 102)))
                 AND ((@lastorderstartdatefrom = '1950-01-01 00:00:00' AND @lastorderstartdateto = '9999-01-01 00:00:00') OR (LastOrder.LastOrderDate >= CONVERT(DATETIME, @lastorderstartdatefrom, 102) AND LastOrder.LastOrderDate <= CONVERT(DATETIME, @lastorderstartdateto, 102)))
                 AND ((@createdonfrom = '1950-01-01 00:00:00' AND @createdonto = '9999-01-01 00:00:00') OR ([ServiceContract].CreatedOn >= CONVERT(DATETIME, @createdonfrom, 102) AND [ServiceContract].CreatedOn <= CONVERT(DATETIME, @createdonto, 102)))
+                AND ((@zipfrom = 0 AND @zipto = 0) OR 
+				    (@zipfrom > 0 AND @zipto > 0 AND TRY_CAST([Building].Zip as int) >= @zipfrom AND TRY_CAST([Building].Zip as int) <= @zipto) OR
+				    (@zipfrom > 0 AND @zipto = 0 AND TRY_CAST([Building].Zip as int) >= @zipfrom) OR
+				    (@zipfrom = 0 AND @zipto > 0 AND TRY_CAST([Building].Zip as int) <= @zipto))
         ) AS Result
 
 EXEC sp_recompile P_GetServiceContractPaginationTotalCount

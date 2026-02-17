@@ -19,9 +19,9 @@ namespace Avalia.Urdal.API.TimeSheetReportServices
     {
         private readonly List<string> _excelColumns = new List<string>() { "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z" };
 
-        public async Task<string> GenerateWithOnlySum(List<HourReportsByProject> records, List<HourAddition> hourAdditions, string fileName, string reportLogoUrl)
+        public async Task<string> GenerateWithOnlySum(List<HourReportsByProject> records, List<HourAddition> hourAdditions, string fileName, string reportLogoUrl, string tenantDomain)
         {
-            string tempDir = CommonHelper.GetTempFolderPath();
+            string tempDir = CommonHelper.GetTempFolderPath(tenantDomain);
             string filePath = tempDir + fileName + ".xlsx";
             if (File.Exists(filePath))
             {
@@ -36,7 +36,7 @@ namespace Avalia.Urdal.API.TimeSheetReportServices
 
                 if (!string.IsNullOrEmpty(reportLogoUrl))
                 {
-                    var imagePath = await CommonHelper.SaveImageFromUrl(reportLogoUrl);
+                    var imagePath = await CommonHelper.SaveImageFromUrl(reportLogoUrl, tenantDomain);
 
                     if (File.Exists(imagePath))
                     {
@@ -137,9 +137,10 @@ namespace Avalia.Urdal.API.TimeSheetReportServices
             return filePath;
         }
 
-        public async Task<string> GenerateWithDetails(List<HourReportsByProject> records, List<string> columns, List<HourAddition> allAdditions, string fileName, string reportLogoUrl, IEnumerable<Translation> translations, string lang, List<WorkType> workTypes)
+        public async Task<string> GenerateWithDetails(List<HourReportsByProject> records, List<string> columns, List<HourAddition> allAdditions, string fileName, string reportLogoUrl, 
+                                                            IEnumerable<Translation> translations, string lang, List<WorkType> workTypes, string tenantDomain)
         {
-            string tempDir = CommonHelper.GetTempFolderPath();
+            string tempDir = CommonHelper.GetTempFolderPath(tenantDomain);
             string filePath = tempDir + fileName + ".xlsx";
             if (File.Exists(filePath))
             {

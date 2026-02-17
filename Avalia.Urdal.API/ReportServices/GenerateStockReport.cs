@@ -10,9 +10,9 @@ namespace Avalia.Urdal.API.ReportServices
 {
     public class GenerateStockReport
     {
-        public string GenerateReport(List<StockWrapper> records)
+        public string GenerateReport(List<StockWrapper> records, string tenantDomain)
         {
-            string tempDir = CommonHelper.GetTempFolderPath();
+            string tempDir = CommonHelper.GetTempFolderPath(tenantDomain);
             string filePath = tempDir + "report_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
             FileInfo file = new FileInfo(filePath);
             using (ExcelPackage package = new ExcelPackage(file))

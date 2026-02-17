@@ -39,13 +39,15 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBProcedureRepository _dBProcedureManipulations;
         private readonly IConfiguration _configuration;
         private readonly IWebHostEnvironment _hostingEnvironment;
+        private readonly IAuthServices _authServices;
 
         public CCSheetsController(ICCSheetServices ccServices,
             IDBRepository<CCSheet> commonManipulations,
             IDBRepository<WarehouseOrder> orderManipulations,
             IDBProcedureRepository dBProcedureManipulations,
             IWebHostEnvironment hostingEnvironment,
-            IConfiguration configuration)
+            IConfiguration configuration,
+            IAuthServices authServices)
         {
             _ccServices = ccServices;
             _commonManipulations = commonManipulations;
@@ -53,6 +55,7 @@ namespace Avalia.Urdal.API.Controllers
             _dBProcedureManipulations = dBProcedureManipulations;
             _configuration = configuration;
             _hostingEnvironment = hostingEnvironment;
+            _authServices = authServices;
         }
 
         [HttpGet]
@@ -571,7 +574,7 @@ namespace Avalia.Urdal.API.Controllers
 
         private string GeneratePdfReport(HtmlContentModel contentModel)
         {
-            string tempDir = CommonHelper.GetTempFolderPath();
+            string tempDir = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
             if (string.IsNullOrEmpty(contentModel.VisibleFileName) && !string.IsNullOrEmpty(contentModel.FileName))
             {
                 contentModel.VisibleFileName = contentModel.FileName;

@@ -117,7 +117,7 @@ namespace Avalia.Urdal.API.Controllers
                 for (int i = 0; i < files.Count; i++)
                 {
                     var file = files[i];
-                    string storagePath = CommonHelper.GetTempFolderPath();
+                    string storagePath = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
                     if (!Directory.Exists(storagePath))
                     {
                         Directory.CreateDirectory(storagePath);
@@ -192,7 +192,7 @@ namespace Avalia.Urdal.API.Controllers
             var allEquipmentCategories = await _services.GetAll();
             var translations = await _translationsRepository.GetAll();
 
-            string tempDir = CommonHelper.GetTempFolderPath();
+            string tempDir = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
             string filePath = tempDir + $"EquipmentCategory_Export_{DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss")}.xlsx";
             FileInfo file = new FileInfo(filePath);
             using (ExcelPackage package = new ExcelPackage(file))

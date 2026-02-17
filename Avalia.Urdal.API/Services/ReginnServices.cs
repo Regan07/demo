@@ -1085,7 +1085,7 @@ namespace Avalia.Urdal.API.Services
                                         if (sharePointSetting != null)
                                         {
                                             var sharePointAccessToken = await _secondarySharePointServices.GeSystemUser_SharePointAccessToken(sharePointSetting, _sharePointSettingRepository);
-                                            filePath = await _secondarySharePointServices.DownloadFile(lastHistory.SharePointId, sharePointAccessToken, sharePointSetting);
+                                            filePath = await _secondarySharePointServices.DownloadFile(lastHistory.SharePointId, sharePointAccessToken, tenantDomain, sharePointSetting);
                                         }
 
                                     }

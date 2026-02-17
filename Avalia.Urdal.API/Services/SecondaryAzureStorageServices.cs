@@ -445,7 +445,7 @@ namespace Avalia.Urdal.API.Services
 
             if (string.IsNullOrEmpty(downloadDir))
             {
-                downloadDir = CommonHelper.GetTempFolderPath();
+                downloadDir = CommonHelper.GetTempFolderPath(domain);
             }
 
             if (!System.IO.Directory.Exists(downloadDir))
@@ -473,7 +473,7 @@ namespace Avalia.Urdal.API.Services
 
             if (string.IsNullOrEmpty(downloadDir))
             {
-                downloadDir = CommonHelper.GetTempFolderPath();
+                downloadDir = CommonHelper.GetTempFolderPath(domain);
             }
 
             if (!System.IO.Directory.Exists(downloadDir))

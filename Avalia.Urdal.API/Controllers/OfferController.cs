@@ -1120,7 +1120,7 @@ namespace Avalia.Urdal.API.Controllers
 
                 if (model.MergeAttachmentsToOfferPdf == true && preselectedAttachments != null && preselectedAttachments.Any())
                 {
-                    var tempPath = CommonHelper.GetTempFolderPath();
+                    var tempPath = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
                     string filesLocation = tempPath + $"offershare_attachments_{Guid.NewGuid()}/";
                     if (!Directory.Exists(filesLocation))
                     {
@@ -1143,8 +1143,8 @@ namespace Avalia.Urdal.API.Controllers
                     }
 
                     // Merge all files
-                    string mergedPdfPath = Path.Combine(CommonHelper.GetTempFolderPath(), offerPdfName);
-                    pdfPath = pdfMergerServices.MergeDocuments(filesLocation, offerPdfName);
+                    string mergedPdfPath = Path.Combine(CommonHelper.GetTempFolderPath(_authServices.GetDomain()), offerPdfName);
+                    pdfPath = pdfMergerServices.MergeDocuments(filesLocation, offerPdfName, _authServices.GetDomain());
 
                     if (!string.IsNullOrEmpty(pdfPath) && System.IO.File.Exists(pdfPath))
                     {
@@ -1210,7 +1210,7 @@ namespace Avalia.Urdal.API.Controllers
             var invoidePdfpreviewFilePath = $"{_configuration["FilesStorageLocation"]}OfferPreview/{authServices.GetDomain()}/";
 
             // Delete 2 days before created files
-            CommonHelper.DeleteTempFiles(invoidePdfpreviewFilePath, DateTime.Now.AddDays(-2), null);
+            CommonHelper.DeleteTempFiles(invoidePdfpreviewFilePath, DateTime.Now.AddDays(-2), null, domain);
 
             if (!Directory.Exists(invoidePdfpreviewFilePath))
             {
@@ -1362,7 +1362,7 @@ namespace Avalia.Urdal.API.Controllers
 
             if (shareReportModel.FileSendType == 1)//pdf only
             {
-                pdfPath = CommonHelper.GeneratePdf(_configuration, shareReportModel.Content, false, fileName, fileTitle);
+                pdfPath = CommonHelper.GeneratePdf(_configuration, shareReportModel.Content, _authServices.GetDomain(), false, fileName, fileTitle);
                 AttachmentModel attachment = new AttachmentModel();
                 attachment.OriginalFileName = Path.GetFileName(pdfPath);
                 attachment.PhysicalPath = pdfPath;
@@ -1389,7 +1389,7 @@ namespace Avalia.Urdal.API.Controllers
             }
             else if (shareReportModel.FileSendType == 3)//both
             {
-                pdfPath = CommonHelper.GeneratePdf(_configuration, shareReportModel.Content, false, fileName, fileTitle);
+                pdfPath = CommonHelper.GeneratePdf(_configuration, shareReportModel.Content, _authServices.GetDomain(), false, fileName, fileTitle);
                 AttachmentModel attachment = new AttachmentModel();
                 attachment.OriginalFileName = Path.GetFileName(pdfPath);
                 attachment.PhysicalPath = pdfPath;

@@ -108,7 +108,7 @@ namespace Avalia.Urdal.API.Services
         public async Task<bool> BulkAddProductsToOrderOverview(int id, List<OrderProduct> list, bool allowAutoPick, bool adjustStockFromSupplierInvoice, bool fromVismaLakksSync)
         {
             string storagePath = Path.Combine(_configuration["FilesStorageLocation"], "Product_Attachments");
-            string tempStoragePath = CommonHelper.GetTempFolderPath();
+            string tempStoragePath = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
             string shareCoBuilderIdPointId = string.Empty;
             List<string> productIds = new List<string>();
             if (list != null)

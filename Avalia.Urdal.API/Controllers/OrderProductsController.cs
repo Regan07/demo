@@ -412,7 +412,7 @@ namespace Avalia.Urdal.API.Controllers
                 for (int i = 0; i < files.Count; i++)
                 {
                     var file = files[i];
-                    string storagePath = CommonHelper.GetTempFolderPath();
+                    string storagePath = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
                     if (!Directory.Exists(storagePath))
                     {
                         Directory.CreateDirectory(storagePath);
@@ -1135,7 +1135,7 @@ namespace Avalia.Urdal.API.Controllers
 
         private async Task<string> GenerateExcel(OrderProductReportResultView result, string fileName, List<string> selectedColumns)
         {
-            string tempDir = CommonHelper.GetTempFolderPath();
+            string tempDir = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
             string filePath = tempDir + fileName;
             if (System.IO.File.Exists(filePath))
             {
@@ -1158,7 +1158,7 @@ namespace Avalia.Urdal.API.Controllers
 
                 if (!string.IsNullOrEmpty(reportLogoUrl))
                 {
-                    var imagePath = await CommonHelper.SaveImageFromUrl(reportLogoUrl);
+                    var imagePath = await CommonHelper.SaveImageFromUrl(reportLogoUrl, _authServices.GetDomain());
 
                     if (System.IO.File.Exists(imagePath))
                     {
@@ -1438,7 +1438,7 @@ namespace Avalia.Urdal.API.Controllers
 
         private string GenerateExcelForLocationWithNoStock(IEnumerable<ProductUsageLocationWithNoStockResult> records, string fileName)
         {
-            string tempDir = CommonHelper.GetTempFolderPath();
+            string tempDir = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
             string filePath = tempDir + fileName;
             if (System.IO.File.Exists(filePath))
             {
@@ -1482,7 +1482,7 @@ namespace Avalia.Urdal.API.Controllers
 
         private string GenerateExcelForProductUsageReportPerEmployee(List<ProductUsagePerEmployeeReportResult> records, string fileName, List<string> selectedColumns)
         {
-            string tempDir = CommonHelper.GetTempFolderPath();
+            string tempDir = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
             string filePath = tempDir + fileName;
             if (System.IO.File.Exists(filePath))
             {
@@ -1666,7 +1666,7 @@ namespace Avalia.Urdal.API.Controllers
 
         private string GeneratePdfReport(string content, string fileName, bool isLandscape)
         {
-            string tempDir = CommonHelper.GetTempFolderPath();
+            string tempDir = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
             string filePath = tempDir + fileName;
 
             string htmlContent = CommonHelper.Base64Decode(content);
@@ -1686,7 +1686,7 @@ namespace Avalia.Urdal.API.Controllers
             var orderObj = await _orderRepository.GetById(orderId);
             if (orderObj != null && (!string.IsNullOrEmpty(orderObj.SharePoint_Id) || !string.IsNullOrEmpty(orderObj.AzureSharePath)))
             {
-                string tempStoragePath = CommonHelper.GetTempFolderPath();
+                string tempStoragePath = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
                 string sharePointId = orderObj?.SharePoint_Id ?? "";
                 if (string.IsNullOrEmpty(sharePointId))
                 {

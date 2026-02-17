@@ -2578,7 +2578,7 @@ namespace Avalia.Urdal.API.Controllers
                 for (int i = 0; i < files.Count; i++)
                 {
                     var file = files[i];
-                    string storagePath = CommonHelper.GetTempFolderPath();
+                    string storagePath = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
                     if (!Directory.Exists(storagePath))
                     {
                         Directory.CreateDirectory(storagePath);
@@ -2948,11 +2948,11 @@ namespace Avalia.Urdal.API.Controllers
                     var getFractionCount = Math.Ceiling(iter);
 
                     var dbName = _authServices.GetDbName();
-                    var tempPath = CommonHelper.GetTempFolderPath();
+                    var tempPath = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
                     string orderFolder = tempPath + $"{dbName}_Labels_{orderObj.Number}/";
 
                     //delete the older files
-                    CommonHelper.DeleteTempFiles(orderFolder, DateTime.Now, null);
+                    CommonHelper.DeleteTempFiles(orderFolder, DateTime.Now, null, _authServices.GetDomain());
                     var firstFile = string.Empty;
                     for (int i = 0; i < getFractionCount; i++)
                     {
@@ -2976,7 +2976,7 @@ namespace Avalia.Urdal.API.Controllers
                         }
                     }
                     var fileName = $"labels_{orderObj.Number}.pdf";
-                    var getFile = _pdfMergerServices.MergeDocuments(orderFolder, fileName);
+                    var getFile = _pdfMergerServices.MergeDocuments(orderFolder, fileName, _authServices.GetDomain());
                     return Path.GetFileName(getFile);
                 }
 
@@ -3077,7 +3077,7 @@ namespace Avalia.Urdal.API.Controllers
                 var smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
 
                 // 20882 Get AttachmentFiles
-                var tempPath = CommonHelper.GetTempFolderPath();
+                var tempPath = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
                 if (model.SharepointAttachmentIds != null && model.SharepointAttachmentIds.Any())
                 {
                     foreach (var attachmentId in model.SharepointAttachmentIds)
@@ -3279,7 +3279,7 @@ namespace Avalia.Urdal.API.Controllers
 
         private string GenerateOfferPdfReport(string content, string offerNumber, string headerString = "", string footerHtml = "")//, CommonSetting commonSetting
         {
-            string tempDir = CommonHelper.GetTempFolderPath();
+            string tempDir = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
             string fileName = $"Tilbud_{offerNumber}.pdf";
             string filePath = tempDir + fileName;
 
@@ -3310,7 +3310,7 @@ namespace Avalia.Urdal.API.Controllers
         private string GeneratePdfReport(string content, bool isLandscape, string fileName = null, bool canDecode = true)
         {
             isLandscape = true;
-            string tempDir = CommonHelper.GetTempFolderPath();
+            string tempDir = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
             string filePath = tempDir + "Rapport_Ordre_" + DateTime.Now.ToString("dd.MM.yyyy.HH.mm.ss") + ".pdf";
             if (!string.IsNullOrEmpty(fileName))
             {
@@ -3400,7 +3400,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 fromUser = _smtpConfiguration.From;
             }
-            string tempDir = CommonHelper.GetTempFolderPath();
+            string tempDir = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
 
             var supplierObj = await _customerRepository.GetById(share.SupplierId);
 

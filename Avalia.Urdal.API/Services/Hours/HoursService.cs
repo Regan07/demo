@@ -83,7 +83,7 @@ namespace Avalia.Urdal.API.Services.Hours
                 hours = hours.Where(x => x.User_Id == _authServices.GetUserId() || x.ProjectLead_Id == _authServices.GetUserId());
             }
 
-            string tempDir = CommonHelper.GetTempFolderPath();
+            string tempDir = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
             string fileName = "Hours_Report_";
             if (filter.Orders != null && filter.Orders.Count > 0)
             {

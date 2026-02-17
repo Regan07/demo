@@ -246,7 +246,7 @@ namespace Avalia.Urdal.API.Services
 
         public string CreateXlsx(List<UniMicroReportResult> records)
         {
-            string tempDir = CommonHelper.GetTempFolderPath();
+            string tempDir = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
             string filePath = tempDir + "Rapport_Timeføring_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
             ExcelPackage package = GetExcelPackage(records, filePath);
             package.Save(); //Save the workbook.
@@ -255,7 +255,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<string> CreateCSV(List<UniMicroReportResult> records)
         {
-            string tempDir = CommonHelper.GetTempFolderPath();
+            string tempDir = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
             string filePath = tempDir + "Rapport_Timeføring_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
             ExcelPackage package = GetExcelPackage(records, filePath);
             string csvFilePath = tempDir + "Rapport_Timeføring_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".csv";

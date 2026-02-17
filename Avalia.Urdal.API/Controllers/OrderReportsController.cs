@@ -440,12 +440,13 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IModuleFolderServices moduleFolderServices,
             [FromServices] IDBRepository<FirstPageTemplate> firstPageTemplateRepo,
             [FromServices] IDocumentManagementServices documentManagementServices,
+            [FromServices] IAuthServices authServices,
             int id)
         {
             var firstPageTemplate = await firstPageTemplateRepo.GetSingle(x => x.Can_Download_As_Order_Detail_Report == true);
             if (!string.IsNullOrEmpty(firstPageTemplate.HtmlContent))
             {
-                string tempDir = CommonHelper.GetTempFolderPath();
+                string tempDir = CommonHelper.GetTempFolderPath(authServices.GetDomain());
                 string reportFileName = "Order_detail_report_" + DateTime.Now.ToString("dd.MM.yyyy.HH.mm.ss") + ".pdf";
                 string pdfPath = tempDir + reportFileName;
 
@@ -508,7 +509,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IMapper _mapper,
             [FromServices] IDBRepository<Offer> offerRepository)
         {
-            string tempDir = CommonHelper.GetTempFolderPath();
+            string tempDir = CommonHelper.GetTempFolderPath(authServices.GetDomain());
             string reportFileName = "Proformafaktura_" + DateTime.Now.ToString("dd.MM.yyyy.HH.mm.ss") + ".pdf";
             if (!string.IsNullOrEmpty(model.FileName))
             {
@@ -757,7 +758,7 @@ namespace Avalia.Urdal.API.Controllers
                 if ((orderChecklists != null && orderChecklists.Any()) ||
                     (equipmentChecklists != null && equipmentChecklists.Any()))
                 {
-                    var tempPath = CommonHelper.GetTempFolderPath();
+                    var tempPath = CommonHelper.GetTempFolderPath(authServices.GetDomain());
                     string filesLocation = tempPath + $"order_{Guid.NewGuid()}/";
                     if (!Directory.Exists(filesLocation))
                     {
@@ -808,7 +809,7 @@ namespace Avalia.Urdal.API.Controllers
                         }
                     }
 
-                    pdfPath = pdfMergerServices.MergeDocuments(filesLocation, Path.GetFileName(pdfPath));
+                    pdfPath = pdfMergerServices.MergeDocuments(filesLocation, Path.GetFileName(pdfPath), domain);
                 }
             }
 
