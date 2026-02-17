@@ -395,7 +395,7 @@ namespace Avalia.Urdal.Test
             var result = CommonHelper.GetTempFolderPath("avalia_test");
 
             // Assert
-            Assert.Equal(Path.GetTempPath(), result);
+            Assert.Equal(Path.Combine(Path.GetTempPath(), @"avalia_test\"), result);
         }
 
         [Fact]
