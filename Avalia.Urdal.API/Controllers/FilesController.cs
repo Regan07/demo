@@ -38,7 +38,6 @@ namespace Avalia.Urdal.API.Controllers
             IChecklistApiConfiguration checklistApiConfiguration,
             ILoggerManager logger,
             IDBRepository<DefaultMailContent> defaultMailContentManipulations,
-            IAuthServices authServices,
             IDBRepository<Inspection> inspectionRepo)
         {
             _configuration = configuration;
