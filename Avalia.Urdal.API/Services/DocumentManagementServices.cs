@@ -58,7 +58,7 @@ namespace Avalia.Urdal.API.Services
                     });
                 }
             }
-            else if (moduleId == (int)ModuleIdConstants.ORDER)
+            else if (moduleId == (int)ModuleIdConstants.ORDER || moduleId == (int)ModuleIdConstants.INSPECTION)
             {
                 var _datas = await _moduleAttachmentFileRepository.GetMultiple(x => x.Record_Id == record && x.Module_Id == moduleId);
                 var _data = _datas.OrderBy(x => x.Position);
