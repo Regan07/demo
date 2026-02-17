@@ -220,7 +220,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 if (model.FileType == "pdf")
                 {
-                    string firstFilePath = CommonHelper.GeneratePdf(_configuration, model.PdfContent.Content, false, fileName, fileTitle);
+                    string firstFilePath = CommonHelper.GeneratePdf(_configuration, model.PdfContent.Content, _authServices.GetDomain(), false, fileName, fileTitle);
                     return Path.GetFileName(firstFilePath);
                 }
                 if (model.FileType == "excel")
@@ -231,7 +231,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
                 if (model.FileType == "pdf_with_attachment")
                 {
-                    string firstFilePath = CommonHelper.GeneratePdf(_configuration, model.PdfContent.Content, false, fileName, fileTitle);
+                    string firstFilePath = CommonHelper.GeneratePdf(_configuration, model.PdfContent.Content, _authServices.GetDomain(), false, fileName, fileTitle);
                     var outputPath = await deviationServices.CreateReport(events.FirstOrDefault(), firstFilePath);
                     return Path.GetFileName(outputPath);
                 }
@@ -256,7 +256,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 if (model.FileSendType == 1)//pdf only
                 {
-                    string firstFilePath = CommonHelper.GeneratePdf(_configuration, model.PdfContent.Content, false, fileName, fileTitle);
+                    string firstFilePath = CommonHelper.GeneratePdf(_configuration, model.PdfContent.Content, _authServices.GetDomain(), false, fileName, fileTitle);
                     var outputPath = await deviationServices.CreateReport(events.FirstOrDefault(), firstFilePath);
                     //
                     AttachmentModel attachment = new AttachmentModel();

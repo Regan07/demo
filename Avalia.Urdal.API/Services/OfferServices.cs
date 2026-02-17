@@ -476,7 +476,7 @@ namespace Avalia.Urdal.API.Services
 
         private string GeneratePdfReport(string content, string fileName, string headerString = "", string footerHtml = "", PdfPageMargins margins = null)
         {
-            string tempDir = CommonHelper.GetTempFolderPath();
+            string tempDir = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
             string filePath = tempDir + fileName;
 
             string htmlContent = CommonHelper.Base64Decode(content);
@@ -856,7 +856,7 @@ namespace Avalia.Urdal.API.Services
 
                     if (orderImage.File_Path.StartsWith("https://"))
                     {
-                        filePath = await CommonHelper.SaveImageFromUrl(orderImage.File_Path);
+                        filePath = await CommonHelper.SaveImageFromUrl(orderImage.File_Path, _authServices.GetDomain());
                     }
                     else
                     {
@@ -866,7 +866,7 @@ namespace Avalia.Urdal.API.Services
 
                     if (!string.IsNullOrEmpty(filePath) && File.Exists(filePath))
                     {
-                        var copiedImagePath = Path.Combine(CommonHelper.GetTempFolderPath(), $"{Guid.NewGuid()}.jpg");
+                        var copiedImagePath = Path.Combine(CommonHelper.GetTempFolderPath(_authServices.GetDomain()), $"{Guid.NewGuid()}.jpg");
                         CommonHelper.CopyFile(filePath, copiedImagePath, true);
                         orderImage.File_Path = await _azureBlobServices.UploadFile(copiedImagePath);
                     }
@@ -1356,7 +1356,7 @@ namespace Avalia.Urdal.API.Services
 
                     if (offerImage.File_Path.StartsWith("https://"))
                     {
-                        filePath = await CommonHelper.SaveImageFromUrl(offerImage.File_Path);
+                        filePath = await CommonHelper.SaveImageFromUrl(offerImage.File_Path, _authServices.GetDomain());
                     }
                     else
                     {
@@ -1366,7 +1366,7 @@ namespace Avalia.Urdal.API.Services
 
                     if (!string.IsNullOrEmpty(filePath) && File.Exists(filePath))
                     {
-                        var copiedImagePath = Path.Combine(CommonHelper.GetTempFolderPath(), $"{Guid.NewGuid()}.jpg");
+                        var copiedImagePath = Path.Combine(CommonHelper.GetTempFolderPath(_authServices.GetDomain()), $"{Guid.NewGuid()}.jpg");
                         CommonHelper.CopyFile(filePath, copiedImagePath, true);
                         offerImage.File_Path = await _azureBlobServices.UploadFile(copiedImagePath);
                     }
@@ -1729,7 +1729,7 @@ namespace Avalia.Urdal.API.Services
 
                             if (offerImage.File_Path.StartsWith("https://"))
                             {
-                                filePath = await CommonHelper.SaveImageFromUrl(offerImage.File_Path);
+                                filePath = await CommonHelper.SaveImageFromUrl(offerImage.File_Path, _authServices.GetDomain());
                             }
                             else
                             {
@@ -1739,7 +1739,7 @@ namespace Avalia.Urdal.API.Services
 
                             if (!string.IsNullOrEmpty(filePath) && File.Exists(filePath))
                             {
-                                var copiedImagePath = Path.Combine(CommonHelper.GetTempFolderPath(), $"{Guid.NewGuid()}.jpg");
+                                var copiedImagePath = Path.Combine(CommonHelper.GetTempFolderPath(_authServices.GetDomain()), $"{Guid.NewGuid()}.jpg");
                                 CommonHelper.CopyFile(filePath, copiedImagePath, true);
                                 offerImage.File_Path = await _azureBlobServices.UploadFile(copiedImagePath);
                             }
@@ -1862,7 +1862,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<string> GenerateReportExcel(string reportName, IEnumerable<ReportResultOffer> records, List<string> columns)
         {
-            string tempDir = CommonHelper.GetTempFolderPath();
+            string tempDir = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
             string filePath = tempDir + reportName;//
             FileInfo file = new FileInfo(filePath);
 
@@ -2075,7 +2075,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<string> GenerateExcelReportPerProduct(string reportName, List<OfferPerProdctReportViewModel> records, ReportsOfferRequestModel filter)
         {
-            string tempDir = CommonHelper.GetTempFolderPath();
+            string tempDir = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
             string filePath = tempDir + reportName;
             FileInfo file = new FileInfo(filePath);
 

@@ -703,7 +703,7 @@ namespace Avalia.Urdal.API.Services.Ticketing
                             stream.Seek(0, SeekOrigin.Begin);
                             using (StreamReader sr = new StreamReader(stream))
                             {
-                                string targetPath = CommonHelper.GetTempFolderPath();
+                                string targetPath = CommonHelper.GetTempFolderPath(_domain);
                                 //get image folder
                                 var imageFolder = $"Ticket_Images/{_domain}";
                                 var imageFolderPath = Path.Combine(targetPath, imageFolder);

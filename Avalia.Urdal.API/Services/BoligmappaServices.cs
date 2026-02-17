@@ -284,7 +284,7 @@ namespace Avalia.Urdal.API.Services
                     var fileBytes = await response.Content.ReadAsByteArrayAsync();
                     
                     // Store file in temp storage like other reports
-                    string tempDir = CommonHelper.GetTempFolderPath();
+                    string tempDir = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
                     string filePath = Path.Combine(tempDir, $"{fileName}_{DateTime.Now.ToString("dd.MM.yyyy_HH.mm.ss")}");
                     
                     await File.WriteAllBytesAsync(filePath, fileBytes);

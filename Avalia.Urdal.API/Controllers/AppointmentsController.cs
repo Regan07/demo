@@ -752,7 +752,7 @@ namespace Avalia.Urdal.API.Controllers
 
             // var internalApprovalList = await _approvalHistoryRepository.GetAll();
             // var usersList = await _userDBRepository.GetAllWithProjection<DTO_UserSimplifiedModel>();
-            string tempDir = CommonHelper.GetTempFolderPath();
+            string tempDir = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
             string filePath = tempDir + "Appointments_Report_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
             FileInfo file = new FileInfo(filePath);
 

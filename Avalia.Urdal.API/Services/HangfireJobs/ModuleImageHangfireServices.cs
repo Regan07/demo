@@ -239,14 +239,14 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 try
                 {
                     // This handles dimensions, compression, and orientation for ALL images
-                    ModuleImagesHelper.CompressImageByHeight(imagePath, 1080, 75);
+                    ModuleImagesHelper.CompressImageByHeight(imagePath, 1080, 75, tenant.Domain);
 
                     // Check if the file is STILL too large after the first compression
                     var fileInfo = new FileInfo(imagePath);
                     if (fileInfo.Length > 1 * 1024 * 1024) // Still > 1MB after first compression
                     {
                         // Only then use the more aggressive compression
-                        compressedImagePath = CompressImage(imagePath);
+                        compressedImagePath = CompressImage(imagePath, tenant.Domain);
                     }
                     else
                     {
@@ -257,13 +257,13 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 catch
                 {
                     // Fallback to other compression method
-                    compressedImagePath = CompressImage(imagePath);
+                    compressedImagePath = CompressImage(imagePath, tenant.Domain);
                 }
             }
             else
             {
                 // For non-standard formats, use the other method
-                compressedImagePath = CompressImage(imagePath);
+                compressedImagePath = CompressImage(imagePath, tenant.Domain);
             }
             var props = ModuleImagesHelper.ReadPropertiesFromImage(compressedImagePath);
             
@@ -274,16 +274,16 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             return props;
         }
 
-        public string CompressImage(string imagePath, bool forceRenamingOfFile = false)
+        public string CompressImage(string imagePath, string tenantDomain, bool forceRenamingOfFile = false)
         {
-            string copiedImagePath = Path.Combine(CommonHelper.GetTempFolderPath(), Path.GetFileName(imagePath));
+            string copiedImagePath = Path.Combine(CommonHelper.GetTempFolderPath(tenantDomain), Path.GetFileName(imagePath));
             if(forceRenamingOfFile)
             {
-                copiedImagePath = Path.Combine(CommonHelper.GetTempFolderPath(), Guid.NewGuid().ToString() + Path.GetExtension(imagePath));
+                copiedImagePath = Path.Combine(CommonHelper.GetTempFolderPath(tenantDomain), Guid.NewGuid().ToString() + Path.GetExtension(imagePath));
             }
             File.Copy(imagePath, copiedImagePath, true);
 
-            ModuleImagesHelper.CompressImage(copiedImagePath);
+            ModuleImagesHelper.CompressImage(copiedImagePath, tenantDomain);
             var compressedImagePath = imagePath;
 
             // Fix orientation of the image

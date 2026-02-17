@@ -93,8 +93,9 @@ namespace Avalia.Urdal.API.Controllers
             _orderServices = orderServices;
             _mailServices = mailServices;
 
+            string domain = _authServices.GetDomain();
             //delete temp files older than 1 hr
-            CommonHelper.DeleteTempFiles(CommonHelper.GetTempFolderPath(), DateTime.Now.AddHours(-1), null);
+            CommonHelper.DeleteTempFiles(CommonHelper.GetTempFolderPath(domain), DateTime.Now.AddHours(-1), null, domain);
         }
 
         [HttpPost]
@@ -594,7 +595,7 @@ namespace Avalia.Urdal.API.Controllers
             string filePath = _hostingEnvironment.WebRootPath + "\\OrderMaterial\\OrderOverview_Materials_Import_Template.xlsx";
             if (System.IO.File.Exists(filePath))
             {
-                string tempPath = Path.GetTempPath();
+                string tempPath = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
                 string tempFilePath = Path.Combine(tempPath, Path.GetFileName(filePath));
 
                 System.IO.File.Copy(filePath, tempFilePath, overwrite: true);
@@ -1454,7 +1455,7 @@ namespace Avalia.Urdal.API.Controllers
             if (files != null && files.Count > 0)
             {
                 var file = files[0];
-                string storagePath = CommonHelper.GetTempFolderPath();
+                string storagePath = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
                 if (!Directory.Exists(storagePath))
                 {
                     Directory.CreateDirectory(storagePath);
@@ -1752,7 +1753,7 @@ namespace Avalia.Urdal.API.Controllers
             var fileName = "Rapport_Sale_" + DateTime.Now.ToString("dd.MM.yyyy.HH.mm.ss") + ".pdf";
             if (shareReportModel.FileSendType == 1 || shareReportModel.FileSendType == 3)//pdf only
             {
-                string pdfFile = CommonHelper.GeneratePdf(_configuration, shareReportModel.Content, shareReportModel.IsLandscape, fileName);
+                string pdfFile = CommonHelper.GeneratePdf(_configuration, shareReportModel.Content, _authServices.GetDomain(), shareReportModel.IsLandscape, fileName);
                 AttachmentModel attachment = new AttachmentModel();
                 attachment.OriginalFileName = Path.GetFileName(pdfFile);
                 attachment.PhysicalPath = pdfFile;
@@ -1857,7 +1858,7 @@ namespace Avalia.Urdal.API.Controllers
             var fileName = "Provision_Rapport_" + DateTime.Now.ToString("dd.MM.yyyy.HH.mm.ss") + ".pdf";
             if (shareReportModel.FileSendType == 1 || shareReportModel.FileSendType == 3)//pdf only
             {
-                string pdfFile = CommonHelper.GeneratePdf(_configuration, shareReportModel.Content, shareReportModel.IsLandscape, fileName);
+                string pdfFile = CommonHelper.GeneratePdf(_configuration, shareReportModel.Content, _authServices.GetDomain(), shareReportModel.IsLandscape, fileName);
                 AttachmentModel attachment = new AttachmentModel();
                 attachment.OriginalFileName = Path.GetFileName(pdfFile);
                 attachment.PhysicalPath = pdfFile;

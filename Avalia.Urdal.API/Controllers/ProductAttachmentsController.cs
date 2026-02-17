@@ -1,5 +1,6 @@
 ﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
+using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -22,11 +23,14 @@ namespace Avalia.Urdal.API.Controllers
     {
         private readonly IDBRepository<ProductAttachment> _commonManipulations;
         private readonly IConfiguration _configuration;
+        private readonly IAuthServices _authServices;
 
-        public ProductAttachmentsController(IDBRepository<ProductAttachment> commonManipulations, IConfiguration configuration)
+        public ProductAttachmentsController(IDBRepository<ProductAttachment> commonManipulations, IConfiguration configuration,
+            IAuthServices authServices)
         {
             _commonManipulations = commonManipulations;
             _configuration = configuration;
+            _authServices = authServices;
         }
 
         [HttpGet("{id}")]
@@ -64,7 +68,7 @@ namespace Avalia.Urdal.API.Controllers
                     throw new Exception("File not exists!");
                 }
 
-                string tempPath = CommonHelper.GetTempFolderPath();
+                string tempPath = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
                 string tempFilePath = Path.Combine(tempPath, System.IO.Path.GetFileName(filePath));
 
                 if (System.IO.File.Exists(tempFilePath))

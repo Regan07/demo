@@ -56,7 +56,7 @@ namespace Avalia.Urdal.API.Controllers
             userId = _authServices.GetUserId();
 
             //delete temp files older than 1 hr
-            CommonHelper.DeleteTempFiles(CommonHelper.GetTempFolderPath(), DateTime.Now.AddHours(-1), null);
+            CommonHelper.DeleteTempFiles(CommonHelper.GetTempFolderPath(_authServices.GetDomain()), DateTime.Now.AddHours(-1), null, _authServices.GetDomain());
         }
 
         [HttpGet]
@@ -473,7 +473,7 @@ namespace Avalia.Urdal.API.Controllers
                     var filePaths = new List<string>();
                     foreach (var urlObj in model.Urls)
                     {
-                        var urlFilePath = CommonHelper.CreateUrlFile(urlObj.Url, urlObj.FileName);
+                        var urlFilePath = CommonHelper.CreateUrlFile(urlObj.Url, urlObj.FileName, _authServices.GetDomain());
 
                         filePaths.Add(urlFilePath);
                     }
@@ -492,7 +492,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             if (!string.IsNullOrEmpty(model.Sharepoint_Id))
             {
-                var urlFilePath = CommonHelper.CreateUrlFile(model.Url, null);
+                var urlFilePath = CommonHelper.CreateUrlFile(model.Url, null, _authServices.GetDomain());
 
                 await _sharePointGraphServices.UploadFileVersion(model.Sharepoint_Id, urlFilePath, new Dictionary<string, object>());
             }
@@ -639,7 +639,7 @@ namespace Avalia.Urdal.API.Controllers
                 for (int i = 0; i < files.Count; i++)
                 {
                     var file = files[i];
-                    string storagePath = CommonHelper.GetTempFolderPath();
+                    string storagePath = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
                     if (!Directory.Exists(storagePath))
                     {
                         Directory.CreateDirectory(storagePath);
@@ -766,7 +766,7 @@ namespace Avalia.Urdal.API.Controllers
             if (files != null && files.Count > 0)
             {
                 var file = files[0];
-                string storagePath = CommonHelper.GetTempFolderPath();
+                string storagePath = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
                 if (!Directory.Exists(storagePath))
                 {
                     Directory.CreateDirectory(storagePath);
@@ -830,7 +830,7 @@ namespace Avalia.Urdal.API.Controllers
             Directory.CreateDirectory(mainPath);
             string path = Path.Combine(mainPath, fileName);
             System.IO.File.Move(spFilePath, path, true);
-            var pdfPath = pdfMergerServices.MergeDocuments(mainPath, fileName, true);
+            var pdfPath = pdfMergerServices.MergeDocuments(mainPath, fileName, _authServices.GetDomain(), true);
             return Path.GetFileName(pdfPath);
         }
 
@@ -930,7 +930,7 @@ namespace Avalia.Urdal.API.Controllers
                 if (docs.Contains(Path.GetExtension(fileName)))
                 {
                     //need to update the document with properties
-                    string filePath = Path.Combine(CommonHelper.GetTempFolderPath(), Guid.NewGuid().ToString());
+                    string filePath = Path.Combine(CommonHelper.GetTempFolderPath(_authServices.GetDomain()), Guid.NewGuid().ToString());
 
                     filePath = await _sharePointGraphServices.DownloadFile(id, filePath);
                     var sharePointFields = await _sharePointGraphServices.GetSelectedFields();
@@ -1061,7 +1061,7 @@ namespace Avalia.Urdal.API.Controllers
                 if (!string.IsNullOrEmpty(spFilePath))
                 {
                     string newFileName = Guid.NewGuid().ToString() + ".pdf";
-                    var newPdfPath = System.IO.Path.Combine(CommonHelper.GetTempFolderPath(), newFileName);
+                    var newPdfPath = System.IO.Path.Combine(CommonHelper.GetTempFolderPath(_authServices.GetDomain()), newFileName);
                     var pdfPath = spireDocServices.ConvertFileToPdf(spFilePath, newPdfPath);
                     if (System.IO.File.Exists(pdfPath))
                     {
@@ -1208,7 +1208,7 @@ namespace Avalia.Urdal.API.Controllers
                     string base64 = Convert.ToBase64String(fileBytes);
 
                     // Write bytes to a temporary file
-                    string tempFilePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + "_" + item.Name);
+                    string tempFilePath = Path.Combine(CommonHelper.GetTempFolderPath(_authServices.GetDomain()), Guid.NewGuid() + "_" + item.Name);
                     await System.IO.File.WriteAllBytesAsync(tempFilePath, fileBytes);
 
                     try

@@ -14,6 +14,7 @@ using System.Globalization;
 using System.IO;
 using System.Threading.Tasks;
 using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -25,9 +26,11 @@ namespace Avalia.Urdal.API.Controllers
     {
 
         private readonly IUserStatusReportServices _userStatusReportServices;
-        public ReportsController(IUserStatusReportServices userStatusReportServices)
+        private readonly IAuthServices _authServices;
+        public ReportsController(IUserStatusReportServices userStatusReportServices, IAuthServices authServices)
         {
             _userStatusReportServices = userStatusReportServices;
+            _authServices = authServices;
         }
 
 
@@ -46,7 +49,7 @@ namespace Avalia.Urdal.API.Controllers
         {
 
             string fileName = $"Rapport_Timeføring_{filter.StartDate.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture)}-{filter.TillDate.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture)}";
-            return Path.GetFileName(await _userStatusReportServices.GenerateExcel(filter, fileName));
+            return Path.GetFileName(await _userStatusReportServices.GenerateExcel(filter, fileName, _authServices.GetDomain()));
         }
 
         [HttpPost]
@@ -62,7 +65,7 @@ namespace Avalia.Urdal.API.Controllers
             string fileName = $"Rapport_Timeføring_{shareReportModel.StartDate.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture)}-{shareReportModel.TillDate.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture)}";
             if (shareReportModel.FileSendType == 1)//pdf only
             {
-                string pdfFile = await htmlToPdfConverter.GeneratePdfReport(shareReportModel.Content, shareReportModel.IsLandscape, fileName);
+                string pdfFile = await htmlToPdfConverter.GeneratePdfReport(shareReportModel.Content, shareReportModel.IsLandscape, fileName, _authServices.GetDomain());
                 AttachmentModel attachment = new AttachmentModel();
                 attachment.OriginalFileName = Path.GetFileName(pdfFile);
                 attachment.PhysicalPath = pdfFile;
@@ -70,7 +73,7 @@ namespace Avalia.Urdal.API.Controllers
             }
             else if (shareReportModel.FileSendType == 2)//only xlsx
             {
-                string xlsxFile = await _userStatusReportServices.GenerateExcel(shareReportModel, fileName);
+                string xlsxFile = await _userStatusReportServices.GenerateExcel(shareReportModel, fileName, _authServices.GetDomain());
                 AttachmentModel attachment = new AttachmentModel();
                 attachment.OriginalFileName = Path.GetFileName(xlsxFile);
                 attachment.PhysicalPath = xlsxFile;
@@ -78,12 +81,12 @@ namespace Avalia.Urdal.API.Controllers
             }
             else if (shareReportModel.FileSendType == 3)//both
             {
-                string pdfFile = await htmlToPdfConverter.GeneratePdfReport(shareReportModel.Content, shareReportModel.IsLandscape, fileName);
+                string pdfFile = await htmlToPdfConverter.GeneratePdfReport(shareReportModel.Content, shareReportModel.IsLandscape, fileName, _authServices.GetDomain());
                 AttachmentModel attachment = new AttachmentModel();
                 attachment.OriginalFileName = Path.GetFileName(pdfFile);
                 attachment.PhysicalPath = pdfFile;
                 attachments.Add(attachment);
-                string xlsxFile = await _userStatusReportServices.GenerateExcel(shareReportModel, fileName);
+                string xlsxFile = await _userStatusReportServices.GenerateExcel(shareReportModel, fileName, _authServices.GetDomain());
                 AttachmentModel attachment2 = new AttachmentModel();
                 attachment2.OriginalFileName = Path.GetFileName(xlsxFile);
                 attachment2.PhysicalPath = xlsxFile;
@@ -107,7 +110,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 return null;
             }
-            string pdfFile = await htmlToPdfConverter.GeneratePdfReport(htmlContent.Content, htmlContent.IsLandscape, htmlContent.FileName);
+            string pdfFile = await htmlToPdfConverter.GeneratePdfReport(htmlContent.Content, htmlContent.IsLandscape, htmlContent.FileName, _authServices.GetDomain());
             var pathOrSharePointId = orderObj.SharePoint_Id;
             if (string.IsNullOrEmpty(pathOrSharePointId))
             {

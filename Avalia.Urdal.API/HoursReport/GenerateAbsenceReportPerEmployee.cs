@@ -12,9 +12,9 @@ namespace Avalia.Urdal.API.HoursReport
 {
     public class GenerateAbsenceReportPerEmployee
     {
-        public string GenerateWithOnlySum(List<AbsenceReportResult> records, string fileName)
+        public string GenerateWithOnlySum(List<AbsenceReportResult> records, string fileName, string tenantDomain)
         {
-            string tempDir = CommonHelper.GetTempFolderPath();
+            string tempDir = CommonHelper.GetTempFolderPath(tenantDomain);
             string filePath = tempDir + fileName + ".xlsx";
             if (File.Exists(filePath))
             {
@@ -51,9 +51,9 @@ namespace Avalia.Urdal.API.HoursReport
             return filePath;
         }
 
-        public string GenerateWithDetails(List<AbsenceReportResult> records, string fileName)
+        public string GenerateWithDetails(List<AbsenceReportResult> records, string fileName, string tenantDomain)
         {
-            string tempDir = CommonHelper.GetTempFolderPath();
+            string tempDir = CommonHelper.GetTempFolderPath(tenantDomain);
             string filePath = tempDir + fileName + ".xlsx";
             if (File.Exists(filePath))
             {

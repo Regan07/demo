@@ -242,7 +242,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<string> ExportWarehouseOrderXLSXReport(WarehouseOrder order, WarehouseOrderReportRequestModel requestModel)
         {
-            string tempDir = CommonHelper.GetTempFolderPath();
+            string tempDir = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
             string filePath = tempDir + $"Order_{order.Number}_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
             FileInfo file = new FileInfo(filePath);
             CommonSetting commonSetting = await _commonSettingRepository.GetSingle(x => x.Id > 0);
@@ -682,7 +682,7 @@ namespace Avalia.Urdal.API.Services
             var getWarehouse = await _warehouseManipulations.GetAll();
             var locationGroups = await _warehouseLocationGroupRepository.GetAll();
 
-            string tempDir = CommonHelper.GetTempFolderPath();
+            string tempDir = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
             string filePath = tempDir + "Warehouse_Locations_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
             FileInfo file = new FileInfo(filePath);
 
@@ -911,7 +911,7 @@ namespace Avalia.Urdal.API.Services
 
         public string GenerateXlsx(List<WarehouseOrderPaginationModel> orders)
         {
-            string tempDir = CommonHelper.GetTempFolderPath();
+            string tempDir = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
             string filePath = tempDir + "Warehouseorders_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
             if (File.Exists(filePath))
             {
@@ -2107,7 +2107,7 @@ namespace Avalia.Urdal.API.Services
 
         private string GenerateExcelForWarehouseTransactions(IEnumerable<WarehouseTransactionResponse> records, string fileName)
         {
-            string tempDir = CommonHelper.GetTempFolderPath();
+            string tempDir = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
             string filePath = tempDir + fileName;
             if (System.IO.File.Exists(filePath))
             {
@@ -2400,7 +2400,7 @@ namespace Avalia.Urdal.API.Services
 
         private string generatePdfReport(string htmlContent, string fileName)
         {
-            string tempDir = CommonHelper.GetTempFolderPath();
+            string tempDir = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
             string filePath = Path.Combine(tempDir, fileName + ".pdf");
 
             PdfConvert.Convert(new PdfConversionSettings

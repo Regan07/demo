@@ -1,4 +1,5 @@
 ﻿using Avalia.Urdal.API.Helpers;
+using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using OfficeOpenXml;
@@ -14,9 +15,12 @@ namespace Avalia.Urdal.API.Services
     public class SalesAccountServices : ISalesAccountServices
     {
         private readonly IDBRepository<SalesAccount> _salesAccountRepository;
-        public SalesAccountServices(IDBRepository<SalesAccount> salesAccountRepository)
+        private readonly IAuthServices _authServices;
+        public SalesAccountServices(IDBRepository<SalesAccount> salesAccountRepository,
+            IAuthServices authServices)
         {
             _salesAccountRepository = salesAccountRepository;
+            _authServices = authServices;
         }
 
         public async Task<string> Export(List<int> ids)
@@ -32,7 +36,7 @@ namespace Avalia.Urdal.API.Services
                 salesAccounts = allSalesAccounts.ToList();
             }
 
-            string tempDir = CommonHelper.GetTempFolderPath();
+            string tempDir = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
             string filePath = tempDir + "Salgskonto_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
             FileInfo file = new FileInfo(filePath);
             using (ExcelPackage package = new ExcelPackage(file))

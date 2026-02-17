@@ -36,6 +36,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBBackgroundActionsManager _backgroundActionsManager;
 
         private readonly string _lang = "no";
+        private readonly string _domain;
         public ChemicalListServices(
                                     IDBRepository<ChemicalListRisk> chemicalListRisksRepository,
                                     IDBRepository<ChemicalListCategory> chemicalListCategoryRepository,
@@ -61,6 +62,7 @@ namespace Avalia.Urdal.API.Services
             _configuration = configuration;
 
             _lang = authServices.GetSystemLang();
+            _domain = authServices.GetDomain();
         }
 
         public ChemicalListServices(IDBBackgroundActionsManager backgroundActionsManager,
@@ -80,6 +82,8 @@ namespace Avalia.Urdal.API.Services
             _translationRepository = new DBRepository<DAL.Models.Translation>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             //
             _dBProcedureRepository = new DBProcedureRepository(_configuration, _connectionStringProvider, tenant);
+
+            _domain = tenant.Domain;
         }
 
 
@@ -89,7 +93,7 @@ namespace Avalia.Urdal.API.Services
             var lang = _lang;
             var translations = await _translationRepository.GetAll();
 
-            string tempDir = CommonHelper.GetTempFolderPath();
+            string tempDir = CommonHelper.GetTempFolderPath(_domain);
             string filePath = tempDir + "Chemical_Lists_Report_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
             FileInfo file = new FileInfo(filePath);
 
