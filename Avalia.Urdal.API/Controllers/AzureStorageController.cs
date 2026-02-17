@@ -319,11 +319,11 @@ namespace Avalia.Urdal.API.Controllers
                         if (CommonHelper.IsValidImageFile(fullPath))
                         {
                             var imageHangeFireServices = new ModuleImageHangfireServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _logger, _smtpConfiguration);
-                            ModuleImagesHelper.CompressImageByHeight(fullPath, 1080, 65);
+                            ModuleImagesHelper.CompressImageByHeight(fullPath, 1080, 65, _authServices.GetDomain());
                             var fileInfo = new FileInfo(fullPath);
                             if (fileInfo.Length > 1 * 1024 * 1024)
                             {
-                                fullPath = imageHangeFireServices.CompressImage(fullPath, true);
+                                fullPath = imageHangeFireServices.CompressImage(fullPath, _authServices.GetDomain(), true);
                             }
                         }
 
