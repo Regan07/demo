@@ -1147,7 +1147,7 @@ namespace Avalia.Urdal.API.Services.Production
                 models.Add(model);
             }
 
-            string tempDir = CommonHelper.GetTempFolderPath();
+            string tempDir = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
             string filePath = tempDir + "report_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
             FileInfo file = new FileInfo(filePath);
             using (ExcelPackage package = new ExcelPackage(file))

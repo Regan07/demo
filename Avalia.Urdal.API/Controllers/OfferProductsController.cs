@@ -212,7 +212,7 @@ namespace Avalia.Urdal.API.Controllers
                 for (int i = 0; i < files.Count; i++)
                 {
                     var file = files[i];
-                    string storagePath = CommonHelper.GetTempFolderPath();
+                    string storagePath = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
                     if (!Directory.Exists(storagePath))
                     {
                         Directory.CreateDirectory(storagePath);
@@ -360,7 +360,7 @@ namespace Avalia.Urdal.API.Controllers
             string filePath = _hostingEnvironment.WebRootPath + "\\OrderMaterial\\OfferOverview_Materials_Import_Template.xlsx";
             if (System.IO.File.Exists(filePath))
             {
-                string tempPath = Path.GetTempPath();
+                string tempPath = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
                 string tempFilePath = Path.Combine(tempPath, Path.GetFileName(filePath));
 
                 System.IO.File.Copy(filePath, tempFilePath, overwrite: true);
@@ -742,7 +742,7 @@ namespace Avalia.Urdal.API.Controllers
 
         private string GenerateExcel(List<OfferProductReportResult> records)
         {
-            string tempDir = CommonHelper.GetTempFolderPath();
+            string tempDir = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
             string filePath = tempDir + "Rapport_Vareforbruk_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
             FileInfo file = new FileInfo(filePath);
             using (ExcelPackage package = new ExcelPackage(file))
@@ -873,7 +873,7 @@ namespace Avalia.Urdal.API.Controllers
 
         private string GenerateExcelForProductUsage(List<ProductUsagePerEmployeeReportResult> records)
         {
-            string tempDir = CommonHelper.GetTempFolderPath();
+            string tempDir = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
             string filePath = tempDir + "Rapport_Vareforbruk_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
             FileInfo file = new FileInfo(filePath);
             using (ExcelPackage package = new ExcelPackage(file))
@@ -998,7 +998,7 @@ namespace Avalia.Urdal.API.Controllers
 
         private string GeneratePdfReport(string content)
         {
-            string tempDir = CommonHelper.GetTempFolderPath();
+            string tempDir = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
             string filePath = tempDir + "Rapport_Vareforbruk_" + DateTime.Now.ToString("dd.MM.yyyy.HH.mm.ss") + ".pdf";
 
             string htmlContent = CommonHelper.Base64Decode(content);

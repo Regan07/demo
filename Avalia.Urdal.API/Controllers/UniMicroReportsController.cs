@@ -26,19 +26,22 @@ namespace Avalia.Urdal.API.Controllers
         private readonly ISmtpMailboxServices _smtpMailboxServices;
         private readonly IMailServices _mailServices;
         private readonly IConfiguration _configuration;
+        private readonly IAuthServices _authServices;
 
         public UniMicroReportsController(IUniMicroReportServices unimicroReportServices,
              ISmtpMailboxServices smtpMailboxServices,
              IMailServices mailServices,
-            IConfiguration configuration)
+            IConfiguration configuration,
+            IAuthServices authServices)
         {
             _unimicroReportServices = unimicroReportServices;
             _smtpMailboxServices = smtpMailboxServices;
             _mailServices = mailServices;
             _configuration = configuration;
+            _authServices = authServices;
 
             //delete temp files
-            CommonHelper.DeleteTempFiles(CommonHelper.GetTempFolderPath(), DateTime.Now.AddMinutes(-30), null);
+            CommonHelper.DeleteTempFiles(CommonHelper.GetTempFolderPath(_authServices.GetDomain()), DateTime.Now.AddMinutes(-30), null, _authServices.GetDomain());
         }
 
         [HttpGet]
@@ -165,7 +168,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("download")]
         public async Task<IActionResult> Download(string fileName)//file id
         {
-            string tempDir = CommonHelper.GetTempFolderPath();
+            string tempDir = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
             string filePath = tempDir + fileName;
             if (!System.IO.File.Exists(filePath))
             {

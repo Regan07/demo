@@ -359,7 +359,7 @@ namespace Avalia.Urdal.API.Controllers
             if (commonSettings == null) commonSettings = new CommonSetting();
             var systemCertificate = await _systemCertificateRepository.GetSingle(x => x.Id > 0);
             if (systemCertificate == null) systemCertificate = new SystemCertificate();
-            string tempDir = CommonHelper.GetTempFolderPath();
+            string tempDir = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
             string filePath = tempDir + "Internal_Equipments_Report_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
             FileInfo file = new FileInfo(filePath);
 

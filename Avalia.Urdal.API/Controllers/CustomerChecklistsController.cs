@@ -138,11 +138,11 @@ namespace Avalia.Urdal.API.Controllers
 
                         filename = CommonHelper.getSafeNameForSharepoint(filename);
                         filename = filename + ".pdf";
-                        string pdfFile = System.IO.Path.Combine(CommonHelper.GetTempFolderPath(), filename);
+                        string pdfFile = System.IO.Path.Combine(CommonHelper.GetTempFolderPath(authServices.GetDomain()), filename);
 
                         if (await checklistApiServices.IsChecklistCreatedOnDigitool(newObj.Checklist_Template_Id ?? 0))
                         {
-                            pdfFile = System.IO.Path.Combine(CommonHelper.GetTempFolderPath(), checklistSaveModel.ReportFileName);
+                            pdfFile = System.IO.Path.Combine(CommonHelper.GetTempFolderPath(authServices.GetDomain()), checklistSaveModel.ReportFileName);
                         }
                         else
                         {

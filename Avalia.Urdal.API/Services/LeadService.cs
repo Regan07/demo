@@ -75,7 +75,7 @@ namespace Avalia.Urdal.API.Services
 
             var lang = _authServices.GetSystemLang();
 
-            string tempDir = CommonHelper.GetTempFolderPath();
+            string tempDir = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
             string filePath = tempDir + "Lead_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
             FileInfo file = new FileInfo(filePath);
             using (ExcelPackage package = new ExcelPackage(file))
@@ -494,7 +494,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<string> ExportDuplicateRecordNamesAsExcel(string fileName, List<string> names)
         {
-            string tempDir = CommonHelper.GetTempFolderPath();
+            string tempDir = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
             string filePath = tempDir + $"{fileName}_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
             FileInfo file = new FileInfo(filePath);
 

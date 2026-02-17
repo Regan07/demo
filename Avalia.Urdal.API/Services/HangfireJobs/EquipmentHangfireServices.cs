@@ -570,7 +570,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             var equipmentInspectionTypes = await _equipmentInspectionTypesRepository.GetAll();
             var inspectionTypes = await _inspectionTypesRepository.GetAll();
 
-            string tempDir = CommonHelper.GetTempFolderPath();
+            string tempDir = CommonHelper.GetTempFolderPath(tenant.Domain);
             string filePath = tempDir + $"Equipments_Export_{DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss")}.xlsx";
             FileInfo file = new FileInfo(filePath);
             using (ExcelPackage package = new ExcelPackage(file))
@@ -1795,7 +1795,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
                 var totalColumncount = 0;
 
-                string tempDir = CommonHelper.GetTempFolderPath();
+                string tempDir = CommonHelper.GetTempFolderPath(tenant.Domain);
                 string exportTemplatePath = tempDir + $"Equipments_Export_Template_{DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss")}.xlsx";
                 FileInfo exportTemplateFile = new FileInfo(exportTemplatePath);
                 using (ExcelPackage exportTemplatePackage = new ExcelPackage(exportTemplateFile))

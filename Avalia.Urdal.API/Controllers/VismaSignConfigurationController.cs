@@ -133,13 +133,14 @@ namespace Avalia.Urdal.API.Controllers
         [Route("download_signed_pdf/{document_id}")]
         public async Task<ActionResult<string>> DownloadSignedPdf(
             [FromServices] IVismaSignServices vismaSignServices,
+            [FromServices] IAuthServices authServices,
             [FromServices] IDBRepository<VismaSignTrack> vismaSignTrackRepo,
             string document_id)
         {
             var signExists = await vismaSignTrackRepo.GetSingle(x => x.DocumentId == document_id);
             if (signExists != null)
             {
-                var pdfPath = await vismaSignServices.DownloadDocument(signExists.DocumentId);
+                var pdfPath = await vismaSignServices.DownloadDocument(signExists.DocumentId, authServices.GetDomain());
                 return Path.GetFileName(pdfPath);
             }
             else

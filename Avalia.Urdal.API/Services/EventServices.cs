@@ -25,6 +25,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<EventLocation> _locationManipulations;
         private readonly IDBRepository<EventType> _eventTypesRepo;
         private readonly IConfiguration _configuration;
+        private readonly IAuthServices _authServices;
 
         public EventServices(IDBRepository<Event> deviationManipulations,
             IDBRepository<EventCategory> categoriesManipulations,
@@ -32,7 +33,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<EventStatusList> statusManipulations,
             IDBRepository<EventType> eventTypesRepo,
             IDocumentManagementServices documentManagementServices,
-            IConfiguration configuration)
+            IConfiguration configuration,
+            IAuthServices authServices)
         {
             _documentManagementServices = documentManagementServices;
             _deviationManipulations = deviationManipulations;
@@ -41,6 +43,7 @@ namespace Avalia.Urdal.API.Services
             _eventTypesRepo = eventTypesRepo;
             _locationManipulations = locationManipulations;
             _configuration = configuration;
+            _authServices = authServices;
         }
         public async Task<List<EventChartResultPerCategory>> GetDeviationChartResultPerCategories(EventChartFilter filter)
         {
@@ -130,7 +133,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<string> GenerateXlsx(IEnumerable<EventViewModel> records)
         {
-            string tempDir = CommonHelper.GetTempFolderPath();
+            string tempDir = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
             string filePath = tempDir + "Rapport_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
             FileInfo file = new FileInfo(filePath);
             using (ExcelPackage package = new ExcelPackage(file))
@@ -194,7 +197,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<string> CreateReport(EventViewModel eventObj, string firstFilePath)//deviation id
         {
-            var tempPath = CommonHelper.GetTempFolderPath();
+            var tempPath = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
             string filesLocation = tempPath + $"deviation_{eventObj.Id}/";
 
             if (!Directory.Exists(filesLocation))

@@ -10,6 +10,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
+using Avalia.Urdal.API.Services.Interfaces;
 
 namespace Avalia.Urdal.API.ReportServices
 {
@@ -17,11 +18,14 @@ namespace Avalia.Urdal.API.ReportServices
     {
         private readonly IDBRepository<Translation> _translationRepository;
         private readonly IDBRepository<SystemConfiguration> _systemConfigurationRepository;
+        private readonly IAuthServices _authServices;
         private List<string> _defaultLanguages = new List<string> { "en", "no" };
 
         public TranslationsReportServices(IDBRepository<Translation> translationRepository,
-            IDBRepository<SystemConfiguration> systemConfigurationRepository)
+            IDBRepository<SystemConfiguration> systemConfigurationRepository,
+            IAuthServices authServices)
         {
+            _authServices = authServices;
             _translationRepository = translationRepository;
             _systemConfigurationRepository = systemConfigurationRepository;
         }
@@ -30,7 +34,7 @@ namespace Avalia.Urdal.API.ReportServices
         {
             var records = await _translationRepository.GetAll();
 
-            string tempDir = CommonHelper.GetTempFolderPath();
+            string tempDir = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
             string filePath = tempDir + "Translation_Sheet_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
             FileInfo file = new FileInfo(filePath);
 

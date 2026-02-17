@@ -42,6 +42,7 @@ namespace Avalia.Urdal.API.Services
         private readonly ISmtpMailboxServices _smtpMailboxServices;
         private readonly IInvoicePdfServices _invoicePdfServices;
         private readonly IMailServices _mailServices;
+        private readonly IAuthServices _authServices;
 
         public FactoringServices(IDBRepository<Invoice> invoicesRepository,
             IDBRepository<InvoiceItem> invoiceItemsRepository,
@@ -57,6 +58,7 @@ namespace Avalia.Urdal.API.Services
             ISmtpMailboxServices smtpMailboxServices,
             IInvoicePdfServices invoicePdfServices,
             IMailServices mailServices,
+            IAuthServices authServices,
             ILoggerManager logger,
             IMapper mapper)
         {
@@ -73,7 +75,8 @@ namespace Avalia.Urdal.API.Services
             _hostingEnvironment = hostingEnvironment;
             _smtpMailboxServices = smtpMailboxServices;
             _invoicePdfServices = invoicePdfServices;
-            _mailServices = mailServices;   
+            _mailServices = mailServices;
+            _authServices = authServices;
             _mapper = mapper;
             _logger = logger;
         }
@@ -406,7 +409,7 @@ namespace Avalia.Urdal.API.Services
                 List<string> uniqueLines = lines.Distinct().ToList();
                 StringBuilder uniqueContent = new StringBuilder(string.Join(Environment.NewLine, uniqueLines));
 
-                string tempPath = CommonHelper.GetTempFolderPath();
+                string tempPath = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
                 string fileName = $"{DateTime.Now.ToString("ddMMyyyyhhmmss")}-Kunde.txt";
                 string filePath = Path.Combine(tempPath, fileName);
                 using (StreamWriter sw = new StreamWriter(System.IO.File.Open(filePath, FileMode.Create), Encoding.UTF8))
@@ -418,7 +421,7 @@ namespace Avalia.Urdal.API.Services
 
             //prepare the invoice file
             {
-                string tempPath = CommonHelper.GetTempFolderPath();
+                string tempPath = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
                 string fileName = $"{DateTime.Now.ToString("ddMMyyyyhhmmss")}-Faktura.txt";
                 string filePath = Path.Combine(tempPath, fileName);
                 using (StreamWriter sw = new StreamWriter(System.IO.File.Open(filePath, FileMode.Create), Encoding.UTF8))
@@ -492,7 +495,7 @@ namespace Avalia.Urdal.API.Services
             if (factoringInvoices != null)
             {
                 string folderPath = $"Faktura_{DateTime.Now.ToString("ddMMyyHHmmss")}";
-                var factoringDirectoryPath = Path.Combine(CommonHelper.GetTempFolderPath(), folderPath);
+                var factoringDirectoryPath = Path.Combine(CommonHelper.GetTempFolderPath(_authServices.GetDomain()), folderPath);
                 if (!Directory.Exists(factoringDirectoryPath))
                 {
                     Directory.CreateDirectory(factoringDirectoryPath);
@@ -526,7 +529,7 @@ namespace Avalia.Urdal.API.Services
             if (!string.IsNullOrEmpty(model.InvoiceLoggHtml))
             {
                 string fileName = $"Fakturalogg_{DateTime.Now.ToString("ddMMyy")}.pdf";
-                var filePath = Path.Combine(CommonHelper.GetTempFolderPath(), fileName);
+                var filePath = Path.Combine(CommonHelper.GetTempFolderPath(_authServices.GetDomain()), fileName);
                 generatePdf(filePath, model.InvoiceLoggHtml, true, footerString);
                 invoicesLogPdfPath = filePath;
             }
@@ -596,7 +599,7 @@ namespace Avalia.Urdal.API.Services
                     var getFile = getArchiveFile(item.PhysicalPath);
                     archiveFiles.Add(getFile);
                 }
-                string tempDir = CommonHelper.GetTempFolderPath();
+                string tempDir = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
                 string filePath = tempDir + "Nordea_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".zip";
                 //set the invoices as exported
                 if (model.InvoiceIds != null && model.InvoiceIds.Count > 0)

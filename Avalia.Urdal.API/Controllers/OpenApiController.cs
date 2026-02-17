@@ -475,7 +475,7 @@ namespace Avalia.Urdal.API.Controllers
 
             var accessToken = await getSharePointAccessToken(sharePointSetting, _sharePointSettingRepository);
 
-            var spFilePath = await secondarySharePointGraphServices.DownloadFile(sharepoint_id, accessToken, sharePointSetting);
+            var spFilePath = await secondarySharePointGraphServices.DownloadFile(sharepoint_id, accessToken, tenant.Domain, sharePointSetting);
             if (System.IO.File.Exists(spFilePath))
             {
                 string[] lines = System.IO.File.ReadAllLines(spFilePath);
@@ -627,7 +627,7 @@ namespace Avalia.Urdal.API.Controllers
 
             var accessToken = await getSharePointAccessToken(sharePointSetting, _sharePointSettingRepository);
 
-            string filePath = await secondarySharePointGraphServices.DownloadFile(id, accessToken, sharePointSetting);
+            string filePath = await secondarySharePointGraphServices.DownloadFile(id, accessToken, tenant.Domain, sharePointSetting);
 
             return Path.GetFileName(filePath);
         }

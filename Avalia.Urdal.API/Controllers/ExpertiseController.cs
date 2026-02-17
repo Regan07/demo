@@ -349,7 +349,7 @@ namespace Avalia.Urdal.API.Controllers
 
         private async Task<string> ConstructXlsx(IEnumerable<ExpertisePaginationModel> expertises)
         {
-            string tempDir = CommonHelper.GetTempFolderPath();
+            string tempDir = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
 
             var lang = _authServices.GetSystemLang();
             var translations = await _translationRepository.GetAll();
@@ -546,7 +546,7 @@ namespace Avalia.Urdal.API.Controllers
                 footerString = footerString.Replace("{{generated_date}}", DateTime.Now.ToString("dd.MM.yyyy.HH.mm.ss"));
             }
 
-            string tempDir = CommonHelper.GetTempFolderPath();
+            string tempDir = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
             string fileNameWrapper = "Expertise_" + DateTime.Now.ToString("dd.MM.yyyy.HH.mm.ss");
             string filePath = tempDir + fileNameWrapper + ".pdf";
 

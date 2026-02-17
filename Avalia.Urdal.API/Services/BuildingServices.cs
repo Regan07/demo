@@ -18,13 +18,16 @@ namespace Avalia.Urdal.API.Services
     {
         private readonly IModuleFolderServices _sharePointFolderServices;
         private readonly IDBRepository<Building> _buildingManipulations;
+        private readonly IAuthServices _authServices;
 
         public BuildingServices(IDBRepository<Building> buildingManipulations,
             IModuleFolderServices sharePointFolderServices,
-            IConfiguration configuration)
+            IConfiguration configuration,
+            IAuthServices authServices)
         {
             _sharePointFolderServices = sharePointFolderServices;
             _buildingManipulations = buildingManipulations;
+            _authServices = authServices;
         }
 
         public async Task ImportBuildingFromExcel(string filePath)
@@ -209,7 +212,7 @@ namespace Avalia.Urdal.API.Services
 
         public string GenerateBuildingsAsXlsx(IEnumerable<Building> records)
         {
-            string tempDir = CommonHelper.GetTempFolderPath();
+            string tempDir = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
             string filePath = tempDir + "Anleggsadresse_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
             FileInfo file = new FileInfo(filePath);
             using (ExcelPackage package = new ExcelPackage(file))

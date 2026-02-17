@@ -29,6 +29,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Translation> _translationRepository;
         private readonly IDBRepository<Contact> _contactsRepository;
         private readonly IDBRepository<DefaultMailContent> _defaultMailContentRepository;
+        private readonly IAuthServices _authServices;
         private readonly IConfiguration _configuration;
         private readonly ISmtpConfiguration _smtpConfiguration;
         private readonly IMailServices _mailServices;
@@ -46,6 +47,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Translation> translationRepository,
             IDBRepository<Contact> contactsRepository,
             IDBRepository<DefaultMailContent> defaultMailContentRepository,
+            IAuthServices authServices,
             IConfiguration configuration,
             ISmtpConfiguration smtpConfiguration,
             IMailServices mailServices)
@@ -63,6 +65,7 @@ namespace Avalia.Urdal.API.Services
             _translationRepository = translationRepository;
             _contactsRepository = contactsRepository;
             _defaultMailContentRepository = defaultMailContentRepository;
+            _authServices = authServices;
             _configuration = configuration;
             _smtpConfiguration = smtpConfiguration;
             _mailServices = mailServices;
@@ -275,7 +278,7 @@ namespace Avalia.Urdal.API.Services
 
         public string GeneratePdfReport(string content, string orderNumber)
         {
-            string tempDir = CommonHelper.GetTempFolderPath();
+            string tempDir = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
             string filePath = tempDir + $"certificate_{orderNumber}.pdf";
 
             string htmlContent = CommonHelper.Base64Decode(content);
@@ -293,7 +296,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<bool> ShareCertificate(int order_id, ShareCertificate share)
         {
-            string tempDir = CommonHelper.GetTempFolderPath();
+            string tempDir = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
             string filePath = tempDir + share.FileName;
             if (!File.Exists(filePath))
             {

@@ -48,6 +48,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<OrderModelYear> _orderModelYearManipulations;
         private readonly IConfiguration _configuration;
         private readonly IWebHostEnvironment _hostingEnvironment;
+        private readonly IAuthServices _authServices;
 
         public ProductionOrdersController(IDBRepository<ProductionOrder> commonManipulations,
             IDBRepository<ProductionProduct> productionProductManipulations,
@@ -57,7 +58,8 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<User> usersRepository,
             IConfiguration configuration,
             IDBRepository<OrderModelYear> orderModelYearManipulations,
-            IWebHostEnvironment hostingEnvironment)
+            IWebHostEnvironment hostingEnvironment,
+            IAuthServices authServices)
         {
             _commonManipulations = commonManipulations;
             _productionProductManipulations = productionProductManipulations;
@@ -68,6 +70,7 @@ namespace Avalia.Urdal.API.Controllers
             _productsGroupRepository = productsGroupRepository;
             _configuration = configuration;
             _hostingEnvironment = hostingEnvironment;
+            _authServices = authServices;
         }
 
         [HttpGet]
@@ -580,7 +583,7 @@ namespace Avalia.Urdal.API.Controllers
 
         private string GeneratePdfReport(string content, string fileName)
         {
-            string tempDir = CommonHelper.GetTempFolderPath();
+            string tempDir = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
             string reportFileName = "report_" + DateTime.Now.ToString("dd.MM.yyyy.HH.mm.ss") + ".pdf";
             if (!string.IsNullOrEmpty(fileName))
             {
@@ -689,7 +692,7 @@ namespace Avalia.Urdal.API.Controllers
                     pdfText.AppendLine(currentRecord);
                 }
 
-                var tempPath = CommonHelper.GetTempFolderPath();
+                var tempPath = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
                 string rootPath = tempPath + $"pdf_files/";
 
                 if (!Directory.Exists(rootPath))
@@ -697,7 +700,7 @@ namespace Avalia.Urdal.API.Controllers
                     Directory.CreateDirectory(rootPath);
                 }
                 //delete the older files
-                CommonHelper.DeleteTempFiles(rootPath, DateTime.Now.AddHours(-1), null);
+                CommonHelper.DeleteTempFiles(rootPath, DateTime.Now.AddHours(-1), null, _authServices.GetDomain());
 
                 var filePath = Path.Combine(rootPath, "image_" + DateTime.Now.ToString("dd.MM.yyyy.HH.mm.ss") + ".pdf");
 
@@ -827,7 +830,7 @@ namespace Avalia.Urdal.API.Controllers
 
         private string GenerateExcelForProductUsage(List<ProductionOrderProductReportResult> records)
         {
-            string tempDir = CommonHelper.GetTempFolderPath();
+            string tempDir = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
             string filePath = tempDir + "report_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
             FileInfo file = new FileInfo(filePath);
             using (ExcelPackage package = new ExcelPackage(file))
@@ -879,7 +882,7 @@ namespace Avalia.Urdal.API.Controllers
 
         private string GenerateExcel(List<DailyProductionReport> records)
         {
-            string tempDir = CommonHelper.GetTempFolderPath();
+            string tempDir = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
             string filePath = tempDir + "report_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
             FileInfo file = new FileInfo(filePath);
             using (ExcelPackage package = new ExcelPackage(file))

@@ -289,7 +289,7 @@ namespace Avalia.Urdal.API.Services
             var checklists = await _invoiceChecklistRepository.GetMultiple(x => x.Invoice_Id == invoiceId);
             var equipmentChecklists = await _equipmentChecklistRepository.GetAll();
             var orderChecklists = await _orderChecklistRepository.GetAll();
-            var tempPath = CommonHelper.GetTempFolderPath();
+            var tempPath = CommonHelper.GetTempFolderPath(_tenantDomain);
             string filesLocation = tempPath + $"invoice_{invoiceId}/";
 
             if (invoiceId == 0)
@@ -387,7 +387,7 @@ namespace Avalia.Urdal.API.Services
             if (attachmentOrChecklistFound)
             {
 
-                fileWithHtml.FilePath = _pdfMergerServices.MergeDocuments(filesLocation, Path.GetFileName(fileWithHtml.FilePath));
+                fileWithHtml.FilePath = _pdfMergerServices.MergeDocuments(filesLocation, Path.GetFileName(fileWithHtml.FilePath), _tenantDomain);
             }
 
             return fileWithHtml;
@@ -1243,7 +1243,7 @@ namespace Avalia.Urdal.API.Services
             // Fetch orderObj for use in placeholder replacement
             var orderObj = await _orderRepository.GetSingle(x => x.Id == invoiceObj.Order_Id);
             
-            string tempDir = CommonHelper.GetTempFolderPath();
+            string tempDir = CommonHelper.GetTempFolderPath(_tenantDomain);
             string reportFileName = "Faktura_" + DateTime.Now.ToString("dd.MM.yyyy.HH.mm.ss") + ".pdf";
             if (!string.IsNullOrEmpty(fileName))
             {
