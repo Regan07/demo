@@ -401,6 +401,7 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
                     }
                     break;
                 case nameof(ProductGroup):
+                case nameof(ProductCategory):
                 case nameof(ProductUnit):
                 case nameof(ProductSupplier):
                 case nameof(Customer):

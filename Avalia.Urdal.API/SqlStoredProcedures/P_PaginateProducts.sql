@@ -13,7 +13,8 @@
 	@isfavorite int,
 	@isStockItem int,
 	@isForRent int,
-	@type nvarchar(255)
+	@type nvarchar(255),
+	@categoryId int
 AS
 BEGIN
 	-- SET NOCOUNT ON added to prevent extra result sets from
@@ -29,6 +30,7 @@ BEGIN
     WHERE
 		(@status = 0 OR (@status = 1 AND Product.IsActive = 1) OR (@status = 2 AND Product.IsActive != 1))
 		AND (@groupId = 0 OR (@groupId = Product.Group_Id))
+		AND (@categoryId = 0 OR (@categoryId = Product.CategoryId))
 		AND (@isfavorite = 0 OR (@isfavorite = 1 AND ProductFavorite.ProductId > 0))
 		AND (@supplierId = 0 OR (@supplierId = (Select TOP(1) ProductSupplier.SupplierId FROM ProductSupplier WHERE ProductSupplier.ProductId = Product.Id AND ProductSupplier.SupplierId = @supplierId AND ProductSupplier.IsMain = @isMainSupplier)))
 		AND (@whatToShow = 0 OR (@whatToShow = 1 AND Product.IsPackage = 1) OR (@whatToShow = 2 AND Product.IsPackage != 1))
@@ -42,6 +44,7 @@ BEGIN
 			OR ShortName LIKE ''%''+@search+''%''
 			OR ProductGroup.Name LIKE ''%''+@search+''%''
 			OR ProductGroup.Number LIKE ''%''+@search+''%''
+			OR ProductCategory.Name LIKE ''%''+@search+''%''
 			OR Type LIKE ''%''+@search+''%''
 			OR CostPrice LIKE ''%''+@search+''%''
 			OR SalesPrice LIKE ''%''+@search+''%''
@@ -67,6 +70,7 @@ BEGIN
       ,[ShortName]
       ,[Type]
       ,[Group_Id]
+      ,[CategoryId]
       ,[Product].[UnitId]
       ,[Product].IsActive
       ,[StockItem]
@@ -103,7 +107,8 @@ BEGIN
       ,[BatchRequired],
       [Barcode],
 	  ProductGroup.Name as ProductGroupName,
-	  ProductGroup.Number as ProductGroupNumber,\
+	  ProductGroup.Number as ProductGroupNumber,
+	  ProductCategory.Name as ProductCategoryName,
 	  ProductUnit.Name as SaleUnitName,
 	  AlternativeProductNumber_1,
 	  AlternativeProductNumber_2,
@@ -121,6 +126,7 @@ BEGIN
 	  LEFT JOIN SalesAccount on SalesAccount.Id = Product.SalesAccountId
 	  LEFT JOIN CostAccount on CostAccount.Id = Product.CostAccountId
 	  LEFT JOIN ProductGroup on ProductGroup.Id = Product.Group_Id AND ProductGroup.IsActive = 1
+	  LEFT JOIN ProductCategory on ProductCategory.Id = Product.CategoryId
 	  LEFT JOIN ProductUnit ON ProductUnit.Id = ((Select TOP(1) UnitMatrix.UnitId FROM UnitMatrix WHERE UnitMatrix.ProductId = Product.Id AND UnitMatrix.IsSaleUnit = 1))
 	  LEFT JOIN ProductSupplier ON ProductSupplier.Id = ((Select TOP(1) ProductSupplier.Id FROM ProductSupplier WHERE ProductSupplier.ProductId = Product.Id Order By ProductSupplier.IsMain desc))
 	  LEFT JOIN Customer as Supplier ON ProductSupplier.SupplierId = Supplier.Id
@@ -132,8 +138,8 @@ BEGIN
 	'
 
     SET @SqlQuery = @SqlQuery + '; '
-	EXEC sp_executesql @SqlQuery, N'@offset INT, @limit INT, @search varchar(255), @SortColumn NVARCHAR(MAX), @sortOrder NVARCHAR(MAX), @groupId INT, @whatToShow INT, @supplierId INT, @isMainSupplier INT, @status INT, @isfavorite INT, @isStockItem INT, @isForRent INT, @type NVARCHAR(255)',
-									@offset, @limit, @search, @SortColumn, @sortOrder, @groupId, @whatToShow, @supplierId, @isMainSupplier, @status, @isfavorite, @isStockItem, @isForRent, @type
+	EXEC sp_executesql @SqlQuery, N'@offset INT, @limit INT, @search varchar(255), @SortColumn NVARCHAR(MAX), @sortOrder NVARCHAR(MAX), @groupId INT, @whatToShow INT, @supplierId INT, @isMainSupplier INT, @status INT, @isfavorite INT, @isStockItem INT, @isForRent INT, @type NVARCHAR(255), @categoryId INT',
+									@offset, @limit, @search, @SortColumn, @sortOrder, @groupId, @whatToShow, @supplierId, @isMainSupplier, @status, @isfavorite, @isStockItem, @isForRent, @type, @categoryId
 
 	EXEC sp_recompile P_PaginateProducts
 END

@@ -17,7 +17,8 @@ CREATE OR ALTER PROCEDURE [dbo].[P_PaginateProductsWithView]
     @userid int,
     @hasReplacement int = 0,
     @isReplacement int = 0,
-    @hasAlternatives int = 0
+    @hasAlternatives int = 0,
+    @categoryId int
 AS
 BEGIN
     -- SET NOCOUNT ON added to prevent extra result sets from
@@ -95,6 +96,7 @@ BEGIN
     WHERE
         (@status = 0 OR (@status = 1 AND ProductPaginationView.IsActive = 1) OR (@status = 2 AND ProductPaginationView.IsActive != 1))
         AND (@groupId = 0 OR (@groupId = ProductPaginationView.Group_Id))
+        AND (@categoryId = 0 OR (@categoryId = ProductPaginationView.CategoryId))
         AND (@isfavorite = 0 OR (@isfavorite = 1 AND ProductFavorite.ProductId > 0))
         AND (@supplierId = 0 OR (@supplierId = ProductPaginationView.ProductSupplierId AND @isMainSupplier = 1) OR (@supplierId IN (SELECT ProductSupplier.SupplierId FROM ProductSupplier WHERE ProductSupplier.ProductId = ProductPaginationView.ProductId AND ProductSupplier.SupplierId = @supplierId AND ProductSupplier.IsMain = @isMainSupplier)))
         AND (@whatToShow = 0 OR (@whatToShow = 1 AND ProductPaginationView.IsPackage = 1) OR (@whatToShow = 2 AND ProductPaginationView.IsPackage != 1))
@@ -111,6 +113,7 @@ BEGIN
             OR ProductPaginationView.ShortName LIKE ''%''+@search+''%''
             OR ProductPaginationView.ProductGroupName LIKE ''%''+@search+''%''
             OR ProductPaginationView.ProductGroupNumber LIKE ''%''+@search+''%''
+            OR ProductPaginationView.ProductCategoryName LIKE ''%''+@search+''%''
             OR ProductPaginationView.Type LIKE ''%''+@search+''%''
             OR ProductPaginationView.CostPrice LIKE ''%''+@search+''%''
             OR ProductPaginationView.SalesPrice LIKE ''%''+@search+''%''
@@ -137,6 +140,7 @@ BEGIN
                   ProductPaginationView.ShortName,
                   ProductPaginationView.Type,
                   ProductPaginationView.Group_Id,
+                  ProductPaginationView.CategoryId,
                   ProductPaginationView.UnitId,
                   ProductPaginationView.IsActive,
                   ProductPaginationView.StockItem,
@@ -174,6 +178,7 @@ BEGIN
                   ProductPaginationView.Barcode,
                   ProductPaginationView.ProductGroupName,
                   ProductPaginationView.ProductGroupNumber,
+                  ProductPaginationView.ProductCategoryName,
                   ProductPaginationView.SaleUnitName,
                   ProductPaginationView.AlternativeProductNumber_1,
                   ProductPaginationView.AlternativeProductNumber_2,
@@ -205,8 +210,8 @@ BEGIN
         '
 
     SET @SqlQuery = @SqlQuery + '; '
-    EXEC sp_executesql @SqlQuery, N'@offset INT, @limit INT, @search varchar(255), @SortColumn NVARCHAR(MAX), @sortOrder NVARCHAR(MAX), @groupId INT, @whatToShow INT, @supplierId INT, @isMainSupplier INT, @status INT, @isfavorite INT, @userid INT, @isStockItem INT, @isForRent INT, @type NVARCHAR(255), @hasReplacement INT, @isReplacement INT, @hasAlternatives INT, @AlternativeNumbersEnabled BIT',
-                                        @offset, @limit, @search, @SortColumn, @sortOrder, @groupId, @whatToShow, @supplierId, @isMainSupplier, @status, @isfavorite, @userid, @isStockItem, @isForRent, @type, @hasReplacement, @isReplacement, @hasAlternatives, @AlternativeNumbersEnabled
+    EXEC sp_executesql @SqlQuery, N'@offset INT, @limit INT, @search varchar(255), @SortColumn NVARCHAR(MAX), @sortOrder NVARCHAR(MAX), @groupId INT, @whatToShow INT, @supplierId INT, @isMainSupplier INT, @status INT, @isfavorite INT, @userid INT, @isStockItem INT, @isForRent INT, @type NVARCHAR(255), @hasReplacement INT, @isReplacement INT, @hasAlternatives INT, @AlternativeNumbersEnabled BIT, @categoryId INT',
+                                        @offset, @limit, @search, @SortColumn, @sortOrder, @groupId, @whatToShow, @supplierId, @isMainSupplier, @status, @isfavorite, @userid, @isStockItem, @isForRent, @type, @hasReplacement, @isReplacement, @hasAlternatives, @AlternativeNumbersEnabled, @categoryId
 
     EXEC sp_recompile P_PaginateProductsWithView
 END

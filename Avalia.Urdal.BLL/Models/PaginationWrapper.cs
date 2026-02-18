@@ -107,6 +107,7 @@ namespace Avalia.Urdal.BLL.Models
     {
         public int TypeId { get; set; }
         public int GroupId { get; set; }
+        public int CategoryId { get; set; }
         public int SupplierId { get; set; }
         public int WhatToShow { get; set; } //0=all, 1= packages , 2 =  products
         public int MainSupplier { get; set; }

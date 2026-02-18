@@ -17,7 +17,8 @@
 	@userid int,
 	@hasReplacement int = 0,
 	@isReplacement int = 0,
-	@hasAlternatives int = 0
+	@hasAlternatives int = 0,
+	@categoryId int
 AS
 BEGIN
 	-- SET NOCOUNT ON added to prevent extra result sets from
@@ -80,6 +81,7 @@ BEGIN
 		WHERE
 		(@status = 0 OR (@status = 1 AND IsActive = 1) OR (@status = 2 AND IsActive != 1))
 		AND (@groupId = 0 OR (@groupId = Group_Id))
+		AND (@categoryId = 0 OR (@categoryId = CategoryId))
 		AND (@supplierId = 0 OR (@supplierId = (Select TOP(1) ProductSupplier.SupplierId FROM ProductSupplier WHERE ProductSupplier.ProductId = ProductPaginationView.ProductId AND ProductSupplier.SupplierId = @supplierId AND ProductSupplier.IsMain = @isMainSupplier)))
 		AND (@whatToShow = 0 OR (@whatToShow = 1 AND IsPackage = 1) OR (@whatToShow = 2 AND IsPackage != 1))
 		AND (@isStockItem = 0 OR (@isStockItem = 1 AND StockItem = 1))
@@ -95,6 +97,7 @@ BEGIN
 			OR ShortName LIKE '%'+@search+'%'
 			OR ProductGroupName LIKE '%'+@search+'%'
 			OR ProductGroupNumber LIKE '%'+@search+'%'
+			OR ProductCategoryName LIKE '%'+@search+'%'
 			OR Type LIKE '%'+@search+'%'
 			OR CostPrice LIKE '%'+@search+'%'
 			OR SalesPrice LIKE '%'+@search+'%'

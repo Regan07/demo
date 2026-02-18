@@ -131,6 +131,8 @@ namespace Avalia.Urdal.DTO
         public int? Total { get; set; }
         public int? IsFavorite { get; set; }
         public bool HasAlternatives { get; set; }
+        public int? CategoryId { get; set; }
+        public string ProductCategoryName { get; set; }
     }
 
     public class ProductEarningAndDiscount

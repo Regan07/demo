@@ -18,6 +18,7 @@ BEGIN
     WHERE Processed = 0 AND Purpose = 'product_pagination' AND
         (TableName = 'Product' 
         OR TableName = 'ProductGroup' 
+        OR TableName = 'ProductCategory' 
         OR TableName = 'ProductUnit'
         OR TableName = 'ProductSupplier' 
         OR TableName = 'Customer' 
@@ -71,6 +72,7 @@ BEGIN
             Product.Description,
             Product.Type,
             Product.Group_Id,
+            Product.CategoryId,
             Product.UnitId,
             Product.IsActive,
             Product.StockItem,
@@ -112,6 +114,7 @@ BEGIN
             -- Related entity fields
             ProductGroup.Name AS ProductGroupName,
             ProductGroup.Number AS ProductGroupNumber,
+            ProductCategory.Name AS ProductCategoryName,
             ProductUnit.Name AS SaleUnitName,
             ProductSupplier.AlternativeProductNumber_1,
             ProductSupplier.AlternativeProductNumber_2,
@@ -132,6 +135,7 @@ BEGIN
         FROM Product
         JOIN @UpdateChanges cl ON Product.Id = cl.PrimaryKeyValue
         LEFT JOIN ProductGroup ON ProductGroup.Id = Product.Group_Id AND ProductGroup.IsActive = 1
+        LEFT JOIN ProductCategory ON ProductCategory.Id = Product.CategoryId
         LEFT JOIN ProductUnit ON ProductUnit.Id = Product.UnitId
         -- LEFT JOIN ProductUnit ON ProductUnit.Id = ((SELECT TOP(1) UnitMatrix.UnitId FROM UnitMatrix WHERE UnitMatrix.ProductId = Product.Id AND UnitMatrix.IsSaleUnit = 1))
         LEFT JOIN ProductSupplier ON ProductSupplier.Id = ((SELECT TOP(1) ProductSupplier.Id FROM ProductSupplier WHERE ProductSupplier.ProductId = Product.Id ORDER BY ProductSupplier.IsMain DESC))
@@ -157,6 +161,7 @@ BEGIN
             Target.Description = Source.Description,
             Target.Type = Source.Type,
             Target.Group_Id = Source.Group_Id,
+            Target.CategoryId = Source.CategoryId,
             Target.UnitId = Source.UnitId,
             Target.IsActive = Source.IsActive,
             Target.StockItem = Source.StockItem,
@@ -195,6 +200,7 @@ BEGIN
             Target.Barcode = Source.Barcode,
             Target.ProductGroupName = Source.ProductGroupName,
             Target.ProductGroupNumber = Source.ProductGroupNumber,
+            Target.ProductCategoryName = Source.ProductCategoryName,
             Target.SaleUnitName = Source.SaleUnitName,
             Target.AlternativeProductNumber_1 = Source.AlternativeProductNumber_1,
             Target.AlternativeProductNumber_2 = Source.AlternativeProductNumber_2,
@@ -213,26 +219,26 @@ BEGIN
 
     WHEN NOT MATCHED BY TARGET
         THEN INSERT (
-            ProductId, Number, Name, ShortName, Description, Type, Group_Id, UnitId, IsActive,
+            ProductId, Number, Name, ShortName, Description, Type, Group_Id, CategoryId, UnitId, IsActive,
             StockItem, InventoryItem, IsForRent, CertificateRequired, HS, COO, CostPrice, GrosMargin, SalesPrice,
             PriceValidFrom, VATId, SalesAccountId, Available, MinStock, OrderQty, Length, Width,
             Thickness, Weight, Radius, Area, MinLength, MinWidth, MinThickness, MaxLength, MaxWidth,
             MaxThickness, SalesPriceIncVat, IsPackage, Image, SharePoint_Link, SharePoint_Id,
-            BatchRequired, Barcode, ProductGroupName, ProductGroupNumber, SaleUnitName,
+            BatchRequired, Barcode, ProductGroupName, ProductGroupNumber, ProductCategoryName, SaleUnitName,
             AlternativeProductNumber_1, AlternativeProductNumber_2, SupplierName, SupplierArticleNumber,
             SupplierArticleName, SupplierPrice, ProductSupplierId, SalesAccountNumber, SalesAccountName, CostAccountId,
             CostAccountNumber, CostAccountName, IsFavorite, CreatedAt, UpdatedAt
         )
         VALUES (
             Source.ProductId, Source.Number, Source.Name, Source.ShortName, Source.Description, 
-            Source.Type, Source.Group_Id, Source.UnitId, Source.IsActive, Source.StockItem, 
+            Source.Type, Source.Group_Id, Source.CategoryId, Source.UnitId, Source.IsActive, Source.StockItem, 
             Source.InventoryItem, Source.IsForRent, Source.CertificateRequired, Source.HS, Source.COO, Source.CostPrice,
             Source.GrosMargin, Source.SalesPrice, Source.PriceValidFrom, Source.VATId, Source.SalesAccountId,
             Source.Available, Source.MinStock, Source.OrderQty, Source.Length, Source.Width,
             Source.Thickness, Source.Weight, Source.Radius, Source.Area, Source.MinLength, Source.MinWidth,
             Source.MinThickness, Source.MaxLength, Source.MaxWidth, Source.MaxThickness, Source.SalesPriceIncVat,
             Source.IsPackage, Source.Image, Source.SharePoint_Link, Source.SharePoint_Id, Source.BatchRequired,
-            Source.Barcode, Source.ProductGroupName, Source.ProductGroupNumber, Source.SaleUnitName,
+            Source.Barcode, Source.ProductGroupName, Source.ProductGroupNumber, Source.ProductCategoryName, Source.SaleUnitName,
             Source.AlternativeProductNumber_1, Source.AlternativeProductNumber_2, Source.SupplierName,
             Source.SupplierArticleNumber, Source.SupplierArticleName, Source.SupplierPrice, Source.ProductSupplierId, Source.SalesAccountNumber,
             Source.SalesAccountName, Source.CostAccountId, Source.CostAccountNumber, Source.CostAccountName,
@@ -276,6 +282,26 @@ BEGIN
         JOIN ProductGroup ON ProductGroup.Id = cl.PrimaryKeyValue AND ProductGroup.IsActive = 1
         WHERE cl.TableName = 'ProductGroup'
     ) AS source ON target.Group_Id = source.ProductGroupId;
+
+    -- Update materialized view based on changes in ProductCategory
+    -- This assumes that the ProductCategory table has a unique constraint on Id
+    -- and that it is used to group products
+    UPDATE target
+    SET target.ProductCategoryName = CASE 
+                                    WHEN source.OperationType IN ('U', 'I') THEN source.ProductCategoryName 
+									ELSE ''
+                                  END,
+        target.UpdatedAt = GETDATE()
+    FROM ProductPaginationView AS target
+    JOIN (
+        SELECT 
+            cl.PrimaryKeyValue AS ProductCategoryId,
+            cl.OperationType,
+            ProductCategory.Name AS ProductCategoryName
+        FROM @UpdateChanges cl
+        JOIN ProductCategory ON ProductCategory.Id = cl.PrimaryKeyValue
+        WHERE cl.TableName = 'ProductCategory'
+    ) AS source ON target.CategoryId = source.ProductCategoryId;
 
     -- Update materialized view based on changes in SalesAccount
     -- This assumes that the SalesAccount table has a unique constraint on Id

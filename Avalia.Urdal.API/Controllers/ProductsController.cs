@@ -361,6 +361,7 @@ namespace Avalia.Urdal.API.Controllers
 
             DynamicParameters parameters = new DynamicParameters();
             parameters.Add("@groupId", paginationRequest.GroupId);
+            parameters.Add("@categoryId", paginationRequest.CategoryId);
             parameters.Add("@whatToShow", paginationRequest.WhatToShow);
             int isMailSupplier = 0;
             int supplierId = 0;

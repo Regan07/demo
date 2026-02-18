@@ -633,6 +633,9 @@ namespace Avalia.Urdal.API.Services
 
                 bool fieldDisabled = false;
 
+                // customerDetailfields.Add("EHF/eFaktura tjeneste er nede akkurat nå. Prøv igjen senere.");
+                // fieldDisabled = true;
+
                 if (customerData != null)
                 {
                     bool eInvoice = customerData.IsPrivateCustomer ?? false;
