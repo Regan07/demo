@@ -109,10 +109,42 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("get_by_checklist/{checklist_id}/{moduleId}")]
-        public async Task<IEnumerable<DrainFill>> GetByChecklist(int checklist_id, int moduleId)
+        public async Task<IEnumerable<DrainFillViewModel>> GetByChecklist(int checklist_id, int moduleId)
         {
             //return await _dBRepository.GetSingle(x => x.ChecklistId == checklist_id && x.ModuleId == moduleId);
-            return await _dBRepository.GetMultiple(x => x.ChecklistId == checklist_id && x.ModuleId == moduleId);
+            var drainFills = await _dBRepository.GetMultiple(x => x.ChecklistId == checklist_id && x.ModuleId == moduleId);
+            var users = await _userRepository.GetAllWithProjection<DTO_UserSimplifiedModel>();
+            var expertiseTypesForProtocol = await _expertiseTypesRepository.GetMultiple(x => x.IsDefaultInProtocol != null && (bool)x.IsDefaultInProtocol);
+            IEnumerable<DTO_ExpertiseSimplifiedModelWithCertNumber> allExpertises = new List<DTO_ExpertiseSimplifiedModelWithCertNumber>();
+            if (expertiseTypesForProtocol != null)
+            {
+                var listOfIds = expertiseTypesForProtocol.Select(x => x.Id).ToList();
+                if (listOfIds != null && listOfIds.Any())
+                {
+                    allExpertises = await _expertisesRepository.GetMultipleWithProjection<DTO_ExpertiseSimplifiedModelWithCertNumber>(x => x.ExpertiseType != null && x.ExpertiseType != 0 && listOfIds.Contains(x.ExpertiseType ?? 0));
+                }
+            }
+
+            var result = new List<DrainFillViewModel>();
+            foreach (var drainFill in drainFills)
+            {
+                var viewModel = _mapper.Map<DrainFillViewModel>(drainFill);
+                var userObj = users.FirstOrDefault(x => x.Id == drainFill.UserId);
+                if (userObj != null)
+                {
+                    viewModel.UserInitial = userObj.Initial;
+
+                    var expertiseObj = allExpertises.FirstOrDefault(x => x.UserId == userObj.Id);
+                    if (expertiseObj != null)
+                    {
+                        viewModel.ExpertiseCertNumber = expertiseObj.CertificateNumber;
+                    }
+                }
+
+                result.Add(viewModel);
+            }
+
+            return result;
         }
 
         [HttpGet]
