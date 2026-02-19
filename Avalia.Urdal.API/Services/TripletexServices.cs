@@ -2735,6 +2735,101 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
+        /// <summary>
+        /// Determines if a type string represents a percentage type.
+        /// Defaults to percentage if null/empty.
+        /// </summary>
+        private bool IsPercentageType(string type)
+        {
+            if (string.IsNullOrEmpty(type)) return true; // Default to percentage
+
+            string normalized = type.Trim().ToLower();
+            return normalized == "%";
+        }
+
+        /// <summary>
+        /// Calculates Discounted and SupplierPrice from RealCost using reverse formulas.
+        /// Handles all scenarios based on TypeOfShipment and TypeOfOther (flat vs percentage).
+        /// </summary>
+        private (decimal discounted, decimal supplierPrice) calculatePricesFromRealCost(
+            decimal realCost,
+            decimal shipmentAddon,
+            string typeOfShipment,
+            decimal other,
+            string typeOfOther,
+            decimal supplierDiscount)
+        {
+            decimal discounted;
+
+            // Normalize types - default to percentage if null/empty
+            bool isShipmentPercentage = IsPercentageType(typeOfShipment);
+            bool isOtherPercentage = IsPercentageType(typeOfOther);
+
+            // Check if both costs are effectively zero
+            bool hasShipment = shipmentAddon > 0;
+            bool hasOther = other > 0;
+
+            if (!hasShipment && !hasOther)
+            {
+                // Scenario 1: No additional costs
+                discounted = realCost;
+            }
+            else if (!isShipmentPercentage && !isOtherPercentage)
+            {
+                // Scenario 2: Both flat (Discounted = RealCost - Shipment - Other)
+                discounted = realCost - shipmentAddon - other;
+            }
+            else if (!isShipmentPercentage && isOtherPercentage)
+            {
+                // Scenario 3: Shipment flat, Other percentage
+                // Discounted = (RealCost - Shipment) * 100 / (Other + 100)
+                discounted = (realCost - shipmentAddon) * 100 / (other + 100);
+            }
+            else if (isShipmentPercentage && !isOtherPercentage)
+            {
+                // Scenario 4: Shipment percentage, Other flat
+                // Forward: RealCost = (Discounted + Other) * (Shipment + 100) / 100
+                // Reverse: Discounted = RealCost * 100 / (Shipment + 100) - Other
+                discounted = realCost * 100 / (shipmentAddon + 100) - other;
+            }
+            else
+            {
+                // Scenario 5: Both percentage
+                // Discounted = RealCost * 10000 / ((Other + 100) * (Shipment + 100))
+                discounted = realCost * 10000 / ((other + 100) * (shipmentAddon + 100));
+            }
+
+            // Round discounted to 2 decimal places
+            discounted = Math.Round(discounted, 2, MidpointRounding.AwayFromZero);
+
+            // Calculate supplier price from discounted
+            // SupplierPrice = Discounted / (1 - SupplierDiscount / 100)
+            decimal supplierPrice;
+            if (supplierDiscount >= 100)
+            {
+                // Prevent division by zero - if discount is 100%, supplier price would be infinite
+                supplierPrice = discounted;
+                _logger.LogWarn($"SupplierDiscount is {supplierDiscount}% which would cause division by zero. Setting SupplierPrice = Discounted = {discounted}");
+            }
+            else
+            {
+                supplierPrice = discounted / (1 - supplierDiscount / 100);
+                supplierPrice = Math.Round(supplierPrice, 2, MidpointRounding.AwayFromZero);
+            }
+
+            // Log warning if calculated values are negative or suspicious
+            if (discounted < 0)
+            {
+                _logger.LogWarn($"Calculated Discounted price is negative: {discounted}. RealCost: {realCost}, Shipment: {shipmentAddon} ({typeOfShipment}), Other: {other} ({typeOfOther})");
+            }
+            if (supplierPrice < 0)
+            {
+                _logger.LogWarn($"Calculated SupplierPrice is negative: {supplierPrice}. Discounted: {discounted}, SupplierDiscount: {supplierDiscount}%");
+            }
+
+            return (discounted, supplierPrice);
+        }
+
         public async Task SyncProductFromTripletex(TripletexSupplierProductWithAccount tripletexObj, IEnumerable<DTO_CustomerSimplifiedModelWithTripletexId> allCustomers)
         {
             var tripletexConfig = await getTripletexConfiguration();
@@ -2954,9 +3049,27 @@ namespace Avalia.Urdal.API.Services
                             digitoolSupplierProduct.ArticleNumber = tripletexSupplierProduct.number;
                             digitoolSupplierProduct.SupplierId = digitoolSupplier.Id;
 
-                            digitoolSupplierProduct.SupplierPrice = tripletexSupplierProduct.costExcludingVatCurrency;
-                            digitoolSupplierProduct.Discounted = tripletexSupplierProduct.costExcludingVatCurrency;
                             digitoolSupplierProduct.RealCost = tripletexSupplierProduct.costExcludingVatCurrency;
+
+                            // Get values for calculation - use existing values or defaults
+                            decimal shipmentAddon = digitoolSupplierProduct.ShipmentAddon ?? 0;
+                            string typeOfShipment = string.IsNullOrEmpty(digitoolSupplierProduct.TypeOfShipment) ? "%" : digitoolSupplierProduct.TypeOfShipment;
+                            decimal other = digitoolSupplierProduct.Other ?? 0;
+                            string typeOfOther = string.IsNullOrEmpty(digitoolSupplierProduct.TypeOfOther) ? "%" : digitoolSupplierProduct.TypeOfOther;
+                            decimal supplierDiscount = digitoolSupplierProduct.SupplierDiscount ?? 0;
+
+                            // Calculate Discounted and SupplierPrice from RealCost using reverse formulas
+                            var (discounted, supplierPrice) = calculatePricesFromRealCost(
+                                digitoolSupplierProduct.RealCost ?? 0,
+                                shipmentAddon,
+                                typeOfShipment,
+                                other,
+                                typeOfOther,
+                                supplierDiscount
+                            );
+
+                            digitoolSupplierProduct.Discounted = discounted;
+                            digitoolSupplierProduct.SupplierPrice = supplierPrice;
 
                             if (tripletexSupplierProduct.currency != null)
                             {
