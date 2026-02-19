@@ -13,7 +13,8 @@
 	@categoryIds varchar(max),
 	@severityIds varchar(max),
 	@responsibleIds varchar(max),
-	@buildingId int
+	@buildingId int,
+	@customerId int
 AS
 BEGIN
 	-- SET NOCOUNT ON added to prevent extra result sets from
@@ -31,6 +32,7 @@ BEGIN
 		WHERE
 		(@type = 0 OR (@type = [Event].Type))
 		AND (@buildingId = 0 OR (@buildingId = [Event].BuildingId))
+		AND (@customerId = 0 OR (@customerId = [Event].CustomerId))
 		AND (@projectid = 0 OR (@projectid = [Event].ProjectId))
 		AND (@ids = '' OR ([Event].Id IN (SELECT value FROM OPENJSON(@ids))))
 		AND (@statusIds = '' OR ([Event].Status IN (SELECT value FROM OPENJSON(@statusIds))))
