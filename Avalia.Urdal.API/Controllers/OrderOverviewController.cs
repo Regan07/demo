@@ -906,16 +906,16 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     customerSaleTypeId = customerObj.SaleTypeId ?? 0;
                 }
-                if (orderObj.InvoiceTo != 0)
+                if (orderObj.PriceFromByCustomerId != null && orderObj.PriceFromByCustomerId != 0)
                 {
-                    if (orderObj.OrderEarningAndDiscountAndSaleTypeFrom == Constants.ORDER_EARNINGANDDISCOUNT_SALETYPE_FROM_INVOICETO_CUSTOMER)
+                    // if (orderObj.OrderEarningAndDiscountAndSaleTypeFrom == Constants.ORDER_EARNINGANDDISCOUNT_SALETYPE_FROM_INVOICETO_CUSTOMER)
+                    // {
+                    var priceCustomerObj = await _customersRepository.GetById(orderObj.PriceFromByCustomerId ?? 0);
+                    if (priceCustomerObj != null && priceCustomerObj.SaleTypeId != null)
                     {
-                        var invoiceCustomerObj = await _customersRepository.GetById(orderObj.InvoiceTo);
-                        if (invoiceCustomerObj != null && invoiceCustomerObj.SaleTypeId != null)
-                        {
-                            customerSaleTypeId = invoiceCustomerObj.SaleTypeId ?? 0;
-                        }
+                        customerSaleTypeId = priceCustomerObj.SaleTypeId ?? 0;
                     }
+                    // }
                 }
 
                 if (customerSaleTypeId != 0)
