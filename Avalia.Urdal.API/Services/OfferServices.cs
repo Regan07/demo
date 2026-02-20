@@ -80,7 +80,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<CommonSetting> _commonSettingRepository;
         private readonly IDBRepository<SystemConfiguration> _systemConfigurationRepository;
         private readonly IDBRepository<CustomerSaleType> _customerSaleTypeRepository;
-        private readonly IDBRepository<DefaultMailContent> _defaultMailContentRepository;
+        private readonly IDefaultMailContentServices _defaultMailContentServices;
         private readonly IDBRepository<DeliveryTerm> _deliveryTermsRepository;
         private readonly IDBRepository<FieldCustomization> _fieldCustomizationRepository;
 
@@ -165,7 +165,7 @@ namespace Avalia.Urdal.API.Services
             IModuleServices moduleServices,
             IDBRepository<OfferHistory> offerHistoryRepo,
             IDBRepository<TextTemplate> textTemplateRepository,
-            IDBRepository<DefaultMailContent> defaultMailContentRepository,
+            IDefaultMailContentServices defaultMailContentServices,
             IDBRepository<FieldCustomization> fieldCustomizationRepository,
             IModuleFolderServices sharePointFolderServices,
             IDBRepository<DocumentFileName> documentFileNameRepository)
@@ -240,7 +240,7 @@ namespace Avalia.Urdal.API.Services
             _orderServices = orderServices;
             _hostingEnvironment = hostingEnvironment;
             _offerHistoryRepo = offerHistoryRepo;
-            _defaultMailContentRepository = defaultMailContentRepository;
+            _defaultMailContentServices = defaultMailContentServices;
             userId = _authServices.GetUserId();
             _textTemplateRepository = textTemplateRepository;
             _sharePointFolderServices = sharePointFolderServices;
@@ -528,14 +528,14 @@ namespace Avalia.Urdal.API.Services
             var partyName = commonSetting?.PartyName ?? string.Empty;
             
             //
-            var standardFooterObj = await _defaultMailContentRepository.GetSingle(x => x.Action == "standard_footer");
-            var standardFooter = standardFooterObj?.Content ?? string.Empty;
             var userId = _authServices.GetUserId();
-            var moduleFieldValues = await _moduleServices.GetModuleRecordPlaceholderValues((int)ModuleIdConstants.FOOTER, 0, userId, new Dictionary<string, string>());
-            foreach (var item in moduleFieldValues)
+            var standardFooter = await _defaultMailContentServices.GetBodyContent(new MailContentGetModel
             {
-                standardFooter = standardFooter.Replace("{" + item.Key + "}", item.Value != null ? item.Value.ToString() : string.Empty);
-            }
+                Action = Constants.STANDARD_FOOTER,
+                Module = (int)ModuleIdConstants.FOOTER,
+                RecordId = 0,
+                UserId = userId
+            });
 
             // Replace the placeholders
             bodyContent = bodyContent
