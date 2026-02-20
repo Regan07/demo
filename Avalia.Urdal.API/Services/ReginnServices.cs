@@ -449,7 +449,7 @@ namespace Avalia.Urdal.API.Services
             }
             else
             {
-                _logger.LogError($"Reginn: Failed to create model ({JsonConvert.SerializeObject(machineData)}): {response.Data}");
+                _logger.LogError($"Reginn: Failed to create model ({machineData.modelName}): {response.Data}");
                 return null;
             }
         }
@@ -876,7 +876,7 @@ namespace Avalia.Urdal.API.Services
             }
             else
             {
-                _logger.LogError($"Reginn: Failed to update inspection report ({JsonConvert.SerializeObject(formData)}): {response.Data}");
+                _logger.LogError($"Reginn: Failed to update inspection report ({formData.inspectionUuid}): {response.Data}");
                 return null;
             }
         }
@@ -1058,6 +1058,48 @@ namespace Avalia.Urdal.API.Services
                 equipment.ReginnId = reginnMachine.Machine_Id;
                 equipment.IntegrationErrorMessage = null;
                 await _equipmentRepository.Update(equipment);
+
+                //check if equipment has reports, and inspection exists and create it for status update
+                var equipmenInspections = await _inspectionRepository.GetMultiple(x => x.EquipmentId != null && x.EquipmentId == equipment.Id);
+                if (equipmenInspections != null && equipmenInspections.Any())
+                {
+                    var latestInspection = equipmenInspections.OrderByDescending(x => x.Date).FirstOrDefault();
+                    if (latestInspection != null)
+                    {
+                        var reginnInspectionObj = await _inspectionReginnRepository.GetSingle(x => x.InspectionId == latestInspection.Id);
+                        if (reginnInspectionObj == null
+                            || string.IsNullOrEmpty(reginnInspectionObj.ReginnInspectionId)
+                            || string.IsNullOrEmpty(reginnInspectionObj.ReginnInspectionReportId))
+                        {
+                            //so it means the inspections is not synced yet, so sync it
+                            var inspectionHistories = await _inspectionHistoryRepository.GetMultiple(x => x.Inspection_Id == latestInspection.Id);
+                            if (inspectionHistories != null && inspectionHistories.Any())
+                            {
+                                var lastHistory = inspectionHistories.OrderByDescending(x => x.CreatedAt).Where(x => !string.IsNullOrEmpty(x.SharePointId) || !string.IsNullOrEmpty(x.AzurePath)).FirstOrDefault();
+                                if (lastHistory != null)
+                                {
+                                    string filePath = null;
+                                    if (!string.IsNullOrEmpty(lastHistory.SharePointId))
+                                    {
+                                        var sharePointSetting = await _sharePointSettingRepository.GetSingle(x => x.Id > 0);
+                                        if (sharePointSetting != null)
+                                        {
+                                            var sharePointAccessToken = await _secondarySharePointServices.GeSystemUser_SharePointAccessToken(sharePointSetting, _sharePointSettingRepository);
+                                            filePath = await _secondarySharePointServices.DownloadFile(lastHistory.SharePointId, sharePointAccessToken, tenantDomain, sharePointSetting);
+                                        }
+
+                                    }
+                                    else if (!string.IsNullOrEmpty(lastHistory.AzurePath))
+                                    {
+                                        //need to implement for azure
+                                        filePath = await _azureStorageServices.DownloadFileWithOptionalDownloadPath(lastHistory.AzurePath);
+                                    }
+                                    await CreateInspectionAndReport(tenantDomain, lastHistory.Id, latestInspection, filePath);
+                                }
+                            }
+                        }
+                    }
+                }
             }
 
             return equipment;

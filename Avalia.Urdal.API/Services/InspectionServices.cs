@@ -188,7 +188,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<SharePointIdAndAzurePath> UploadInspectionHistoryPdfToDMS(Inspection inspection, string fileName)
         {
-            string tempDir = CommonHelper.GetTempFolderPath();
+            string tempDir = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
             string pdfPath = Path.Combine(tempDir, fileName);
             if (File.Exists(pdfPath) && inspection.ControlNumber != null)
             {
@@ -664,7 +664,7 @@ namespace Avalia.Urdal.API.Services
 
             if (!string.IsNullOrEmpty(signature) && !string.IsNullOrWhiteSpace(signature) && !signature.StartsWith("https://"))
             {
-                string storagePath = CommonHelper.GetTempFolderPath();
+                string storagePath = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
                 if (!Directory.Exists(storagePath))
                 {
                     Directory.CreateDirectory(storagePath);
@@ -733,7 +733,7 @@ namespace Avalia.Urdal.API.Services
         public async Task<string> GetInspectionReportsAsXlsx(IEnumerable<InspectionReportResult> records)
         {
             string reportName = "Rapport_Inspeksjoner_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
-            string tempDir = CommonHelper.GetTempFolderPath();
+            string tempDir = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
             string filePath = tempDir + reportName;//
             FileInfo file = new FileInfo(filePath);
 
@@ -758,7 +758,7 @@ namespace Avalia.Urdal.API.Services
 
                 if (!string.IsNullOrEmpty(reportLogoUrl))
                 {
-                    var imagePath = await CommonHelper.SaveImageFromUrl(reportLogoUrl);
+                    var imagePath = await CommonHelper.SaveImageFromUrl(reportLogoUrl, _authServices.GetDomain());
                     if (System.IO.File.Exists(imagePath))
                     {
                         var fileInfo = new FileInfo(imagePath);

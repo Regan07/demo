@@ -1638,13 +1638,6 @@ namespace Avalia.Urdal.API.Services
                 {
                     orderOverview.Vat = orderProduct.Vat ?? 25;
                 }
-
-                //do the vat handling for supplierinvoice lines
-                if(orderProduct.DontSetVatForSupplierInvoiceRow == true && orderProduct.Supplier_InvoiceId != null && orderProduct.Supplier_InvoiceId > 0)
-                {
-                    orderOverview.Vat = 0;
-                    orderOverview.VatCode = null;
-                }
             }
 
             //#22825 set sale account from customer sale type if set
@@ -6675,7 +6668,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<string> ExportCustomerOverviewsAsXlsx(IEnumerable<CustomerOverviewModel> items)
         {
-            string tempDir = CommonHelper.GetTempFolderPath();
+            string tempDir = CommonHelper.GetTempFolderPath(_domain);
             string filePath = tempDir + "Orderoverview_report_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
             if (File.Exists(filePath))
             {
@@ -6874,7 +6867,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<string> ExportAsXlsx(Order order, IEnumerable<OrderOverviewViewModel> items)
         {
-            string tempDir = CommonHelper.GetTempFolderPath();
+            string tempDir = CommonHelper.GetTempFolderPath(_domain);
             string filePath = tempDir + "Orderoverview_report_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
             if (File.Exists(filePath))
             {
@@ -7382,7 +7375,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<string> SaleExportAsXlsx(OrderOverviewSaleReportShareModel request, IEnumerable<OrderOverviewSaleReportResult> items)
         {
-            string tempDir = CommonHelper.GetTempFolderPath();
+            string tempDir = CommonHelper.GetTempFolderPath(_domain);
             string filePath = tempDir + "Orderoverview_Sale_Account_Report" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
             if (File.Exists(filePath))
             {
@@ -7524,7 +7517,7 @@ namespace Avalia.Urdal.API.Services
             string fileName = "Provision_Rapport_";
             fileName += DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss");
 
-            string tempDir = CommonHelper.GetTempFolderPath();
+            string tempDir = CommonHelper.GetTempFolderPath(_domain);
             string filePath = tempDir + fileName + ".xlsx";
             if (File.Exists(filePath))
             {
@@ -7539,7 +7532,7 @@ namespace Avalia.Urdal.API.Services
                 int row = 0;
                 if (!string.IsNullOrEmpty(reportLogoUrl))
                 {
-                    var imagePath = await CommonHelper.SaveImageFromUrl(reportLogoUrl);
+                    var imagePath = await CommonHelper.SaveImageFromUrl(reportLogoUrl, _domain);
 
                     if (File.Exists(imagePath))
                     {

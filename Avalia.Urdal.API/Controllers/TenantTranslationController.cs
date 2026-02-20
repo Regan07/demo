@@ -1,6 +1,7 @@
 ﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.ReportServices.Interfaces;
+using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
@@ -21,9 +22,12 @@ namespace Avalia.Urdal.API.Controllers
     public class TenantTranslationController : ControllerBase
     {
         private readonly IDBRepository<Avalia.Urdal.DAL.Models.Translation> _dBRepository;
-        public TenantTranslationController(IDBRepository<Avalia.Urdal.DAL.Models.Translation> dBRepository)
+        private readonly IAuthServices _authServices;
+        public TenantTranslationController(IDBRepository<Avalia.Urdal.DAL.Models.Translation> dBRepository,
+            IAuthServices authServices)
         {
             _dBRepository = dBRepository;
+            _authServices = authServices;
         }
 
         [HttpGet]
@@ -78,7 +82,7 @@ namespace Avalia.Urdal.API.Controllers
                 for (int i = 0; i < files.Count; i++)
                 {
                     var file = files[i];
-                    string storagePath = CommonHelper.GetTempFolderPath();
+                    string storagePath = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
                     if (!Directory.Exists(storagePath))
                     {
                         Directory.CreateDirectory(storagePath);

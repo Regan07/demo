@@ -26,6 +26,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<XledgerConfiguration> _xledgerRepository;
         private readonly ISmtpConfiguration _smtpConfiguration;
         private readonly IMailServices _mailServices;
+        private readonly IAuthServices _authServices;
 
         public XledgerServices(IDBRepository<Invoice> invoicesRepository,
             IDBRepository<InvoiceItem> invoiceItemsRepository,
@@ -34,7 +35,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<PaymentMethod> paymentMethodRepository,
             IDBRepository<XledgerConfiguration> xledgerRepository,
             ISmtpConfiguration smtpConfiguration,
-            IMailServices mailServices)
+            IMailServices mailServices,
+            IAuthServices authServices)
         {
             _invoicesRepository = invoicesRepository;
             _invoiceItemsRepository = invoiceItemsRepository;
@@ -44,6 +46,7 @@ namespace Avalia.Urdal.API.Services
             _paymentMethodRepository = paymentMethodRepository;
             _xledgerRepository = xledgerRepository;
             _mailServices = mailServices;
+            _authServices = authServices;
         }
 
         public void CreateInvoice()
@@ -271,7 +274,7 @@ namespace Avalia.Urdal.API.Services
                 //  }
             }
 
-            string tempPath = CommonHelper.GetTempFolderPath();
+            string tempPath = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
             string fileName = $"xLedger_GL02_{DateTime.Now.ToString("ddMMyyyy")}.csv";
             string filePath = Path.Combine(tempPath, fileName);
             generateCSVFile(filePath, records);

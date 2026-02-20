@@ -289,7 +289,7 @@ namespace Avalia.Urdal.API.Services
             var checklists = await _invoiceChecklistRepository.GetMultiple(x => x.Invoice_Id == invoiceId);
             var equipmentChecklists = await _equipmentChecklistRepository.GetAll();
             var orderChecklists = await _orderChecklistRepository.GetAll();
-            var tempPath = CommonHelper.GetTempFolderPath();
+            var tempPath = CommonHelper.GetTempFolderPath(_tenantDomain);
             string filesLocation = tempPath + $"invoice_{invoiceId}/";
 
             if (invoiceId == 0)
@@ -387,7 +387,7 @@ namespace Avalia.Urdal.API.Services
             if (attachmentOrChecklistFound)
             {
 
-                fileWithHtml.FilePath = _pdfMergerServices.MergeDocuments(filesLocation, Path.GetFileName(fileWithHtml.FilePath));
+                fileWithHtml.FilePath = _pdfMergerServices.MergeDocuments(filesLocation, Path.GetFileName(fileWithHtml.FilePath), _tenantDomain);
             }
 
             return fileWithHtml;
@@ -1243,7 +1243,7 @@ namespace Avalia.Urdal.API.Services
             // Fetch orderObj for use in placeholder replacement
             var orderObj = await _orderRepository.GetSingle(x => x.Id == invoiceObj.Order_Id);
             
-            string tempDir = CommonHelper.GetTempFolderPath();
+            string tempDir = CommonHelper.GetTempFolderPath(_tenantDomain);
             string reportFileName = "Faktura_" + DateTime.Now.ToString("dd.MM.yyyy.HH.mm.ss") + ".pdf";
             if (!string.IsNullOrEmpty(fileName))
             {
@@ -2993,7 +2993,7 @@ namespace Avalia.Urdal.API.Services
                     {
                         decimal Sum_Ex_Vat = invoice.Sum_Ex_Vat ?? 0;
                         totalSumOfSumExVat += Sum_Ex_Vat;
-                        totalSumOfMVA += (((invoice.Sum_Ex_Vat ?? 0) * (invoice.Vat ?? 0)) / 100);
+                        totalSumOfMVA += Math.Round((((invoice.Sum_Ex_Vat ?? 0) * (invoice.Vat ?? 0)) / 100), 2, MidpointRounding.AwayFromZero);
 
                     }
 
@@ -3461,7 +3461,7 @@ namespace Avalia.Urdal.API.Services
                     {
                         decimal Sum_Ex_Vat = invoice.Sum_Ex_Vat ?? 0;
                         totalSumOfSumExVat += Sum_Ex_Vat;
-                        totalSumOfMVA += (((invoice.Sum_Ex_Vat ?? 0) * (invoice.Vat ?? 0)) / 100);
+                        totalSumOfMVA += Math.Round((((invoice.Sum_Ex_Vat ?? 0) * (invoice.Vat ?? 0)) / 100), 2, MidpointRounding.AwayFromZero);
 
                     }
 
@@ -3933,7 +3933,7 @@ namespace Avalia.Urdal.API.Services
                     {
                         decimal Sum_Ex_Vat = invoice.Sum_Ex_Vat ?? 0;
                         totalSumOfSumExVat += Sum_Ex_Vat;
-                        totalSumOfMVA += (((invoice.Sum_Ex_Vat ?? 0) * (invoice.Vat ?? 0)) / 100);
+                        totalSumOfMVA += Math.Round((((invoice.Sum_Ex_Vat ?? 0) * (invoice.Vat ?? 0)) / 100), 2, MidpointRounding.AwayFromZero);
 
                     }
 
@@ -4417,7 +4417,7 @@ namespace Avalia.Urdal.API.Services
                     {
                         decimal Sum_Ex_Vat = invoice.Sum_Ex_Vat ?? 0;
                         totalSumOfSumExVat += Sum_Ex_Vat;
-                        totalSumOfMVA += (((invoice.Sum_Ex_Vat ?? 0) * (invoice.Vat ?? 0)) / 100);
+                        totalSumOfMVA += Math.Round((((invoice.Sum_Ex_Vat ?? 0) * (invoice.Vat ?? 0)) / 100), 2, MidpointRounding.AwayFromZero);
 
                     }
 
@@ -4856,7 +4856,7 @@ namespace Avalia.Urdal.API.Services
                     {
                         decimal Sum_Ex_Vat = invoice.Sum_Ex_Vat ?? 0;
                         totalSumOfSumExVat += Sum_Ex_Vat;
-                        totalSumOfMVA += (((invoice.Sum_Ex_Vat ?? 0) * (invoice.Vat ?? 0)) / 100);
+                        totalSumOfMVA += Math.Round((((invoice.Sum_Ex_Vat ?? 0) * (invoice.Vat ?? 0)) / 100), 2, MidpointRounding.AwayFromZero);
 
                     }
 
@@ -5277,7 +5277,7 @@ namespace Avalia.Urdal.API.Services
                     {
                         decimal Sum_Ex_Vat = invoice.Sum_Ex_Vat ?? 0;
                         totalSumOfSumExVat += Sum_Ex_Vat;
-                        totalSumOfMVA += (((invoice.Sum_Ex_Vat ?? 0) * (invoice.Vat ?? 0)) / 100);
+                        totalSumOfMVA += Math.Round((((invoice.Sum_Ex_Vat ?? 0) * (invoice.Vat ?? 0)) / 100), 2, MidpointRounding.AwayFromZero);
 
                     }
 
@@ -5728,7 +5728,7 @@ namespace Avalia.Urdal.API.Services
                     {
                         decimal Sum_Ex_Vat = invoice.Sum_Ex_Vat ?? 0;
                         totalSumOfSumExVat += Sum_Ex_Vat;
-                        totalSumOfMVA += (((invoice.Sum_Ex_Vat ?? 0) * (invoice.Vat ?? 0)) / 100);
+                        totalSumOfMVA += Math.Round((((invoice.Sum_Ex_Vat ?? 0) * (invoice.Vat ?? 0)) / 100), 2, MidpointRounding.AwayFromZero);
 
                     }
 
@@ -6160,7 +6160,7 @@ namespace Avalia.Urdal.API.Services
                     {
                         decimal Sum_Ex_Vat = invoice.Sum_Ex_Vat ?? 0;
                         totalSumOfSumExVat += Sum_Ex_Vat;
-                        totalSumOfMVA += (((invoice.Sum_Ex_Vat ?? 0) * (invoice.Vat ?? 0)) / 100);
+                        totalSumOfMVA += Math.Round((((invoice.Sum_Ex_Vat ?? 0) * (invoice.Vat ?? 0)) / 100), 2, MidpointRounding.AwayFromZero);
 
                     }
 
@@ -7525,7 +7525,7 @@ namespace Avalia.Urdal.API.Services
                     {
                         decimal Sum_Ex_Vat = invoice.Sum_Ex_Vat ?? 0;
                         totalSumOfSumExVat += Sum_Ex_Vat;
-                        totalSumOfMVA += (((invoice.Sum_Ex_Vat ?? 0) * (invoice.Vat ?? 0)) / 100);
+                        totalSumOfMVA += Math.Round((((invoice.Sum_Ex_Vat ?? 0) * (invoice.Vat ?? 0)) / 100), 2, MidpointRounding.AwayFromZero);
 
                     }
 
@@ -7974,7 +7974,7 @@ namespace Avalia.Urdal.API.Services
                     {
                         decimal Sum_Ex_Vat = invoice.Sum_Ex_Vat ?? 0;
                         totalSumOfSumExVat += Sum_Ex_Vat;
-                        totalSumOfMVA += (((invoice.Sum_Ex_Vat ?? 0) * (invoice.Vat ?? 0)) / 100);
+                        totalSumOfMVA += Math.Round((((invoice.Sum_Ex_Vat ?? 0) * (invoice.Vat ?? 0)) / 100), 2, MidpointRounding.AwayFromZero);
 
                     }
 
@@ -8324,7 +8324,7 @@ namespace Avalia.Urdal.API.Services
               {
                 decimal Sum_Ex_Vat = invoice.Sum_Ex_Vat ?? 0;
                 totalSumOfSumExVat += Sum_Ex_Vat;
-                totalSumOfMVA += (((invoice.Sum_Ex_Vat ?? 0) * (invoice.Vat ?? 0)) / 100);
+                totalSumOfMVA += Math.Round((((invoice.Sum_Ex_Vat ?? 0) * (invoice.Vat ?? 0)) / 100), 2, MidpointRounding.AwayFromZero);
 
               }
 
@@ -8773,7 +8773,7 @@ namespace Avalia.Urdal.API.Services
                     {
                         decimal Sum_Ex_Vat = invoice.Sum_Ex_Vat ?? 0;
                         totalSumOfSumExVat += Sum_Ex_Vat;
-                        totalSumOfMVA += (((invoice.Sum_Ex_Vat ?? 0) * (invoice.Vat ?? 0)) / 100);
+                        totalSumOfMVA += Math.Round((((invoice.Sum_Ex_Vat ?? 0) * (invoice.Vat ?? 0)) / 100), 2, MidpointRounding.AwayFromZero);
 
                     }
 
@@ -9250,7 +9250,7 @@ namespace Avalia.Urdal.API.Services
                     {
                         decimal Sum_Ex_Vat = invoice.Sum_Ex_Vat ?? 0;
                         totalSumOfSumExVat += Sum_Ex_Vat;
-                        totalSumOfMVA += (((invoice.Sum_Ex_Vat ?? 0) * (invoice.Vat ?? 0)) / 100);
+                        totalSumOfMVA += Math.Round((((invoice.Sum_Ex_Vat ?? 0) * (invoice.Vat ?? 0)) / 100), 2, MidpointRounding.AwayFromZero);
 
                     }
 
@@ -9471,12 +9471,6 @@ namespace Avalia.Urdal.API.Services
                                   </tr>
                                 </tbody>
                               </table>
-                              <div class='row pl-2'>
-                                  <div class='col-xs-12 padding-top'>
-                                    <strong>" + TranslationHelper.GetTextByTranslationKey("message.offerReport.description", locale, allTranslations) + @": </strong>" 
-                                    + payload.Comments + @"
-                                  </div>
-                              </div>
                             </div>
                             <div class='col-xs-6 ps-5'>
                               <table class='table table-borderless table-sm table-border'>
@@ -9520,15 +9514,20 @@ namespace Avalia.Urdal.API.Services
                                             <td class='text-right'>" + payload.InvoiceEquipmentModel.MachineNumbers + @"
                                             </td>
                                         </tr>
-                                        <tr>
-                                            <th class='pl-2'>" + TranslationHelper.GetTextByTranslationKey("message.invoice.done", locale, allTranslations) + @":</th>
-                                            <td></td>
-                                        </tr>
-                                        <tr>
-                                            <td colspan='2' class='pl-2 word-wrapper'>" + payload.Tasks_Performed + @"</th>
-                                        </tr>
                                     </tbody>
                                 </table>
+                              </div>
+                            </div>
+                          </div>
+                          <div class='row px-2 mt-5'>
+                            <div class='col-xs-6 ps-5'>
+                              <strong>" + TranslationHelper.GetTextByTranslationKey("message.offerReport.description", locale, allTranslations) + @": </strong>" 
+                              + payload.Comments + @"
+                            </div>
+                            <div class='col-xs-6 ps-5'>
+                              <div class='pl-2'>
+                                <strong>" + TranslationHelper.GetTextByTranslationKey("message.invoice.done", locale, allTranslations) + @": </strong>" 
+                                + payload.Tasks_Performed + @"
                               </div>
                             </div>
                           </div>
@@ -10325,7 +10324,7 @@ namespace Avalia.Urdal.API.Services
                     {
                         decimal Sum_Ex_Vat = invoice.Sum_Ex_Vat ?? 0;
                         totalSumOfSumExVat += Sum_Ex_Vat;
-                        totalSumOfMVA += (((invoice.Sum_Ex_Vat ?? 0) * (invoice.Vat ?? 0)) / 100);
+                        totalSumOfMVA += Math.Round((((invoice.Sum_Ex_Vat ?? 0) * (invoice.Vat ?? 0)) / 100), 2, MidpointRounding.AwayFromZero);
 
                     }
 

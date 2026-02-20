@@ -32,14 +32,16 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<CustomerIndustry> _companyIndustryRepository;
         private readonly IDBRepository<CurrencyList> _currencyListRepository;
         private readonly IDBRepository<InvoiceTurnoverSummary> _invoiceTurnoverSummaryRepository;
-        
+        private readonly IAuthServices _authServices;   
+
         public TurnOverReportServices(IDBRepository<Invoice> invoiceRepository,
             IDBRepository<InvoiceItem> invoiceItemRepository,
             IDBRepository<Customer> companyRepository,
             IDBRepository<CustomerPriority> companyPriorityRepository,
             IDBRepository<CustomerIndustry> companyIndustryRepository,
             IDBRepository<CurrencyList> currencyListRepository,
-            IDBRepository<InvoiceTurnoverSummary> invoiceTurnoverSummaryRepository
+            IDBRepository<InvoiceTurnoverSummary> invoiceTurnoverSummaryRepository,
+            IAuthServices authServices
            )
         {
             _invoiceRepository = invoiceRepository;
@@ -49,6 +51,7 @@ namespace Avalia.Urdal.API.Services
             _companyIndustryRepository = companyIndustryRepository;
             _currencyListRepository = currencyListRepository;
             _invoiceTurnoverSummaryRepository = invoiceTurnoverSummaryRepository;
+            _authServices = authServices;
         }
 
         public async Task<List<TurnOverReportPerYearForDashboard>> GetOverallTurnoverResult(bool forDashboard, TurnoverRequestModel model)
@@ -540,7 +543,7 @@ namespace Avalia.Urdal.API.Services
                                                 List<TurnOverReportPerYearForDashboard> overallTurnoverResult,
                                                 TurnoverRequestModel model)
         {
-            string tempDir = CommonHelper.GetTempFolderPath();
+            string tempDir = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
             string filePath = tempDir + "Omsetningsrapport" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
             FileInfo file = new FileInfo(filePath);
 
@@ -751,7 +754,7 @@ namespace Avalia.Urdal.API.Services
 
         private string prepareExcelForPerCustomerReport(List<TurnOverReportPerCustomer> turnOverReportPerCustomers)
         {
-            string tempDir = CommonHelper.GetTempFolderPath();
+            string tempDir = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
             string filePath = tempDir + "Omsetningsrapport" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
             FileInfo file = new FileInfo(filePath);
 
@@ -784,7 +787,7 @@ namespace Avalia.Urdal.API.Services
 
         private string prepareExcelForPerCustomerWithPeriodReport(TurnoverRequestModel model, List<TurnOverReportPerYearForCustomerGrouping> turnOverReportPerYearForCustomerGroupings)
         {
-            string tempDir = CommonHelper.GetTempFolderPath();
+            string tempDir = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
             string filePath = tempDir + "Omsetningsrapport" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
             FileInfo file = new FileInfo(filePath);
 

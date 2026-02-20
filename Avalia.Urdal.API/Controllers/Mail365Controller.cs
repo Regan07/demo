@@ -559,7 +559,7 @@ namespace Avalia.Urdal.API.Controllers
                 for (int i = 0; i < files.Count; i++)
                 {
                     var file = files[i];
-                    string storagePath = CommonHelper.GetTempFolderPath();
+                    string storagePath = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
                     if (!Directory.Exists(storagePath))
                     {
                         Directory.CreateDirectory(storagePath);
@@ -634,7 +634,7 @@ namespace Avalia.Urdal.API.Controllers
                 //get image folder
                 string domain = _authServices.GetDomain();
                 var imageFolder = $"Ticket_Images/{domain}";
-                string targetPath = CommonHelper.GetTempFolderPath();
+                string targetPath = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
                 var imageFolderPath = Path.Combine(targetPath, imageFolder);
                 if (!Directory.Exists(imageFolderPath))
                 {

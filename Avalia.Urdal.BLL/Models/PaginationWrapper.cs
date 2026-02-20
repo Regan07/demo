@@ -344,6 +344,7 @@ namespace Avalia.Urdal.BLL.Models
         public int Type { get; set; }
         public int Projectid { get; set; }
         public int BuildingId { get; set; }
+        public int CustomerId { get; set; }
     }
 
     public class InvoicePaginationRequest : PaginationRequest
@@ -369,6 +370,7 @@ namespace Avalia.Urdal.BLL.Models
         public int? Completion_Type { get; set; }
         public string MailStatus { get; set; }
         public List<int> SalesAccountIds { get; set; }
+        public bool? AkontoInvoiceOnly { get; set; }
     }
 
 

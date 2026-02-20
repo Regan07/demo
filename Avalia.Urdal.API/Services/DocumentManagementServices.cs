@@ -58,7 +58,7 @@ namespace Avalia.Urdal.API.Services
                     });
                 }
             }
-            else if (moduleId == (int)ModuleIdConstants.ORDER)
+            else if (moduleId == (int)ModuleIdConstants.ORDER || moduleId == (int)ModuleIdConstants.INSPECTION)
             {
                 var _datas = await _moduleAttachmentFileRepository.GetMultiple(x => x.Record_Id == record && x.Module_Id == moduleId);
                 var _data = _datas.OrderBy(x => x.Position);
@@ -77,7 +77,7 @@ namespace Avalia.Urdal.API.Services
 
             if (_attachmentFiles != null && _attachmentFiles.Any())
             {
-                var tempPath = CommonHelper.GetTempFolderPath();
+                var tempPath = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
                 foreach (var item in _attachmentFiles)
                 {
                     var filePath = string.Empty;
@@ -85,7 +85,7 @@ namespace Avalia.Urdal.API.Services
                     {
                         if (item.FileId.StartsWith("https://"))
                         {
-                            filePath = await CommonHelper.SaveImageFromUrl(item.FileId); // it should be azure blob url
+                            filePath = await CommonHelper.SaveImageFromUrl(item.FileId, _authServices.GetDomain()); // it should be azure blob url
                         } 
                         else
                         {
@@ -127,7 +127,7 @@ namespace Avalia.Urdal.API.Services
             var attachments = new List<AttachmentModel>();
 
             var filePath = string.Empty;
-            var tempPath = CommonHelper.GetTempFolderPath();
+            var tempPath = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
 
             if (!string.IsNullOrEmpty(document))
             {
