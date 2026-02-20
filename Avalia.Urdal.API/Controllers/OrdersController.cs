@@ -2652,6 +2652,7 @@ namespace Avalia.Urdal.API.Controllers
             var lang = _authServices.GetSystemLang();
             var webRootPath = _hostingEnvironment.WebRootPath;
             bool include_checklists = share.ReportType == 3;
+            bool separatePdfPerEquipment = (bool)share.SeparatePdfPerEquipment;
 
             var model = new HtmlContentModel()
             {
@@ -2663,7 +2664,7 @@ namespace Avalia.Urdal.API.Controllers
             //calling this to do the mail sending validation
             var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
 
-            var result = await mailShareHangfireServices.ConstructSendOrderConfirmationInMail(dbName, userId, lang, order_id, model, webRootPath, include_checklists, false, share);
+            var result = await mailShareHangfireServices.ConstructSendOrderConfirmationInMail(dbName, userId, lang, order_id, model, webRootPath, include_checklists, false, separatePdfPerEquipment, share);
 
             return true;
         }

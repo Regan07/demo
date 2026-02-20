@@ -395,7 +395,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         [Route("generate_confirmation_oder_report_pdf/{id}")]
         public async Task<ActionResult<ProductExportResultModel>> GenerateConfirmationOrderReportPdf(
-            int id, HtmlContentModel model, bool include_checklists, bool include_datasheets,
+            int id, HtmlContentModel model, bool include_checklists, bool include_datasheets, bool separatePdfPerEquipment,
             [FromServices] IAuthServices authServices,
             [FromServices] IMailShareHangfireServices mailShareHangfireServices
             )
@@ -405,7 +405,7 @@ namespace Avalia.Urdal.API.Controllers
             var userId = authServices.GetUserId();
             var lang = authServices.GetSystemLang();
             var webRootPath = _hostingEnvironment.WebRootPath;
-            var result = await mailShareHangfireServices.ConstructSendOrderConfirmationInMail(dbName, userId, lang, id, model, webRootPath, include_checklists, include_datasheets);
+            var result = await mailShareHangfireServices.ConstructSendOrderConfirmationInMail(dbName, userId, lang, id, model, webRootPath, include_checklists, include_datasheets, separatePdfPerEquipment);
 
             return result;
         }

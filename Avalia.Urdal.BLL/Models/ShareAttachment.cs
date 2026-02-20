@@ -25,6 +25,7 @@ namespace Avalia.Urdal.BLL.Models
         // HTml model
         public string Content { get; set; }
         public int? ReportType { get; set; } // service, orderconfirmation
+        public bool? SeparatePdfPerEquipment { get; set; }
     }
 
     public class OrderPriceRequestShare : ShareAttachment
