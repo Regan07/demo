@@ -18,26 +18,16 @@ namespace Avalia.Urdal.API.Services
     {
         private readonly IDBRepository<DefaultMailContent> _defaultMailContentManipulations;
         private readonly IDBRepository<DefaultSmsContent> _defaultSmsContentManipulations;
-        private readonly IAdminDBRepository<Tenant> _tenantsRepository;
         private readonly IModuleFolderServices _moduleFolderServices;
-        private readonly IAuthServices _authServices;
-        private readonly IConfiguration _configuration;
-        public DefaultMailContentServices(
-            IDBRepository<DefaultMailContent> defaultMailContentManipulations,
-            IDBRepository<DefaultSmsContent> defaultSmsContentManipulations,
-            IAdminDBRepository<Tenant> tenantsRepository,
-            IModuleFolderServices moduleFolderServices,
-            IAuthServices authServices,
-            IConfiguration configuration
-            )
+        public DefaultMailContentServices(IDBRepository<DefaultMailContent> defaultMailContentManipulations,
+                                            IDBRepository<DefaultSmsContent> defaultSmsContentManipulations,
+                                            IModuleFolderServices moduleFolderServices)
         {
             _defaultSmsContentManipulations = defaultSmsContentManipulations;
             _defaultMailContentManipulations = defaultMailContentManipulations;
             _moduleFolderServices = moduleFolderServices;
-            _authServices = authServices;
-            _configuration = configuration;
-            _tenantsRepository = tenantsRepository;
         }
+
         public async Task<string> GetBodyContent(MailContentGetModel obj, bool removeFooter = false)
         {
             var body = string.Empty;
