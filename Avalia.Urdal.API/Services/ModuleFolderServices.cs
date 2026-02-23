@@ -63,62 +63,33 @@ namespace Avalia.Urdal.API.Services
 
         private readonly IDBRepository<SystemConfiguration> _systemConfigRepository;
 
-        private int userId = 0;
-
         public ModuleFolderServices(ISharePointFolderServices sharePointFolderServices,
             ISharePointGraphServices sharePointGraphServices,
             IAzureFolderServices azureFolderServices,
             IAzureStorageServices azureStorageServices,
-            IInvoiceServices invoiceServices,
             IAuthServices authServices,
-            IInvoicePdfServices invoicePdfServices,
             IDBRepository<User> userRepository,
             IDBRepository<Customer> customerRepository,
             IDBRepository<Lead> leadRepository,
-            IDBRepository<CustomerAddress> customerAddressRepository,
-            IDBRepository<Contact> contactRepository,
-            IDBRepository<EquipmentModel> equipmentModelRepository,
-            IDBRepository<InvoiceItem> invoiceItemRepository,
             IDBRepository<InternalEquipment> internalEquipmentRepository,
-            IDBRepository<EquipmentFabricate> equipmentFabricateRepository,
-            IDBRepository<OrderEquipment> orderEquipmentRepository,
-            IDBRepository<OfferEquipment> offerEquipmentRepository,
             IDBRepository<Building> buildingsRepository,
             IDBRepository<ServiceContract> serviceContractRepository,
             IDBRepository<Order> ordersRepository,
-            IDBRepository<OrderStatusList> orderStatusListRepository,
             IDBRepository<Equipment> equipmentRepo,
-            IDBRepository<EquipmentRefrigerantDetail> equipmentRefrigerentDetailRepository,
-            IDBRepository<Refrigerant> refrigerentRepository,
             IDBRepository<ChemicalList> chemicalListRepo,
             IDBRepository<Expertise> expertiseRepo,
             IDBRepository<User> usersRepo,
             IDBRepository<Offer> offersRepo,
             IDBRepository<Project> projectsRepo,
             IDBRepository<ToDo> todoRepo,
-            IDBRepository<ToDoStatusType> todoStatusRepo,
             IDBRepository<Event> eventsRepo,
             IDBRepository<Product> productsRepository,
             IDBRepository<WarehouseOrder> warehouseOrderRepository,
             IDBRepository<Expense> expenseRepository,
-            IDBRepository<OfferStatusList> offerStatusListRepository,
-            IDBRepository<DAL.Models.Translation> translationRepo,
-            IDBRepository<Invoice> invoiceRepository,
-            IAdminDBRepository<Tenant> tenantsRepository,
-            IDBRepository<Warehouse> warehouseRepository,
-            IDBRepository<Appointment> appointmentRepository,
-            IDBRepository<CalendarMeetingType> calendarTypeRepository,
-            IDBRepository<CalendarMeetingState> calendarStateRepository,
             IDBRepository<ProductionOrder> productionOrderRepository,
-            IDBRepository<ProductionOrderItem> productionOrderItemRepository,
+            IDBRepository<DAL.Models.Translation> translationRepo,
+            IAdminDBRepository<Tenant> tenantsRepository,
             IDBRepository<Inspection> inspectionRepository,
-            IDBRepository<OrderType> orderTypeRepository,
-            IDBRepository<OfferType> offerTypeRepository,
-            IDBRepository<OfferOrderOverview> offerOrderOverviewRepository,
-            IDBRepository<OrderOverview> orderOverviewRepository,
-            IDBRepository<CommonSetting> commonSettinRepository,
-            IDBRepository<InspectionControlType> inspectionControlTypeRepository,
-            IDBRepository<EquipmentInspectionDetail> equipmentInspectionDetailRepository,
             IDBProcedureRepository dbProcedureRepository,
             IConfiguration configuration,
             IWebHostEnvironment hostingEnvironment,
@@ -161,7 +132,6 @@ namespace Avalia.Urdal.API.Services
             _configuration = configuration;
 
             _systemConfigRepository = systemConfigRepository;
-            userId = _authServices.GetUserId();
         }
 
         public async Task<string> GetRecordsSharePoinFoldertId(int module, int recordId)
