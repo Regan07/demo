@@ -607,8 +607,15 @@ namespace Avalia.Urdal.API.Services
                 {
                     item.StocksPerLocation = item.StocksPerLocation.OrderBy(x => x.WarehouseName).ThenBy(x => x.LocationName).ToList();
                 }
+
                 // show only the warehouse and location when it has stock and reserved stock!
-                item.StocksPerLocation = item.StocksPerLocation.Where(x => x.OnStock != 0 || x.OnCustomerOrder != 0).ToList();
+                if (item.StocksPerLocation != null)
+                {
+                    if (filter?.IncludeZeroStock != true)
+                    {
+                        item.StocksPerLocation = item.StocksPerLocation.Where(x => x.OnStock != 0 || x.OnCustomerOrder != 0).ToList();
+                    }
+                }
             }
 
             stocks = isFilterApplied ? stocks.Where(x => x.StocksPerLocation != null && x.StocksPerLocation.Any()).ToList() : stocks;
@@ -831,7 +838,7 @@ namespace Avalia.Urdal.API.Services
 
         public string ConstructLowStockProposalXlsx(List<PackageProductWithSupplierName> lowStockProposal)
         {
-            string tempDir = CommonHelper.GetTempFolderPath();
+            string tempDir = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
             string filePath = tempDir + "Low_Stock_Proposal_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
             FileInfo file = new FileInfo(filePath);
 
@@ -1147,10 +1154,10 @@ namespace Avalia.Urdal.API.Services
                         decimal receivedQties = currentReceivedItem.ReceivedQty;
                         decimal adjustedQties = currentReceivedItem.AdjustedQty ?? 0;
                         var stock = receivedQties + adjustedQties;
-                        if (stock > 0)
-                        {
-                            productStock = productStock + stock;
-                        }
+                        // if (stock > 0)
+                        // {
+                        productStock = productStock + stock;
+                        // }
                     }
 
                     foreach (var supplierUnit in supplierUnits)
@@ -1257,7 +1264,7 @@ namespace Avalia.Urdal.API.Services
 
         private string ConstructInventoryDataXlsx(InventoryResponseModel inventory, InventoryRequestModel filterModel)
         {
-            string tempDir = CommonHelper.GetTempFolderPath();
+            string tempDir = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
             string filePath = tempDir + "Lagerverdirapport" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
             FileInfo file = new FileInfo(filePath);
 
@@ -1397,7 +1404,7 @@ namespace Avalia.Urdal.API.Services
 
         private async Task<string> ConstructMonthUsageDataXlsx(List<ProductUsageResponse> usageData)
         {
-            string tempDir = CommonHelper.GetTempFolderPath();
+            string tempDir = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
             string filePath = tempDir + "Monthusagerapport" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
             FileInfo file = new FileInfo(filePath);
 

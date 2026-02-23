@@ -14,8 +14,11 @@
 {"title":"Garanti til","name":"Warrenty_Due"},
 {"title":"Installasjonsdato","name":"Install_Date"},
 {"title":"Oppfølging","name":"FollowUp"},
+
 {"title":"Planlagt inspeksjon","name":"Next_Visit"},
 {"title":"Siste besøks","name":"Last_Visit"},
+{"title":"Control Status","name":"ControlStatus"},
+
 {"title":"Timer per besøk","name":"Hours_Per_Visit"},
 {"title":"Timeteller","name":"HourMeter"},
 {"title":"Modell","name":"ModelName"},
@@ -44,6 +47,8 @@
 
 {"title":"Kontrollnummer","name":"Inspection_ControlNumber"},
 {"title":"Kontrolldato","name":"Inspection_Date"},
+{"title":"Inspection Status","name":"Inspection_Status"},
+{"title":"Inspection Next Visit Date","name":"Inspection_NextVisitDate"},
 
 {"title":"Inspection Type","name":"Inspection_ControlTypeName"},
 {"title":"Inspection Work Type","name":"Inspection_WorkTypeName"},

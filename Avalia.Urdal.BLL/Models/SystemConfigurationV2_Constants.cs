@@ -34,5 +34,7 @@ namespace Avalia.Urdal.BLL.Models
         public const string ENABLE_PRODUCT_SHORTNAME_SEARCH = "EnableProductShortNameSearch";
 
         public const string SHOW_INSPECTION_STATUS_PDF_WATERMARK = "show_inspection_status_as_watermark";
+        public const string SET_CURRENT_DATE_ON_NEXT_INSPECTION_NOT_APPROVED_ON_CHECKLIST = "set_current_date_on_next_inspection_not_approved_on_checklist";
+        public const string USE_CRM_REFERENCE_ON_ORDERS_AND_INVOICES = "use_crm_reference_on_order_and_invoice";
     }
 }

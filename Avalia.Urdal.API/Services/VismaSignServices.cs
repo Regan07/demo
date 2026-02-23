@@ -114,7 +114,7 @@ namespace Avalia.Urdal.API.Services
             return true;
         }
 
-        public async Task<string> DownloadDocument(string documentId)
+        public async Task<string> DownloadDocument(string documentId, string tenantDomain)
         {
             var organizationId = await GetOrganizationId();
             if (!string.IsNullOrEmpty(organizationId))
@@ -138,7 +138,7 @@ namespace Avalia.Urdal.API.Services
                     fileName = encodedFilename;
                 }
 
-                string outputPath = Path.Combine(CommonHelper.GetTempFolderPath(), fileName);
+                string outputPath = Path.Combine(CommonHelper.GetTempFolderPath(tenantDomain), fileName);
 
                 if (File.Exists(outputPath))
                 {

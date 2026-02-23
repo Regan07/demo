@@ -399,7 +399,7 @@ namespace Avalia.Urdal.API.Services
             var api = await Authenticate();
             var poClient = api.Client.Get();
 
-            string tempPath = CommonHelper.GetTempFolderPath();
+            string tempPath = CommonHelper.GetTempFolderPath(_domain);
             string filePath = Path.Combine(tempPath, $"UT{poClient.VatNumber}TRS.HLT");
 
             if (hours == null || hours.Count == 0)
@@ -523,7 +523,7 @@ namespace Avalia.Urdal.API.Services
             var lang = _authServices.GetSystemLang();
             var allTranslations = await _translationRepository.GetAll();
 
-            string tempPath = CommonHelper.GetTempFolderPath();
+            string tempPath = CommonHelper.GetTempFolderPath(_domain);
 
             if (hours == null || hours.Count == 0)
             {

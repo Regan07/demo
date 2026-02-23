@@ -220,7 +220,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 if (model.FileType == "pdf")
                 {
-                    string firstFilePath = CommonHelper.GeneratePdf(_configuration, model.PdfContent.Content, false, fileName, fileTitle);
+                    string firstFilePath = CommonHelper.GeneratePdf(_configuration, model.PdfContent.Content, _authServices.GetDomain(), false, fileName, fileTitle);
                     return Path.GetFileName(firstFilePath);
                 }
                 if (model.FileType == "excel")
@@ -231,7 +231,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
                 if (model.FileType == "pdf_with_attachment")
                 {
-                    string firstFilePath = CommonHelper.GeneratePdf(_configuration, model.PdfContent.Content, false, fileName, fileTitle);
+                    string firstFilePath = CommonHelper.GeneratePdf(_configuration, model.PdfContent.Content, _authServices.GetDomain(), false, fileName, fileTitle);
                     var outputPath = await deviationServices.CreateReport(events.FirstOrDefault(), firstFilePath);
                     return Path.GetFileName(outputPath);
                 }
@@ -256,7 +256,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 if (model.FileSendType == 1)//pdf only
                 {
-                    string firstFilePath = CommonHelper.GeneratePdf(_configuration, model.PdfContent.Content, false, fileName, fileTitle);
+                    string firstFilePath = CommonHelper.GeneratePdf(_configuration, model.PdfContent.Content, _authServices.GetDomain(), false, fileName, fileTitle);
                     var outputPath = await deviationServices.CreateReport(events.FirstOrDefault(), firstFilePath);
                     //
                     AttachmentModel attachment = new AttachmentModel();
@@ -391,6 +391,7 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@responsibleIds", responsibleIds);
 
             parameters.Add("@buildingId", paginationRequest.BuildingId);
+            parameters.Add("@customerId", paginationRequest.CustomerId);
 
             return parameters;
         }
@@ -449,6 +450,10 @@ namespace Avalia.Urdal.API.Controllers
                 if (filter.BuildingId != 0)
                 {
                     allEvents = allEvents.Where(x => x.BuildingId != null && x.BuildingId == filter.BuildingId).ToList();
+                }
+                if (filter.CustomerId != 0)
+                {
+                    allEvents = allEvents.Where(x => x.CustomerId != null && x.CustomerId == filter.CustomerId).ToList();
                 }
             }
             allEvents = allEvents.OrderBy(x => x.Sort_Order);

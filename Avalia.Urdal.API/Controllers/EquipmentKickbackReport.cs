@@ -83,7 +83,7 @@ namespace Avalia.Urdal.API.Controllers
             var fileName = "Rapport_CallHistory_" + DateTime.Now.ToString("dd.MM.yyyy.HH.mm.ss") + ".pdf";
             if (shareReportModel.FileSendType == 1 || shareReportModel.FileSendType == 3)//pdf only
             {
-                string pdfFile = CommonHelper.GeneratePdf(_configuration, shareReportModel.Content, shareReportModel.IsLandscape, fileName);
+                string pdfFile = CommonHelper.GeneratePdf(_configuration, shareReportModel.Content, _authServices.GetDomain(), shareReportModel.IsLandscape, fileName);
                 AttachmentModel attachment = new AttachmentModel();
                 attachment.OriginalFileName = Path.GetFileName(pdfFile);
                 attachment.PhysicalPath = pdfFile;
@@ -165,7 +165,7 @@ namespace Avalia.Urdal.API.Controllers
         private async Task<string> GenerateReportExcel(IEnumerable<EquipmentKickbackResult> records)
         {
             string reportName = "Rapport_Equipment_Kickback_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
-            string tempDir = CommonHelper.GetTempFolderPath();
+            string tempDir = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
             string filePath = tempDir + reportName;//
             FileInfo file = new FileInfo(filePath);
 
@@ -188,7 +188,7 @@ namespace Avalia.Urdal.API.Controllers
 
                 if (!string.IsNullOrEmpty(reportLogoUrl))
                 {
-                    var imagePath = await CommonHelper.SaveImageFromUrl(reportLogoUrl);
+                    var imagePath = await CommonHelper.SaveImageFromUrl(reportLogoUrl, _authServices.GetDomain());
                     if (System.IO.File.Exists(imagePath))
                     {
                         var fileInfo = new FileInfo(imagePath);

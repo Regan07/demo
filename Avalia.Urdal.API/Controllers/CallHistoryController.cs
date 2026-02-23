@@ -109,7 +109,7 @@ namespace Avalia.Urdal.API.Controllers
             var results = await FilterCallHistoryReport(filter);
             var lang = _authServices.GetSystemLang();
 
-            return Path.GetFileName(await GenerateReportExcel(results));
+            return Path.GetFileName(await GenerateReportExcel(results, _authServices.GetDomain()));
         }
 
         [HttpPost]
@@ -124,7 +124,7 @@ namespace Avalia.Urdal.API.Controllers
             var fileName = "Rapport_CallHistory_" + DateTime.Now.ToString("dd.MM.yyyy.HH.mm.ss") + ".pdf";
             if (shareReportModel.FileSendType == 1 || shareReportModel.FileSendType == 3)//pdf only
             {
-                string pdfFile = CommonHelper.GeneratePdf(_configuration, shareReportModel.Content, shareReportModel.IsLandscape, fileName);
+                string pdfFile = CommonHelper.GeneratePdf(_configuration, shareReportModel.Content, _authServices.GetDomain(), shareReportModel.IsLandscape, fileName);
                 AttachmentModel attachment = new AttachmentModel();
                 attachment.OriginalFileName = Path.GetFileName(pdfFile);
                 attachment.PhysicalPath = pdfFile;
@@ -133,7 +133,7 @@ namespace Avalia.Urdal.API.Controllers
             if (shareReportModel.FileSendType == 2 || shareReportModel.FileSendType == 3)//only xlsx
             {
                 var results = await FilterCallHistoryReport(shareReportModel);
-                string xlsxFile = await GenerateReportExcel(results);
+                string xlsxFile = await GenerateReportExcel(results, _authServices.GetDomain());
                 AttachmentModel attachment = new AttachmentModel();
                 attachment.OriginalFileName = Path.GetFileName(xlsxFile);
                 attachment.PhysicalPath = xlsxFile;
@@ -234,10 +234,10 @@ namespace Avalia.Urdal.API.Controllers
 
             return results;
         }
-        private async Task<string> GenerateReportExcel(IEnumerable<CustomerCallHistoryReportResult> records)
+        private async Task<string> GenerateReportExcel(IEnumerable<CustomerCallHistoryReportResult> records, string tenantDomain)
         {
             string reportName = "Rapport_CallHistory_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
-            string tempDir = CommonHelper.GetTempFolderPath();
+            string tempDir = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
             string filePath = tempDir + reportName;//
             FileInfo file = new FileInfo(filePath);
 
@@ -260,7 +260,7 @@ namespace Avalia.Urdal.API.Controllers
 
                 if (!string.IsNullOrEmpty(reportLogoUrl))
                 {
-                    var imagePath = await CommonHelper.SaveImageFromUrl(reportLogoUrl);
+                    var imagePath = await CommonHelper.SaveImageFromUrl(reportLogoUrl, tenantDomain);
                     if (System.IO.File.Exists(imagePath))
                     {
                         var fileInfo = new FileInfo(imagePath);

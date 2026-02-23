@@ -80,7 +80,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<CommonSetting> _commonSettingRepository;
         private readonly IDBRepository<SystemConfiguration> _systemConfigurationRepository;
         private readonly IDBRepository<CustomerSaleType> _customerSaleTypeRepository;
-        private readonly IDBRepository<DefaultMailContent> _defaultMailContentRepository;
+        private readonly IDefaultMailContentServices _defaultMailContentServices;
         private readonly IDBRepository<DeliveryTerm> _deliveryTermsRepository;
         private readonly IDBRepository<FieldCustomization> _fieldCustomizationRepository;
 
@@ -165,7 +165,7 @@ namespace Avalia.Urdal.API.Services
             IModuleServices moduleServices,
             IDBRepository<OfferHistory> offerHistoryRepo,
             IDBRepository<TextTemplate> textTemplateRepository,
-            IDBRepository<DefaultMailContent> defaultMailContentRepository,
+            IDefaultMailContentServices defaultMailContentServices,
             IDBRepository<FieldCustomization> fieldCustomizationRepository,
             IModuleFolderServices sharePointFolderServices,
             IDBRepository<DocumentFileName> documentFileNameRepository)
@@ -240,7 +240,7 @@ namespace Avalia.Urdal.API.Services
             _orderServices = orderServices;
             _hostingEnvironment = hostingEnvironment;
             _offerHistoryRepo = offerHistoryRepo;
-            _defaultMailContentRepository = defaultMailContentRepository;
+            _defaultMailContentServices = defaultMailContentServices;
             userId = _authServices.GetUserId();
             _textTemplateRepository = textTemplateRepository;
             _sharePointFolderServices = sharePointFolderServices;
@@ -476,7 +476,7 @@ namespace Avalia.Urdal.API.Services
 
         private string GeneratePdfReport(string content, string fileName, string headerString = "", string footerHtml = "", PdfPageMargins margins = null)
         {
-            string tempDir = CommonHelper.GetTempFolderPath();
+            string tempDir = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
             string filePath = tempDir + fileName;
 
             string htmlContent = CommonHelper.Base64Decode(content);
@@ -528,14 +528,14 @@ namespace Avalia.Urdal.API.Services
             var partyName = commonSetting?.PartyName ?? string.Empty;
             
             //
-            var standardFooterObj = await _defaultMailContentRepository.GetSingle(x => x.Action == "standard_footer");
-            var standardFooter = standardFooterObj?.Content ?? string.Empty;
             var userId = _authServices.GetUserId();
-            var moduleFieldValues = await _moduleServices.GetModuleRecordPlaceholderValues((int)ModuleIdConstants.FOOTER, 0, userId, new Dictionary<string, string>());
-            foreach (var item in moduleFieldValues)
+            var standardFooter = await _defaultMailContentServices.GetBodyContent(new MailContentGetModel
             {
-                standardFooter = standardFooter.Replace("{" + item.Key + "}", item.Value != null ? item.Value.ToString() : string.Empty);
-            }
+                Action = Constants.STANDARD_FOOTER,
+                Module = (int)ModuleIdConstants.FOOTER,
+                RecordId = 0,
+                UserId = userId
+            });
 
             // Replace the placeholders
             bodyContent = bodyContent
@@ -856,7 +856,7 @@ namespace Avalia.Urdal.API.Services
 
                     if (orderImage.File_Path.StartsWith("https://"))
                     {
-                        filePath = await CommonHelper.SaveImageFromUrl(orderImage.File_Path);
+                        filePath = await CommonHelper.SaveImageFromUrl(orderImage.File_Path, _authServices.GetDomain());
                     }
                     else
                     {
@@ -866,7 +866,7 @@ namespace Avalia.Urdal.API.Services
 
                     if (!string.IsNullOrEmpty(filePath) && File.Exists(filePath))
                     {
-                        var copiedImagePath = Path.Combine(CommonHelper.GetTempFolderPath(), $"{Guid.NewGuid()}.jpg");
+                        var copiedImagePath = Path.Combine(CommonHelper.GetTempFolderPath(_authServices.GetDomain()), $"{Guid.NewGuid()}.jpg");
                         CommonHelper.CopyFile(filePath, copiedImagePath, true);
                         orderImage.File_Path = await _azureBlobServices.UploadFile(copiedImagePath);
                     }
@@ -1356,7 +1356,7 @@ namespace Avalia.Urdal.API.Services
 
                     if (offerImage.File_Path.StartsWith("https://"))
                     {
-                        filePath = await CommonHelper.SaveImageFromUrl(offerImage.File_Path);
+                        filePath = await CommonHelper.SaveImageFromUrl(offerImage.File_Path, _authServices.GetDomain());
                     }
                     else
                     {
@@ -1366,7 +1366,7 @@ namespace Avalia.Urdal.API.Services
 
                     if (!string.IsNullOrEmpty(filePath) && File.Exists(filePath))
                     {
-                        var copiedImagePath = Path.Combine(CommonHelper.GetTempFolderPath(), $"{Guid.NewGuid()}.jpg");
+                        var copiedImagePath = Path.Combine(CommonHelper.GetTempFolderPath(_authServices.GetDomain()), $"{Guid.NewGuid()}.jpg");
                         CommonHelper.CopyFile(filePath, copiedImagePath, true);
                         offerImage.File_Path = await _azureBlobServices.UploadFile(copiedImagePath);
                     }
@@ -1729,7 +1729,7 @@ namespace Avalia.Urdal.API.Services
 
                             if (offerImage.File_Path.StartsWith("https://"))
                             {
-                                filePath = await CommonHelper.SaveImageFromUrl(offerImage.File_Path);
+                                filePath = await CommonHelper.SaveImageFromUrl(offerImage.File_Path, _authServices.GetDomain());
                             }
                             else
                             {
@@ -1739,7 +1739,7 @@ namespace Avalia.Urdal.API.Services
 
                             if (!string.IsNullOrEmpty(filePath) && File.Exists(filePath))
                             {
-                                var copiedImagePath = Path.Combine(CommonHelper.GetTempFolderPath(), $"{Guid.NewGuid()}.jpg");
+                                var copiedImagePath = Path.Combine(CommonHelper.GetTempFolderPath(_authServices.GetDomain()), $"{Guid.NewGuid()}.jpg");
                                 CommonHelper.CopyFile(filePath, copiedImagePath, true);
                                 offerImage.File_Path = await _azureBlobServices.UploadFile(copiedImagePath);
                             }
@@ -1862,7 +1862,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<string> GenerateReportExcel(string reportName, IEnumerable<ReportResultOffer> records, List<string> columns)
         {
-            string tempDir = CommonHelper.GetTempFolderPath();
+            string tempDir = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
             string filePath = tempDir + reportName;//
             FileInfo file = new FileInfo(filePath);
 
@@ -2075,7 +2075,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<string> GenerateExcelReportPerProduct(string reportName, List<OfferPerProdctReportViewModel> records, ReportsOfferRequestModel filter)
         {
-            string tempDir = CommonHelper.GetTempFolderPath();
+            string tempDir = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
             string filePath = tempDir + reportName;
             FileInfo file = new FileInfo(filePath);
 
@@ -2323,6 +2323,7 @@ namespace Avalia.Urdal.API.Services
             headerString = headerString.Replace("{{lang_offer_offer}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.offer", lang, translations));
             headerString = headerString.Replace("{{lang_confirmationReport_offerNumber}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.offerNo", lang, translations));
             headerString = headerString.Replace("{{lang_confirmationReport_offerDate}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.date", lang, translations));
+            headerString = headerString.Replace("{{lang_customer_validUntil}}", TranslationHelper.GetTextByTranslationKey("message.customer.validUntil", lang, translations));
             headerString = headerString.Replace("{{lang_unimicro_customerNumber}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.customerNo", lang, translations));
             headerString = headerString.Replace("{{lang_theirRef}}", TranslationHelper.GetTextByTranslationKey("message.norflo.theirRef", lang, translations));
             headerString = headerString.Replace("{{lang_ourReference}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.ourRef", lang, translations));
@@ -2437,6 +2438,7 @@ namespace Avalia.Urdal.API.Services
             headerString = headerString.Replace("{{payload_offer_deliveryterm}}", offer?.DeliveryTerm ?? "");
             headerString = headerString.Replace("{{payload_offer_number}}", offer?.Number?.ToString() ?? "");
             headerString = headerString.Replace("{{payload_offer_startdate}}", offer?.StartDate?.ToString("dd.MM.yyyy") ?? "");
+            headerString = headerString.Replace("{{payload_offer_enddate}}", offer?.EndDate?.ToString("dd.MM.yyyy") ?? "");
             headerString = headerString.Replace("{{payload_customer_custom_number}}", customer?.Custom_Number?.ToString() ?? "");
             headerString = headerString.Replace("{{payload_customer_contactname}}", $"{contact?.FirstName} {contact?.LastName}".Trim());
             headerString = headerString.Replace("{{payload_projectleader_name}}", projectLeader?.Name ?? "");

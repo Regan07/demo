@@ -20,9 +20,9 @@ namespace Avalia.Urdal.API.HoursReport
     {
         private readonly List<string> _excelColumns = new List<string>() { "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z" };
 
-        public async Task<string> GenerateWithOnlySum(List<HourReportsByWorkType> records, List<HourAddition> hourAdditions, bool havingProjectModule, string fileName, string reportLogoUrl)
+        public async Task<string> GenerateWithOnlySum(List<HourReportsByWorkType> records, List<HourAddition> hourAdditions, bool havingProjectModule, string fileName, string reportLogoUrl, string tenantDomain)
         {
-            string tempDir = CommonHelper.GetTempFolderPath();
+            string tempDir = CommonHelper.GetTempFolderPath(tenantDomain);
             string filePath = tempDir + fileName + ".xlsx";
             if (File.Exists(filePath))
             {
@@ -37,7 +37,7 @@ namespace Avalia.Urdal.API.HoursReport
 
                 if (!string.IsNullOrEmpty(reportLogoUrl))
                 {
-                    var imagePath = await CommonHelper.SaveImageFromUrl(reportLogoUrl);
+                    var imagePath = await CommonHelper.SaveImageFromUrl(reportLogoUrl, tenantDomain);
 
                     if (File.Exists(imagePath))
                     {
@@ -141,9 +141,10 @@ namespace Avalia.Urdal.API.HoursReport
             return filePath;
         }
 
-        public async Task<string> GenerateForOrderOverview(List<HourReportsByWorkType> records, List<string> columns, List<HourAddition> hourAdditions, bool havingProjectModule, string fileName, string reportLogoUrl, IEnumerable<Translation> translations, string lang)
+        public async Task<string> GenerateForOrderOverview(List<HourReportsByWorkType> records, List<string> columns, List<HourAddition> hourAdditions, bool havingProjectModule, string fileName, 
+                            string reportLogoUrl, IEnumerable<Translation> translations, string lang, string tenantDomain)
         {
-            string tempDir = CommonHelper.GetTempFolderPath();
+            string tempDir = CommonHelper.GetTempFolderPath(tenantDomain);
             string filePath = tempDir + fileName + ".xlsx";
             if (File.Exists(filePath))
             {
@@ -256,9 +257,10 @@ namespace Avalia.Urdal.API.HoursReport
             return filePath;
         }
 
-        public async Task<string> GenerateWithDetails(List<HourReportsByWorkType> records, List<string> columns, List<HourAddition> hourAdditions, bool havingProjectModule, string fileName, string reportLogoUrl, IEnumerable<Translation> translations, string lang, List<WorkType> workTypes)
+        public async Task<string> GenerateWithDetails(List<HourReportsByWorkType> records, List<string> columns, List<HourAddition> hourAdditions, bool havingProjectModule, string fileName, string reportLogoUrl, IEnumerable<Translation> translations, 
+            string lang, List<WorkType> workTypes, string tenantDomain)
         {
-            string tempDir = CommonHelper.GetTempFolderPath();
+            string tempDir = CommonHelper.GetTempFolderPath(tenantDomain);
             string filePath = tempDir + fileName + ".xlsx";
             if (File.Exists(filePath))
             {

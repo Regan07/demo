@@ -1286,6 +1286,30 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
                         entityId = GetIntPropertyValue(obj, nameof(ServiceContract.Id));
                         break;
                     
+                    case nameof(ToDo):
+                        moduleName = "Task";
+                        entityId = GetIntPropertyValue(obj, nameof(ToDo.Id));
+                        break;
+                    
+                    case nameof(Event):
+                        moduleName = "Incident";
+                        entityId = GetIntPropertyValue(obj, nameof(Event.Id));
+                        break;
+                    
+                    case nameof(Product):
+                        moduleName = "Product";
+                        entityId = GetIntPropertyValue(obj, nameof(Product.Id));
+                        break;
+                    
+                    case nameof(TripletexSupplierInvoice):
+                        moduleName = "TripletexSupplierInvoice";
+                        entityId = GetIntPropertyValue(obj, nameof(TripletexSupplierInvoice.Id));
+                        break;
+                    case nameof(User):
+                        moduleName = "User";
+                        entityId = GetIntPropertyValue(obj, nameof(User.Id));
+                        break;
+
                     default:
                         return; // Not a supported module for webhooks
                 }

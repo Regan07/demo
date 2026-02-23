@@ -406,7 +406,7 @@ namespace Avalia.Urdal.BLL.Models
     public class UniMicroCustomerOrder
     {
         public string ShippingCountryCode { get; set; }
-        public int CreditDays { get; set; }
+        public int? CreditDays { get; set; }
         public string DeliveryMethod { get; set; }
         public string ShippingCountry { get; set; }
         public string SupplierOrgNumber { get; set; }
@@ -418,20 +418,20 @@ namespace Avalia.Urdal.BLL.Models
         public double? ContributionPercent { get; set; }
 
         [JsonConverter(typeof(NumericConverter<double>))]
-        public double PayableRoundingCurrencyAmount { get; set; }
+        public double? PayableRoundingCurrencyAmount { get; set; }
         public string FreeTxt { get; set; }
-        public bool UpdateCurrencyOnToInvoice { get; set; }
+        public bool? UpdateCurrencyOnToInvoice { get; set; }
 
         [JsonConverter(typeof(NumericConverter<double>))]
-        public double TaxInclusiveAmount { get; set; }
+        public double? TaxInclusiveAmount { get; set; }
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
-        public decimal CurrencyExchangeRate { get; set; }
+        public decimal? CurrencyExchangeRate { get; set; }
         public int? PaymentTermsID { get; set; }
         public string PaymentTerm { get; set; }
         public string OrderDate { get; set; }
-        public bool ReadyToInvoice { get; set; }
-        public int CustomerID { get; set; }
+        public bool? ReadyToInvoice { get; set; }
+        public int? CustomerID { get; set; }
         public int? OrderNumber { get; set; }
         public int ID { get; set; }
         public string EmailAddress { get; set; }

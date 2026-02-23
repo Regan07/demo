@@ -96,7 +96,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 return null;
             }
 
-            string tempDir = CommonHelper.GetTempFolderPath();
+            string tempDir = CommonHelper.GetTempFolderPath(tenant.Domain);
             string reportFileName = "Rapport_Ordre_" + DateTime.Now.ToString("dd.MM.yyyy.HH.mm.ss") + ".pdf";
             if (!string.IsNullOrEmpty(model.FileName))
             {
@@ -371,7 +371,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             var orderOverviewPdfpreviewFilePath = $"{_configuration["FilesStorageLocation"]}OrderOverviewPreview/{_authServices.GetDomain()}/";
 
             // Delete 2 days before created files
-            CommonHelper.DeleteTempFiles(orderOverviewPdfpreviewFilePath, DateTime.Now.AddDays(-2), null);
+            CommonHelper.DeleteTempFiles(orderOverviewPdfpreviewFilePath, DateTime.Now.AddDays(-2), null, tenant.Domain);
 
             if (!Directory.Exists(orderOverviewPdfpreviewFilePath))
             {
@@ -515,6 +515,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             headerString = headerString.Replace("{{lang_offer_offer}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.offer", lang, translations));
             headerString = headerString.Replace("{{lang_confirmationReport_offerNumber}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.offerNo", lang, translations));
             headerString = headerString.Replace("{{lang_confirmationReport_offerDate}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.date", lang, translations));
+            headerString = headerString.Replace("{{lang_customer_validUntil}}", TranslationHelper.GetTextByTranslationKey("message.customer.validUntil", lang, translations));
             headerString = headerString.Replace("{{lang_unimicro_customerNumber}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.customerNo", lang, translations));
             headerString = headerString.Replace("{{lang_theirRef}}", TranslationHelper.GetTextByTranslationKey("message.norflo.theirRef", lang, translations));
             headerString = headerString.Replace("{{lang_ourReference}}", TranslationHelper.GetTextByTranslationKey("message.norfloReport.ourRef", lang, translations));
@@ -667,6 +668,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             headerString = headerString.Replace("{{payload_order_deliveryterm}}", order?.DeliveryTerm ?? "");
             headerString = headerString.Replace("{{payload_offer_number}}", order?.Number?.ToString() ?? "");
             headerString = headerString.Replace("{{payload_offer_startdate}}", order?.StartDate?.ToString("dd.MM.yyyy") ?? "");
+            headerString = headerString.Replace("{{payload_offer_enddate}}", order?.EndDate?.ToString("dd.MM.yyyy") ?? "");
             headerString = headerString.Replace("{{payload_customer_custom_number}}", customer?.Custom_Number?.ToString() ?? "");
             headerString = headerString.Replace("{{payload_customer_contactname}}", $"{contact?.FirstName} {contact?.LastName}".Trim());
             headerString = headerString.Replace("{{payload_projectleader_name}}", projectLeader?.Name ?? "");
@@ -1026,7 +1028,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             {
                 ISecondaryAzureStorageServices azureStorageServices = new SecondaryAzureStorageServices(_mapper, _configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
-                var tempPath = CommonHelper.GetTempFolderPath();
+                var tempPath = CommonHelper.GetTempFolderPath(tenant.Domain);
                 string filesLocation = tempPath + $"order_{Guid.NewGuid()}/";
                 if (!Directory.Exists(filesLocation))
                 {
@@ -1053,7 +1055,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     }
                 }
 
-                pdfPath = _pdfMergerServices.MergeDocuments(filesLocation, Path.GetFileName(pdfPath));
+                pdfPath = _pdfMergerServices.MergeDocuments(filesLocation, Path.GetFileName(pdfPath), tenant.Domain);
             }
 
             return pdfPath;
@@ -1214,7 +1216,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 {
                     var sharepointAccessToken = await _secondarySharePointGraphServices.GeSystemUser_SharePointAccessToken(sharePointSetting, _sharePointSettingRepository);
                     //
-                    filePath = await _secondarySharePointGraphServices.DownloadFile(sharepointId, sharepointAccessToken, sharePointSetting, downloadDir);
+                    filePath = await _secondarySharePointGraphServices.DownloadFile(sharepointId, sharepointAccessToken, tenant.Domain, sharePointSetting, downloadDir);
                 }
                 else if (dmsType == Constants.DMS_TYPE_AZURE_SHARE && !string.IsNullOrEmpty(azureFilePath))
                 {
@@ -1287,7 +1289,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     var inspectionHistories = await _inspectionHistoryRepository.GetMultiple(x => model.Inspection_Ids.Contains(x.Inspection_Id));
                     var inspectionChecklists = await _inspectionChecklistRepository.GetMultiple(x => model.Inspection_Ids.Contains(x.Inspection_Id));
 
-                    var tempPath = CommonHelper.GetTempFolderPath();
+                    var tempPath = CommonHelper.GetTempFolderPath(tenant.Domain);
                     string filesLocation = tempPath + $"order_{Guid.NewGuid()}/";
                     var dmsType = CommonHelper.GetDMSType(tenant);
 
@@ -1445,7 +1447,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             var attachments = new List<AttachmentModel>();
             if (_attachmentFiles != null && _attachmentFiles.Any())
             {
-                var tempPath = CommonHelper.GetTempFolderPath();
+                var tempPath = CommonHelper.GetTempFolderPath(tenant.Domain);
 
                 var dmsType = CommonHelper.GetDMSType(tenant);
                 ISecondaryAzureStorageServices azureStorageServices = new SecondaryAzureStorageServices(_mapper, _configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
@@ -1461,7 +1463,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                         {
                             if (item.FileId.StartsWith("https://"))
                             {
-                                filePathAttachment = await CommonHelper.SaveImageFromUrl(item.FileId); // it should be azure blob url
+                                filePathAttachment = await CommonHelper.SaveImageFromUrl(item.FileId, tenant.Domain); // it should be azure blob url
                             }
                             else
                             {

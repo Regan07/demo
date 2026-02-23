@@ -798,7 +798,7 @@ namespace Avalia.Urdal.API.Services
             if (obj == null) return null;
             if (obj.Stocks != null && obj.Stocks.Count > 0)
             {
-                string tempDir = CommonHelper.GetTempFolderPath();
+                string tempDir = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
                 string filePath = tempDir + excel_File_Options.FileName + ".xlsx";
                 if (File.Exists(filePath))
                 {

@@ -485,7 +485,7 @@ namespace Avalia.Urdal.API.Services
             return null;
         }
 
-        public async Task<string> DownloadFile(string id, string accessToken, SharePointSetting sharePointSetting, string downloadDir = null, string fileNamePrefix = null)
+        public async Task<string> DownloadFile(string id, string accessToken, string tenantDomain, SharePointSetting sharePointSetting,  string downloadDir = null, string fileNamePrefix = null)
         {
             var _graphClient = getClient(accessToken);
             var item = await _graphClient.Sites[sharePointSetting.SiteId].Lists[sharePointSetting.List_Name].Drive.Items[id].Request().GetAsync();
@@ -493,7 +493,7 @@ namespace Avalia.Urdal.API.Services
             if (item == null) return null;
             if (string.IsNullOrEmpty(downloadDir))
             {
-                downloadDir = CommonHelper.GetTempFolderPath();
+                downloadDir = CommonHelper.GetTempFolderPath(tenantDomain);
             }
             if (!System.IO.Directory.Exists(downloadDir))
             {

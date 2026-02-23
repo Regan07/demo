@@ -47,6 +47,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBProcedureRepository _dBProcedureRepository;
         private readonly ILoggerManager _logger;
         private readonly IWarehouseServices _warehousServices;
+        private readonly IAuthServices _authServices;
 
         public StocksController(IDBRepository<Stock> commonManipulations,
             IDBRepository<WarehouseLocation> warehouseLocationManipulations,
@@ -62,7 +63,8 @@ namespace Avalia.Urdal.API.Controllers
             IFIFOCostCalculationServices fifoCostCalculationServices,
             IDBProcedureRepository dBProcedureRepository,
             IWarehouseServices warehousServices,
-            ILoggerManager logger)
+            ILoggerManager logger,
+            IAuthServices authServices)
         {
             _commonManipulations = commonManipulations;
             _warehouseLocationManipulations = warehouseLocationManipulations;
@@ -79,6 +81,7 @@ namespace Avalia.Urdal.API.Controllers
             _warehousServices = warehousServices;
             _dBProcedureRepository = dBProcedureRepository;
             _logger = logger;
+            _authServices = authServices;
         }
 
         //[HttpGet]
@@ -977,7 +980,7 @@ namespace Avalia.Urdal.API.Controllers
                 stockRecords = await _stockServices.GetStockIndex(filter, stocks);
             }
             
-            var filePath = generateStockReport.GenerateReport(stockRecords);
+            var filePath = generateStockReport.GenerateReport(stockRecords, _authServices.GetDomain());
             return Path.GetFileName(filePath);
         }
 
@@ -985,7 +988,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("download")]
         public async Task<IActionResult> Download(string fileName)//file id
         {
-            string tempDir = CommonHelper.GetTempFolderPath();
+            string tempDir = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
             string filePath = tempDir + fileName;
             if (!System.IO.File.Exists(filePath))
             {

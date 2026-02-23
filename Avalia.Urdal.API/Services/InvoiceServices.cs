@@ -248,6 +248,7 @@ namespace Avalia.Urdal.API.Services
                 invoice = await _invoiceRepository.Add(invoice);
 
                 decimal totalSum = 0;
+                decimal totalIncludingVat = 0;
                 decimal mva = 0;
                 decimal totalDB = 0;
 
@@ -356,9 +357,11 @@ namespace Avalia.Urdal.API.Services
                                 invoiceItems.Add(invoiceItem);
                                 var sumExtVatVal = invoiceItem.Sum_Ex_Vat ?? 0;
                                 var vatVal = invoiceItem.Vat ?? 0;
-                                var sumExVAT = (invoiceItem.Sum_Ex_Vat != null ? sumExtVatVal : 0);
+                                var sumExVAT = invoiceItem.Sum_Ex_Vat != null ? sumExtVatVal : 0;
                                 totalSum = totalSum + sumExVAT;
-                                mva = mva + (sumExVAT * vatVal / 100);
+                                var currrentMva = Math.Round((sumExVAT * vatVal / 100), 2, MidpointRounding.AwayFromZero);
+                                mva = mva + currrentMva;
+                                totalIncludingVat = totalIncludingVat + (sumExVAT + currrentMva);
 
 
                                 // save akonto row as added into standard invoice
@@ -531,7 +534,9 @@ namespace Avalia.Urdal.API.Services
                         decimal sumExtVatValue = invoiceItem.Sum_Ex_Vat ?? 0;
                         decimal vatVal = invoiceItem.Vat ?? 0;
                         totalSum = totalSum + sumExtVatValue;
-                        mva = mva + (sumExtVatValue * vatVal / 100);
+                        decimal currentMva = Math.Round((sumExtVatValue * vatVal / 100), 2, MidpointRounding.AwayFromZero);
+                        mva = mva + currentMva;
+                        totalIncludingVat = totalIncludingVat + (sumExtVatValue + currentMva);
                         decimal dgSum = invoiceItem.DB ?? 0;
                         totalDB = totalDB + dgSum;
                     }
@@ -539,7 +544,7 @@ namespace Avalia.Urdal.API.Services
                 invoice.Type = totalSum >= 0 ? (isVipps ? Constants.INVOICE_TYPE_VIPPS_INVOICE : Constants.INVOICE_TYPE_INVOICE) : (isVipps ? Constants.INVOICE_TYPE_VIPPS_CREDITNOTE : Constants.INVOICE_TYPE_CREDITNOTE);//define whether it is an invoice or creditnote
 
                 invoice.Total_Sum = totalSum;
-                decimal grandTotal = Math.Round(totalSum + mva, 2, MidpointRounding.AwayFromZero);
+                decimal grandTotal = Math.Round(totalIncludingVat, 2, MidpointRounding.AwayFromZero);
                 invoice.Grand_Total = grandTotal;
                 invoice.Rounding_Value = Math.Round((grandTotal - CommonHelper.Truncate(grandTotal, 0)), 2, MidpointRounding.AwayFromZero);
 
@@ -624,6 +629,9 @@ namespace Avalia.Urdal.API.Services
                 string t_errInvalidDueDate = TranslationHelper.GetTextByTranslationKey("message.stralfors.errInvalidDueDate", lang, translations);
 
                 bool fieldDisabled = false;
+
+                // customerDetailfields.Add("EHF/eFaktura tjeneste er nede akkurat nå. Prøv igjen senere.");
+                // fieldDisabled = true;
 
                 if (customerData != null)
                 {
@@ -3618,7 +3626,7 @@ namespace Avalia.Urdal.API.Services
         public async Task<string> GenerateExcelReport(IEnumerable<InvoiceReportPaginationModel> records)
         {
             string reportName = "Faktura_rapport_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
-            string tempDir = CommonHelper.GetTempFolderPath();
+            string tempDir = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
             string filePath = tempDir + reportName;//
             FileInfo file = new FileInfo(filePath);
 
@@ -3648,7 +3656,7 @@ namespace Avalia.Urdal.API.Services
                 {
                     try
                     {
-                        var imagePath = await CommonHelper.SaveImageFromUrl(reportLogoUrl);
+                        var imagePath = await CommonHelper.SaveImageFromUrl(reportLogoUrl, _authServices.GetDomain());
                         if (System.IO.File.Exists(imagePath))
                         {
                             var fileInfo = new FileInfo(imagePath);
@@ -3963,7 +3971,7 @@ namespace Avalia.Urdal.API.Services
         public async Task<string> GenerateExcelReportPerInvoiceRow(IEnumerable<InvoiceReportModelPerInvoiceRow> records)
         {
             string reportName = "Faktura_rapport_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
-            string tempDir = CommonHelper.GetTempFolderPath();
+            string tempDir = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
             string filePath = tempDir + reportName;//
             FileInfo file = new FileInfo(filePath);
 
@@ -3991,7 +3999,7 @@ namespace Avalia.Urdal.API.Services
 
                 if (!string.IsNullOrEmpty(reportLogoUrl))
                 {
-                    var imagePath = await CommonHelper.SaveImageFromUrl(reportLogoUrl);
+                    var imagePath = await CommonHelper.SaveImageFromUrl(reportLogoUrl, _authServices.GetDomain());
                     if (System.IO.File.Exists(imagePath))
                     {
                         var fileInfo = new FileInfo(imagePath);
@@ -4298,7 +4306,7 @@ namespace Avalia.Urdal.API.Services
         public async Task<string> GenerateExcelReserveReport(IEnumerable<InvoiceReserveModel> records)
         {
             string reportName = "Faktura_reserve_rapport_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
-            string tempDir = CommonHelper.GetTempFolderPath();
+            string tempDir = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
             string filePath = tempDir + reportName;//
             FileInfo file = new FileInfo(filePath);
 
@@ -4325,7 +4333,7 @@ namespace Avalia.Urdal.API.Services
 
                 if (!string.IsNullOrEmpty(reportLogoUrl))
                 {
-                    var imagePath = await CommonHelper.SaveImageFromUrl(reportLogoUrl);
+                    var imagePath = await CommonHelper.SaveImageFromUrl(reportLogoUrl, _authServices.GetDomain());
                     if (System.IO.File.Exists(imagePath))
                     {
                         var fileInfo = new FileInfo(imagePath);
@@ -4620,7 +4628,7 @@ namespace Avalia.Urdal.API.Services
             List<InvoiceUniInvoiceInfo> invoiceInfos,
             List<InvoiceUniLine> invoiceUniLines)
         {
-            string tempDir = CommonHelper.GetTempFolderPath();
+            string tempDir = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
             string filePath = tempDir + "uni_export_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".csv";
 
             using (var writer = new StreamWriter(filePath))
@@ -4766,7 +4774,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<string> ExportInvoicesAsExcel(MultipleIntIds ids)
         {
-            string tempDir = CommonHelper.GetTempFolderPath();
+            string tempDir = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
             string filePath = tempDir + "Fakturaer_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
             if (ids != null)
             {
@@ -4891,7 +4899,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<SharePointIdAndAzurePath> UploadInvoicePdfToDMS(Invoice invoice, string fileName)
         {
-            string tempDir = CommonHelper.GetTempFolderPath();
+            string tempDir = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
             string pdfPath = Path.Combine(tempDir, fileName);
             if (File.Exists(pdfPath) && invoice.Number != null)
             {

@@ -39,12 +39,12 @@ namespace Avalia.Urdal.API.Helpers
         /// <param name="sourceFilePath">Path to the source image file</param>
         /// <param name="maxHeight">Maximum height in pixels (0 = no height limit)</param>
         /// <param name="compressionQuality">JPEG quality (1-100, higher = better quality)</param>
-        public static void CompressImageByHeight(string sourceFilePath, int maxHeight, long compressionQuality)
+        public static void CompressImageByHeight(string sourceFilePath, int maxHeight, long compressionQuality, string tenantDomain)
         {
-            CompressImageByHeight(sourceFilePath, maxHeight, compressionQuality, false);
+            CompressImageByHeight(sourceFilePath, tenantDomain, maxHeight, compressionQuality, false);
         }
 
-        public static void CompressImage(string sourceFilePath, int maxFileSize = 1737598) // 2 MB
+        public static void CompressImage(string sourceFilePath, string tenantDomain, int maxFileSize = 1737598) // 2 MB
         {
             try
             {
@@ -54,10 +54,10 @@ namespace Avalia.Urdal.API.Helpers
                 var encoder = GetEncoderInfoFromExtension(fileExtension);
                 if (encoder != null && length > maxFileSize) // encoder will returned for .jpg and .png
                 {
-                    string srcImgFromTemp = Path.Combine(CommonHelper.GetTempFolderPath(), Guid.NewGuid() + fileExtension);
+                    string srcImgFromTemp = Path.Combine(CommonHelper.GetTempFolderPath(tenantDomain), Guid.NewGuid() + fileExtension);
                     System.IO.File.Copy(sourceFilePath, srcImgFromTemp, true);
 
-                    string compressedImage = Path.Combine(CommonHelper.GetTempFolderPath(), Guid.NewGuid() + fileExtension);
+                    string compressedImage = Path.Combine(CommonHelper.GetTempFolderPath(tenantDomain), Guid.NewGuid() + fileExtension);
                     System.IO.File.Copy(sourceFilePath, compressedImage, true);
 
                     length = new FileInfo(srcImgFromTemp).Length;
@@ -146,11 +146,11 @@ namespace Avalia.Urdal.API.Helpers
             return result;
         }
 
-        public static string SaveImageFromBase64(string base64string, string targetPath = null)
+        public static string SaveImageFromBase64(string base64string, string tenantDomain, string targetPath = null)
         {
             if (string.IsNullOrEmpty(targetPath))
             {
-                targetPath = Path.Combine(CommonHelper.GetTempFolderPath(), $"{Guid.NewGuid()}.jpg");
+                targetPath = Path.Combine(CommonHelper.GetTempFolderPath(tenantDomain), $"{Guid.NewGuid()}.jpg");
             }
 
             string base64 = base64string.Substring(base64string.IndexOf(',') + 1);
@@ -338,7 +338,7 @@ namespace Avalia.Urdal.API.Helpers
             }
         }
 
-        public static bool CompressImageByHeight(string sourceFilePath, int maxHeight = 0, long compressionQuality = 75L, bool createBackup = false)
+        public static bool CompressImageByHeight(string sourceFilePath, string tenantDomain, int maxHeight = 0, long compressionQuality = 75L, bool createBackup = false)
         {
             // Input validation
             if (string.IsNullOrWhiteSpace(sourceFilePath))
@@ -374,7 +374,7 @@ namespace Avalia.Urdal.API.Helpers
                 }
 
                 // Use temporary file to avoid corruption if process fails
-                string tempPath = Path.Combine(Path.GetTempPath(), $"img_compress_{Guid.NewGuid()}{fileExtension}");
+                string tempPath = Path.Combine(CommonHelper.GetTempFolderPath(tenantDomain), $"img_compress_{Guid.NewGuid()}{fileExtension}");
 
                 try
                 {

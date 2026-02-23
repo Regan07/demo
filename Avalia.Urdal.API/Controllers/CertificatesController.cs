@@ -24,15 +24,18 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<Customer> _customerRepository;
         private readonly IDBRepository<Order> _orderRepository;
         private readonly IConfiguration _configuration;
+        private readonly IAuthServices _authServices;
         public CertificatesController(IDBRepository<Certificate> dbRepository,
             IDBRepository<Customer> customerRepository,
             IDBRepository<Order> orderRepository,
-            IConfiguration configuration)
+            IConfiguration configuration,
+            IAuthServices authServices)
         {
             _dbRepository = dbRepository;
             _customerRepository = customerRepository;
             _orderRepository = orderRepository;
             _configuration = configuration;
+            _authServices = authServices;
         }
 
         [HttpGet("{id}")] //order id
@@ -96,7 +99,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("download")]
         public async Task<IActionResult> Download(string fileName)//file name
         {
-            string tempDir = CommonHelper.GetTempFolderPath();
+            string tempDir = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
             string filePath = tempDir + fileName;
             if (!System.IO.File.Exists(filePath))
             {

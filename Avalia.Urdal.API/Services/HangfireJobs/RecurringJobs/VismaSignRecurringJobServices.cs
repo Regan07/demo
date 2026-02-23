@@ -125,7 +125,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     var vismaSigningDocumentObj = await vismaSignServices.DocumentGet(signTrack.DocumentId);
                     if (vismaSigningDocumentObj != null && !string.IsNullOrEmpty(vismaSigningDocumentObj.downloadUrl) && vismaSigningDocumentObj.status == "signed")
                     {
-                        var vismaSignedPdf = await vismaSignServices.DownloadDocument(signTrack.DocumentId);
+                        var vismaSignedPdf = await vismaSignServices.DownloadDocument(signTrack.DocumentId, tenant.Domain);
                         if (File.Exists(vismaSignedPdf))
                         {
                             if (dmsType == Constants.DMS_TYPE_SHAREPOINT)

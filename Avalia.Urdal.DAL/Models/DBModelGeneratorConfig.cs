@@ -1849,6 +1849,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string InspectionBy { get; set; }
         public virtual bool? Make_Create_Order_Option_Enabled { get; set; }
         public virtual bool? AutoApproveAndInvoiceHours_Enabled { get; set; }
+        public virtual bool? Auto_Deliver_Hours_Enabled { get; set; }
         public virtual bool? AutoSetToInvoiceOnlyWhenAllAreInvoiced { get; set; }
         public virtual bool? ResourcePlannerShowProjectNr { get; set; }
         public virtual bool? ProjectAutoImportSupplierInvoice { get; set; }
@@ -2790,6 +2791,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? FieldOfExpertiseId { get; set; }
         public virtual bool? IsInformation { get; set; }
         public virtual bool? IsWorkshopMaterial { get; set; }
+        public virtual bool? DontSetVatForSupplierInvoiceRow { get; set; }
     }
 
     /// <summary>
@@ -7154,6 +7156,7 @@ namespace Avalia.Urdal.DAL.Models
 
         public string ReminderHangfireJobId { get; set; }
         public bool? IsReminderSent { get; set; }
+        public virtual int? CustomerId { get; set; }
     }
 
     /// <summary>

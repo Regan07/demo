@@ -19,6 +19,7 @@ using Avalia.Urdal.DTO.Projections;
 using OfficeOpenXml.FormulaParsing.Excel.Functions.RefAndLookup;
 using Avalia.Urdal.DAL;
 using Newtonsoft.Json;
+using Avalia.Urdal.API.Services.Interfaces;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -31,14 +32,17 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<ProductionProduct> _commonManipulations;
         private readonly IDBRepository<Product> _productRepo;
         private readonly IDBRepository<ProductWorkFlow> _workFlowRepo;
+        private readonly IAuthServices _authServices;
 
         public ProductionProductsController(IDBRepository<ProductionProduct> commonManipulations,
                                             IDBRepository<Product> productRepo,
-                                            IDBRepository<ProductWorkFlow> workFlowRepo)
+                                            IDBRepository<ProductWorkFlow> workFlowRepo,
+                                            IAuthServices authServices)
         {
             _commonManipulations = commonManipulations;
             _productRepo = productRepo;
             _workFlowRepo = workFlowRepo;
+            _authServices = authServices;
         }
 
         [HttpGet]
@@ -180,7 +184,7 @@ namespace Avalia.Urdal.API.Controllers
                 for (int i = 0; i < files.Count; i++)
                 {
                     var file = files[i];
-                    string storagePath = CommonHelper.GetTempFolderPath();
+                    string storagePath = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
                     if (!Directory.Exists(storagePath))
                     {
                         Directory.CreateDirectory(storagePath);

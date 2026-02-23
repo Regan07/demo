@@ -601,7 +601,7 @@ namespace Avalia.Urdal.API.Services
                 var init = await initialize();
                 var item = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[id].Request().GetAsync();
 
-                string dskFilePath = System.IO.Path.Combine(CommonHelper.GetTempFolderPath(), item.Name);
+                string dskFilePath = System.IO.Path.Combine(CommonHelper.GetTempFolderPath(_authServices.GetDomain()), item.Name);
                 return dskFilePath;
             }
             catch
@@ -1430,7 +1430,7 @@ namespace Avalia.Urdal.API.Services
             if (item == null) return null;
             if (string.IsNullOrEmpty(downloadDir))
             {
-                downloadDir = CommonHelper.GetTempFolderPath();
+                downloadDir = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
             }
             if (!System.IO.Directory.Exists(downloadDir))
             {
@@ -1457,7 +1457,7 @@ namespace Avalia.Urdal.API.Services
             if (item == null) return null;
             if (string.IsNullOrEmpty(downloadPath))
             {
-                downloadPath = CommonHelper.GetTempFolderPath();
+                downloadPath = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
             }
             string dskFilePath = System.IO.Path.Combine(downloadPath, item.Name);
             using (System.IO.FileStream Local_stream = System.IO.File.Open(dskFilePath, System.IO.FileMode.Create, System.IO.FileAccess.ReadWrite))

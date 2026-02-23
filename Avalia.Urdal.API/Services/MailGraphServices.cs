@@ -223,7 +223,7 @@ namespace Avalia.Urdal.API.Services
                     if (!forInlineImage)
                     {
                         //if this is not for inlineimage then store it in temp for download
-                        filePath = Path.Combine(CommonHelper.GetTempFolderPath(), fileName);
+                        filePath = Path.Combine(CommonHelper.GetTempFolderPath(_domain), fileName);
                     }
 
                     // Write content bytes to file
