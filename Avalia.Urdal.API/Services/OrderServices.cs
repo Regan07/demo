@@ -2176,7 +2176,15 @@ namespace Avalia.Urdal.API.Services
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
 
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.order.formattedDescription", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.order.tasksPerformed", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.order.formattedTasksPerformed", lang, translations);
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
 
@@ -2265,6 +2273,8 @@ namespace Avalia.Urdal.API.Services
                     columnIndex++;
                 }
 
+                int totalColumns = columnIndex;
+
 
                 foreach (var order in orders)
                 {
@@ -2300,7 +2310,13 @@ namespace Avalia.Urdal.API.Services
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = order.Description;
                     columnIndex++;
 
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = CommonHelper.StripHtmlTags(order.Description);
+                    columnIndex++;
+
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = order.Tasks_Performed;
+                    columnIndex++;
+
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = CommonHelper.StripHtmlTags(order.Tasks_Performed);
                     columnIndex++;
 
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = order.StartDate != null ? order.StartDate.Value.ToString("dd.MM.yyyy") : string.Empty;
@@ -2380,6 +2396,11 @@ namespace Avalia.Urdal.API.Services
                         columnIndex++;
                     }
 
+                }
+
+                for (int i = 1; i <= totalColumns; i++)
+                {
+                    worksheet.Column(i).Width = 20;
                 }
 
                 package.Save(); //Save the workbook.
@@ -2667,7 +2688,14 @@ namespace Avalia.Urdal.API.Services
                     order.Description = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
                     columnIndex++;
 
+                    var formattedDescription = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                    columnIndex++;
+
+
                     order.Tasks_Performed = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                    columnIndex++;
+
+                    var formattedTasksPerformed = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
                     columnIndex++;
 
                     order.StartDate = CommonHelper.ParseStringToDate(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);

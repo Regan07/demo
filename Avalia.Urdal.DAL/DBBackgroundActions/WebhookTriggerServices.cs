@@ -173,6 +173,11 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
                                 var result = await _con.QueryAsync<TripletexSupplierInvoice>("SELECT * FROM TripletexSupplierInvoice WHERE Id = @Id", parameters, commandType: CommandType.Text);
                                 return result.FirstOrDefault();
                             }
+                        case nameof(User):
+                        {
+                            var result = await _con.QueryAsync<User>("SELECT * FROM [User] WHERE Id = @Id", parameters, commandType: CommandType.Text);
+                            return result.FirstOrDefault();
+                        }
                         default:
                             return null;
                     }

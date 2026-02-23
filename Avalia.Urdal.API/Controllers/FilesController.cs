@@ -29,21 +29,15 @@ namespace Avalia.Urdal.API.Controllers
     public class FileController : ControllerBase
     {
         private readonly IConfiguration _configuration;
-        private readonly IChecklistApiConfiguration _checklistApiConfiguration;
         private readonly ILoggerManager _logger;
-        private readonly IDBRepository<DefaultMailContent> _defaultMailContentManipulations;
         private readonly IDBRepository<Inspection> _inspectionRepo;
 
         public FileController(IConfiguration configuration,
-            IChecklistApiConfiguration checklistApiConfiguration,
-            ILoggerManager logger,
-            IDBRepository<DefaultMailContent> defaultMailContentManipulations,
-            IDBRepository<Inspection> inspectionRepo)
+                            ILoggerManager logger,
+                            IDBRepository<Inspection> inspectionRepo)
         {
             _configuration = configuration;
-            _checklistApiConfiguration = checklistApiConfiguration;
             _logger = logger;
-            _defaultMailContentManipulations = defaultMailContentManipulations;
             _inspectionRepo = inspectionRepo;
         }
 

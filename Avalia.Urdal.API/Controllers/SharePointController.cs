@@ -33,6 +33,7 @@ namespace Avalia.Urdal.API.Controllers
     {
         private readonly ISharePointGraphServices _sharePointGraphServices;
         private readonly IModuleFolderServices _moduleFolderServices;
+        private readonly IModuleServices _moduleServices;
         private readonly IDBRepository<DocumentTemplate> _documentTemplateRepository;
         private readonly IDBRepository<SharePointSetting> _sharepointSettingRepository;
         private readonly ISpireDocServices _spireDocServices;
@@ -46,6 +47,7 @@ namespace Avalia.Urdal.API.Controllers
 
         public SharePointController(ISharePointGraphServices sharePointGraphServices,
             IModuleFolderServices moduleFolderServices,
+            IModuleServices moduleServices,
             IDBRepository<DocumentTemplate> documentTemplateRepository,
             IDBRepository<SharePointSetting> sharepointSettingRepository,
             ISpireDocServices spireDocServices,
@@ -57,6 +59,7 @@ namespace Avalia.Urdal.API.Controllers
             ISmtpConfiguration smtpConfiguration)
         {
             _moduleFolderServices = moduleFolderServices;
+            _moduleServices = moduleServices;
             _sharePointGraphServices = sharePointGraphServices;
             _documentTemplateRepository = documentTemplateRepository;
             _sharepointSettingRepository = sharepointSettingRepository;
@@ -885,7 +888,8 @@ namespace Avalia.Urdal.API.Controllers
 
             if (!string.IsNullOrEmpty(sharepointId))
             {
-                var moduleFieldValues = await _moduleFolderServices.GetSharepointModuleFieldValues(model.module, model.record_id, model.properties);
+                var userId = _authServices.GetUserId();
+                var moduleFieldValues = await _moduleServices.GetModuleRecordPlaceholderValues(model.module, model.record_id, userId, model.properties);
                 return await createFileFromTemplate(model.template_id, sharepointId, model.properties, moduleFieldValues);
             }
 
