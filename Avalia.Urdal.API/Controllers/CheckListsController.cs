@@ -51,7 +51,6 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<SystemConfiguration_V2> _systemConfigV2Repository;
         private readonly IDBRepository<Inspection> _inspectionRepository;
         private readonly IDBRepository<Translation> _translationRepository;
-        private readonly IDBRepository<InspectionHistory> _inspectionHistoryRepository;
 
         private readonly IConfiguration _configuration;
         private readonly IAuthServices _authServices;
@@ -59,10 +58,9 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IPdfWatermarkServices _pdfWatermarkService;
 
         private readonly IPdfMergerServices _pdfMergerServices;
-        private readonly IModuleFolderServices _moduleFolderServices;
+        private readonly IModuleServices _moduleServices;
         private readonly IChecklistServices _checklistServices;
         private readonly IInspectionServices _inspectionServices;
-        private readonly ISyncForIntegrations _syncForIntegrationService;
 
         public CheckListsController(IDBRepository<CheckList> dBRepository,
 
@@ -85,7 +83,7 @@ namespace Avalia.Urdal.API.Controllers
             IChecklistApiServices checklistApiServices,
             IPdfWatermarkServices pdfWatermarkService,
             IPdfMergerServices pdfMergerServices,
-            IModuleFolderServices moduleFolderServices,
+            IModuleServices moduleServices,
             IChecklistServices checklistServices,
             IInspectionServices inspectionServices,
             ISyncForIntegrations syncForIntegrationService)
@@ -104,17 +102,15 @@ namespace Avalia.Urdal.API.Controllers
             _inspectionRepository = inspectionRepository;
             _systemConfigV2Repository = systemConfigV2Repository;
             _translationRepository = translationRepository;
-            _inspectionHistoryRepository = inspectionHistoryRepository;
 
             _configuration = configuration;
             _authServices = authServices;
             _pdfWatermarkService = pdfWatermarkService;
             _pdfMergerServices = pdfMergerServices;
-            _moduleFolderServices = moduleFolderServices;
+            _moduleServices = moduleServices;
             _checklistServices = checklistServices;
             _checklistApiServices = checklistApiServices;
             _inspectionServices = inspectionServices;
-            _syncForIntegrationService = syncForIntegrationService;
         }
 
         [HttpGet]
@@ -650,7 +646,7 @@ namespace Avalia.Urdal.API.Controllers
 
         //    if (checklistInfo.ModuleId > 0)
         //    {
-        //        var moduleFieldValues = await _moduleFolderServices.GetSharepointModuleFieldValues(checklistInfo.ModuleId, checklistInfo.RecordId, new Dictionary<string, string>());
+        //        var moduleFieldValues = await _moduleServices.GetSharepointModuleFieldValues(checklistInfo.ModuleId, checklistInfo.RecordId, new Dictionary<string, string>());
         //        foreach (var item in moduleFieldValues)
         //        {
 
@@ -904,7 +900,7 @@ namespace Avalia.Urdal.API.Controllers
                 var checklistObj = await _dBRepository.GetById(checklistTemplateId);
                 if (checklistObj != null)
                 {
-
+                    var userId = _authServices.GetUserId();
                     if (!string.IsNullOrEmpty(checklistObj.PdfTemplatePath))
                     {
 
@@ -941,7 +937,7 @@ namespace Avalia.Urdal.API.Controllers
 
                         if (moduleId > 0)
                         {
-                            var moduleFieldValues = await _moduleFolderServices.GetSharepointModuleFieldValues(moduleId, recordId, new Dictionary<string, string>());
+                            var moduleFieldValues = await _moduleServices.GetModuleRecordPlaceholderValues(moduleId, recordId, userId, new Dictionary<string, string>());
                             foreach (var item in moduleFieldValues)
                             {
 
@@ -1143,6 +1139,7 @@ namespace Avalia.Urdal.API.Controllers
             if (pdfGenerateModel != null)
             {
                 var domain = _authServices.GetDomain();
+                var userId = _authServices.GetUserId();
                 if (pdfGenerateModel.HtmlContents != null && pdfGenerateModel.HtmlContents.Any())
                 {
                     var tempPath = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
@@ -1179,7 +1176,7 @@ namespace Avalia.Urdal.API.Controllers
 
                                 if (htmlContent.ModuleId > 0)
                                 {
-                                    var moduleFieldValues = await _moduleFolderServices.GetSharepointModuleFieldValues(checklistModuleInfo.ModuleId, checklistModuleInfo.RecordId, new Dictionary<string, string>());
+                                    var moduleFieldValues = await _moduleServices.GetModuleRecordPlaceholderValues(checklistModuleInfo.ModuleId, checklistModuleInfo.RecordId, userId, new Dictionary<string, string>());
                                     foreach (var item in moduleFieldValues)
                                     {
 
