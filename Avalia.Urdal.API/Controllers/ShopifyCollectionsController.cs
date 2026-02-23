@@ -35,17 +35,20 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IConfiguration _configuration;
         private readonly IWebHostEnvironment _hostingEnvironment;
         private readonly IAzureBlobServices _azureBlobServices;
+        private readonly IAuthServices _authServices;
         public ShopifyCollectionsController(IDBRepository<ShopifyCollection> shopifyCollectionRepository,
             IShopifyProductServices shopifyServices,
             IConfiguration configuration,
             IWebHostEnvironment hostingEnvironment,
-            IAzureBlobServices azureBlobServices)
+            IAzureBlobServices azureBlobServices,
+            IAuthServices authServices)
         {
             _shopifyCollectionRepository = shopifyCollectionRepository;
             _shopifyServices = shopifyServices;
             _configuration = configuration;
             _hostingEnvironment = hostingEnvironment;
             _azureBlobServices = azureBlobServices;
+            _authServices = authServices;
         }
 
         [HttpGet]
@@ -97,7 +100,7 @@ namespace Avalia.Urdal.API.Controllers
                     for (int i = 0; i < files.Count; i++)
                     {
                         var file = files[i];
-                        string storagePath = CommonHelper.GetTempFolderPath();
+                        string storagePath = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
                         if (!Directory.Exists(storagePath))
                         {
                             Directory.CreateDirectory(storagePath);

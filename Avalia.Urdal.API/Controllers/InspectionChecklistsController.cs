@@ -32,32 +32,17 @@ namespace Avalia.Urdal.API.Controllers
     public class InspectionChecklistsController : ControllerBase
     {
         private readonly IDBRepository<InspectionChecklist> _dBRepository;
-        private readonly IDBRepository<InspectionHistory> _inspectionHistoryRepository;
-        private readonly IDBRepository<Inspection> _inspectionRepository;
-        private readonly IDBRepository<DefaultMailContent> _defaultMailContentRepository;
-        private readonly IDBProcedureRepository _dbRepositoryProcedure;
         private readonly ILoggerManager _logger;
-        private readonly IConfiguration _configuration;
         private readonly IAuthServices _authServices;
         private readonly IChecklistServices _checklistServices;
         public InspectionChecklistsController(IDBRepository<InspectionChecklist> dBRepository,
-            ILoggerManager logger,
-            IConfiguration configuration,
-            IDBRepository<InspectionHistory> inspectionHistoryRepository,
-            IAuthServices authServices,
-            IDBRepository<Inspection> inspectionRepository,
-            IDBRepository<DefaultMailContent> defaultMailContentRepository,
-            IChecklistServices checklistServices,
-            IDBProcedureRepository dbRepositoryProcedure)
+                                                ILoggerManager logger,
+                                                IAuthServices authServices,
+                                                IChecklistServices checklistServices)
         {
             _dBRepository = dBRepository;
             _logger = logger;
-            _configuration = configuration;
-            _inspectionHistoryRepository = inspectionHistoryRepository;
             _authServices = authServices;
-            _inspectionRepository = inspectionRepository;
-            _defaultMailContentRepository = defaultMailContentRepository;
-            _dbRepositoryProcedure = dbRepositoryProcedure;
             _checklistServices = checklistServices;
         }
 
@@ -328,11 +313,11 @@ namespace Avalia.Urdal.API.Controllers
 
                         filename = CommonHelper.getSafeNameForSharepoint(filename);
                         filename = filename + ".pdf";
-                        string pdfFile = System.IO.Path.Combine(CommonHelper.GetTempFolderPath(), filename);
+                        string pdfFile = System.IO.Path.Combine(CommonHelper.GetTempFolderPath(authServices.GetDomain()), filename);
 
                         if (await checklistApiServices.IsChecklistCreatedOnDigitool(newObj.Checklist_Template_Id))
                         {
-                            pdfFile = System.IO.Path.Combine(CommonHelper.GetTempFolderPath(), checklistSaveModel.ReportFileName);
+                            pdfFile = System.IO.Path.Combine(CommonHelper.GetTempFolderPath(authServices.GetDomain()), checklistSaveModel.ReportFileName);
                         }
                         else
                         {

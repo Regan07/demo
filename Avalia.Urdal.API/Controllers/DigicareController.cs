@@ -207,7 +207,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("download/{receipt_id}")]
-        public async Task<ActionResult<string>> DownloadReceipt(string receipt_id, string invoiceNumber)
+        public async Task<ActionResult<string>> DownloadReceipt(string receipt_id, string invoiceNumber, string domain)
         {
             var accessToken = getAuthToken();
 
@@ -221,7 +221,7 @@ namespace Avalia.Urdal.API.Controllers
 
             httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
             var response = await httpClient.GetAsync(new Uri(digicareConfig.BaseUrl + $"receipts/{receipt_id}"));
-            string filePath = System.IO.Path.Combine(CommonHelper.GetTempFolderPath(), $"{invoiceNumber}_{receipt_id}.xml");
+            string filePath = System.IO.Path.Combine(CommonHelper.GetTempFolderPath(domain), $"{invoiceNumber}_{receipt_id}.xml");
             if(System.IO.File.Exists(filePath))
             {
                 System.IO.File.Delete(filePath);

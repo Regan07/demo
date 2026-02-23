@@ -188,7 +188,7 @@ namespace Avalia.Urdal.API.Controllers
             if (files != null && files.Any())
             {
                 var file = files[0];
-                string storagePath = CommonHelper.GetTempFolderPath();
+                string storagePath = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
                 if (!Directory.Exists(storagePath))
                 {
                     Directory.CreateDirectory(storagePath);
@@ -218,7 +218,7 @@ namespace Avalia.Urdal.API.Controllers
                         if (CommonHelper.IsValidImageFile(filePath))
                         {
                             var imageHangeFireServices = new ModuleImageHangfireServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _logger, _smtpConfiguration);
-                            filePath = imageHangeFireServices.CompressImage(filePath, true);
+                            filePath = imageHangeFireServices.CompressImage(filePath, _authServices.GetDomain(), true);
                         }
                     }
                     catch (Exception ex)
@@ -747,7 +747,7 @@ namespace Avalia.Urdal.API.Controllers
         private async Task<string> GenerateReportExcel(string reportName, List<ExpensesReportResult> records)
         {
             var domain = _authServices.GetDomain();
-            string tempDir = CommonHelper.GetTempFolderPath();
+            string tempDir = CommonHelper.GetTempFolderPath(domain);
             string filePath = tempDir + reportName;//
             FileInfo file = new FileInfo(filePath);
 
@@ -768,7 +768,7 @@ namespace Avalia.Urdal.API.Controllers
 
                 if (!string.IsNullOrEmpty(reportLogoUrl))
                 {
-                    var imagePath = await CommonHelper.SaveImageFromUrl(reportLogoUrl);
+                    var imagePath = await CommonHelper.SaveImageFromUrl(reportLogoUrl, _authServices.GetDomain());
                     if (System.IO.File.Exists(imagePath))
                     {
                         var fileInfo = new FileInfo(imagePath);

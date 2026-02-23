@@ -1318,7 +1318,7 @@ namespace Avalia.Urdal.API.Services
                     checklistsToExport.AddRange(checklists.Where(x => x.Id == checklist.Id && x.ChecklistModule == checklist.ModuleId).ToList());
                 }
             } else checklistsToExport = checklists.ToList();
-            string tempDir = CommonHelper.GetTempFolderPath();
+            string tempDir = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
             string filePath = tempDir + "Checklists_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
             if (File.Exists(filePath))
             {
@@ -2129,13 +2129,13 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        private static string SaveImage(string base64)
+        private string SaveImage(string base64)
         {
             if (base64.Contains("data:image/png;base64,"))
             {
                 base64 = base64.Replace("data:image/png;base64,", string.Empty);
             }
-            string filePath = Path.Combine(CommonHelper.GetTempFolderPath(), Guid.NewGuid() + ".png");
+            string filePath = Path.Combine(CommonHelper.GetTempFolderPath(_authServices.GetDomain()), Guid.NewGuid() + ".png");
             File.WriteAllBytes(filePath, Convert.FromBase64String(base64));
             return filePath;
         }

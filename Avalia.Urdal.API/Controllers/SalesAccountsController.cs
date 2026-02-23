@@ -16,6 +16,7 @@ using System.IO;
 using System.Linq;
 using System.Net.Http.Headers;
 using System.Threading.Tasks;
+using Avalia.Urdal.API.Services.Interfaces;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -26,9 +27,12 @@ namespace Avalia.Urdal.API.Controllers
     public class SalesAccountsController : ControllerBase
     {
         private readonly IDBRepository<SalesAccount> _commonManipulations;
-        public SalesAccountsController(IDBRepository<SalesAccount> commonManipulations)
+        private readonly IAuthServices _authServices;
+        public SalesAccountsController(IDBRepository<SalesAccount> commonManipulations,
+            IAuthServices authServices)
         {
             _commonManipulations = commonManipulations;
+            _authServices = authServices;
         }
 
         [HttpGet]
@@ -122,7 +126,7 @@ namespace Avalia.Urdal.API.Controllers
                 for (int i = 0; i < files.Count; i++)
                 {
                     var file = files[i];
-                    string storagePath = CommonHelper.GetTempFolderPath();
+                    string storagePath = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
                     if (!Directory.Exists(storagePath))
                     {
                         Directory.CreateDirectory(storagePath);

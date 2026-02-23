@@ -233,7 +233,7 @@ namespace Avalia.Urdal.API.Services
             var allProductGroups = await _productGroupsRepository.GetAll();
             var allCustomerPrices = await _customerNetPricesRepository.GetAll();
 
-            string tempDir = CommonHelper.GetTempFolderPath();
+            string tempDir = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
             string filePath = tempDir + $"Pricelist_{customerObj.Name}" + DateTime.Now.ToString("ddMMyyyy") + ".xlsx";
             if (File.Exists(filePath))
             {
@@ -345,7 +345,7 @@ namespace Avalia.Urdal.API.Services
 
         private string ConstructProductWarehouseLocationsXlsx(List<ProductDefaultWarehouseLocationReportViewModel> productDefaultWarehouseLocationRecords)
         {
-            string tempDir = CommonHelper.GetTempFolderPath();
+            string tempDir = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
             string filePath = tempDir + "Product_warehouse_locations_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
             FileInfo file = new FileInfo(filePath);
 
@@ -400,7 +400,7 @@ namespace Avalia.Urdal.API.Services
         {
             var getCurrencyList = await _currencyManipulations.GetAll();
             var currencyNames = await _currencyNamesRepository.GetAll();
-            string tempDir = CommonHelper.GetTempFolderPath();
+            string tempDir = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
             string filePath = tempDir + "Product_suppliers_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
             FileInfo file = new FileInfo(filePath);
 
@@ -476,7 +476,7 @@ namespace Avalia.Urdal.API.Services
 
         private string ConstructSupplierPricesXlsx(List<ProductSupplier> productSuppliers, List<Product> products)
         {
-            string tempDir = CommonHelper.GetTempFolderPath();
+            string tempDir = CommonHelper.GetTempFolderPath(_authServices.GetDomain());
             string filePath = tempDir + "Product_suppliers_price_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
             FileInfo file = new FileInfo(filePath);
 

@@ -1012,6 +1012,23 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
+        public async Task ChangeOrderStatusToCompleted(Order order)
+        {
+            // Check if order as order sync to UniMicro is enabled
+            var uniMicroConfig = await getUniMicroConfiguration();
+            if (uniMicroConfig.SyncOrderAsOrderToUni != true)
+            {
+                _logger.LogInfo("SyncOrderAsOrderToUni is disabled in UniMicroConfiguration. Skipping order sync.");
+                return;
+            }
+
+            if (order.UniMicro_OrderId != null && order.UniMicro_OrderId != 0)
+            {
+                string url = $"api/biz/orders/{order.UniMicro_OrderId}?action=complete";
+                var response = await MakeAPIRequest("POST", url, null);
+            }
+        }
+
         public async Task<UniMicroProject> SyncProject(Project project)
         {
             var uniMicroConfig = await _uniMicroConfigRepository.GetSingle(x => x.Id != 0);
@@ -1321,6 +1338,20 @@ namespace Avalia.Urdal.API.Services
                         invoice.UniMicro_Id = uniInvoiceObj.ID;
                         invoice.Number = uniInvoiceObj.InvoiceNumber;
                         await _invoicesRepository.Update(invoice);
+
+                        try
+                        {
+                            //change the uni order status to completed
+                            var orderObj = await _orderRepository.GetById(invoice.Order_Id);
+                            if (orderObj != null && orderObj.UniMicro_OrderId != null && orderObj.UniMicro_OrderId != 0)
+                            {
+                                await ChangeOrderStatusToCompleted(orderObj); // Set status to Completed
+                            }
+                        }
+                        catch
+                        {
+                            //ignore any error happens during order status change
+                        }
                     }
                     return invoice;
                 }
@@ -1927,10 +1958,17 @@ namespace Avalia.Urdal.API.Services
                 HttpResponseMessage response = new HttpResponseMessage();
                 var uri = new Uri(baseUrl + url);
 
-                var jsonData = JsonConvert.SerializeObject(formData);
-                StringContent content = new StringContent(jsonData, Encoding.UTF8, "application/json");
-
-                _logger.LogInfo($"UNI {method} - ur: {url}, body: {jsonData}");
+                StringContent content = null;
+                if (formData != null)
+                {
+                    var jsonData = JsonConvert.SerializeObject(formData);
+                    content = new StringContent(jsonData, Encoding.UTF8, "application/json");
+                    _logger.LogInfo($"UNI {method} - ur: {url}, body: {jsonData}");
+                }
+                else
+                {
+                    _logger.LogInfo($"UNI {method} - ur: {url}, body: null");
+                }
 
                 switch (method)
                 {
@@ -2319,7 +2357,7 @@ namespace Avalia.Urdal.API.Services
                 var filePath = $"{_configuration["FilesStorageLocation"]}SupplierInvoicePreview/{domain}/";
 
                 // Delete 2 days before created files
-                CommonHelper.DeleteTempFiles(filePath, DateTime.Now.AddDays(-2), null);
+                CommonHelper.DeleteTempFiles(filePath, DateTime.Now.AddDays(-2), null, domain);
 
                 if (!Directory.Exists(filePath))
                 {
