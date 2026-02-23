@@ -212,7 +212,8 @@ namespace Avalia.Urdal.API.Services
             {
                 string query = string.Empty;
                 DynamicParameters parameters = new DynamicParameters();
-                query = @"select wp.Path as [to],
+                query = @"select wp.Id,
+                                wp.Path as [to],
                                 wp.Order_No,
                                 isnull(wp.Is_Setting_Page,
                                 0) as isSettings,
@@ -292,7 +293,8 @@ namespace Avalia.Urdal.API.Services
 
                 string webQuery = string.Empty;
                 DynamicParameters webParameters = new DynamicParameters();
-                webQuery = @"select wp.Path as [to],
+                webQuery = @"select wp.Id,
+                                    wp.Path as [to],
                                     wp.Order_No,
                                     isnull(wp.Is_Setting_Page,0) as isSettings,
                                     wp.[Id] as WebPageId,
@@ -339,7 +341,8 @@ namespace Avalia.Urdal.API.Services
                 parameters.Add("@language", language);
 
 
-                query = @"select wp.Path as [to],
+                query = @"select wp.Id,
+                                 wp.Path as [to],
                                  wp.[Id] as WebPageId,
                                  wp.Order_No,
                                  isnull(wp.Is_Setting_Page, 0) as isSettings,
@@ -362,7 +365,8 @@ namespace Avalia.Urdal.API.Services
 
                                 union all
 
-                                select  Url as [to],
+                                select  Id,
+                                        Url as [to],
                                         -1 as WebPageId, 
                                         Order_No,
                                         0 as Is_Setting_Page,
@@ -387,6 +391,7 @@ namespace Avalia.Urdal.API.Services
                     {
                         childPages.Add(new UserMenus
                         {
+                            Id = subPage.Id,
                             isSettings = subPage.isSettings,
                             title = subPage.title,
                             to = subPage.to,
@@ -406,6 +411,7 @@ namespace Avalia.Urdal.API.Services
                     }
                     mobileMenus.Add(new UserMenus
                     {
+                        Id = item.Id,
                         isSettings = item.isSettings,
                         title = item.title,
                         to = item.to,
