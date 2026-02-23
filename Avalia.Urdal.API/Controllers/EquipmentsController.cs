@@ -165,6 +165,16 @@ namespace Avalia.Urdal.API.Controllers
             return (doesEquipmentHaveSameSerialNumber != null);
         }
 
+        [HttpGet("is_equipment_exists_with_same_barcode/{id}")]
+        public async Task<ActionResult<bool>> IsEquipmentExistsWithSameBarcode(int id, string barcode)
+        {
+            if (string.IsNullOrEmpty(barcode)) return false;
+
+            var doesEquipmentHaveSameBarcode = await _dBRepository.GetSingle(x => x.Id != id && x.Barcode == barcode);
+
+            return (doesEquipmentHaveSameBarcode != null);
+        }
+
         [HttpGet("get_first_active_order/{equipment_id}")]
         public async Task<ActionResult<Order>> GetActiveOrders(int equipment_id)
         {
