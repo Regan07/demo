@@ -14,6 +14,7 @@ using Hangfire;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
+using ProcessDrive.Libs.PDOData;
 using Shark.PdfConvert;
 using System;
 using System.Collections.Generic;
@@ -88,7 +89,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             await mailHistoryTrackingServices.LogTracking(ModuleId, RecordId, fromAddress, toAddress, ccAddress, bccAddress, subject, body, mailId, mailTemplateId, null, mailSentHistoryId);
         }
 
-        public async Task<ProductExportResultModel> ConstructSendOrderConfirmationInMail(string dbName, int userId, string lang, int orderId, HtmlContentModel model, string webRootPath, bool include_checklists, bool includeDataSheet, ShareAttachment share = null)
+        public async Task<ProductExportResultModel> ConstructSendOrderConfirmationInMail(string dbName, int userId, string lang, int orderId, HtmlContentModel model, string webRootPath, bool include_checklists, bool includeDataSheet, bool separatePdfPerEquipment, ShareAttachment share = null)
         {
             var tenant = await getTenantByDbName(dbName);
             if (tenant == null)
@@ -403,7 +404,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 {
 
                     new Hangfire.BackgroundJobClient().Create(
-                        Hangfire.Common.Job.FromExpression(() => downloadAndMergeCheclistWithOrderConfirmationPdfAndSendMail(tenant.DBName, userObj.Id, pdfPath, orderObj.Id, sharePointOrAzurePath, model.IsforPdfShare ?? false, true, includeDataSheet, share)),
+                        Hangfire.Common.Job.FromExpression(() => downloadAndMergeCheclistWithOrderConfirmationPdfAndSendMail(tenant.DBName, userObj.Id, pdfPath, orderObj.Id, sharePointOrAzurePath, model.IsforPdfShare ?? false, true, includeDataSheet, separatePdfPerEquipment, share)),
                         new Hangfire.States.EnqueuedState("critical")
                     );
                 }
@@ -420,7 +421,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 {
 
                     new Hangfire.BackgroundJobClient().Create(
-                        Hangfire.Common.Job.FromExpression(() => downloadAndMergeCheclistWithOrderConfirmationPdfAndSendMail(tenant.DBName, userObj.Id, pdfPath, orderObj.Id, sharePointOrAzurePath, model.IsforPdfShare ?? false, false, true, share)),
+                        Hangfire.Common.Job.FromExpression(() => downloadAndMergeCheclistWithOrderConfirmationPdfAndSendMail(tenant.DBName, userObj.Id, pdfPath, orderObj.Id, sharePointOrAzurePath, model.IsforPdfShare ?? false, false, true, false, share)),
                         new Hangfire.States.EnqueuedState("critical")
                     );
                 }
@@ -902,7 +903,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             return true;
         }
 
-        private async Task<string> mergeChecklistsWithOrderConfirmation(Tenant tenant, string pdfPath, int orderId, bool includeChecklist, bool includeDataSheet)
+        private async Task<string> mergeChecklistsWithOrderConfirmation(Tenant tenant, string pdfPath, int orderId, bool includeChecklist, bool includeDataSheet, bool separatePdfPerEquipment)
         {
             IDBRepository<OrderChecklist> _orderChecklistsRepository = new DBRepository<OrderChecklist>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             IDBRepository<EquipmentChecklist> _equipmentChecklistsRepository = new DBRepository<EquipmentChecklist>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
@@ -915,6 +916,8 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             var sharePointSetting = await _sharePointSettingRepository.GetSingle(x => x.Id > 0);
 
             var azureOrSharepointFileRefs = new List<DMSFileRefModel>();
+            var equipmentFileRefs = new List<DMSFileRefModel>(); // will be zipped and NOT merged
+            string equipmentZipPath = null;
 
             if (includeChecklist)
             {
@@ -958,7 +961,15 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
                     if (!string.IsNullOrEmpty(docSharePointId) || !string.IsNullOrEmpty(azureFilePath))
                     {
-                        azureOrSharepointFileRefs.Add(new DMSFileRefModel() { AzureSharePath = azureFilePath, SharePoint_Id = docSharePointId });
+                        // COLLECT equipment checklist refs separately to zip them later.
+                        if (separatePdfPerEquipment == true)
+                        {
+                            equipmentFileRefs.Add(new DMSFileRefModel() { AzureSharePath = azureFilePath, SharePoint_Id = docSharePointId });
+                        }
+                        else
+                        {
+                            azureOrSharepointFileRefs.Add(new DMSFileRefModel() { AzureSharePath = azureFilePath, SharePoint_Id = docSharePointId });
+                        }
                     }
                 }
             }
@@ -1058,12 +1069,102 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 pdfPath = _pdfMergerServices.MergeDocuments(filesLocation, Path.GetFileName(pdfPath), tenant.Domain);
             }
 
+            // handle equipment checklist files: download and zip them separately (DO NOT merge)
+            if (separatePdfPerEquipment == true && equipmentFileRefs != null && equipmentFileRefs.Any())
+            {
+                try
+                {
+                    ISecondaryAzureStorageServices azureStorageServicesEq = new SecondaryAzureStorageServices(_mapper, _configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                    var tempPathEq = CommonHelper.GetTempFolderPath(tenant.Domain);
+                    string equipFilesLocation = tempPathEq + $"equipment_{Guid.NewGuid()}/";
+                    if (!Directory.Exists(equipFilesLocation))
+                    {
+                        Directory.CreateDirectory(equipFilesLocation);
+                    }
+
+                    var dmsTypeEq = CommonHelper.GetDMSType(tenant);
+                    var equipmentFilePaths = new List<string>();
+                    foreach (var item in equipmentFileRefs)
+                    {
+                        var filePath = await downloadFile(dmsTypeEq, tenant, item.SharePoint_Id, item.AzureSharePath, sharePointSetting, _sharePointSettingRepository, azureStorageServicesEq, equipFilesLocation);
+                        if (string.IsNullOrEmpty(filePath) || !System.IO.File.Exists(filePath))
+                        {
+                            continue;
+                        }
+
+                        string destFilePath = Path.Combine(equipFilesLocation, Path.GetFileName(filePath));
+
+                        if (Path.GetFullPath(filePath).Equals(Path.GetFullPath(destFilePath), StringComparison.OrdinalIgnoreCase))
+                        {
+                            equipmentFilePaths.Add(filePath);
+                            continue;
+                        }
+
+                        if (System.IO.File.Exists(destFilePath))
+                        {
+                            System.IO.File.Delete(destFilePath);
+                        }
+
+                        System.IO.File.Copy(filePath, destFilePath);
+                        equipmentFilePaths.Add(destFilePath);
+                    }
+
+                    if (equipmentFilePaths.Any())
+                    {
+                        // when separatePdfPerEquipment is true we must include the main pdf in the zip
+                        if (separatePdfPerEquipment)
+                        {
+                            try
+                            {
+                                if (!string.IsNullOrEmpty(pdfPath) && System.IO.File.Exists(pdfPath))
+                                {
+                                    // ensure we don't add duplicate if pdf already in same folder
+                                    if (!equipmentFilePaths.Any(p => Path.GetFullPath(p).Equals(Path.GetFullPath(pdfPath), StringComparison.OrdinalIgnoreCase)))
+                                    {
+                                        equipmentFilePaths.Add(pdfPath);
+                                    }
+                                }
+
+                                string zipPath = Path.Combine(tempPathEq, $"{Path.GetFileNameWithoutExtension(pdfPath)}.zip");
+                                var archiveFiles = new List<ArchiveFile>();
+                                foreach (var fp in equipmentFilePaths)
+                                {
+                                    try
+                                    {
+                                        archiveFiles.Add(getArchiveFile(fp));
+                                    }
+                                    catch
+                                    {
+                                        // ignore individual file failures
+                                    }
+                                }
+
+                                if (archiveFiles.Any())
+                                {
+                                    CreateZipFile(zipPath, archiveFiles);
+                                    // return zip path so caller can attach / link to it
+                                    return zipPath;
+                                }
+                            }
+                            catch
+                            {
+                                // swallow zip errors and continue returning pdfPath below
+                            }
+                        }
+                    }
+                }
+                catch
+                {
+                    // Don't fail the whole process if zipping equipment checklists fails.
+                }
+            }
+
             return pdfPath;
         }
 
 
         [AutomaticRetry(Attempts = 0)]
-        public async Task downloadAndMergeCheclistWithOrderConfirmationPdfAndSendMail(string dbName, int userId, string pdfPath, int orderId, string sharePointOrAzurePath, bool IsforPdfShare, bool includeChecklist, bool includeDataSheet, ShareAttachment share = null)
+        public async Task downloadAndMergeCheclistWithOrderConfirmationPdfAndSendMail(string dbName, int userId, string pdfPath, int orderId, string sharePointOrAzurePath, bool IsforPdfShare, bool includeChecklist, bool includeDataSheet, bool separatePdfPerEquipment, ShareAttachment share = null)
         {
             var tenant = await getTenantByDbName(dbName);
 
@@ -1093,7 +1194,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     await notificationSaverServices.AddNotification("Order confirmation request is initiated!", userObj.Id, 0, 0, Constants.NOTIFICATION_STATUS_INFO, null);
                 }
 
-                var filePath = await mergeChecklistsWithOrderConfirmation(tenant, pdfPath, orderObj.Id, includeChecklist, includeDataSheet);
+                var filePath = await mergeChecklistsWithOrderConfirmation(tenant, pdfPath, orderObj.Id, includeChecklist, includeDataSheet, separatePdfPerEquipment);
 
                
                 if (share != null)
