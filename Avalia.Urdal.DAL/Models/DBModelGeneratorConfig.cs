@@ -1278,6 +1278,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Tripletex_Id { get; set; }
         public virtual string Tripletex_Url { get; set; }
         public virtual int? FieldOfExpertiseId { get; set; }
+        public virtual int? UniMicro_Id { get; set; }
     }
 
     /// <summary>

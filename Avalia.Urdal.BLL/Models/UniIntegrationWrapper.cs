@@ -341,6 +341,11 @@ namespace Avalia.Urdal.BLL.Models
         public int? ProjectID { get; set; }
     }
 
+    public class UniMicroDimensionsForInvoiceItem : UniMicroDimensionsForInvoice
+    {
+        public int DepartmentID { get; set; }
+    }
+
     public class UniMicroContactModel
     {
         public int ID { get; set; }
@@ -590,6 +595,7 @@ namespace Avalia.Urdal.BLL.Models
 
         public string Comment { get; set; }
         public int? SortIndex { get; set; }
+        public UniMicroDimensionsForInvoiceItem Dimensions { get; set; }
     }
 
     public class UniMicroInvoiceResponse : UniMicroInvoice

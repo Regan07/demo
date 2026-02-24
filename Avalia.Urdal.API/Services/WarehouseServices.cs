@@ -1818,7 +1818,8 @@ namespace Avalia.Urdal.API.Services
 
                         //add warehouseorderitems
                         int orderIndex = 0; // Track the order index for drag-and-drop ordering
-                        foreach (var item in groupedBySupplier)
+                        var orderedOrderlines = groupedBySupplier.OrderBy(x => x.Order_Index ?? 0); // Ensure consistent ordering
+                        foreach (var item in orderedOrderlines)
                         {
                             WarehouseOrderItem warehouseOrderItem = new WarehouseOrderItem();
                             warehouseOrderItem.OrderId = warehouseOrder.Id;

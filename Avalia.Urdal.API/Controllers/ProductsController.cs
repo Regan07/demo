@@ -361,6 +361,7 @@ namespace Avalia.Urdal.API.Controllers
 
             DynamicParameters parameters = new DynamicParameters();
             parameters.Add("@groupId", paginationRequest.GroupId);
+            parameters.Add("@categoryId", paginationRequest.CategoryId);
             parameters.Add("@whatToShow", paginationRequest.WhatToShow);
             int isMailSupplier = 0;
             int supplierId = 0;
@@ -1251,9 +1252,10 @@ namespace Avalia.Urdal.API.Controllers
         [Route("export_for_customer/{customer_id}")]
         public async Task<string> ExportForCustomer(
             [FromServices] IProductServices productServices,
+            [FromBody] ProductCustomerExportFilterModel filter,
             int customer_id)
         {
-            var filePath = await productServices.ExportForCustomer(customer_id);
+            var filePath = await productServices.ExportForCustomer(customer_id, filter);
             return Path.GetFileName(filePath);
         }
 

@@ -26,6 +26,8 @@ namespace Avalia.Urdal.BLL.Models
         public DateTime? LastOrderStartDateTo { get; set; }
         public DateTime? CreatedOnFrom { get; set; }
         public DateTime? CreatedOnTo { get; set; }
+        public int? ZipFrom { get; set; }
+        public int? ZipTo { get; set; }
     }
 
     public class ServiceContractMaxCount

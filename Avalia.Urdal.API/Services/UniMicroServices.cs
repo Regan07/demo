@@ -47,6 +47,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<HourIntegrationReference> _hourIntegrationReferenceRepository;
         private readonly IDBRepository<SalesAccount> _salesAccountRepository;
         private readonly IDBRepository<ServiceContract> _serviceContractRepository;
+        private readonly IDBRepository<Department> _departmentRepository;
         private readonly IAuthServices _authServices;
         private readonly ILoggerManager _logger;
         private readonly string _uniMicroDateFormat = "yyyy-MM-dd";
@@ -75,6 +76,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<HourIntegrationReference> hourIntegrationReferenceRepository,
             IDBRepository<SalesAccount> salesAccountRepository,
             IDBRepository<ServiceContract> serviceContractRepository,
+            IDBRepository<Department> departmentRepository,
             IDBRepository<Currency> currencyRepository,
             IAuthServices authServices,
             ILoggerManager logger)
@@ -102,6 +104,7 @@ namespace Avalia.Urdal.API.Services
             _hourIntegrationReferenceRepository = hourIntegrationReferenceRepository;
             _salesAccountRepository = salesAccountRepository;
             _serviceContractRepository = serviceContractRepository;
+            _departmentRepository = departmentRepository;
             _currencyRepository = currencyRepository;
             _authServices = authServices;
             _logger = logger;
@@ -1446,11 +1449,14 @@ namespace Avalia.Urdal.API.Services
             uniMicroInvoice.OurReference = invoice.OurReferenceName ?? String.Empty;
             uniMicroInvoice.YourReference = invoice.Your_Reference;
 
+            int? uniProjectId = null;
+
             var orderObj = await _orderRepository.GetById(invoice.Order_Id);
             if (orderObj != null && orderObj.UniMicro_Id > 0)
             {
                 uniMicroInvoice.DefaultDimensions = new UniMicroDimensionsForInvoice();
                 uniMicroInvoice.DefaultDimensions.ProjectID = orderObj.UniMicro_Id;
+                uniProjectId = orderObj.UniMicro_Id;
             }
             else if(orderObj.Project_Id != null && orderObj.Project_Id > 0)
             {
@@ -1459,6 +1465,17 @@ namespace Avalia.Urdal.API.Services
                 {
                     uniMicroInvoice.DefaultDimensions = new UniMicroDimensionsForInvoice();
                     uniMicroInvoice.DefaultDimensions.ProjectID = projectObj.UniMicro_Id;
+                    uniProjectId = projectObj.UniMicro_Id;
+                }
+            }
+
+            int? uniDepartmentId = null;
+            if(orderObj.DepartmentId != null && orderObj.DepartmentId > 0)
+            {
+                var departmentObj = await _departmentRepository.GetById(orderObj.DepartmentId ?? 0);
+                if(departmentObj != null && departmentObj.UniMicro_Id != null && departmentObj.UniMicro_Id > 0)
+                {
+                    uniDepartmentId = departmentObj.UniMicro_Id;
                 }
             }
 
@@ -1692,11 +1709,18 @@ namespace Avalia.Urdal.API.Services
 
 
                 uniMicroOrderItem._isDirty = true;
+
+                uniMicroOrderItem.Dimensions = null;
                 
                 // Get the correct AccountID based on the invoice item's SaleAccountId
                 if (invoiceItem.SaleAccountId != null && invoiceItem.SaleAccountId != 0 && accountLookup.ContainsKey(invoiceItem.SaleAccountId.Value))
                 {
                     uniMicroOrderItem.AccountID = accountLookup[invoiceItem.SaleAccountId.Value];
+
+                    if(uniDepartmentId != null && uniProjectId != null)
+                    {
+                        uniMicroOrderItem.Dimensions = new UniMicroDimensionsForInvoiceItem { ProjectID = uniProjectId, DepartmentID = uniDepartmentId.Value };
+                    }
                 }
                 else
                 {

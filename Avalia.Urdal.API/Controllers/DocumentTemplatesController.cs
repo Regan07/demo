@@ -34,16 +34,19 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<SharePointSetting> _sharePointSettingRepo;
         private readonly IDocumentManagementServices _documentManagementServices;
         private readonly IModuleFolderServices _moduleFolderServices;
+        private readonly IModuleServices _moduleServices;
         private readonly IConfiguration _configuration;
 
         public DocumentTemplatesController(IDBRepository<DocumentTemplate> dBRepository,
             IDBRepository<SharePointSetting> sharePointSettingRepo,
             IDocumentManagementServices documentManagementServices,
             IConfiguration configuration,
+            IModuleServices moduleServices,
             IModuleFolderServices moduleFolderServices)
         {
             _dBRepository = dBRepository;
             _configuration = configuration;
+            _moduleServices = moduleServices;
             _sharePointSettingRepo = sharePointSettingRepo;
             _documentManagementServices = documentManagementServices;
             _moduleFolderServices = moduleFolderServices;
@@ -203,7 +206,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 // No permission to read sharepoint fields
             }
-            templateVariablesView.ModuleFields = _moduleFolderServices.GetModuleFieldsByModule(module);
+            templateVariablesView.ModuleFields = _moduleServices.GetModulePlaceholders(module);
             return templateVariablesView;
         }
 
@@ -233,7 +236,7 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     ModuleWithFieldsList moduleWithField = new ModuleWithFieldsList();
                     moduleWithField.Module = module;
-                    moduleWithField.Fields = _moduleFolderServices.GetModuleFieldsByModule(module);
+                    moduleWithField.Fields = _moduleServices.GetModulePlaceholders(module);
                     moduleWithFields.Add(moduleWithField);
                 }
 
