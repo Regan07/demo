@@ -27,9 +27,26 @@ namespace Avalia.Urdal.DAL
             _connString = connString;
         }
 
+        // Constructor used by TenantDbContextService with cached DbContextOptions.
+        // Sharing the same options instance across calls lets EF Core reuse its internal
+        // service provider (and compiled query cache) instead of creating a new one each time.
+        public EFDBContext(DbContextOptions<EFDBContext> options) : base(options)
+        {
+            _connString = null; // not needed when options are provided
+        }
+
         // Override the OnConfiguring method to set the connection string
         protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
         {
+            // Skip configuration when options were already provided via constructor
+            // (i.e. the cached-options path in TenantDbContextService).
+            // Calling UseSqlServer again here would create a new internal service provider.
+            if (optionsBuilder.IsConfigured)
+            {
+                base.OnConfiguring(optionsBuilder);
+                return;
+            }
+
             optionsBuilder.UseSqlServer(_connString);
 
             //// Create a logger factory
