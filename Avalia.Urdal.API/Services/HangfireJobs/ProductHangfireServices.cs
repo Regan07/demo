@@ -1218,10 +1218,20 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             IShopifyFixedPriceFromDiscountMatrixHangfireServices shopifyPriceSyncServices = new ShopifyFixedPriceFromDiscountMatrixHangfireServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _logger);
 
 
+            // Collect all product IDs present in the import file to avoid loading the entire Product/ProductSupplier tables
+            var importFileProductIds = productsWithSupliers
+                .Select(x => x.product.Id)
+                .Where(id => id > 0)
+                .Distinct()
+                .ToList();
+
             List<Product> importedProducts = new List<Product>();
-            List<Product> earningGroupsHasToBeRemoved = new List<Product>();
-            var existingObjs = await _productRepository.GetAll();
-            var productSuppliers = await _productSupplierRepository.GetAll();
+            var existingObjs = importFileProductIds.Any()
+                ? (await _productRepository.GetMultiple(x => importFileProductIds.Contains(x.Id))).ToList()
+                : new List<Product>();
+            var productSuppliers = importFileProductIds.Any()
+                ? (await _productSupplierRepository.GetMultiple(x => x.ProductId != null && importFileProductIds.Contains(x.ProductId.Value))).ToList()
+                : new List<ProductSupplier>();
             var currencyHistories = await _currencyManipulations.GetAll();
             var allUnitMatrices = await _unitMatrixRepository.GetAll();
             var taxList = await _productTaxRepository.GetAll();
@@ -1242,12 +1252,14 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     }
 
                     var existingObj = existingObjs.FirstOrDefault(x => x.Id == product.Id);
-                    if (existingObj == null)
+                    bool isNewProduct = existingObj == null;
+                    if (isNewProduct)
                     {
                         existingObj = new Product();
                         existingObj.IsActive = true;
                     }
-                    var productObjBeforeImport = CommonHelper.Clone(existingObj);
+                    // Only clone when it's an existing record — new products have no prior state to track
+                    var productObjBeforeImport = isNewProduct ? new Product() : CommonHelper.Clone(existingObj);
 
 
                     existingObj.Number = string.IsNullOrEmpty(product.Number) ? existingObj.Number : product.Number;
@@ -1328,14 +1340,6 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     existingObj.IsActive = product.IsActive;
                     existingObj.Barcode = product.Barcode;
                     existingObj.OpenStructure = product.OpenStructure;
-                    if (existingObj.EarningGroupId != product.EarningGroupId)
-                    {
-                        if (existingObj.EarningGroupId != null && existingObj.EarningGroupId != 0 && (product.EarningGroupId == null || product.EarningGroupId == 0))
-                        {
-                            var oldProductObj = CommonHelper.Clone(existingObj);
-                            earningGroupsHasToBeRemoved.Add(oldProductObj);
-                        }
-                    }
                     existingObj.EarningGroupId = product.EarningGroupId;
 
                     // newly added for ProductionOrder
