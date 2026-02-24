@@ -122,6 +122,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDocumentManagementServices _documentManagementServices;
         private readonly ISmtpMailboxServices _smtpMailboxServices;
         private readonly IModuleFolderServices _sharePointFolderServices;
+        private readonly IModuleServices _moduleServices;
         private readonly IOrderOverviewServices _orderOverviewServices;
         private readonly IOrderProductServices _orderProductServices;
         private readonly IOutlookServices _outlookServices;
@@ -227,6 +228,7 @@ namespace Avalia.Urdal.API.Services
             IOutlookServices outlookServices,
             IAzureBlobServices azureBlobServices,
             IInspectionServices inspectionServices,
+            IModuleServices moduleServices,
             INotificationHangfireServices notificationHangfireServices,
             ISmsServices smsServices,
             IMailHistoryTrackingServices mailHistoryTrackingServices,
@@ -283,7 +285,7 @@ namespace Avalia.Urdal.API.Services
             _orderImageRepo = orderImageRepo;
             _systemConfigRepository = systemConfigRepository;
             _projectsRepository = projectsRepository;
-
+            _moduleServices = moduleServices;
             _translationRepo = translationRepo;
             _orderHistoriesRepository = orderHistoriesRepository;
             _orderParticipantStatusRepository = orderParticipantStatusRepository;
@@ -5993,10 +5995,10 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
-            var moduleFields = _sharePointFolderServices.GetModuleFieldsByModule((int)ModuleIdConstants.EQUIPMENT);
+            var moduleFields = _moduleServices.GetModulePlaceholders((int)ModuleIdConstants.EQUIPMENT);
             if (moduleFields != null && moduleFields.Any())
             {
-                var moduleFieldValues = await _sharePointFolderServices.GetSharepointModuleFieldValues((int)ModuleIdConstants.EQUIPMENT, equipmentId, new Dictionary<string, string>());
+                var moduleFieldValues = await _moduleServices.GetModuleRecordPlaceholderValues((int)ModuleIdConstants.EQUIPMENT, equipmentId, 0, new Dictionary<string, string>());
 
                 foreach (var moduleField in moduleFields)
                 {
