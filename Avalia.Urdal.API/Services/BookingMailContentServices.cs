@@ -16,6 +16,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<DefaultMailContent> _mailContentManipulations;
         private readonly IDBRepository<DefaultSmsContent> _smsContentManipulations;
         private readonly IModuleFolderServices _moduleFolderServices;
+        private readonly IModuleServices _moduleServices;
         private readonly IDBRepository<Booking> _bookingRepository;
         private readonly IDBRepository<CustomerBooking> _customerBookingRepository;
         private readonly IDBRepository<Customer> _customerRepository;
@@ -33,6 +34,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<DefaultMailContent> defaultMailContentManipulations,
             IDBRepository<DefaultSmsContent> defaultSmsContentManipulations,
             IModuleFolderServices moduleFolderServices,
+            IModuleServices moduleServices,
             IDBRepository<Booking> bookingRepository,
             IDBRepository<CustomerBooking> customerBookingRepository,
             IDBRepository<Customer> customerRepository,
@@ -59,6 +61,7 @@ namespace Avalia.Urdal.API.Services
             _smsContentManipulations = defaultSmsContentManipulations;
             _mailContentManipulations = defaultMailContentManipulations;
             _moduleFolderServices = moduleFolderServices;
+            _moduleServices = moduleServices;
             _mailTemplateRepository = mailTemplateRepository;
             _smsTemplateRepository = smsTemplateRepository;
         }
@@ -154,12 +157,12 @@ namespace Avalia.Urdal.API.Services
             int recordModuleId = viewModel.RecordModuleId;
 
             if (string.IsNullOrEmpty(body)) body = " ";
-            var moduleFields = _moduleFolderServices.GetModuleFieldsByModule(module);
+            var moduleFields = _moduleServices.GetModulePlaceholders(module);
             if (moduleFields != null && moduleFields.Any())
             {
                 Dictionary<string, object> moduleFieldValues = new Dictionary<string, object>();
                 Dictionary<string, string> additionalValues = await GetAdditionalCustomerFields(recordId, customerBookingId, customerId, recordModuleId);
-                moduleFieldValues = await _moduleFolderServices.GetSharepointModuleFieldValues(module, recordId, additionalValues);
+                moduleFieldValues = await _moduleServices.GetModuleRecordPlaceholderValues(module, recordId, 0, additionalValues);
 
                 foreach (var moduleField in moduleFields)
                 {

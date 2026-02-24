@@ -19,23 +19,16 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<DefaultMailContent> _defaultMailContentManipulations;
         private readonly IDBRepository<DefaultMailContentTranslation> _defaultMailContenteTranslationRepository;
         private readonly IDBRepository<DefaultSmsContent> _defaultSmsContentManipulations;
-        private readonly IModuleFolderServices _moduleFolderServices;
-        private readonly IAuthServices _authServices;
-        private readonly IConfiguration _configuration;
-        public DefaultMailContentServices(
-            IDBRepository<DefaultMailContent> defaultMailContentManipulations,
-            IDBRepository<DefaultMailContentTranslation> translationRepository,
-            IDBRepository<DefaultSmsContent> defaultSmsContentManipulations,
-            IAdminDBRepository<Tenant> tenantsRepository,
-            IModuleFolderServices moduleFolderServices,
-            IAuthServices authServices,
-            IConfiguration configuration
-            )
+        private readonly IModuleServices _moduleServices;
+        public DefaultMailContentServices(IDBRepository<DefaultMailContent> defaultMailContentManipulations,
+         IDBRepository<DefaultMailContentTranslation> defaultMailContenteTranslationRepository,
+                                            IDBRepository<DefaultSmsContent> defaultSmsContentManipulations,
+                                            IModuleServices moduleServices)
         {
             _defaultSmsContentManipulations = defaultSmsContentManipulations;
             _defaultMailContentManipulations = defaultMailContentManipulations;
-            _defaultMailContenteTranslationRepository = translationRepository;
-            _moduleFolderServices = moduleFolderServices;
+            _defaultMailContenteTranslationRepository = defaultMailContenteTranslationRepository;
+            _moduleServices = moduleServices;
         }
         //public async Task<string> GetBodyContent(MailContentGetModel obj, bool removeFooter = false)
         //{
@@ -94,10 +87,10 @@ namespace Avalia.Urdal.API.Services
         public async Task<string> ReplacePlaceHoldersValues (string body, int module, int recordId, int userId = 0)
         {
             if (string.IsNullOrEmpty(body)) body = " ";
-            var moduleFields = _moduleFolderServices.GetModuleFieldsByModule(module);
+            var moduleFields = _moduleServices.GetModulePlaceholders(module);
             if (moduleFields != null && moduleFields.Any())
             {
-                var footerFields = _moduleFolderServices.GetModuleFieldsByModule((int)ModuleIdConstants.FOOTER);
+                var footerFields = _moduleServices.GetModulePlaceholders((int)ModuleIdConstants.FOOTER);
                 if (footerFields != null && footerFields.Any())
                 {
                     moduleFields.AddRange(footerFields);
@@ -108,10 +101,10 @@ namespace Avalia.Urdal.API.Services
                 switch (module)
                 {
                     case (int)ModuleIdConstants.WAREHOUSE_ORDER:
-                        moduleFieldValues = await _moduleFolderServices.GetSharepointModuleFieldValues(14, recordId, new Dictionary<string, string>()); // 14 Warehouse supplier order
+                        moduleFieldValues = await _moduleServices.GetModuleRecordPlaceholderValues(14, recordId, userId, new Dictionary<string, string>()); // 14 Warehouse supplier order
                         break;
                     default:
-                        moduleFieldValues = await _moduleFolderServices.GetSharepointModuleFieldValues(module, recordId, new Dictionary<string, string>(), 0, 0, userId);
+                        moduleFieldValues = await _moduleServices.GetModuleRecordPlaceholderValues(module, recordId, userId, new Dictionary<string, string>());
                         break;
                 }
 
