@@ -1,12 +1,9 @@
 ﻿using AutoMapper;
 using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Interfaces;
-using Avalia.Urdal.API.Services.HangfireJobs;
 using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.BLL.Models;
-using Avalia.Urdal.DAL;
-using Avalia.Urdal.DAL.DBBackgroundActions;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DAL.ViewModels;
@@ -14,15 +11,11 @@ using Avalia.Urdal.DTO;
 using Avalia.Urdal.DTO.Projections;
 using Dapper;
 using Microsoft.Extensions.Configuration;
-using Microsoft.IdentityModel.Tokens;
 using Newtonsoft.Json;
 using OfficeOpenXml;
-using OfficeOpenXml.FormulaParsing.Excel.Functions.Text;
 using OfficeOpenXml.Style;
-using ProcessDrive.Libs.PDOData;
 using System;
 using System.Collections.Generic;
-using System.Diagnostics.Eventing.Reader;
 using System.Drawing;
 using System.IO;
 using System.Linq;
@@ -113,6 +106,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Stock> _stocksRepository;
         private readonly IDBRepository<OrderType> _orderTypeListRepository;
         private readonly IDBRepository<Currency> _currencyRepository;
+        private readonly IDBRepository<ListConfiguration> _listConfigurationRepository;
         private readonly IDBRepository<ChangeLog> _changeLogRepository;
         private readonly IDBRepository<OrderNotificationScheduledJob> _orderNotificationBackgroundJobRepo;
         private readonly IChecklistApiServices _checklistApiServices;
@@ -166,6 +160,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<WorkType> workTypesRepository,
             IDBRepository<Invoice> invoicesRepository,
             IDBRepository<Department> departmentRepository,
+            IDBRepository<ListConfiguration> listConfigurationRepository,
             IDBRepository<AutomatedSmsEntry> automatedSmsEntryRepository,
             IDBRepository<UserRunningNumber> userRunningNumberRepository,
 
@@ -266,6 +261,7 @@ namespace Avalia.Urdal.API.Services
             _checklistRepository = checklistRepository;
             _workTypesRepository = workTypesRepository;
             _invoicesRepository = invoicesRepository;
+            _listConfigurationRepository = listConfigurationRepository;
             _orderStatusRepo = orderStatusRepo;
             _departmentRepository = departmentRepository;
             // _orderStatusNotificationRepository = orderStatusNotificationRepository;
@@ -2123,6 +2119,20 @@ namespace Avalia.Urdal.API.Services
             var translations = await _translationRepo.GetAll();
             var orderStatusList = await GetOrderStatusWithTranslationText();
 
+            var visibleColumns = new List<string>();
+            var checklistColumnPreference = await _listConfigurationRepository.GetSingle(x => x.Module == "order_list");
+            if (checklistColumnPreference != null && !string.IsNullOrEmpty(checklistColumnPreference.VisibleColumns))
+            {
+                try
+                {
+                    visibleColumns = JsonConvert.DeserializeObject<List<string>>(checklistColumnPreference.VisibleColumns);
+                } 
+                catch
+                {
+                    visibleColumns = new List<string>();
+                }
+            }
+
             FileInfo file = new FileInfo(filePath);
             using (ExcelPackage package = new ExcelPackage(file))
             {
@@ -2168,7 +2178,15 @@ namespace Avalia.Urdal.API.Services
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
 
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.order.formattedDescription", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.order.tasksPerformed", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.order.formattedTasksPerformed", lang, translations);
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
 
@@ -2236,6 +2254,29 @@ namespace Avalia.Urdal.API.Services
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
 
+                if (visibleColumns.Contains("equipment_serial_number"))
+                {
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.order.equipmentSNo", lang, translations);
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                    columnIndex++;
+                }
+
+                if (visibleColumns.Contains("equipment_model_name"))
+                {
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.order.equipmentModel", lang, translations);
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                    columnIndex++;
+                }
+
+                if (visibleColumns.Contains("equipment_fabricate_name"))
+                {
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.order.equipmentFabricate", lang, translations);
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                    columnIndex++;
+                }
+
+                int totalColumns = columnIndex;
+
 
                 foreach (var order in orders)
                 {
@@ -2271,7 +2312,13 @@ namespace Avalia.Urdal.API.Services
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = order.Description;
                     columnIndex++;
 
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = CommonHelper.StripHtmlTags(order.Description);
+                    columnIndex++;
+
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = order.Tasks_Performed;
+                    columnIndex++;
+
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = CommonHelper.StripHtmlTags(order.Tasks_Performed);
                     columnIndex++;
 
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = order.StartDate != null ? order.StartDate.Value.ToString("dd.MM.yyyy") : string.Empty;
@@ -2332,6 +2379,30 @@ namespace Avalia.Urdal.API.Services
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = order.Total_InclVAT_NOK;
                     columnIndex++;
 
+
+                    if (visibleColumns.Contains("equipment_serial_number"))
+                    {
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = order.EquipmentSerialNumber ?? string.Empty;
+                        columnIndex++;
+                    }
+
+                    if (visibleColumns.Contains("equipment_model_name"))
+                    {
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = order.Equipment_Model_Name ?? string.Empty;
+                        columnIndex++;
+                    }
+
+                    if (visibleColumns.Contains("equipment_fabricate_name"))
+                    {
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = order.Equipment_Fabricate_Name ?? string.Empty;
+                        columnIndex++;
+                    }
+
+                }
+
+                for (int i = 1; i <= totalColumns; i++)
+                {
+                    worksheet.Column(i).Width = 20;
                 }
 
                 package.Save(); //Save the workbook.
@@ -2544,6 +2615,20 @@ namespace Avalia.Urdal.API.Services
             var allContacts = await _contactRepository.GetAllWithProjection<DTO_ContactSimplifiedModel>();
 
             FileInfo file = new FileInfo(filePath);
+            
+            var visibleColumns = new List<string>();
+            var checklistColumnPreference = await _listConfigurationRepository.GetSingle(x => x.Module == "order_list");
+            if (checklistColumnPreference != null && !string.IsNullOrEmpty(checklistColumnPreference.VisibleColumns))
+            {
+                try
+                {
+                    visibleColumns = JsonConvert.DeserializeObject<List<string>>(checklistColumnPreference.VisibleColumns);
+                }
+                catch
+                {
+                    visibleColumns = new List<string>();
+                }
+            }
 
             // var rowsHavingWithoutNumber = new List<int>();
 
@@ -2605,7 +2690,14 @@ namespace Avalia.Urdal.API.Services
                     order.Description = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
                     columnIndex++;
 
+                    var formattedDescription = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                    columnIndex++;
+
+
                     order.Tasks_Performed = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                    columnIndex++;
+
+                    var formattedTasksPerformed = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
                     columnIndex++;
 
                     order.StartDate = CommonHelper.ParseStringToDate(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
@@ -2678,6 +2770,24 @@ namespace Avalia.Urdal.API.Services
 
                     var totalInclVatNok = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                     columnIndex++;
+
+                    if (visibleColumns.Contains("equipment_serial_number"))
+                    {
+                        var equipmentSerialNumber = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        columnIndex++;
+                    }
+
+                    if (visibleColumns.Contains("equipment_model_name"))
+                    {
+                        var equipmentModelName = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        columnIndex++;
+                    }
+
+                    if (visibleColumns.Contains("equipment_fabricate_name"))
+                    {
+                        var equipmentFabricateName = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        columnIndex++;
+                    }
 
                     orders.Add(order);
                 }
