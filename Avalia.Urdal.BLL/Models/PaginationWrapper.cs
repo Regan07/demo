@@ -230,6 +230,7 @@ namespace Avalia.Urdal.BLL.Models
         public DateTime? Warrantydue_From { get; set; }
         public DateTime? Warrantydue_To { get; set; }
         public string Vin { get; set; }
+        public bool? CustomTickbox { get; set; }
     }
 
     public class EquipmentDetailFilter
