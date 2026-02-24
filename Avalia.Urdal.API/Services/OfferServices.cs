@@ -2294,10 +2294,10 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
-            var moduleFields = _sharePointFolderServices.GetModuleFieldsByModule((int)ModuleIdConstants.EQUIPMENT);
+            var moduleFields = _moduleServices.GetModulePlaceholders((int)ModuleIdConstants.EQUIPMENT);
             if (moduleFields != null && moduleFields.Any())
             {
-                var moduleFieldValues = await _sharePointFolderServices.GetSharepointModuleFieldValues((int)ModuleIdConstants.EQUIPMENT, equipmentId, new Dictionary<string, string>());
+                var moduleFieldValues = await _moduleServices.GetModuleRecordPlaceholderValues((int)ModuleIdConstants.EQUIPMENT, equipmentId, 0, new Dictionary<string, string>());
 
                 foreach (var moduleField in moduleFields)
                 {

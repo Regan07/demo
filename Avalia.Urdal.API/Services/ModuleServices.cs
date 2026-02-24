@@ -1,26 +1,28 @@
 ﻿using AutoMapper;
 using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.BLL;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.AdminModels;
+using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DAL.ViewModels;
+using Avalia.Urdal.DTO;
+using Avalia.Urdal.DTO.Projections;
+using Dapper;
 using DbUp;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Hosting.Internal;
 using Newtonsoft.Json;
 using System;
-using System.Linq;
-using System.Threading.Tasks;
-using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
-using Avalia.Urdal.DAL.ViewModels;
-using Avalia.Urdal.DTO.Projections;
-using Dapper;
 using System.Collections.Generic;
 using System.Globalization;
-using Avalia.Urdal.DTO;
-using Avalia.Urdal.BLL;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -88,6 +90,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IConnectionStringProvider _connectionStringProvider;
         private readonly IConfiguration _configuration;
         private readonly ILoggerManager _logger;
+        private readonly IWebHostEnvironment _hostingEnvironment;
 
         public ModuleServices(
             IDBRepository<User> userRepository,
@@ -155,6 +158,7 @@ namespace Avalia.Urdal.API.Services
             IDBBackgroundActionsManager backgroundActionsManager,
             IConnectionStringProvider connectionStringProvider,
             IConfiguration configuration,
+            IWebHostEnvironment hostingEnvironment,
             ILoggerManager logger)
         {
 
@@ -222,6 +226,7 @@ namespace Avalia.Urdal.API.Services
             _backgroundActionsManager = backgroundActionsManager;
             _connectionStringProvider = connectionStringProvider;
             _configuration = configuration;
+            _hostingEnvironment = hostingEnvironment;
             _logger = logger;
         }
 
@@ -296,6 +301,116 @@ namespace Avalia.Urdal.API.Services
             _dbProcedureRepository = new DBProcedureRepository(_configuration, _connectionStringProvider, tenant);
             _pricesCalculationServices = new PricesCalculationServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _logger, tenant);
             _userAccessServices = new UserAccessService(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+        }
+
+
+        public List<SharePointField> GetModulePlaceholders(int module)
+        {
+            var placeHoldersPath = Path.Combine(_hostingEnvironment.WebRootPath, "DocumentTemplatePlaceholders");
+            List<SharePointField> moduleFields = new List<SharePointField>();
+            string moduleName = string.Empty;
+            switch (module)
+            {
+                case (int)ModuleIdConstants.ORDER:
+                    moduleName = nameof(Order);
+                    break;
+                case (int)ModuleIdConstants.CUSTOMER:
+                    moduleName = nameof(Customer);
+                    break;
+                case (int)ModuleIdConstants.EQUIPMENT:
+                    moduleName = nameof(Equipment);
+                    break;
+                case (int)ModuleIdConstants.OFFER:
+                    moduleName = nameof(Offer);
+                    break;
+                case (int)ModuleIdConstants.PROJECT:
+                    moduleName = nameof(Project);
+                    break;
+                case (int)ModuleIdConstants.EMPLOYEE:
+                    moduleName = nameof(User);
+                    break;
+                case (int)ModuleIdConstants.BUILDING:
+                    moduleName = nameof(Building);
+                    break;
+                case (int)ModuleIdConstants.EVENT:
+                    moduleName = nameof(Event);
+                    break;
+                case (int)ModuleIdConstants.CHEMICALLIST:
+                    moduleName = nameof(ChemicalList);
+                    break;
+                case (int)ModuleIdConstants.EXPERTISE:
+                    moduleName = nameof(Expertise);
+                    break;
+                case (int)ModuleIdConstants.TASK:
+                    moduleName = nameof(ToDo);
+                    break;
+                case (int)ModuleIdConstants.INTERNAL_EQUIPMENT:
+                    moduleName = nameof(InternalEquipment);
+                    break;
+                case (int)ModuleIdConstants.INVOICE:
+                    moduleName = nameof(Invoice);
+                    break;
+                case (int)ModuleIdConstants.WAREHOUSE_ORDER:
+                    moduleName = nameof(WarehouseOrder);
+                    break;
+                case (int)ModuleIdConstants.APPOINTMENT:
+                    moduleName = nameof(Appointment);
+                    break;
+                case (int)ModuleIdConstants.EXPENSE:
+                    moduleName = nameof(Expense);
+                    break;
+                case (int)ModuleIdConstants.INSPECTION:
+                    moduleName = nameof(Inspection);
+                    break;
+                case (int)ModuleIdConstants.LEAD:
+                    moduleName = nameof(Lead);
+                    break;
+                case (int)ModuleIdConstants.PRODUCTION_ORDER:
+                    moduleName = nameof(ProductionOrderItem);
+                    break;
+                case (int)ModuleIdConstants.PRODUCTION_ORDER_ITEM:
+                    moduleName = nameof(ProductionOrderItem);
+                    break;
+                case (int)ModuleIdConstants.BOOKING:
+                    moduleName = nameof(Booking);
+                    break;
+                case (int)ModuleIdConstants.FOOTER:
+                    moduleName = "Footer";
+                    break;
+            }
+
+            if (!string.IsNullOrEmpty(moduleName))
+            {
+                string filePath = Path.Combine(placeHoldersPath, moduleName + ".txt");
+                if (File.Exists(filePath))
+                {
+                    var fileContent = File.ReadAllText(filePath);
+                    if (!string.IsNullOrEmpty(fileContent))
+                    {
+                        if (fileContent.Contains("\r"))
+                        {
+                            fileContent = fileContent.Replace("\r", string.Empty);
+                        }
+                        if (fileContent.Contains("\n"))
+                        {
+                            fileContent = fileContent.Replace("\n", string.Empty);
+                        }
+                        var variables = JsonConvert.DeserializeObject<List<SharePointField>>(fileContent);
+                        moduleFields = variables.Where(x => x.isHide != true).ToList();
+
+
+                        // add logged in user info placeholders
+                        moduleFields.Add(new SharePointField() { Title = "Logged in user's name", Name = "LoggedinUserName" });
+                        moduleFields.Add(new SharePointField() { Title = "Logged in user's email", Name = "LoggedinUserEmail" });
+                        moduleFields.Add(new SharePointField() { Title = "Logged in user's certificate no", Name = "LoggedinUserCertificateNumber" });
+                    }
+                }
+                else
+                {
+                    throw new Exception("No such file found: " + filePath);
+                }
+            }
+            return moduleFields;
         }
 
         public async Task<Dictionary<string, object>> GetModuleRecordPlaceholderValues(int module, int recordId, int userId, Dictionary<string, string> properties, int parentModuleId = 0, int parentRecordId = 0)
