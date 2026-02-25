@@ -546,7 +546,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 DBRepository<ClickSendConfiguration> clickSendConfigurationRepository = new DBRepository<ClickSendConfiguration>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
                 MailContentGetModel mailContentGetModel = new MailContentGetModel { Action = Constants.STANDARD_FOOTER, RecordId = 0, Module = (int)ModuleIdConstants.FOOTER, UserId = 0 };
-                var standardFooter = await defaultMailContentServices.GetBodyContent(mailContentGetModel);
+                var standardFooter = await defaultMailContentServices.GetMailContentWithTranslation(Constants.STANDARD_FOOTER, "no", (int)ModuleIdConstants.FOOTER, 0, 0);
 
                 var clickSendConfiguration = await clickSendConfigurationRepository.GetSingle(x => x.Id != 0);
                 bool hasClickSendConfig = clickSendConfiguration != null && !string.IsNullOrEmpty(clickSendConfiguration.UserName) && !string.IsNullOrEmpty(clickSendConfiguration.Password);
@@ -587,7 +587,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                                             .Replace("{EmployeeName}", userName)
                                                             .Replace("{DueDate}", todaysDate.ToString("dd.MM.yyyy"))
                                                             .Replace("{Task_List}", todosListContent)
-                                                            .Replace("{standard_footer}", standardFooter);
+                                                            .Replace("{standard_footer}", standardFooter?.PlaceHoldersReplacedContent);
 
                                     string body = fitMailContentAsHtml(mailContent);
 
@@ -659,7 +659,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 var expertiseAndItsNotifyUsers = new Dictionary<int, List<int>>();
 
                 MailContentGetModel mailContentGetModel = new MailContentGetModel { Action = Constants.STANDARD_FOOTER, RecordId = 0, Module = (int)ModuleIdConstants.FOOTER, UserId = 0 };
-                var standardFooter = await defaultMailContentServices.GetBodyContent(mailContentGetModel);
+                var standardFooter = await defaultMailContentServices.GetMailContentWithTranslation(Constants.STANDARD_FOOTER, "no", (int)ModuleIdConstants.FOOTER, 0, 0);
 
                 foreach (var expertiseObj in expertiseToNotify)
                 {
@@ -718,7 +718,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                 var mailContent = templateObj.EmailTemplate
                                                     .Replace("{EmployeeName}", userName)
                                                     .Replace("{Expertise_List}", expertistListContent)
-                                                    .Replace("{standard_footer}", standardFooter);
+                                                    .Replace("{standard_footer}", standardFooter?.PlaceHoldersReplacedContent);
 
                                 string body = fitMailContentAsHtml(mailContent);
 

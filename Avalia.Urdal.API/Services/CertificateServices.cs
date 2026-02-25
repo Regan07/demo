@@ -233,7 +233,7 @@ namespace Avalia.Urdal.API.Services
             if (allProductsIds.Any())
             {
                 var userId = _authServices.GetUserId();
-                var standardFooterContent = await _defaultMailContentServices.GetBodyContent(new MailContentGetModel { Action = Constants.STANDARD_FOOTER, Module = (int)ModuleIdConstants.FOOTER, RecordId = 0, UserId = userId });
+                var standardFooterContent = await _defaultMailContentServices.GetMailContentWithTranslation(Constants.STANDARD_FOOTER, "no", (int)ModuleIdConstants.FOOTER, 0, userId);
                 //var standardFooter = await _defaultMailContentRepository.GetSingle(x => x.Action.Equals(Constants.STANDARD_FOOTER));
                 //var standardFooterContent = standardFooter != null ? standardFooter.Content : string.Empty;
 
