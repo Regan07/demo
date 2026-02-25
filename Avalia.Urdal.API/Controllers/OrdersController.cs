@@ -1577,6 +1577,7 @@ namespace Avalia.Urdal.API.Controllers
 
                 // send order status to project leader
                 await _orderServices.SendOrderStatusToProjectLeader(obj, updatedObj);
+                await _orderServices.SendOrderNotificationToResponsibleOrParticipant(obj, updatedObj);
 
                 updatedObj = await _syncForIntegrations.On_OrderUpdate(updatedObj);
 
@@ -2237,6 +2238,7 @@ namespace Avalia.Urdal.API.Controllers
 
             // send order status to project leader
             await Task.Run(() => _orderServices.SendOrderStatusToProjectLeader(null, newObj));
+            await Task.Run(() => _orderServices.SendOrderNotificationToResponsibleOrParticipant(null, newObj));
 
             //auto add products
             await _orderOverviewServices.AutoAddProductsToOrderOnCreation(newObj, null, copySubModuleRecordsSelect.set_cost_as_zero == true);

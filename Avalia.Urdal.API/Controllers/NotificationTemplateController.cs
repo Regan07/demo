@@ -127,6 +127,11 @@ namespace Avalia.Urdal.API.Controllers
                         placeholders = new List<string>() { "{EmployeeName}", "{Date}" };
                     }
                     break;
+                case "Order_User_Assigned":
+                    {
+                        placeholders = new List<string>() { "{OrderNumber}", "{OrderName}", "{OrderLink}", "{EmployeeName}" };
+                    }
+                    break;
             }
 
 

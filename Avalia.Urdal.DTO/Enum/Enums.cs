@@ -6,6 +6,7 @@
         Due_Task_Reminder,
         Expertise_Expires_Reminder,
         Equipment_Due_Date_Notification_For_Customer,
-        Employee_Monthly_Expense_Report_Share
+        Employee_Monthly_Expense_Report_Share,
+        Order_User_Assigned
     }
 }

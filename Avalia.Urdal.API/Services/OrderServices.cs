@@ -8,9 +8,11 @@ using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DAL.ViewModels;
 using Avalia.Urdal.DTO;
+using Avalia.Urdal.DTO.Enum;
 using Avalia.Urdal.DTO.Projections;
 using Dapper;
 using Microsoft.Extensions.Configuration;
+using Microsoft.IdentityModel.Tokens;
 using Newtonsoft.Json;
 using OfficeOpenXml;
 using OfficeOpenXml.Style;
@@ -130,6 +132,7 @@ namespace Avalia.Urdal.API.Services
 
         private readonly IDBRepository<EquipmentServiceContract> _equipmentServiceContractRepository;
         private readonly IDBRepository<CustomerSaleType> _customerSaleTypesRepository;
+        private readonly IDBRepository<NotificationTemplate> _notificationTemplateRepo;
 
         private readonly IMapper _mapper;
         private int userId = 0;
@@ -234,7 +237,8 @@ namespace Avalia.Urdal.API.Services
             IMapper mapper,
             IDBRepository<EquipmentServiceContract> equipmentServiceContractRepository,
             IMailServices mailServices,
-            IDBRepository<CustomerSaleType> customerSaleTypesRepository)
+            IDBRepository<CustomerSaleType> customerSaleTypesRepository,
+            IDBRepository<NotificationTemplate> notificationTemplateRepo)
         {
             _checklistApiConfiguration = checklistApiConfiguration;
             _configuration = configuration;
@@ -342,6 +346,7 @@ namespace Avalia.Urdal.API.Services
             userId = _authServices.GetUserId();
             _equipmentServiceContractRepository = equipmentServiceContractRepository;
             _customerSaleTypesRepository = customerSaleTypesRepository;
+            _notificationTemplateRepo = notificationTemplateRepo;
         }
 
         public async Task<List<OrderReportResult>> GetProjectReportResult(OrderReportRequestModel request)
@@ -3528,6 +3533,7 @@ namespace Avalia.Urdal.API.Services
 
             // send order status to project leader
             await Task.Run(() => SendOrderStatusToProjectLeader(null, newObj));
+            await Task.Run(() => SendOrderNotificationToResponsibleOrParticipant(null, newObj));
 
             //participant states in seperate table
             await Task.Run(() => manageParticipantStates(newObj));
@@ -4854,6 +4860,7 @@ namespace Avalia.Urdal.API.Services
 
                     // send order status to project leader
                     await Task.Run(() => SendOrderStatusToProjectLeader(null, newOrder));
+                    await Task.Run(() => SendOrderNotificationToResponsibleOrParticipant(null, newOrder));
                 }
             }
         }
@@ -6368,6 +6375,152 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
+        }
+
+        public async Task SendOrderNotificationToResponsibleOrParticipant(Order oldOrderObj, Order newOrderObj)
+        {
+            var orderStatusObj = await _orderStatusRepo.GetSingle(x => x.Status == newOrderObj.Status);
+            if (orderStatusObj != null && orderStatusObj.CanSendNotification == true)
+            {
+                var smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
+                var template = await _notificationTemplateRepo.GetSingle(x => x.TypeCode == Enum_NotificationCode.Order_User_Assigned.ToString());
+                string link = _configuration["WebUrl"] + $"orders/{newOrderObj.Id}/detail";
+
+                // Responsible and participant detection
+                int oldRespId = 0;
+                int newRespId = 0;
+                try
+                {
+                    if (!string.IsNullOrEmpty(oldOrderObj?.Responsible_Status))
+                    {
+                        var oldResp = JsonConvert.DeserializeObject<OrderStateModel>(oldOrderObj.Responsible_Status);
+                        oldRespId = oldResp?.userid ?? 0;
+                    }
+
+                    if (!string.IsNullOrEmpty(newOrderObj?.Responsible_Status))
+                    {
+                        var newResp = JsonConvert.DeserializeObject<OrderStateModel>(newOrderObj.Responsible_Status);
+                        newRespId = newResp?.userid ?? 0;
+                    }
+                }
+                catch
+                {
+                    // don't block main flow on deserialization failures
+                }
+
+                var oldParticipantIds = new List<int>();
+                var newParticipantIds = new List<int>();
+                try
+                {
+                    if (!string.IsNullOrEmpty(oldOrderObj?.Participant_Status))
+                    {
+                        var oldParticipants = JsonConvert.DeserializeObject<List<OrderStateModel>>(oldOrderObj.Participant_Status);
+                        if (oldParticipants != null && oldParticipants.Any())
+                        {
+                            oldParticipantIds = oldParticipants.Where(x => x.userid != 0).Select(x => x.userid).ToList();
+                        }
+                    }
+
+                    if (!string.IsNullOrEmpty(newOrderObj?.Participant_Status))
+                    {
+                        var newParticipants = JsonConvert.DeserializeObject<List<OrderStateModel>>(newOrderObj.Participant_Status);
+                        if (newParticipants != null && newParticipants.Any())
+                        {
+                            newParticipantIds = newParticipants.Where(x => x.userid != 0).Select(x => x.userid).ToList();
+                        }
+                    }
+                }
+                catch
+                {
+                    // If participant parsing fails, continue without blocking
+                }
+
+                // newly added participants = in new but not in old
+                var newlyAddedParticipantIds = newParticipantIds.Except(oldParticipantIds ?? Enumerable.Empty<int>()).ToList();
+
+                // Build notify list: userId -> (isResponsible, isParticipant)
+                var notifyMap = new Dictionary<int, (bool IsResponsible, bool IsParticipant)>();
+
+                try
+                {
+                    if (newRespId > 0 && newRespId != oldRespId)
+                    {
+                        notifyMap[newRespId] = (IsResponsible: true, IsParticipant: false);
+                    }
+
+                    if (newlyAddedParticipantIds != null && newlyAddedParticipantIds.Any())
+                    {
+                        foreach (var pId in newlyAddedParticipantIds)
+                        {
+                            if (notifyMap.ContainsKey(pId))
+                            {
+                                // mark existing entry as also participant
+                                notifyMap[pId] = (IsResponsible: notifyMap[pId].IsResponsible, IsParticipant: true);
+                            }
+                            else
+                            {
+                                notifyMap[pId] = (IsResponsible: false, IsParticipant: true);
+                            }
+                        }
+                    }
+                }
+                catch
+                {
+                    // ignore map building issues
+                }
+
+                // Send one email per user (avoid duplicates when same user is both responsible and participant)
+                foreach (var kvp in notifyMap)
+                {
+                    try
+                    {
+                        var userIdToNotify = kvp.Key;
+                        var roles = kvp.Value;
+
+                        var user = await _usersRepository.GetById(userIdToNotify);
+                        if (user == null || string.IsNullOrEmpty(user.Email))
+                        {
+                            continue;
+                        }
+
+                        var recepients = new List<string> { user.Email };
+
+                        string bodyContent = template.EmailTemplate ?? string.Empty;
+                        string subject = template.Subject ?? string.Empty;
+
+                        // Replace placeholders
+                        bodyContent = bodyContent.Replace("{EmployeeName}", user.Name ?? string.Empty)
+                                                 .Replace("{OrderNumber}", newOrderObj.Number > 0 ? newOrderObj.Number.ToString() : "")
+                                                 .Replace("{OrderName}", newOrderObj.Name)
+                                                 .Replace("{OrderLink}", link);
+
+                        subject = subject.Replace("{EmployeeName}", user.Name ?? string.Empty)
+                                         .Replace("{OrderNumber}", newOrderObj.Number > 0 ? newOrderObj.Number.ToString() : "")
+                                         .Replace("{OrderName}", newOrderObj.Name)
+                                         .Replace("{OrderLink}", link);
+
+                        // If user has both roles, optionally adjust body/subject (keep simple: send single notification)
+                        //if (roles.IsResponsible && roles.IsParticipant)
+                        //{
+                        //    bodyContent = bodyContent + "<br/><br/>" + "You have been assigned as Responsible and added as Participant for this order.";
+                        //}
+                        //else if (roles.IsResponsible)
+                        //{
+                        //    bodyContent = bodyContent + "<br/><br/>" + "You have been assigned as Responsible for this order.";
+                        //}
+                        //else if (roles.IsParticipant)
+                        //{
+                        //    bodyContent = bodyContent + "<br/><br/>" + "You have been added as Participant for this order.";
+                        //}
+
+                        await _mailServices.SendMail(smtpConfiguration, smtpConfiguration.From, recepients, null, null, subject, bodyContent, null, true);
+                    }
+                    catch
+                    {
+                        // don't block main flow on notification failures
+                    }
+                }
+            }
         }
 
         private string constructOrderUpdateNotificationContent(string content, int orderId)
