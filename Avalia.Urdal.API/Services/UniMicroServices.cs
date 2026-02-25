@@ -2186,16 +2186,37 @@ namespace Avalia.Urdal.API.Services
                         _logger.LogWarn($"Order not found for Order_Id: {orderHours.Key}");
                         continue;
                     }
-
-                    // Ensure the order/project is synced to UniMicro
-                    if (order.UniMicro_Id == 0)
+                    int uniProjectId = 0;
+                    if(uniMicroConfig.SyncOrderAsOrderToUni != null && uniMicroConfig.SyncOrderAsOrderToUni == true)
                     {
-                        _logger.LogWarn($"Order {order.Id} is not synced to UniMicro. Syncing project first...");
-                        var uniProject = await SyncProjectFromOrder(order);
-                        if (uniProject == null || uniProject.ID == 0)
+                        // If syncing orders as orders to UniMicro is enabled, ensure the order is synced as an order first
+                        if (order.Project_Id != null && order.Project_Id != 0)
                         {
-                            _logger.LogError($"Failed to sync project for Order {order.Id}");
-                            continue;
+                            var projectObj = await _projectRepository.GetById(order.Project_Id ?? 0);
+                            if(projectObj.UniMicro_Id != 0)
+                            {
+                               uniProjectId = projectObj.UniMicro_Id;
+                            }
+                        }
+                    }
+                    else
+                    {
+                        // Ensure the order/project is synced to UniMicro
+                        if (order.UniMicro_Id == 0)
+                        {
+                            _logger.LogWarn($"Order {order.Id} is not synced to UniMicro. Syncing project first...");
+                            var uniProject = await SyncProjectFromOrder(order);
+                            if(uniProject != null)
+                            {
+                                order.UniMicro_Id = uniProject.ID;
+                                await _orderRepository.Update(order);
+                                uniProjectId = uniProject.ID;
+                            }
+                            if (uniProject == null || uniProject.ID == 0)
+                            {
+                                _logger.LogError($"Failed to sync project for Order {order.Id}");
+                                continue;
+                            }
                         }
                     }
 
@@ -2277,12 +2298,17 @@ namespace Avalia.Urdal.API.Services
                             FinancialDate = hour.Start_Date?.ToString(_uniMicroDateFormat) ?? DateTime.Now.ToString(_uniMicroDateFormat)
                         };
 
-                        if(order.UniMicro_Id > 0)
+                        if(uniProjectId > 0)
                         {
                             draftLine.Dimensions = new UniMicroDimensionsForInvoice
                             {
-                                ProjectID = order.UniMicro_Id
+                                ProjectID = uniProjectId
                             };
+                        }
+
+                        if(order.UniMicro_OrderId != null && order.UniMicro_OrderId > 0)
+                        {
+                            draftLine.CustomerOrderID = order.UniMicro_OrderId;
                         }
 
                         journalEntry.DraftLines.Add(draftLine);
