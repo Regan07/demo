@@ -4,15 +4,9 @@ using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
-using Avalia.Urdal.DAL.ViewModels;
-using Avalia.Urdal.DTO.Projections;
 using Dapper;
-using Microsoft.AspNetCore.Hosting;
-using Microsoft.Extensions.Configuration;
-using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
@@ -27,8 +21,6 @@ namespace Avalia.Urdal.API.Services
         private readonly IAzureFolderServices _azureFolderServices;
         private readonly IAzureStorageServices _azureStorageServices;
         private readonly IAuthServices _authServices;
-        
-        private readonly IDBRepository<User> _userRepository;
         private readonly IDBRepository<Customer> _customerRepository;
         private readonly IDBRepository<Lead> _leadRepository;
 
@@ -52,13 +44,10 @@ namespace Avalia.Urdal.API.Services
         
         private readonly IDBRepository<Expense> _expensesRepository;
         private readonly IAdminDBRepository<Tenant> _tenantsRepository;
-        private readonly IDBRepository<DAL.Models.Translation> _translationRepo;
         private readonly IDBRepository<ProductionOrder> _productionOrderRepository;
         private readonly IDBRepository<Inspection> _inspectionRepository;
 
         private readonly IDBProcedureRepository _dbProcedureRepository;
-        private readonly IConfiguration _configuration;
-        private readonly IWebHostEnvironment _hostingEnvironment;
         private readonly IModuleServices _modulePlaceholderServices;
 
         private readonly IDBRepository<SystemConfiguration> _systemConfigRepository;
@@ -68,7 +57,6 @@ namespace Avalia.Urdal.API.Services
             IAzureFolderServices azureFolderServices,
             IAzureStorageServices azureStorageServices,
             IAuthServices authServices,
-            IDBRepository<User> userRepository,
             IDBRepository<Customer> customerRepository,
             IDBRepository<Lead> leadRepository,
             IDBRepository<InternalEquipment> internalEquipmentRepository,
@@ -87,12 +75,9 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<WarehouseOrder> warehouseOrderRepository,
             IDBRepository<Expense> expenseRepository,
             IDBRepository<ProductionOrder> productionOrderRepository,
-            IDBRepository<DAL.Models.Translation> translationRepo,
             IAdminDBRepository<Tenant> tenantsRepository,
             IDBRepository<Inspection> inspectionRepository,
             IDBProcedureRepository dbProcedureRepository,
-            IConfiguration configuration,
-            IWebHostEnvironment hostingEnvironment,
             IModuleServices modulePlaceholderServices,
             IDBRepository<SystemConfiguration> systemConfigRepository
             )
@@ -102,8 +87,6 @@ namespace Avalia.Urdal.API.Services
             _azureFolderServices = azureFolderServices;
             _azureStorageServices = azureStorageServices;
             _authServices = authServices;
-
-            _userRepository = userRepository;
             _customerRepository = customerRepository;
             _internalEquipmentRepository = internalEquipmentRepository;
             _leadRepository = leadRepository;
@@ -121,15 +104,12 @@ namespace Avalia.Urdal.API.Services
             _productsRepository = productsRepository;
             _warehouseOrderRepository = warehouseOrderRepository;
             _tenantsRepository = tenantsRepository;
-            _translationRepo = translationRepo;
             _expensesRepository = expenseRepository;
             _productionOrderRepository = productionOrderRepository;
             _inspectionRepository = inspectionRepository;
 
             _modulePlaceholderServices = modulePlaceholderServices;
             _dbProcedureRepository = dbProcedureRepository;
-            _hostingEnvironment = hostingEnvironment;
-            _configuration = configuration;
 
             _systemConfigRepository = systemConfigRepository;
         }
