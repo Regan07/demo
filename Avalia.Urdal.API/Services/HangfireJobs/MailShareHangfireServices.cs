@@ -11,15 +11,12 @@ using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
 using Hangfire;
-using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
 using ProcessDrive.Libs.PDOData;
 using Shark.PdfConvert;
 using System;
 using System.Collections.Generic;
-using System.Drawing;
-using System.Drawing.Imaging;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
@@ -1374,8 +1371,8 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             IDBRepository<InspectionHistory> _inspectionHistoryRepository = new DBRepository<InspectionHistory>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             IDBRepository<InspectionChecklist> _inspectionChecklistRepository = new DBRepository<InspectionChecklist>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             IDBRepository<Inspection> _inspectionRepository = new DBRepository<Inspection>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-            IDBRepository<DefaultMailContent> _defaultMailContentRepository = new DBRepository<DefaultMailContent>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             IDBRepository<SharePointSetting> _sharePointSettingRepository = new DBRepository<SharePointSetting>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            IDefaultMailContentServices defaultMailContentServices = new DefaultMailContentServices(tenant.DBName, _configuration, _backgroundActionsManager, _connectionStringProvider, _loggerManager);
 
             var pdfFilePaths = new List<string>();
             if (model.Inspection_Ids != null && model.Inspection_Ids.Any())
@@ -1492,12 +1489,8 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                         body = model.Body;
                     }
 
-                    var standardFooterObj = await _defaultMailContentRepository.GetSingle(x => x.Action == "standard_footer");
-                    var standardFooter = "";
-                    if (standardFooterObj != null)
-                    {
-                        standardFooter = standardFooterObj.Content;
-                    }
+                    MailContentGetModel mailContentGetModel = new MailContentGetModel { Action = Constants.STANDARD_FOOTER, RecordId = 0, Module = (int)ModuleIdConstants.FOOTER, UserId = 0 };
+                    var standardFooter = await defaultMailContentServices.GetBodyContent(mailContentGetModel);
 
                     var recordId = model.Inspection_Ids != null && model.Inspection_Ids.Count == 1 ? model.Inspection_Ids[0] : 0;
                     var attachments = new List<AttachmentModel>();
