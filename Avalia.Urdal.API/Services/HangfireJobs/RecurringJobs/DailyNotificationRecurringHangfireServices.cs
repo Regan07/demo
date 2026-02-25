@@ -535,6 +535,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 IDBRepository<User> userRepo = new DBRepository<User>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                 IDBRepository<TaskAssignee> taskAssingee = new DBRepository<TaskAssignee>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                 IDBRepository<DAL.Models.Translation> translationRepo = new DBRepository<DAL.Models.Translation>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                IDefaultMailContentServices defaultMailContentServices = new DefaultMailContentServices(tenant.DBName, _configuration, _backgroundActionsManager, _connectionStringProvider, _loggerManager);
 
                 ISmtpMailboxServices smtpMailboxServices = new SmtpMailboxServices(_smtpConfiguration, _configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                 var smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
@@ -544,28 +545,18 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
                 DBRepository<ClickSendConfiguration> clickSendConfigurationRepository = new DBRepository<ClickSendConfiguration>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
-                DBRepository<DefaultMailContent> defaultMailContentRepository = new DBRepository<DefaultMailContent>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                MailContentGetModel mailContentGetModel = new MailContentGetModel { Action = Constants.STANDARD_FOOTER, RecordId = 0, Module = (int)ModuleIdConstants.FOOTER, UserId = 0 };
+                var standardFooter = await defaultMailContentServices.GetBodyContent(mailContentGetModel);
 
                 var clickSendConfiguration = await clickSendConfigurationRepository.GetSingle(x => x.Id != 0);
                 bool hasClickSendConfig = clickSendConfiguration != null && !string.IsNullOrEmpty(clickSendConfiguration.UserName) && !string.IsNullOrEmpty(clickSendConfiguration.Password);
 
-                string lang = "en";
+                string lang = "no";
 
                 var todoIds = todayDueDateTodos.Select(x => x.Id).ToList();
                 var allUsers = await userRepo.GetAll();
                 var allToDoAssingees = await taskAssingee.GetMultiple(x => todoIds.Contains(x.TaskId));
                 var allTranslations = await translationRepo.GetAll();
-
-                var standardFooterObj = await defaultMailContentRepository.GetSingle(x => x.Action == "standard_footer");
-                var standardFooter = "";
-                if (standardFooterObj != null)
-                {
-                    standardFooter = standardFooterObj.Content;
-                }
-
-                IModuleServices moduleServices = new ModuleServices(tenant.DBName, _configuration, _backgroundActionsManager, _connectionStringProvider, _loggerManager);
-                var moduleFieldValues = await moduleServices.GetModuleRecordPlaceholderValues((int)ModuleIdConstants.FOOTER, 0, -1, new Dictionary<string, string>());
-
 
                 if (allToDoAssingees != null && allToDoAssingees.Any())
                 {
@@ -597,12 +588,6 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                                             .Replace("{DueDate}", todaysDate.ToString("dd.MM.yyyy"))
                                                             .Replace("{Task_List}", todosListContent)
                                                             .Replace("{standard_footer}", standardFooter);
-
-                                    foreach (var item in moduleFieldValues)
-                                    {
-                                        subject = subject.Replace("{" + item.Key + "}", item.Value != null ? item.Value.ToString() : string.Empty);
-                                        mailContent = mailContent.Replace("{" + item.Key + "}", item.Value != null ? item.Value.ToString() : string.Empty);
-                                    }
 
                                     string body = fitMailContentAsHtml(mailContent);
 
@@ -667,22 +652,14 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             {
                 IDBRepository<DAL.Models.Translation> translationRepo = new DBRepository<DAL.Models.Translation>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                 IDBRepository<User> userRepo = new DBRepository<User>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-                DBRepository<DefaultMailContent> defaultMailContentRepository = new DBRepository<DefaultMailContent>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-
-                IModuleServices moduleServices = new ModuleServices(tenant.DBName, _configuration, _backgroundActionsManager, _connectionStringProvider, _loggerManager);
-                var moduleFieldValues = await moduleServices.GetModuleRecordPlaceholderValues((int)ModuleIdConstants.FOOTER, 0, -1, new Dictionary<string, string>());
-
+                IDefaultMailContentServices defaultMailContentServices = new DefaultMailContentServices(tenant.DBName, _configuration, _backgroundActionsManager, _connectionStringProvider, _loggerManager);
 
                 var allTranslations = await translationRepo.GetAll();
                 var allUsers = await userRepo.GetAll();
                 var expertiseAndItsNotifyUsers = new Dictionary<int, List<int>>();
 
-                var standardFooterObj = await defaultMailContentRepository.GetSingle(x => x.Action == "standard_footer");
-                var standardFooter = "";
-                if (standardFooterObj != null)
-                {
-                    standardFooter = standardFooterObj.Content;
-                }
+                MailContentGetModel mailContentGetModel = new MailContentGetModel { Action = Constants.STANDARD_FOOTER, RecordId = 0, Module = (int)ModuleIdConstants.FOOTER, UserId = 0 };
+                var standardFooter = await defaultMailContentServices.GetBodyContent(mailContentGetModel);
 
                 foreach (var expertiseObj in expertiseToNotify)
                 {
@@ -742,13 +719,6 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                                     .Replace("{EmployeeName}", userName)
                                                     .Replace("{Expertise_List}", expertistListContent)
                                                     .Replace("{standard_footer}", standardFooter);
-
-
-                                foreach (var item in moduleFieldValues)
-                                {
-                                    subject = subject.Replace("{" + item.Key + "}", item.Value != null ? item.Value.ToString() : string.Empty);
-                                    mailContent = mailContent.Replace("{" + item.Key + "}", item.Value != null ? item.Value.ToString() : string.Empty);
-                                }
 
                                 string body = fitMailContentAsHtml(mailContent);
 
