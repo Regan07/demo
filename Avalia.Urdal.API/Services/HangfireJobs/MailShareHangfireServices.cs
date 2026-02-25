@@ -1490,7 +1490,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     }
 
                     MailContentGetModel mailContentGetModel = new MailContentGetModel { Action = Constants.STANDARD_FOOTER, RecordId = 0, Module = (int)ModuleIdConstants.FOOTER, UserId = 0 };
-                    var standardFooter = await defaultMailContentServices.GetBodyContent(mailContentGetModel);
+                    var standardFooter = await defaultMailContentServices.GetMailContentWithTranslation(Constants.STANDARD_FOOTER, "no", (int)ModuleIdConstants.FOOTER, 0, userId);
 
                     var recordId = model.Inspection_Ids != null && model.Inspection_Ids.Count == 1 ? model.Inspection_Ids[0] : 0;
                     var attachments = new List<AttachmentModel>();
@@ -1501,7 +1501,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
 
                     body = body.Replace("{LinkOrButtonToDownloadFile}", downloadUrl);
-                    body = body.Replace("{standard_footer}", standardFooter);
+                    body = body.Replace("{standard_footer}", standardFooter?.PlaceHoldersReplacedContent);
 
                     IAdminDBRepository<SystemUser> systemUserRepository = new AdminDBRepository<SystemUser>(_configuration);
                     IAdminDBRepository<SharePointCredential> sharePointCredentialRepository = new AdminDBRepository<SharePointCredential>(_configuration);
