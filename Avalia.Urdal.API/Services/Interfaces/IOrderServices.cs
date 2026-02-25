@@ -24,6 +24,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
 
         Task CreateDefaultChecklistsForOrders(List<Order> orders);
         Task SendOrderStatusToProjectLeader(Order oldOrderObj, Order newOrderObj);
+        Task SendOrderNotificationToResponsibleOrParticipant(Order oldOrderObj, Order newOrderObj);
         Task AddHistory(Order obj, string comments = null, string recipients = null, string mailId = null);
 
         Task CloneEarningAndDiscountsFromProject(int orderId, int projectId);
