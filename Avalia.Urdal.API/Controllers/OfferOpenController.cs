@@ -281,10 +281,9 @@ namespace Avalia.Urdal.API.Controllers
                 ISmtpMailboxServices _smtpMailboxServices = new SmtpMailboxServices(_smtpConfiguration, _configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                 IMailHistoryTrackingServices mailHistoryTrackingServices = new MailHistoryTrackingServices(_configuration, _connectionStringProvider, _backgroundActionsManager, tenant);
 
-                MailContentGetModel mailContentGetModel = new MailContentGetModel { RecordId = recordId, Action = action, Module = moduleId, UserId = 0 };
-
-                var subject = await defaultMailContentServices.GetMailSubjectContent(mailContentGetModel);
-                var body = await defaultMailContentServices.GetBodyContent(mailContentGetModel);
+                var defaultMailContent = await defaultMailContentServices.GetMailContentWithTranslation(action, "no", moduleId, recordId, 0);
+                var subject = defaultMailContent?.PlaceHoldersReplacedSubject;
+                var body = defaultMailContent?.PlaceHoldersReplacedContent;
 
                 var to = new List<string>() { userObj.Email };
                 
