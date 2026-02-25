@@ -102,6 +102,7 @@ namespace Avalia.Urdal.BLL.Models
         public string Description { get; set; }
         public UniMicroDimensionsForInvoice Dimensions { get; set; }
         public string FinancialDate { get; set; }
+        public int? CustomerOrderID {get;set;}
     }
 
     public class Accrual
