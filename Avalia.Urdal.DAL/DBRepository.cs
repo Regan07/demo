@@ -301,19 +301,20 @@ namespace Avalia.Urdal.DAL
             return await dbContext.Set<T>().AsNoTracking().Where(condition).Select(selector).ToListAsync();
         }
 
-        // Deferred query variants for new optimized usage (caller must enumerate before context disposal)
+        // NOTE: DbContext is materialized and disposed inside these methods to prevent leaks.
+        // Callers receive a fully evaluated List — not a live IQueryable.
         public IQueryable<TResult> QueryAllWithProjection<TResult>()
         {
-            var dbContext = _tenantDbContextService.GetTenantDbContext();
+            using var dbContext = _tenantDbContextService.GetTenantDbContext();
             var selector = ProjectionSelectorCache.GetSelector<T, TResult>();
-            return dbContext.Set<T>().AsNoTracking().Select(selector);
+            return dbContext.Set<T>().AsNoTracking().Select(selector).ToList().AsQueryable();
         }
 
         public IQueryable<TResult> QueryMultipleWithProjection<TResult>(Expression<Func<T, bool>> condition)
         {
-            var dbContext = _tenantDbContextService.GetTenantDbContext();
+            using var dbContext = _tenantDbContextService.GetTenantDbContext();
             var selector = ProjectionSelectorCache.GetSelector<T, TResult>();
-            return dbContext.Set<T>().AsNoTracking().Where(condition).Select(selector);
+            return dbContext.Set<T>().AsNoTracking().Where(condition).Select(selector).ToList().AsQueryable();
         }
 
         // New: Streaming async enumeration for projection results

@@ -625,7 +625,7 @@ namespace Avalia.Urdal.API.Controllers
                 await _offerOrderOverviewService.AddProductsToOfferFromEquipment(equipment_id, newObj.Id, userId);
             }
 
-            if (from_module == "buildings" && building_id > 0)
+            if (building_id > 0)
             {
 
                 var buildingObj = await buildingRepo.GetById(building_id);
@@ -637,30 +637,32 @@ namespace Avalia.Urdal.API.Controllers
                     offerBuilding.Building_Id = building_id;
                     await _offerBuildingRepository.Add(offerBuilding);
 
-
-                    newObj.HasFixedPrice = buildingObj.HasFixedPrice;
-                    newObj.IsHourlyBased = buildingObj.IsHourlyBased;
-                    newObj = await _offerRepository.Update(obj);
-
-                    // clone pricing options
-                    var buildingHourPricings = await buildingHourPricingRepo.GetMultiple(x => x.BuildingId == building_id);
-                    if (buildingHourPricings != null && buildingHourPricings.Any())
+                    if (from_module == "buildings")
                     {
-                        var offerHourPricings = new List<OfferHourPricing>();
-                        foreach (var buildingHourPricing in buildingHourPricings)
-                        {
-                            var offerHourPricing = new OfferHourPricing()
-                            {
-                                OfferId = newObj.Id,
-                                Type = buildingHourPricing.Type,
-                                ProductId = buildingHourPricing.ProductId,
-                                WorkTypeId = buildingHourPricing.WorkTypeId,
-                                SalePrice = buildingHourPricing.SalePrice
-                            };
-                            offerHourPricings.Add(offerHourPricing);
-                        }
+                        newObj.HasFixedPrice = buildingObj.HasFixedPrice;
+                        newObj.IsHourlyBased = buildingObj.IsHourlyBased;
+                        newObj = await _offerRepository.Update(obj);
 
-                        await offerHourPricingRepo.AddMultiple(offerHourPricings);
+                        // clone pricing options
+                        var buildingHourPricings = await buildingHourPricingRepo.GetMultiple(x => x.BuildingId == building_id);
+                        if (buildingHourPricings != null && buildingHourPricings.Any())
+                        {
+                            var offerHourPricings = new List<OfferHourPricing>();
+                            foreach (var buildingHourPricing in buildingHourPricings)
+                            {
+                                var offerHourPricing = new OfferHourPricing()
+                                {
+                                    OfferId = newObj.Id,
+                                    Type = buildingHourPricing.Type,
+                                    ProductId = buildingHourPricing.ProductId,
+                                    WorkTypeId = buildingHourPricing.WorkTypeId,
+                                    SalePrice = buildingHourPricing.SalePrice
+                                };
+                                offerHourPricings.Add(offerHourPricing);
+                            }
+
+                            await offerHourPricingRepo.AddMultiple(offerHourPricings);
+                        }
                     }
                 }
             }

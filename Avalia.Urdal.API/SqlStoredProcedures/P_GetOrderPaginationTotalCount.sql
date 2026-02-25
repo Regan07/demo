@@ -212,7 +212,7 @@ BEGIN
 			AND (@enoughStockForPacking = 0 OR (@enoughStockForPacking = 1 AND (
 				CASE
 					WHEN OrderPaginationView.Status = 5 THEN 0
-					WHEN EXISTS (SELECT 1 FROM OrderStatusList osl WHERE osl.Status = OrderPaginationView.Status AND osl.IsClosed = 1) THEN 0
+					WHEN EXISTS (SELECT 1 FROM OrderStatusList osl WHERE osl.Status = OrderPaginationView.Status AND (osl.IsClosed = 1 OR osl.Release_Reserved_Stock = 1)) THEN 0
 					-- First check: Are there any unpacked products at all?
 					WHEN NOT EXISTS (
 						SELECT 1

@@ -93,7 +93,7 @@ BEGIN
 					(OrderOverview.IsPackedAndStockAdjusted IS NULL OR OrderOverview.IsPackedAndStockAdjusted = 0)
 				)
 			AND (
-					OrderOverview.Order_Id IN (Select [Order].Id FROM [Order] WHERE [Order].Status NOT IN (Select OrderStatusList.Id FROM OrderStatusList Where OrderStatusList.IsClosed = 1))
+					OrderOverview.Order_Id IN (Select [Order].Id FROM [Order] WHERE [Order].Status NOT IN (Select OrderStatusList.Id FROM OrderStatusList Where OrderStatusList.IsClosed = 1 OR OrderStatusList.Release_Reserved_Stock = 1))
 				)), 0
 		)) as Available
 	FROM (

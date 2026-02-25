@@ -1,7 +1,9 @@
 ﻿using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.BLL.Models;
+using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.AdminModels;
+using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.AspNetCore.Mvc;
@@ -21,7 +23,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<DefaultSmsContent> _defaultSmsContentManipulations;
         private readonly IModuleServices _moduleServices;
         public DefaultMailContentServices(IDBRepository<DefaultMailContent> defaultMailContentManipulations,
-         IDBRepository<DefaultMailContentTranslation> defaultMailContenteTranslationRepository,
+                                            IDBRepository<DefaultMailContentTranslation> defaultMailContenteTranslationRepository,
                                             IDBRepository<DefaultSmsContent> defaultSmsContentManipulations,
                                             IModuleServices moduleServices)
         {
@@ -30,6 +32,19 @@ namespace Avalia.Urdal.API.Services
             _defaultMailContenteTranslationRepository = defaultMailContenteTranslationRepository;
             _moduleServices = moduleServices;
         }
+
+        public DefaultMailContentServices(string dbName, IConfiguration configuration, IDBBackgroundActionsManager backgroundActionsManager, IConnectionStringProvider connectionStringProvider, ILoggerManager loggerManager)
+        {
+            // Get tenant info based on dbName
+            IAdminDBRepository<Tenant> adminDBRepository = new AdminDBRepository<Tenant>(configuration);
+            var tenant = adminDBRepository.GetSingle(x => x.DBName.ToLower().Trim() == dbName.ToLower().Trim()).Result;
+
+            _moduleServices = new ModuleServices(tenant.DBName, configuration, backgroundActionsManager, connectionStringProvider, loggerManager);
+
+            _defaultSmsContentManipulations = new DBRepository<DefaultSmsContent>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
+            _defaultMailContentManipulations = new DBRepository<DefaultMailContent>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
+        }
+
         //public async Task<string> GetBodyContent(MailContentGetModel obj, bool removeFooter = false)
         //{
         //    var body = string.Empty;
@@ -96,18 +111,14 @@ namespace Avalia.Urdal.API.Services
                     moduleFields.AddRange(footerFields);
                 }
 
-                /*Replace placeholders by values for modules*/
-                Dictionary<string, object> moduleFieldValues = new Dictionary<string, object>();
-                switch (module)
+
+                if (module == (int)ModuleIdConstants.WAREHOUSE_ORDER)
                 {
-                    case (int)ModuleIdConstants.WAREHOUSE_ORDER:
-                        moduleFieldValues = await _moduleServices.GetModuleRecordPlaceholderValues(14, recordId, userId, new Dictionary<string, string>()); // 14 Warehouse supplier order
-                        break;
-                    default:
-                        moduleFieldValues = await _moduleServices.GetModuleRecordPlaceholderValues(module, recordId, userId, new Dictionary<string, string>());
-                        break;
+                    module = 14; // 14 Warehouse supplier order, as we want to use the same placeholders for both warehouse order and warehouse supplier order
                 }
 
+                /*Replace placeholders by values for modules*/
+                var moduleFieldValues = await _moduleServices.GetModuleRecordPlaceholderValues(module, recordId, userId, new Dictionary<string, string>());
                 var runTimePlaceHolders = new List<string>() { "{ApprovalButtons}", "{SystemLogo}" };
 
                 foreach (var moduleField in moduleFields)

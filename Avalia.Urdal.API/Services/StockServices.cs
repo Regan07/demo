@@ -1627,9 +1627,9 @@ namespace Avalia.Urdal.API.Services
             List<OpenOrderData> customerOrders = new List<OpenOrderData>();
             var productObj = await _productManipulations.GetById(productId);
             
-            // Get closed order status IDs to exclude them - matching stored procedure logic
-            var closedOrderStatuses = await _orderStatusListRepository.GetMultiple(x => x.IsClosed == true);
-            var closedStatusIdsList = closedOrderStatuses.Select(x => x.Status).ToList();
+            // Get excluded order status IDs (closed or release reserved stock)
+            var excludedStatuses = await _orderStatusListRepository.GetMultiple(x => x.IsClosed == true || x.Release_Reserved_Stock == true);
+            var excludedStatusIdsList = excludedStatuses.Select(x => x.Status).ToList();
 
             // Get order materials with proper filters - matching stored procedure logic
             // Exclude: invoiced items, packed items, supplier order created by backorder, excluded items
@@ -1663,7 +1663,7 @@ namespace Avalia.Urdal.API.Services
 
             // Get all customer orders excluding closed ones - matching stored procedure logic
             // Using DTO_OrderSimplifiedModelWithProjectIdAndStatus to get Status property
-            var getAllOrders = await _customerOrderManipulations.GetMultipleWithProjection<DTO_OrderSimplifiedModelWithParticipantsAndSharePointIdAndTypeIdAndStartDate>(x => !closedStatusIdsList.Contains(x.Status ?? 0));
+            var getAllOrders = await _customerOrderManipulations.GetMultipleWithProjection<DTO_OrderSimplifiedModelWithParticipantsAndSharePointIdAndTypeIdAndStartDate>(x => !excludedStatusIdsList.Contains(x.Status ?? 0));
             
             var getAllWarehouseOrders = await _orderManipulations.GetAllWithProjection<DTO_WarehouseOrderSimplifiedModelWithMinimalRequiredFields>();
             var getAllCustomers = await _customerManipulations.GetAllWithProjection<DTO_CustomerSimplifiedModel>();
@@ -1697,7 +1697,7 @@ namespace Avalia.Urdal.API.Services
                         {
                             var orderObj = getAllOrders.FirstOrDefault(x => x.Id == groupedByOrder.Key);
                             // Orders are already filtered by closed status in query above, but defensive check
-                            if (orderObj != null && !closedStatusIdsList.Contains(orderObj.Status ?? 0))
+                            if (orderObj != null && !excludedStatusIdsList.Contains(orderObj.Status ?? 0))
                             {
                                 OpenOrder openOrder = new OpenOrder();
                                 openOrder.OrderId = orderObj.Id;
