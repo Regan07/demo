@@ -51,7 +51,8 @@
 	@detailFiltersJson NVARCHAR(MAX) = '',
 	@warrantyDueFrom varchar(50),
     @warrantyDueTo varchar(50),
-	@vin varchar(max)
+	@vin varchar(max),
+	@customtickbox bit
 
 AS
 BEGIN
@@ -321,6 +322,7 @@ BEGIN
 		EquipmentPaginationView.Unit_Placement,
 		EquipmentPaginationView.Swl,
 		EquipmentPaginationView.Vin,
+		EquipmentPaginationView.CustomTickbox,
 		EquipmentPaginationView.Model_Details,
 
 		EquipmentPaginationView.HourMeter,
@@ -450,6 +452,7 @@ BEGIN
 		AND (@offer_id = 0 OR EquipmentPaginationView.EquipmentId in (Select OfferEquipment.Equipment_Id FROM OfferEquipment Where OfferEquipment.Offer_Id = @offer_id))
         AND (@number = '' OR EquipmentPaginationView.Number LIKE '%'+@number+'%')
         AND (@vin = '' OR EquipmentPaginationView.Vin LIKE '%'+@vin+'%')
+		AND (@customtickbox = 0 OR @customtickbox = EquipmentPaginationView.CustomTickbox)
     ),
     Records AS (
         Select Distinct
@@ -469,6 +472,7 @@ BEGIN
 		Unit_Placement,
 		Swl,
 		Vin,
+		CustomTickbox,
 		Model_Details,
 
 		HourMeter,
@@ -538,6 +542,7 @@ BEGIN
 				Unit_Placement,
 				Swl,
 				Vin,
+				CustomTickbox,
 				Model_Details,
 				HourMeter,
 				Daily_Checklist_Id,

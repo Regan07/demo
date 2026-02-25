@@ -54,7 +54,8 @@ CREATE OR ALTER   PROCEDURE [dbo].[P_PaginateEquipments]
 	@detailFiltersJson NVARCHAR(MAX) = '',
 	@warrantyDueFrom varchar(50),
     @warrantyDueTo varchar(50),
-	@vin varchar(MAX)
+	@vin varchar(MAX),
+	@customtickbox bit
 AS
 BEGIN
     
@@ -340,6 +341,7 @@ BEGIN
 		EquipmentPaginationView.Unit_Placement,
 		EquipmentPaginationView.Swl,
 		EquipmentPaginationView.Vin,
+		EquipmentPaginationView.CustomTickbox,
 		EquipmentPaginationView.Model_Details,
 
 		EquipmentPaginationView.HourMeter,
@@ -483,6 +485,8 @@ BEGIN
 		AND (@customerpriorityid = 0 OR @customerpriorityid = EquipmentPaginationView.CustomerPriorityId) -- CustomerPriority filter
 		AND (@servicecontractid = 0 OR @servicecontractid = ServiceContract.Id) -- service contract filter
 		AND (@customer_customfieldid = 0 OR @customer_customfieldid = Customer.CustomFieldId) -- customer custom field filter
+
+		AND (@customtickbox = 0 OR @customtickbox = EquipmentPaginationView.CustomTickbox)
         
 		AND (@responsibleIds = '''' OR (EquipmentPaginationView.Responsible_Id in (SELECT value FROM OPENJSON(@responsibleIds))))
         AND (@customer_ids_for_cp = '''' OR (EquipmentPaginationView.Customer_Id in (SELECT value FROM OPENJSON(@customer_ids_for_cp))))  -- customer filter (multiple)
@@ -558,6 +562,7 @@ BEGIN
         IsServiceAgreement,
 		Swl,
 		Vin,
+		CustomTickbox,
 		Model_Details,
 		HourMeter,
 		Daily_Checklist_Id,
@@ -702,6 +707,7 @@ BEGIN
 				InspectionDate,
 				Swl,
 				Vin,
+				CustomTickbox,
 				Model_Details,
 				HourMeter,
 				Daily_Checklist_Id,
@@ -830,11 +836,11 @@ EXEC sp_executesql @SqlQuery,
         @followupFrom varchar(50), @followupTo varchar(50), @districtSearchTerm varchar(255), @customer_id int, @customer_customfieldid int,  @customer_ids_for_cp varchar(255), @order_id int, @offer_id int, @typeId int, @typeIds varchar(MAX), @ids varchar(MAX), 
 		@fabricateId int, @fabricateIds varchar(MAX), @modelId int, @modelIds varchar(MAX), @orderEquipmentStatusId int, @categoryId int,
         @availableForRental bit, @inspectionStatuses NVARCHAR(max), @status int, @ownStatusIds varchar(max), @detailFilterApplied int, @inspectionFilterApplied int, @responsibleIds varchar(max), @latestbookingstatus varchar(MAX),
-		@equipmentareaid int, @servicecontractid int, @customerpriorityid int, @number varchar(100), @citiesfilter varchar(MAX), @detailFiltersJson NVARCHAR(MAX), @warrantyDueFrom varchar(50), @warrantyDueTo varchar(50), @vin varchar(MAX)',
+		@equipmentareaid int, @servicecontractid int, @customerpriorityid int, @number varchar(100), @citiesfilter varchar(MAX), @detailFiltersJson NVARCHAR(MAX), @warrantyDueFrom varchar(50), @warrantyDueTo varchar(50), @vin varchar(MAX), @customtickbox int',
         @offset, @limit, @search, @sortcolumn, @sortOrder, @fromdate, @tilldate, @lastVisitFromDate, @lastVisitToDate, @buildingid, @plannedfilter, @serviceagreement, @hasnodefaultchecklistonly, @zipfrom, @zipto,
         @followupFrom, @followupTo, @districtSearchTerm, @customer_id, @customer_customfieldid, @customer_ids_for_cp, @order_id, @offer_id, @typeId, @typeIds, @ids, 
 		@fabricateId, @fabricateIds, @modelId, @modelIds, @orderEquipmentStatusId, @categoryId,
-        @availableForRental, @inspectionStatuses, @status, @ownStatusIds, @detailFilterApplied, @inspectionFilterApplied, @responsibleIds, @latestbookingstatus, @equipmentareaid, @servicecontractid, @customerpriorityid, @number, @citiesfilter, @detailFiltersJson, @warrantyDueFrom, @warrantyDueTo, @vin;
+        @availableForRental, @inspectionStatuses, @status, @ownStatusIds, @detailFilterApplied, @inspectionFilterApplied, @responsibleIds, @latestbookingstatus, @equipmentareaid, @servicecontractid, @customerpriorityid, @number, @citiesfilter, @detailFiltersJson, @warrantyDueFrom, @warrantyDueTo, @vin, @customtickbox;
 
 -- Clean up temp tables
 IF OBJECT_ID('tempdb..#InspectionFilteredEquipmentIds') IS NOT NULL

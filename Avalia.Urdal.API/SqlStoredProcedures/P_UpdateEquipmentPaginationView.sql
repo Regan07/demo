@@ -119,6 +119,7 @@ BEGIN
 			EquipmentArea.Name As EquipmentAreaName,
 
 			Equipment.ServiceContractId,
+			Equipment.CustomTickbox,
 
 			Refrigerant.Name as Refrigerant_Name,
 
@@ -327,6 +328,7 @@ BEGIN
 			Target.EquipmentAreaName = Source.EquipmentAreaName,
 
 			Target.ServiceContractId = Source.ServiceContractId,
+			Target.CustomTickbox = Source.CustomTickbox,
 
 			Target.Responsible_Name = Source.Responsible_Name,
 			Target.Responsible_Id = Source.Responsible_Id,
@@ -360,7 +362,7 @@ BEGIN
 			HourMeter, Daily_Checklist_Id, DeactivateNotification,
 
 			Refrigerant_Name, EquipmentAreaId, EquipmentAreaName, 
-			Responsible_Id, Responsible_Name, ServiceContractId,
+			Responsible_Id, Responsible_Name, ServiceContractId, CustomTickbox,
 			
 			Building_Zip, Building_City, Building_Name,
 			
@@ -390,7 +392,7 @@ BEGIN
 			Source.HourMeter, Source.Daily_Checklist_Id, Source.DeactivateNotification,
 
 			Source.Refrigerant_Name, Source.EquipmentAreaId, Source.EquipmentAreaName, 
-			Source.Responsible_Id, Source.Responsible_Name, Source.ServiceContractId,
+			Source.Responsible_Id, Source.Responsible_Name, Source.ServiceContractId, Source.CustomTickbox,
 			Source.Building_Zip,  Source.Building_City, Source.Building_Name, 
 
 			Source.Customer_Name, Source.Customer_Custom_Number, Source.Customer_Phone, 
