@@ -1226,12 +1226,10 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 .ToList();
 
             List<Product> importedProducts = new List<Product>();
-            var existingObjs = importFileProductIds.Any()
-                ? (await _productRepository.GetMultiple(x => importFileProductIds.Contains(x.Id))).ToList()
-                : new List<Product>();
-            var productSuppliers = importFileProductIds.Any()
-                ? (await _productSupplierRepository.GetMultiple(x => x.ProductId != null && importFileProductIds.Contains(x.ProductId.Value))).ToList()
-                : new List<ProductSupplier>();
+            // 
+            var existingObjs = await _productRepository.GetAll();
+            var productSuppliers = await _productSupplierRepository.GetAll();
+            
             var currencyHistories = await _currencyManipulations.GetAll();
             var allUnitMatrices = await _unitMatrixRepository.GetAll();
             var taxList = await _productTaxRepository.GetAll();
@@ -1783,9 +1781,19 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
             List<ProductWithSupplier> productWithSuppliers = new List<ProductWithSupplier>();
             FileInfo file = new FileInfo(filePath);
-            using (ExcelPackage package = new ExcelPackage(file))
+            _logger.LogInfo($"Import file: {filePath}, Exists={file.Exists}, Size={(file.Exists ? file.Length : 0)}, Machine={Environment.MachineName}");
+            if (!file.Exists || file.Length == 0)
+            {
+                throw new FileNotFoundException("Import file missing or empty", filePath);
+            }
+            using (var stream = new FileStream(file.FullName, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
+            using (ExcelPackage package = new ExcelPackage(stream))
             {
                 _logger.LogInfo("Sheets Count =" + package.Workbook.Worksheets.Count);
+                if (package.Workbook.Worksheets.Count == 0)
+                {
+                    throw new InvalidOperationException($"No worksheets found in {filePath}");
+                }
                 var workSheet = package.Workbook.Worksheets[0];
                 var cells = workSheet.Cells;
                 bool read = true;
