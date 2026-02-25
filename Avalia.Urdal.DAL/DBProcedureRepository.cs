@@ -2191,14 +2191,23 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
                 await _con.OpenAsync();
 
                 DynamicParameters parameters = new DynamicParameters();
-                string query = @"SELECT [Id]
-                                  ,[Order_Id]
-                                  ,[Product_Id]
-                                  ,[Invoice_Id]
-                                  ,[IsPackedAndStockAdjusted]
-                                  ,[Qty]
-                              FROM [OrderOverview]
-                              WHERE Product_Id is not null AND Product_Id != 0 AND Invoice_Id is null AND (IsPackedAndStockAdjusted is null OR IsPackedAndStockAdjusted != 1)";
+                string query = @"SELECT oo.[Id]
+                                  ,oo.[Order_Id]
+                                  ,oo.[Product_Id]
+                                  ,oo.[Invoice_Id]
+                                  ,oo.[IsPackedAndStockAdjusted]
+                                  ,oo.[Qty]
+                              FROM [OrderOverview] oo
+                              INNER JOIN [Order] o ON oo.[Order_Id] = o.[Id]
+                              WHERE oo.Product_Id IS NOT NULL
+                                AND oo.Product_Id != 0
+                                AND oo.Invoice_Id IS NULL
+                                AND (oo.IsPackedAndStockAdjusted IS NULL OR oo.IsPackedAndStockAdjusted != 1)
+                                AND NOT EXISTS (
+                                    SELECT 1 FROM [OrderStatusList] osl
+                                    WHERE osl.[Status] = o.[Status]
+                                    AND (osl.[IsClosed] = 1 OR osl.[Release_Reserved_Stock] = 1)
+                                )";
 
                 var list = await _con.QueryAsync<DTO_OrderOverviewSimplifiedModelForLowStock>(query, parameters, commandType: CommandType.Text);
                 return list.ToList();
