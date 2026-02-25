@@ -42,6 +42,7 @@ namespace Avalia.Urdal.API.Services
             _moduleServices = new ModuleServices(tenant.DBName, configuration, backgroundActionsManager, connectionStringProvider, loggerManager);
 
             _defaultSmsContentManipulations = new DBRepository<DefaultSmsContent>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
+            _defaultMailContenteTranslationRepository = new DBRepository<DefaultMailContentTranslation>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
             _defaultMailContentManipulations = new DBRepository<DefaultMailContent>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
         }
 
