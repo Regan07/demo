@@ -139,6 +139,7 @@ BEGIN
 	OrderOverview.IsWorkshopMaterialProduct,
 	OrderOverview.WorkshopSupply,
 	OrderOverview.IsGroupedHoursParent,
+	OrderOverview.HourWorkType,
     Invoice.Number AS Invoiced,
     Invoice.Invoice_Date AS InvoiceDate,
     CreatedUser.Initial AS CreatedByInitial,
