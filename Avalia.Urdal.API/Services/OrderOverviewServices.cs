@@ -372,6 +372,67 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
+        /// <summary>
+        /// Creates OrderProduct records and corresponding OrderOverview records for insurance invoice lines.
+        /// Unlike AddOrUpdateFromProduct, this method skips all product-catalogue lookups and directly
+        /// uses the pre-calculated price/qty/vat values from the supplied OrderProduct objects.
+        /// Entry_Id on each OrderOverview is set to the saved OrderProduct.Id.
+        /// </summary>
+        public async Task<List<OrderOverview>> AddOrUpdateForInsurance(List<OrderProduct> orderProducts)
+        {
+            var results = new List<OrderOverview>();
+            if (orderProducts == null || !orderProducts.Any())
+                return results;
+
+            int userId = _authServices != null ? _authServices.GetUserId() : -1;
+            var defaultUnit = await _unitsRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
+
+            foreach (var item in orderProducts)
+            {
+                // Save the OrderProduct first so we have its Id for Entry_Id
+                item.UserId = userId;
+                item.DateUsed = DateTime.Now;
+                var savedProduct = await _orderProductsRepository.Add(item);
+
+                decimal sumExVat = savedProduct.Qty * (savedProduct.Price ?? 0);
+
+                var oo = new OrderOverview
+                {
+                    Order_Id = savedProduct.OrderId,
+                    Entry_Id = savedProduct.Id,
+                    Entry_Type = Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT,
+                    SaleAccountId = savedProduct.SaleAccountId,
+                    Description = savedProduct.Product_Text,
+                    Qty = savedProduct.Qty,
+                    Entered_Qty = savedProduct.Qty,
+                    To_Invoice = savedProduct.Qty,
+                    Net_Price = savedProduct.Cost ?? 0,
+                    Base_Price = savedProduct.Price ?? 0,
+                    Discount = 0,
+                    Vat = savedProduct.Vat ?? 0,
+                    Sum_Ex_Vat = sumExVat,
+                    Price = sumExVat * (1 + ((savedProduct.Vat ?? 0) / 100m)),
+                    Cost = 0,
+                    DB = 0,
+                    DG = 0,
+                    Unit_Id = savedProduct.Unit_Id != null && savedProduct.Unit_Id != 0
+                        ? savedProduct.Unit_Id
+                        : defaultUnit?.Id,
+                    Order_Index = int.MaxValue,
+                    Created_On = DateTime.Now,
+                    Modified_On = DateTime.Now,
+                    Created_By = userId,
+                    Modified_By = userId,
+                };
+
+                oo = await _orderOverviewRepository.Add(oo);
+                await SetOrderIndexForNewRows(oo);
+                results.Add(oo);
+            }
+
+            return results;
+        }
+
         public async Task<List<OrderOverview>> AddOrUpdateFromProduct(List<OrderProduct> orderProducts, HoseModel hoseModel, bool fromVismaLakksSync = false)
         {
             Order orderObj = null;
