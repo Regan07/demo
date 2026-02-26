@@ -338,7 +338,7 @@ namespace Avalia.Urdal.API.Controllers
                                     File_Name = Path.GetFileNameWithoutExtension(fileName),
                                     File_Path = uploadImagePath.Replace(rootDirectory, ""),
                                     Created_By = userId,
-                                    Created_On = DateTime.Now.Date,
+                                    Created_On = DateTime.Now,
                                     Taken_Date = null,
                                     Taken_With = null,
                                     IsUnderProcessing = false,
