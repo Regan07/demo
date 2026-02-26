@@ -1445,6 +1445,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string CostAccountNumber { get; set; }
         public virtual bool? ExcludeFromTimeBank { get; set; }
         public virtual int? ProductId { get; set; }
+        public virtual bool? ExcludeFromVerkstedsmateriel { get; set; }
     }
 
     /// <summary>
@@ -2627,6 +2628,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsInformation { get; set; }
         public virtual bool? IsWorkshopMaterial { get; set; }
         public virtual bool? IsGroupedHoursParent { get; set; }
+        public virtual int? HourWorkType { get; set; }
     }
 
     /// <summary>

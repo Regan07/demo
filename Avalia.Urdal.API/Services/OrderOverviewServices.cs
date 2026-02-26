@@ -4872,10 +4872,12 @@ namespace Avalia.Urdal.API.Services
             hours = hours.Where(x => x.Order_Id != null && x.Order_Id != 0).ToList();
             if (hours != null && hours.Any())
             {
-                var hoursGroupedListByOrder = hours.GroupBy(x => x.Order_Id);
+                var hoursGroupedListByOrder = hours.GroupBy(x => new { OrderId = x.Order_Id, WorkId = x.Work_Id });
                 foreach (var hoursGrouped in hoursGroupedListByOrder)
                 {
-                    int orderId = hoursGrouped.Key ?? 0;
+                    int orderId = hoursGrouped.Key.OrderId ?? 0;
+                    int? workId = hoursGrouped.Key.WorkId;
+
                     var order = await _ordersRepository.GetById(orderId);
                     if (order == null)
                     {
@@ -4960,6 +4962,7 @@ namespace Avalia.Urdal.API.Services
                         // Find or create the parent row for grouped hours
                         groupedHoursParentRow = await findOrCreateGroupedHoursParentRow(
                             orderId, 
+                            workId,
                             orderOverviews, 
                             commonSetting, 
                             defaultGroupId, 
@@ -5295,6 +5298,10 @@ namespace Avalia.Urdal.API.Services
 
         private async Task applySurchargeToVerkstedmateriellProduct(int orderId)
         {
+            // Get all worktypes where exclude verkstedmateriell calculation is unchecked
+            var workTypes = await _workTypesRepository.GetAll();
+            var includedWorkTypeIds = workTypes.Where(x => x.ExcludeFromVerkstedsmateriel != true).Select(x => x.Id).ToList();
+
             // Get all order overview entries for this order
             var allOrderOverviews = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderId);
             if (allOrderOverviews == null || !allOrderOverviews.Any())
@@ -5315,7 +5322,7 @@ namespace Avalia.Urdal.API.Services
             }
 
             // Determine if hour grouping is enabled by checking for grouped hours parent rows
-            var groupedHoursParentRows = orderOverviewList.Where(x => x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_HOUR && x.IsGroupedHoursParent == true && (x.Invoice_Id == null || x.Invoice_Id == 0)).ToList();
+            var groupedHoursParentRows = orderOverviewList.Where(x => x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_HOUR && x.IsGroupedHoursParent == true && includedWorkTypeIds.Contains((int)x.HourWorkType) && (x.Invoice_Id == null || x.Invoice_Id == 0)).ToList();
             decimal totalHoursAmount = 0;
             if (groupedHoursParentRows.Any())
             {
@@ -9190,6 +9197,7 @@ namespace Avalia.Urdal.API.Services
         /// </summary>
         private async Task<OrderOverview> findOrCreateGroupedHoursParentRow(
             int orderId,
+            int? workId,
             List<OrderOverview> existingOrderOverviews,
             CommonSetting commonSetting,
             int? defaultGroupId,
@@ -9197,9 +9205,10 @@ namespace Avalia.Urdal.API.Services
             decimal exchangeRate,
             Order order)
         {
+            var workTypeObj = await _workTypesRepository.GetById((int)workId);
             // Try to find existing UNINVOICED parent row for grouped hours
             // Once a parent row is invoiced, we create a new parent for subsequent hours
-            var parentRow = existingOrderOverviews.FirstOrDefault(x => x.Order_Id == orderId && x.IsGroupedHoursParent == true && (x.Invoice_Id == null || x.Invoice_Id == 0));
+            var parentRow = existingOrderOverviews.FirstOrDefault(x => x.Order_Id == orderId && x.HourWorkType == workId && x.IsGroupedHoursParent == true && (x.Invoice_Id == null || x.Invoice_Id == 0));
 
             if (parentRow != null) return parentRow;
 
@@ -9214,8 +9223,9 @@ namespace Avalia.Urdal.API.Services
                 Entry_Id = 0, // Parent row has no specific entry
                 Is_Parent_Row = true,
                 IsGroupedHoursParent = true, // Mark as grouped hours parent
+                HourWorkType = workId,
                 Is_Hour_Or_UsedProduct = true,
-                Description = commonSetting.Hours_Default_Description ?? "Grouped Hours",
+                Description = workTypeObj != null ? workTypeObj.Name : (commonSetting.Hours_Default_Description ?? "Grouped Hours"),
                 Number = string.Empty,
                 Color = packageColor, // Set package color
                 
