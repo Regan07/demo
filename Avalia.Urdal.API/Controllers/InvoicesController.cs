@@ -845,6 +845,23 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
+        [Route("create_insurance_company_invoice/{order_id}")]
+        public async Task<ActionResult<Invoice>> CreateInsuranceCompanyInvoice(int order_id, bool include_hours_and_products, [FromBody] CreateInsuranceInvoiceRequest request, bool isVippsPayment, bool createRestOrder)
+        {
+            var invoice = await _invoiceServices.CreateInvoiceFromOrderOverview(order_id, include_hours_and_products, null, isVippsPayment, null, request);
+
+            if (invoice != null && createRestOrder)
+            {
+                var activateRestOrderConfig = await _systemConfigV2Repository.GetSingle(x => x.KeyName == SystemConfigurationV2_Constants.ACTIVATE_REST_ORDER);
+                if (activateRestOrderConfig != null && activateRestOrderConfig.Value?.ToLower() == "true")
+                {
+                    await _orderServices.CreateRestOrderFromUninvoicedItems(order_id);
+                }
+            }
+            return invoice;
+        }
+
+        [HttpPost]
         [Route("create_invoice_from_order/{order_id}")]
         public async Task<ActionResult<Invoice>> Create_Invoice(int order_id, bool include_hours_and_products, MultipleIntIds ids, bool isVippsPayment, bool createRestOrder)
         {
@@ -1084,6 +1101,54 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<Invoice>> CreateAkontoInvoice(int order_id)
         {
             return await _invoiceServices.CreateAkontoInvoice(order_id);
+        }
+
+        [HttpPost]
+        [Route("create_insurance_invoice")]
+        public async Task<ActionResult<Invoice>> CreateInsuranceCustomerInvoice([FromBody] CreateInsuranceInvoiceRequest request)
+        {
+            var result = await _invoiceServices.CreateInsuranceCustomerInvoice(request);
+            return result.Invoice;
+        }
+
+        [HttpPost]
+        [Route("get_insurance_invoice_preview")]
+        public async Task<ActionResult<InvoicePreviewModal>> GetInsuranceInvoicePreview(
+            [FromBody] CreateInsuranceInvoiceRequest request,
+            [FromServices] IAuthServices authServices,
+            string locale)
+        {
+            var invoiceAndInvoiceItems = await _invoiceServices.CreateInsuranceCustomerInvoice(request, onlyPreview: true);
+            var invoiceObj = invoiceAndInvoiceItems.Invoice;
+
+            string fileName = $"temp_insurance_invoice_{DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss")}.pdf";
+            var fileWithPath = await _invoicePdfServices.GenerateInvoicePdf(invoiceObj, fileName, invoiceAndInvoiceItems, locale);
+            if (fileWithPath != null && !string.IsNullOrEmpty(fileWithPath.FilePath))
+            {
+                fileName = Path.GetFileName(fileWithPath.FilePath);
+            }
+
+            var domain = authServices.GetDomain();
+            var previewFolderPath = $"{_configuration["FilesStorageLocation"]}InvoicePreview/{domain}/";
+
+            CommonHelper.DeleteTempFiles(previewFolderPath, DateTime.Now.AddDays(-2), null, domain);
+
+            if (!Directory.Exists(previewFolderPath))
+                Directory.CreateDirectory(previewFolderPath);
+
+            var destFilePath = previewFolderPath + fileName;
+            if (System.IO.File.Exists(destFilePath))
+                System.IO.File.Delete(destFilePath);
+
+            System.IO.File.Copy(fileWithPath.FilePath, destFilePath, true);
+
+            var modal = new InvoicePreviewModal
+            {
+                Domain = domain,
+                FileName = Path.GetFileName(destFilePath)
+            };
+            modal.Base64 = await CommonHelper.ConvertFileToBase64(destFilePath);
+            return modal;
         }
 
         [HttpPost]
@@ -1694,6 +1759,52 @@ namespace Avalia.Urdal.API.Controllers
                     invoiceAndInvoiceItems.RentalApprovals = listOfApprovals.Select(x => x.Id).ToList();
                 }
             }
+            var invoiceObj = invoiceAndInvoiceItems.Invoice;
+
+            string fileName = $"temp_invoice_{DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss")}.pdf";
+
+            var fileWithPath = await _invoicePdfServices.GenerateInvoicePdf(invoiceObj, fileName, invoiceAndInvoiceItems, locale);
+            string pdfPath = string.Empty;
+            if (fileWithPath != null)
+            {
+                pdfPath = fileWithPath.FilePath;
+                if (!string.IsNullOrEmpty(fileWithPath.FilePath))
+                {
+                    fileName = Path.GetFileName(fileWithPath.FilePath);
+                }
+            }
+
+            var domain = authServices.GetDomain();
+            var invoidePdfpreviewFilePath = $"{_configuration["FilesStorageLocation"]}InvoicePreview/{authServices.GetDomain()}/";
+
+            // Delete 2 days before created files
+            CommonHelper.DeleteTempFiles(invoidePdfpreviewFilePath, DateTime.Now.AddDays(-2), null, domain);
+
+            if (!Directory.Exists(invoidePdfpreviewFilePath))
+            {
+                Directory.CreateDirectory(invoidePdfpreviewFilePath);
+            }
+            invoidePdfpreviewFilePath = invoidePdfpreviewFilePath + fileName;
+
+            if (System.IO.File.Exists(invoidePdfpreviewFilePath))
+            {
+                System.IO.File.Delete(invoidePdfpreviewFilePath);
+            }
+            System.IO.File.Copy(pdfPath, invoidePdfpreviewFilePath, true);
+            InvoicePreviewModal invoicePreviewModal = new InvoicePreviewModal();
+            invoicePreviewModal.Domain = domain;
+            invoicePreviewModal.FileName = Path.GetFileName(invoidePdfpreviewFilePath);
+            return invoicePreviewModal;
+        }
+
+        [HttpPost]
+        [Route("get_invoice_preview_for_insurance_insurancecompany_invoice/{order_id}/{invoice_date}")]
+        public async Task<ActionResult<InvoicePreviewModal>> GetInvoicePreviewForInsuranceCompanyInvoice(
+            int order_id, DateTime invoice_date,
+            [FromBody] CreateInsuranceInvoiceRequest request,
+            [FromServices] IAuthServices authServices, string locale)
+        {
+            var invoiceAndInvoiceItems = await _invoiceServices.ConstructVirtualInvoiceAndInvoiceItems(order_id, null, invoice_date, request);
             var invoiceObj = invoiceAndInvoiceItems.Invoice;
 
             string fileName = $"temp_invoice_{DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss")}.pdf";

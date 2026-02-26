@@ -24,6 +24,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
 
         //List<ProductViewModel> GetView(int order_id);
         Task<List<OrderOverview>> AddOrUpdateFromProduct(List<OrderProduct> orderProducts, HoseModel hoseModel, bool fromVismaLakksSync = false);
+        Task<List<OrderOverview>> AddOrUpdateForInsurance(List<OrderProduct> orderProducts);
         Task<bool> UpdateOverViewItems(int orderId, int equipmentId, bool isFromEquipmentRental);
         Task AddOrUpdateFromDrainFill(DrainFill orderProduct, decimal filledQty, string userInitial, int sysNr, string equipmentNumber, Order orderObj, IEnumerable<OrderHourPricing> fixedSalePriceItems);
         Task AdddOrUpdateFromHour(List<Hour> hours);
