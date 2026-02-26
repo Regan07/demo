@@ -92,6 +92,25 @@ namespace Avalia.Urdal.API.Services
         private readonly ILoggerManager _logger;
         private readonly IWebHostEnvironment _hostingEnvironment;
 
+        private readonly string _webRootPath = string.Empty;
+
+        private static string ResolveWebRootPath(string webRootPath)
+        {
+            if (!string.IsNullOrWhiteSpace(webRootPath))
+            {
+                return webRootPath;
+            }
+
+            var contentRoot = Directory.GetCurrentDirectory();
+            var candidate = Path.Combine(contentRoot, "wwwroot");
+            if (Directory.Exists(candidate))
+            {
+                return candidate;
+            }
+
+            return Path.Combine(AppContext.BaseDirectory, "wwwroot");
+        }
+
         public ModuleServices(
             IDBRepository<User> userRepository,
             IDBRepository<Customer> customerRepository,
@@ -228,11 +247,13 @@ namespace Avalia.Urdal.API.Services
             _configuration = configuration;
             _hostingEnvironment = hostingEnvironment;
             _logger = logger;
-        }
 
+            _webRootPath = ResolveWebRootPath(_hostingEnvironment?.WebRootPath);
+        }
 
         public ModuleServices(string dbName, IConfiguration configuration, IDBBackgroundActionsManager backgroundActionsManager, IConnectionStringProvider connectionStringProvider, ILoggerManager logger)
         {
+            _webRootPath = ResolveWebRootPath(null);
             _configuration = configuration;
             _backgroundActionsManager = backgroundActionsManager;
             _connectionStringProvider = connectionStringProvider;
@@ -306,7 +327,7 @@ namespace Avalia.Urdal.API.Services
 
         public List<SharePointField> GetModulePlaceholders(int module)
         {
-            var placeHoldersPath = Path.Combine(_hostingEnvironment.WebRootPath, "DocumentTemplatePlaceholders");
+            var placeHoldersPath = Path.Combine(_webRootPath, "DocumentTemplatePlaceholders");
             List<SharePointField> moduleFields = new List<SharePointField>();
             string moduleName = string.Empty;
             switch (module)

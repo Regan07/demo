@@ -28,7 +28,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<SystemConfiguration> _systemConfigRepository;
         private readonly IDBRepository<Translation> _translationRepository;
         private readonly IDBRepository<Contact> _contactsRepository;
-        private readonly IDBRepository<DefaultMailContent> _defaultMailContentRepository;
+        private readonly IDefaultMailContentServices _defaultMailContentServices;
         private readonly IAuthServices _authServices;
         private readonly IConfiguration _configuration;
         private readonly ISmtpConfiguration _smtpConfiguration;
@@ -46,7 +46,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<SystemConfiguration> systemConfigRepository,
             IDBRepository<Translation> translationRepository,
             IDBRepository<Contact> contactsRepository,
-            IDBRepository<DefaultMailContent> defaultMailContentRepository,
+            IDefaultMailContentServices defaultMailContentServices,
             IAuthServices authServices,
             IConfiguration configuration,
             ISmtpConfiguration smtpConfiguration,
@@ -64,7 +64,7 @@ namespace Avalia.Urdal.API.Services
             _systemConfigRepository = systemConfigRepository;
             _translationRepository = translationRepository;
             _contactsRepository = contactsRepository;
-            _defaultMailContentRepository = defaultMailContentRepository;
+            _defaultMailContentServices = defaultMailContentServices;
             _authServices = authServices;
             _configuration = configuration;
             _smtpConfiguration = smtpConfiguration;
@@ -232,8 +232,10 @@ namespace Avalia.Urdal.API.Services
             List<int> allProductsIds = allPackedRows.Select(x => x.Product_Id ?? 0).Distinct().ToList();
             if (allProductsIds.Any())
             {
-                var standardFooter = await _defaultMailContentRepository.GetSingle(x => x.Action.Equals(Constants.STANDARD_FOOTER));
-                var standardFooterContent = standardFooter != null ? standardFooter.Content : string.Empty;
+                var userId = _authServices.GetUserId();
+                var standardFooterContent = await _defaultMailContentServices.GetBodyContent(new MailContentGetModel { Action = Constants.STANDARD_FOOTER, Module = (int)ModuleIdConstants.FOOTER, RecordId = 0, UserId = userId });
+                //var standardFooter = await _defaultMailContentRepository.GetSingle(x => x.Action.Equals(Constants.STANDARD_FOOTER));
+                //var standardFooterContent = standardFooter != null ? standardFooter.Content : string.Empty;
 
                 var allProducts = await _productRepository.GetMultiple(x => allProductsIds.Contains(x.Id));
                 int line = 1;
