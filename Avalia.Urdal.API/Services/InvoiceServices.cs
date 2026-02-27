@@ -3655,6 +3655,34 @@ namespace Avalia.Urdal.API.Services
             return (deductibleItem, vatLines);
         }
 
+        private async Task validateVatAndSaleAccounts()
+        {
+            var allProductTaxes = (await _productTaxRepository.GetAll()).ToList();
+
+            // There must be at least one product tax with 0% for the deductible line
+            if (!allProductTaxes.Any(x => x.Percentage == 0))
+            {
+                throw new Exception("Insurance invoice setup error: No product tax record with 0% VAT found. Please add a 0% VAT tax in the system settings.");
+            }
+
+            var insuranceSaleAccounts = (await _salesAccountRepository.GetMultiple(x => x.Is_Default_For_Insurance_Deductible == true)).ToList();
+
+            // For each distinct VAT percentage, at least one matching sale account must exist
+            var distinctPercentages = allProductTaxes.Select(x => x.Percentage).Distinct();
+            foreach (var percentage in distinctPercentages)
+            {
+                var taxIdsForPercentage = allProductTaxes
+                    .Where(x => x.Percentage == percentage)
+                    .Select(x => x.Id)
+                    .ToHashSet();
+                var hasMatch = insuranceSaleAccounts.Any(x => x.VatId != null && taxIdsForPercentage.Contains(x.VatId.Value));
+                if (!hasMatch)
+                {
+                    throw new Exception($"Insurance invoice setup error: No sale account with 'Default for Insurance Deductible' flag found for VAT rate {percentage}%. Please configure one in Sales Accounts settings.");
+                }
+            }
+        }
+
         public async Task<InvoiceAndInvoiceItems> CreateInsuranceCustomerInvoice(CreateInsuranceInvoiceRequest request, bool onlyPreview = false)
         {
             var order = await _orderRepository.GetById(request.OrderId);
@@ -3662,6 +3690,9 @@ namespace Avalia.Urdal.API.Services
             {
                 return new InvoiceAndInvoiceItems { Invoice = new Invoice(), InvoiceItems = new List<InvoiceItem>() };
             }
+
+            // Validate VAT tax records and insurance sale account configuration upfront (runs during preview too)
+            await validateVatAndSaleAccounts();
 
             var deductibleTranslation = await _translationRepository.GetSingle(x => x.Key == "deductible" && x.SectionKey == "invoice");
             var defaultUnitObj = await _unitsRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
