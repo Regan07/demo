@@ -1897,6 +1897,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? ExpertiseFolderPerUser { get; set; }
         public virtual string FieldInOrderReferenceEhf { get; set; }
         public virtual bool IsRentalOrderInvoicedOnce { get; set; }
+        public virtual bool? InsuranceInvoicingEnabled { get; set; }
     }
 
     /// <summary>
@@ -4407,6 +4408,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? VatId { get; set; }
         public virtual string Keywords { get; set; }
         public virtual string RelatedVatCodes { get; set; }
+        public virtual bool? Is_Default_For_Insurance_Deductible { get; set; }
     }
 
     /// <summary>

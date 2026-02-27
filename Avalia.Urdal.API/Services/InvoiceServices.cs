@@ -76,6 +76,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<OrderRentalApproval> _rentalApprovalRepository;
         private readonly IDBRepository<OrderRentalEquipment> _orderRentalEquipmentRepository;
         private readonly IDBRepository<OrderRentalEquipmentProduct> _orderRentalEquipmentProductRepository;
+        private readonly IDBRepository<SalesAccount> _salesAccountRepository;
 
         private readonly IMapper _mapper;
         private readonly IConfiguration _configuration;
@@ -127,6 +128,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<PackingList> packingListsRepository,
             IDBRepository<OrderRentalEquipment> orderRentalEquipmentRepository,
             IDBRepository<OrderRentalEquipmentProduct> orderRentalEquipmentProductRepository,
+            IDBRepository<SalesAccount> salesAccountRepository,
 
             IDBRepository<Customer> customerRepository,
             IMapper mapper,
@@ -177,6 +179,7 @@ namespace Avalia.Urdal.API.Services
             _orderEquipmentRepository = orderEquipmentRepository;
             _orderRentalEquipmentRepository = orderRentalEquipmentRepository;
             _orderRentalEquipmentProductRepository = orderRentalEquipmentProductRepository;
+            _salesAccountRepository = salesAccountRepository;
 
             _mapper = mapper;
             _configuration = configuration;
@@ -207,7 +210,7 @@ namespace Avalia.Urdal.API.Services
             _peppolOfflineRepository = peppolOfflineRepository;
         }
 
-        public async Task<Invoice> CreateInvoiceFromOrderOverview(int order_id, bool include_hours_and_products, List<int> specificOrderLines, bool isVipps, DateTime? invoiceDate = null)
+        public async Task<Invoice> CreateInvoiceFromOrderOverview(int order_id, bool include_hours_and_products, List<int> specificOrderLines, bool isVipps, DateTime? invoiceDate = null, CreateInsuranceInvoiceRequest insuranceRequest = null)
         {
             include_hours_and_products = true;//#8455 always consider the hours and products
 
@@ -245,6 +248,27 @@ namespace Avalia.Urdal.API.Services
                 }
 
                 invoice = await constructNewInvoiceObj(order, isVipps, invoiceDate);
+
+                // If this is an insurance company invoice, override the customer with the insurance company
+                if (insuranceRequest != null && insuranceRequest.InsuranceCompanyId > 0)
+                {
+                    var insuranceCompany = await _companyRepository.GetById(insuranceRequest.InsuranceCompanyId);
+                    if (insuranceCompany != null)
+                    {
+                        invoice.Customer_Id = insuranceCompany.Id;
+                        invoice.CustomerData = JsonConvert.SerializeObject(insuranceCompany);
+                        invoice.CustomerName = insuranceCompany.Name;
+                        invoice.CustomerSupplyDiscountRate = insuranceCompany.Supply_Discount_Rate;
+
+                        var insuranceCustomerAddress = await _customerAddressRepository.GetSingle(x => x.Customer_Id == insuranceCompany.Id && x.Type == Constants.CUSTOMER_INVOICE_ADDRESS);
+                        if (insuranceCustomerAddress == null)
+                            insuranceCustomerAddress = await _customerAddressRepository.GetSingle(x => x.Customer_Id == insuranceCompany.Id && x.IsDefault != null && (bool)x.IsDefault);
+                        if (insuranceCustomerAddress == null)
+                            insuranceCustomerAddress = await _customerAddressRepository.GetSingle(x => x.Customer_Id == insuranceCompany.Id);
+                        invoice.CustomerAddressData = JsonConvert.SerializeObject(insuranceCustomerAddress ?? new CustomerAddress());
+                    }
+                }
+
                 invoice = await _invoiceRepository.Add(invoice);
 
                 decimal totalSum = 0;
@@ -1329,7 +1353,7 @@ namespace Avalia.Urdal.API.Services
         }
 
 
-        public async Task<InvoiceAndInvoiceItems> ConstructVirtualInvoiceAndInvoiceItems(int order_id, List<int> specificOrderLineIds, DateTime invoiceDate)
+        public async Task<InvoiceAndInvoiceItems> ConstructVirtualInvoiceAndInvoiceItems(int order_id, List<int> specificOrderLineIds, DateTime invoiceDate, CreateInsuranceInvoiceRequest forInsuranceRequest = null)
         {
             InvoiceAndInvoiceItems result = new InvoiceAndInvoiceItems();
 
@@ -1366,12 +1390,58 @@ namespace Avalia.Urdal.API.Services
             foreach (var item in orderOverviews)
             {
                 var invoiceItem = constructInvoiceItem(item, invoice, allUnits, allProducts, enabledIntegrations);
+                if(forInsuranceRequest != null)
+                {
+                    //if it is for insurance, set the vat to 0%
+                    invoiceItem.Vat = 0;
+                }
                 invoiceItems.Add(invoiceItem);
 
                 decimal sumExtVatValue = invoiceItem.Sum_Ex_Vat ?? 0;
                 decimal vatVal = invoiceItem.Vat ?? 0;
                 totalSum = totalSum + sumExtVatValue;
                 mva = mva + (sumExtVatValue * vatVal / 100);
+            }
+
+            // When called for insurance company invoice, override the customer with the insurance company
+            // and append the customer-facing items (deductible + VAT) with qty = -1
+            if (forInsuranceRequest != null)
+            {
+                var insuranceCompany = await _companyRepository.GetById(forInsuranceRequest.InsuranceCompanyId);
+                if (insuranceCompany != null)
+                {
+                    invoice.Customer_Id = insuranceCompany.Id;
+                    invoice.CustomerData = JsonConvert.SerializeObject(insuranceCompany);
+                    invoice.CustomerName = insuranceCompany.Name;
+                    invoice.CustomerSupplyDiscountRate = insuranceCompany.Supply_Discount_Rate;
+
+                    var insuranceCustomerAddress = await _customerAddressRepository.GetSingle(x => x.Customer_Id == insuranceCompany.Id && x.Type == Constants.CUSTOMER_INVOICE_ADDRESS);
+                    if (insuranceCustomerAddress == null)
+                        insuranceCustomerAddress = await _customerAddressRepository.GetSingle(x => x.Customer_Id == insuranceCompany.Id && x.IsDefault != null && (bool)x.IsDefault);
+                    if (insuranceCustomerAddress == null)
+                        insuranceCustomerAddress = await _customerAddressRepository.GetSingle(x => x.Customer_Id == insuranceCompany.Id);
+                    invoice.CustomerAddressData = JsonConvert.SerializeObject(insuranceCustomerAddress ?? new CustomerAddress());
+                }
+
+                var deductibleTranslationForIns = await _translationRepository.GetSingle(x => x.Key == "deductible" && x.SectionKey == "invoice");
+                var defaultUnitObjForIns = await _unitsRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
+                int defaultUnitIdForIns = defaultUnitObjForIns?.Id ?? 0;
+                string defaultUnitNameForIns = defaultUnitObjForIns?.Name ?? string.Empty;
+                string deductibleDescIns = "Egenandel belastet kunde";
+
+                var (deductibleItemIns, vatLinesIns) = await BuildInsuranceInvoiceItems(
+                    forInsuranceRequest, 0,
+                    defaultUnitIdForIns, defaultUnitNameForIns,
+                    deductibleDescIns,
+                    negativeQty: true);
+
+                if (deductibleItemIns != null)
+                {
+                    invoiceItems.Add(deductibleItemIns);
+                    totalSum += deductibleItemIns.Sum_Ex_Vat ?? 0;
+                }
+                totalSum += vatLinesIns.Sum(x => x.Sum_Ex_Vat ?? 0);
+                mva += vatLinesIns.Sum(x => (x.Sum_Ex_Vat ?? 0) * (x.Vat ?? 0) / 100m);
             }
 
             decimal grandTotal = Math.Round(totalSum + mva, 0, MidpointRounding.AwayFromZero);
@@ -3483,6 +3553,248 @@ namespace Avalia.Urdal.API.Services
             await AddInvoiceHistory(invoice, new List<InvoiceItem> { invoiceItem });
 
             return invoice;
+        }
+
+        private async Task<(InvoiceItem deductibleItem, List<InvoiceItem> vatLines)> BuildInsuranceInvoiceItems(
+            CreateInsuranceInvoiceRequest request,
+            int invoiceId,
+            int defaultUnitId,
+            string defaultUnitName,
+            string deductibleDescription,
+            bool negativeQty = false,
+            bool includeTransferLine = false)
+        {
+            decimal qtySign = negativeQty ? -1m : 1m;
+
+            InvoiceItem deductibleItem = null;
+            if (request.Deductible != 0)
+            {
+                decimal deductible = Math.Round(request.Deductible, 2, MidpointRounding.AwayFromZero);
+                deductibleItem = new InvoiceItem();
+                deductibleItem.Invoice_Id = invoiceId;
+                deductibleItem.Order_Index = 0;
+                deductibleItem.Description = deductibleDescription;
+                deductibleItem.Qty = qtySign;
+                deductibleItem.Entered_Qty = qtySign;
+                deductibleItem.Cost = 0;
+                deductibleItem.Net_Price = 0;
+                deductibleItem.Base_Price = deductible;
+                deductibleItem.Vat = 0;
+                deductibleItem.Unit_Id = defaultUnitId;
+                deductibleItem.ProductUnitName = defaultUnitName;
+                decimal deductibleSumExVat = (deductibleItem.Qty ?? 0) * (deductibleItem.Base_Price ?? 0);
+                deductibleItem.Sum_Ex_Vat = deductibleSumExVat;
+                deductibleItem.Price = deductibleSumExVat * (1 + ((deductibleItem.Vat ?? 0) / 100m));
+                deductibleItem.DB = 0;
+                deductibleItem.DG = 0;
+            }
+
+            // Build VAT grouping lines: all OrderOverview records for the order, grouped by VAT rate
+            var vatLines = new List<InvoiceItem>();
+            var orderOverviewsRecords = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == request.OrderId);
+            var orderOverviews = await getOrderLinesToInvoice(request.OrderId, orderOverviewsRecords, null);
+            if (orderOverviews != null && orderOverviews.Any())
+            {
+                var vatGroups = orderOverviews
+                    .GroupBy(x => x.Vat ?? 0)
+                    .OrderBy(g => g.Key);
+
+                int orderIndex = 2;
+                foreach (var group in vatGroups)
+                {
+                    decimal vatRate = group.Key;
+                    decimal sumExVat = group.Sum(x => x.Sum_Ex_Vat ?? 0);
+
+                    InvoiceItem vatLineItem = new InvoiceItem();
+                    vatLineItem.Invoice_Id = invoiceId;
+                    vatLineItem.Order_Index = orderIndex++;
+                    vatLineItem.Description = $"Mva {vatRate}% overført fra selskap";
+                    vatLineItem.Qty = qtySign;
+                    vatLineItem.Entered_Qty = qtySign;
+                    vatLineItem.Cost = 0;
+                    vatLineItem.Net_Price = 0;
+                    vatLineItem.Base_Price = Math.Round(sumExVat, 2, MidpointRounding.AwayFromZero);
+                    vatLineItem.Vat = vatRate;
+                    vatLineItem.Unit_Id = defaultUnitId;
+                    vatLineItem.ProductUnitName = defaultUnitName;
+                    decimal lineSum = (vatLineItem.Qty ?? 0) * (vatLineItem.Base_Price ?? 0);
+                    vatLineItem.Sum_Ex_Vat = lineSum;
+                    vatLineItem.Price = lineSum * (1 + (vatRate / 100m));
+                    vatLineItem.DB = 0;
+                    vatLineItem.DG = 0;
+
+                    vatLines.Add(vatLineItem);
+                }
+            }
+
+            if (includeTransferLine && orderOverviews != null && orderOverviews.Any())
+            {
+                decimal totalSumExVat = orderOverviews.Sum(x => x.Sum_Ex_Vat ?? 0);
+
+                InvoiceItem transferItem = new InvoiceItem();
+                transferItem.Invoice_Id = invoiceId;
+                transferItem.Order_Index = vatLines.Count + 2;
+                transferItem.Description = "Grunnlag mva overført fra selskap";
+                transferItem.Qty = -1m;
+                transferItem.Entered_Qty = -1m;
+                transferItem.Cost = 0;
+                transferItem.Net_Price = 0;
+                transferItem.Base_Price = Math.Round(totalSumExVat, 2, MidpointRounding.AwayFromZero);
+                transferItem.Vat = 0;
+                transferItem.Unit_Id = defaultUnitId;
+                transferItem.ProductUnitName = defaultUnitName;
+                decimal transferLineSum = (transferItem.Qty ?? 0) * (transferItem.Base_Price ?? 0);
+                transferItem.Sum_Ex_Vat = transferLineSum;
+                transferItem.Price = transferLineSum;
+                transferItem.DB = 0;
+                transferItem.DG = 0;
+
+                vatLines.Add(transferItem);
+            }
+
+            return (deductibleItem, vatLines);
+        }
+
+        private async Task validateVatAndSaleAccounts()
+        {
+            var allProductTaxes = (await _productTaxRepository.GetAll()).ToList();
+
+            // There must be at least one product tax with 0% for the deductible line
+            if (!allProductTaxes.Any(x => x.Percentage == 0))
+            {
+                throw new Exception("Insurance invoice setup error: No product tax record with 0% VAT found. Please add a 0% VAT tax in the system settings.");
+            }
+
+            var insuranceSaleAccounts = (await _salesAccountRepository.GetMultiple(x => x.Is_Default_For_Insurance_Deductible == true)).ToList();
+
+            // For each distinct VAT percentage, at least one matching sale account must exist
+            var distinctPercentages = allProductTaxes.Select(x => x.Percentage).Distinct();
+            foreach (var percentage in distinctPercentages)
+            {
+                var taxIdsForPercentage = allProductTaxes
+                    .Where(x => x.Percentage == percentage)
+                    .Select(x => x.Id)
+                    .ToHashSet();
+                var hasMatch = insuranceSaleAccounts.Any(x => x.VatId != null && taxIdsForPercentage.Contains(x.VatId.Value));
+                if (!hasMatch)
+                {
+                    throw new Exception($"Insurance invoice setup error: No sale account with 'Default for Insurance Deductible' flag found for VAT rate {percentage}%. Please configure one in Sales Accounts settings.");
+                }
+            }
+        }
+
+        public async Task<InvoiceAndInvoiceItems> CreateInsuranceCustomerInvoice(CreateInsuranceInvoiceRequest request, bool onlyPreview = false)
+        {
+            var order = await _orderRepository.GetById(request.OrderId);
+            if (order == null)
+            {
+                return new InvoiceAndInvoiceItems { Invoice = new Invoice(), InvoiceItems = new List<InvoiceItem>() };
+            }
+
+            // Validate VAT tax records and insurance sale account configuration upfront (runs during preview too)
+            await validateVatAndSaleAccounts();
+
+            var deductibleTranslation = await _translationRepository.GetSingle(x => x.Key == "deductible" && x.SectionKey == "invoice");
+            var defaultUnitObj = await _unitsRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
+            int defaultUnitId = defaultUnitObj?.Id ?? 0;
+            string defaultUnitName = defaultUnitObj?.Name ?? string.Empty;
+            string deductibleDescription = "Egenandel";
+
+            var (deductibleItem, vatGroupLines) = await BuildInsuranceInvoiceItems(
+                request, 0,
+                defaultUnitId, defaultUnitName,
+                deductibleDescription,
+                negativeQty: false,
+                includeTransferLine: true);
+
+            var allItems = vatGroupLines.ToList();
+            if (deductibleItem != null)
+                allItems.Insert(0, deductibleItem);
+
+            if (onlyPreview)
+            {
+                // Build a virtual invoice without persisting anything
+                var virtualInvoice = await constructNewInvoiceObj(order, false);
+                decimal previewTotalSum = allItems.Sum(x => x.Sum_Ex_Vat ?? 0);
+                decimal previewMva = allItems.Sum(x => (x.Sum_Ex_Vat ?? 0) * (x.Vat ?? 0) / 100m);
+                virtualInvoice.Total_Sum = previewTotalSum;
+                virtualInvoice.Grand_Total = Math.Round(previewTotalSum + previewMva, 0, MidpointRounding.AwayFromZero);
+                return new InvoiceAndInvoiceItems { Invoice = virtualInvoice, InvoiceItems = allItems };
+            }
+
+            //RIGHT BEFORE ADDING NEW ROWS, SET ALL EXISTING ROWS TO 0 VAT% (take and keep this and update values after invoice creation)
+            var existingOrderOverviews = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == order.Id && (x.Invoice_Id == null || x.Invoice_Id == 0));
+
+            // Pre-load product taxes and insurance deductible sale accounts for SaleAccountId resolution
+            var allProductTaxes = (await _productTaxRepository.GetAll()).ToList();
+            var insuranceSaleAccounts = (await _salesAccountRepository.GetMultiple(x => x.Is_Default_For_Insurance_Deductible == true)).ToList();
+
+            int? ResolveInsuranceSaleAccountId(decimal vatPercentage)
+            {
+                var matchingTaxIds = allProductTaxes
+                    .Where(x => x.Percentage == vatPercentage)
+                    .Select(x => x.Id)
+                    .ToHashSet();
+                if (matchingTaxIds.Count == 0) return null;
+                return insuranceSaleAccounts.FirstOrDefault(x => x.VatId != null && matchingTaxIds.Contains(x.VatId.Value))?.Id;
+            }
+
+            // Save the deductible as a negative OrderProduct/OrderOverview for the insurance company's invoice.
+            // It is NOT included in savedOrderOverviewIds so it won't appear on this customer invoice.
+            if (deductibleItem != null)
+            {
+                decimal negDeductibleQty = -(deductibleItem.Qty ?? 0);
+                await _orderOverviewServices.AddOrUpdateForInsurance(new List<OrderProduct>
+                {
+                    new OrderProduct
+                    {
+                        OrderId = request.OrderId,
+                        Product_Text = "Egenandel belastet kunde",
+                        Qty = negDeductibleQty,
+                        Price = deductibleItem.Base_Price ?? 0,
+                        Cost = 0,
+                        Vat = deductibleItem.Vat ?? 0,
+                        Unit_Id = deductibleItem.Unit_Id,
+                        SaleAccountId = ResolveInsuranceSaleAccountId(deductibleItem.Vat ?? 0),
+                    }
+                });
+            }
+
+            // Save all customer invoice items as OrderProduct + OrderOverview records
+            var insuranceOrderProducts = allItems.Select(item => new OrderProduct
+            {
+                OrderId = request.OrderId,
+                Product_Text = item.Description,
+                Qty = item.Qty ?? 0,
+                Price = item.Base_Price ?? 0,
+                Cost = 0,
+                Vat = item.Vat ?? 0,
+                Unit_Id = item.Unit_Id,
+                SaleAccountId = ResolveInsuranceSaleAccountId(item.Vat ?? 0),
+            }).ToList();
+
+            var savedOrderOverviews = await _orderOverviewServices.AddOrUpdateForInsurance(insuranceOrderProducts);
+            var savedOrderOverviewIds = savedOrderOverviews.Select(x => x.Id).ToList();
+
+            // Create the invoice via the standard pathway using the saved OrderOverview IDs
+            var invoice = await CreateInvoiceFromOrderOverview(request.OrderId, false, savedOrderOverviewIds, false);
+
+            // SET ALL EXISTING ROWS TO 0 VAT%
+            if (existingOrderOverviews != null && existingOrderOverviews.Count() > 0)
+            {
+                foreach (var orderOverviewObj in existingOrderOverviews)
+                {
+                    var orderOverview = CommonHelper.Clone(orderOverviewObj);
+                    orderOverview.Vat = 0;
+                    orderOverview.Modified_By = _authServices != null ? _authServices.GetUserId() : -1;
+                    orderOverview.Modified_On = DateTime.Now;
+                    orderOverview.SaleAccountId = ResolveInsuranceSaleAccountId(orderOverview.Vat ?? 0);
+                    orderOverview = _orderOverviewServices.DoAllSummingForOrderOverview(orderOverview);
+                    await _orderOverviewRepository.Update(orderOverview);
+                }
+            }
+
+            return new InvoiceAndInvoiceItems { Invoice = invoice, InvoiceItems = allItems };
         }
 
         public async Task<string> GetInvoiceSenderEmail(string locale, SmtpConfiguration _smtpConfiguration)

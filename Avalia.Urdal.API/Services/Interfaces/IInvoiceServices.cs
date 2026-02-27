@@ -11,14 +11,15 @@ namespace Avalia.Urdal.API.Services.Interfaces
 {
     public interface IInvoiceServices
     {
-        Task<Invoice> CreateInvoiceFromOrderOverview(int order_id, bool include_hours_and_products, List<int> specificOrderLines, bool isVipps, DateTime? invoiceDate = null);
+        Task<Invoice> CreateInvoiceFromOrderOverview(int order_id, bool include_hours_and_products, List<int> specificOrderLines, bool isVipps, DateTime? invoiceDate = null, CreateInsuranceInvoiceRequest insuranceRequest = null);
         Task<bool> CanCreateInvoice(int order_id, List<int> specificOrderLines);
 
-        Task<InvoiceAndInvoiceItems> ConstructVirtualInvoiceAndInvoiceItems(int order_id, List<int> specificOrderLineIds, DateTime invoiceDate);
+        Task<InvoiceAndInvoiceItems> ConstructVirtualInvoiceAndInvoiceItems(int order_id, List<int> specificOrderLineIds, DateTime invoiceDate, CreateInsuranceInvoiceRequest forInsuranceRequest = null);
 
         Task<IEnumerable<Invoice>> GetExistingStandardInvoices(int orderId);
         //Invoice CreateInvoiceFromOrder(int id, bool include_hours_and_products);
         Task<Invoice> CreateAkontoInvoice(int order_id);
+        Task<InvoiceAndInvoiceItems> CreateInsuranceCustomerInvoice(CreateInsuranceInvoiceRequest request, bool onlyPreview = false);
         // string ExportInvoiceForVisma(List<int> invoiceIds);
         //string CreateInvoiceKIDNumber(string invoiceNumber, string customerAccNo);
         Task<string> ExportToUni(List<int> invoiceIds);
