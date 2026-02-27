@@ -1016,4 +1016,10 @@ namespace Avalia.Urdal.BLL.Models
         public string Status { get; set; }
         public DateTime? DeliveredTime { get; set; }
     }
+
+    public class StralforsCountryCodeAndId
+    {
+        public string Code { get; set; }
+        public string Id { get; set; }
+    }
 }

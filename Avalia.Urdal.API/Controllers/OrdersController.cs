@@ -2563,6 +2563,7 @@ namespace Avalia.Urdal.API.Controllers
                 var exchangeRate = item.InvoiceCurrencyId != null ? _orderServices.GetExchangeRate(item.InvoiceCurrencyId ?? 0, currencies) : 1;
                 item.Total_ExVAT_NOK = CommonHelper.GetNOKPriceWithExchangeRate(exchangeRate, item.Total_Ex_Vat ?? 0);
                 item.Total_InclVAT_NOK = CommonHelper.GetNOKPriceWithExchangeRate(exchangeRate, item.Total_Incl_Vat ?? 0);
+                item.Total_Cost_NOK = CommonHelper.GetNOKPriceWithExchangeRate(exchangeRate, item.Total_Cost ?? 0);
             }
 
             var filePath = await orderServices.ExportOrdersAsXlsx(orderList, _authServices.GetSystemLang());
