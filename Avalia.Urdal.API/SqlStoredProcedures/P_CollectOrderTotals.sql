@@ -110,141 +110,142 @@ BEGIN
         FROM [OrderOverview]
         WHERE Order_Id IN (SELECT Order_Id FROM #OrderIds)
         GROUP BY Order_Id
-    ),
+    )
 
     /* =========================================================
-       3. Final Source CTE  (replaces the USING (...) block)
+       3. Materialize SourceData into a temp table
     ========================================================= */
 
-    SourceData AS (
-        SELECT
-            O.Id,
-            O.CustomerId,
-            O.DepartmentId,
-            O.PowerOfficeDepartmentCodeId,
-            O.ProjectLead_Id,
-            O.Number,
-            O.Status AS OrderStatus,
-            ISNULL(O.Name, '') AS OrderName,
-            ISNULL(CAST(O.StartDate AS DATE), '') AS StartDate,
-            ISNULL(CAST(O.EndDate AS DATE), '') AS EndDate,
-            ISNULL(CAST(O.OrderDate AS DATETIME), '') AS OrderDate,
-            ISNULL(CAST(O.Created_On AS DATETIME), '') AS CreatedOn,
-            ISNULL(O.InvoiceCurrencyId, '') AS InvoiceCurrencyId,
-            IIF(O.IsFixedPriceOrder = 1, 1, 0) AS FixedPriceOrder,
+    SELECT
+        O.Id,
+        O.CustomerId,
+        O.DepartmentId,
+        O.PowerOfficeDepartmentCodeId,
+        O.ProjectLead_Id,
+        O.Number,
+        O.Status AS OrderStatus,
+        ISNULL(O.Name, '') AS OrderName,
+        ISNULL(CAST(O.StartDate AS DATE), '') AS StartDate,
+        ISNULL(CAST(O.EndDate AS DATE), '') AS EndDate,
+        ISNULL(CAST(O.OrderDate AS DATETIME), '') AS OrderDate,
+        ISNULL(CAST(O.Created_On AS DATETIME), '') AS CreatedOn,
+        ISNULL(O.InvoiceCurrencyId, '') AS InvoiceCurrencyId,
+        IIF(O.IsFixedPriceOrder = 1, 1, 0) AS FixedPriceOrder,
 
-            IIF(O.IsFixedPriceOrder = 1, ISNULL(FP.FixedPrice, 0), ISNULL(O.ExpectedSale, 0)) AS BudgetFixedPrice,
-            IIF(O.IsFixedPriceOrder = 1, ISNULL(FP.FixedCost, 0), ISNULL(O.ExpectedCost, 0)) AS BudgetFixedCost,
+        IIF(O.IsFixedPriceOrder = 1, ISNULL(FP.FixedPrice, 0), ISNULL(O.ExpectedSale, 0)) AS BudgetFixedPrice,
+        IIF(O.IsFixedPriceOrder = 1, ISNULL(FP.FixedCost, 0), ISNULL(O.ExpectedCost, 0)) AS BudgetFixedCost,
 
-            ISNULL(IIF(O.IsFixedPriceOrder = 1,
-                ISNULL(FP.FixedPrice, 0) + ISNULL(OA.FixedToInvoiceAddon, 0),
-                ISNULL(OA.NormalToInvoice, 0)), 0) AS ToInvoice,
+        ISNULL(IIF(O.IsFixedPriceOrder = 1,
+            ISNULL(FP.FixedPrice, 0) + ISNULL(OA.FixedToInvoiceAddon, 0),
+            ISNULL(OA.NormalToInvoice, 0)), 0) AS ToInvoice,
 
-            ISNULL(IIF(O.IsFixedPriceOrder = 1,
-                ISNULL(FP.FixedCost, 0),
-                ISNULL(OA.NormalCalculatedCost, 0)), 0) AS CalculatedCost,
+        ISNULL(IIF(O.IsFixedPriceOrder = 1,
+            ISNULL(FP.FixedCost, 0),
+            ISNULL(OA.NormalCalculatedCost, 0)), 0) AS CalculatedCost,
 
-            IIF(O.IsFixedPriceOrder = 1, ISNULL(OA.Addon,     0), 0) AS Addon,
-            IIF(O.IsFixedPriceOrder = 1, ISNULL(OA.AddonCost, 0), 0) AS AddonCost,
+        IIF(O.IsFixedPriceOrder = 1, ISNULL(OA.Addon,     0), 0) AS Addon,
+        IIF(O.IsFixedPriceOrder = 1, ISNULL(OA.AddonCost, 0), 0) AS AddonCost,
 
-            IIF(O.IsFixedPriceOrder = 1,
-                ISNULL(EX_FP.ExcludedFixedVal, 0),
-                ISNULL(OA.Excluded, 0)) AS Excluded,
+        IIF(O.IsFixedPriceOrder = 1,
+            ISNULL(EX_FP.ExcludedFixedVal, 0),
+            ISNULL(OA.Excluded, 0)) AS Excluded,
 
-            ISNULL(OA.Akonto, 0) AS Akonto,
+        ISNULL(OA.Akonto, 0) AS Akonto,
 
-            ISNULL(IA.Invoiced, 0) + ISNULL(BA.BalanceSale, 0) AS Invoiced,
-            ISNULL(IA.CreditedAmount, 0) AS CreditedAmount,
+        ISNULL(IA.Invoiced, 0) + ISNULL(BA.BalanceSale, 0) AS Invoiced,
+        ISNULL(IA.CreditedAmount, 0) AS CreditedAmount,
 
-            ISNULL(IA.Invoiced, 0)
-              + ISNULL(BA.BalanceSale, 0)
-              + ISNULL(IA.CreditedAmount, 0) AS TotalInvoiced,
+        ISNULL(IA.Invoiced, 0)
+          + ISNULL(BA.BalanceSale, 0)
+          + ISNULL(IA.CreditedAmount, 0) AS TotalInvoiced,
 
-            IIF(O.IsFixedPriceOrder = 1,
-                (ISNULL(FP.FixedPrice, 0) + ISNULL(OA.Addon, 0))
-                  - ISNULL(FP.FixedCost, 0)
-                  - ISNULL(OA.AddonCost, 0),
-                ISNULL(OA.NormalToInvoice, 0)
-                  - ISNULL(OA.NormalCalculatedCost, 0)) AS DB,
+        IIF(O.IsFixedPriceOrder = 1,
+            (ISNULL(FP.FixedPrice, 0) + ISNULL(OA.Addon, 0))
+              - ISNULL(FP.FixedCost, 0)
+              - ISNULL(OA.AddonCost, 0),
+            ISNULL(OA.NormalToInvoice, 0)
+              - ISNULL(OA.NormalCalculatedCost, 0)) AS DB,
 
-            IIF(O.IsFixedPriceOrder = 1,
-                IIF((ISNULL(FP.FixedPrice, 0) + ISNULL(OA.Addon, 0)) <> 0,
-                    ROUND(((ISNULL(FP.FixedPrice, 0) + ISNULL(OA.Addon,   0))
-                            - ISNULL(FP.FixedCost,  0)
-                            - ISNULL(OA.AddonCost,  0))
-                          / (ISNULL(FP.FixedPrice, 0) + ISNULL(OA.Addon,  0)) * 100, 2),
-                    100),
-                IIF(ISNULL(OA.NormalToInvoice, 0) <> 0,
-                    ROUND((ISNULL(OA.NormalToInvoice,       0)
-                            - ISNULL(OA.NormalCalculatedCost, 0))
-                          / ISNULL(OA.NormalToInvoice, 0) * 100, 2),
-                    100)) AS DG,
+        IIF(O.IsFixedPriceOrder = 1,
+            IIF((ISNULL(FP.FixedPrice, 0) + ISNULL(OA.Addon, 0)) <> 0,
+                ROUND(((ISNULL(FP.FixedPrice, 0) + ISNULL(OA.Addon,   0))
+                        - ISNULL(FP.FixedCost,  0)
+                        - ISNULL(OA.AddonCost,  0))
+                      / (ISNULL(FP.FixedPrice, 0) + ISNULL(OA.Addon,  0)) * 100, 2),
+                100),
+            IIF(ISNULL(OA.NormalToInvoice, 0) <> 0,
+                ROUND((ISNULL(OA.NormalToInvoice,       0)
+                        - ISNULL(OA.NormalCalculatedCost, 0))
+                      / ISNULL(OA.NormalToInvoice, 0) * 100, 2),
+                100)) AS DG,
 
-            IIF(O.IsFixedPriceOrder = 1,
-                IIF((ISNULL(FP.FixedPrice, 0) + ISNULL(OA.Addon, 0)) <> 0,
-                    ROUND(IIF((ISNULL(IA.Invoiced, 0) + ISNULL(BA.BalanceSale, 0) + ISNULL(IA.CreditedAmount, 0)) < 0, 0,
-                               ISNULL(IA.Invoiced, 0) + ISNULL(BA.BalanceSale, 0) + ISNULL(IA.CreditedAmount, 0))
-                          / (ISNULL(FP.FixedPrice, 0) + ISNULL(OA.Addon, 0)) * 100, 2),
-                    100),
-                IIF(ISNULL(OA.NormalToInvoice, 0) <> 0,
-                    ROUND(IIF((ISNULL(IA.Invoiced, 0) + ISNULL(BA.BalanceSale, 0) + ISNULL(IA.CreditedAmount, 0)) < 0, 0,
-                               ISNULL(IA.Invoiced, 0) + ISNULL(BA.BalanceSale, 0) + ISNULL(IA.CreditedAmount, 0))
-                          / ISNULL(OA.NormalToInvoice, 0) * 100, 2),
-                    100)) AS InvoicedPST,
+        IIF(O.IsFixedPriceOrder = 1,
+            IIF((ISNULL(FP.FixedPrice, 0) + ISNULL(OA.Addon, 0)) <> 0,
+                ROUND(IIF((ISNULL(IA.Invoiced, 0) + ISNULL(BA.BalanceSale, 0) + ISNULL(IA.CreditedAmount, 0)) < 0, 0,
+                           ISNULL(IA.Invoiced, 0) + ISNULL(BA.BalanceSale, 0) + ISNULL(IA.CreditedAmount, 0))
+                      / (ISNULL(FP.FixedPrice, 0) + ISNULL(OA.Addon, 0)) * 100, 2),
+                100),
+            IIF(ISNULL(OA.NormalToInvoice, 0) <> 0,
+                ROUND(IIF((ISNULL(IA.Invoiced, 0) + ISNULL(BA.BalanceSale, 0) + ISNULL(IA.CreditedAmount, 0)) < 0, 0,
+                           ISNULL(IA.Invoiced, 0) + ISNULL(BA.BalanceSale, 0) + ISNULL(IA.CreditedAmount, 0))
+                      / ISNULL(OA.NormalToInvoice, 0) * 100, 2),
+                100)) AS InvoicedPST,
 
-            ISNULL(HA.LoggedHours, 0) AS LoggedHours,
-            ISNULL(HA.HoursToInvoice, 0) AS HoursToInvoice,
+        ISNULL(HA.LoggedHours, 0) AS LoggedHours,
+        ISNULL(HA.HoursToInvoice, 0) AS HoursToInvoice,
 
-            C.CustomerName,
-            U.UserId,
-            U.EmployeeName,
-            OSL.OrderStatusLabel,
+        C.CustomerName,
+        U.UserId,
+        U.EmployeeName,
+        OSL.OrderStatusLabel,
 
-            ISNULL((SELECT Name FROM Department D WHERE D.Id = O.DepartmentId), 0) AS DepartmentName,
-            ISNULL((SELECT Name FROM PowerOfficeDepartmentCode POD WHERE POD.Id = O.PowerOfficeDepartmentCodeId), 0) AS PODepartmentName,
+        ISNULL((SELECT Name FROM Department D WHERE D.Id = O.DepartmentId), 0) AS DepartmentName,
+        ISNULL((SELECT Name FROM PowerOfficeDepartmentCode POD WHERE POD.Id = O.PowerOfficeDepartmentCodeId), 0) AS PODepartmentName,
 
-            ISNULL(CL.Id, '') AS CurrencyId,
-            ISNULL(CL.Name, 'NOK') AS CurrencyName,
+        ISNULL(CL.Id, '') AS CurrencyId,
+        ISNULL(CL.Name, 'NOK') AS CurrencyName,
 
-            ISNULL(CR.ExchangeRate, 1) AS ExchangeRate,
+        ISNULL(CR.ExchangeRate, 1) AS ExchangeRate,
 
-            GETDATE() AS UpdatedOn
+        GETDATE() AS UpdatedOn
 
-        FROM [Order] O
-        JOIN #OrderIds I ON I.Order_Id = O.Id
+    INTO #SourceData
 
-        OUTER APPLY (
-            SELECT TOP(1) Sum_Ex_Vat AS FixedPrice, Cost AS FixedCost
-            FROM [OrderOverview]
-            WHERE IsFixedPriceRow = 1
-              AND Order_Id = O.Id
-        ) FP
+    FROM [Order] O
+    JOIN #OrderIds I ON I.Order_Id = O.Id
 
-        OUTER APPLY (
-            SELECT TOP(1) Sum_Ex_Vat AS ExcludedFixedVal
-            FROM [OrderOverview]
-            WHERE (Is_Excluded = 1 OR Is_Excluded_From_Invoice = 1)
-              AND Order_Id = O.Id
-        ) EX_FP
+    OUTER APPLY (
+        SELECT TOP(1) Sum_Ex_Vat AS FixedPrice, Cost AS FixedCost
+        FROM [OrderOverview]
+        WHERE IsFixedPriceRow = 1
+          AND Order_Id = O.Id
+    ) FP
 
-        LEFT JOIN OrderOverviewAgg OA  ON OA.Order_Id = O.Id
-        LEFT JOIN InvoiceAgg IA  ON IA.Order_Id = O.Id
-        LEFT JOIN BalanceAgg BA  ON BA.OrderId  = O.Id
-        LEFT JOIN HourAgg HA  ON HA.Order_Id = O.Id
+    OUTER APPLY (
+        SELECT TOP(1) Sum_Ex_Vat AS ExcludedFixedVal
+        FROM [OrderOverview]
+        WHERE (Is_Excluded = 1 OR Is_Excluded_From_Invoice = 1)
+          AND Order_Id = O.Id
+    ) EX_FP
 
-        LEFT JOIN (SELECT Id AS CustId, Name AS CustomerName FROM Customer) C ON C.CustId = O.CustomerId
-        LEFT JOIN (SELECT Id AS UserId, Name AS EmployeeName FROM [User]) U ON U.UserId = O.ProjectLead_Id
-        LEFT JOIN (SELECT Id AS StatusId, Name AS OrderStatusLabel FROM OrderStatusList) OSL ON OSL.StatusId = O.Status
-        LEFT JOIN (SELECT Id, Name FROM CurrencyList) CL  ON CL.Id = O.InvoiceCurrencyId
+    LEFT JOIN OrderOverviewAgg OA  ON OA.Order_Id = O.Id
+    LEFT JOIN InvoiceAgg IA        ON IA.Order_Id = O.Id
+    LEFT JOIN BalanceAgg BA        ON BA.OrderId  = O.Id
+    LEFT JOIN HourAgg HA           ON HA.Order_Id = O.Id
 
-        OUTER APPLY (
-            SELECT TOP(1) ExchangeRate
-            FROM [Currency]
-            WHERE CurrencyId = O.InvoiceCurrencyId
-              AND ValidFrom  <= ISNULL(O.StartDate, GETDATE())
-            ORDER BY ValidFrom DESC
-        ) CR
-    )
+    LEFT JOIN (SELECT Id AS CustId, Name AS CustomerName FROM Customer) C ON C.CustId = O.CustomerId
+    LEFT JOIN (SELECT Id AS UserId, Name AS EmployeeName FROM [User]) U ON U.UserId = O.ProjectLead_Id
+    LEFT JOIN (SELECT Id AS StatusId, Name AS OrderStatusLabel FROM OrderStatusList) OSL ON OSL.StatusId = O.Status
+    LEFT JOIN (SELECT Id, Name FROM CurrencyList) CL ON CL.Id = O.InvoiceCurrencyId
+
+    OUTER APPLY (
+        SELECT TOP(1) ExchangeRate
+        FROM [Currency]
+        WHERE CurrencyId = O.InvoiceCurrencyId
+          AND ValidFrom  <= ISNULL(O.StartDate, GETDATE())
+        ORDER BY ValidFrom DESC
+    ) CR;
+
 
     /* =========================================================
        4a. UPDATE existing rows
@@ -290,7 +291,8 @@ BEGIN
         ,T.[PODepartmentName]         = S.[PODepartmentName]
         ,T.[UpdatedOn]                = S.[UpdatedOn]
     FROM WRepOrderTotals T
-    INNER JOIN SourceData S ON S.Id = T.Id;
+    INNER JOIN #SourceData S ON S.Id = T.Id;
+
 
     /* =========================================================
        4b. INSERT new rows (not yet in target)
@@ -374,11 +376,13 @@ BEGIN
         ,S.[PowerOfficeDepartmentCodeId]
         ,S.[PODepartmentName]
         ,S.[UpdatedOn]
-    FROM SourceData S
+    FROM #SourceData S
     WHERE NOT EXISTS (
         SELECT 1 FROM WRepOrderTotals T WHERE T.Id = S.Id
     );
 
+
+    DROP TABLE #SourceData;
     DROP TABLE #OrderIds;
 
 END;
