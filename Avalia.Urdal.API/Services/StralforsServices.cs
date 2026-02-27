@@ -268,6 +268,8 @@ namespace Avalia.Urdal.API.Services
                 Customer customer = JsonConvert.DeserializeObject<Customer>(getInvoice.InvoiceEHF.CustomerData);
                 var commonSetting = JsonConvert.DeserializeObject<CommonSettingForInvoiceRendering>(getInvoice.InvoiceEHF.CommonSettingData);
 
+                var customerCountry = GetCountryCodeAndId(customer.Country);
+
                 CommonSettingDataForInvoiceDetails commonSettingForInvoiceDetail = InvoiceHelper.GetCommonSettingDataForInvoiceDetails(JsonConvert.DeserializeObject<CommonSetting>(getInvoice.InvoiceEHF.CommonSettingData), customer.Language);
                 // if paymentmethod1 option enabled!
                 bool isPaymentMethod1Enabled = await CheckIfPaymentMethod1IsEnabled();
@@ -628,11 +630,13 @@ namespace Avalia.Urdal.API.Services
 
                     StralforsPartyName acppn = !string.IsNullOrEmpty(customer.Name) ? new StralforsPartyName() { Name = customer.Name.Trim() } : null;
 
+                    var customerAddressCountry = GetCountryCodeAndId(customerAddress.Country);
+
                     StralforsPostalAddress acppa = new StralforsPostalAddress();
                     acppa.StreetName = !string.IsNullOrEmpty(customerAddress.Address1) ? customerAddress.Address1.Trim() : "NA";
                     acppa.CityName = !string.IsNullOrEmpty(customerAddress.City) ? customerAddress.City.Trim() : "NA";
                     acppa.PostalZone = !string.IsNullOrEmpty(customerAddress.PostCode) ? customerAddress.PostCode.Trim() : "0";
-                    acppa.Country = new StralforsCountry() { IdentificationCode = "NO" };
+                    acppa.Country = new StralforsCountry() { IdentificationCode = customerAddressCountry.Code };
 
                     StralforsContact acppc = new StralforsContact();
                     acppc.Name = !string.IsNullOrEmpty(customer.Name) ? customer.Name.Trim() : null;
@@ -662,7 +666,7 @@ namespace Avalia.Urdal.API.Services
                     List<StralforsPartyIdentification> accpis = new List<StralforsPartyIdentification>();
                     if (!string.IsNullOrEmpty(customer.OrganizationNumber))
                     {
-                        accpis.Add(new StralforsPartyIdentification() { Id = new StralforsId() { Value = customer.OrganizationNumber.Trim(), SchemeId = "0192" } });
+                        accpis.Add(new StralforsPartyIdentification() { Id = new StralforsId() { Value = customer.OrganizationNumber.Trim(), SchemeId = customerCountry.Id } });
                     }
                     if (!string.IsNullOrEmpty(customerAddress.GLN) && !string.IsNullOrWhiteSpace(customerAddress.GLN))
                     {
@@ -671,14 +675,14 @@ namespace Avalia.Urdal.API.Services
 
                     string customerPhone = !string.IsNullOrEmpty(customer.Phone) ? $"{(string.IsNullOrEmpty(customer.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : customer.Phone_Dialcode.Trim().Replace(" ", ""))}{customer.Phone.Trim().Replace(" ", "")}" : null;
 
-                    StralforsEndPointId acpei = !string.IsNullOrEmpty(customer.OrganizationNumber) ? new StralforsEndPointId() { SchemeId = "0192", Value = customer.OrganizationNumber.Trim() } : null;
+                    StralforsEndPointId acpei = !string.IsNullOrEmpty(customer.OrganizationNumber) ? new StralforsEndPointId() { SchemeId = customerCountry.Id, Value = customer.OrganizationNumber.Trim() } : null;
                     StralforsPartyName acppn = !string.IsNullOrEmpty(customer.Name) ? new StralforsPartyName() { Name = customer.Name.Trim() } : null;
 
                     StralforsPostalAddress acppa = new StralforsPostalAddress();
                     acppa.StreetName = !string.IsNullOrEmpty(customer.Address) ? customer.Address.Trim() : "NA";
                     acppa.CityName = !string.IsNullOrEmpty(customer.City) ? customer.City.Trim() : "NA";
                     acppa.PostalZone = !string.IsNullOrEmpty(customer.PostCode) ? customer.PostCode.Trim() : "0";
-                    acppa.Country = new StralforsCountry() { IdentificationCode = "NO" };
+                    acppa.Country = new StralforsCountry() { IdentificationCode = customerCountry.Code };
 
                     StralforsPartyTaxScheme acppts = new StralforsPartyTaxScheme();
                     acppts.CompanyId = !string.IsNullOrEmpty(customer.OrganizationNumber) ? new StralforsCompanyId() { Value = $"NO{customer.OrganizationNumber.Trim()}MVA", SchemeId = "9909" } : null;
@@ -686,7 +690,7 @@ namespace Avalia.Urdal.API.Services
 
                     StralforsPartyLegalEntity acpple = new StralforsPartyLegalEntity();
                     acpple.RegistrationName = !string.IsNullOrEmpty(customer.Name) ? customer.Name.Trim() : null;
-                    acpple.CompanyId = !string.IsNullOrEmpty(customer.OrganizationNumber) ? new StralforsCompanyId() { SchemeId = "0192", Value = customer.OrganizationNumber.Trim() } : null;
+                    acpple.CompanyId = !string.IsNullOrEmpty(customer.OrganizationNumber) ? new StralforsCompanyId() { SchemeId = customerCountry.Id, Value = customer.OrganizationNumber.Trim() } : null;
 
                     StralforsContact acppc = new StralforsContact();
                     acppc.Name = !string.IsNullOrEmpty(customer.Name) ? customer.Name.Trim() : null;
@@ -708,12 +712,14 @@ namespace Avalia.Urdal.API.Services
                     // Delivery address
                     if (projectAddress != null)
                     {
+                        var projectAddressCountry = GetCountryCodeAndId(projectAddress.Country);
+
                         StralforsDeliveryAddress sda = new StralforsDeliveryAddress();
                         sda.Id = !string.IsNullOrEmpty(customer.OrganizationNumber) ? customer.OrganizationNumber.Trim() : "NA";
                         sda.StreetName = !string.IsNullOrEmpty(projectAddress.Address1) ? projectAddress.Address1.Trim() : "NA";
                         sda.CityName = !string.IsNullOrEmpty(projectAddress.City) ? projectAddress.City.Trim() : "NA";
                         sda.PostalZone = !string.IsNullOrEmpty(projectAddress.PostCode) ? projectAddress.PostCode.Trim() : "0";
-                        sda.Country = new StralforsCountry() { IdentificationCode = "NO" };
+                        sda.Country = new StralforsCountry() { IdentificationCode = projectAddressCountry.Code };
 
                         StralforsDelivery sd = new StralforsDelivery();
                         sd.DeliveryAddress = sda;
@@ -1570,6 +1576,26 @@ namespace Avalia.Urdal.API.Services
             };
 
             return new string(input.Where(c => !unwantedCharacters.Contains(c)).ToArray());
+        }
+
+        private StralforsCountryCodeAndId GetCountryCodeAndId(string country)
+        {
+            // Default to Norway
+            var result = new StralforsCountryCodeAndId { Code = "NO", Id = "0192" };
+
+            if (string.IsNullOrWhiteSpace(country))
+                return result;
+
+            var normalized = country.Trim().ToLowerInvariant();
+
+            // Accept common Finnish variants
+            if (normalized == "finland" || normalized == "fi")
+            {
+                result.Code = "FI";
+                result.Id = "0037";
+            }
+
+            return result;
         }
     }
 }

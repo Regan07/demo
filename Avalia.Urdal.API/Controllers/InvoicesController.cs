@@ -1401,13 +1401,15 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<Contact> contactsRepository,
             [FromServices] IDBRepository<CommonSetting> commonSettings,
             [FromServices] IMailHistoryTrackingServices mailHistoryTrackingServices,
+            [FromServices] IDBRepository<InvoiceSetting> invoiceSettingsRepository,
             [FromServices] IMailServices mailServices,
-            ShareAttachment share, int invoice_id, bool is_reminder = false, bool is_avalia_print = false)
+            ShareAttachment share, int invoice_id, bool is_reminder = false, bool is_avalia_print = false, bool is_from_insurance_invoice = false)
         {
             InvoiceCompleteActionResult actionResult = new InvoiceCompleteActionResult();
 
             try
             {
+
                 string fromAddress = share.FromMailAddress;
                 var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
                 if (string.IsNullOrEmpty(fromAddress) || string.IsNullOrWhiteSpace(fromAddress))
@@ -1428,6 +1430,22 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     return NotFound();
                 }
+                var userId = _authServices.GetUserId();
+                if(is_from_insurance_invoice)
+                {
+                    var invoiceSettings = await invoiceSettingsRepository.GetSingle(x => x.Id != 0);
+                    if (invoiceSettings != null)
+                    {
+                        var commonSetting = JsonConvert.DeserializeObject<CommonSetting>(invoiceObj.CommonSettingData);
+                        if(commonSetting == null)
+                        {
+                            commonSetting = new CommonSetting();
+                        }
+                        share.Subject = !string.IsNullOrEmpty(invoiceSettings.Mail_Subject) ? $"{invoiceSettings.Mail_Subject} {(invoiceObj.Number != null && invoiceObj.Number > 0 ? invoiceObj.Number : null)}" : $"Faktura fra {commonSetting.PartyName} {(invoiceObj.Number != null && invoiceObj.Number > 0 ? invoiceObj.Number : null)}";
+                        share.Body = await defaultMailContentServices.GetBodyContent( new MailContentGetModel { Action = "invoice_send_invoice", Module = (int)ModuleIdConstants.INVOICE, RecordId = share.RecordId ?? 0, UserId = userId });// $"{invoiceSettings.Mail_Body} {((!string.IsNullOrEmpty(invoiceSettings.Mail_Body) || !string.IsNullOrEmpty(invoiceSettings.Mail_Signature)) ? "\n\n\n" : "")} {invoiceSettings.Mail_Signature}";
+                    }
+                }
+
                 if(!string.IsNullOrEmpty(invoiceObj.CustomerData))
                 {
                     var customerData = JsonConvert.DeserializeObject<Customer>(invoiceObj.CustomerData);
@@ -1456,7 +1474,7 @@ namespace Avalia.Urdal.API.Controllers
                 attachment.PhysicalPath = filePath;
                 attachments.Add(attachment);
 
-                var userId = _authServices.GetUserId();
+                
                 if (share.RecordId != null && share.RecordId > 0)
                 {
                     if (!string.IsNullOrEmpty(share.Body))
